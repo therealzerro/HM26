@@ -340,14 +340,32 @@ STEP 3 — TERMINAL B: build + publish the day's reels
 
 THE BUTTON (OPS-09, 2026-11-25) — Admin → Reels → ▶ Start reel run
     Runs this same chain on a GitHub runner, so it works with the codespace
-    asleep. Two taps (Start, then Confirm). "Start at" chips = --from=<kind>
-    for a resume. Status line + ↗ Run log on the card; reels appear in the
-    list as each kind publishes. One run at a time (a second press is refused).
+    asleep. Card steps (reworded 2026-11-26, OPS-09b): 1. Choose where to
+    start (numbered chips = --from=<kind>, leave on 1 for a normal day),
+    2. Press Start, then Confirm. "Last run" line + ↻ Refresh status +
+    ↗ Open run log on the card; reels appear in the list as each kind
+    publishes. One run at a time (a second press is refused).
     Operator-pressed only — nothing is scheduled. --skip-preflight and
     --allow-all-matched are NOT on the button; use the commands below for those.
-    One-time setup (and after rotating the GitHub token):
-        bash scripts/setup-reel-button.sh
     After a button run, `git pull` on the codespace before a local reel run.
+
+    ONE-TIME SETUP — NOT DONE YET as of 2026-11-26. The Start button stays
+    grey ("Start is off until the one-time setup is done") until this is run.
+    Until then, use `npm run reel:daily` below as usual.
+      1. github.com → Settings → Developer settings → Fine-grained tokens →
+         Generate new token.
+           Repository access: only therealzerro/HM26
+           Permissions: Actions = Read and write, Secrets = Read and write
+         Copy the token.
+      2. On the codespace, repo root:
+             bash scripts/setup-reel-button.sh
+         Paste the token when asked (input is hidden). It should end with
+         "OK — open Admin → Reels and press ▶ Start reel run."
+      3. In the app: Admin → Reels → ↻ Refresh status. Start lights up.
+      4. Leave step 1 on "1 Verify (yesterday)", press ▶ Start full run,
+         then Confirm.
+    Re-run step 2 any time the token is rotated or expires.
+    First button run: compare its finals against a codespace render by eye.
 
 npm run reel:daily
 npm run reel:daily -- --from=midday      (resume a partial run)

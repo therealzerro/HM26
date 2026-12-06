@@ -1170,6 +1170,15 @@ export function WeeklyReceiptsExport() {
  * Each kind registers in the list below as it publishes, so `onProgress`
  * reloads the list on every poll while a run is active.
  */
+/** What each step of the run builds, in the words the reel list uses. */
+const REEL_RUN_LABEL: Record<ReelRunKind, string> = {
+  verify: 'Verify (yesterday)',
+  allday: 'All-Day',
+  midday: 'Midday',
+  evening: 'Evening',
+  record: '30-day record',
+};
+
 function ReelRunCard({ onProgress }: { onProgress: () => void }) {
   const { colors } = useTheme();
   const st = useSt();
@@ -1214,7 +1223,7 @@ function ReelRunCard({ onProgress }: { onProgress: () => void }) {
     try {
       await startReelRun(from);
       setAwaiting(true);
-      setMsg(`▶ Run requested (${from === 'verify' ? 'full run' : `from ${from}`}) — a runner picks it up in under a minute.`);
+      setMsg(`▶ Run requested (${from === 'verify' ? 'full run' : `from ${REEL_RUN_LABEL[from]}`}) — a runner picks it up in under a minute. Nothing more to press.`);
     } catch (e: any) {
       setMsg(`❌ ${String(e?.message ?? e)}`);
       void refresh();
@@ -1223,24 +1232,66 @@ function ReelRunCard({ onProgress }: { onProgress: () => void }) {
     }
   };
 
+  const fromIdx = REEL_RUN_KINDS.indexOf(from);
+  const isFull = fromIdx === 0;
+  const willBuild = REEL_RUN_KINDS.slice(fromIdx).map(k => REEL_RUN_LABEL[k]).join(' → ');
+
   const line = (() => {
     if (configured === null) return 'Checking the runner…';
-    if (!configured) return 'Not set up yet — run scripts/setup-reel-button.sh once on the codespace.';
-    if (!run) return 'No button run yet.';
+    if (!configured) return 'Not set up yet — run scripts/setup-reel-button.sh once on the codespace, then press Refresh status.';
+    if (!run) return 'No run has been started from this button yet.';
     const when = timeAgo(run.created_at);
-    if (run.status !== 'completed') return `⏳ Run #${run.run_number} ${run.status.replace('_', ' ')} — started ${when}. Reels appear below as each kind publishes.`;
-    if (run.conclusion === 'success') return `✅ Run #${run.run_number} finished — started ${when}.`;
-    return `❌ Run #${run.run_number} ${run.conclusion ?? 'ended'} — started ${when}. Open the log, then restart from the kind that stopped.`;
+    if (run.status !== 'completed') return `⏳ Run #${run.run_number} is ${run.status.replace('_', ' ')} — started ${when}. Reels appear in the list below as each one finishes. You can leave this screen; the run keeps going.`;
+    if (run.conclusion === 'success') return `✅ Run #${run.run_number} finished — started ${when}. The reels are in the list below.`;
+    return `❌ Run #${run.run_number} ${run.conclusion ?? 'ended'} — started ${when}. To recover: tap "Open run log" to see which reel stopped, pick that reel in step 1, then start again. Reels already finished are kept.`;
   })();
   const lineColor = run?.status === 'completed' && run.conclusion !== 'success' ? colors.error : colors.textSecondary;
   const canStart = configured === true && !active && !awaiting && !busy;
+  // Say why the button is greyed out instead of leaving a dead button.
+  const blocked =
+    configured === null ? 'Checking the runner…'
+    : !configured ? 'Start is off until the one-time setup is done (see Last run below).'
+    : active ? 'A run is going now — Start comes back when it finishes.'
+    : awaiting ? 'Run requested — waiting for the runner to pick it up.'
+    : null;
+
+  const stepLabel = { fontSize: 11, fontWeight: '700' as const, color: colors.text, marginTop: 10 };
+  const help = { fontSize: 10, color: colors.textSecondary, lineHeight: 14, marginTop: 2 };
 
   return (
     <Card style={{ padding: 10, marginBottom: 10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+      <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>Daily reel run</Text>
+      <Text style={help}>
+        {'Builds today\'s reels on a GitHub runner, one after another, and adds each to the list below as it finishes. '
+          + 'It only runs when you press Start here. Import yesterday\'s results first — the run checks them and stops if they are incomplete.'}
+      </Text>
+
+      <Text style={stepLabel}>1. Choose where to start</Text>
+      <Text style={help}>
+        Leave it on the first reel for a normal day. Pick a later one only to resume a run that stopped partway.
+      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap', marginTop: 6 }}>
+        {REEL_RUN_KINDS.map((k, i) => (
+          <React.Fragment key={k}>
+            {i > 0 && <Text style={{ fontSize: 10, color: colors.textTertiary }}>→</Text>}
+            <TouchableOpacity disabled={!canStart} onPress={() => { setFrom(k); setArmed(false); }}>
+              <Pill
+                label={`${i === fromIdx ? '▶ ' : ''}${i + 1} ${REEL_RUN_LABEL[k]}`}
+                color={i === fromIdx ? colors.primary : i > fromIdx ? colors.textSecondary : colors.textTertiary}
+              />
+            </TouchableOpacity>
+          </React.Fragment>
+        ))}
+      </View>
+      <Text style={help}>
+        {isFull ? 'Full run — builds all 5: ' : `Resume — skips the first ${fromIdx}, builds: `}{willBuild}
+      </Text>
+
+      <Text style={stepLabel}>2. Press Start, then Confirm</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
         <TouchableOpacity style={[st.btnPrimary, { opacity: canStart ? 1 : 0.5 }]} disabled={!canStart} onPress={start}>
           <Text style={st.btnPrimaryText}>
-            {busy ? '⏳ …' : armed ? `Confirm — start ${from === 'verify' ? 'full run' : `from ${from}`}` : '▶ Start reel run'}
+            {busy ? '⏳ Starting…' : armed ? `Confirm — start ${isFull ? 'full run' : `from ${REEL_RUN_LABEL[from]}`}` : isFull ? '▶ Start full run' : `▶ Start from ${REEL_RUN_LABEL[from]}`}
           </Text>
         </TouchableOpacity>
         {armed && (
@@ -1248,25 +1299,24 @@ function ReelRunCard({ onProgress }: { onProgress: () => void }) {
             <Text style={st.btnGhostText}>Cancel</Text>
           </TouchableOpacity>
         )}
+      </View>
+      {armed
+        ? <Text style={help}>Nothing has started yet — press Confirm to start, or Cancel.</Text>
+        : blocked && <Text style={help}>{blocked}</Text>}
+
+      <Text style={stepLabel}>Last run</Text>
+      <Text style={{ fontSize: 10, color: lineColor, marginTop: 2, lineHeight: 14 }}>{line}</Text>
+      {msg && <Text style={{ fontSize: 10, color: msg.startsWith('❌') ? colors.error : colors.textSecondary, marginTop: 4, lineHeight: 14 }}>{msg}</Text>}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+        <TouchableOpacity style={st.btnGhost} onPress={() => { setMsg(null); void refresh(); }}>
+          <Text style={st.btnGhostText}>↻ Refresh status</Text>
+        </TouchableOpacity>
         {run && (
           <TouchableOpacity style={st.btnGhost} onPress={() => openInNewTab(run.html_url)}>
-            <Text style={st.btnGhostText}>↗ Run log</Text>
+            <Text style={st.btnGhostText}>↗ Open run log</Text>
           </TouchableOpacity>
         )}
-        <TouchableOpacity style={st.btnGhost} onPress={() => { setMsg(null); void refresh(); }}>
-          <Text style={st.btnGhostText}>↻</Text>
-        </TouchableOpacity>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap', marginTop: 8 }}>
-        <Text style={{ fontSize: 9, color: colors.textTertiary, marginRight: 2 }}>Start at:</Text>
-        {REEL_RUN_KINDS.map(k => (
-          <TouchableOpacity key={k} disabled={!canStart} onPress={() => { setFrom(k); setArmed(false); }}>
-            <Pill label={k === 'verify' ? 'full run' : k} color={from === k ? colors.primary : colors.textTertiary} />
-          </TouchableOpacity>
-        ))}
-      </View>
-      <Text style={{ fontSize: 10, color: lineColor, marginTop: 8, lineHeight: 14 }}>{line}</Text>
-      {msg && <Text style={{ fontSize: 10, color: msg.startsWith('❌') ? colors.error : colors.textSecondary, marginTop: 4, lineHeight: 14 }}>{msg}</Text>}
     </Card>
   );
 }

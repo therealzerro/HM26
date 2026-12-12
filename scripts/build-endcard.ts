@@ -28,7 +28,7 @@ import {
 import { bedWindow, bedLevelReachable, BED_TARGET_RMS } from './reel-bed';
 import {
   ENDCARDS, LOCKUP_TOP, ENDCARD_MOTION_LOCKUP, CROP_SAFE_BOTTOM, TEXT_FADE_IN, TEXT_FADE_DUR, OUT_W, OUT_H,
-  TEXT_FADE_IN_H6, ENDCARD_TAP_LINE, ENDCARD_TAP_KINDS,
+  TEXT_FADE_IN_H6, ENDCARD_TAP_LINE, ENDCARD_TAP_KINDS, ENDCARD_SCRIM_MOTIONS, ENDCARD_SCRIM_ALPHA,
   type EndcardVariant,
 } from './endcard-config';
 
@@ -61,7 +61,7 @@ const MED = `${FONT_DIR}/500Medium/Inter_500Medium.ttf`;
  * back to a serif. That failure is visually plausible and completely wrong, so
  * the font is asserted before the screenshot is trusted.
  */
-async function renderLockup(lines: [string, string, string], out: string, line3Accent?: string, lockupTop?: number, tapLine?: string): Promise<void> {
+async function renderLockup(lines: [string, string, string], out: string, line3Accent?: string, lockupTop?: number, tapLine?: string, scrim?: boolean): Promise<void> {
   for (const f of [BOLD, MED]) {
     if (!existsSync(f)) throw new Error(`brand font missing: ${f}`);
   }
@@ -79,8 +79,12 @@ async function renderLockup(lines: [string, string, string], out: string, line3A
     .l2 { font-weight: 500; font-size: 30px; letter-spacing: 2.6px; margin-top: 16px; }
     .l3 { font-weight: 500; font-size: 21px; letter-spacing: 2.2px; margin-top: 13px; opacity: .86;
           ${line3Accent ? `color: ${line3Accent}; opacity: 1;` : ''} }
-    .l4 { font-weight: 700; font-size: 25px; letter-spacing: 2.4px; margin-top: 26px; }
+    .l4 { font-weight: 700; font-size: 34px; letter-spacing: 2.2px; margin-top: 30px; }
+    /* Scrim: full-width vertical gradient, feathered top and bottom, no box. */
+    .scrim { position: absolute; left: 0; width: ${OUT_W}px; top: ${(lockupTop ?? LOCKUP_TOP) - 190}px; height: 620px;
+             background: linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,${ENDCARD_SCRIM_ALPHA}) 30%, rgba(0,0,0,${ENDCARD_SCRIM_ALPHA}) 68%, rgba(0,0,0,0) 100%); }
   </style></head><body>
+    ${scrim ? '<div class="scrim"></div>' : ''}
     <div class="lockup">
       <div class="l1">${esc(lines[0])}</div>
       <div class="l2">${esc(lines[1])}</div>
@@ -118,7 +122,7 @@ async function renderLockup(lines: [string, string, string], out: string, line3A
     // fail here, with the width in the message, not ship clipped. The config
     // entry names the shorter fallback to use when this throws.
     const widths = await page.evaluate(() =>
-      ['.l1', '.l2', '.l3'].map(sel => {
+      ['.l1', '.l2', '.l3', '.l4'].filter(sel => document.querySelector(sel)).map(sel => {
         const r = document.createRange();
         r.selectNodeContents(document.querySelector(sel) as HTMLElement);
         return Math.round(r.getBoundingClientRect().width);
@@ -127,7 +131,7 @@ async function renderLockup(lines: [string, string, string], out: string, line3A
     const maxTextW = OUT_W - 2 * LOCKUP_SIDE_MARGIN;
     widths.forEach((w, i) => {
       if (w > maxTextW) {
-        throw new Error(`lockup line ${i + 1} "${lines[i]}" measures ${w}px wide — over the ${maxTextW}px text width (${LOCKUP_SIDE_MARGIN}px side margins). Use the shorter fallback copy.`);
+        throw new Error(`lockup line ${i + 1} "${lines[i] ?? tapLine}" measures ${w}px wide — over the ${maxTextW}px text width (${LOCKUP_SIDE_MARGIN}px side margins). Use the shorter fallback copy.`);
       }
     });
     await page.screenshot({ path: out, omitBackground: true });
@@ -169,7 +173,7 @@ async function build(key: string, v: EndcardVariant, mv: MotionVariant): Promise
     const outFile = join(OUT_DIR, L.outName);
     // MKT-44 — motion first: the strand is a property of the motion clip, not
     // the reel kind. Keyed by FILE because endcard tags repeat across tiers.
-    await renderLockup(L.lines, png, v.line3Accent, ENDCARD_MOTION_LOCKUP[mv.file] ?? v.lockupTop, tapLine);
+    await renderLockup(L.lines, png, v.line3Accent, ENDCARD_MOTION_LOCKUP[mv.file] ?? v.lockupTop, tapLine, Boolean(PREVIEW_DIR) && ENDCARD_SCRIM_MOTIONS.includes(mv.file));
 
     // Motion upscaled with lanczos: the sharpness that matters is the type, and
     // that is native. An ML upscaler would add a heavy dependency to improve

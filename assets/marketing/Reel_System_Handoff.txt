@@ -1,7 +1,22 @@
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-12 · v7.43
+Content Agent Handoff · 2026-12-12 · v7.44
 ================================================================================
+v7.44 (2026-12-12) — YOUR EYEBALL-SET RULINGS ARE BUILT AS RE-RENDERS; NOTHING
+IS LIVE UNTIL YOU SIGN.
+(1) SCRIM on discharge + alt: docs/previews/mkt94_h6_endcards/
+6_scrim_discharge_alt_rows.jpg — both motions at 1s / 2s / 3s / 4s / 6.4s. Soft
+full-width vertical gradient, 58% black at the text band, feathered above and
+below, no box; it fades in with the text at 0.3s. On alt's settled last frame
+the band is faintly visible as a darker strip.
+(2) TAP LINE is now the second-largest line (34px bold; subtitle 30px, wordmark
+58px): 7_tap_line_4s_all_motions.jpg — one frame per motion at 4s, all ten.
+(3) Recorded: no-count card approved; tap-line kinds confirmed; cowboy VO
+deferred — endcards ship text-only on your signature, vo_tap_our_name.mp4 is
+wired in a separate step when it lands.
+(4) On your signature I rebuild the 94 shipped endcards (detached), probe every
+file and report. Tomorrow's run-summary report still stands.
+
 v7.43 (2026-12-12) — YOUR "MKT-94 ACCEPTED + OWED ITEMS" ORDER, STATUS:
 (1) ID COLLISION FIXED: the 12/12 Page ruling is BRAND-09 everywhere (audit,
 this changelog, the Phase 0 report). BRAND-05 remains the 7/23 vocab fix, with a

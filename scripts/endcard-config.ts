@@ -270,5 +270,17 @@ export const TEXT_FADE_DUR = 0.7;   // fully opaque by 5.2s, held to 6.5s
 export const TEXT_FADE_IN_H6 = 0.3;
 export const ENDCARD_TAP_LINE = 'TAP OUR NAME · FREE BOARD PINNED';
 export const ENDCARD_TAP_KINDS: readonly string[] = ['allday_free', 'midday_free', 'evening_free', 'verify', 'verify_midday'];
+/**
+ * Ledger rulings on the eyeball set (2026-12-12, second pass): tap-line kinds
+ * CONFIRMED as above. The tap line is the only action on the card, so it is the
+ * second-largest line (>= the subtitle's 30px, wordmark weight). Two motions are
+ * not clean under early text — pro `discharge` (lightning through the block) and
+ * free `alt` (dense smoke) — and get a soft dark SCRIM behind the lockup: a
+ * full-width vertical gradient peaking at ENDCARD_SCRIM_ALPHA over the text
+ * band, feathered above and below, no box edge. It lives in the lockup layer,
+ * so it fades in with the text. Still preview-only until Ledger signs.
+ */
+export const ENDCARD_SCRIM_MOTIONS: readonly string[] = ['endcard_motion_pro_discharge.mp4', 'endcard_motion_free_alt.mp4'];
+export const ENDCARD_SCRIM_ALPHA = 0.58;
 
 export const OUT_W = 1080, OUT_H = 1920;

@@ -84,7 +84,7 @@ const stamp = process.argv.slice(2).find(a => !a.startsWith('--')) ?? (MIDDAY ? 
 const FORCE_COLD = process.argv.includes('--cold-open');
 const CLASSIC = process.argv.includes('--classic-open');
 const flipped = todayET() >= VERIFY_PUBLIC_COLD_OPEN_FROM;
-const coldOpen = PUBLIC && !MIDDAY && !CLASSIC && (FORCE_COLD || flipped);
+let coldOpen = PUBLIC && !MIDDAY && !CLASSIC && (FORCE_COLD || flipped);
 const PREVIEW = coldOpen && !flipped;
 if (FORCE_COLD && !PUBLIC) { console.error('ABORT: --cold-open applies to --variant=public only (MKT-75).'); process.exit(1); }
 const ui = join(REELS, MIDDAY ? `ui_verify_midday_${stamp}.mp4` : `ui_verify${PUBLIC ? '_public' : ''}_${stamp}.mp4`);
@@ -181,7 +181,20 @@ if (coldOpen) {
   // computed independently (histories comboset match) for the SAME All-Day
   // board this body grades. verify's stamp IS the receipts date (no shift).
   const hook = join(REELS, `_hook_${KIND}_${stamp}.mp4`);
-  sh(`npx tsx scripts/render-public-hook.ts ${stamp} "${hook}" --kind=verify_public`);
+  // MKT-94 (Ledger ruling 2026-12-12): a hook card that cannot RENDER (tier-1
+  // lint, browser, ffmpeg) falls back to the classic open instead of aborting.
+  // The COUNT GATE below is NOT softened — a card that renders with the wrong
+  // count still stops the public cut (which is isolated from the group verify).
+  try {
+    sh(`npx tsx scripts/render-public-hook.ts ${stamp} "${hook}" --kind=verify_public`);
+  } catch {
+    coldOpen = false;
+    console.log(`FALLBACK(${KIND}): the hook card failed to render — opening CLASSIC today (anchor intro + stinger), MKT-94.`);
+  }
+}
+if (!coldOpen && !intro) intro = probeAnchorIntro(ASSETS, KIND);
+if (coldOpen) {
+  const hook = join(REELS, `_hook_${KIND}_${stamp}.mp4`);
   // ⛔ THE COUNT GATE — HARD, FAIL-CLOSED (content agent ruling 2026-09-08).
   // The card's count and the board segment's "N OF 6 LANDED" come from two
   // computations. If either is missing or they disagree, THE REEL MUST NOT
@@ -224,7 +237,12 @@ const openBase = intro ? intro.dur : 1.2;
 const openDur = +(openBase + stingerAdds(sting)).toFixed(2);
 const dissolve = intro ? (coldOpen ? HOOK_DISSOLVE : INTRO_DISSOLVE) : 1.2;
 const total = +(openDur + uiDur + CARD).toFixed(2);
-const voiceStart = intro ? +(openDur - INTRO_VO_LEAD).toFixed(2) : 0;
+// MKT-94 / H3 (Ledger R15): on the public cold open the voice starts at frame
+// 0, over the hook card (was HOOK_DUR − INTRO_VO_LEAD = 1.6s of silence).
+// `--classic-vo` restores the old entry point.
+const voFromZero = coldOpen && !process.argv.includes('--classic-vo');
+const voiceStart = intro ? (voFromZero ? 0 : +(openDur - INTRO_VO_LEAD).toFixed(2)) : 0;
+if (voFromZero) console.log(`NOTE(${KIND}): VOICE FROM FRAME 0 (H3, MKT-94).`);
 // uiDur + CARD + INTRO_VO_LEAD. ⚠ The wider window changes pt2 eligibility:
 // days whose join was dropped against the old uiDur+2.5 window can now take it
 // whole, so the sign-off plays out over the endcard formation — ending before

@@ -1,7 +1,42 @@
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-11-25 · v7.39
+Content Agent Handoff · 2026-12-12 · v7.41
 ================================================================================
+v7.41 (2026-12-12) — MKT-94 RUN HARDENING + QUICK FIXES, built on your rulings.
+(1) RUN ORDER: every kind builds and publishes its group cuts first; the public
+cut (verify_public, allday_public) runs last and alone, and a failure there is
+SKIPPED, never fatal. One failed kind no longer stops the next.
+(2) RUN SUMMARY: the log ends with a built / skipped / failed list and Admin
+shows a banner for today's run with every skip and its reason.
+(3) allday_public IS BUILT EVERY DAY (R5). Below 3 of 6 the card shows no count.
+Interim card: EVERY MORNING / GRADED / IN THE OPEN / 40+ STATES & PROVINCES ·
+PUBLISHED BEFORE THE DRAW — YOUR APPROVAL OR REPLACEMENT TEXT IS OWED.
+verify_public keeps its floor (3 of 6 or more).
+(4) A hook-card or hook-stamp render failure falls back to the classic open.
+(5) H3: voice starts at frame 0 on the public cold opens (rollback --classic-vo).
+(6) LINT: three new blocking rules on every tier — member/subscriber counts,
+"official", the bare "40+ states".
+(7) Home screen string: "verified against the draw results".
+(8) NOT BUILT: H6 (CTA text for the full endcard) — needs the endcard set
+rebuilt and eyeballed. NOT APPLIED: the O4 link rows (app_config), held for the
+file-and-row report. Until applied, captions still carry the Pro group link.
+(9) Your rulings O1–O4 and R1–R27 are recorded under MKT-93; BRAND-05 is amended
+for R2 / R6 / R7 / R8. Next MKT ID 95.
+v7.40 (2026-12-12) — (1) YOUR 12/12 WORK ORDER (FB performance + Pro retention +
+zero-day prevention) is filed as MKT-93; PHASE 0 IS REPORTED, NOTHING IS BUILT:
+docs/mkt93_phase0_report.md (Items 0–8 — your Item 8 multi-platform publishing
+scope is in it — build sequence, rulings R1–R27).
+(2) ITEM 0 POLICY RULING DOCUMENTED as MASTER_AUDIT BRAND-05: by operator ruling
+of 12/12 the public Page carries Pro + Free reels with digits visible; for
+content posted on the Page this supersedes the tier-1 redaction law and the
+public relabel (STRAIGHT→EXACT ORDER, BOX→ANY ORDER). STAT-01 R-A/R-B, no Pro
+counts, no "official", 42 STATES & PROVINCES and never-post-a-zero-match-verify
+stand everywhere. ⚠ NO CODE CHANGED: the pipeline still builds redacted public
+cuts, still relabels, still lints tier 1 the old way, and the body of this file
+below still states the old law — every tier-1 section below is now STALE FOR THE
+PAGE until your rulings on the drift list (report Item 0.d) are executed.
+MASTER_AUDIT outranks this body. Next MKT ID 94.
+
 v7.39 (2026-11-25) — OPS-09: the daily reel run can now be started from a button
 (Admin → Reels → ▶ Start reel run). It runs the SAME reel:daily chain on a GitHub
 runner instead of the codespace. No reel, caption, rotation or gate changed —

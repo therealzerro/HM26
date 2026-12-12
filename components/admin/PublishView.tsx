@@ -155,7 +155,7 @@ function PublishInner({ initialPreset, onPresetConsumed }: PublishInnerProps) {
   const [busy, setBusy] = useState(false);
   const [resultMsg, setResultMsg] = useState<string | null>(null);
   const [history, setHistory] = useState<any[]>([]);
-  const [urls, setUrls] = useState<{ free?: string; pro?: string; proPrice?: string }>({});
+  const [urls, setUrls] = useState<{ free?: string; pro?: string; proGroup?: string; proPrice?: string }>({});
   const captionDataRef = useRef<CaptionData | null>(null);
   // Ref so presets (defined before buildPostKit) can trigger an auto-build.
   const buildPostKitRef = useRef<((srf?: Surface, cnt?: ContentKind, sess?: SocialSession) => Promise<void>) | null>(null);
@@ -231,13 +231,16 @@ function PublishInner({ initialPreset, onPresetConsumed }: PublishInnerProps) {
       } catch { setAiAvailable(null); }
       try {
         const rows = await fetchFromSupabase<{ key: string; value: any }[]>({
-          path: '/rest/v1/app_config?key=in.(social_free_group_url,social_pro_url,social_pro_price)&select=key,value',
+          path: '/rest/v1/app_config?key=in.(social_free_group_url,social_pro_url,social_pro_group_url,social_pro_price)&select=key,value',
         });
-        const map: { free?: string; pro?: string; proPrice?: string } = {};
+        // MKT-94 (O4): `pro` = the Pro SUBSCRIBE link (caption copy); `proGroup` =
+        // the Pro room itself (where a tier-4 post is handed off).
+        const map: { free?: string; pro?: string; proGroup?: string; proPrice?: string } = {};
         (rows ?? []).forEach(r => {
           const v = typeof r.value === 'string' ? r.value.replace(/^"|"$/g, '') : String(r.value ?? '');
           if (r.key === 'social_free_group_url') map.free = v;
           if (r.key === 'social_pro_url') map.pro = v;
+          if (r.key === 'social_pro_group_url') map.proGroup = v;
           if (r.key === 'social_pro_price') map.proPrice = v;
         });
         setUrls(map);
@@ -615,12 +618,12 @@ function PublishInner({ initialPreset, onPresetConsumed }: PublishInnerProps) {
   useEffect(() => {
     if (!surface || surface === 'public') return;
     if (surface === 'free') setDestUrl(urls.free ?? '');
-    else if (surface === 'pro') setDestUrl(urls.pro ?? urls.free ?? '');
+    else if (surface === 'pro') setDestUrl(urls.proGroup ?? urls.pro ?? urls.free ?? '');
     else if (surface === 'cross') setDestUrl('');
   }, [surface, urls]);
 
   const openFacebook = useCallback(() => {
-    const url = destUrl?.trim() || (surface === 'pro' ? urls.pro : urls.free) || 'https://www.facebook.com/groups/';
+    const url = destUrl?.trim() || (surface === 'pro' ? (urls.proGroup ?? urls.pro) : urls.free) || 'https://www.facebook.com/groups/';
     openInNewTab(url);
     setResultMsg('↗ Facebook opened in a new tab — attach the saved image(s) and paste the caption.');
   }, [destUrl, surface, urls]);
@@ -691,7 +694,7 @@ function PublishInner({ initialPreset, onPresetConsumed }: PublishInnerProps) {
     try {
       await Clipboard.setStringAsync(caption);
       if (images.length > 0) await downloadAllSequential(photosSaveOrder(images).map(i => ({ dataUrl: i.dataUrl, filename: i.filename })));
-      const url = destUrl?.trim() || (surface === 'pro' ? urls.pro : urls.free) || 'https://www.facebook.com/groups/';
+      const url = destUrl?.trim() || (surface === 'pro' ? (urls.proGroup ?? urls.pro) : urls.free) || 'https://www.facebook.com/groups/';
       openInNewTab(url);
       await logHandoff();
       if (surface === 'free' && content && CONTENT_SURFACES[content].includes('pro')) setChainReady(true);
@@ -733,7 +736,7 @@ function PublishInner({ initialPreset, onPresetConsumed }: PublishInnerProps) {
         await shareDataUrlsToApps(proImages.map(i => ({ dataUrl: i.dataUrl, filename: i.filename })), 'HitMaster ZK6');
       } else {
         if (proImages.length > 0) await downloadAllSequential(photosSaveOrder(proImages).map(i => ({ dataUrl: i.dataUrl, filename: i.filename })));
-        openInNewTab(urls.pro || urls.free || 'https://www.facebook.com/groups/');
+        openInNewTab(urls.proGroup || urls.pro || urls.free || 'https://www.facebook.com/groups/');
       }
       const r = await fbPublish.logAssist({
         caption: text, tier: SURFACE_TIER.pro, kind: content, targetName: 'pro group',

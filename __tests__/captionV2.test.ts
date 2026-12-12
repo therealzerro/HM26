@@ -3,7 +3,7 @@
 import { CAPTION_BANKS, lintBanks, lintSlot } from '../lib/social/captionBanks';
 import { assembleCaption, pickHook, pickQuestion, pickCta, buildFact, type CaptionMemory } from '../lib/social/captionAssembler';
 
-const links = { free: 'https://www.facebook.com/groups/3851453614997541', pro: 'https://www.facebook.com/groups/hitmasterzk' };
+const links = { free: 'https://www.facebook.com/groups/3851453614997541', pro: 'https://www.facebook.com/HitMasterapp/subscribenow' };
 const none: CaptionMemory = { recent: [], todayQuestions: [] };
 
 describe('banks', () => {

@@ -49,7 +49,7 @@ export function hookBankFor(kind: string, banks: CaptionBanks = CAPTION_BANKS): 
 /** Sample placeholder fill used by the lint (real values are substituted by the assembler). */
 export const LINT_SAMPLE: Record<string, string> = {
   '{weekday}': 'Friday', '{md}': '10/10', '{state}': 'NY', '{states}': 'NY, PA', '{N_word}': 'Two',
-  '{link_free}': 'https://www.facebook.com/groups/3851453614997541', '{link_pro}': 'https://www.facebook.com/groups/hitmasterzk',
+  '{link_free}': 'https://www.facebook.com/groups/3851453614997541', '{link_pro}': 'https://www.facebook.com/HitMasterapp/subscribenow',
 };
 export function fillSample(text: string): string {
   return Object.entries(LINT_SAMPLE).reduce((t, [k, v]) => t.split(k).join(v), text);

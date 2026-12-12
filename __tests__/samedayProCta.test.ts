@@ -5,7 +5,7 @@
 import { buildReelCaption, samedayProCta, PRO_URL_TOKEN, type SamedayCtx } from '../scripts/reel-captions';
 import { lintCaption } from '../lib/social/brandLint';
 
-const URL = 'https://www.facebook.com/groups/hitmasterzk';
+const URL = 'https://www.facebook.com/HitMasterapp/subscribenow';
 const sub = (t: string, url: string) => url
   ? t.replace(/\{pro_url\}/g, url)
   : t.replace(/^[^\n]*\{pro_url\}[^\n]*\n\n?/m, ''); // publish-reels' drop rule, verbatim

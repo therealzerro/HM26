@@ -95,7 +95,17 @@ export const UNIVERSAL_VOCAB: { re: RegExp; rule: string; suggestion: string }[]
   { re: /\b\d+\s+of\s+\d+\s+days\b/gi, rule: 'no-aggregate-count', suggestion: '(remove — "N of 30 days" is retired, R-A)' },
   { re: /\b\d+\s+(verified|matches|matched|signals)[^.\n]{0,40}\b(last|past)\s+\d+\s+days\b/gi, rule: 'no-aggregate-count', suggestion: '(remove — no rolling counts, R-A)' },
   { re: /\b\d+-day\s+(record|total|count)\b/gi, rule: 'no-aggregate-count', suggestion: '(remove — no rolling counts, R-A)' },
-  { re: /\b(total|record)\s+(is\s+)?now\s+\d+\b/gi, rule: 'no-aggregate-count', suggestion: '(remove — no running totals, R-A)' },
+  { re: /\b(total|record)\s+(is\s+)?now\s+\d+\b/gi, rule: 'no-aggregate-count', suggestion: '(remove — no running totals, R-A)' },  // MKT-94 (Ledger ruling 2026-12-12) — the three stay-rules that had no lint
+  // until now. All tiers, blocking.
+  // (1) Never a Pro subscriber / member count in any copy. A number followed
+  //     by a membership noun; "42 states" and "six signals" are untouched.
+  { re: /\b\d[\d,]*\+?\s+(pro\s+|paid\s+|paying\s+|active\s+)?(members?|subscribers?|supporters?)\b/gi, rule: 'no-subscriber-count', suggestion: '(remove — never quote a Pro or member count)' },
+  // (2) "official" never describes the draw results or their source (BUG-181,
+  //     STAT-01 addendum 3: the results source is not the lotteries' own feed).
+  { re: /\bofficial(ly)?\b/gi, rule: 'no-official', suggestion: 'the draw results' },
+  // (3) STAT-01 G6: the bare "40+ STATES" is retired — only true with
+  //     "& PROVINCES" / "and provinces" (42 = 37 states + 5 provinces).
+  { re: /\b40\+\s+states\b(?!\s*(&|and)\s+provinces)/gi, rule: 'no-bare-40-states', suggestion: '40+ states & provinces' },
 ];
 
 /** US state abbreviations — for PUBLIC/cross-post attribution detection (§6).

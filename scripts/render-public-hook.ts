@@ -35,7 +35,7 @@ import { chromium } from 'playwright';
 import { lintCaption } from '../lib/social/brandLint';
 import { shiftDate } from './reel-captions';
 
-import { HOOK_DUR, CTA_HOOK_COPY } from './public-hook-config';
+import { HOOK_DUR, CTA_HOOK_COPY, PUBLIC_MIN_VERIFIED } from './public-hook-config';
 import { RECORD_HOOK_COPY } from './record-config';
 import { config as loadEnv } from 'dotenv';
 // Spawned via execSync from the assembler — under the detached reel:daily runner
@@ -127,8 +127,14 @@ async function alldayReceipts(date: string): Promise<{ total: number; verified: 
  * verify_public is now not built at all (assemble-verification-reel.ts
  * skips it before the hook renders); this card only ever sees a zero day on
  * allday_public, where the process card stands and no count tag is written. */
+/** MKT-94 / R5 (Ledger ruling 2026-12-12): allday_public is built every day,
+ *  and a count below the public floor is never shown — the card takes its
+ *  NO-COUNT shape instead. verify_public keeps the plain > 0 test: that cut is
+ *  not assembled below the floor at all, and its COUNT GATE needs the tag. */
+const showsCount = (r: { total: number; verified: number } | null): r is { total: number; verified: number } =>
+  !!r && r.total > 0 && r.verified >= (VERIFY ? 1 : PUBLIC_MIN_VERIFIED);
 function cardCopy(r: { total: number; verified: number; verified30d: number } | null) {
-  if (r && r.total > 0 && r.verified > 0) {
+  if (showsCount(r)) {
     return { eyebrow: VERIFY ? "YESTERDAY'S RECEIPTS" : "YESTERDAY'S BOARD", big: `${r.verified} of ${r.total}`, line: 'SIGNALS VERIFIED', sub: '40+ STATES & PROVINCES · CHECKED AGAINST THE DRAW RESULTS' };
   }
   return { eyebrow: 'EVERY MORNING', big: 'GRADED', line: 'IN THE OPEN', sub: '40+ STATES & PROVINCES · PUBLISHED BEFORE THE DRAW' };
@@ -234,7 +240,7 @@ function cardCopy(r: { total: number; verified: number; verified30d: number } | 
     (CTA ? `-metadata hm_hook_kind="cta" ` : RECORD ? `-metadata hm_hook_kind="record" ` : ``) +
     // MKT-75: the count as the card shows it, machine-readable, for the
     // assembler's fail-closed equality gate. Absent on the 30d / no-data shapes.
-    (receipts && receipts.total > 0 && receipts.verified > 0
+    (showsCount(receipts)
       ? `-metadata hm_hook_verified="${receipts.verified}" -metadata hm_hook_total="${receipts.total}" `
       : ``) +
     `"${out}"`,

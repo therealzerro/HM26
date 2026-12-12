@@ -1386,14 +1386,20 @@ export default function ReelsView() {
     (async () => {
       try {
         const rows = await fetchFromSupabase<{ key: string; value: any }[]>({
-          path: '/rest/v1/app_config?key=in.(social_free_group_url,social_pro_url)&select=key,value',
+          path: '/rest/v1/app_config?key=in.(social_free_group_url,social_pro_url,social_pro_group_url)&select=key,value',
         });
+        // MKT-94 (O4): social_pro_url is now the Pro SUBSCRIBE link (caption
+        // copy). The hand-off DESTINATION for a Pro reel is the Pro room itself,
+        // social_pro_group_url; the old key is only a fallback if it is unset.
         const map: GroupUrls = {};
+        let proLegacy: string | undefined;
         (rows ?? []).forEach(r => {
           const v = typeof r.value === 'string' ? r.value.replace(/^"|"$/g, '') : String(r.value ?? '');
           if (r.key === 'social_free_group_url') map.free = v;
-          if (r.key === 'social_pro_url') map.pro = v;
+          if (r.key === 'social_pro_group_url') map.pro = v;
+          if (r.key === 'social_pro_url') proLegacy = v;
         });
+        if (!map.pro) map.pro = proLegacy;
         setUrls(map);
       } catch { /* group links optional — buttons fall back to /groups/ */ }
     })();

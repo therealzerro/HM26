@@ -38,7 +38,7 @@ import { MODAL_COUNT, GRID_DUR, MODAL_HOLD, modalWindow } from '../constants/ree
 import { probeStinger, stingerAdds } from './reel-stinger';
 import { bedWindow, BED_TARGET_RMS, BED_MIX_DB, MAX_BED_CORRECTION, type BedWindow } from './reel-bed';
 import { STINGERS, STINGER_DUR, INTRO_XFADE } from './stinger-config';
-import { REEL_SCOPES, parseScopeFlag, parseVariantFlag, positionals, reelKind, bodyFile, captureModeFor, type Variant } from './reel-scopes';
+import { REEL_SCOPES, parseScopeFlag, parseVariantFlag, parseSkipVariantFlag, positionals, reelKind, bodyFile, captureModeFor, type Variant } from './reel-scopes';
 import { PRO_ROOM_FROM, PRO_ROOM_STAMP_EYEBROW, isSealedKind } from './pro-room-config';
 import { assertBodyDate, assertBodyRedaction, assertBodyPublic, readTriple, readHookCount } from './reel-provenance';
 import { resolveEndcard } from './reel-endcard';
@@ -249,9 +249,12 @@ const publicStampPng = join(REELS, `_stamp_public_${stamp}.png`);
 // one-off assembly of a single sibling must not rebuild the others' finals
 // (and then tempt a full re-publish, which resets their posted rows).
 const ONLY_VARIANT = parseVariantFlag(process.argv);
-const VARIANTS = ONLY_VARIANT ? SPEC.variants.filter(v => v === ONLY_VARIANT) : SPEC.variants;
+// MKT-94: `--skip-variant=public` = the group cuts only (the runner builds the
+// public cut afterwards, isolated). A scope with no such variant is a no-op.
+const SKIP_VARIANT = parseSkipVariantFlag(process.argv);
+const VARIANTS = (ONLY_VARIANT ? SPEC.variants.filter(v => v === ONLY_VARIANT) : SPEC.variants).filter(v => v !== SKIP_VARIANT);
 if (VARIANTS.length === 0) {
-  console.error(`ABORT: scope "${SCOPE}" declares no "${ONLY_VARIANT}" variant.`);
+  console.error(`ABORT: scope "${SCOPE}" declares no "${ONLY_VARIANT ?? `non-${SKIP_VARIANT}`}" variant.`);
   process.exit(1);
 }
 if (VARIANTS.some(v => captureModeFor(SCOPE, v) === 'public')) {
@@ -261,10 +264,19 @@ if (VARIANTS.some(v => captureModeFor(SCOPE, v) === 'public')) {
 // a public variant will use it (flipped, or forced for a preview). Tier-1
 // linted fail-closed inside the renderer.
 const publicHookStampPng = join(REELS, `_stamp_public_hook_${stamp}.png`);
+// MKT-94 (Ledger ruling 2026-12-12): a hook-stamp or hook-card render that
+// fails (tier-1 lint, renderer crash) FALLS BACK to the classic stamp / classic
+// open instead of aborting — a gate failure must never cost the day its reel.
+let stampHookFailed = false;
 const wantsStampHook = (v: Variant): boolean =>
-  captureModeFor(SCOPE, v) === 'public' && !CLASSIC_STAMP && !process.argv.includes('--classic-open') && (FORCE_STAMP_HOOK || stampHookFlipped);
+  captureModeFor(SCOPE, v) === 'public' && !stampHookFailed && !CLASSIC_STAMP && !process.argv.includes('--classic-open') && (FORCE_STAMP_HOOK || stampHookFlipped);
 if (VARIANTS.some(wantsStampHook)) {
-  sh(`npx tsx scripts/render-reel-stamp.ts drop_public ${stamp} - "${publicHookStampPng}"`);
+  try {
+    sh(`npx tsx scripts/render-reel-stamp.ts drop_public ${stamp} - "${publicHookStampPng}"`);
+  } catch {
+    stampHookFailed = true;
+    console.log(`FALLBACK(stamp): the MKT-80 hook stamp failed to render — the public cut keeps the classic drop stamp today (MKT-94).`);
+  }
 }
 // MKT-77: the CTA cut's stamp names the cover as deliberate on every body
 // frame ("COVERED UNTIL TOMORROW · <scope> · <date>") — the still has no
@@ -344,21 +356,32 @@ for (const v of VARIANTS) {
   // must still build, and publish-reels is existsSync-filtered so the chain
   // registers two cuts instead of three. Any same-stamp public final is
   // removed so a re-run can never publish a below-floor cut.
+  // ⛔ MKT-94 / R5 (LEDGER RULING 2026-12-12) — allday_public IS BUILT EVERY
+  // DAY. The MKT-91 floor no longer skips this kind (it still skips
+  // verify_public, whose whole hook is the receipts count). On a day below
+  // PUBLIC_MIN_VERIFIED the hook card renders its NO-COUNT shape (the renderer
+  // decides, same threshold) and writes no count tag; the cut builds anyway.
+  // The floor stays a property of the COUNT: a 1-of-6 or 2-of-6 number is
+  // never shown on a cold feed.
+  // MKT-94 fallback: if the hook card cannot render at all (tier-1 lint,
+  // browser, ffmpeg), the cut opens CLASSIC (anchor intro + stinger) instead
+  // of aborting.
   const publicHook = bodyMode === 'public' ? join(REELS, `_hook_${kind}_${stamp}.mp4`) : null;
-  if (publicHook) {
-    sh(`npx tsx scripts/render-public-hook.ts ${stamp} "${publicHook}"`);
-    const count = readHookCount(publicHook);
-    const gate = publicReceiptsGate(count?.verified ?? null, count?.total ?? null);
-    if (!gate.ok) {
-      for (const stale of [join(REELS, `${kind}_${stamp}.mp4`), join(REELS, `${kind}_${stamp}_contact.png`), join(REELS, `${kind}_${stamp}_1x1.mp4`)]) {
-        if (existsSync(stale)) { rmSync(stale, { force: true }); console.log(`NOTE(${v}): removed stale ${stale} (a below-floor cut must not be published).`); }
-      }
-      console.log(`SKIP(${v}): ${gate.why} — OPERATOR RULING 2026-10-19 (MKT-91): ${kind} is built only on a ${PUBLIC_MIN_VERIFIED}-or-more day. Group cuts continue; no ${kind} today.`);
-      continue;
+  let hookFailed = false;
+  if (publicHook && !process.argv.includes('--classic-open')) {
+    try {
+      sh(`npx tsx scripts/render-public-hook.ts ${stamp} "${publicHook}"`);
+      const count = readHookCount(publicHook);
+      const gate = publicReceiptsGate(count?.verified ?? null, count?.total ?? null);
+      console.log(gate.ok
+        ? `NOTE(${v}): receipts hook card — ${gate.why}.`
+        : `NOTE(${v}): NO-COUNT hook card (R5, MKT-94) — ${gate.why}; ${kind} builds every day, the count is simply not shown.`);
+    } catch {
+      hookFailed = true;
+      console.log(`FALLBACK(${v}): the hook card failed to render — ${kind} opens CLASSIC today (anchor intro + stinger), MKT-94.`);
     }
-    console.log(`NOTE(${v}): PUBLIC RECEIPTS FLOOR PASS (MKT-91) — ${gate.why}.`);
   }
-  const coldOpen = bodyMode === 'public' && !process.argv.includes('--classic-open');
+  const coldOpen = bodyMode === 'public' && !hookFailed && !process.argv.includes('--classic-open');
   // MKT-77: the CTA cut opens on a hook card too — the same machinery, a
   // different card (--kind=cta: fixed copy, tier-2 lint, drop cyan).
   const hookOpen = coldOpen || ctaCut;
@@ -439,7 +462,13 @@ for (const v of VARIANTS) {
   // usable VO window is bodyDur+0.4 (+1.1 overlap allowance) — 17.5s ceiling.
   // MKT-77: on the CTA cut the voice enters CTA_VO_LEAD before the dissolve
   // completes — 0.8s into the silent card, over the words it is saying.
-  const voiceStart = intro ? +(openDur - (ctaCut ? CTA_VO_LEAD : INTRO_VO_LEAD)).toFixed(2) : 0;
+  // MKT-94 / H3 (Ledger R15, 2026-12-12): on the PUBLIC COLD OPEN the voice
+  // starts at frame 0, over the hook card — the card used to play 1.6s of
+  // silence (HOOK_DUR − INTRO_VO_LEAD) while 3-second holds were being decided.
+  // `--classic-vo` restores the old entry point.
+  const voFromZero = coldOpen && !process.argv.includes('--classic-vo');
+  const voiceStart = intro ? (voFromZero ? 0 : +(openDur - (ctaCut ? CTA_VO_LEAD : INTRO_VO_LEAD)).toFixed(2)) : 0;
+  if (voFromZero) console.log(`NOTE(${v}): VOICE FROM FRAME 0 (H3, MKT-94) — was ${+(openDur - INTRO_VO_LEAD).toFixed(2)}s.`);
   const voiceWindow = +(openDur + bodyDur - voiceStart).toFixed(2);
   // MKT-21: named epsilon, and exact equality resolves to OVERLAP by decision —
   // see OVERLAP_EPSILON. The slack is logged whenever it is thin, because a

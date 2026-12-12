@@ -49,7 +49,7 @@ import { bodyFile } from './reel-scopes';
 import { lintCaption } from '../lib/social/brandLint';
 import { RECORD_DIR, RECORD_KIND } from './record-config';
 import { fetchSamedayProvenance, fmtGap } from './reel-sameday';
-import { REEL_SCOPES, RETENTION_EXEMPT_KINDS, isScope, reelKind, parseVariantFlag, type Scope } from './reel-scopes';
+import { REEL_SCOPES, RETENTION_EXEMPT_KINDS, isScope, reelKind, parseVariantFlag, parseSkipVariantFlag, type Scope } from './reel-scopes';
 import { generateAndUploadCaptionsPdf } from './render-captions-pdf';
 
 loadEnv({ path: '.env.backtest' });
@@ -108,6 +108,13 @@ const restArgs = process.argv.slice(3);
 const PREVIEW = restArgs.includes('--preview');
 const CAPTIONS_ONLY = restArgs.includes('--captions-only');
 const ONLY_VARIANT = parseVariantFlag(process.argv);
+// MKT-94: `--skip-variant=public` publishes everything EXCEPT the public cut —
+// the runner's group-first step. Still a full run for the local sweep.
+const SKIP_VARIANT = parseSkipVariantFlag(process.argv);
+if (SKIP_VARIANT && SKIP_VARIANT !== 'public') {
+  console.error('ABORT: --skip-variant supports "public" only (the isolated public cut, MKT-94).');
+  process.exit(1);
+}
 // MKT-40: verify HAS a variant now — `--variant=public` publishes ONLY
 // verify_public, leaving the verify row untouched (the MKT-26 upsert trap:
 // re-upserting an already-posted sibling wipes its posted stamp). `--variant=pro`
@@ -173,12 +180,12 @@ function reelFiles(): ReelFiles[] {
       sheet: join(dir, `verify_public_${stamp}_contact.png`),
     }];
     if (ONLY_VARIANT === 'public') return both.filter((t) => t.kind === 'verify_public');
-    if (ONLY_VARIANT === 'pro') return both.filter((t) => t.kind === 'verify');
+    if (ONLY_VARIANT === 'pro' || SKIP_VARIANT === 'public') return both.filter((t) => t.kind === 'verify');
     return both;
   }
   const spec = REEL_SCOPES[mode as Scope];
   const dir = join(ASSETS, spec.dir);
-  const variants = ONLY_VARIANT ? spec.variants.filter((v) => v === ONLY_VARIANT) : spec.variants;
+  const variants = (ONLY_VARIANT ? spec.variants.filter((v) => v === ONLY_VARIANT) : spec.variants).filter((v) => v !== SKIP_VARIANT);
   if (variants.length === 0) {
     console.error(`ABORT: scope "${mode}" declares no "${ONLY_VARIANT}" variant.`);
     process.exit(1);

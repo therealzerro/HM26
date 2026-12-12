@@ -250,6 +250,48 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### MKT-94 — RUN HARDENING + QUICK FIXES (Ledger rulings 2026-12-12, first build of the MKT-93 order) · 🟡 BUILT 2026-12-12, PARTLY VERIFIED · H6 NOT BUILT · O4 rows NOT yet applied (report-first ruling) · next MKT ID **95**
+
+**Built (code):**
+- **Run order / isolation** — `scripts/run-daily-reels.sh` rewritten below the detach block: per kind the group cuts render, assemble and PUBLISH first; the public cut (verify_public, allday_public) runs last and isolated, a failure there is logged SKIPPED and is never fatal; a failed kind no longer stops the loop (exit code 1 is reported after every kind has had its turn). New flag `--skip-variant=public` (`scripts/reel-scopes.ts parseSkipVariantFlag`, honoured by `assemble-allday-reels.ts` and `publish-reels.ts`, still a full run for the local sweep). `package.json` `reel:verify` / `reel:allday` reordered the same way for by-hand runs. Root cause it answers: BUG-189 (10/24, a tier-1 abort in the public All-Day render took allday_pro + allday_free down and stopped midday/evening).
+- **Run summary + Admin banner** — `scripts/reel-run-summary.ts` writes every outcome (built / skipped / failed + reason) to `app_config.reel_last_run_summary` (not an engine key; service role); `components/admin/ReelRunSummaryBanner.tsx` mounted in `app/(tabs)/admin.tsx` lists everything skipped or failed for today's run.
+- **Classic-open fallback** — a hook-card or hook-stamp RENDER failure (tier-1 lint, browser, ffmpeg) now falls back to the classic stamp / classic open in both assemblers instead of aborting. verify_public's COUNT GATE (card count ≠ body count) is NOT softened — it still stops that cut, which is now isolated.
+- **R5** — allday_public is built EVERY day. The MKT-91 floor no longer skips it; below 3 of 6 the hook card takes its no-count shape and writes no count tag (`render-public-hook.ts showsCount`). verify_public floor unchanged (≥3 of 6). Interim card text = the existing process card (EVERY MORNING / GRADED / IN THE OPEN / 40+ STATES & PROVINCES · PUBLISHED BEFORE THE DRAW); Ledger's approval of the final text is owed.
+- **H3** — voice from frame 0 on the public cold opens (allday_public, verify_public); rollback `--classic-vo`.
+- **Lint** — three universal blocking rules in `lib/social/brandLint.ts`: `no-subscriber-count`, `no-official`, `no-bare-40-states`; `__tests__/brandLintStayRules.test.ts`.
+- **Home string** — `app/(tabs)/index.tsx`: "verified vs official draws" → "verified against the draw results".
+- **O4 (code half)** — Admin used `social_pro_url` both as the caption link AND as the Pro-room hand-off destination; a plain row swap would have pointed Pro hand-offs at the Subscribe page. `ReelsView.tsx` / `PublishView.tsx` now read a new key `social_pro_group_url` for the destination (fallback: `social_pro_url`). Sample/test strings moved to the Subscribe link (`captionBanks.ts` LINT_SAMPLE + 4 test files).
+
+**Verified:** jest 18 suites / 173 tests pass; filtered `tsc --noEmit` clean; `npm run lint` 0 errors, `check:posted-order` OK; `reel:check` 0 fail; runner loop exercised against stub commands (all-ok, public failure, session failure, group failure + zero-day verify) — summary and exit codes as designed; today's allday_public and yesterday's verify_public re-assembled for test (cold open, count gate pass, opening second −91 dB → −15.7 dB), then the published files restored from git; no-count card rendered for 12/09 (2 of 6) with no count tag.
+**NOT verified:** the Pro/Free group assembly through `--skip-variant=public` could not finish an encode in-session — Claude Code's background memory-pressure reaper SIGTERMed ffmpeg four times (traced: sender = the `claude` process; not OOM, not the command — the flag only filters the variant list and the ffmpeg command is unchanged). First real proof = the next detached `reel:daily`. The Admin banner was typechecked, not viewed in a browser.
+**NOT built — H6** (CTA text readable for the full endcard): the route is `TEXT_FADE_IN` 4.5s → earlier in `scripts/endcard-config.ts` + `npm run endcard:build` for the whole endcard set, then an eyeball of every motion (the motions were cut to keep the text band clear only from 4.5s). Not run: it re-encodes shipped brand assets and the session cannot hold encodes today.
+**O4 rows — HELD for the report-first ruling:** `app_config.social_pro_url` → `"https://www.facebook.com/HitMasterapp/subscribenow"`; NEW `app_config.social_pro_group_url` = `"https://www.facebook.com/groups/hitmasterzk"`. Until they are applied every caption still carries the group link. Not changed, operator's call: `assets/HitMaster_Master_Marketing_Brand_Reference.md:575` (the Page bio text) and `docs/facebook_publishing_setup.md:124` (placeholder).
+
+### MKT-93 — Ledger work order 2026-12-12 "FB PERFORMANCE + PRO RETENTION + ZERO-DAY PREVENTION" · 📐 PHASE 0 REPORTED 2026-12-12 · NOTHING BUILT · rulings owed by Ledger · next MKT ID **94**
+
+**Report:** `docs/mkt93_phase0_report.md` (Items 0–8, build sequence, 27 numbered rulings). Item 8 (multi-platform publishing scope: Buffer free API vs Upload-Post, Page + YouTube Shorts + X) was added by Ledger the same day, scope only. Phase 0 changed no code, no schema, no engine, no caption, no lint, no export path. The only writes are this entry, BRAND-05 below and the handoff changelog line (v7.40).
+
+**Headline findings (queries in the report):**
+- Meta's 18 zero-reel days since 10/22 match the app's hand-off log one for one: 6 days nothing was exported (11/14, 11/15, 11/18, 11/23, 12/08, 12/09), 11 days the full set was exported and nothing was handed off, 1 day (11/02) only the Pro room was handed off. No day since 10/22 with a hand-off gap is missing from Meta's list. 5 of the 11 were late runs (first export after 9:30 AM ET).
+- Public-labelled exports fell from 2.38/day (9/12–10/21) to 1.33/day (10/22–11/30) and 0.92/day (12/1–12/12): MKT-91 floor skipped `allday_public` on 31 of 47 run days since 10/21, and `record_public` was held on 18 run days (30-of-30 gate).
+- The repo cannot see Page posts: `social_posts` has no public-Page reel row; hand-off targets are free group / pro group / cross-post only. Pro reels were handed off to the pro group only (115 hand-offs 10/15–12/12).
+- Roster: app 45 active vs Meta 44, but no Meta export of any kind has been imported since 10/15 (roster, group, page, earnings series all end 10/13–10/14). E3 `pro_onboarding_touches` = 0 rows. E4–E6 not built.
+- Caption lint 10/14–12/12 over 461 stored captions: 0 R-B, 0 "official", 0 subscriber counts, 0 aggregate-count hooks, 0 bare "40+ STATES" (54 captions say "40+ states and/& provinces").
+
+### BRAND-05 — OPERATOR POLICY RULING 2026-12-12: THE PUBLIC PAGE CARRIES PRO + FREE REELS, DIGITS VISIBLE (relayed by Ledger's work order of 12/12, "deliberate and final") · 📝 DOCUMENTED ONLY — no lint, export or caption code changed
+
+**Ruling.** Pro and Free reels with the digits visible have been posted to the public Page and cross-posted to outside groups for about two months with no Meta violation. From 2026-12-12 the tier-1 public-redaction law no longer governs content posted on the Page.
+
+**Supersedes, for content posted on the Page:** (1) the tier-1 redaction law (MKT-30 `--redact`, "Q1 ABSOLUTE at tier 1"); (2) the public vocabulary relabel (`--relabel`: STRAIGHT→EXACT ORDER, BOX→ANY ORDER); (3) the tier-1 bans on 3-digit numbers, STRAIGHT MATCH / BOX MATCH, pricing and Pro / first-look wording.
+
+**Unchanged on every surface:** STAT-01 R-A / R-B; no Pro subscriber counts; no "official" for draw results; the honest jurisdiction count (42 = 37 states + 5 provinces, bare "40+ STATES" retired); never post a zero-match verify.
+
+**Not changed by this entry:** the code still enforces the old law everywhere it did on 12/11 (redacted public cuts, relabel, tier-1 caption lint, MKT-91 floor, Two-Question filter). The drift list is Item 0.d of `docs/mkt93_phase0_report.md`; each line needs a Ledger ruling before it is touched. CLAUDE.md's brand-voice section and Skill Brief v2 are in-app / store / push law and are NOT superseded by this ruling unless Ledger says so (question in the report).
+
+**MKT-93 RULINGS RECEIVED 2026-12-12 (Ledger, report accepted)** — O1 scheduled posting allowed ONLY inside a third-party publishing service (Buffer); OPS-01 stands for everything else. O2 Buffer FREE plan; Page first comment by hand, text printed on the captions sheet. O3 no-board day: Pro room gets nothing. O4 Pro link = `https://www.facebook.com/HitMasterapp/subscribenow`. R1 Pro public release: Midday 4:30 PM ET same day, All-Day + Evening next morning (interim: next morning's verify). R3 public caption families unchanged. R4 redacted cuts kept, destination YouTube, last + isolated. R5 allday_public every day, verify_public floor stays. R9 "40+ states & provinces" stays; core banned words stand everywhere. R10 9:15 AM ET device alert. R12 minimum day = Pro brief + Free brief + Free All-Day reel. R13 evergreen queue (10 to start). R14 Stories dropped. R15 H3 + H6. R16 H1 trial on allday_free. R18 link on caption line 1 for every Page-reachable kind. R19 keep `#DataAnalysis #PatternAnalysis` on all Page captions. R20–22 metrics ledger shape. R24 Page + Instagram digit-visible; YouTube covered cuts only; X skipped. R26 Buffer API, 3 channels. R27 fallback = evergreen only, 9:30 AM ET. Build order: MKT-94, 95, 96, 98, 102, 103, 101, 97, 104, 99, 100 — one at a time, report after each.
+
+**BRAND-05 AMENDMENT 2026-12-12 (Ledger rulings R2 / R6 / R7 / R8)** — (R2) BRAND-05 also covers cross-posts to outside groups (tier 3). (R6) The Two-Question filter is RETIRED for the Facebook Page, Instagram and cross-posts (reels and images); it is KEPT for YouTube and X. (R7) Public brief images follow BRAND-05 on Page / Instagram / cross-post. (R8) Skill Brief v2 and the CLAUDE.md tier map get DATED AMENDMENT BLOCKS, never in-place edits — owed under MKT-100; in-app, store and push copy rules are untouched. Standing repo note this overrides: `constants/socialPlatforms.ts` still marks Instagram `enabled:false` ("DO NOT ENABLE"); R24 now allows Instagram — the flag is unchanged until MKT-104.
+
 ### MKT-92 — FREE SOCIAL BRIEF SHOWS THE ALL-DAY SIX (operator, 2026-11-10: "i want the free social breif to show the free all day 6 picks, fix this") ✅ SHIPPED 2026-11-10 · next MKT ID **93**
 
 - **Was:** the free (tier 2) brief locked all three boards ("releases in Pro first" ×3) — no digits on the free card at all, though the All-Day board is the free room's own board (allday_free reel shows it in full).
@@ -4216,6 +4258,28 @@ tsc/eslint delta 0.
 **Explicitly NOT changed:** box import's post-commit auto-regen of all 3 scopes (operator-clicked flow, predates OPS-01 — flagged for operator review, not removed unilaterally); `importHistoryMutation`'s box branch (unused after route deletion but kept as guard); daily_input import type itself (Dashboard pipeline checklist card reads `imports.type='daily_input'` per scope — load-bearing as a ritual marker); ARCH-05 note — the inline hit-detection implementation was ALREADY gone (BUG-131/BUG-145 work); CLAUDE.md updated to reflect single-implementation reality.
 
 **Verification:** `npx tsc --noEmit` — 5 errors in touched files, all reproduced on HEAD (pre-existing prop-typing debt), delta 0. `eslint` on touched files — 3 errors, all reproduced on HEAD, delta 0. CLI dry-run parse regression exact (742/742). New view queried live (30 box + 300 pair rows, correct counts).
+
+### OPS-10 — 2026-12-08 NO-RUN DAY → slates + AT + DI + report BACKFILLED via ENG-BACKFILL-01/02 (2026-12-09 ET) — ✅ 12/08 complete · 12/09 boards built ~13:30 ET on operator ask
+
+**State found (12/09 13:20 ET):** `histories` 12/07 = 33 midday / 42 evening, 12/08 = 33 / 42 (prior Mon/Tue 11/30, 12/01 = 33/41, 33/42). 12/07 boards present and graded, all three scopes (the date as typed in the ask was intact). `slate_snapshots` / `adaptive_tracking` / `daily_intelligence` / `engine_daily_report` empty for 12/08, all three scopes. 12/09: no boards, no draws imported yet.
+
+**Writes (12/08):** `backfill:slate` dry-run then `--apply`, gate 3/3 exact vs the 12/07 boards both times → 3 snapshots (`_source=backfill`) + 18 AT rows; `run-hit-detection` 4 found, 0 errors. `backfill:di --apply` → 93 DI rows (32/31/30). `compute-daily-report` re-run for 12/07 and 12/08. Gap scan clean through 12/08. No engine code or `app_config` changed.
+
+| 12/08 scope | board (posted rank order) | matched | straight / box |
+|---|---|---|---|
+| midday | {3,5,7} {1,7,8} {4,5,8} {1,3,8} {3,6,7} {1,5,6} | 2 of 6 | 1 / 1 (CA 548 straight, SC) |
+| evening | {3,7,9} {2,8,9} {1,2,7} {1,3,8} {2,4,9} {3,5,7} | 1 of 6 | 0 / 1 (PA) |
+| allday | {0,4,6} {1,7,8} {2,8,9} {0,6,7} {1,3,8} {3,5,7} | 1 of 6 | 0 / 1 (NE) |
+
+12/07 as graded: midday 0 of 6, evening 0 of 6, allday 2 of 6 (1 straight / 1 box).
+
+**12/09 boards — built 12/09 ~13:30 ET on operator ask ("build today's boards").** Headless mirror of `handleFullWorkflow` (anon key, same bodies): box rebuild 6050/6600 updated, pair rebuild 1946/3300 updated, 0 failed; AUC 12 rows for 12/08; `run-hit-detection` 12/08 + 12/09 0 errors; `compute-slate-zk6` ×3 `targetDate=2026-12-09` (`post_cutoff_frozen:false`); `compute-daily-report` 12/08 + 12/09. No 12/09 draws were in `histories` at build time (0 rows), but the build was after the 10:00 ET midday/allday cutoff and after midday draws had been held.
+
+| 12/09 scope | board (posted order) |
+|---|---|
+| midday | 126 573 623 381 746 713 |
+| evening | 406 456 961 537 975 056 |
+| allday | 385 764 085 075 657 605 |
 
 ### OPS-09 — "Start reel run" button in Admin → Reels → GitHub runner (2026-11-25) — 🟡 BUILT, edge fn deployed; awaiting one-time token setup + first eyeballed run
 

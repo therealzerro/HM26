@@ -242,6 +242,31 @@ export function parseVariantFlag(argv: string[]): Variant | null {
   return val;
 }
 
+/**
+ * MKT-94 (2026-12-12) — `--skip-variant=public`: everything EXCEPT one variant.
+ * The daily runner builds and publishes the group cuts FIRST with this flag and
+ * the public cut afterwards with `--variant=public`, so a failure in the public
+ * (redacted + relabelled, tier-1 linted) path can never take the Pro and Free
+ * cuts down with it — the 10/24 BUG-189 run did exactly that. Unlike
+ * `--variant`, a skip run is still a FULL run for retention purposes (the
+ * shared per-day artifacts are swept), because only the isolated cut is left
+ * out. Mutually exclusive with `--variant`.
+ */
+export function parseSkipVariantFlag(argv: string[]): Variant | null {
+  const flag = argv.find(a => a.startsWith('--skip-variant='));
+  if (!flag) return null;
+  const val = flag.slice('--skip-variant='.length).trim().toLowerCase();
+  if (val !== 'pro' && val !== 'free' && val !== 'public') {
+    console.error(`ABORT: unknown --skip-variant=${val} — expected pro | free | public.`);
+    process.exit(1);
+  }
+  if (argv.some(a => a.startsWith('--variant='))) {
+    console.error('ABORT: --skip-variant and --variant are mutually exclusive.');
+    process.exit(1);
+  }
+  return val;
+}
+
 /** Positional args with every --flag stripped, so flags can go anywhere. */
 export function positionals(argv: string[]): string[] {
   return argv.filter(a => !a.startsWith('--'));

@@ -69,30 +69,139 @@ FLAGS=""
 [ "$SKIP_PREFLIGHT" = 1 ] && FLAGS="$FLAGS · preflight skipped"
 [ "$ALLOW_ALL_MATCHED" = 1 ] && FLAGS="$FLAGS · record --allow-all-matched"
 echo "=== daily reel run $STAMP (from=${FROM:-verify}$FLAGS) ==="
-STARTED=0
-for KIND in "${ORDER[@]}"; do
-  if [ -n "$FROM" ] && [ "$STARTED" = 0 ]; then
-    [ "$KIND" = "$FROM" ] && STARTED=1 || { echo "--- skip $KIND (before --from)"; continue; }
+
+# ── MKT-94 (Ledger ruling 2026-12-12) — RUN HARDENING ───────────────────────
+# Three rules, all learned from the 10/24 run (BUG-189: a tier-1 abort in the
+# PUBLIC All-Day render took allday_pro + allday_free down with it and then
+# stopped midday and evening):
+#   1. GROUP CUTS FIRST. Each kind renders, assembles and PUBLISHES its Pro /
+#      Free cuts before the public (redacted, tier-1 linted) cut is touched.
+#   2. THE PUBLIC CUT IS ISOLATED. It runs last in its kind; a failure is
+#      logged as SKIPPED and is never fatal.
+#   3. ONE FAILED KIND NEVER STOPS THE NEXT. The loop always runs to the end;
+#      the exit code reports failures after everything else has had its turn.
+# Every outcome lands in the RUN SUMMARY at the bottom of the log and in
+# app_config.reel_last_run_summary, which Admin → Reels shows as a banner.
+TODAY_ET="$(TZ=America/New_York date +%Y%m%d)"
+YDAY_ET="$(TZ=America/New_York date -d 'yesterday' +%Y%m%d)"
+OUTCOMES=()   # "<reel kind>|built|skipped|failed|<why>"
+note() { OUTCOMES+=("$1|$2|$3"); echo "--- outcome: $1 → $2${3:+ ($3)}"; }
+FAILED=0
+
+run_verify() {
+  # Group verify: render → assemble → publish (public left out).
+  npx tsx scripts/render-verification-reel.ts \
+    && npx tsx scripts/assemble-verification-reel.ts \
+    && npx tsx scripts/publish-reels.ts verify --skip-variant=public
+  local RC=$?
+  if [ "$RC" -ne 0 ]; then
+    # verify legitimately aborts on a zero-match day (never post a no-match verify).
+    note verify skipped "exit $RC — zero-match day or render gate; see the log above"
+    note verify_public skipped "group verify did not build"
+    return 0
   fi
-  echo "=== reel:$KIND ==="
-  if [ "$KIND" = "record" ] && [ "$ALLOW_ALL_MATCHED" = 1 ]; then
+  note verify built ""
+  # Public half, isolated.
+  local PUB="assets/marketing/verify_reels/verify_public_${YDAY_ET}.mp4"
+  if npx tsx scripts/render-verification-reel.ts --public \
+      && npx tsx scripts/assemble-verification-reel.ts --variant=public; then
+    if [ -f "$PUB" ]; then
+      npx tsx scripts/publish-reels.ts verify --variant=public \
+        && note verify_public built "" \
+        || note verify_public skipped "publish failed — the group verify is unaffected"
+    else
+      note verify_public skipped "below the receipts floor (fewer than 3 of 6) — by rule, MKT-91"
+    fi
+  else
+    note verify_public skipped "public render or assembly failed — the group verify is unaffected"
+  fi
+  return 0
+}
+
+run_allday() {
+  npx tsx scripts/render-allday-body.ts \
+    && npx tsx scripts/assemble-allday-reels.ts --skip-variant=public \
+    && npx tsx scripts/publish-reels.ts allday --skip-variant=public
+  local RC=$?
+  if [ "$RC" -ne 0 ]; then
+    note allday_pro failed "exit $RC"; note allday_free failed "exit $RC"
+    note allday_public skipped "group All-Day did not build"
+    return "$RC"
+  fi
+  note allday_pro built ""; note allday_free built ""
+  # Public cut, isolated: redact + relabel render → assemble → publish.
+  if npx tsx scripts/render-allday-body.ts --redact --relabel \
+      && npx tsx scripts/assemble-allday-reels.ts --variant=public \
+      && [ -f "assets/marketing/allday_reels/allday_public_${TODAY_ET}.mp4" ] \
+      && npx tsx scripts/publish-reels.ts allday --variant=public; then
+    note allday_public built ""
+  else
+    note allday_public skipped "public render, assembly or publish failed — Pro and Free All-Day are unaffected"
+  fi
+  return 0
+}
+
+run_session() {   # $1 = midday | evening
+  npm run "reel:$1"
+  local RC=$?
+  if [ "$RC" -ne 0 ]; then
+    note "${1}_pro" failed "exit $RC"; note "${1}_free" failed "exit $RC"
+    return "$RC"
+  fi
+  note "${1}_pro" built ""; note "${1}_free" built ""
+  return 0
+}
+
+run_record() {
+  if [ "$ALLOW_ALL_MATCHED" = 1 ]; then
     # Same chain as package.json reel:record, with the renderer's all-matched
     # override — the one flag reel:record cannot carry through npm.
     npx tsx scripts/render-record-body.ts --allow-all-matched \
       && npx tsx scripts/assemble-record-reel.ts \
       && npx tsx scripts/publish-reels.ts record
   else
-    npm run "reel:$KIND"
+    npm run reel:record
   fi
+  local RC=$?
+  if [ "$RC" -ne 0 ]; then
+    note record_public skipped "exit $RC — record gate (30 of 30 needs --allow-all-matched on the operator's word) or render gate"
+  else
+    note record_public built ""
+  fi
+  return 0
+}
+
+STARTED=0
+for KIND in "${ORDER[@]}"; do
+  if [ -n "$FROM" ] && [ "$STARTED" = 0 ]; then
+    [ "$KIND" = "$FROM" ] && STARTED=1 || { echo "--- skip $KIND (before --from)"; continue; }
+  fi
+  echo "=== reel:$KIND ==="
+  case "$KIND" in
+    verify)         run_verify ;;
+    allday)         run_allday ;;
+    midday|evening) run_session "$KIND" ;;
+    record)         run_record ;;
+  esac
   RC=$?
   echo "EXIT($KIND):$RC"
-  if [ "$RC" -ne 0 ] && [ "$KIND" != "verify" ] && [ "$KIND" != "record" ]; then
-    # verify legitimately aborts on a zero-match day; record aborts on its own
-    # gates (count gate, three-digit assert, all-matched reject) and is last
-    # anyway; a slate kind failing is real. Stop so the log ends at the
-    # failure instead of burying it.
-    echo "=== STOPPED at $KIND (exit $RC) — resume with: npm run reel:daily -- --from=$KIND ==="
-    exit "$RC"
+  if [ "$RC" -ne 0 ]; then
+    FAILED=1
+    echo "=== $KIND FAILED (exit $RC) — continuing with the next kind (MKT-94). Resume this one with: npm run reel:daily -- --from=$KIND ==="
   fi
 done
+
+echo "=== RUN SUMMARY $STAMP ==="
+for O in "${OUTCOMES[@]}"; do
+  IFS='|' read -r K ST WHY <<<"$O"
+  printf '  %-15s %-8s %s\n' "$K" "$ST" "$WHY"
+done
+# Best-effort: the summary row is what the Admin banner reads. A failure to
+# write it never changes the run's result.
+printf '%s\n' "${OUTCOMES[@]}" | npx tsx scripts/reel-run-summary.ts "$STAMP" "${FROM:-verify}" \
+  || echo "⚠ run summary not written to app_config (banner will show the previous run)."
+if [ "$FAILED" = 1 ]; then
+  echo "=== finished WITH FAILURES — see RUN SUMMARY ==="
+  exit 1
+fi
 echo "=== all kinds done ==="

@@ -2,7 +2,8 @@
 HITMASTER REEL COMMANDS — copy/paste reference
 ================================================================
 Rule: this file is ALWAYS updated when a reel command is added or
-changed. Every command has a description. (Last updated 2026-10-25 — FAULT-MON-01:
+changed. Every command has a description. (Last updated 2026-12-12 — MKT-94:
+RUN HARDENING — see MKT-94 RUN ORDER at the very end of this file. Previously 2026-10-25 — FAULT-MON-01:
 the gross-fault monitor is a 5th, fail-open preflight section + `npm run monitor:fault`;
 see FAULT MONITOR under the PRE-FLIGHT GATE. Previously 2026-10-19 — MKT-91:
 THE PUBLIC RECEIPTS FLOOR — verify_public and allday_public are built ONLY when
@@ -1191,3 +1192,30 @@ npx tsx scripts/assemble-record-reel.ts 20260920 --three-row --preview # Stage 2
 # ⛔ OPERATOR RULING 9/21 (late) — SUPERSEDED 2026-10-19 by MKT-91 (floor is now 3 of 6, same SKIP, also on allday_public): a verify that shows a NO-MATCH day is NEVER posted → never built. `assemble-verification-reel.ts --variant=public` SKIPS (exit 0) when the body's hm_landed is "0 of N"; group verify still registers. The miss-day hook (NO MATCHES / ALL SIX MISSED) was built and removed the same evening — do not re-add.
 npx tsx scripts/render-public-hook.ts 20260920 /tmp/hook.mp4 --kind=verify_public  # on an All-Day 0-of-6 day this now renders the process card with NO count tag (the assembler never reaches it on such a day)
 npm run spot-check:draws                                               # CONFIG-19 weekly draw-row sample (not a reel command; listed so the Sunday routine is in one place)
+
+----------------------------------------------------------------
+MKT-94 RUN ORDER (2026-12-12) — what `npm run reel:daily` does now
+----------------------------------------------------------------
+  * Each kind builds and PUBLISHES its group cuts first (verify, allday_pro,
+    allday_free). The public cut (verify_public, allday_public) runs last and
+    alone. If it fails it is SKIPPED; the group cuts are already published.
+  * A failed kind does NOT stop the run. Midday, evening and record still run.
+    The run exits 1 at the end if any kind failed.
+  * The log ends with "=== RUN SUMMARY ===" (built / skipped / failed, with the
+    reason). Admin shows the same list in a banner for today's run.
+  * allday_public is built EVERY day. Below 3 of 6 the hook card shows no
+    count. verify_public still needs 3 of 6 or more. (This supersedes the
+    allday_public half of PUBLIC RECEIPTS FLOOR above.)
+  * A hook-card or hook-stamp failure falls back to the classic open.
+
+  npm run reel:daily -- --from=midday
+      Re-run from one kind after a failure (unchanged).
+  npx tsx scripts/assemble-allday-reels.ts --skip-variant=public
+  npx tsx scripts/publish-reels.ts allday --skip-variant=public
+      Group cuts only (Pro + Free). The public cut is left alone.
+  npx tsx scripts/assemble-allday-reels.ts --variant=public --classic-vo
+  npx tsx scripts/assemble-verification-reel.ts --variant=public --classic-vo
+      ROLLBACK for H3: voice enters after the hook card (1.6s) instead of at
+      frame 0.
+  npx tsx scripts/assemble-allday-reels.ts --variant=public --classic-open
+      Classic open by hand (unchanged flag).

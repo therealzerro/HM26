@@ -81,6 +81,6 @@ describe('weekly receipts — week window', () => {
 
 describe('weekly receipts — caption family lint-clean', () => {
   it('pro (4), free (2) and public (1) captions carry no blocking term', () => {
-    expect(lintWeeklyCaptions({ freeGroupUrl: 'https://www.facebook.com/groups/3851453614997541', proUrl: 'https://www.facebook.com/groups/hitmasterzk' })).toEqual({ pro: [], free: [], public: [] });
+    expect(lintWeeklyCaptions({ freeGroupUrl: 'https://www.facebook.com/groups/3851453614997541', proUrl: 'https://www.facebook.com/HitMasterapp/subscribenow' })).toEqual({ pro: [], free: [], public: [] });
   });
 });

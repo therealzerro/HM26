@@ -828,7 +828,7 @@ export default function HomeScreen() {
           <View style={s.heroCol}>
             <Text style={[s.heroColNum, { color: colors.cyan }]} maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit>{todayHitsDisplay}</Text>
             <Text style={s.heroColLabel}>{todayHits === 1 ? 'MATCH TODAY' : 'MATCHES TODAY'}</Text>
-            <Text style={s.heroColMeta}>verified vs official draws</Text>
+            <Text style={s.heroColMeta}>verified against the draw results</Text>
           </View>
           {nextDrawIn ? (
             <>

@@ -250,4 +250,25 @@ export const ENDCARD_MOTION_LOCKUP: Record<string, number> = {
 export const TEXT_FADE_IN = 4.5;
 export const TEXT_FADE_DUR = 0.7;   // fully opaque by 5.2s, held to 6.5s
 
+/**
+ * MKT-94 H6 + MKT-102 "tap our name" (Ledger rulings R15 / R18, wording approved
+ * 2026-12-12) — PROPOSED VALUES, PREVIEW ONLY UNTIL LEDGER SIGNS THE EYEBALL SET.
+ *
+ * H6: the CTA text should be readable for the whole endcard, not the last 1.3s.
+ * The proposal moves the lockup fade-in from 4.5s to 0.3s (opaque by 0.8s). The
+ * motions were cut to keep the text band clear only FROM 4.5s, so every motion
+ * has to be looked at with text over its first four seconds before this ships.
+ *
+ * Tap line: a fourth lockup line on the kinds whose caption line 1 is the free
+ * group link (R18). Pro cuts carry the Subscribe link and do not get it; the
+ * public cuts go to YouTube now (R4), where "tap our name" does not apply.
+ *
+ * `npm run endcard:build -- <kind|all> --preview=<dir>` builds with these values
+ * into <dir> and touches no shipped endcard and no motion metadata. A normal
+ * build still uses TEXT_FADE_IN and three lines until the approval flips them.
+ */
+export const TEXT_FADE_IN_H6 = 0.3;
+export const ENDCARD_TAP_LINE = 'TAP OUR NAME · FREE BOARD PINNED';
+export const ENDCARD_TAP_KINDS: readonly string[] = ['allday_free', 'midday_free', 'evening_free', 'verify', 'verify_midday'];
+
 export const OUT_W = 1080, OUT_H = 1920;

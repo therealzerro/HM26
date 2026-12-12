@@ -18,7 +18,7 @@
 // Usage: tsx scripts/build-endcard.ts <variant|all>
 import { chromium } from 'playwright';
 import { execSync } from 'node:child_process';
-import { copyFileSync, existsSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
@@ -28,10 +28,16 @@ import {
 import { bedWindow, bedLevelReachable, BED_TARGET_RMS } from './reel-bed';
 import {
   ENDCARDS, LOCKUP_TOP, ENDCARD_MOTION_LOCKUP, CROP_SAFE_BOTTOM, TEXT_FADE_IN, TEXT_FADE_DUR, OUT_W, OUT_H,
+  TEXT_FADE_IN_H6, ENDCARD_TAP_LINE, ENDCARD_TAP_KINDS,
   type EndcardVariant,
 } from './endcard-config';
 
 const ASSETS = resolve('assets/marketing');
+// MKT-94 H6 / MKT-102 — `--preview=<dir>`: build with the PROPOSED text timing
+// and the tap line into <dir>. Shipped endcards, backups and motion metadata are
+// not touched; this exists to make the eyeball set Ledger asked for.
+const PREVIEW_DIR = process.argv.find(a => a.startsWith('--preview='))?.slice('--preview='.length) || null;
+const FADE_IN = PREVIEW_DIR ? TEXT_FADE_IN_H6 : TEXT_FADE_IN;
 const sh = (c: string) => execSync(c, { stdio: 'inherit' });
 
 /** Minimum clear margin either side of any lockup line (MKT-82 F4 width guard). */
@@ -55,7 +61,7 @@ const MED = `${FONT_DIR}/500Medium/Inter_500Medium.ttf`;
  * back to a serif. That failure is visually plausible and completely wrong, so
  * the font is asserted before the screenshot is trusted.
  */
-async function renderLockup(lines: [string, string, string], out: string, line3Accent?: string, lockupTop?: number): Promise<void> {
+async function renderLockup(lines: [string, string, string], out: string, line3Accent?: string, lockupTop?: number, tapLine?: string): Promise<void> {
   for (const f of [BOLD, MED]) {
     if (!existsSync(f)) throw new Error(`brand font missing: ${f}`);
   }
@@ -73,11 +79,13 @@ async function renderLockup(lines: [string, string, string], out: string, line3A
     .l2 { font-weight: 500; font-size: 30px; letter-spacing: 2.6px; margin-top: 16px; }
     .l3 { font-weight: 500; font-size: 21px; letter-spacing: 2.2px; margin-top: 13px; opacity: .86;
           ${line3Accent ? `color: ${line3Accent}; opacity: 1;` : ''} }
+    .l4 { font-weight: 700; font-size: 25px; letter-spacing: 2.4px; margin-top: 26px; }
   </style></head><body>
     <div class="lockup">
       <div class="l1">${esc(lines[0])}</div>
       <div class="l2">${esc(lines[1])}</div>
       <div class="l3">${esc(lines[2])}</div>
+      ${tapLine ? `<div class="l4">${esc(tapLine)}</div>` : ''}
     </div>
   </body></html>`;
 
@@ -133,7 +141,9 @@ async function renderLockup(lines: [string, string, string], out: string, line3A
 async function build(key: string, v: EndcardVariant, mv: MotionVariant): Promise<void> {
   const motion = join(ASSETS, mv.file);
   const outName = builtEndcardName(v.out, mv.tag);
-  const out = join(ASSETS, outName);
+  const OUT_DIR = PREVIEW_DIR ? resolve(PREVIEW_DIR) : ASSETS;
+  const out = join(OUT_DIR, outName);
+  const tapLine = PREVIEW_DIR && ENDCARD_TAP_KINDS.includes(key) ? ENDCARD_TAP_LINE : undefined;
   if (!existsSync(motion)) {
     console.log(`SKIP ${key}/${mv.tag}: ${mv.file} not delivered yet — leaving ${outName} as-is.`);
     return;
@@ -143,7 +153,7 @@ async function build(key: string, v: EndcardVariant, mv: MotionVariant): Promise
   // One-time preservation of a delivered baked endcard before it is replaced
   // by a built one; the motion file becomes the source of truth from here.
   const backup = join(ASSETS, v.out.replace(/\.mp4$/, '_baked_backup.mp4'));
-  if (existsSync(join(ASSETS, v.out)) && !existsSync(backup)) {
+  if (!PREVIEW_DIR && existsSync(join(ASSETS, v.out)) && !existsSync(backup)) {
     copyFileSync(join(ASSETS, v.out), backup);
     console.log(`  preserved previous baked endcard → ${v.out.replace(/\.mp4$/, '_baked_backup.mp4')}`);
   }
@@ -156,10 +166,10 @@ async function build(key: string, v: EndcardVariant, mv: MotionVariant): Promise
   ];
   for (const L of lockups) {
     const png = join(tmpdir(), `endcard-lockup-${key}${L.tag ? '-cta' : ''}.png`);
-    const outFile = join(ASSETS, L.outName);
+    const outFile = join(OUT_DIR, L.outName);
     // MKT-44 — motion first: the strand is a property of the motion clip, not
     // the reel kind. Keyed by FILE because endcard tags repeat across tiers.
-    await renderLockup(L.lines, png, v.line3Accent, ENDCARD_MOTION_LOCKUP[mv.file] ?? v.lockupTop);
+    await renderLockup(L.lines, png, v.line3Accent, ENDCARD_MOTION_LOCKUP[mv.file] ?? v.lockupTop, tapLine);
 
     // Motion upscaled with lanczos: the sharpness that matters is the type, and
     // that is native. An ML upscaler would add a heavy dependency to improve
@@ -167,13 +177,13 @@ async function build(key: string, v: EndcardVariant, mv: MotionVariant): Promise
     sh(
       `ffmpeg -y -loglevel error -i "${motion}" -loop 1 -i "${png}" -filter_complex ` +
         `"[0:v]scale=${OUT_W}:${OUT_H}:flags=lanczos,format=yuv420p,setsar=1[mot];` +
-        `[1:v]format=rgba,fade=t=in:st=${TEXT_FADE_IN}:d=${TEXT_FADE_DUR}:alpha=1[txt];` +
+        `[1:v]format=rgba,fade=t=in:st=${FADE_IN}:d=${TEXT_FADE_DUR}:alpha=1[txt];` +
         `[mot][txt]overlay=0:0:format=auto,format=yuv420p[v]" ` +
         `-map "[v]" -map 0:a -c:v libx264 -profile:v high -crf 17 -pix_fmt yuv420p ` +
         `-c:a copy -shortest -movflags +faststart "${outFile}"`,
     );
     const dur = execSync(`ffprobe -v error -show_entries format=duration -of csv=p=0 "${outFile}"`).toString().trim();
-    console.log(`  ✔ ${L.outName}${L.tag} · ${(+dur).toFixed(2)}s · text fades ${TEXT_FADE_IN}-${TEXT_FADE_IN + TEXT_FADE_DUR}s, opaque to final frame`);
+    console.log(`  ✔ ${L.outName}${L.tag} · ${(+dur).toFixed(2)}s · text fades ${FADE_IN}-${+(FADE_IN + TEXT_FADE_DUR).toFixed(2)}s, opaque to final frame${tapLine ? ' · tap line' : ''}`);
   }
 
   // MKT-19: DERIVE the hum-bed verdict here, at build time, and cache it per
@@ -182,7 +192,7 @@ async function build(key: string, v: EndcardVariant, mv: MotionVariant): Promise
   // across the whole set on every assembly. Keyed by motion (not by built file)
   // because the built endcard copies the motion's audio unchanged, so every
   // variant sharing a motion shares its verdict.
-  if (!DERIVED[mv.file]) {
+  if (!PREVIEW_DIR && !DERIVED[mv.file]) {
     const b = bedWindow(out, CARD_WINDOW);
     // MKT-23: a window that EXISTS is not enough — it must also be reachable
     // from the reference level within the clamp, or it ships audibly quiet.
@@ -207,7 +217,8 @@ async function build(key: string, v: EndcardVariant, mv: MotionVariant): Promise
 }
 
 (async () => {
-  const arg = process.argv[2] ?? 'all';
+  const arg = process.argv.slice(2).find(a => !a.startsWith('--')) ?? 'all';
+  if (PREVIEW_DIR) { mkdirSync(resolve(PREVIEW_DIR), { recursive: true }); console.log(`PREVIEW BUILD → ${resolve(PREVIEW_DIR)} · text fade-in ${FADE_IN}s · tap line on ${ENDCARD_TAP_KINDS.join(', ')} · nothing shipped is touched`); }
   const keys = arg === 'all' ? Object.keys(ENDCARDS) : [arg];
   for (const k of keys) {
     const v = ENDCARDS[k];
@@ -223,6 +234,7 @@ async function build(key: string, v: EndcardVariant, mv: MotionVariant): Promise
   }
   // Merge rather than overwrite: building a single variant must not discard
   // verdicts derived for motions this run did not touch.
+  if (PREVIEW_DIR) return;
   const merged = { ...readMotionMeta(ASSETS), ...DERIVED };
   writeFileSync(join(ASSETS, MOTION_META_FILE), JSON.stringify(merged, null, 2) + '\n');
   console.log(`\nmotion metadata → ${MOTION_META_FILE} (${Object.keys(merged).length} motions)`);

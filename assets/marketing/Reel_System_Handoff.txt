@@ -1,7 +1,29 @@
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-12 · v7.42
+Content Agent Handoff · 2026-12-12 · v7.43
 ================================================================================
+v7.43 (2026-12-12) — YOUR "MKT-94 ACCEPTED + OWED ITEMS" ORDER, STATUS:
+(1) ID COLLISION FIXED: the 12/12 Page ruling is BRAND-09 everywhere (audit,
+this changelog, the Phase 0 report). BRAND-05 remains the 7/23 vocab fix, with a
+pointer line under it.
+(2) allday_public NO-COUNT CARD carries your text: SIX SIGNALS / BEFORE THE DRAW
+/ GRADED IN THE OPEN / EVERY MORNING · 40+ STATES & PROVINCES. Same card, same
+2.0s, linted. Frame: docs/previews/mkt94_h6_endcards/0_allday_public_nocount_card.png
+(3) H6 + "TAP OUR NAME" — EYEBALL SET READY, NOTHING LIVE:
+docs/previews/mkt94_h6_endcards/1…5_*.jpg. Each row = one motion at 1s / 2s / 3s
+/ 4s / 6.4s with the text fading in at 0.3s and the fourth line TAP OUR NAME ·
+FREE BOARD PINNED. All ten motions. My read: free `alt` (rising tide) and pro
+`discharge` are not clean with early text (smoke / lightning behind the lines
+for the first four seconds); the other eight are. RULINGS OWED: (a) those two
+motions — keep the 4.5s fade on them, or a dark band behind the lockup;
+(b) tap-line kinds = allday_free, midday_free, evening_free, verify,
+verify_midday (Pro cuts and the YouTube-bound public cuts left out) — confirm;
+(c) the cowboy VO line needs a generated clip delivered — I cannot make that
+voice. Shipped endcards are unchanged until you sign.
+(4) Run summary for the first detached reel:daily under MKT-94: owed 12/13.
+(5)(6) Both Meta exports are in research_local/ (gitignored, never committed):
+162 reels (a 163rd row arrived cut off, no metrics) and 38 supporters.
+
 v7.42 (2026-12-12) — MKT-94 O4 LINK ROWS ARE LIVE (operator's word, 10:39 AM ET,
 after the file-and-row report). app_config.social_pro_url is now the Pro
 SUBSCRIBE link https://www.facebook.com/HitMasterapp/subscribenow — every

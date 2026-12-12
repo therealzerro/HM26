@@ -1,7 +1,7 @@
 # MKT-93 — Phase 0 report: FB performance, Pro retention, zero-day prevention
 
 **For:** Ledger (content agent) · **From:** Claude Code · **Date:** 2026-12-12 (Sat) · **Work order:** Ledger 12/12, with Item 8 added the same day
-**Status:** Phase 0, report only. Nothing was built. The only writes are the Item 0 documentation: MASTER_AUDIT `BRAND-05` (the ruling) and `MKT-93` (this order), plus the handoff changelog line (v7.40).
+**Status:** Phase 0, report only. Nothing was built. The only writes are the Item 0 documentation: MASTER_AUDIT `BRAND-09` (the ruling) and `MKT-93` (this order), plus the handoff changelog line (v7.40).
 
 **Sources.** Live database, read-only, 12/12: `marketing_reels` (1,163 rows, one per reel date and kind), `social_posts` (832 rows, the in-app hand-off log), `pro_subscribers`, `pro_onboarding_touches`, `fb_page_daily`, `fb_group_daily`, `fb_earnings_daily`, `subscriber_import_history`, `app_config`. Code and docs at HEAD `cbcfc7c`. Git history is shallow and starts 11/07, so nothing before that date can be diffed; older history comes from MASTER_AUDIT and the handoff.
 
@@ -34,7 +34,7 @@
 
 ### 0.0 Documentation (done)
 
-- `MASTER_AUDIT.md` → **BRAND-05**: the ruling, its date, what it supersedes for Page content (tier-1 redaction, the EXACT ORDER / ANY ORDER relabel, the tier-1 bans on digits, STRAIGHT/BOX MATCH, pricing and Pro wording), and what stands everywhere.
+- `MASTER_AUDIT.md` → **BRAND-09**: the ruling, its date, what it supersedes for Page content (tier-1 redaction, the EXACT ORDER / ANY ORDER relabel, the tier-1 bans on digits, STRAIGHT/BOX MATCH, pricing and Pro wording), and what stands everywhere.
 - `MASTER_AUDIT.md` → **MKT-93**: this order and its headline findings. Next MKT id is 94.
 - `assets/marketing/Reel_System_Handoff.txt` → **v7.40** changelog line. It warns that the body below it still states the old law.
 - No lint, export or caption code was changed.
@@ -818,7 +818,7 @@ Platform limits, for reference: Page Reels 3–90 s, 9:16, 30 API posts per Page
 - OPS-01: "the Daily Workflow click is the only trigger; never scheduled jobs". A fallback that posts with no tap on the day is a scheduled post.
 - Handoff §I bars "a public-page reel lane" and bypassing the Two-Question gate.
 - X is registered as disabled pending a go-ahead (`constants/socialPlatforms.ts:178-190`). YouTube is limited to allday_public and record_public by standing condition (`:107-138`).
-- YouTube and X remain tier 1 under BRAND-05 (the ruling covers the Facebook Page). So the digit-visible Pro and Free cuts could go to the Page only, and YouTube and X would receive the public cuts, unless ruled otherwise (R24).
+- YouTube and X remain tier 1 under BRAND-09 (the ruling covers the Facebook Page). So the digit-visible Pro and Free cuts could go to the Page only, and YouTube and X would receive the public cuts, unless ruled otherwise (R24).
 
 ### 8.c Secrets
 
@@ -936,8 +936,8 @@ Nothing above touches the engine, `compute-slate`, `run-hit-detection` or any bo
 
 ## 5. Handoff
 
-- `assets/marketing/Reel_System_Handoff.txt` bumped **v7.39 → v7.40** (2026-12-12): one changelog block naming this order (MKT-93, Phase 0 reported, Item 8 included, nothing built) and the Item 0 documentation (BRAND-05), with the warning that the tier-1 sections of the body are stale for the Page until the 0.d rulings are executed.
-- `MASTER_AUDIT.md`: BRAND-05 and MKT-93 added. Next MKT id 94; the ids in the build sequence above are proposals and are not reserved.
+- `assets/marketing/Reel_System_Handoff.txt` bumped **v7.39 → v7.40** (2026-12-12): one changelog block naming this order (MKT-93, Phase 0 reported, Item 8 included, nothing built) and the Item 0 documentation (BRAND-09), with the warning that the tier-1 sections of the body are stale for the Page until the 0.d rulings are executed.
+- `MASTER_AUDIT.md`: BRAND-09 and MKT-93 added. Next MKT id 94; the ids in the build sequence above are proposals and are not reserved.
 - Stopped here. No build starts before Ledger's rulings.
 
 ---

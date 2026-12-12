@@ -137,7 +137,9 @@ function cardCopy(r: { total: number; verified: number; verified30d: number } | 
   if (showsCount(r)) {
     return { eyebrow: VERIFY ? "YESTERDAY'S RECEIPTS" : "YESTERDAY'S BOARD", big: `${r.verified} of ${r.total}`, line: 'SIGNALS VERIFIED', sub: '40+ STATES & PROVINCES · CHECKED AGAINST THE DRAW RESULTS' };
   }
-  return { eyebrow: 'EVERY MORNING', big: 'GRADED', line: 'IN THE OPEN', sub: '40+ STATES & PROVINCES · PUBLISHED BEFORE THE DRAW' };
+  // NO-COUNT card (Ledger-approved text, 2026-12-12, MKT-94 / R5): shown on
+  // allday_public whenever the count is below the public floor or missing.
+  return { eyebrow: 'SIX SIGNALS', big: 'BEFORE<br>THE DRAW', line: 'GRADED IN THE OPEN', sub: 'EVERY MORNING · 40+ STATES & PROVINCES' };
 }
 
 (async () => {
@@ -199,7 +201,11 @@ function cardCopy(r: { total: number; verified: number; verified30d: number } | 
     .big { font: 700 236px JBM; letter-spacing: -4px; line-height: 1; color: ${GOLD}; text-shadow: 0 0 60px ${GOLD}55; margin-top: 18px; }
     .big.two { font-size: 94px; letter-spacing: 0px; line-height: 1.15; color: #ffffff; text-shadow: 0 0 40px ${ACCENT}55; }
     .big.record { font-size: 150px; letter-spacing: -2px; line-height: 1.08; color: ${GOLD}; text-shadow: 0 0 60px ${GOLD}55; }
+    .big.center { text-align: center; }
     .line { font: 700 78px JBM; letter-spacing: 8px; color: #ffffff; }
+    /* A long third line (the no-count card's GRADED IN THE OPEN) steps down so it
+       keeps the same side margins as the count card's SIGNALS VERIFIED. */
+    .line.long { font-size: 60px; letter-spacing: 6px; margin-top: 14px; }
     .rule { width: 520px; height: 3px; background: ${ACCENT}66; margin: 26px 0 6px; }
     .sub { font: 500 30px JBM; letter-spacing: 3px; color: rgba(255,255,255,0.72); text-align: center; max-width: 900px; line-height: 1.5; }
     .brand { position: absolute; left: 0; right: 0; bottom: 250px; display: flex; justify-content: center; align-items: center; gap: 12px;
@@ -208,8 +214,8 @@ function cardCopy(r: { total: number; verified: number; verified30d: number } | 
   </style></head><body>
     <div class="wrap">
       <div class="eyebrow">${copy.eyebrow}</div>
-      <div class="big${CTA ? ' two' : RECORD || TWO_LINE_GOLD ? ' record' : ''}">${copy.big}</div>
-      ${copy.line ? `<div class="line">${copy.line}</div>` : ''}
+      <div class="big${CTA ? ' two' : RECORD ? ' record' : TWO_LINE_GOLD ? ' record center' : ''}">${copy.big}</div>
+      ${copy.line ? `<div class="line${copy.line.length > 16 ? ' long' : ''}">${copy.line}</div>` : ''}
       <div class="rule"></div>
       <div class="sub">${copy.sub}</div>
     </div>

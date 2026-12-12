@@ -29,13 +29,13 @@ verify_public keeps its floor (3 of 6 or more).
 (8) NOT BUILT: H6 (CTA text for the full endcard) — needs the endcard set
 rebuilt and eyeballed. NOT APPLIED: the O4 link rows (app_config), held for the
 file-and-row report. Until applied, captions still carry the Pro group link.
-(9) Your rulings O1–O4 and R1–R27 are recorded under MKT-93; BRAND-05 is amended
+(9) Your rulings O1–O4 and R1–R27 are recorded under MKT-93; BRAND-09 is amended
 for R2 / R6 / R7 / R8. Next MKT ID 95.
 v7.40 (2026-12-12) — (1) YOUR 12/12 WORK ORDER (FB performance + Pro retention +
 zero-day prevention) is filed as MKT-93; PHASE 0 IS REPORTED, NOTHING IS BUILT:
 docs/mkt93_phase0_report.md (Items 0–8 — your Item 8 multi-platform publishing
 scope is in it — build sequence, rulings R1–R27).
-(2) ITEM 0 POLICY RULING DOCUMENTED as MASTER_AUDIT BRAND-05: by operator ruling
+(2) ITEM 0 POLICY RULING DOCUMENTED as MASTER_AUDIT BRAND-09: by operator ruling
 of 12/12 the public Page carries Pro + Free reels with digits visible; for
 content posted on the Page this supersedes the tier-1 redaction law and the
 public relabel (STRAIGHT→EXACT ORDER, BOX→ANY ORDER). STAT-01 R-A/R-B, no Pro

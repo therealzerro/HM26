@@ -1,7 +1,16 @@
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-12 · v7.41
+Content Agent Handoff · 2026-12-12 · v7.42
 ================================================================================
+v7.42 (2026-12-12) — MKT-94 O4 LINK ROWS ARE LIVE (operator's word, 10:39 AM ET,
+after the file-and-row report). app_config.social_pro_url is now the Pro
+SUBSCRIBE link https://www.facebook.com/HitMasterapp/subscribenow — every
+{pro_url} / {link_pro} in captions, the captions sheet and the Caption v2 banks
+resolves to it from the next caption build. New row social_pro_group_url holds
+the Pro room (facebook.com/groups/hitmasterzk) for Admin's hand-off buttons
+only. Captions already stored for 12/12 are not rewritten. This supersedes the
+"NOT APPLIED" note in item (8) of v7.41 below. H6 is still not built.
+
 v7.41 (2026-12-12) — MKT-94 RUN HARDENING + QUICK FIXES, built on your rulings.
 (1) RUN ORDER: every kind builds and publishes its group cuts first; the public
 cut (verify_public, allday_public) runs last and alone, and a failure there is

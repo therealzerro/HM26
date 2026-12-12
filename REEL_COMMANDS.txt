@@ -804,9 +804,9 @@ ENDCARD BUILD (only when a motion file or copy changes)
 npm run endcard:build            (all variants)
 npm run endcard:build allday_pro (one variant)
 npm run endcard:build -- all --preview=/tmp/endcard_preview
-                                 (MKT-94 H6 PREVIEW ONLY: text fade-in 0.3s + the
-                                 TAP OUR NAME line; writes only to that folder,
-                                 touches no shipped endcard — not live until Ledger signs)
+                                 (builds the same endcards into that folder for a
+                                 look; touches no shipped endcard. H6 + the TAP OUR
+                                 NAME line went LIVE 12/12 — text at 0.3s, 57 files)
 
     Builds an endcard from a TEXT-FREE motion clip plus its copy
     in scripts/endcard-config.ts. The wordmark is rendered fresh

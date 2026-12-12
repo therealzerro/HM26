@@ -18,7 +18,7 @@
 // Usage: tsx scripts/build-endcard.ts <variant|all>
 import { chromium } from 'playwright';
 import { execSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
@@ -28,7 +28,7 @@ import {
 import { bedWindow, bedLevelReachable, BED_TARGET_RMS } from './reel-bed';
 import {
   ENDCARDS, LOCKUP_TOP, ENDCARD_MOTION_LOCKUP, CROP_SAFE_BOTTOM, TEXT_FADE_IN, TEXT_FADE_DUR, OUT_W, OUT_H,
-  TEXT_FADE_IN_H6, ENDCARD_TAP_LINE, ENDCARD_TAP_KINDS, ENDCARD_SCRIM_MOTIONS, ENDCARD_SCRIM_ALPHA,
+  ENDCARD_TAP_LINE, ENDCARD_TAP_KINDS, ENDCARD_SCRIM_MOTIONS, ENDCARD_SCRIM_ALPHA,
   type EndcardVariant,
 } from './endcard-config';
 
@@ -37,7 +37,7 @@ const ASSETS = resolve('assets/marketing');
 // and the tap line into <dir>. Shipped endcards, backups and motion metadata are
 // not touched; this exists to make the eyeball set Ledger asked for.
 const PREVIEW_DIR = process.argv.find(a => a.startsWith('--preview='))?.slice('--preview='.length) || null;
-const FADE_IN = PREVIEW_DIR ? TEXT_FADE_IN_H6 : TEXT_FADE_IN;
+const FADE_IN = TEXT_FADE_IN;
 const sh = (c: string) => execSync(c, { stdio: 'inherit' });
 
 /** Minimum clear margin either side of any lockup line (MKT-82 F4 width guard). */
@@ -77,7 +77,7 @@ async function renderLockup(lines: [string, string, string], out: string, line3A
     }
     .l1 { font-weight: 700; font-size: 58px; letter-spacing: 1.5px; }
     .l2 { font-weight: 500; font-size: 30px; letter-spacing: 2.6px; margin-top: 16px; }
-    .l3 { font-weight: 500; font-size: 21px; letter-spacing: 2.2px; margin-top: 13px; opacity: .86;
+    .l3 { font-weight: 500; font-size: 24px; letter-spacing: 2.2px; margin-top: 13px; opacity: .86;
           ${line3Accent ? `color: ${line3Accent}; opacity: 1;` : ''} }
     .l4 { font-weight: 700; font-size: 34px; letter-spacing: 2.2px; margin-top: 30px; }
     /* Scrim: full-width vertical gradient, feathered top and bottom, no box. */
@@ -147,7 +147,7 @@ async function build(key: string, v: EndcardVariant, mv: MotionVariant): Promise
   const outName = builtEndcardName(v.out, mv.tag);
   const OUT_DIR = PREVIEW_DIR ? resolve(PREVIEW_DIR) : ASSETS;
   const out = join(OUT_DIR, outName);
-  const tapLine = PREVIEW_DIR && ENDCARD_TAP_KINDS.includes(key) ? ENDCARD_TAP_LINE : undefined;
+  const tapLine = ENDCARD_TAP_KINDS.includes(key) ? ENDCARD_TAP_LINE : undefined;
   if (!existsSync(motion)) {
     console.log(`SKIP ${key}/${mv.tag}: ${mv.file} not delivered yet — leaving ${outName} as-is.`);
     return;
@@ -173,7 +173,7 @@ async function build(key: string, v: EndcardVariant, mv: MotionVariant): Promise
     const outFile = join(OUT_DIR, L.outName);
     // MKT-44 — motion first: the strand is a property of the motion clip, not
     // the reel kind. Keyed by FILE because endcard tags repeat across tiers.
-    await renderLockup(L.lines, png, v.line3Accent, ENDCARD_MOTION_LOCKUP[mv.file] ?? v.lockupTop, tapLine, Boolean(PREVIEW_DIR) && ENDCARD_SCRIM_MOTIONS.includes(mv.file));
+    await renderLockup(L.lines, png, v.line3Accent, ENDCARD_MOTION_LOCKUP[mv.file] ?? v.lockupTop, tapLine, ENDCARD_SCRIM_MOTIONS.includes(mv.file));
 
     // Motion upscaled with lanczos: the sharpness that matters is the type, and
     // that is native. An ML upscaler would add a heavy dependency to improve
@@ -184,8 +184,10 @@ async function build(key: string, v: EndcardVariant, mv: MotionVariant): Promise
         `[1:v]format=rgba,fade=t=in:st=${FADE_IN}:d=${TEXT_FADE_DUR}:alpha=1[txt];` +
         `[mot][txt]overlay=0:0:format=auto,format=yuv420p[v]" ` +
         `-map "[v]" -map 0:a -c:v libx264 -profile:v high -crf 17 -pix_fmt yuv420p ` +
-        `-c:a copy -shortest -movflags +faststart "${outFile}"`,
+        `-c:a copy -shortest -movflags +faststart "${outFile}.part.mp4"`,
     );
+    // Atomic swap: a reel assembling while the set rebuilds never reads a half-written endcard.
+    renameSync(`${outFile}.part.mp4`, outFile);
     const dur = execSync(`ffprobe -v error -show_entries format=duration -of csv=p=0 "${outFile}"`).toString().trim();
     console.log(`  ✔ ${L.outName}${L.tag} · ${(+dur).toFixed(2)}s · text fades ${FADE_IN}-${+(FADE_IN + TEXT_FADE_DUR).toFixed(2)}s, opaque to final frame${tapLine ? ' · tap line' : ''}`);
   }

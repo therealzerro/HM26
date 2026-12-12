@@ -247,8 +247,12 @@ export const ENDCARD_MOTION_LOCKUP: Record<string, number> = {
  * before any motion file was generated; motion is cut to keep the text band
  * clear from 4.5s onward.)
  */
-export const TEXT_FADE_IN = 4.5;
-export const TEXT_FADE_DUR = 0.7;   // fully opaque by 5.2s, held to 6.5s
+// MKT-94 H6 (Ledger SIGNED 2026-12-12): the lockup now fades in at 0.3s and is
+// opaque by 1.0s, so the CTA is readable for the whole close (was 4.5s → 5.2s,
+// i.e. 1.3s of settled text on a 6.5s outro). Rollback: set this back to 4.5
+// and rebuild (`npm run endcard:build`).
+export const TEXT_FADE_IN = 0.3;
+export const TEXT_FADE_DUR = 0.7;   // fully opaque by 1.0s, held to the cut
 
 /**
  * MKT-94 H6 + MKT-102 "tap our name" (Ledger rulings R15 / R18, wording approved
@@ -267,7 +271,7 @@ export const TEXT_FADE_DUR = 0.7;   // fully opaque by 5.2s, held to 6.5s
  * into <dir> and touches no shipped endcard and no motion metadata. A normal
  * build still uses TEXT_FADE_IN and three lines until the approval flips them.
  */
-export const TEXT_FADE_IN_H6 = 0.3;
+// ⬆ SIGNED BY LEDGER 2026-12-12 — the values above are LIVE as TEXT_FADE_IN; the block is kept as history.
 export const ENDCARD_TAP_LINE = 'TAP OUR NAME · FREE BOARD PINNED';
 export const ENDCARD_TAP_KINDS: readonly string[] = ['allday_free', 'midday_free', 'evening_free', 'verify', 'verify_midday'];
 /**
@@ -280,7 +284,10 @@ export const ENDCARD_TAP_KINDS: readonly string[] = ['allday_free', 'midday_free
  * band, feathered above and below, no box edge. It lives in the lockup layer,
  * so it fades in with the text. Still preview-only until Ledger signs.
  */
-export const ENDCARD_SCRIM_MOTIONS: readonly string[] = ['endcard_motion_pro_discharge.mp4', 'endcard_motion_free_alt.mp4'];
+// SIGNED 2026-12-12 with one addition: `sameday` joins the scrim set (its gold
+// ring crosses the price line near 4s), and line 3 goes 21px → 24px because it
+// carries the price. `--preview=<dir>` still builds the live values into <dir>.
+export const ENDCARD_SCRIM_MOTIONS: readonly string[] = ['endcard_motion_pro_discharge.mp4', 'endcard_motion_free_alt.mp4', 'endcard_motion_sameday.mp4'];
 export const ENDCARD_SCRIM_ALPHA = 0.58;
 
 export const OUT_W = 1080, OUT_H = 1920;

@@ -1,7 +1,20 @@
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-12 · v7.44
+Content Agent Handoff · 2026-12-12 · v7.45
 ================================================================================
+v7.45 (2026-12-12) — H6 + TAP LINE ARE LIVE ON YOUR SIGNATURE (text only).
+Every endcard was rebuilt: text fades in at 0.3s (readable from 1.0s to the
+cut); fourth line TAP OUR NAME · FREE BOARD PINNED at 34px bold on allday_free,
+midday_free, evening_free, verify, verify_midday; third line 24px on every
+kind; soft scrim on discharge, alt and sameday. Both of your fixes landed inside
+the crop (text block ends y=1475 of 1500), so no extra eyeball round was sent.
+57 endcards built, 57 probed clean (1080x1920, audio present, same duration as
+before, full decode). ⚠ CORRECTION: "94 shipped endcards" in v7.43/v7.44 was my
+miscount — 94 includes 31 raw motion and backup files; the built set is 57.
+First reels carrying the new close: the 12/13 run (and a verify_midday run
+today, if one is made). Cowboy VO is NOT in — separate step when
+vo_tap_our_name.mp4 lands. Tomorrow's run-summary report still stands.
+
 v7.44 (2026-12-12) — YOUR EYEBALL-SET RULINGS ARE BUILT AS RE-RENDERS; NOTHING
 IS LIVE UNTIL YOU SIGN.
 (1) SCRIM on discharge + alt: docs/previews/mkt94_h6_endcards/

@@ -250,7 +250,53 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
-### MKT-94 — RUN HARDENING + QUICK FIXES (Ledger rulings 2026-12-12, first build of the MKT-93 order) · 🟡 BUILT 2026-12-12, PARTLY VERIFIED · H6 NOT BUILT · O4 rows APPLIED 2026-12-12 10:39 ET (operator "yes apply") · next MKT ID **95**
+### MKT-95 — PRO PRICE $4.99 + OFFICIAL SUBSCRIBE LINK (Ledger urgent work order 2026-12-12, operator rulings A1/A2) · ✅ SHIPPED 2026-12-12 · next build = **MKT-96** (alert)
+
+> **ID note:** this order took the next free id, 95. Every id in the MKT-93 build order after 94 shifts by one. Old → new: 95→**96** (alert) · 96→**97** · 98→**99** · 102→**103** · 103→**104** · 101→**102** · 97→**98** · 104→**105** · 99→**100** · 100→**101**. Build order is now MKT-96, 97, 99, 103, 104, 102, 98, 105, 100, 101. Text below this entry that names those ids was written before the shift and is left as written.
+
+**Rulings.** A1: Pro is **$4.99/month** (was $2.49). New subscribers pay it now; existing subscribers move at their next renewal after 12/12. A2: the only Pro sign-up link is Meta's promotional link, exactly `https://www.facebook.com/HitMasterapp/subscribe/` (trailing slash). It supersedes O4 (`…/subscribenow`, a pinned-comment URL). `social_pro_group_url` (the Pro room) is unchanged and is used only for Admin's hand-off buttons.
+
+**Config rows (not engine keys) — applied 2026-12-12 21:38 UTC in ONE upsert, read back, `check:pro-offer --live` PASS.**
+
+| key | old | new |
+|---|---|---|
+| `pro_price_usd` | (no row) | `4.99` |
+| `pro_price_display` | (no row) | `"$4.99/mo"` |
+| `pro_price_display_caps` | (no row) | `"$4.99/MO"` |
+| `social_pro_url` | `"https://www.facebook.com/HitMasterapp/subscribenow"` | `"https://www.facebook.com/HitMasterapp/subscribe/"` |
+| `social_pro_price` (legacy key, not named in the order) | `"$2.49/mo"` | `"$4.99/mo"` — kept in step because the Publish console still reads it as a fallback |
+| `social_pro_group_url` | `"https://www.facebook.com/groups/hitmasterzk"` | unchanged |
+
+⚠ **Method deviation:** the order said to apply through the Supabase MCP. The MCP server timed out on connect for the whole session, so the rows went in as one service-role REST upsert (one statement = one transaction). Same rows, same read-back.
+
+**One source of truth.** `app_config` is the truth; `constants/proOffer.ts` is the ONE code mirror (price, caps price, link, the lint patterns, the lint test samples, the verbatim price notice). Everything else imports it: caption banks (`{price_pro}` token, 6 CTA lines), `captionAssembler` (`links.price`), `lib/social/captions.ts` (`DEFAULT_PRO_PRICE`), `scripts/reel-captions.ts` (12 literals → mirror), `scripts/render-captions-pdf.ts` (featured A/B/C, Pro push first comment + reply), `scripts/endcard-config.ts` (5 priced lines), `scripts/publish-reels.ts` (reads `pro_price_display` at publish; a differing row wins and warns), `components/admin/PublishView.tsx` (reads `pro_price_display`, legacy key as fallback), 4 test files. Caption bank `banks_version` stays 2.0.0 on purpose: the version keys the rotation shuffles and no line id or wording changed.
+
+**Lint — new BLOCKING rules, every tier** (`lintProOffer` inside `lintCaption`, so captions, banks, briefs, the sheet, Admin and publish all get them):
+- `no-old-price` — "$2.49", bare "2.49", "$0.99" / "$.99"
+- `no-stale-pro-link` — "subscribenow"; "groups/hitmasterzk"
+- `pro-link-exact` — any facebook.com sign-up link must equal `social_pro_url` exactly
+- Whitelist: the price notice only, by id `pro-price-notice-2026-12` AND exact text (`lintCaption(text, 4, { blockId })`). The same carve-out lets the notice's own "$4.99" through the tier-4 `pro-no-pricing` rule. Any edit to the block loses it.
+- `npm run check:pro-offer` (new, part of `npm run lint`; reel:check runs it too): repo scan — no retired price, no stale link, and in code no hard-coded current price or sign-up URL outside the mirror. `--live` compares the mirror with `app_config`. `build-endcard` refuses to build on a mismatch; reel:check reports a mismatch as WARN (a price mismatch must never cost a day).
+- Tests: `__tests__/proOffer.test.ts` (40 cases). Suite: **19 suites / 214 tests PASS**. `tsc` clean outside `supabase/functions` (Deno).
+
+**Captions sheet — one-time Pro room block (D4).** "PIN + MESSAGE: PRICE NOTICE", operator text verbatim, prints at the top of the Pro room section 12/13 through 12/19 and then drops off by date (`priceNoticeActive`). Rendered locally for 12/12, 12/13, 12/14, 12/19, 12/20: off / on / on / on / off, lint PASS. Featured Monday post A/B/C: price and link only, no other wording change (12/14 = variant A, renders `$4.99/mo → …/subscribe/`).
+
+**Rendered assets (E).** Price is baked into 21 endcards, not 57: `midday_free` and `evening_free` (5 motions × classic + CTA = 10 each) and `verify_midday` (1). All 21 rebuilt with v7.45 values untouched (0.3s fade, tap line 34px bold, line 3 24px, scrim on alt / sameday). Text block ends y=1475 (crop line 1500) on all 21; widest line 885px of 936. Probe vs the pre-rebuild baseline: **identical on all 21** — 1080×1920, h264 + aac, 10.000s video / 10.005s audio, 240 frames. Full decode: 0 errors. Frames at 4s eyeballed on four cards: `$4.99/MO`. `_motion_meta.json` unchanged. `reel:check`: before 0 fail / 117 warn → after 0 fail / 117 warn, warning set identical, **0 new**. No other code-rendered asset carries the price or a Pro link (hook cards, stamps, chips, stingers, brief frames, Sunday receipts template, publish images: traced, none). Carrier narration: transcripts were linted "no price" at registration (`carrier-config.ts`).
+
+**Stored captions.** No `marketing_reels` row dated ≥ 12/13 exists yet; tomorrow's run writes them with the new price and link. No `social_posts` row is scheduled (the one `scheduled` row is the 7/9 pipeline test). Rows dated ≤ 12/12 were not rewritten, with ONE exception: tonight's **unposted** 12/12 `evening_free` row had the retired link on line one, and the new blocking rule would have stopped Admin from handing it off. Its link (only) was changed `…/subscribenow` → `…/subscribe/`. ⚠ That reel's VIDEO was assembled before this order and its endcard still reads `$2.49/MO`.
+
+**Not changed — owed to the operator.**
+- **F1, store product (report only):** `app/paywall.tsx` (`$4.99` 5-day trial, `$9.99/mo`, `$89.99/yr`; RevenueCat is a TODO, nothing is wired), `app/(tabs)/account.tsx` ("Try 5 days for $4.99 → then $9.99/mo"), `app/(tabs)/explore.tsx` ("Begin Pro Trial · $4.99"), `app/(tabs)/index.tsx` ("Upgrade · $9.99/mo"). This is the app-store product, not the Facebook Pro subscription. Note the collision: the in-app trial is also called "Pro" and is also $4.99.
+- **Revenue accounting still on the $2.49 basis:** `components/admin/FunnelDashboardView.tsx` (÷ $1.74 per renewal), generated columns `gross_mrr` / `net_mrr` (`× 2.49`), `pro_subscribers.monthly_price_usd` default 2.49, `docs/subscriber_tracking_README.md`. During the renewal month the roster is mixed-price, so a flat switch to $4.99 ($3.49 net) would overstate MRR. Needs a ruling (per-subscriber price, or a cutover date) and a migration.
+- **Generated assets:** none found with the price in pixels or audio by tracing. Could not be traced, so not cleared: the Gemini ad clips (`ad_intro_*`, `ad_body_*`) made from the 7/26 content handoff, whose script ladder names the Pro price; Facebook cover / profile art, the welcome / pin videos and the YouTube banner are not in the repo.
+- **Docs:** Brand Rehab Skill Brief v2 (7 lines → $4.99, dated changelog line kept and marked history, new 12/12 line), Master Marketing Brand Reference (launch-price survivors → $4.99; the bio template now carries the official link and is ~5 characters over its 255 limit — Ledger to recount; "below friction threshold", "less than a coffee a month" and "locked-in launch perks" are Ledger's to re-judge at the new price), CLAUDE.md tier line, REEL_COMMANDS.txt (2 lines), handoff body (2 lines). `AllDay_Reel_Endcard_Revision_Brief_2026-07-27.md` is a dated record: superseded note added, lines kept. History (this file, handoff changelog, docs/, migrations) not rewritten.
+- **D5 check:** no CTA in code implies the old price or a promo ("still", "lock in", "price going up": none). No urgency copy was added.
+
+**Rollback.** Rows: set `social_pro_url`, `social_pro_price` back to the old values in the table above and delete the three `pro_price_*` rows; revert the commit; `npm run endcard:build midday_free && npm run endcard:build evening_free && npm run endcard:build verify_midday`.
+
+---
+
+### MKT-94 — RUN HARDENING + QUICK FIXES (Ledger rulings 2026-12-12, first build of the MKT-93 order) · 🟡 BUILT 2026-12-12, PARTLY VERIFIED · H6 NOT BUILT · O4 rows APPLIED 2026-12-12 10:39 ET (operator "yes apply") · O4 link SUPERSEDED same day by MKT-95 · next MKT ID was 95 (taken by the price order; build ids shifted, see MKT-95)
 
 **Built (code):**
 - **Run order / isolation** — `scripts/run-daily-reels.sh` rewritten below the detach block: per kind the group cuts render, assemble and PUBLISH first; the public cut (verify_public, allday_public) runs last and isolated, a failure there is logged SKIPPED and is never fatal; a failed kind no longer stops the loop (exit code 1 is reported after every kind has had its turn). New flag `--skip-variant=public` (`scripts/reel-scopes.ts parseSkipVariantFlag`, honoured by `assemble-allday-reels.ts` and `publish-reels.ts`, still a full run for the local sweep). `package.json` `reel:verify` / `reel:allday` reordered the same way for by-hand runs. Root cause it answers: BUG-189 (10/24, a tier-1 abort in the public All-Day render took allday_pro + allday_free down and stopped midday/evening).

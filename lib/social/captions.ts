@@ -8,7 +8,7 @@
  * The same content produces DIFFERENT captions per surface:
  *   PUBLIC — aggregate only; no digits, no state codes, no attribution,
  *            no pricing, no Pro/upgrade language.
- *   FREE   — attribution OK; pricing ($2.49/mo) + Pro CTA OK. Depth rule
+ *   FREE   — attribution OK; pricing + Pro CTA OK. Depth rule
  *            (SOCIAL-13): the All-Day drop is FULL (and pure value — no Pro
  *            pitch); Midday/Evening drops are DIGIT-REDACTED — the unredacted
  *            session drops are the Pro tier's conversion frame.
@@ -24,6 +24,7 @@
  */
 
 import type { SocialTier } from './brandLint';
+import { PRO_PRICE_DISPLAY } from '../../constants/proOffer';
 import type { Surface } from './publishImages';
 
 export type ContentKind =
@@ -63,13 +64,13 @@ export interface CaptionData {
   verified30d?: number;
   freeGroupUrl?: string;
   proUrl?: string;
-  proPrice?: string;            // config-driven (app_config.social_pro_price)
+  proPrice?: string;            // config-driven (app_config.pro_price_display)
   allDay?: boolean;             // §6 FREE exception: All-Day = pure value, no Pro pitch
   session?: string;             // midday | evening | allday (slate drops)
 }
 
-/** Fallback Pro-group price. Live value comes from app_config.social_pro_price. */
-export const DEFAULT_PRO_PRICE = '$2.49/mo';
+/** Fallback Pro price = the code mirror (constants/proOffer.ts). Live value comes from app_config.pro_price_display. */
+export const DEFAULT_PRO_PRICE = PRO_PRICE_DISPLAY;
 const PRICE_TOKEN = '{PRO_PRICE}';
 
 // seeded pick — deterministic, no RNG

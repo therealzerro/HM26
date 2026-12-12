@@ -9,6 +9,11 @@
 // Layout is deliberately NOT per-variant: position, type and fade timing are
 // brand-fixed, and only the words change.
 
+// MKT-95 — the price on the tier-2 cards comes from the one code mirror of
+// app_config.pro_price_display_caps; build-endcard refuses to build when the
+// mirror and the live row differ.
+import { PRO_PRICE_DISPLAY_CAPS } from '../constants/proOffer';
+
 export interface EndcardVariant {
   /** Text-free motion file in assets/marketing/. */
   motion: string;
@@ -107,14 +112,14 @@ export const ENDCARDS: Record<string, EndcardVariant> = {
   midday_free: {
     motion: 'endcard_motion_free.mp4',
     out: 'midday_free_endcard.mp4',
-    lines: ['HITMASTER ZK6', 'DIGITS COVERED HERE', 'FULL SIX IN PRO · $2.49/MO'],
-    cta: { lines: ['HITMASTER ZK6', 'PRO READS THESE DIGITS BEFORE THE DRAW', 'FREE READS THEM TOMORROW · $2.49/MO'], out: 'midday_free_cta_endcard.mp4' },
+    lines: ['HITMASTER ZK6', 'DIGITS COVERED HERE', `FULL SIX IN PRO · ${PRO_PRICE_DISPLAY_CAPS}`],
+    cta: { lines: ['HITMASTER ZK6', 'PRO READS THESE DIGITS BEFORE THE DRAW', `FREE READS THEM TOMORROW · ${PRO_PRICE_DISPLAY_CAPS}`], out: 'midday_free_cta_endcard.mp4' },
   },
   evening_free: {
     motion: 'endcard_motion_free.mp4',
     out: 'evening_free_endcard.mp4',
-    lines: ['HITMASTER ZK6', 'DIGITS COVERED HERE', 'FULL SIX IN PRO · $2.49/MO'],
-    cta: { lines: ['HITMASTER ZK6', 'PRO READS THESE DIGITS BEFORE THE DRAW', 'FREE READS THEM TOMORROW · $2.49/MO'], out: 'evening_free_cta_endcard.mp4' },
+    lines: ['HITMASTER ZK6', 'DIGITS COVERED HERE', `FULL SIX IN PRO · ${PRO_PRICE_DISPLAY_CAPS}`],
+    cta: { lines: ['HITMASTER ZK6', 'PRO READS THESE DIGITS BEFORE THE DRAW', `FREE READS THEM TOMORROW · ${PRO_PRICE_DISPLAY_CAPS}`], out: 'evening_free_cta_endcard.mp4' },
   },
 
   // ── MKT-16 — the public kind. FREE-TIER MOTION SET (tierFor ruling in
@@ -155,7 +160,7 @@ export const ENDCARDS: Record<string, EndcardVariant> = {
   verify_midday: {
     motion: 'endcard_motion_sameday.mp4',
     out: 'verify_midday_endcard.mp4',
-    lines: ['HITMASTER ZK6', 'POSTED THIS MORNING · GRADED THIS AFTERNOON', 'ZK PRO READS EVERY BOARD FIRST · $2.49/MO'],
+    lines: ['HITMASTER ZK6', 'POSTED THIS MORNING · GRADED THIS AFTERNOON', `ZK PRO READS EVERY BOARD FIRST · ${PRO_PRICE_DISPLAY_CAPS}`],
     line3Accent: '#FBBF24',
   },
 

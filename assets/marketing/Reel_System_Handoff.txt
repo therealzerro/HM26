@@ -1,7 +1,38 @@
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-12 · v7.46
+Content Agent Handoff · 2026-12-12 · v7.47
 ================================================================================
+v7.47 (2026-12-12) — MKT-95: PRO IS $4.99/MO AND THE PRO LINK IS META'S
+PROMOTIONAL LINK (your urgent order, done in one session).
+LIVE NOW: app_config pro_price_usd 4.99 · pro_price_display "$4.99/mo" ·
+pro_price_display_caps "$4.99/MO" · social_pro_url
+https://www.facebook.com/HitMasterapp/subscribe/ (read back, matches the code
+mirror constants/proOffer.ts). social_pro_group_url unchanged (Admin hand-off
+only). Every caption, CTA bank line, featured post A/B/C, Pro push line and
+endcard reads these; no price or Pro link is hard-coded anywhere else.
+LINT (blocking, every tier): no-old-price · no-stale-pro-link · pro-link-exact.
+19 suites / 214 tests pass.
+ENDCARDS: the price sits on 21 files, not 57 (midday_free 10, evening_free 10,
+verify_midday 1). All 21 rebuilt, v7.45 values untouched, text block ends
+y=1475 of 1500, probes identical to before, full decode clean. reel:check
+0 fail / 117 warn before and after, no new warning.
+SHEET: "PIN + MESSAGE: PRICE NOTICE" (your text, verbatim) prints at the top of
+the Pro room section 12/13 through 12/19, then drops off by itself.
+TONIGHT (12/12 evening_free, built before this order): caption link swapped to
+the official link so Admin can hand it off; its video endcard still shows
+$2.49/MO. First reels with $4.99/MO on screen: the 12/13 run.
+OWED FROM YOU: (1) the in-app paywall shows its own store prices ($4.99 trial,
+$9.99/mo, $89.99/yr) — untouched, operator's call; (2) the Admin funnel MRR
+math is still on the $2.49 basis — needs a ruling for the mixed-price renewal
+month; (3) the Brand Reference bio template is about 5 characters over 255 with
+the official link — recount; (4) the Gemini ad clips and the off-repo covers,
+banner and welcome/pin videos could not be traced for a spoken or printed
+price — check them and write prompts for any that carry it.
+IDS: this order is MKT-95. Build ids after 94 shift by one: next is MKT-96
+(alert), then 97, 99, 103, 104, 102, 98, 105, 100, 101.
+(Method note: the Supabase MCP would not connect, so the rows were written in
+one service-role upsert instead. Same rows, read back.)
+
 v7.46 (2026-12-12) — FIRST END-TO-END TEST OF MKT-94 (operator ask): tonight's
 evening_pro and evening_free were re-assembled and re-published with the new
 endcards, and the captions sheet was regenerated. PASS: text is on screen from
@@ -345,7 +376,7 @@ C2. SAME-DAY MIDDAY VERIFY ANATOMY (`verify_midday`, MKT-62 — ~21–27s,
                 ALREADY-STANDING bolt — renamed off `_confirmed` by ruling:
                 the file must never imply the reel only runs when the board
                 landed). Lines: HITMASTER ZK6 / POSTED THIS MORNING · GRADED
-                THIS AFTERNOON / ZK PRO READS EVERY BOARD FIRST · $2.49/MO
+                THIS AFTERNOON / ZK PRO READS EVERY BOARD FIRST · $4.99/MO
                 (gold). Pricing legal: FREE GROUP ONLY, tier 2. PINNED —
                 in neither tier pool.
      AUDIO      intro sting → `verif_carrier_sameday` ("Now this is a rare
@@ -473,7 +504,7 @@ D. CARRIERS (your main deliverable; spec §2/§7): rotating sets —
    JOIN ≤20.0s; pt2 last word by ~9.47s of pt2 (margin
    floor +0.184s); generator emits 10.005s presets, trimming is the norm.
    FREE BRIEF SPLITS BY SCOPE: All-Day free = pure value, no Pro pitch;
-   session free = NAMES the withholding, pricing ($2.49/mo) permitted there
+   session free = NAMES the withholding, pricing ($4.99/mo) permitted there
    and nowhere else; first-access framing barred below Pro — and, since
    v7.17 (F4), barred ON Pro too: tier 4 is never commercial.
 

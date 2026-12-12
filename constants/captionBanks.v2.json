@@ -319,19 +319,19 @@
     "2": [
       {
         "id": "C1",
-        "text": "Pro reads every board uncovered before the draw. $2.49/mo → {link_pro}"
+        "text": "Pro reads every board uncovered before the draw. {price_pro} → {link_pro}"
       },
       {
         "id": "C2",
-        "text": "Want the whole board at 8:30? Pro is $2.49/mo → {link_pro}"
+        "text": "Want the whole board at 8:30? Pro is {price_pro} → {link_pro}"
       },
       {
         "id": "C3",
-        "text": "Pro members had these digits this morning. $2.49/mo → {link_pro}"
+        "text": "Pro members had these digits this morning. {price_pro} → {link_pro}"
       },
       {
         "id": "C4",
-        "text": "Same six, no cover, every morning. Pro, $2.49/mo → {link_pro}"
+        "text": "Same six, no cover, every morning. Pro, {price_pro} → {link_pro}"
       },
       {
         "id": "C5",
@@ -339,14 +339,14 @@
       },
       {
         "id": "C6",
-        "text": "Pro adds Midday and Evening, uncovered, every morning. $2.49/mo → {link_pro}",
+        "text": "Pro adds Midday and Evening, uncovered, every morning. {price_pro} → {link_pro}",
         "kinds": [
           "allday_free"
         ]
       },
       {
         "id": "C7",
-        "text": "You've got All-Day. Pro has all three boards. $2.49/mo → {link_pro}",
+        "text": "You've got All-Day. Pro has all three boards. {price_pro} → {link_pro}",
         "kinds": [
           "allday_free"
         ]

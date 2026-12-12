@@ -16,7 +16,42 @@
  * defense-in-depth; this module is the full engine with suggestions.
  */
 
+import { RETIRED_PRICE_RES, STALE_PRO_LINK_RES, FB_SIGNUP_URL_RE, SOCIAL_PRO_URL, PRICE_NOTICE } from '../../constants/proOffer';
+
 export type SocialTier = 1 | 2 | 3 | 4;
+
+/** MKT-95 — `blockId` names a whitelisted verbatim block (today only the Pro
+ *  room price notice). The carve-out applies ONLY when the id AND the exact
+ *  text both match; any edit to the block loses it. */
+export interface LintOpts { blockId?: string }
+
+/**
+ * MKT-95 (Ledger order 2026-12-12) — the Pro offer rules, every tier, blocking:
+ *  no-old-price      a retired Pro price
+ *  no-stale-pro-link the retired pinned-comment link, or the Pro room URL (an
+ *                    Admin hand-off destination, never caption text)
+ *  pro-link-exact    any facebook.com sign-up link must equal SOCIAL_PRO_URL
+ */
+export function lintProOffer(text: string, opts: LintOpts = {}): LintViolation[] {
+  const out: LintViolation[] = [];
+  const notice = opts.blockId === PRICE_NOTICE.id && text === PRICE_NOTICE.text;
+  if (!notice) {
+    for (const re of RETIRED_PRICE_RES) {
+      const m = re.exec(text);
+      if (m) { out.push({ term: m[0].trim(), rule: 'no-old-price', suggestion: 'the current Pro price (constants/proOffer.ts ← app_config.pro_price_display)', blocking: true }); break; }
+    }
+  }
+  for (const re of STALE_PRO_LINK_RES) {
+    const m = re.exec(text);
+    if (m) { out.push({ term: m[0], rule: 'no-stale-pro-link', suggestion: SOCIAL_PRO_URL, blocking: true }); break; }
+  }
+  for (const raw of text.match(FB_SIGNUP_URL_RE) ?? []) {
+    // sentence punctuation after a URL is not part of it; the slash is
+    const url = raw.replace(/[.,;:!?]+$/, '');
+    if (url !== SOCIAL_PRO_URL) { out.push({ term: url, rule: 'pro-link-exact', suggestion: SOCIAL_PRO_URL, blocking: true }); break; }
+  }
+  return out;
+}
 
 export interface LintViolation {
   term: string;          // the matched text
@@ -138,8 +173,9 @@ export const EMOJI_RE = /\p{Extended_Pictographic}/gu;
 /** Session labels paired with numbers are Tier-1 forbidden (brief §5). */
 const SESSION_LABEL_RE = /\b(midday|evening|all-?day)\b/gi;
 
-export function lintCaption(caption: string, tier: SocialTier): LintResult {
-  const violations: LintViolation[] = [];
+export function lintCaption(caption: string, tier: SocialTier, opts: LintOpts = {}): LintResult {
+  const violations: LintViolation[] = [...lintProOffer(caption, opts)];
+  const noticeBlock = opts.blockId === PRICE_NOTICE.id && caption === PRICE_NOTICE.text;
   const strict = tier === 1 || tier === 3;
 
   if (strict) {
@@ -206,7 +242,8 @@ export function lintCaption(caption: string, tier: SocialTier): LintResult {
   // content agent order v7.16): captions.ts / reel-captions.ts / endcard-
   // config.ts no longer carry them, so the daily run passes.
   if (tier === 4) {
-    const pricing = caption.match(/\$\s?\d|\/mo\b/i);
+    // MKT-95: the one-time price notice is the single sanctioned price in the Pro room.
+    const pricing = noticeBlock ? null : caption.match(/\$\s?\d|\/mo\b/i);
     if (pricing) violations.push({ term: pricing[0], rule: 'pro-no-pricing', suggestion: 'no pricing on the Pro group (§6) — Pro is never commercial', blocking: true });
     const upgrade = caption.match(/\bupgrade\b|\bsubscribe now\b/i);
     if (upgrade) violations.push({ term: upgrade[0], rule: 'pro-no-commercial', suggestion: 'no commercial framing on the Pro group (§6)', blocking: true });

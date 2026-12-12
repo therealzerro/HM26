@@ -2,8 +2,9 @@
 HITMASTER REEL COMMANDS — copy/paste reference
 ================================================================
 Rule: this file is ALWAYS updated when a reel command is added or
-changed. Every command has a description. (Last updated 2026-12-12 — MKT-94:
-RUN HARDENING — see MKT-94 RUN ORDER at the very end of this file. Previously 2026-10-25 — FAULT-MON-01:
+changed. Every command has a description. (Last updated 2026-12-12 — MKT-95:
+PRO PRICE + PRO LINK — see the last section of this file. Previously 2026-12-12 — MKT-94:
+RUN HARDENING — see MKT-94 RUN ORDER near the end of this file. Previously 2026-10-25 — FAULT-MON-01:
 the gross-fault monitor is a 5th, fail-open preflight section + `npm run monitor:fault`;
 see FAULT MONITOR under the PRE-FLIGHT GATE. Previously 2026-10-19 — MKT-91:
 THE PUBLIC RECEIPTS FLOOR — verify_public and allday_public are built ONLY when
@@ -567,7 +568,7 @@ npm run reel:verify-midday            (MKT-62, 2026-08-19 — MANUAL ONLY)
     timestamp band / hold / close; +1 on strike days).
     PRO PUSH (MKT-89, 2026-10-16) — automatic, no new command. Every
     verify_midday caption now ENDS on the hard sell: the Pro-group link
-    (app_config.social_pro_url), "$2.49/mo — HitMaster ZK Pro. Same six
+    (app_config.social_pro_url), "$4.99/mo — HitMaster ZK Pro. Same six
     for everyone. Pro just stops waiting." On a STRAIGHT day the sell
     escalates and names the board the exact order sat on (covered Midday
     → "Pro read it uncovered at 8:30, hours before it drew"; All-Day →
@@ -655,7 +656,7 @@ npm run reel:evening
                UNTIL TOMORROW · <SCOPE> · <date>" on every frame
         6.5s   the CTA ENDCARD ("HITMASTER ZK6 / PRO READS THESE
                DIGITS BEFORE THE DRAW / FREE READS THEM TOMORROW ·
-               $2.49/MO"), its own built matrix
+               $4.99/MO"), its own built matrix
                (<kind>_cta_endcard_<motion>.mp4), same motion
                rotation as the classic close
       ≈16.0s total · furniture 8.5s ≈ 53% — CORRECT for a CTA cut
@@ -1223,3 +1224,28 @@ MKT-94 RUN ORDER (2026-12-12) — what `npm run reel:daily` does now
       frame 0.
   npx tsx scripts/assemble-allday-reels.ts --variant=public --classic-open
       Classic open by hand (unchanged flag).
+
+================================================================
+PRO PRICE + PRO LINK (MKT-95, 2026-12-12)
+================================================================
+The Pro price and the Pro sign-up link live in app_config
+(pro_price_usd, pro_price_display, pro_price_display_caps,
+social_pro_url). The one code copy is constants/proOffer.ts.
+
+  npm run check:pro-offer
+    Scans the repo: no retired price, no stale Pro link, no price or
+    sign-up link typed anywhere but constants/proOffer.ts. Part of
+    npm run lint and of npm run reel:check.
+
+  npm run check:pro-offer -- --live
+    Also compares constants/proOffer.ts with the app_config rows.
+
+TO CHANGE THE PRICE OR THE LINK LATER:
+  1. Update the app_config rows.
+  2. Update constants/proOffer.ts to match.
+  3. npm run endcard:build midday_free
+     npm run endcard:build evening_free
+     npm run endcard:build verify_midday
+     (the price is on those 21 endcards; the builder refuses to run
+     if step 1 and step 2 disagree)
+  4. npm run check:pro-offer -- --live   then   npm run reel:check

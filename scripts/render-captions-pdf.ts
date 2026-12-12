@@ -28,6 +28,7 @@ import { POSTING_SESSIONS, SCHEDULE_SKIP_ORDER, postingOrder } from '../constant
 import { buildAnchorThread, buildSundayReceipts } from './anchor-thread';
 import { generateCaption, SURFACE_TIER, type CaptionData } from '../lib/social/captions';
 import { lintCaption } from '../lib/social/brandLint';
+import { PRO_PRICE_DISPLAY, PRICE_NOTICE, priceNoticeActive } from '../constants/proOffer';
 import { formatCaptionMeta, type CaptionMeta } from '../lib/social/captionAssembler';
 import { WEEKLY_CAPTIONS } from '../lib/social/weeklyCaptions';
 import { CAPTION_BANKS } from '../lib/social/captionBanks';
@@ -49,10 +50,10 @@ const PRO_ROOM_TEMPLATES = {
   day21: `{name}, three weeks in 💎 Glad you're here. Anything you'd like to see on the board or in the brief? Tell us; we read every reply.`,
 };
 const FEATURED_PRO_POST: Record<'A' | 'B' | 'C', string> = {
-  A: `💎 Want the whole board? In here you get All-Day in full, with Midday and Evening covered until they draw. Pro gets all three boards uncovered every morning, the Pro brief, and a smaller room where every question gets answered. $2.49/mo → {link_pro}
+  A: `💎 Want the whole board? In here you get All-Day in full, with Midday and Evening covered until they draw. Pro gets all three boards uncovered every morning, the Pro brief, and a smaller room where every question gets answered. {price_pro} → {link_pro}
 Same six for everyone. Graded the same day across 42 states & provinces. Every match and every miss stays on the record.`,
-  B: `💎 Pro members had this morning's Midday and Evening digits before the draws. All three boards, uncovered, every morning, plus the Pro brief. $2.49/mo → {link_pro}`,
-  C: `💎 Curious what's under the cover? That's Pro: every board uncovered each morning and a room that answers your questions. $2.49/mo → {link_pro}
+  B: `💎 Pro members had this morning's Midday and Evening digits before the draws. All three boards, uncovered, every morning, plus the Pro brief. {price_pro} → {link_pro}`,
+  C: `💎 Curious what's under the cover? That's Pro: every board uncovered each morning and a room that answers your questions. {price_pro} → {link_pro}
 Every match and every miss stays on the record.`,
 };
 const PINNED_GUIDE = `HOW TO READ YOUR BOARD 💎
@@ -106,15 +107,15 @@ async function fetchOnboardingCounts(url: string, key: string, dayISO: string): 
   } catch { return null; }
 }
 
-function lintTag(text: string, tier: 1 | 2 | 3 | 4, label: string): string {
-  const bad = lintCaption(text, tier).violations.filter(v => v.blocking);
+function lintTag(text: string, tier: 1 | 2 | 3 | 4, label: string, blockId?: string): string {
+  const bad = lintCaption(text, tier, { blockId }).violations.filter(v => v.blocking);
   console.log(`[captions-pdf] pro-room ${label} (tier ${tier}): ${bad.length ? 'BLOCK ' + bad.map(v => `${v.rule}:${v.term}`).join(',') : 'lint PASS'}`);
   return bad.length
     ? `<div class="tag" style="color:#b91c1c">⛔ LINT BLOCK (tier ${tier}): ${esc(bad.map(v => `${v.rule}:"${v.term}"`).join(' · '))} — do not post as-is</div>`
     : '';
 }
 
-function proRoomCards(dayISO: string, cfg: BriefCfg, anchorQuestion: string, onboarding: OnboardingCounts | null): string {
+export function proRoomCards(dayISO: string, cfg: BriefCfg, anchorQuestion: string, onboarding: OnboardingCounts | null): string {
   // 2.1
   const q = pickProQuestion(dayISO, anchorQuestion);
   const qCard = `<section class="thread">
@@ -146,7 +147,7 @@ function proRoomCards(dayISO: string, cfg: BriefCfg, anchorQuestion: string, onb
   const link = cfg.proUrl || '{link_pro}';
   let featCard: string;
   if (dow === 1) {
-    const text = FEATURED_PRO_POST[variant].replace(/\{link_pro\}/g, link);
+    const text = FEATURED_PRO_POST[variant].replace(/\{link_pro\}/g, link).replace(/\{price_pro\}/g, cfg.proPrice || PRO_PRICE_DISPLAY);
     featCard = `<section class="thread">
       <h2>📌 Featured Pro post — this week's variant ${variant} <span class="meta">· ISO week ${wk} · rotates A → B → C weekly</span></h2>
       ${lintTag(text, 2, `featured ${variant}`)}
@@ -168,7 +169,16 @@ function proRoomCards(dayISO: string, cfg: BriefCfg, anchorQuestion: string, onb
       ${lintTag(GROUP_RULES, 2, 'group rules')}
       <div class="tag">b. GROUP RULES (free group AND Pro group, in the group's Rules section)</div><pre>${esc(GROUP_RULES)}</pre>
     </section>` : '';
+  // MKT-95 D4 — the ONE-TIME price notice. Operator copy verbatim
+  // (constants/proOffer.ts), tier 4, whitelisted in lint by id + exact text.
+  // Prints PRICE_NOTICE.from → .through, then retires itself.
+  const noticeCard = priceNoticeActive(dayISO) ? `<section class="thread sunday">
+      <h2>📣 ${esc(PRICE_NOTICE.title)} <span class="meta">· PRO GROUP · pin it, and send it as a message · prints daily through ${esc(PRICE_NOTICE.through)}, then drops off the sheet</span></h2>
+      ${lintTag(PRICE_NOTICE.text, 4, 'price notice', PRICE_NOTICE.id)}
+      <div class="tag">PRO GROUP (tier 4) — COPY AS-IS</div><pre>${esc(PRICE_NOTICE.text)}</pre>
+    </section>` : '';
   return `<div class="sesshead">🕐 8–9 AM — 💎 PRO ROOM (post by hand · question · onboarding touches · Monday featured post)</div>
+    ${noticeCard}
     ${qCard}
     ${obCard}
     ${featCard}
@@ -183,7 +193,7 @@ function proRoomCards(dayISO: string, cfg: BriefCfg, anchorQuestion: string, onb
 // tier-lint-checked at build; a blocking violation prints on the card.
 interface BriefCfg { freeGroupUrl?: string; proUrl?: string; proPrice?: string }
 async function fetchBriefCfg(url: string, key: string): Promise<BriefCfg> {
-  const r = await fetch(`${url}/rest/v1/app_config?key=in.(social_free_group_url,social_pro_url,social_pro_price)&select=key,value`,
+  const r = await fetch(`${url}/rest/v1/app_config?key=in.(social_free_group_url,social_pro_url,pro_price_display)&select=key,value`,
     { headers: { apikey: key, Authorization: `Bearer ${key}` } });
   const cfg: BriefCfg = {};
   if (!r.ok) return cfg;
@@ -191,7 +201,7 @@ async function fetchBriefCfg(url: string, key: string): Promise<BriefCfg> {
     const v = typeof row.value === 'string' ? row.value.replace(/^"|"$/g, '') : String(row.value ?? '');
     if (row.key === 'social_free_group_url') cfg.freeGroupUrl = v;
     if (row.key === 'social_pro_url') cfg.proUrl = v;
-    if (row.key === 'social_pro_price') cfg.proPrice = v;
+    if (row.key === 'pro_price_display') cfg.proPrice = v;
   }
   return cfg;
 }
@@ -302,10 +312,11 @@ function proPushBlock(r: Row, cfg: BriefCfg): string {
   const straight = !!lead;
   const n = lead?.[1] ? parseInt(lead[1], 10) : straight ? 1 : 0;
   const link = cfg.proUrl || '{link_pro}';
+  const price = cfg.proPrice || PRO_PRICE_DISPLAY;
   const board = /All-Day board/.test(r.caption.split('\n')[0] ?? '') ? 'allday'
     : /(both of|each of) this morning's boards/.test(r.caption.split('\n')[0] ?? '') ? 'both' : 'midday';
   const N = n >= 2 ? cap(numWord(n)) : '';
-  const tail = `Tomorrow's boards go up at 8:30 AM. Pro reads all three before the draw: ${link}\n$2.49/mo. Same six for everyone. Pro just stops waiting.`;
+  const tail = `Tomorrow's boards go up at 8:30 AM. Pro reads all three before the draw: ${link}\n${price}. Same six for everyone. Pro just stops waiting.`;
   const openLine = !straight
     ? `Both of this morning's boards, graded the same afternoon, in the open. Pro read the covered one uncovered at 8:30, before the draw.`
     : n === 1
@@ -318,7 +329,7 @@ function proPushBlock(r: Row, cfg: BriefCfg): string {
           ? `${N} exact orders on this morning's All-Day board, in full, for everyone. The Midday and Evening boards went up covered. Pro read them uncovered at 8:30, hours before the draw.`
           : `${N} exact orders on one board this morning, every one of them covered in here. Pro read them uncovered at 8:30. Hours before they drew.`;
   const first = `${openLine}\n${tail}`;
-  const reply = `Pro reads tomorrow's boards uncovered at 8:30 AM, before the draw: ${link} — $2.49/mo.`;
+  const reply = `Pro reads tomorrow's boards uncovered at 8:30 AM, before the draw: ${link} — ${price}.`;
   return `<div class="pushhead">${straight ? (n >= 2 ? `⚡ STRAIGHT DAY ×${n} — ` : '⚡ STRAIGHT DAY — ') : ''}💎 PRO PUSH · the reel's caption above already closes on the Pro link; these two lines are posted BY HAND</div>
       ${lintTag(first, 2, 'push first comment')}
       <div class="tag">FIRST COMMENT — pin it under the reel the second it is up (free group)</div><pre class="big">${esc(first)}</pre>

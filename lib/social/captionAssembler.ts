@@ -22,6 +22,7 @@
  * the caller falls back to the old family. Pure: no I/O, no Date.now().
  */
 import type { SocialTier } from './brandLint';
+import { PRO_PRICE_DISPLAY } from '../../constants/proOffer';
 import { CAPTION_BANKS, hookBankFor, lintSlot, type CaptionBanks, type BankLine } from './captionBanks';
 
 export interface StraightEvent { session: string; jurisdiction: string }
@@ -39,7 +40,8 @@ export interface CaptionMemory {
   /** question ids already used TODAY on any other kind */
   todayQuestions: string[];
 }
-export interface CaptionLinks { free?: string; pro?: string }
+/** `price` = app_config.pro_price_display; unset falls back to the code mirror (MKT-95). */
+export interface CaptionLinks { free?: string; pro?: string; price?: string }
 export interface CaptionMeta {
   v: string; hook: string; cta: string | null; q: string; fact: { on: boolean; type: string | null };
 }
@@ -150,7 +152,7 @@ export function assembleCaption(inp: AssembleInput): AssembledCaption {
   const banks = inp.banks ?? CAPTION_BANKS;
   const tier = inp.tier ?? tierForKind(inp.kind);
   const fill = (t: string) => t.split('{weekday}').join(weekdayOf(shiftISO(inp.dateISO, inp.kind === 'verify' || inp.kind === 'verify_pro' ? -1 : 0))).split('{md}').join(mdOf(inp.dateISO))
-    .split('{link_pro}').join(inp.links.pro ?? '').split('{link_free}').join(inp.links.free ?? '');
+    .split('{link_pro}').join(inp.links.pro ?? '').split('{price_pro}').join(inp.links.price || PRO_PRICE_DISPLAY).split('{link_free}').join(inp.links.free ?? '');
   const hook = pickHook(inp.kind, inp.dateISO, inp.memory, banks);
   const fact = buildFact(inp.kind, tier, inp.facts, banks);
   const cta = tier === 2 ? pickCta(inp.kind, 2, inp.dateISO, inp.memory, banks) : tier === 4 ? pickCta(inp.kind, 4, inp.dateISO, inp.memory, banks) : null;

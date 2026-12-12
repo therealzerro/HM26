@@ -2,11 +2,12 @@
 // "MKT-84 rule"), the caption_meta memory read-back, and the live_kinds gate
 // (EMPTY → old family on every kind; a listed kind → the v2 assembler).
 import { CAPTION_BANKS, type CaptionBanks } from '../lib/social/captionBanks';
+import { SOCIAL_PRO_URL } from '../constants/proOffer';
 import { formatCaptionMeta } from '../lib/social/captionAssembler';
 import { fetchReceiptsData, fetchSamedayFacts, drawEvents, receiptsToFacts } from '../scripts/reel-captions';
 import { buildCaptionMemory, captionDayFor, captionMetaPath, captionMetaFor, isV2Live, metaSlotFor, v2Draft, MEMORY_DAYS, type CaptionMetaRow } from '../scripts/reel-caption-v2';
 
-const links = { free: 'https://www.facebook.com/groups/3851453614997541', pro: 'https://www.facebook.com/HitMasterapp/subscribenow' };
+const links = { free: 'https://www.facebook.com/groups/3851453614997541', pro: SOCIAL_PRO_URL };
 const pick = (comboSet: string, bestOrder: string) => ({ comboSet, bestOrder });
 const slate = (scope: string, slate_date: string, picks: { comboSet: string; bestOrder: string }[]) => ({ scope, slate_date, top_k_straights_json: picks });
 const draw = (date_et: string, session: string, jurisdiction: string, result_digits: string) =>

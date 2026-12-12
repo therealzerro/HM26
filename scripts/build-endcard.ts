@@ -32,6 +32,8 @@ import {
   type EndcardVariant,
 } from './endcard-config';
 
+import { checkLive } from './check-pro-offer';
+
 const ASSETS = resolve('assets/marketing');
 // MKT-94 H6 / MKT-102 — `--preview=<dir>`: build with the PROPOSED text timing
 // and the tap line into <dir>. Shipped endcards, backups and motion metadata are
@@ -226,6 +228,15 @@ async function build(key: string, v: EndcardVariant, mv: MotionVariant): Promise
   const arg = process.argv.slice(2).find(a => !a.startsWith('--')) ?? 'all';
   if (PREVIEW_DIR) { mkdirSync(resolve(PREVIEW_DIR), { recursive: true }); console.log(`PREVIEW BUILD → ${resolve(PREVIEW_DIR)} · text fade-in ${FADE_IN}s · tap line on ${ENDCARD_TAP_KINDS.join(', ')} · nothing shipped is touched`); }
   const keys = arg === 'all' ? Object.keys(ENDCARDS) : [arg];
+  // MKT-95: the price on a card is pixels — refuse to bake one that disagrees
+  // with app_config. An unreadable config is not a mismatch: say so and build
+  // from the mirror.
+  const live = await checkLive();
+  if (live.reachable && !live.ok) {
+    console.error(`ABORT: the Pro offer mirror (constants/proOffer.ts) differs from app_config — ${live.diffs.join(' · ')}. Bring them back in step, then rebuild.`);
+    process.exit(1);
+  }
+  console.log(live.ok ? 'pro offer: app_config matches the mirror' : `pro offer: app_config unreadable (${live.diffs.join(' · ')}) — building from the mirror`);
   for (const k of keys) {
     const v = ENDCARDS[k];
     if (!v) {

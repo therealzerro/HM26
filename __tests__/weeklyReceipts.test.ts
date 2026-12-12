@@ -1,6 +1,7 @@
 // MKT-83 (2026-10-11): the Sunday receipts image does not render if it fails
 // the lint; cell law; tier-1 translation; week window; caption family.
 import { buildWeeklyModel, weeklyModelStrings, lintWeekly, lastCompleteWeek, weekRangeLabel, dayRowLabel, type WeeklyReceiptsData } from '../lib/social/weeklyReceipts';
+import { SOCIAL_PRO_URL } from '../constants/proOffer';
 import { lintWeeklyCaptions } from '../lib/social/weeklyCaptions';
 
 const m = (set: string, best: string, straight: boolean) => ({ set, bestOrder: best, straight });
@@ -81,6 +82,6 @@ describe('weekly receipts — week window', () => {
 
 describe('weekly receipts — caption family lint-clean', () => {
   it('pro (4), free (2) and public (1) captions carry no blocking term', () => {
-    expect(lintWeeklyCaptions({ freeGroupUrl: 'https://www.facebook.com/groups/3851453614997541', proUrl: 'https://www.facebook.com/HitMasterapp/subscribenow' })).toEqual({ pro: [], free: [], public: [] });
+    expect(lintWeeklyCaptions({ freeGroupUrl: 'https://www.facebook.com/groups/3851453614997541', proUrl: SOCIAL_PRO_URL })).toEqual({ pro: [], free: [], public: [] });
   });
 });

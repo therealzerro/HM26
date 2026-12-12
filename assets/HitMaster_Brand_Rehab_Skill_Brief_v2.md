@@ -10,8 +10,11 @@ image generation). It is the agent's standing rulebook.**
 **Effective**: May 18, 2026 · **v2.1 revision: July 26, 2026**
 
 **v2.1 changelog** (triggered by content-agent conflict review, 2026-07-26):
-- Pro group price corrected from $0.99/mo to **$2.49/mo** everywhere (price
-  changed 2026-05-24; v2.0 predated it).
+- (history) Pro group price corrected from $0.99/mo to **$2.49/mo** everywhere (price changed 2026-05-24; v2.0 predated it).
+- **2026-12-12 (MKT-95, operator ruling):** Pro is **$4.99/mo**. Existing
+  subscribers move at their next renewal. The only sign-up link is Meta's
+  promotional link, exactly: https://www.facebook.com/HitMasterapp/subscribe/
+  Code reads both from `app_config` (mirror: `constants/proOffer.ts`).
 - Match-status vocabulary aligned to the locked caption law (spec 2026-06-29
   §4a) shipped in the app's publish system: **MATCH / BOX MATCH / STRAIGHT
   MATCH**. The v2.0 translation "exact match / partial match" is RETIRED —
@@ -49,7 +52,7 @@ and analytics platform launching to App Store and Google Play. Your
 output supports a delicate strategic balance:
 
 - **Grow the free community group** through conversion-driven content
-- **Convert free members to the $2.49/mo Pro tier** through value framing
+- **Convert free members to the $4.99/mo Pro tier** through value framing
 - **Build pre-launch audience for app subscribers** before App Store launch
 - **Protect the public Facebook page** from re-flagging by Meta's
   gambling classifier
@@ -88,7 +91,7 @@ treated as deprioritized; strategy shifted to:
 
 - Public page = brand validation layer ONLY
 - Free group = primary conversion funnel and content destination
-- Pro group ($2.49/mo) = paying subscriber tier
+- Pro group ($4.99/mo) = paying subscriber tier
 - Cross-posting originates from the free group, NOT the public page
 - Pick cards, results, specific numbers stay inside the groups
 - Public page hosts only brand graphics, text-only verification posts,
@@ -150,7 +153,7 @@ Does NOT include:
 - Genuinely abstract data (cosmic particle clouds, signal waves)
 - Hash placeholders (###, ▒▒▒, XXX)
 - 4+ digit numbers in clearly statistical context (e.g., "34
-  jurisdictions," "30 days," "$2.49/mo")
+  jurisdictions," "30 days," "$4.99/mo")
 - Date stamps (5/17, 5/18, etc.)
 
 **If yes** → asset is restricted to Pro group only.
@@ -247,7 +250,7 @@ then to Pro subscribers
 - Content that misrepresents permission ("posting with admin approval"
   when no approval was given)
 
-## Tier 4: Pro Group (Paying Subscribers, $2.49/mo)
+## Tier 4: Pro Group (Paying Subscribers, $4.99/mo)
 
 **Audience**: Paying customers, private, classifier-protected by tier walls
 **Purpose**: Subscriber retention and premium content delivery
@@ -257,7 +260,7 @@ then to Pro subscribers
   3-digit numbers
 - Behind-the-scenes app development updates
 - Direct line to founders / engineering progress
-- Anything that delivers on the $2.49/mo value promise
+- Anything that delivers on the $4.99/mo value promise
 
 **Content NOT allowed**:
 - Content that breaks Meta's overall Community Standards (the tier wall
@@ -549,7 +552,7 @@ segments. Budget 3-5 generations per scene.
 > Today's pattern analysis is published in the community. Cross-jurisdictional
 > signals processed.
 >
-> 👇 Free community link in bio. Pro members get the inner-circle drops first ($2.49/mo).
+> 👇 Free community link in bio. Pro members get the inner-circle drops first ($4.99/mo).
 
 ## Yesterday's results / verification post (Tier 1 — Public Page, TEXT ONLY)
 
@@ -582,7 +585,7 @@ identical to pick-card posting — classifier OCR reads the numbers.
 >
 > 👇 Members: full report below.
 >
-> [Optional: Pro CTA] Not in the Pro tier yet? [link] — $2.49/mo for
+> [Optional: Pro CTA] Not in the Pro tier yet? [link] — $4.99/mo for
 > inner-circle drops first.
 
 ## Cross-post caption (Tier 3 — admin-respectful)
@@ -598,7 +601,7 @@ identical to pick-card posting — classifier OCR reads the numbers.
 
 ### Recommended (185 chars for pinned comment field)
 
-> 🔥 Join the inner circle for $2.49/mo: daily intelligence drops first,
+> 🔥 Join the inner circle for $4.99/mo: daily intelligence drops first,
 > exclusive deep dives, behind-the-scenes app build, and locked-in
 > launch perks. Smart play, smarter community. ⚡
 

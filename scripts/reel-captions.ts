@@ -1,5 +1,6 @@
 import { PRO_ROOM_CAPTION_LINE } from './pro-room-config';
 import type { CaptionFacts, StraightEvent } from '../lib/social/captionAssembler';
+import { PRO_PRICE_DISPLAY } from '../constants/proOffer';
 /**
  * reel-captions — MKT-05: data-driven daily captions for the reel pipeline.
  *
@@ -367,7 +368,7 @@ const linkFirst = <T,>(fns: ((c: T) => string)[], lead: string = PUBLIC_LINK_LEA
 // MKT-69: "this board" → "the session boards" — the caption now describes two
 // boards (Midday covered, All-Day in full), and the Pro difference is still
 // WHEN, never WHAT.
-export const MIDDAY_VERIFY_CTA = 'Pro reads the session boards uncovered at 8:30 AM, every day, before the draw. $2.49/mo — HitMaster ZK Pro.';
+export const MIDDAY_VERIFY_CTA = `Pro reads the session boards uncovered at 8:30 AM, every day, before the draw. ${PRO_PRICE_DISPLAY} — HitMaster ZK Pro.`;
 
 /**
  * MKT-89 (2026-10-16, operator: "up the captions pdf with extreme cta for
@@ -389,7 +390,7 @@ export const MIDDAY_VERIFY_CTA = 'Pro reads the session boards uncovered at 8:30
  */
 export const PRO_URL_TOKEN = '{pro_url}';
 export function samedayProCta(sd: SamedayCtx | null): string {
-  const close = `Join the Pro room: ${PRO_URL_TOKEN}\n$2.49/mo — HitMaster ZK Pro. Same six for everyone. Pro just stops waiting.`;
+  const close = `Join the Pro room: ${PRO_URL_TOKEN}\n${PRO_PRICE_DISPLAY} — HitMaster ZK Pro. Same six for everyone. Pro just stops waiting.`;
   if (!sd || !sd.straights) {
     return `Pro reads all three boards uncovered at 8:30 AM, every day, before the draw. Free waits for the cover to come off.\n${close}`;
   }
@@ -588,19 +589,19 @@ function sessionFreeKind(label: string, when: string, offset: number): KindSpec 
     realNumbers: false,
     templates: proLinkFirst([
       c => `The ${label} board for ${c.reelMd} is up 🔆 You get the whole breakdown — signal strength, confidence, the reasoning behind each one. The digits stay covered here.`,
-      c => `Six ${label} signals for ${c.reelMd}, methodology wide open and digits covered. Pro reads the same board in full at $2.49/mo.`,
+      c => `Six ${label} signals for ${c.reelMd}, methodology wide open and digits covered. Pro reads the same board in full at ${PRO_PRICE_DISPLAY}.`,
       c => `Here's how the ${label} board reads for ${c.reelMd}: every signal's pattern breakdown, in the open. The digits themselves are the Pro side of the line 💎`,
-      c => `${c.reelMd} ${label}: the reasoning is yours, the digits are covered. Pro sees all six in full detail — $2.49/mo, same board, nothing masked.`,
+      c => `${c.reelMd} ${label}: the reasoning is yours, the digits are covered. Pro sees all six in full detail — ${PRO_PRICE_DISPLAY}, same board, nothing masked.`,
       c => `The ${label} board lands before ${when} 📊 This room sees the structure — signal strength, confidence, state coverage. Pro sees the digits.`,
-      c => `Watch the ${label} six get built for ${c.reelMd} — pair analysis, co-occurrence, draw-gap consistency, all of it. Digits covered; Pro reads them straight through at $2.49/mo.`,
-      c => `Every ${label} signal for ${c.reelMd} shows its work. What's covered is the digits — that's the line between this room and Pro 💎 $2.49/mo.`,
+      c => `Watch the ${label} six get built for ${c.reelMd} — pair analysis, co-occurrence, draw-gap consistency, all of it. Digits covered; Pro reads them straight through at ${PRO_PRICE_DISPLAY}.`,
+      c => `Every ${label} signal for ${c.reelMd} shows its work. What's covered is the digits — that's the line between this room and Pro 💎 ${PRO_PRICE_DISPLAY}.`,
       c => `${label} intelligence for ${c.reelMd}, posted before ${when}. Full methodology in the open, digits covered. The complete six live in Pro.`,
       // MKT-37 — templates 9-12, delivered 2026-07-31 ({scope} → label; pricing
       // sanctioned at tier 2, carried in 9 and 12 per the delivered set).
-      () => `${label} board is up — ranked, explained, digits covered. Pro reads them before the draw. $2.49/mo.`,
+      () => `${label} board is up — ranked, explained, digits covered. Pro reads them before the draw. ${PRO_PRICE_DISPLAY}.`,
       () => `You're seeing the whole method here: six signals, four measures each. The digits stay covered on this one — Pro has them now.`,
       () => `Everything but the digits. Cover comes off in the morning for everyone; Pro isn't waiting.`,
-      () => `${label} signals ranked and explained. The values are the gap — that's what Pro closes. $2.49/mo.`,
+      () => `${label} signals ranked and explained. The values are the gap — that's what Pro closes. ${PRO_PRICE_DISPLAY}.`,
     ]),
   };
 }
@@ -814,7 +815,7 @@ const CAPTION_REGISTRY = {
    * and this kind has no pro caption.
    *
    * PRICING IS SANCTIONED (free group = tier 2, the one surface where it is)
-   * and carried in five of eight, matching the endcard's $2.49 line. Session
+   * and carried in five of eight, matching the endcard's price line. Session
    * word "Midday" is group-legal (strict tiers only bar it). Receipts are NOT
    * consumed — fetchReceiptsData is all-day-scoped and would describe the
    * wrong board; sd is this kind's whole data need.
@@ -840,16 +841,16 @@ const CAPTION_REGISTRY = {
     // stays FALSE and unwritten: the difference is WHEN, never WHAT.
     fallback: () => `Same-day receipts 🧾 This morning's boards — Midday covered, All-Day in full — graded against today's midday results before the evening session. The reel is the receipt.` + `\n\n${samedayProCta(null)}`,
     templates: withProCta(straightLed([
-      c => `Posted this morning. Graded this afternoon. 🧾⚡\n${c.sd!.elapsed} between the boards going up and the midday results coming in — and we checked them in the open, same day.\nThe Midday board goes up covered in here; the All-Day board goes up in full. Those covered digits come off the next morning for everybody. ZK Pro reads them before the draw, all three sessions. $2.49/mo.`,
-      c => `Same-day receipts 🧾\nYou saw this morning's boards go up — All-Day in full, Midday covered. Here they are, graded against the midday draws ${c.sd!.elapsed} later — before the evening draw, not tomorrow.\nThat gap is the whole thing. ZK Pro closes it on every session. $2.49/mo.`,
+      c => `Posted this morning. Graded this afternoon. 🧾⚡\n${c.sd!.elapsed} between the boards going up and the midday results coming in — and we checked them in the open, same day.\nThe Midday board goes up covered in here; the All-Day board goes up in full. Those covered digits come off the next morning for everybody. ZK Pro reads them before the draw, all three sessions. ${PRO_PRICE_DISPLAY}.`,
+      c => `Same-day receipts 🧾\nYou saw this morning's boards go up — All-Day in full, Midday covered. Here they are, graded against the midday draws ${c.sd!.elapsed} later — before the evening draw, not tomorrow.\nThat gap is the whole thing. ZK Pro closes it on every session. ${PRO_PRICE_DISPLAY}.`,
       c => `We didn't wait until tomorrow ⚡\nThis morning's boards, checked against the midday draw results and posted back to you the same day. ${c.sd!.elapsed}, start to finish.\nVerified MATCH on the boards${c.sd!.straights > 1 ? ` — with ${numWord(c.sd!.straights)} dead-on STRAIGHT MATCHES in there` : c.sd!.straights ? ' — with a dead-on STRAIGHT MATCH in there' : ''}. Check the timestamps yourself.`,
-      c => `The cover comes off early today 🧾⚡\nMidday board published covered this morning, All-Day board in full — both graded this afternoon, ${c.sd!.elapsed} apart. Same six signals per board, same stamp, nothing edited in between.\nFree sees the Midday digits now because it already drew. Pro saw them before it did. $2.49/mo.`,
+      c => `The cover comes off early today 🧾⚡\nMidday board published covered this morning, All-Day board in full — both graded this afternoon, ${c.sd!.elapsed} apart. Same six signals per board, same stamp, nothing edited in between.\nFree sees the Midday digits now because it already drew. Pro saw them before it did. ${PRO_PRICE_DISPLAY}.`,
       c => `This is a rare one 🤠\nMost days you get yesterday's receipts. Today you get this morning's — both boards graded ${c.sd!.elapsed} after they published, in the open, same as always.\nAnalysis first. Receipts after. Just faster.`,
-      c => `Timestamps don't lie 🧾\nPUBLISHED this morning · GRADED this afternoon · ${c.sd!.elapsed} between them. Every signal on both boards went up before the draw and got checked after it.\nThe full method's free in here. The timing is what Pro buys. $2.49/mo.`,
+      c => `Timestamps don't lie 🧾\nPUBLISHED this morning · GRADED this afternoon · ${c.sd!.elapsed} between them. Every signal on both boards went up before the draw and got checked after it.\nThe full method's free in here. The timing is what Pro buys. ${PRO_PRICE_DISPLAY}.`,
       c => `Extended receipts — midday draws, same day ⚡\nBoth boards went up this morning. The midday draws happened. Here's the grading, ${c.sd!.elapsed} later, before the evening boards even land.\nVerified MATCH, checked against the draw results.`,
       // #8 keeps the 8/20 content-agent headline (echoes the sameday
       // carrier's closing VO line; the repetition is design).
-      c => `Same day. Not tomorrow. 🧾⚡\nThis morning's boards, graded and posted back ${c.sd!.elapsed} later. You watched the Midday board go up covered — now you can see how both landed.\nZK Pro doesn't wait for the cover to come off. $2.49/mo.`,
+      c => `Same day. Not tomorrow. 🧾⚡\nThis morning's boards, graded and posted back ${c.sd!.elapsed} later. You watched the Midday board go up covered — now you can see how both landed.\nZK Pro doesn't wait for the cover to come off. ${PRO_PRICE_DISPLAY}.`,
     ])),
   },
   verify_public: {

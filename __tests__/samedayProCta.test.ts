@@ -3,9 +3,10 @@
 // must stay tier-2 clean with the Pro link substituted, carry the link, and
 // never leak a literal token when publish-reels has no URL to substitute.
 import { buildReelCaption, samedayProCta, PRO_URL_TOKEN, type SamedayCtx } from '../scripts/reel-captions';
+import { SOCIAL_PRO_URL, PRO_PRICE_DISPLAY } from '../constants/proOffer';
 import { lintCaption } from '../lib/social/brandLint';
 
-const URL = 'https://www.facebook.com/HitMasterapp/subscribenow';
+const URL = SOCIAL_PRO_URL;
 const sub = (t: string, url: string) => url
   ? t.replace(/\{pro_url\}/g, url)
   : t.replace(/^[^\n]*\{pro_url\}[^\n]*\n\n?/m, ''); // publish-reels' drop rule, verbatim
@@ -38,7 +39,7 @@ describe('MKT-89 same-day verify Pro CTA', () => {
     for (const sd of CTXS) {
       const text = sub(buildReelCaption('verify_midday', '2026-10-16', null, sd), '');
       expect(text).not.toContain('{pro_url}');
-      expect(text).toContain('$2.49/mo');
+      expect(text).toContain(PRO_PRICE_DISPLAY);
     }
   });
   test('the straight-day escalation names the board honestly', () => {

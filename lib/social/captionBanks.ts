@@ -13,6 +13,7 @@
  */
 import { lintCaption, type SocialTier } from './brandLint';
 import { lintStrings, type BriefLintViolation } from './briefLint';
+import { PRO_PRICE_DISPLAY, SOCIAL_PRO_URL } from '../../constants/proOffer';
 
 export interface BankLine { id: string; text: string; note?: string; retired?: string; kinds?: string[]; verbatim?: string }
 export interface HookBank { tiers: SocialTier[]; kinds?: string[]; lines: BankLine[] }
@@ -49,7 +50,7 @@ export function hookBankFor(kind: string, banks: CaptionBanks = CAPTION_BANKS): 
 /** Sample placeholder fill used by the lint (real values are substituted by the assembler). */
 export const LINT_SAMPLE: Record<string, string> = {
   '{weekday}': 'Friday', '{md}': '10/10', '{state}': 'NY', '{states}': 'NY, PA', '{N_word}': 'Two',
-  '{link_free}': 'https://www.facebook.com/groups/3851453614997541', '{link_pro}': 'https://www.facebook.com/HitMasterapp/subscribenow',
+  '{link_free}': 'https://www.facebook.com/groups/3851453614997541', '{link_pro}': SOCIAL_PRO_URL, '{price_pro}': PRO_PRICE_DISPLAY,
 };
 export function fillSample(text: string): string {
   return Object.entries(LINT_SAMPLE).reduce((t, [k, v]) => t.split(k).join(v), text);

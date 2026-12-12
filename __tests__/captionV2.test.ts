@@ -1,9 +1,10 @@
 // MKT-85 CAPTION SYSTEM v2: every bank line lint-clean at its tiers; the
 // assembler honours the anatomy, the rotation rules and the fact law.
 import { CAPTION_BANKS, lintBanks, lintSlot } from '../lib/social/captionBanks';
+import { SOCIAL_PRO_URL } from '../constants/proOffer';
 import { assembleCaption, pickHook, pickQuestion, pickCta, buildFact, type CaptionMemory } from '../lib/social/captionAssembler';
 
-const links = { free: 'https://www.facebook.com/groups/3851453614997541', pro: 'https://www.facebook.com/HitMasterapp/subscribenow' };
+const links = { free: 'https://www.facebook.com/groups/3851453614997541', pro: SOCIAL_PRO_URL };
 const none: CaptionMemory = { recent: [], todayQuestions: [] };
 
 describe('banks', () => {

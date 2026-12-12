@@ -1,3 +1,5 @@
+> **Superseded on price, 2026-12-12 (MKT-95):** Pro is $4.99/mo. This brief is a dated record and its price lines are left as written.
+
 # All-Day Reel Composition Spec + Endcard Revision Brief
 
 For the content agent · 2026-07-27 · Governing rulebook: Brand Rehab Skill Brief **v2.1**

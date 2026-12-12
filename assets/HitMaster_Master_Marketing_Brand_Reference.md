@@ -46,7 +46,7 @@ as a software analytics platform first.
 
 - 14K followers on the main HitMaster Facebook page
 - Free Facebook community group (linked in bio)
-- Paid Pro community group ($0.99/month subscription)
+- Paid Pro community group ($4.99/month subscription)
 - Cross-section: serious data-driven players + curious followers +
   prospective subscribers waiting on the app launch
 
@@ -530,11 +530,11 @@ etiquette applies. You're a guest, not the host.
 
 # 7. SUBSCRIPTION & MONETIZATION COPY
 
-## $0.99/month Pro group — Custom Blurb (140-280 chars)
+## $4.99/month Pro group — Custom Blurb (140-280 chars)
 
 ### Recommended version (185 chars)
 
-> 🔥 Join the inner circle for $.99/mo: daily intelligence drops first,
+> 🔥 Join the inner circle for $4.99/mo: daily intelligence drops first,
 > exclusive deep dives, behind-the-scenes app build, and locked-in
 > launch perks. Smart play, smarter community. ⚡
 
@@ -548,13 +548,13 @@ etiquette applies. You're a guest, not the host.
 
 ### Recommended version (185 chars)
 
-> 🔥 Join the inner circle for $.99/mo: daily intelligence drops first,
+> 🔥 Join the inner circle for $4.99/mo: daily intelligence drops first,
 > exclusive deep dives, behind-the-scenes app build, and locked-in
 > launch perks. Smart play, smarter community. ⚡
 
 ### Notes on subscription copy
 
-- The $0.99/month price is below friction threshold — name it explicitly
+- Name the price explicitly: $4.99/month (updated 2026-12-12, MKT-95; the earlier "below friction threshold" note was written for the launch price — Ledger to re-judge)
 - "Inner circle" framing converts better than "subscribers"
 - Promise only what you can consistently ship
 - Refresh subscription copy every 60-90 days
@@ -571,8 +571,10 @@ etiquette applies. You're a guest, not the host.
 > ⚡ HITMASTER ZK6 — Data intelligence platform for daily pattern
 > recognition. Smarter data. Sharper signals. Free community 👇
 > https://www.facebook.com/groups/3851453614997541/?ref=share_group_link&mibextid=wwXIfr
-> Pro group 👑
-> https://www.facebook.com/groups/hitmasterzk
+> Pro 👑
+> https://www.facebook.com/HitMasterapp/subscribe/
+
+⚠ 2026-12-12 (MKT-95): the Pro link is now Meta's promotional link. It is 5 characters longer than the old one, so this template must be re-counted against the 255 limit before it is pasted — Ledger.
 
 ## Profile image description / alt text
 
@@ -671,7 +673,7 @@ complex props) should be locked first, then easier opening/closing.
 ## Pinned comment to pair with most posts
 
 > 👉 Free community: link in profile bio
-> 👑 Inner circle ($.99/mo): daily signals first + deeper analysis
+> 👑 Inner circle ($4.99/mo): daily signals first + deeper analysis
 > ⚡ App launching soon — App Store + Google Play
 >
 > Yesterday's report card: [X exact + Y partial] matches across
@@ -692,7 +694,7 @@ clicking through.
 | Daily signal announcement format | Locked in | Use templates from Section 5 |
 | Designer agent skill brief | Deployed | Section 4 + separate skill brief file |
 | Yesterday's report card format | Working format | "exact / partial" not "straight / box" |
-| Free group + Pro group structure | Active | $0.99/mo Pro tier deployed |
+| Free group + Pro group structure | Active | $4.99/mo Pro tier (since 2026-12-12) |
 | App launch | Pending | App Store + Google Play "Coming Soon" |
 
 ## Recurring rehabilitation discipline

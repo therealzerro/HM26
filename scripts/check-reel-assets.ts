@@ -38,6 +38,8 @@ import { PANELS, PANEL_W } from './panel-config';
 import { MODAL_COUNT, PANEL_BUCKET, panelUrl, panelSequence, rotationDegenerate } from '../constants/reelPanels';
 import { STINGERS, STINGER_DUR, INTRO_XFADE, stingerFile } from './stinger-config';
 import { ENDCARDS } from './endcard-config';
+import { scanProOffer } from './check-pro-offer';
+import { PRO_PRICE_DISPLAY, PRO_PRICE_DISPLAY_CAPS, SOCIAL_PRO_URL } from '../constants/proOffer';
 import {
   stingerMotionSetFor, ENDCARD_MOTIONS, allMotionFiles, tierFor, endcardMotionSetFor, FIXED_ENDCARD_MOTION,
   ENDCARD_KINDS, STINGER_KINDS, SEAL_KINDS,
@@ -1433,6 +1435,28 @@ function checkRecordPublic(): void {
 }
 
 /**
+ * MKT-95 — the Pro price and sign-up link. A retired price, a stale link or a
+ * hard-coded value outside constants/proOffer.ts is a FAIL (it would ship in a
+ * caption or on a card). Mirror ≠ app_config is a WARN, never a FAIL: the
+ * captions follow the row at publish, the endcards say what they were built
+ * with, and a price mismatch must not cost a day.
+ */
+function checkProOffer(): void {
+  const hits = scanProOffer();
+  for (const h of hits) add('FAIL', `${h.file}:${h.line}`, `${h.rule} — ${h.text}`);
+  const priced = Object.values(ENDCARDS).flatMap(v => [...v.lines, ...(v.cta?.lines ?? [])]).filter(l => /\$/.test(l));
+  const offCard = priced.filter(l => !l.endsWith(`· ${PRO_PRICE_DISPLAY_CAPS}`));
+  for (const l of offCard) add('FAIL', 'endcard-config', `priced line does not end on the mirror price ${PRO_PRICE_DISPLAY_CAPS}: "${l}"`);
+  if (!hits.length && !offCard.length) add('PASS', 'pro-offer', `Pro ${PRO_PRICE_DISPLAY} · ${SOCIAL_PRO_URL} — one mirror, ${priced.length} priced endcard lines, no retired price or stale link in code`);
+  let out = '';
+  try { out = execSync('npx tsx scripts/check-pro-offer.ts --live', { stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 }).toString(); }
+  catch (e: any) { out = String(e?.stdout ?? '') + String(e?.stderr ?? ''); }
+  const liveLines = out.split('\n').filter(l => l.includes('pro-offer live'));
+  if (liveLines.some(l => l.startsWith('✅'))) add('PASS', 'pro-offer live', 'app_config matches the mirror');
+  else add('WARN', 'pro-offer live', liveLines.length ? liveLines.map(l => l.replace(/^⛔ pro-offer live — /, '')).join(' · ') : 'could not run the live comparison');
+}
+
+/**
  * MKT-85 — CAPTION SYSTEM v2 banks (constants/captionBanks.v2.json): every
  * hook / CTA / fact / question line linted at every tier it claims (the FACT
  * slot carries the operator's state-name carve-out), hooks ≤ 80 chars. A
@@ -1450,6 +1474,7 @@ function checkCaptionBanks(): void {
   for (const k of live) if (!Object.values(CAPTION_BANKS.hooks).some(b => b.kinds?.includes(k) || Object.prototype.hasOwnProperty.call(CAPTION_BANKS.hooks, k))) add('FAIL', 'captionBanks.v2 live_kinds', `${k} is live but has no hook bank — v2 would refuse and the old family would run`);
 }
 
+checkProOffer();
 checkPartNaming();
 checkStrays();
 checkMotions();

@@ -47,6 +47,7 @@ import { readRecordStats, readTriple } from './reel-provenance';
 import { tripleCaptionLine } from './reel-triple-core';
 import { bodyFile } from './reel-scopes';
 import { lintCaption } from '../lib/social/brandLint';
+import { PRO_PRICE_DISPLAY } from '../constants/proOffer';
 import { RECORD_DIR, RECORD_KIND } from './record-config';
 import { fetchSamedayProvenance, fmtGap } from './reel-sameday';
 import { REEL_SCOPES, RETENTION_EXEMPT_KINDS, isScope, reelKind, parseVariantFlag, parseSkipVariantFlag, type Scope } from './reel-scopes';
@@ -254,6 +255,7 @@ async function buildCaptions(kinds: Kind[]): Promise<Record<string, CaptionSet>>
   // lead line is dropped rather than shipping a literal token.
   let freeUrl = '';
   let proUrl = '';
+  let proPrice = PRO_PRICE_DISPLAY;
   // MKT-85: a live v2 kind needs {link_free} on tier 1 and {link_pro} on tier 2.
   const needFree = kinds.some((k) => k.endsWith('_public')) || v2Kinds.some((k) => tierForKind(k) === 1);
   // MKT-89 (2026-10-16): verify_midday's hard-sell CTA carries the same token.
@@ -261,11 +263,16 @@ async function buildCaptions(kinds: Kind[]): Promise<Record<string, CaptionSet>>
   if (needFree || needPro) {
     try {
       const rows = await sbGet<{ key: string; value: string }[]>(
-        `/rest/v1/app_config?key=in.(social_free_group_url,social_pro_url)&select=key,value`,
+        `/rest/v1/app_config?key=in.(social_free_group_url,social_pro_url,pro_price_display)&select=key,value`,
       );
       const val = (k: string) => String(rows?.find((r) => r.key === k)?.value ?? '').replace(/^"|"$/g, '').trim();
       if (needFree) freeUrl = val('social_free_group_url');
       if (needPro) proUrl = val('social_pro_url');
+      // MKT-95: the row is the truth, the mirror is the fallback. A differing row
+      // wins here (the caption follows config) and check:pro-offer --live fails
+      // until the mirror is brought back in step.
+      proPrice = val('pro_price_display') || PRO_PRICE_DISPLAY;
+      if (proPrice !== PRO_PRICE_DISPLAY) console.warn(`[publish-reels] app_config.pro_price_display "${proPrice}" differs from the code mirror "${PRO_PRICE_DISPLAY}" — captions use the row; update constants/proOffer.ts.`);
     } catch (e) {
       console.warn('[publish-reels] social_*_url fetch failed — captions degrade:', String(e).slice(0, 120));
     }
@@ -277,6 +284,7 @@ async function buildCaptions(kinds: Kind[]): Promise<Record<string, CaptionSet>>
     t = proUrl
       ? t.replace(/\{pro_url\}/g, proUrl)
       : t.replace(/^[^\n]*\{pro_url\}[^\n]*\n\n?/m, '');   // drop the lead line whole
+    if (proPrice !== PRO_PRICE_DISPLAY) t = t.split(PRO_PRICE_DISPLAY).join(proPrice);
     return t;
   };
 
@@ -332,7 +340,7 @@ async function buildCaptions(kinds: Kind[]): Promise<Record<string, CaptionSet>>
     }
   }
   const inRun: string[] = [];   // question ids drafted earlier in THIS run (once-per-day across the run's kinds)
-  const links = { free: freeUrl || undefined, pro: proUrl || undefined };
+  const links = { free: freeUrl || undefined, pro: proUrl || undefined, price: proPrice };
   const v2 = (k: string) => {
     const d = v2Draft({ kind: k, reelDate: isoDate, facts: k === 'verify_midday' ? samedayFacts : receiptsToFacts(receipts), links, rows: metaRows, inRun, warn: (m) => console.warn(`[publish-reels] ${m}`) });
     if (d) inRun.push(d.meta.q);

@@ -57,6 +57,10 @@ if [ -z "${HM26_REELS_DETACHED:-}" ]; then
   else
     npx tsx scripts/reel-preflight.ts || { echo "ABORT: preflight failed — nothing launched. See the lines above." >&2; exit 2; }
   fi
+  # MKT-94 (2026-12-12): the long assembly encodes need ~2.5 GB and die on this
+  # 8 GB box without swap. The dev server's start script normally creates it;
+  # make sure here too (idempotent, never fatal).
+  bash scripts/ensure-swap.sh || true
   HM26_REELS_DETACHED=1 setsid nohup "$0" "$@" >>"$LOG" 2>&1 < /dev/null &
   echo "Detached reel run started (PID $!) — survives disconnects."
   echo "Log: $LOG"

@@ -21,6 +21,11 @@ describe('MKT-94 stay-rules (every tier, blocking)', () => {
       expect(rules('Scored across 40+ states and provinces.', tier)).not.toContain('no-bare-40-states');
     });
   }
+  it('does not flag a date followed by "member" (the daily free brief caption)', () => {
+    expect(rules('🛰️ 12/12 member brief — inside. 👇', 2)).not.toContain('no-subscriber-count');
+    expect(rules('🛰️ 1/5 member brief — inside. 👇', 2)).not.toContain('no-subscriber-count');
+    expect(rules('Now 112 members strong.', 2)).toContain('no-subscriber-count');
+  });
   it('does not flag ordinary counts', () => {
     const r = rules('Six signals. 42 states & provinces. Members read it first.', 2);
     expect(r).not.toContain('no-subscriber-count');

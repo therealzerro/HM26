@@ -1,7 +1,20 @@
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-12 · v7.45
+Content Agent Handoff · 2026-12-12 · v7.46
 ================================================================================
+v7.46 (2026-12-12) — FIRST END-TO-END TEST OF MKT-94 (operator ask): tonight's
+evening_pro and evening_free were re-assembled and re-published with the new
+endcards, and the captions sheet was regenerated. PASS: text is on screen from
+the first second of the close; evening_free carries TAP OUR NAME · FREE BOARD
+PINNED (scrim motion), evening_pro carries no tap line; evening_free caption
+line 1 is the Subscribe link; sheet lint all PASS.
+TWO FINDINGS: (1) the long assembly encodes that failed this morning were dying
+from MEMORY on the 8 GB codespace, not from the new group-first path. A
+temporary 4 GB swap file fixed it; it must be re-created after a codespace
+restart, before reel:daily. (2) The new subscriber-count lint rule was flagging
+the daily free brief caption ("12/12 member brief") as a member count — fixed
+and tested. Tomorrow's run summary still stands.
+
 v7.45 (2026-12-12) — H6 + TAP LINE ARE LIVE ON YOUR SIGNATURE (text only).
 Every endcard was rebuilt: text fades in at 0.3s (readable from 1.0s to the
 cut); fourth line TAP OUR NAME · FREE BOARD PINNED at 34px bold on allday_free,

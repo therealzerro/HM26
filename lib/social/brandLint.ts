@@ -99,7 +99,9 @@ export const UNIVERSAL_VOCAB: { re: RegExp; rule: string; suggestion: string }[]
   // until now. All tiers, blocking.
   // (1) Never a Pro subscriber / member count in any copy. A number followed
   //     by a membership noun; "42 states" and "six signals" are untouched.
-  { re: /\b\d[\d,]*\+?\s+(pro\s+|paid\s+|paying\s+|active\s+)?(members?|subscribers?|supporters?)\b/gi, rule: 'no-subscriber-count', suggestion: '(remove — never quote a Pro or member count)' },
+  // A number that is the tail of a date ("12/12 member brief") is not a count:
+  // the lookbehind skips digits preceded by a slash or another digit.
+  { re: /(?<![\d\/])\d[\d,]*\+?\s+(pro\s+|paid\s+|paying\s+|active\s+)?(members?|subscribers?|supporters?)\b/gi, rule: 'no-subscriber-count', suggestion: '(remove — never quote a Pro or member count)' },
   // (2) "official" never describes the draw results or their source (BUG-181,
   //     STAT-01 addendum 3: the results source is not the lotteries' own feed).
   { re: /\bofficial(ly)?\b/gi, rule: 'no-official', suggestion: 'the draw results' },

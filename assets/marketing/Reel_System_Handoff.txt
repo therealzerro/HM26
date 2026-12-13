@@ -1,7 +1,33 @@
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-13 · v7.50
+Content Agent Handoff · 2026-12-13 · v7.51
 ================================================================================
+v7.51 (2026-12-12, 8:30 PM ET) — ANSWERS TO v7.50 QUESTIONS + MKT-97 BUILT (the
+operator said "start mkt-97 now"; the 12/13 run has not happened — it is still
+12/12 in ET — so the run summary comes after tomorrow's run).
+2a. 44 vs 38: the subscriber file is not visibly cut short (38 rows, newest
+first, ends at the oldest member; no total in it). No export carries a
+subscriber count. The payouts point at the answer: Meta paid $86.26 net for
+11/13–12/12, but the 38 members' list price for that window is only $87.12
+gross — so more than 38 were billed. With the 11 rows marked churned on 12/12
+added, gross is $114.51 and net is 75% of it, like every earlier month. Most of
+those 11 paid in the last 30 days; the 6 are most likely among them (cancelled,
+paid through, on the dashboard, off the export). Inference only. Nobody was
+churned or added.
+2b. $87.12 = 33 x $2.49 + 5 x $0.99. The five are May launch-price members
+(5/01, 5/02, 5/04, 5/05, 5/19). 5 x $1.50 = $7.50.
+3. Reversible log: it was not durable; it is now. The 12/13 roster writes were
+made before the reconcile command existed, and their before-rows were only in a
+temporary folder. They are now kept in research_local/roster_changes/ (private,
+not in git). --apply now saves the full roster before writing, and
+--restore <file> puts rows back. The 11 can be restored in one command.
+MKT-97 MINIMUM DAY: npm run reel:minimum builds the Pro brief, the Free brief
+and the Free All-Day reel, and nothing else. It will not rebuild a reel already
+marked posted. Test run tonight: both briefs built and passed lint; reel skipped
+(already posted). Results show in Admin → Reels with an Open image button.
+THE ADMIN BUTTON IS OFF until the reel-run function is redeployed (no deploy
+access this session); until then it is the command. Runner path not yet run.
+MKT-96 stays unverified until seen on the operator's device.
 v7.50 (2026-12-13) — MKT-96 AND MKT-99 BUILT ON THE OPERATOR'S WORD ("start
 mkt-96 and mkt-99 now"), ahead of the 12/13 run summary and ahead of MKT-97.
 MKT-96 ALERT: from 9:15 AM ET with nothing handed off, a red card shows in Admin

@@ -35,7 +35,8 @@ import {
   shareAssetToApps, fetchAssetBlob, canWebSharePdf, webShareFile, downloadBlobWeb,
 } from '@/lib/marketingReels';
 import { Pill, SectionTitle, Card, useSt, timeAgo } from './AdminShared';
-import { fetchReelRunStatus, startReelRun, isReelRunActive, REEL_RUN_KINDS, type ReelRun, type ReelRunKind } from '@/lib/reelRun';
+import { fetchReelRunStatus, startReelRun, isReelRunActive, supportsMinimumDay, REEL_RUN_KINDS, type ReelRun, type ReelRunKind } from '@/lib/reelRun';
+import { MINIMUM_DAY_DESTINATION, MINIMUM_DAY_KEY, MINIMUM_DAY_LABEL, parseMinimumSummary, type MinimumDaySummary } from '@/lib/minimumDay';
 import { buildSocialBrief, type SocialBriefData } from '@/lib/social/socialBrief';
 import { SocialBriefCard, type BriefFit } from '@/components/social/SocialBriefCard';
 import { buildBriefModel } from '@/lib/social/briefCopy';
@@ -1191,22 +1192,37 @@ function ReelRunCard({ onProgress }: { onProgress: () => void }) {
   // A dispatch takes a few seconds to appear as a run; keep polling until it does.
   const [awaiting, setAwaiting] = useState(false);
   const wasActive = useRef(false);
+  // MKT-97: the Minimum day button stays off unless the deployed function knows the mode.
+  const [minimumOk, setMinimumOk] = useState(false);
+  const [minArmed, setMinArmed] = useState(false);
+  const [minimum, setMinimum] = useState<MinimumDaySummary | null>(null);
+
+  const loadMinimum = useCallback(async () => {
+    try {
+      const rows = await fetchFromSupabase<{ key: string; value: unknown }[]>({
+        path: `/rest/v1/app_config?key=eq.${MINIMUM_DAY_KEY}&select=key,value`,
+        method: 'GET',
+      });
+      setMinimum(parseMinimumSummary(rows?.[0]?.value));
+    } catch { setMinimum(null); }
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
       const s = await fetchReelRunStatus();
       setConfigured(s.configured);
       setRun(s.run);
+      setMinimumOk(supportsMinimumDay(s));
       const active = isReelRunActive(s.run);
       if (active) { setAwaiting(false); onProgress(); }
-      if (wasActive.current && !active) onProgress();
+      if (wasActive.current && !active) { onProgress(); void loadMinimum(); }
       wasActive.current = active;
     } catch (e: any) {
       setMsg(`❌ Status check failed: ${String(e?.message ?? e)}`);
     }
-  }, [onProgress]);
+  }, [onProgress, loadMinimum]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { void refresh(); void loadMinimum(); }, [refresh, loadMinimum]);
 
   const active = isReelRunActive(run);
   useEffect(() => {
@@ -1224,6 +1240,23 @@ function ReelRunCard({ onProgress }: { onProgress: () => void }) {
       await startReelRun(from);
       setAwaiting(true);
       setMsg(`▶ Run requested (${from === 'verify' ? 'full run' : `from ${REEL_RUN_LABEL[from]}`}) — a runner picks it up in under a minute. Nothing more to press.`);
+    } catch (e: any) {
+      setMsg(`❌ ${String(e?.message ?? e)}`);
+      void refresh();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startMinimum = async () => {
+    if (!minArmed) { setMinArmed(true); setArmed(false); return; }
+    setMinArmed(false);
+    setBusy(true);
+    setMsg(null);
+    try {
+      await startReelRun('verify', 'minimum');
+      setAwaiting(true);
+      setMsg('▶ Minimum day requested — Pro brief, Free brief and the Free All-Day reel. About 8 minutes; nothing more to press.');
     } catch (e: any) {
       setMsg(`❌ ${String(e?.message ?? e)}`);
       void refresh();
@@ -1303,6 +1336,42 @@ function ReelRunCard({ onProgress }: { onProgress: () => void }) {
       {armed
         ? <Text style={help}>Nothing has started yet — press Confirm to start, or Cancel.</Text>
         : blocked && <Text style={help}>{blocked}</Text>}
+
+      <Text style={stepLabel}>Short on time? Minimum day</Text>
+      <Text style={help}>
+        Builds only three things: the 💎 Pro brief, the 👥 Free brief and the 🎬 Free All-Day reel. Use it when the full run did not happen. It never rebuilds a reel that is already marked posted.
+      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+        <TouchableOpacity style={[st.btnGhost, { opacity: canStart && minimumOk ? 1 : 0.5 }]} disabled={!canStart || !minimumOk} onPress={startMinimum}>
+          <Text style={st.btnGhostText}>{minArmed ? 'Confirm — start minimum day' : '⚡ Minimum day'}</Text>
+        </TouchableOpacity>
+        {minArmed && (
+          <TouchableOpacity style={st.btnGhost} onPress={() => setMinArmed(false)}>
+            <Text style={st.btnGhostText}>Cancel</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+      {configured === true && !minimumOk && (
+        <Text style={help}>Off: the reel-run function on the server is older than this button. It turns on once that function is redeployed.</Text>
+      )}
+      {minimum && minimum.day_et === getTodayET() && (
+        <View style={{ marginTop: 6 }}>
+          {minimum.items.map(it => (
+            <View key={it.kind} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', paddingVertical: 3 }}>
+              <Text style={{ fontSize: 11, color: it.status === 'built' ? colors.text : it.status === 'failed' ? colors.error : colors.textSecondary }}>
+                {it.status === 'built' ? '✅' : it.status === 'failed' ? '❌' : '➖'} {MINIMUM_DAY_LABEL[it.kind]} → {MINIMUM_DAY_DESTINATION[it.kind]}
+                {it.status !== 'built' && it.why ? ` — ${it.why}` : ''}
+              </Text>
+              {it.status === 'built' && it.url && (
+                <TouchableOpacity style={st.btnGhost} onPress={() => openInNewTab(it.url as string)}>
+                  <Text style={st.btnGhostText}>↗ Open image</Text>
+                </TouchableOpacity>
+              )}
+              {it.status === 'built' && !it.url && <Text style={{ fontSize: 10, color: colors.textSecondary }}>in the reel list below</Text>}
+            </View>
+          ))}
+        </View>
+      )}
 
       <Text style={stepLabel}>Last run</Text>
       <Text style={{ fontSize: 10, color: lineColor, marginTop: 2, lineHeight: 14 }}>{line}</Text>

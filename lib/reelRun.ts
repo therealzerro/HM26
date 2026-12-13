@@ -39,7 +39,15 @@ export interface ReelRunStatus {
   /** false = the GitHub token secret is not set on the edge function yet */
   configured: boolean;
   run: ReelRun | null;
+  /** Run modes the deployed function understands. Absent on a deployment older than MKT-97. */
+  modes?: string[];
 }
+
+export type ReelRunMode = 'full' | 'minimum';
+
+/** True only when the deployed reel-run function knows mode=minimum (an older one would start a FULL run). */
+export const supportsMinimumDay = (s: ReelRunStatus | null | undefined): boolean =>
+  !!s && Array.isArray(s.modes) && s.modes.includes('minimum');
 
 export const isReelRunActive = (run: ReelRun | null | undefined): boolean =>
   !!run && run.status !== 'completed';
@@ -78,5 +86,5 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
 
 export const fetchReelRunStatus = (): Promise<ReelRunStatus> => call<ReelRunStatus>({ action: 'status' });
 
-export const startReelRun = (from: ReelRunKind = 'verify'): Promise<{ started: true; from: ReelRunKind }> =>
-  call({ action: 'start', from });
+export const startReelRun = (from: ReelRunKind = 'verify', mode: ReelRunMode = 'full'): Promise<{ started: true; from: ReelRunKind; mode?: ReelRunMode }> =>
+  call({ action: 'start', from, mode });

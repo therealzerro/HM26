@@ -16,8 +16,11 @@
  * Secrets: ADMIN_OPS_KEY, REEL_GH_TOKEN (fine-grained PAT, Actions: read+write
  *          on the repo), optional REEL_GH_REPO / REEL_GH_WORKFLOW / REEL_GH_REF.
  *
- * POST body: { action: 'status' | 'start'; from?: Kind }
- *   status → { configured, run: Run | null }
+ * POST body: { action: 'status' | 'start'; from?: Kind; mode?: 'full' | 'minimum' }
+ *   status → { configured, run: Run | null, modes: ['full','minimum'] }
+ *            (`modes` tells the app this deployment understands mode=minimum —
+ *            MKT-97; an older deployment has no such field and the app keeps
+ *            the Minimum day button off rather than start a full run by mistake)
  *   start  → 409 if a run is queued or in progress, else dispatches and
  *            returns { started: true, from }
  */
@@ -30,6 +33,8 @@ const GH_REF = Deno.env.get('REEL_GH_REF') ?? 'main';
 
 const KINDS = ['verify', 'allday', 'midday', 'evening', 'record'] as const;
 type Kind = typeof KINDS[number];
+const MODES = ['full', 'minimum'] as const;
+type Mode = typeof MODES[number];
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -92,7 +97,7 @@ Deno.serve(async (req: Request) => {
   const adminKey = req.headers.get('x-admin-key') ?? '';
   if (!ADMIN_OPS_KEY || adminKey !== ADMIN_OPS_KEY) return json(401, { error: 'unauthorized' });
 
-  let payload: { action?: string; from?: string };
+  let payload: { action?: string; from?: string; mode?: string };
   try {
     payload = await req.json();
   } catch {
@@ -101,18 +106,20 @@ Deno.serve(async (req: Request) => {
 
   if (!GH_TOKEN) {
     // Not an error for `status`: the screen shows "not set up" instead of a red line.
-    if (payload.action === 'status') return json(200, { configured: false, run: null });
+    if (payload.action === 'status') return json(200, { configured: false, run: null, modes: MODES });
     return json(503, { error: 'reel-run is not set up: REEL_GH_TOKEN secret missing (run scripts/setup-reel-button.sh)' });
   }
 
   try {
     if (payload.action === 'status') {
-      return json(200, { configured: true, run: await latestRun() });
+      return json(200, { configured: true, run: await latestRun(), modes: MODES });
     }
 
     if (payload.action === 'start') {
       const from = (payload.from ?? 'verify') as Kind;
       if (!KINDS.includes(from)) return json(400, { error: `from must be one of ${KINDS.join(', ')}` });
+      const mode = (payload.mode ?? 'full') as Mode;
+      if (!MODES.includes(mode)) return json(400, { error: `mode must be one of ${MODES.join(', ')}` });
 
       const current = await latestRun();
       if (current && current.status !== 'completed') {
@@ -121,12 +128,12 @@ Deno.serve(async (req: Request) => {
 
       const res = await gh(`/actions/workflows/${GH_WORKFLOW}/dispatches`, {
         method: 'POST',
-        body: JSON.stringify({ ref: GH_REF, inputs: { from } }),
+        body: JSON.stringify({ ref: GH_REF, inputs: { from, mode } }),
       });
       if (res.status !== 204) {
         return json(502, { error: `GitHub dispatch ${res.status}: ${(await res.text()).slice(0, 300)}` });
       }
-      return json(200, { started: true, from });
+      return json(200, { started: true, from, mode });
     }
 
     return json(400, { error: 'action must be status or start' });

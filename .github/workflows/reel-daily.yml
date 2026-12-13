@@ -4,7 +4,8 @@
 # OPERATOR-TRIGGERED ONLY. There is no `schedule:` block and there must never
 # be one (OPS-01: nothing in this system runs on a timer).
 #
-# It runs the same chain as `npm run reel:daily` on the codespace: preflight
+# mode=minimum (MKT-97) builds only the minimum day (scripts/run-minimum-day.sh).
+# mode=full runs the same chain as `npm run reel:daily` on the codespace: preflight
 # (OPS-07) → scripts/run-daily-reels.sh in its foreground mode. Each kind
 # publishes to Supabase as it completes, so a failure mid-list loses nothing
 # already registered — press the button again with "from" set to the kind that
@@ -19,6 +20,11 @@ on:
         type: choice
         default: verify
         options: [verify, allday, midday, evening, record]
+      mode:
+        description: 'full = the daily run; minimum = Pro brief + Free brief + Free All-Day reel (MKT-97)'
+        type: choice
+        default: full
+        options: [full, minimum]
 
 # One run at a time. A second press while one is running is refused by the
 # edge function; this is the backstop if a run is dispatched from GitHub's UI.
@@ -99,7 +105,13 @@ jobs:
           [ -n "$SRC" ] || { echo "ABORT: no entry.bundle in the page"; exit 1; }
           curl -s -o /dev/null --max-time 600 -w 'bundle %{http_code} %{size_download}B %{time_total}s\n' "http://localhost:8081$SRC"
 
+      - name: Minimum day (Pro brief, Free brief, Free All-Day reel)
+        if: ${{ inputs.mode == 'minimum' }}
+        # Preflight already ran above; the script must not run it twice.
+        run: bash scripts/run-minimum-day.sh --skip-preflight
+
       - name: Render, assemble and publish
+        if: ${{ inputs.mode != 'minimum' }}
         env:
           HM26_REELS_DETACHED: '1'   # foreground mode: the script's own loop, no setsid
         run: bash scripts/run-daily-reels.sh "--from=${{ inputs.from }}"
@@ -120,7 +132,7 @@ jobs:
           git add -A assets/marketing/verify_reels assets/marketing/allday_reels assets/marketing/midday_reels assets/marketing/evening_reels assets/marketing/record_reels
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
           D=$(TZ=America/New_York date +%-m/%-d)
-          git commit -q -m "reels $D: button run (from=${{ inputs.from }}, run #${{ github.run_number }})"
+          git commit -q -m "reels $D: button run (mode=${{ inputs.mode }}, from=${{ inputs.from }}, run #${{ github.run_number }})"
           git pull -q --rebase origin "${{ github.ref_name }}"
           git push -q origin "HEAD:${{ github.ref_name }}"
 

@@ -15,7 +15,7 @@
  * Keep export files in research_local/ (gitignored) — never in the repo.
  * Service-role key from .env.backtest / the environment; nothing here posts.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { PRO_PRICE_DISPLAY } from '../constants/proOffer';
 import { expectedGrossForMonth, grossSummary, priceSchedule, type PricedSubscriber } from '../lib/proPricing';
 import { MAX_CHURN_SHARE, maskIdentity, planReconcile, type RosterRow } from '../lib/rosterReconcile';
@@ -71,11 +71,49 @@ function printPricing(roster: FullRow[]) {
   if (upcoming.length) console.log('  switches ahead: ' + upcoming.map(([d, n]) => `${d.slice(5)}×${n}`).join('  '));
 }
 
+/** Full roster rows to a gitignored file (holds member emails — never commit, never paste). */
+function saveBefore(rows: FullRow[], tag: string): string {
+  const dir = 'research_local/roster_changes';
+  mkdirSync(dir, { recursive: true });
+  const f = `${dir}/roster_before_${tag}_${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+  writeFileSync(f, JSON.stringify(rows, null, 1));
+  return f;
+}
+
 (async () => {
   if (!URL_ || !KEY) { console.error('No Supabase URL / service-role key (.env.backtest).'); process.exit(2); }
   const roster = await get<FullRow[]>('/rest/v1/pro_subscribers?select=*&order=date_subscribed.asc&limit=2000');
 
   if (flag('--pricing') && !file) { printPricing(roster); return; }
+
+  // --restore <before file>: put every row in the file back to how it was saved.
+  // Dry by default; rows added after the file was saved are listed and left alone.
+  if (flag('--restore')) {
+    if (!file || !existsSync(file)) { console.error('Usage: npm run roster:reconcile -- --restore <roster_before file> [--apply]'); process.exit(2); }
+    const before = JSON.parse(readFileSync(file, 'utf8')) as FullRow[];
+    const now = new Map(roster.map(r => [r.id, r]));
+    const FIELDS = ['status', 'date_subscribed', 'date_churned', 'facebook_name', 'monthly_price_usd', 'status_changed_at'] as const;
+    const diffs = before.flatMap((b) => {
+      const cur = now.get(b.id) as Record<string, unknown> | undefined;
+      if (!cur) return [];
+      const changed = FIELDS.filter(f => String((b as unknown as Record<string, unknown>)[f] ?? '') !== String(cur[f] ?? ''));
+      return changed.length ? [{ b, changed }] : [];
+    });
+    const beforeIds = new Set(before.map(b => b.id));
+    const added = roster.filter(r => !beforeIds.has(r.id));
+    console.log(`RESTORE from ${file}: ${before.length} saved rows · ${diffs.length} differ now · ${added.length} rows added since (left alone)`);
+    for (const d of diffs) console.log(`    ~ ${maskIdentity(d.b.email)}  ${d.changed.join(', ')}`);
+    for (const a of added) console.log(`    + ${maskIdentity(a.email)}  (not in the saved file)`);
+    if (!flag('--apply')) { console.log('\nDRY RUN — nothing written. Add --apply to restore.'); return; }
+    saveBefore(roster, 'pre_restore');
+    for (const d of diffs) {
+      const body: Record<string, unknown> = {};
+      for (const f of d.changed) body[f] = (d.b as unknown as Record<string, unknown>)[f] ?? null;
+      await send('PATCH', `/rest/v1/pro_subscribers?id=eq.${d.b.id}`, body, 'return=minimal');
+    }
+    console.log(`\nRESTORED ${diffs.length} rows.`);
+    return;
+  }
   if (!file || !existsSync(file)) { console.error('Usage: npm run roster:reconcile -- <export file> [--apply] [--force]   |   --pricing'); process.exit(2); }
 
   const parsed = parseSubscriberEmailExport(readFileSync(file, 'utf8'));
@@ -107,6 +145,9 @@ function printPricing(roster: FullRow[]) {
 
   const today = todayET();
   const stamp = new Date().toISOString();
+  // Reversible: the whole roster as it stands, saved before the first write.
+  const saved = saveBefore(roster, 'reconcile');
+  console.log(`\nBefore-state saved: ${saved}  (undo: npm run roster:reconcile -- --restore ${saved} --apply)`);
   // One key set per bulk upsert (PostgREST) — every row carries the same four columns.
   const nameOf = new Map(roster.map(r => [r.id, r.facebook_name]));
   const upserts = [

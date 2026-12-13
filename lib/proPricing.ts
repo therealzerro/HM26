@@ -140,3 +140,73 @@ export function expectedGrossForMonth(rows: PricedSubscriber[], month: string): 
   }
   return { gross: Math.round(gross * 100) / 100, renewals };
 }
+
+// ── Headcount vs roster (Ledger correction 2026-12-12) ───────────────────────
+// Meta's active-subscriber count is the headcount. The roster is only the
+// members whose identity is known (the supporter list leaves out anyone who
+// did not share an email with the Page). The difference is counted in gross
+// revenue as an ESTIMATE: their renewal dates are unknown, so they are assumed
+// to be on the old price until every pre-change member has had one renewal.
+
+export const META_ACTIVE_KEY = 'pro_meta_active';
+export interface MetaActive { count: number; as_of: string }
+
+export function parseMetaActive(value: unknown): MetaActive | null {
+  try {
+    const v = typeof value === 'string' ? JSON.parse(value) : value;
+    const count = Number((v as MetaActive)?.count);
+    const as_of = String((v as MetaActive)?.as_of ?? '');
+    if (!Number.isInteger(count) || count < 0 || !/^\d{4}-\d{2}-\d{2}$/.test(as_of)) return null;
+    return { count, as_of };
+  } catch { return null; }
+}
+
+/** The day by which every member who subscribed before the change has renewed once. */
+export const ALL_SWITCHED_BY = firstRenewalAfter(PRO_PRICE_CHANGE_DATE, PRO_PRICE_CHANGE_DATE);
+
+export interface HeadcountGross {
+  metaActive: number | null;
+  metaAsOf: string | null;
+  onRoster: number;
+  /** Meta active minus roster active, never below 0. */
+  unknown: number;
+  /** Price assumed for the unknown members on `day`. */
+  unknownPrice: number;
+  /** Roster gross + unknown × assumed price. Equals the roster gross when unknown is 0. */
+  grossToday: number;
+  grossAtFullSwitch: number;
+  /** True when part of the figure rests on the assumed price. */
+  estimate: boolean;
+  roster: GrossSummary;
+}
+
+export function grossWithHeadcount(rows: PricedSubscriber[], meta: MetaActive | null, day: string): HeadcountGross {
+  const roster = grossSummary(rows, day);
+  const unknown = meta ? Math.max(0, meta.count - roster.active) : 0;
+  // Old price = the most common pre-change price on the roster (read from data, never written here).
+  const tally = new Map<number, number>();
+  for (const r of rows) {
+    if (r.status !== 'active') continue;
+    const p = priceSchedule(r).prior;
+    if (p !== null) tally.set(p, (tally.get(p) ?? 0) + 1);
+  }
+  const old = [...tally.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] ?? PRO_PRICE_USD;
+  const unknownPrice = day >= ALL_SWITCHED_BY ? PRO_PRICE_USD : old;
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  return {
+    metaActive: meta?.count ?? null,
+    metaAsOf: meta?.as_of ?? null,
+    onRoster: roster.active,
+    unknown,
+    unknownPrice,
+    grossToday: r2(roster.grossToday + unknown * unknownPrice),
+    grossAtFullSwitch: r2(roster.grossAtFullSwitch + unknown * PRO_PRICE_USD),
+    estimate: unknown > 0,
+    roster,
+  };
+}
+
+/** "Meta active: 44 · on roster: 38" — the one line both Admin views print. */
+export function headcountLine(h: HeadcountGross): string {
+  return h.metaActive === null ? `Meta active: not entered · on roster: ${h.onRoster}` : `Meta active: ${h.metaActive} · on roster: ${h.onRoster}`;
+}

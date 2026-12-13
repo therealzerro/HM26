@@ -120,3 +120,40 @@ describe('roster reconcile plan', () => {
     expect(maskIdentity('alpha.one@example.com')).toBe('al•••@example.com');
   });
 });
+
+describe('headcount vs roster (Meta active is the headcount)', () => {
+  const { grossWithHeadcount, headcountLine, parseMetaActive, ALL_SWITCHED_BY } = require('@/lib/proPricing');
+  const roster = [
+    { status: 'active', date_subscribed: '2026-08-20', monthly_price_usd: 2 },
+    { status: 'active', date_subscribed: '2026-09-25', monthly_price_usd: 2 },
+    { status: 'active', date_subscribed: '2026-05-28', monthly_price_usd: 1 },
+    { status: 'churned', date_subscribed: '2026-08-01', monthly_price_usd: 2 },
+  ];
+  it('counts members Meta reports but the roster does not, at the most common old price, as an estimate', () => {
+    const h = grossWithHeadcount(roster, { count: 5, as_of: '2026-12-11' }, '2026-12-13');
+    expect(h.onRoster).toBe(3);
+    expect(h.unknown).toBe(2);
+    expect(h.unknownPrice).toBe(2);
+    expect(h.grossToday).toBe(5 + 2 * 2);
+    expect(h.estimate).toBe(true);
+    expect(headcountLine(h)).toBe('Meta active: 5 · on roster: 3');
+  });
+  it('moves the unknown members to the current price once every old member has renewed', () => {
+    const { PRO_PRICE_USD } = require('@/constants/proOffer');
+    expect(ALL_SWITCHED_BY).toBe('2027-01-12');
+    const h = grossWithHeadcount(roster, { count: 5, as_of: '2026-12-11' }, '2027-01-12');
+    expect(h.unknownPrice).toBe(PRO_PRICE_USD);
+  });
+  it('is the plain roster figure with no Meta count, or when the roster is not smaller', () => {
+    const a = grossWithHeadcount(roster, null, '2026-12-13');
+    expect(a.estimate).toBe(false);
+    expect(a.grossToday).toBe(a.roster.grossToday);
+    expect(headcountLine(a)).toBe('Meta active: not entered · on roster: 3');
+    expect(grossWithHeadcount(roster, { count: 2, as_of: '2026-12-11' }, '2026-12-13').unknown).toBe(0);
+  });
+  it('reads the stored count and rejects junk', () => {
+    expect(parseMetaActive('{"count":44,"as_of":"2026-12-11"}')).toEqual({ count: 44, as_of: '2026-12-11' });
+    expect(parseMetaActive({ count: 'x', as_of: '2026-12-11' })).toBeNull();
+    expect(parseMetaActive({ count: 44, as_of: '12/11' })).toBeNull();
+  });
+});

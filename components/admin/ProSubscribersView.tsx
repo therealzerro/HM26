@@ -12,7 +12,8 @@ import {
   type GroupDailyRow,
 } from '@/lib/subscriberAdminClient';
 import { identityLabel, isPlaceholderEmail } from '@/lib/subscriberNameLink';
-import { grossSummary, priceOn, priceSchedule } from '@/lib/proPricing';
+import { grossWithHeadcount, headcountLine, priceOn, priceSchedule } from '@/lib/proPricing';
+import { useMetaActive } from '@/lib/useMetaActive';
 import * as Clipboard from 'expo-clipboard';
 import { getTodayET } from '@/lib/dateUtils';
 import { PRO_ONBOARDING_TEMPLATES, ONBOARDING_DUE_DAYS, ONBOARDING_TOUCH_LABEL, fillName, type OnboardingTouchKey } from '@/lib/social/proOnboarding';
@@ -205,7 +206,7 @@ function SubscriberRow({
             const today = getTodayET();
             return (
               <Text style={{ fontSize: 9, color: colors.textTertiary }}>
-                ${priceOn(row, today).toFixed(2)}/mo{sch.prior !== null && today < sch.effective ? ` → $${sch.price.toFixed(2)} on ${sch.effective}` : ''}
+                ${priceOn(row, today).toFixed(2)}/mo{sch.prior !== null && today < sch.effective ? ` → $${sch.price.toFixed(2)} expected ${sch.effective}` : ''}
               </Text>
             );
           })()}
@@ -444,12 +445,17 @@ function ProSubscribersInner() {
     });
   }, [rows, search, statusFilter]);
 
-  const totals = useMemo(() => ({
-    active: rows.filter(r => r.status === 'active').length,
-    churned: rows.filter(r => r.status === 'churned').length,
-    comped: rows.filter(r => r.status === 'comped').length,
-    gross: grossSummary(rows, getTodayET()),
-  }), [rows]);
+  const metaActive = useMetaActive();
+  const totals = useMemo(() => {
+    const head = grossWithHeadcount(rows, metaActive, getTodayET());
+    return {
+      active: rows.filter(r => r.status === 'active').length,
+      churned: rows.filter(r => r.status === 'churned').length,
+      comped: rows.filter(r => r.status === 'comped').length,
+      head,
+      gross: head.roster,
+    };
+  }, [rows, metaActive]);
 
   // Renewal calendar: Meta bills each subscriber monthly on their subscribe
   // day-of-month, so the next renewal is the next occurrence of that day.
@@ -527,13 +533,21 @@ function ProSubscribersInner() {
         <Card style={{ padding: 10, flexGrow: 1, flexBasis: 100 }}>
           <Text style={{ fontSize: 9, color: colors.textTertiary, letterSpacing: 1 }}>ACTIVE</Text>
           <Text style={{ fontSize: 22, fontWeight: '800', color: colors.success }}>{totals.active}</Text>
+          <Text style={{ fontSize: 9, color: colors.textSecondary, marginTop: 2 }}>
+            {headcountLine(totals.head)}{totals.head.metaAsOf ? ` (Meta as of ${totals.head.metaAsOf.slice(5)})` : ''}
+          </Text>
         </Card>
         <Card style={{ padding: 10, flexGrow: 1, flexBasis: 100 }}>
           <Text style={{ fontSize: 9, color: colors.textTertiary, letterSpacing: 1 }}>GROSS MRR</Text>
-          <Text style={{ fontSize: 22, fontWeight: '800', color: colors.primary }}>${totals.gross.grossToday.toFixed(2)}</Text>
+          <Text style={{ fontSize: 22, fontWeight: '800', color: colors.primary }}>{totals.head.estimate ? '≈ ' : ''}${totals.head.grossToday.toFixed(2)}</Text>
+          {totals.head.estimate && (
+            <Text style={{ fontSize: 9, color: colors.textSecondary, marginTop: 2 }}>
+              ESTIMATE · {totals.head.unknown} not on the roster assumed at ${totals.head.unknownPrice.toFixed(2)} · roster alone ${totals.gross.grossToday.toFixed(2)}
+            </Text>
+          )}
           {totals.gross.mixed && (
             <Text style={{ fontSize: 9, color: colors.textSecondary, marginTop: 2 }}>
-              {totals.gross.onOldPrice} still on their old price · ${totals.gross.grossAtFullSwitch.toFixed(2)} from {totals.gross.lastSwitchDate}
+              {totals.gross.onOldPrice} on the roster still on their old price · {totals.head.estimate ? '≈ ' : ''}${totals.head.grossAtFullSwitch.toFixed(2)} expected from {totals.gross.lastSwitchDate} (switch at renewal not yet confirmed in Meta payouts)
             </Text>
           )}
         </Card>

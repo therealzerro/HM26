@@ -1,5 +1,6 @@
 import { PRO_PRICE_DISPLAY } from '@/constants/proOffer';
-import { expectedGrossForMonth, grossSummary } from '@/lib/proPricing';
+import { expectedGrossForMonth, grossWithHeadcount, headcountLine } from '@/lib/proPricing';
+import { useMetaActive } from '@/lib/useMetaActive';
 import { getTodayET } from '@/lib/dateUtils';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native';
@@ -578,7 +579,9 @@ function FunnelDashboardInner() {
     return Array.from(m.entries()).sort((a, b) => (a[0] < b[0] ? 1 : -1));
   }, [earn]);
   // Gross list-price figures from each member's own price schedule (lib/proPricing).
-  const gross = useMemo(() => grossSummary(subs, getTodayET()), [subs]);
+  const metaActive = useMetaActive();
+  const head = useMemo(() => grossWithHeadcount(subs, metaActive, getTodayET()), [subs, metaActive]);
+  const gross = head.roster;
   const billedThisMonth = useMemo(() => expectedGrossForMonth(subs, getTodayET().slice(0, 7)), [subs]);
   const pageSubs = useMemo(() => {
     const r = pageDaily.slice().sort((a, b) => (a.day < b.day ? 1 : -1)).find(x => typeof x.subscribers_total === 'number');
@@ -626,7 +629,7 @@ function FunnelDashboardInner() {
           <MetricTile
             label="SUBSCRIBERS · ROSTER"
             value={String(latest.active_pro_subscribers)}
-            sub={`now: ${activeNow} active on the roster`}
+            sub={headcountLine(head)}
             color={colors.success}
           />
           {pulse && (
@@ -655,24 +658,27 @@ function FunnelDashboardInner() {
               first renewal after the change date). Net is the Meta payouts section. */}
           <MetricTile
             label="GROSS MRR · TODAY'S PRICES"
-            value={money(gross.grossToday)}
-            sub={gross.mixed
-              ? `mixed-price period · ${gross.onNewPrice} at ${PRO_PRICE_DISPLAY} · ${gross.onOldPrice} still on their old price`
-              : `${gross.active} active, all at ${PRO_PRICE_DISPLAY}`}
+            value={`${head.estimate ? '≈ ' : ''}${money(head.grossToday)}`}
+            sub={(head.estimate
+              ? `ESTIMATE · ${headcountLine(head)} · ${head.unknown} not on the roster assumed at ${money(head.unknownPrice)} (renewal dates unknown) · roster alone ${money(gross.grossToday)} · `
+              : `${headcountLine(head)} · `)
+              + (gross.mixed
+                ? `${gross.onNewPrice} at ${PRO_PRICE_DISPLAY}, ${gross.onOldPrice} still on their old price`
+                : `all on the roster at ${PRO_PRICE_DISPLAY}`)}
             color={colors.primary}
           />
           {gross.mixed && (
             <MetricTile
-              label="GROSS MRR · ALL SWITCHED"
-              value={money(gross.grossAtFullSwitch)}
-              sub={`from ${gross.lastSwitchDate} if nobody leaves`}
+              label="GROSS MRR · ALL SWITCHED (EXPECTED)"
+              value={`${head.estimate ? '≈ ' : ''}${money(head.grossAtFullSwitch)}`}
+              sub={`expected from ${gross.lastSwitchDate} if nobody leaves · the switch at renewal is not yet confirmed in Meta payouts${head.estimate ? ` · ESTIMATE, counts all ${head.metaActive}` : ''}`}
               color={colors.primary}
             />
           )}
           <MetricTile
             label={`LIST BILLINGS · ${getTodayET().slice(0, 7)}`}
             value={money(billedThisMonth.gross)}
-            sub={`${billedThisMonth.renewals} billings at list price · net = Meta payouts below`}
+            sub={`${billedThisMonth.renewals} billings at list price · roster members only${head.unknown ? ` (${head.unknown} more not on the roster)` : ''} · net = Meta payouts below`}
           />
         </View>
       )}

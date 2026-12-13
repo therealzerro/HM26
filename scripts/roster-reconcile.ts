@@ -17,7 +17,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { PRO_PRICE_DISPLAY } from '../constants/proOffer';
-import { expectedGrossForMonth, grossSummary, priceSchedule, type PricedSubscriber } from '../lib/proPricing';
+import { META_ACTIVE_KEY, expectedGrossForMonth, grossSummary, grossWithHeadcount, headcountLine, parseMetaActive, priceSchedule, type MetaActive, type PricedSubscriber } from '../lib/proPricing';
 import { MAX_CHURN_SHARE, maskIdentity, planReconcile, type RosterRow } from '../lib/rosterReconcile';
 import { parseSubscriberEmailExport } from '../lib/subscriberEmailParser';
 import { placeholderEmailForName } from '../lib/subscriberNameLink';
@@ -52,12 +52,17 @@ const todayET = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_
 
 type FullRow = RosterRow & PricedSubscriber;
 
+let META: MetaActive | null = null;
+
 function printPricing(roster: FullRow[]) {
   const today = todayET();
   const g = grossSummary(roster, today);
-  console.log(`\nPRICING (${today}) — ${g.active} active`);
+  const h = grossWithHeadcount(roster, META, today);
+  console.log(`\nPRICING (${today}) — ${headcountLine(h)}${h.metaAsOf ? ` (Meta as of ${h.metaAsOf})` : ''}`);
+  if (h.estimate) console.log(`  ESTIMATED gross, all ${h.metaActive}   $${h.grossToday.toFixed(2)}   (${h.unknown} not on the roster assumed at $${h.unknownPrice.toFixed(2)}; renewal dates unknown) · expected $${h.grossAtFullSwitch.toFixed(2)} once all switch`);
+  console.log('  roster members only:');
   console.log(`  gross at today's prices   $${g.grossToday.toFixed(2)}   (${g.onNewPrice} at ${PRO_PRICE_DISPLAY}, ${g.onOldPrice} still on their old price)`);
-  if (g.mixed) console.log(`  gross once all switch     $${g.grossAtFullSwitch.toFixed(2)}   (last switch ${g.lastSwitchDate}, if nobody leaves)`);
+  if (g.mixed) console.log(`  gross once all switch     $${g.grossAtFullSwitch.toFixed(2)}   (EXPECTED — last switch ${g.lastSwitchDate}, if nobody leaves; switch at renewal not yet confirmed in Meta payouts)`);
   const month = today.slice(0, 7);
   const b = expectedGrossForMonth(roster, month);
   console.log(`  list billings in ${month}   $${b.gross.toFixed(2)}   (${b.renewals} billings; net = Meta earnings, not computed here)`);
@@ -68,7 +73,7 @@ function printPricing(roster: FullRow[]) {
     if (s.prior !== null && today < s.effective) bySwitch.set(s.effective, (bySwitch.get(s.effective) ?? 0) + 1);
   }
   const upcoming = [...bySwitch.entries()].sort((a, b2) => (a[0] < b2[0] ? -1 : 1));
-  if (upcoming.length) console.log('  switches ahead: ' + upcoming.map(([d, n]) => `${d.slice(5)}×${n}`).join('  '));
+  if (upcoming.length) console.log('  expected switches ahead: ' + upcoming.map(([d, n]) => `${d.slice(5)}×${n}`).join('  '));
 }
 
 /** Full roster rows to a gitignored file (holds member emails — never commit, never paste). */
@@ -84,6 +89,20 @@ function saveBefore(rows: FullRow[], tag: string): string {
   if (!URL_ || !KEY) { console.error('No Supabase URL / service-role key (.env.backtest).'); process.exit(2); }
   const roster = await get<FullRow[]>('/rest/v1/pro_subscribers?select=*&order=date_subscribed.asc&limit=2000');
 
+  META = parseMetaActive((await get<{ value: unknown }[]>(`/rest/v1/app_config?key=eq.${META_ACTIVE_KEY}&select=value`))[0]?.value);
+
+  // --meta-active <n> --as-of <YYYY-MM-DD>: record Meta's own active count (the headcount).
+  if (flag('--meta-active')) {
+    const n = Number(args[args.indexOf('--meta-active') + 1]);
+    const asOf = flag('--as-of') ? args[args.indexOf('--as-of') + 1] : todayET();
+    const meta = parseMetaActive({ count: n, as_of: asOf });
+    if (!meta) { console.error('Usage: npm run roster:reconcile -- --meta-active <whole number> [--as-of YYYY-MM-DD]'); process.exit(2); }
+    await send('POST', '/rest/v1/app_config?on_conflict=key', { key: META_ACTIVE_KEY, value: JSON.stringify(meta) }, 'resolution=merge-duplicates,return=minimal');
+    META = meta;
+    console.log(`Meta active recorded: ${meta.count} as of ${meta.as_of}.`);
+    printPricing(roster);
+    return;
+  }
   if (flag('--pricing') && !file) { printPricing(roster); return; }
 
   // --restore <before file>: put every row in the file back to how it was saved.
@@ -134,11 +153,15 @@ function saveBefore(rows: FullRow[], tag: string): string {
   for (const r of plan.churn) console.log(`    − ${maskIdentity(r.email)}  subscribed ${r.date_subscribed}`);
 
   if (!flag('--apply')) {
-    console.log('\nDRY RUN — nothing written. Add --apply to write it.');
+    console.log('\nDRY RUN — nothing written. Add --apply to write it. Rows not on the list stay active unless --churn-absent is given.');
     printPricing(roster);
     return;
   }
-  if (plan.churnShare > MAX_CHURN_SHARE && !flag('--force')) {
+  // Ledger 12/12: absence from the list is not a cancellation (the list omits
+  // members who did not share an email). Nobody is churned unless asked for.
+  const CHURN = flag('--churn-absent');
+  if (!CHURN && plan.churn.length) console.log(`\n${plan.churn.length} active rows are not on the list — LEFT ACTIVE (add --churn-absent only for members known to have cancelled).`);
+  if (CHURN && plan.churnShare > MAX_CHURN_SHARE && !flag('--force')) {
     console.error(`\nREFUSED: this would churn ${(plan.churnShare * 100).toFixed(0)}% of the active roster (limit ${MAX_CHURN_SHARE * 100}%). Is the export complete? Re-run with --force only if it is.`);
     process.exit(1);
   }
@@ -159,7 +182,7 @@ function saveBefore(rows: FullRow[], tag: string): string {
   // A member who is paying again has no churn date.
   for (const r of plan.reactivate) await send('PATCH', `/rest/v1/pro_subscribers?id=eq.${r.row.id}`, { date_churned: null, status_changed_at: stamp }, 'return=minimal');
   let churned = 0;
-  for (const r of plan.churn) { await send('PATCH', `/rest/v1/pro_subscribers?id=eq.${r.id}`, { status: 'churned', date_churned: today, status_changed_at: stamp }, 'return=minimal'); churned++; }
+  for (const r of CHURN ? plan.churn : []) { await send('PATCH', `/rest/v1/pro_subscribers?id=eq.${r.id}`, { status: 'churned', date_churned: today, status_changed_at: stamp }, 'return=minimal'); churned++; }
   await send('POST', '/rest/v1/subscriber_import_history', [{
     import_type: 'subscriber_emails', source_filename: `roster_reconcile_${today}`, import_date: today,
     records_processed: parsed.subscribers.length, records_created: plan.create.length,
@@ -169,7 +192,7 @@ function saveBefore(rows: FullRow[], tag: string): string {
 
   const after = await get<FullRow[]>('/rest/v1/pro_subscribers?select=*&limit=2000');
   const activeNow = after.filter(r => r.status === 'active').length;
-  console.log(`\nAPPLIED — ${upserts.length} upserted, ${churned} marked churned. Active now: ${activeNow} (expected ${plan.activeAfter}).`);
-  if (activeNow !== plan.activeAfter) { console.error('Active count does not match the plan — check the roster in Admin.'); process.exitCode = 1; }
+  console.log(`\nAPPLIED — ${upserts.length} upserted, ${churned} marked churned. Active now: ${activeNow} (expected ${plan.activeAfter + (CHURN ? 0 : plan.churn.length)}).`);
+  if (activeNow !== plan.activeAfter + (CHURN ? 0 : plan.churn.length)) { console.error('Active count does not match the plan — check the roster in Admin.'); process.exitCode = 1; }
   printPricing(after);
 })().catch(e => { console.error(e instanceof Error ? e.message : e); process.exit(1); });

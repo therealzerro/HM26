@@ -1,7 +1,22 @@
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-13 · v7.51
+Content Agent Handoff · 2026-12-13 · v7.52
 ================================================================================
+v7.52 (2026-12-12, late ET) — HEADCOUNT CORRECTION + PRICE PRECEDENT BUILT.
+Admin (Funnel and Pro Subscribers) now prints "Meta active: 44 · on roster: 38".
+Gross counts all 44: the 38 at their own prices, the 6 unknown at the old price,
+labelled ESTIMATE: about $102.06 today, about $219.56 expected once all switch.
+Roster alone: $87.12 / $189.62. Meta's count is typed in by command
+(npm run roster:reconcile -- --meta-active <n> --as-of <date>); update it
+whenever the dashboard number changes.
+Nobody is churned for being absent from the list any more (command and screen
+text changed). NOT DONE, DECISION OWED: the 11 rows marked churned earlier on
+the operator's order are still churned. They can be restored in one command.
+Every $4.99 switch date now reads "expected". The five $0.99 members follow the
+same rule. First expected switches: 12/13 x3, 12/14, 12/15 — once those days'
+Meta earnings are imported I report the billed amount per renewal.
+Still owed: 12/13 run summary; reel-run redeploy (needs a Supabase access token
+from the operator) to switch on the Minimum day button.
 v7.51 (2026-12-12, 8:30 PM ET) — ANSWERS TO v7.50 QUESTIONS + MKT-97 BUILT (the
 operator said "start mkt-97 now"; the 12/13 run has not happened — it is still
 12/12 in ET — so the run summary comes after tomorrow's run).

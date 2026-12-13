@@ -194,9 +194,9 @@ function SubscriberPasteTab({ onCommitted }: { onCommitted: () => void }) {
         <Card style={{ padding: 12, marginBottom: 14, borderColor: colors.error + '55' }}>
           <SectionTitle>{`${potentialChurns.length} Potential Churns`}</SectionTitle>
           <Text style={st.sub}>
-            Active subs not present in this import. A supporter export lists everyone currently paying, so an active
-            roster row missing from it has lapsed — unless the export was partial or the member is comped. Review, then
-            mark them churned in one step (date = today) so MRR, conversion and the cohort table stop counting them.
+            Active subs not present in this import. This is NOT proof they left: the supporter list only carries members
+            who shared an email with the Page, and Meta&apos;s own active count is the headcount. Do not mark anyone churned
+            from this list alone — only a member you know has cancelled.
             {hasNameRows ? ' With a name paste, an email row can also be here because its name was not matched — link it first.' : ''}
           </Text>
           {potentialChurns.map(c => (

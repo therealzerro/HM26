@@ -17,6 +17,7 @@
  */
 
 import { RETIRED_PRICE_RES, STALE_PRO_LINK_RES, FB_SIGNUP_URL_RE, SOCIAL_PRO_URL, PRICE_NOTICE } from '../../constants/proOffer';
+import { SEARCH_SITE_RE } from '../../constants/searchSite';
 
 export type SocialTier = 1 | 2 | 3 | 4;
 
@@ -173,8 +174,18 @@ export const EMOJI_RE = /\p{Extended_Pictographic}/gu;
 /** Session labels paired with numbers are Tier-1 forbidden (brief §5). */
 const SESSION_LABEL_RE = /\b(midday|evening|all-?day)\b/gi;
 
+/**
+ * MKT-107 R1c — the one-way valve. Every string that passes through lintCaption
+ * is bound for a Meta surface or YouTube, and none of them may name or link the
+ * search site. Blocking on every tier; there is no carve-out.
+ */
+export function lintSearchSite(text: string): LintViolation[] {
+  const m = SEARCH_SITE_RE.exec(text);
+  return m ? [{ term: m[0], rule: 'no-search-site-link', suggestion: '(remove — no Meta or YouTube string links to the search site, MKT-107 R1)', blocking: true }] : [];
+}
+
 export function lintCaption(caption: string, tier: SocialTier, opts: LintOpts = {}): LintResult {
-  const violations: LintViolation[] = [...lintProOffer(caption, opts)];
+  const violations: LintViolation[] = [...lintProOffer(caption, opts), ...lintSearchSite(caption)];
   const noticeBlock = opts.blockId === PRICE_NOTICE.id && caption === PRICE_NOTICE.text;
   const strict = tier === 1 || tier === 3;
 

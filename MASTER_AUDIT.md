@@ -250,6 +250,18 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### MKT-107-R1 — SUPERSEDING ENTRY, 2026-12-13 (Ledger ruling): hitmasterzk.com IS THE SEARCH SITE · MKT-81's tier-1 law no longer governs that host · THE ONE-WAY VALVE replaces it
+
+This entry supersedes MKT-81 for the host `hitmasterzk.com` (apex + www). MKT-81 is left as written.
+
+- **Allowed on the search site:** three-digit combinations, state-tied results, the site vocabulary (I1 / R5, behind one switch).
+- **The one-way valve (MKT-81's reason stands — Meta reviews a link's destination):** NO Meta surface links to or names the search site. Not the Page, Instagram, either group, any caption, comment, bio, sheet line, Buffer post, pixel or ad. Not YouTube. Traffic: Google/Bing → site → Facebook free group. The site links out; Facebook never links in.
+- **Enforced (R1c), BUILT 12/13:** `lintCaption` rule `no-search-site-link`, blocking on every tier (`lib/social/brandLint.ts` `lintSearchSite`; host and pattern in `constants/searchSite.ts`). Repo scan `npm run check:search-site` (`scripts/check-search-site-link.ts`), part of `npm run lint`: the host in any code or posting doc outside `/site`, or any read of `app_config.brand_domain` outside `/site` (R1f), fails. Tests `__tests__/searchSiteValve.test.ts` (4 tiers × 7 spellings, the four Buffer field lints, the caption banks, the repo at rest). Not changed: the `ai-content` edge function's own compact rule port (no deploy this step; the client lint re-checks its output).
+- **Never on the search site (R1d):** Meta pixel, `facebook-domain-verification` record, any Meta SDK.
+- **Reserved route, NOT built (R1e):** a future paid Meta funnel uses a separate clean tier-1 host (e.g. a `join.` subdomain) on MKT-81's design.
+
+---
+
 ### MKT-107 — hitmasterzk.com: THE SEARCH SITE (Ledger work order v2, 2026-12-13) · 🟡 PHASE 0 REPORTED 2026-12-13 · NOTHING BUILT · no migration, no DNS change · 11 rulings + 7 operator answers owed
 
 - **Report:** `docs/mkt107_phase0_report.md` (D1–D8, operator iPad steps, rulings, questions).
@@ -260,6 +272,7 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **E2 conflict:** the order holds All-Day with the Pro boards until 8:30 AM next day, but the free group gets the full All-Day board the same morning. Ruling owed.
 - **Recommended design (unbuilt):** plain TypeScript generator in `/site`; GitHub runner + `wrangler pages deploy` (no Cloudflare build count; failed lint = no upload); `site_public_*` views + one `site_build` login that reads only those views, release times enforced in the view; email into `web_leads` (MKT-81 posture), sending waits for the postal address. About 1,330 files.
 - **Measurement limit:** Facebook reports no referrer for group joins; site attribution = CTA clicks on our side only.
+- **RULINGS 2026-12-13 (Ledger, report accepted, M1 started):** R1 → [[MKT-107-R1]]. R2 verified rows only: a result shows only after a check against the state lottery's own public source (`verified_at` + `source = official_<code>`); state bulk files first where terms allow, else operator paste; never Lottery Post, never a blocked or terms-barred page; order GA FL NY TX OH NJ PA NC MI IL VA SC TN then the rest; a stream opens when its last 30 days are verified; date and number pages show verified rows only with "Covers N of 39 draw streams, from April 9, 2026." and are indexable at N ≥ 8; never "whole history" / "all-time"; a mismatch is fixed from the state source and logged in `discrepancy`, and one that touches a graded match goes to Ledger BEFORE any grade changes. R3 only Midday (4:30 PM ET same day) and Evening (8:30 AM ET next day) are held; All-Day releases on the site at 8:45 AM ET; build hooks on every hand-off log + an Admin "Publish site" button. R4 39 pages (Tri-State names ME/NH/VT; Western Canada names AB/SK/MB); "42 states and provinces" stays the count in copy. R5 vocabulary switch as I1; CLAUDE.md line added. R6 date and number pages from 4/9/2026; TX rows before it on the Texas page only. R7 `/today/` stamp = deploy time, "Published here [time] ET." R8 GitHub runner + wrangler, plain TypeScript generator, built output never committed. R9 email route A; NO email of any kind until the postal address is settled; form copy promises no delivery date. R10 `/go/<id>` counter: count per id per day, nothing about the visitor. R11 moot; check the 20 missing dates during verification.
 - **Finding, outside this order:** `slate_snapshots`, `adaptive_tracking`, `histories` are readable with the app's anon key (public select policies, by design for the app). The site build must not use that key.
 
 ---

@@ -1,0 +1,51 @@
+/**
+ * MKT-107 — the search site (hitmasterzk.com). Plain TypeScript generator, no
+ * framework, no client JavaScript needed to read a page (Ledger R8).
+ *
+ * Built output goes to site/dist (gitignored) and is NEVER committed: the repo
+ * is public.
+ */
+import { SEARCH_SITE_ORIGIN } from '../constants/searchSite';
+
+export const SITE = {
+  origin: SEARCH_SITE_ORIGIN,
+  name: 'HitMaster ZK6',
+  /** History on the site starts here. Every page that counts says so (R2f, R6). */
+  historyStart: '2026-04-09',
+  historyStartLabel: 'April 9, 2026',
+  streamCount: 39,
+  /** Date and number pages become indexable at this many verified streams (R2f). */
+  indexableAtStreams: 8,
+  /** A stream page opens when this many of its most recent days are verified (R2f). */
+  streamOpenDays: 30,
+  /**
+   * THE ONE VOCABULARY SWITCH (I1 / R5).
+   *   'search' — each jurisdiction's own game name, "[State] Lottery" as the
+   *              agency's name, and draw / results / midday / evening are
+   *              allowed as factual nouns.
+   *   'brand'  — the in-app brand voice: no game names, no "lottery".
+   * The operator may still overrule R5; flipping this is the whole change.
+   */
+  vocab: 'search' as 'search' | 'brand',
+  freeGroupFallback: 'https://www.facebook.com/groups/3851453614997541',
+} as const;
+
+/** Release clock — the TypeScript mirror of public.site_board_released() (R3). */
+export const RELEASE = {
+  allday:  { dayOffset: 0, hour: 8,  minute: 45 },
+  midday:  { dayOffset: 0, hour: 16, minute: 30 },
+  evening: { dayOffset: 1, hour: 8,  minute: 30 },
+} as const;
+export type Scope = keyof typeof RELEASE;
+export const SCOPES: Scope[] = ['allday', 'midday', 'evening'];
+export const SCOPE_LABEL: Record<Scope, string> = { allday: 'All-Day', midday: 'Midday', evening: 'Evening' };
+
+/** UTM scheme (D7): utm_source=site&utm_medium=<page type>&utm_campaign=<cta id>. */
+export type PageType = 'home' | 'today' | 'state' | 'date' | 'number' | 'record' | 'free' | 'pro' | 'how' | 'legal';
+export function withUtm(url: string, medium: PageType, campaign: string): string {
+  const u = new URL(url);
+  u.searchParams.set('utm_source', 'site');
+  u.searchParams.set('utm_medium', medium);
+  u.searchParams.set('utm_campaign', campaign);
+  return u.toString();
+}

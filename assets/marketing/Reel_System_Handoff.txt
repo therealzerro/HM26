@@ -1,7 +1,26 @@
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-13 · v7.56
+Content Agent Handoff · 2026-12-13 · v7.57
 ================================================================================
+v7.57 (2026-12-13) — MKT-107 RULINGS RECORDED, R1 LINT BUILT, SOURCE SURVEY REPORTED.
+R1: no caption, comment, bio, sheet line or YouTube text may name the search
+site. lintCaption blocks it on every tier (rule no-search-site-link) and
+npm run lint scans the repo for it. Superseding entry: MKT-107-R1 in the audit.
+SURVEY (docs/mkt107_source_survey.md) — SIX RULINGS OWED BY LEDGER:
+  1. Most lottery sites forbid republishing their site content; only New
+     York's open-data terms clearly permit reuse. May a state source be used
+     to VERIFY our rows under those terms? (a) yes, any official source;
+     (b) files from New York only, operator reads or pastes the rest;
+     (c) written permission first.
+  2. CO, IA, CT forbid automated access: operator paste only?
+  3. Oklahoma has a midday draw we never imported.
+  4. New Mexico's game is "Pick 3 Plus".
+  5. Delaware's file lags up to a quarter.
+  6. Six sites refused the request (TN, AZ, CA, NC, IL, MO): operator paste.
+FOR THE 39 INTROS: game facts are in the survey tables. Draw times there are
+the lotteries' own; several differ from the app's ticker. Fields marked "not
+confirmed" must not be used in copy.
+NOT DONE YET: migration (operator yes owed), generator build, first upload.
 v7.56 (2026-12-13) — MKT-107 PHASE 0 REPORTED: hitmasterzk.com, THE SEARCH SITE.
 Report only. Nothing built, no migration, no DNS change.
 Full report: docs/mkt107_phase0_report.md.

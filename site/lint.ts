@@ -1,0 +1,109 @@
+/**
+ * Site copy law (work order Section I; rulings R1, R2f, R5). Blocking at build:
+ * every title, description and visible string of every page passes here or the
+ * build exits before the upload and the last good site stays up (I5).
+ *
+ * The app, store, push and social rules are untouched by this file.
+ */
+import { SITE } from './config';
+import { UNIVERSAL_VOCAB, lintProOffer } from '../lib/social/brandLint';
+
+export interface SiteFinding { page: string; where: string; rule: string; term: string }
+
+/** I1 — banned on the site in every vocabulary mode. */
+const BANNED: { re: RegExp; rule: string }[] = [
+  { re: /\bwin(s|ning|ner|ners)?\b/gi, rule: 'no-win' },
+  { re: /\bhits?\b/gi, rule: 'no-hit' },
+  { re: /\bluck(y|ily)?\b/gi, rule: 'no-luck' },
+  { re: /\bbet(s|ting)?\b/gi, rule: 'no-bet' },
+  { re: /\bjackpots?\b/gi, rule: 'no-jackpot' },
+  // "play" as an instruction. The game name "Play 3" (CT, DE) is a noun and is spared.
+  { re: /\bplay(s|ed|ing)?\b(?!\s*3\b)/gi, rule: 'no-play' },
+  { re: /\bpredict(s|ed|ing|ion|ions|ive)?\b/gi, rule: 'no-prediction' },
+  { re: /\bguarantee[ds]?\b/gi, rule: 'no-guarantee' },
+  { re: /\bsystems?\b/gi, rule: 'no-system' },
+  { re: /\bsecrets?\b/gi, rule: 'no-secret' },
+  { re: /\bformulas?\b/gi, rule: 'no-formula' },
+  { re: /\bpicks?\b(?!\s*3\b)/gi, rule: 'no-pick' },
+  // R2f — the history starts April 9, 2026. Never imply more.
+  { re: /\bwhole history\b|\ball[- ]time\b|\bentire history\b|\bever drawn\b/gi, rule: 'no-whole-history' },
+  // M2 guard — nothing that reads as a tip.
+  { re: /\bmost drawn\b|\bleast drawn\b|\bgaps? since\b/gi, rule: 'no-ranking' },
+];
+
+/** 'brand' mode only: the in-app voice (no game names, no "lottery"). */
+const BRAND_ONLY: { re: RegExp; rule: string }[] = [
+  { re: /\blotter(y|ies)\b|\blotto\b/gi, rule: 'brand-no-lottery' },
+  { re: /\b(pick|cash|daily|play)\s*3\b|\bdc-3\b|\bquotidienne\s*3\b/gi, rule: 'brand-no-game-name' },
+];
+
+/** R-A (I2): no aggregate match count as a title, H1 or selling line. */
+const HEADLINE_COUNT = /\b\d+\s+(of\s+\d+\s+)?(match(es|ed)?|signals?\s+(matched|verified)|verified)\b/i;
+
+/**
+ * Whitelisted blocks, by id (I4). Their text is removed before the scan, and
+ * the build separately asserts each one is present VERBATIM where required.
+ */
+export const VERBATIM = {
+  claim:
+    'Six signals a day. Posted before the draw. Graded the same day across 42 states and provinces. Every match and every miss on the record.',
+  definition:
+    'A signal is one of the six combinations HitMaster posts each day. It is a pick on the record, not a prediction. HitMaster does not claim its signals are more likely to draw than any other combination.',
+  reference: 'Results shown for reference. Always confirm with your state lottery.',
+  fairness: 'Past draws do not change future draws. Every combination is equally likely on every draw.',
+  helpline: 'If gambling is a problem for you or someone you know: 1-800-GAMBLER',
+} as const;
+
+export function lintText(page: string, where: string, raw: string, opts: { headline?: boolean } = {}): SiteFinding[] {
+  const out: SiteFinding[] = [];
+  let text = raw;
+  for (const v of Object.values(VERBATIM)) text = text.split(v).join(' ');
+  const scan = (list: { re: RegExp; rule: string }[]) => {
+    for (const { re, rule } of list) {
+      re.lastIndex = 0;
+      const m = re.exec(text);
+      if (m) out.push({ page, where, rule, term: m[0] });
+    }
+  };
+  scan(BANNED);
+  if (SITE.vocab === 'brand') scan(BRAND_ONLY);
+  // Reused blocking rules (I3): R-B edge words, streaks, "official", subscriber
+  // counts, bare "40+ STATES"; plus the Pro price / link rules.
+  for (const u of UNIVERSAL_VOCAB) {
+    if (u.rule === 'vocab-law' || u.rule === 'no-guarantees') continue; // covered above, with site wording
+    u.re.lastIndex = 0;
+    const m = u.re.exec(text);
+    if (m) out.push({ page, where, rule: u.rule, term: m[0] });
+  }
+  for (const v of lintProOffer(text)) out.push({ page, where, rule: v.rule, term: v.term });
+  if (opts.headline && HEADLINE_COUNT.test(text)) out.push({ page, where, rule: 'no-aggregate-count-headline', term: text.slice(0, 80) });
+  return out;
+}
+
+/** Visible text of an HTML document: tags, scripts and styles removed, entities decoded. */
+export function visibleText(html: string): string {
+  return html
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&').replace(/&middot;/g, '·').replace(/&nbsp;/g, ' ').replace(/&#39;/g, "'").replace(/&quot;/g, '"')
+    .replace(/\s+/g, ' ').trim();
+}
+
+export function lintPage(path: string, html: string): SiteFinding[] {
+  const out: SiteFinding[] = [];
+  const title = /<title>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? '';
+  const desc = /<meta name="description" content="([^"]*)"/i.exec(html)?.[1] ?? '';
+  const h1s = [...html.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/gi)].map(m => visibleText(m[1]));
+  if (!title.trim()) out.push({ page: path, where: 'title', rule: 'title-missing', term: '' });
+  if (h1s.length !== 1) out.push({ page: path, where: 'h1', rule: 'one-h1', term: String(h1s.length) });
+  out.push(...lintText(path, 'title', title, { headline: true }));
+  out.push(...lintText(path, 'description', desc, { headline: true }));
+  for (const h of h1s) out.push(...lintText(path, 'h1', h, { headline: true }));
+  out.push(...lintText(path, 'body', visibleText(html)));
+  // R1d — nothing of Meta's runs on the search site.
+  if (/connect\.facebook\.net|fbq\(|facebook-domain-verification|fb-root/i.test(html)) out.push({ page: path, where: 'html', rule: 'no-meta-pixel', term: 'meta sdk / pixel' });
+  // G3 — no script is needed to read a page; only the analytics beacon may load.
+  const scripts = [...html.matchAll(/<script\b[^>]*>/gi)].map(m => m[0]).filter(s => !/application\/ld\+json/.test(s) && !/static\.cloudflareinsights\.com/.test(s));
+  if (scripts.length) out.push({ page: path, where: 'html', rule: 'no-client-script', term: scripts[0].slice(0, 60) });
+  return out;
+}

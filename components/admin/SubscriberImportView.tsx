@@ -40,7 +40,7 @@ function SubscriberPasteTab({ onCommitted }: { onCommitted: () => void }) {
 
   /** Every row as it will be sent to upsert_subscribers (email-keyed). */
   const rowsToCommit = useMemo(() => {
-    const emailRows = parsed.subscribers.filter(s => s.email).map(s => ({ email: s.email as string, date_subscribed: s.date_subscribed }));
+    const emailRows = parsed.subscribers.filter(s => s.email).map(s => ({ email: s.email as string, date_subscribed: s.date_subscribed, ...(s.facebook_name ? { facebook_name: s.facebook_name } : {}) }));
     const nameRows = plan.rows.map(r => ({ email: r.email, date_subscribed: r.date_subscribed, facebook_name: r.facebook_name }));
     return [...emailRows, ...nameRows];
   }, [parsed.subscribers, plan.rows]);

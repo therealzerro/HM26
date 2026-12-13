@@ -9,6 +9,10 @@
  *      `Mon D, YYYY` form, copied as vertical pairs (name⏎date⏎blank⏎). No
  *      email is present; the row is keyed on the name downstream
  *      (see lib/subscriberNameLink.ts).
+ *   3. Official subscriber export (2026-12-13) — CSV with a header row
+ *      `Email address,First subscribed,Subscriber name`, ISO dates. Three
+ *      columns in any order: the row carries BOTH the email and the display
+ *      name, so it is email-keyed and needs no name linking.
  *
  * Every row needs a date. A line that is neither an email nor a date is a name
  * ONLY when the next non-blank line is a date; anything else is skipped with a
@@ -16,9 +20,9 @@
  */
 
 export interface ParsedSubscriber {
-  /** Present for the email export; absent for the name export. */
+  /** Present for the email export and the official CSV; absent for the name export. */
   email?: string;
-  /** Present for the name export (Meta display name, trimmed, spaces collapsed). */
+  /** Present for the name export and the official CSV (Meta display name, trimmed, spaces collapsed). */
   facebook_name?: string;
   date_subscribed: string; // ISO date YYYY-MM-DD
 }
@@ -66,6 +70,40 @@ function splitTwoColumns(line: string): string[] | null {
     return generic;
   }
   return null;
+}
+
+/** Split one CSV / TSV line into cells, honouring double quotes. */
+function splitCells(line: string): string[] {
+  const sep = line.includes('\t') ? '\t' : ',';
+  const cells: string[] = [];
+  let cur = '';
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (quoted && line[i + 1] === '"') { cur += '"'; i++; } else quoted = !quoted;
+    } else if (ch === sep && !quoted) {
+      cells.push(cur.trim());
+      cur = '';
+    } else cur += ch;
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+/**
+ * Official export row: exactly one email cell, exactly one date cell, and the
+ * rest is the display name (a name with a comma in it arrives as extra cells).
+ * Returns null for anything else so the two-column paths still run.
+ */
+function splitThreeColumns(line: string): { email: string; date: string; name: string } | null {
+  const cells = splitCells(line);
+  if (cells.length < 3) return null;
+  const emailIdx = cells.map((c, i) => (EMAIL_RE.test(c) ? i : -1)).filter(i => i >= 0);
+  const dateIdx = cells.map((c, i) => (/^(?:\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})$/.test(c) ? i : -1)).filter(i => i >= 0);
+  if (emailIdx.length !== 1 || dateIdx.length !== 1) return null;
+  const name = cells.filter((_, i) => i !== emailIdx[0] && i !== dateIdx[0]).filter(Boolean).join(', ');
+  return { email: cells[emailIdx[0]], date: cells[dateIdx[0]], name };
 }
 
 export function parseDate(raw: string): string | null {
@@ -147,6 +185,25 @@ export function parseSubscriberEmailExport(rawText: string): ParseResult {
   for (const line of lines) {
     const lower = line.toLowerCase();
     if (isHeaderLine(lower)) continue;
+
+    const three = splitThreeColumns(line);
+    if (three) {
+      const date3 = parseDate(three.date);
+      if (!date3) {
+        result.warnings.push(`Skipped unparseable date "${three.date}"`);
+        continue;
+      }
+      const email = three.email.toLowerCase();
+      if (seenEmails.has(email)) {
+        result.warnings.push(`Duplicate email in input: ${email}`);
+        continue;
+      }
+      seenEmails.add(email);
+      const name3 = normalizeDisplayName(three.name);
+      result.subscribers.push({ email, date_subscribed: date3, ...(looksLikeName(name3) ? { facebook_name: name3 } : {}) });
+      emailRows++;
+      continue;
+    }
 
     const parts = splitTwoColumns(line);
     if (!parts) {

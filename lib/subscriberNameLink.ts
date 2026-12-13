@@ -128,7 +128,8 @@ export function planNameLinks(parsed: ParsedSubscriber[], roster: RosterRowLite[
   const rows: LinkedRow[] = [];
   const counts = { exact: 0, guessed: 0, new: 0 };
   for (const p of parsed) {
-    if (!p.facebook_name) continue;
+    // Rows that carry an email (email export, official CSV) are already keyed; only name-only rows need a link.
+    if (!p.facebook_name || p.email) continue;
     const exact = byName.get(nameKey(p.facebook_name));
     if (exact && !claimed.has(exact.id)) {
       claimed.add(exact.id);

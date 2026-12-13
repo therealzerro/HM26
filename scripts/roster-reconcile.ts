@@ -59,7 +59,7 @@ function printPricing(roster: FullRow[]) {
   const g = grossSummary(roster, today);
   const h = grossWithHeadcount(roster, META, today);
   console.log(`\nPRICING (${today}) — ${headcountLine(h)}${h.metaAsOf ? ` (Meta as of ${h.metaAsOf})` : ''}`);
-  if (h.estimate) console.log(`  ESTIMATED gross, all ${h.metaActive}   $${h.grossToday.toFixed(2)}   (${h.unknown} not on the roster assumed at $${h.unknownPrice.toFixed(2)}; renewal dates unknown) · expected $${h.grossAtFullSwitch.toFixed(2)} once all switch`);
+  if (h.estimate) console.log(`  ESTIMATED gross, all ${h.metaActive}   $${h.grossToday.toFixed(2)}   (${h.unknown > 0 ? `${h.unknown} not on the roster assumed at` : `trimmed by ${h.excess} roster rows Meta no longer counts, at`} $${h.unknownPrice.toFixed(2)}) · expected $${h.grossAtFullSwitch.toFixed(2)} once all switch`);
   console.log('  roster members only:');
   console.log(`  gross at today's prices   $${g.grossToday.toFixed(2)}   (${g.onNewPrice} at ${PRO_PRICE_DISPLAY}, ${g.onOldPrice} still on their old price)`);
   if (g.mixed) console.log(`  gross once all switch     $${g.grossAtFullSwitch.toFixed(2)}   (EXPECTED — last switch ${g.lastSwitchDate}, if nobody leaves; switch at renewal not yet confirmed in Meta payouts)`);

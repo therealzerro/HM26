@@ -170,6 +170,8 @@ export interface HeadcountGross {
   onRoster: number;
   /** Meta active minus roster active, never below 0. */
   unknown: number;
+  /** Roster active minus Meta active, never below 0: roster rows Meta no longer counts (unknown which). */
+  excess: number;
   /** Price assumed for the unknown members on `day`. */
   unknownPrice: number;
   /** Roster gross + unknown × assumed price. Equals the roster gross when unknown is 0. */
@@ -183,6 +185,7 @@ export interface HeadcountGross {
 export function grossWithHeadcount(rows: PricedSubscriber[], meta: MetaActive | null, day: string): HeadcountGross {
   const roster = grossSummary(rows, day);
   const unknown = meta ? Math.max(0, meta.count - roster.active) : 0;
+  const excess = meta ? Math.max(0, roster.active - meta.count) : 0;
   // Old price = the most common pre-change price on the roster (read from data, never written here).
   const tally = new Map<number, number>();
   for (const r of rows) {
@@ -198,10 +201,12 @@ export function grossWithHeadcount(rows: PricedSubscriber[], meta: MetaActive | 
     metaAsOf: meta?.as_of ?? null,
     onRoster: roster.active,
     unknown,
+    excess,
     unknownPrice,
-    grossToday: r2(roster.grossToday + unknown * unknownPrice),
-    grossAtFullSwitch: r2(roster.grossAtFullSwitch + unknown * PRO_PRICE_USD),
-    estimate: unknown > 0,
+    // Headcount is Meta's: add the unnamed members, or trim the roster rows Meta no longer counts.
+    grossToday: r2(roster.grossToday + (unknown - excess) * unknownPrice),
+    grossAtFullSwitch: r2(roster.grossAtFullSwitch + (unknown - excess) * PRO_PRICE_USD),
+    estimate: unknown > 0 || excess > 0,
     roster,
   };
 }

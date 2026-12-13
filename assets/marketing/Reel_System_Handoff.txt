@@ -1,7 +1,20 @@
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-13 · v7.52
+Content Agent Handoff · 2026-12-13 · v7.53
 ================================================================================
+v7.53 (2026-12-12, late ET) — FUNNEL INTELLIGENCE REBUILT + 11 ROWS RESTORED
+(operator orders). Admin → Funnel now has six tabs (Overview, Funnel, Trends,
+Revenue, Subscribers, Data) and a 7/14/30/60/90-day range with change against
+the period before. New: a views → viewers → visits → free joins → new Pro
+funnel, a chart-or-table view of any metric by day/week/month, roster by
+subscribe month, a data-freshness table, CSV export, and a BILLING DAYS VS META
+PAYOUTS table (roster billings and list price per day beside what Meta paid) —
+that table is where the 12/13–12/15 price question will show once those
+earnings are imported.
+The 11 rows churned earlier are active again (operator: restore). Roster is now
+49 active against Meta's 44, so gross is trimmed by 5 at the old price and
+marked an estimate: about $102.06 today. Nothing imported says which 5 left.
+Not yet seen: the new screen in the operator's own browser.
 v7.52 (2026-12-12, late ET) — HEADCOUNT CORRECTION + PRICE PRECEDENT BUILT.
 Admin (Funnel and Pro Subscribers) now prints "Meta active: 44 · on roster: 38".
 Gross counts all 44: the 38 at their own prices, the 6 unknown at the old price,

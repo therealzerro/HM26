@@ -8,6 +8,20 @@ import { alertAsync } from '@/lib/confirm';
 import { theme } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
 import { Card, SectionTitle, useSt } from './AdminShared';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { buildDailySeries, cohorts, freshness, funnelStages, renewalLedger, seriesToCsv, shiftDay, RANGE_OPTIONS, type RangeDays } from '@/lib/funnelIntel';
+import { CohortTable, ExportCsvButton, FreshnessTable, KpiTile, RenewalLedgerTable, Segmented, StageFunnel, TrendExplorer } from './FunnelIntelPanels';
+
+type FunnelTab = 'overview' | 'funnel' | 'trends' | 'revenue' | 'subscribers' | 'data';
+const FUNNEL_TABS: { value: FunnelTab; label: string }[] = [
+  { value: 'overview', label: 'Overview' },
+  { value: 'funnel', label: 'Funnel' },
+  { value: 'trends', label: 'Trends' },
+  { value: 'revenue', label: 'Revenue' },
+  { value: 'subscribers', label: 'Subscribers' },
+  { value: 'data', label: 'Data' },
+];
+const VIEW_PREF_KEY = 'hm:funnel-view';
 import { AdminKeyGate } from './AdminKeyGate';
 import {
   subscriberAdmin,
@@ -488,6 +502,21 @@ function FunnelDashboardInner() {
   const [pageDaily, setPageDaily] = useState<PageDailyRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
+  // View options, remembered on this device.
+  const [tab, setTabState] = useState<FunnelTab>('overview');
+  const [range, setRangeState] = useState<RangeDays>(30);
+  useEffect(() => {
+    AsyncStorage.getItem(VIEW_PREF_KEY).then((raw) => {
+      if (!raw) return;
+      try {
+        const v = JSON.parse(raw) as { tab?: FunnelTab; range?: RangeDays };
+        if (v.tab && FUNNEL_TABS.some(x => x.value === v.tab)) setTabState(v.tab);
+        if (v.range && (RANGE_OPTIONS as readonly number[]).includes(v.range)) setRangeState(v.range);
+      } catch { /* ignore a bad stored value */ }
+    }).catch(() => {});
+  }, []);
+  const setTab = useCallback((v: FunnelTab) => { setTabState(v); setRangeState((r) => { AsyncStorage.setItem(VIEW_PREF_KEY, JSON.stringify({ tab: v, range: r })).catch(() => {}); return r; }); }, []);
+  const setRange = useCallback((v: RangeDays) => { setRangeState(v); setTabState((tb) => { AsyncStorage.setItem(VIEW_PREF_KEY, JSON.stringify({ tab: tb, range: v })).catch(() => {}); return tb; }); }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -497,9 +526,9 @@ function FunnelDashboardInner() {
         subscriberAdmin.listSnapshots(30),
         subscriberAdmin.listSubscribers({}),
         subscriberAdmin.listEarnings(400).catch(() => [] as EarningsDay[]),
-        subscriberAdmin.listGroupDaily('pro', 90).catch(() => [] as GroupDailyRow[]),
-        subscriberAdmin.listGroupDaily('free', 90).catch(() => [] as GroupDailyRow[]),
-        subscriberAdmin.listPageDaily(90).catch(() => [] as PageDailyRow[]),
+        subscriberAdmin.listGroupDaily('pro', 200).catch(() => [] as GroupDailyRow[]),
+        subscriberAdmin.listGroupDaily('free', 200).catch(() => [] as GroupDailyRow[]),
+        subscriberAdmin.listPageDaily(200).catch(() => [] as PageDailyRow[]),
       ]);
       setSnaps(s);
       setSubs(p);
@@ -561,6 +590,15 @@ function FunnelDashboardInner() {
   }, [earn]);
 
   const pulse = useMemo(() => groupPulse(groupDaily), [groupDaily]);
+  // ENH-FUNNEL-06: one daily series across every imported source.
+  const series = useMemo(() => buildDailySeries({ page: pageDaily, free: freeDaily, pro: groupDaily, earn }), [pageDaily, freeDaily, groupDaily, earn]);
+  const todayET = getTodayET();
+  const stageView = useMemo(() => funnelStages(series, subs, range), [series, subs, range]);
+  const cohortRows = useMemo(() => cohorts(subs), [subs]);
+  const fresh = useMemo(() => freshness(series, todayET), [series, todayET]);
+  const ledger = useMemo(() => renewalLedger(subs, earn, shiftDay(todayET, -21), shiftDay(todayET, 10)), [subs, earn, todayET]);
+  const csv = useMemo(() => seriesToCsv(series), [series]);
+  const staleCount = fresh.filter(f => f.state === 'stale' || f.state === 'empty').length;
   const rosterGap = pulse ? activeNow - pulse.members : null;
 
   // Payouts by calendar month (newest first). Net revenue is Meta's imported
@@ -609,11 +647,52 @@ function FunnelDashboardInner() {
       <View>
         <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: 4 }}>Funnel Intelligence</Text>
         <Text style={{ fontSize: 12, color: colors.textSecondary, marginBottom: 12 }}>
-          Latest snapshot: {latest?.snapshot_date ?? '—'} · Subscribers = Pro group · Members = free group
+          {headcountLine(head)} · latest snapshot {latest?.snapshot_date ?? '—'}
+          {staleCount > 0 ? ` · ${staleCount} data source${staleCount > 1 ? 's' : ''} out of date (see Data)` : ''}
         </Text>
+        <Segmented value={tab} onChange={setTab} options={FUNNEL_TABS} />
+        {(tab === 'overview' || tab === 'funnel' || tab === 'trends') && (
+          <View style={{ marginTop: 8 }}>
+            <Segmented label="RANGE" value={range} onChange={setRange} options={RANGE_OPTIONS.map(d => ({ value: d, label: `${d}d` }))} />
+          </View>
+        )}
       </View>
 
-      {latest && (
+      {tab === 'overview' && (
+        <View>
+          <SectionTitle>{`Last ${range} days vs the ${range} before`}</SectionTitle>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <KpiTile series={series} metric="views" range={range} />
+            <KpiTile series={series} metric="visits" range={range} />
+            <KpiTile series={series} metric="follows" range={range} />
+            <KpiTile series={series} metric="freeJoins" range={range} />
+            <KpiTile series={series} metric="freeActive" range={range} />
+            <KpiTile series={series} metric="proMembers" range={range} />
+            <KpiTile series={series} metric="subsUsd" range={range} />
+          </View>
+        </View>
+      )}
+
+      {tab === 'funnel' && <StageFunnel view={stageView} />}
+
+      {tab === 'trends' && <TrendExplorer series={series} range={range} />}
+
+      {tab === 'subscribers' && <CohortTable rows={cohortRows} />}
+
+      {tab === 'data' && (
+        <>
+          <FreshnessTable rows={fresh} />
+          <Card style={{ padding: 12 }}>
+            <SectionTitle>Export</SectionTitle>
+            <ExportCsvButton csv={csv} filename={`hm-funnel-daily-${todayET}.csv`} />
+            <Text style={{ fontSize: 10, color: colors.textSecondary, marginTop: 6 }}>
+              One row per day, every metric on this screen. Counts and dollars only — no member names or emails.
+            </Text>
+          </Card>
+        </>
+      )}
+
+      {tab === 'overview' && latest && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <MetricTile
             label="PAGE FOLLOWERS"
@@ -660,7 +739,7 @@ function FunnelDashboardInner() {
             label="GROSS MRR · TODAY'S PRICES"
             value={`${head.estimate ? '≈ ' : ''}${money(head.grossToday)}`}
             sub={(head.estimate
-              ? `ESTIMATE · ${headcountLine(head)} · ${head.unknown} not on the roster assumed at ${money(head.unknownPrice)} (renewal dates unknown) · roster alone ${money(gross.grossToday)} · `
+              ? `ESTIMATE · ${headcountLine(head)} · ${head.unknown > 0 ? `${head.unknown} not on the roster assumed at ${money(head.unknownPrice)} (renewal dates unknown)` : `trimmed by ${head.excess} roster rows Meta no longer counts, at ${money(head.unknownPrice)}`} · roster alone ${money(gross.grossToday)} · `
               : `${headcountLine(head)} · `)
               + (gross.mixed
                 ? `${gross.onNewPrice} at ${PRO_PRICE_DISPLAY}, ${gross.onOldPrice} still on their old price`
@@ -683,7 +762,14 @@ function FunnelDashboardInner() {
         </View>
       )}
 
-      {earnings && (
+      {tab === 'revenue' && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <MetricTile label="GROSS MRR · TODAY'S PRICES" value={`${head.estimate ? '≈ ' : ''}${money(head.grossToday)}`} sub={`${headcountLine(head)}${head.estimate ? ' · ESTIMATE' : ''}`} color={colors.primary} />
+          <MetricTile label={`LIST BILLINGS · ${todayET.slice(0, 7)}`} value={money(billedThisMonth.gross)} sub={`${billedThisMonth.renewals} roster billings at list price`} />
+        </View>
+      )}
+
+      {tab === 'revenue' && earnings && (
         <View>
           <SectionTitle>Meta payouts (actual, net of platform cut)</SectionTitle>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -717,7 +803,9 @@ function FunnelDashboardInner() {
         </View>
       )}
 
-      {earnings && earnings.subsPrevMonthSameDays > 0 && (
+      {tab === 'revenue' && <RenewalLedgerTable rows={ledger} today={todayET} />}
+
+      {tab === 'revenue' && earnings && earnings.subsPrevMonthSameDays > 0 && (
         <Card style={{ padding: 12 }}>
           <SectionTitle>Renewal wave (subscription payouts)</SectionTitle>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -751,7 +839,7 @@ function FunnelDashboardInner() {
         </Card>
       )}
 
-      {pulse && (
+      {tab === 'subscribers' && pulse && (
         <Card style={{ padding: 12 }}>
           <SectionTitle>{`Pro group engagement pulse · through ${pulse.asOf}`}</SectionTitle>
           <View style={{ flexDirection: 'row', paddingVertical: 4, gap: 6 }}>
@@ -786,11 +874,11 @@ function FunnelDashboardInner() {
         </Card>
       )}
 
-      <FreeMembersCard rows={freeDaily} members={latest ? latest.free_group_members : null} />
+      {tab === 'funnel' && <FreeMembersCard rows={freeDaily} members={latest ? latest.free_group_members : null} />}
 
-      <PageReachCard rows={pageDaily} />
+      {tab === 'funnel' && <PageReachCard rows={pageDaily} />}
 
-      {latest && Number(latest.active_pro_subscribers) !== activeNow && (
+      {tab === 'data' && latest && Number(latest.active_pro_subscribers) !== activeNow && (
         <Card style={{ padding: 12, borderColor: colors.gold + '55' }}>
           <Text style={{ fontSize: 11, color: colors.gold, fontWeight: '700' }}>
             ⚠ Snapshot drift: roster has {activeNow} active subs, latest snapshot shows {latest.active_pro_subscribers}.
@@ -799,28 +887,27 @@ function FunnelDashboardInner() {
         </Card>
       )}
 
-      {rosterGap != null && rosterGap > 2 && pulse && (
+      {(tab === 'overview' || tab === 'subscribers') && head.metaActive !== null && head.excess > 0 && (
         <Card style={{ padding: 12, borderColor: colors.gold + '55' }}>
           <Text style={{ fontSize: 11, color: colors.gold, fontWeight: '700' }}>
-            ⚠ Roster overstates Pro by {rosterGap}: {activeNow} active on the roster vs {pulse.members} members in the
-            group (Insights, {pulse.asOf}). Members who leave the group stop paying but stay &quot;active&quot; here until the
-            next supporter-email export is imported — run Sub Import → Probe Potential Churns against it, then mark the
-            leavers churned. Until then, conversion above is an upper bound; use the Insights count.
+            ⚠ The roster has {head.excess} more active than Meta counts ({head.onRoster} on the roster, {head.metaActive} at Meta as of {head.metaAsOf}).
+            {' '}{head.excess} of the roster rows have most likely cancelled, and nothing imported says which. Gross above is trimmed by {head.excess} at the old price and marked as an estimate.
+            Mark a member churned only when you know they cancelled.
           </Text>
         </Card>
       )}
 
-      {groupDaily.filter(r => r.total_members != null).length >= 2
+      {tab === 'subscribers' && (groupDaily.filter(r => r.total_members != null).length >= 2
         ? <MembersTrend rows={groupDaily} />
-        : snaps.length >= 2 && <TrendBars snaps={snaps} />}
+        : snaps.length >= 2 && <TrendBars snaps={snaps} />)}
 
-      <VelocityCard snaps={snaps} pulse={pulse} />
+      {tab === 'funnel' && <VelocityCard snaps={snaps} pulse={pulse} />}
 
-      <RecentConversions subs={subs} />
+      {tab === 'subscribers' && <RecentConversions subs={subs} />}
 
-      <AcquisitionBreakdown subs={subs} />
+      {tab === 'subscribers' && <AcquisitionBreakdown subs={subs} />}
 
-      <SnapshotForm onSaved={load} latestActive={activeNow} />
+      {tab === 'data' && <SnapshotForm onSaved={load} latestActive={activeNow} />}
     </ScrollView>
   );
 }

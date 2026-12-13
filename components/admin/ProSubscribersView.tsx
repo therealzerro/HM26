@@ -542,7 +542,7 @@ function ProSubscribersInner() {
           <Text style={{ fontSize: 22, fontWeight: '800', color: colors.primary }}>{totals.head.estimate ? '≈ ' : ''}${totals.head.grossToday.toFixed(2)}</Text>
           {totals.head.estimate && (
             <Text style={{ fontSize: 9, color: colors.textSecondary, marginTop: 2 }}>
-              ESTIMATE · {totals.head.unknown} not on the roster assumed at ${totals.head.unknownPrice.toFixed(2)} · roster alone ${totals.gross.grossToday.toFixed(2)}
+              ESTIMATE · {totals.head.unknown > 0 ? `${totals.head.unknown} not on the roster assumed at` : `trimmed by ${totals.head.excess} roster rows Meta no longer counts, at`} ${totals.head.unknownPrice.toFixed(2)} · roster alone ${totals.gross.grossToday.toFixed(2)}
             </Text>
           )}
           {totals.gross.mixed && (

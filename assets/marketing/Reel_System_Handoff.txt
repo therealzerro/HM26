@@ -1,7 +1,25 @@
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-13 · v7.48
+Content Agent Handoff · 2026-12-13 · v7.49
 ================================================================================
+v7.49 (2026-12-13) — MKT-95 RULINGS 2, 3, 5, 6 APPLIED.
+(2) In-app paywall: untouched. Logged in MASTER_AUDIT: the in-app paid tier must
+be renamed before any store launch so it does not collide with Facebook "Pro".
+(3) Revenue accounting: scoped into MKT-99 (roster reconcile) — per-subscriber
+price + price_effective_date, switch at renewal day after 12/12, net from Meta's
+imported earnings, no hard-coded net per renewal. LIVE NOW in Admin → Funnel:
+the two MRR tiles are replaced by a "Mixed-price month" card (no MRR figure);
+the paying-headcount tile carries a note that it reads high once new-price
+renewals land. No schema change.
+(5) Brand Reference: "below friction threshold" and "locked-in launch perks"
+retired, "less than a coffee a month" kept, bio replaced with your 219-char
+text (counted: 219). I removed the same "locked-in launch perks" line from the
+Brand Rehab Skill Brief v2 pitch, since it is the canonical brief — say so if
+you want it back. The 7/26 App Content Handoff still prints it (dated doc,
+not rewritten).
+(6) Next: 12/13 run summary, then MKT-96 (alert).
+STANDING: the ad lockup "COMING SOON · APP STORE & GOOGLE PLAY" gets a fresh
+check before any ad clip re-enters rotation.
 v7.48 (2026-12-13) — MKT-95 FOLLOW-UP: AD CLIPS SWEPT FOR PRICE. NONE CARRY IT.
 Your ruling: 12/12 evening_free already posted, no re-assembly (closed); pull
 any price-stating Gemini ad clip from rotation.

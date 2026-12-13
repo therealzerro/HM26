@@ -648,17 +648,19 @@ function FunnelDashboardInner() {
               color={colors.gold}
             />
           )}
-          <MetricTile
-            label="GROSS MRR"
-            value={`$${Number(latest.gross_mrr).toFixed(2)}`}
-            color={colors.primary}
-          />
-          <MetricTile
-            label="NET MRR"
-            value={`$${Number(latest.net_mrr).toFixed(2)}`}
-            sub="after 30% platform fee"
-            color={colors.primary}
-          />
+          {/* MKT-95 ruling 3 (2026-12-13): no MRR figure while members sit on two
+              prices. The stored gross_mrr / net_mrr columns assume one price for
+              the whole roster; MKT-99 (roster reconcile) replaces them with
+              per-subscriber price + Meta's imported earnings. */}
+          <Card style={{ padding: 12, flexGrow: 1, flexBasis: 290, borderColor: colors.gold + '55' }}>
+            <Text style={{ fontSize: 9, color: colors.textTertiary, letterSpacing: 1.5 }}>MRR</Text>
+            <Text style={{ fontSize: 16, fontWeight: '800', color: colors.gold, marginTop: 4 }}>Mixed-price month</Text>
+            <Text style={{ fontSize: 10, color: colors.textSecondary, marginTop: 2 }}>
+              No MRR figure is shown. New subscribers pay the new price from 2026-12-12; existing ones switch on their
+              renewal day after that date, so the roster is on two prices. Use the Meta payouts below — they are the
+              actual money.
+            </Text>
+          </Card>
         </View>
       )}
 
@@ -679,13 +681,11 @@ function FunnelDashboardInner() {
               />
             )}
           </View>
-          {latest && (
-            <Text style={{ fontSize: 10, color: colors.textSecondary, marginTop: 6 }}>
-              Net MRR above is the roster × $1.74 (Meta pays 70% of $2.49). Last-30-day subscription payouts vs that figure:{' '}
-              {((earnings.subs30 / Math.max(Number(latest.net_mrr), 0.01)) * 100).toFixed(0)}%.
-              {' '}The PAYING tile is the same payouts expressed as headcount — the only one of the three Pro numbers that is money.
-            </Text>
-          )}
+          <Text style={{ fontSize: 10, color: colors.textSecondary, marginTop: 6 }}>
+            The PAYING tile and the ≈RENEWALS column divide payouts by the old per-renewal net. They are right for
+            payouts through 2026-12-11 and read high once renewals at the new price enter the window (mixed-price
+            month). Payout dollars are unaffected.
+          </Text>
           {byMonth.length > 0 && (
             <Card style={{ padding: 12, marginTop: 10 }}>
               <SectionTitle>Payouts by month</SectionTitle>
@@ -802,7 +802,7 @@ function FunnelDashboardInner() {
             ⚠ Roster overstates Pro by {rosterGap}: {activeNow} active on the roster vs {pulse.members} members in the
             group (Insights, {pulse.asOf}). Members who leave the group stop paying but stay &quot;active&quot; here until the
             next supporter-email export is imported — run Sub Import → Probe Potential Churns against it, then mark the
-            leavers churned. Until then, MRR and conversion above are upper bounds; use the Insights count.
+            leavers churned. Until then, conversion above is an upper bound; use the Insights count.
           </Text>
         </Card>
       )}

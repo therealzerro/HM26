@@ -11,6 +11,8 @@ image generation). It is the agent's standing rulebook.**
 
 **v2.1 changelog** (triggered by content-agent conflict review, 2026-07-26):
 - (history) Pro group price corrected from $0.99/mo to **$2.49/mo** everywhere (price changed 2026-05-24; v2.0 predated it).
+- **2026-12-13 (MKT-95, Ledger ruling 5):** there is no lock-in — the Pro pitch
+  no longer promises locked-in launch perks.
 - **2026-12-12 (MKT-95, operator ruling):** Pro is **$4.99/mo**. Existing
   subscribers move at their next renewal. The only sign-up link is Meta's
   promotional link, exactly: https://www.facebook.com/HitMasterapp/subscribe/
@@ -599,11 +601,11 @@ identical to pick-card posting — classifier OCR reads the numbers.
 
 ## Subscription pitch (Pro group conversion)
 
-### Recommended (185 chars for pinned comment field)
+### Recommended (161 chars for pinned comment field)
 
 > 🔥 Join the inner circle for $4.99/mo: daily intelligence drops first,
-> exclusive deep dives, behind-the-scenes app build, and locked-in
-> launch perks. Smart play, smarter community. ⚡
+> exclusive deep dives, and the behind-the-scenes app build. Smart play,
+> smarter community. ⚡
 
 ---
 

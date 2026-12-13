@@ -532,29 +532,30 @@ etiquette applies. You're a guest, not the host.
 
 ## $4.99/month Pro group — Custom Blurb (140-280 chars)
 
-### Recommended version (185 chars)
+### Recommended version (161 chars)
 
 > 🔥 Join the inner circle for $4.99/mo: daily intelligence drops first,
-> exclusive deep dives, behind-the-scenes app build, and locked-in
-> launch perks. Smart play, smarter community. ⚡
+> exclusive deep dives, and the behind-the-scenes app build. Smart play,
+> smarter community. ⚡
 
-### Alternative — curiosity hook (172 chars)
+### Alternative — curiosity hook (137 chars)
 
 > ⚡ The free side is good. The subscriber side is better. Daily
-> intelligence drops first, exclusive analysis, app launch perks locked
-> in. Less than a coffee a month. 🔥
+> intelligence drops first, exclusive analysis. Less than a coffee a
+> month. 🔥
 
 ## Pinned comment for subscription drive (170-190 chars)
 
-### Recommended version (185 chars)
+### Recommended version (161 chars)
 
 > 🔥 Join the inner circle for $4.99/mo: daily intelligence drops first,
-> exclusive deep dives, behind-the-scenes app build, and locked-in
-> launch perks. Smart play, smarter community. ⚡
+> exclusive deep dives, and the behind-the-scenes app build. Smart play,
+> smarter community. ⚡
 
 ### Notes on subscription copy
 
-- Name the price explicitly: $4.99/month (updated 2026-12-12, MKT-95; the earlier "below friction threshold" note was written for the launch price — Ledger to re-judge)
+- Name the price explicitly: $4.99/month. "Less than a coffee a month" stays.
+- There is no lock-in: never promise locked-in pricing or locked-in launch perks (Ledger ruling 2026-12-13, MKT-95)
 - "Inner circle" framing converts better than "subscribers"
 - Promise only what you can consistently ship
 - Refresh subscription copy every 60-90 days
@@ -566,15 +567,9 @@ etiquette applies. You're a guest, not the host.
 
 ## Current bio template (255 char limit, both group links preserved)
 
-### Recommended version (254 chars)
+### Recommended version (219 chars — Ledger ruling 2026-12-13, MKT-95)
 
-> ⚡ HITMASTER ZK6 — Data intelligence platform for daily pattern
-> recognition. Smarter data. Sharper signals. Free community 👇
-> https://www.facebook.com/groups/3851453614997541/?ref=share_group_link&mibextid=wwXIfr
-> Pro 👑
-> https://www.facebook.com/HitMasterapp/subscribe/
-
-⚠ 2026-12-12 (MKT-95): the Pro link is now Meta's promotional link. It is 5 characters longer than the old one, so this template must be re-counted against the 255 limit before it is pasted — Ledger.
+> Six signals a day, posted before the draw, graded the same day across 40+ states & provinces. Free board: https://www.facebook.com/groups/3851453614997541 · Pro $4.99/mo: https://www.facebook.com/HitMasterapp/subscribe/
 
 ## Profile image description / alt text
 

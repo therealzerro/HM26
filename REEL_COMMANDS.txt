@@ -55,6 +55,14 @@ CAPTIONS SHEET — 💎 PRO ROOM section (MKT-86 §2, 2026-10-15): every sheet n
   week), and until 2026-10-17 a one-time setup block (pinned guide + group rules).
   Page 1 carries the MINIMUM PRO DAY fallback line.
     npm run reel:captions-pdf [-- --day=YYYY-MM-DD]
+    npm run reel:captions-pdf -- --day=YYYY-MM-DD --local=/path/preview.pdf
+        (MKT-106) writes the sheet to a file and uploads NOTHING — a preview
+        never replaces the day's sheet. The sheet now ends with the BUFFER
+        block: one card per Buffer slot (9:30 AM, 1:00 PM, after 4:30 PM) with
+        the file name, Facebook caption, Instagram caption, YouTube title and
+        description, and the first comment to pin by hand. Same text as the
+        Copy buttons on each reel in Admin → Reels (lib/social/bufferPlan.ts).
+        Posting is by hand in the Buffer app; nothing here calls Buffer.
 
 PUBLIC RECEIPTS FLOOR (MKT-91, 2026-10-19) — automatic, no new command.
   OPERATOR RULING: "in the verify public and allday public reels, only

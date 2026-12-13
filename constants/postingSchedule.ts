@@ -1,4 +1,5 @@
-// Daily posting schedule v1 (operator, 2026-08-02) — STRUCTURED MIRROR of
+// Daily posting schedule v2 (Ledger work order 2026-12-12, MKT-106; v1 was
+// the operator's 2026-08-02 schedule) — STRUCTURED MIRROR of
 // assets/marketing/POSTING_SCHEDULE.txt, which remains canonical for the
 // reasoning prose. This module is the ONE data source for both renderings:
 // the captions PDF's page-1 schedule card (scripts/render-captions-pdf.ts)
@@ -21,42 +22,40 @@ export interface ScheduleSession {
 }
 
 export const POSTING_SESSIONS: ScheduleSession[] = [
+  // v2 (MKT-106, Ledger work order 2026-12-12): groups by hand first, then the
+  // Page / Instagram / YouTube posts scheduled in Buffer the same morning. The
+  // Buffer slots themselves (kinds per channel, text, limits) live in
+  // lib/social/bufferPlan.ts — this list is the day's clock.
   {
-    time: '8:30 AM', title: 'Morning stack',
-    kinds: ['allday_pro', 'midday_pro', 'verify'],
-    note: 'Boards first, receipts after — the order is the brand line. verify posts twice: Pro room (full precision), then Free room (qualitative).',
+    time: '8:30 AM', title: 'Pro group · by hand · ALWAYS FIRST',
+    kinds: ['allday_pro', 'midday_pro', 'evening_pro', 'verify'],
+    note: 'Pro brief first, then the Pro reels. Boards before receipts. verify posts in the Pro room (full precision) and then in the Free room.',
   },
   {
-    time: '9:00 AM', title: 'Public board',
-    kinds: ['allday_public'],
-    note: 'MKT-79 ruling: allday_public keeps its MORNING slot — page + YouTube + cross-post (the caption\'s line one says "every morning").',
-  },
-  {
-    time: '10:30 AM', title: 'Free contrast pair',
+    time: '8:45 AM', title: 'Free group · by hand',
     kinds: ['allday_free', 'midday_free'],
-    note: 'Back to back, THIS order — the full board, then the covered one.',
+    note: 'Free brief + Free All-Day reel, then the covered Midday board.',
     deadline: 'midday_free live before ~12:30 PM ET',
+  },
+  {
+    time: '9:30 AM', title: 'Buffer · Page + Instagram · YouTube',
+    kinds: ['allday_public'],
+    note: 'Page + Instagram: the Free All-Day reel. YouTube: allday_public (Short 1 of 2). Then cross-post the Free reel to outside groups until noon — rotate the list, not the same groups daily. Pin the first comment by hand after each Page reel publishes.',
+  },
+  {
+    time: '1:00 PM', title: 'Buffer · the graded board',
+    kinds: ['verify_public', 'record_public'],
+    note: 'Page + Instagram: the verify reel — never on a zero-match day, check before scheduling. YouTube: verify_public if it was built, else record_public (Short 2 of 2 — never a third inside 24 hours).',
   },
   {
     time: '4:30 PM', title: 'Same-day midday verify',
     kinds: ['verify_midday'],
-    note: 'CONDITIONAL + MANUAL (MKT-62): only on days the midday ledger is imported and graded in time — npm run reel:verify-midday, never reel:daily. Free room; Pro at the operator\'s call. The highest-conversion slot in the system.',
+    note: 'CONDITIONAL + MANUAL (MKT-62): npm run reel:verify-midday, never reel:daily. Free room by hand; optional Page + Instagram through Buffer after 4:30 PM when it has matches. Never YouTube.',
   },
   {
-    time: '5:30 PM', title: 'Evening pair',
-    kinds: ['evening_pro', 'evening_free'],
+    time: '5:30 PM', title: 'Evening · Free group',
+    kinds: ['evening_free'],
     deadline: 'live before ~6:30 PM ET — some jurisdictions cut early',
-  },
-  // MKT-79 (operator ruling 2026-09-11): BOTH public cuts DAILY. allday_public
-  // keeps its MORNING slot ("Free board every morning" is line one of its
-  // caption); record_public takes the 7pm attention-clock slot verify_public
-  // was meant to fill. verify_public stays REGISTERED and leaves the daily
-  // schedule. Two public posts/day on a page carrying 13 hides — the risk is
-  // accepted with eyes open, recorded in MASTER_AUDIT MKT-79.
-  {
-    time: '7:00 PM', title: 'Public · the track record',
-    kinds: ['record_public'],
-    note: 'MKT-79: the 30-day strip — page + YouTube + cross-post. No deadline; posts when strangers scroll. allday_public keeps its morning slot (Session 1a). verify_public is registered but off the daily schedule.',
   },
 ];
 

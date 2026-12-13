@@ -33,6 +33,7 @@ import { formatCaptionMeta, type CaptionMeta } from '../lib/social/captionAssemb
 import { WEEKLY_CAPTIONS } from '../lib/social/weeklyCaptions';
 import { CAPTION_BANKS } from '../lib/social/captionBanks';
 import { numWord } from './reel-captions';
+import { BUFFER_QUEUE_LINE, planBufferDay, type FieldLint, type PlannedPost } from '../lib/social/bufferPlan';
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // ─── MKT-86 (2026-10-15) — the PRO ROOM section (content agent order §2) ────
@@ -270,7 +271,7 @@ function sessionOf(kind: string): { time: string; title: string } | null {
 
 interface Row {
   reel_date: string; kind: string; caption: string; caption_pro: string | null;
-  status: string; updated_at: string;
+  status: string; updated_at: string; video_path?: string | null;
   caption_meta: { free?: CaptionMeta; pro?: CaptionMeta } | null;   // MKT-85: v2 ids, NULL on old-family rows
 }
 
@@ -338,6 +339,53 @@ function proPushBlock(r: Row, cfg: BriefCfg): string {
       <div class="why">Why: the same-day verify is the free room's highest-conversion slot (MKT-68) and a STRAIGHT day is its best case. The sell is WHEN, never WHAT: Pro saw the same six uncovered at 8:30, before the draw. Never write "Pro signals vs free signals".</div>`;
 }
 
+// MKT-106 (Ledger work order 2026-12-12) — the BUFFER block: one card per
+// scheduled slot, text from lib/social/bufferPlan (the same builder Admin →
+// Reels copies from). Posting stays by hand in the Buffer app.
+function bufferBlock(rows: Row[], dayISO: string, cfg: BriefCfg): string {
+  const plan = planBufferDay(rows, cfg, dayISO);
+  if (!plan.posts.length) return '';
+  const flag = (label: string, l: FieldLint | null) => {
+    if (!l) return '';
+    console.log(`[captions-pdf] buffer ${label}: ${l.ok ? 'lint PASS' : 'BLOCK ' + l.problems.join(' | ')}`);
+    return l.ok ? '' : `<div class="tag" style="color:#b91c1c">⛔ DO NOT POST AS-IS — ${esc(l.problems.join(' · '))}</div>`;
+  };
+  const bySlot = new Map<string, PlannedPost[]>();
+  for (const p of plan.posts) bySlot.set(p.slot.id, [...(bySlot.get(p.slot.id) ?? []), p]);
+  const cards = [...bySlot.values()].map((posts) => {
+    const slot = posts[0].slot;
+    const page = posts.find(p => p.channel === 'fb');
+    const yt = posts.find(p => p.channel === 'yt');
+    const pageCard = page ? `<section>
+      <h2>${esc(slot.time)} ET · ${esc(KIND_LABEL[page.reel.kind] ?? page.reel.kind)} <span class="meta">· channels: FB ☐ IG ☐ · board date ${esc(page.reel.reel_date)}</span></h2>
+      <div class="tag">FILE</div><pre>${esc(page.texts.file)}</pre>
+      ${flag(`${page.reel.kind} FB caption`, page.texts.lint.fb)}
+      <div class="tag">FACEBOOK CAPTION (copy)</div><pre>${esc(page.texts.fbCaption)}</pre>
+      ${flag(`${page.reel.kind} IG caption`, page.texts.lint.ig)}
+      <div class="tag">INSTAGRAM CAPTION (copy · ${page.texts.igCaption.length} of 2,200 characters · add no music, stickers or text in Buffer)</div><pre>${esc(page.texts.igCaption)}</pre>
+      ${flag(`${page.reel.kind} first comment`, page.texts.lint.firstComment)}
+      <div class="tag">FIRST COMMENT — Facebook only, BY HAND after it publishes, then PIN</div><pre class="big">${esc(page.texts.firstComment ?? '')}</pre>
+      <div class="why">CHECKS: ☐ scheduled &nbsp; ☐ IG shows "Automatic" (not the orange phone) &nbsp; ☐ comment pinned${slot.id === 'afternoon' || slot.id === 'sameday' ? ' &nbsp; ☐ the reel shows at least one match (never post a no-match verify)' : ''}</div>
+    </section>` : '';
+    const ytCard = yt ? `<section>
+      <h2>${esc(slot.time)} ET · ${esc(KIND_LABEL[yt.reel.kind] ?? yt.reel.kind)} <span class="meta">· channel: YT ☐ · covered cut only</span></h2>
+      <div class="tag">FILE</div><pre>${esc(yt.texts.file)}</pre>
+      ${flag(`${yt.reel.kind} YT title`, yt.texts.lint.ytTitle)}
+      <div class="tag">YOUTUBE TITLE (copy — type it in; Buffer would otherwise use the first caption line · ${(yt.texts.ytTitle ?? '').length} of 100)</div><pre class="big">${esc(yt.texts.ytTitle ?? '')}</pre>
+      ${flag(`${yt.reel.kind} YT description`, yt.texts.lint.ytDescription)}
+      <div class="tag">YOUTUBE DESCRIPTION (copy)</div><pre>${esc(yt.texts.ytDescription ?? '')}</pre>
+      <div class="why">CHECKS: ☐ scheduled &nbsp; ☐ YT title typed &nbsp; ☐ not a third Short inside 24 hours</div>
+    </section>` : '';
+    return `<div class="sesshead">🕐 ${esc(slot.time)} — BUFFER · ${esc(slot.title)}</div>
+    <div class="why" style="margin:0 0 8px">${esc(slot.note)}</div>${pageCard}${ytCard}`;
+  }).join('\n');
+  const warn = plan.warnings.length ? `<div class="tag" style="color:#b91c1c">${plan.warnings.map(w => '⚠ ' + esc(w)).join('<br>')}</div>` : '';
+  for (const w of plan.warnings) console.log(`[captions-pdf] buffer warning: ${w}`);
+  return `<h1 style="margin-top:22px">BUFFER — PAGE · INSTAGRAM · YOUTUBE</h1>
+    <div class="sub">${esc(BUFFER_QUEUE_LINE)} Schedule these the same morning they are built — never a verify reel ahead of its day. No two posts to one channel inside 90 minutes.</div>
+    ${warn}${cards}`;
+}
+
 function buildHtml(rows: Row[], dayISO: string, briefCfg: BriefCfg = {}, onboarding: OnboardingCounts | null = null): string {
   // ── Page 1: the schedule card. One page, large type, times ET. ──────────
   const sessions = POSTING_SESSIONS.map((s) => {
@@ -357,7 +405,7 @@ function buildHtml(rows: Row[], dayISO: string, briefCfg: BriefCfg = {}, onboard
   const schedulePage = `<div class="sched">
     <div class="schedhead">
       <h1>POSTING SCHEDULE</h1>
-      <div class="sub">all times EASTERN · v1 · canonical prose: assets/marketing/POSTING_SCHEDULE.txt</div>
+      <div class="sub">all times EASTERN · v2 · canonical prose: assets/marketing/POSTING_SCHEDULE.txt</div>
     </div>
     ${sessions}
     <div class="skip">${esc(SCHEDULE_SKIP_ORDER)}<div class="fallback">⚡ FALLBACK — MINIMUM PRO DAY · If the full run can't happen: Admin → 🎬 Reels → 📰 Social brief → 💎 Pro (framed) → Save/Share into the Pro group, plus today's Pro question (next page). Or: <b>npm run brief:pro</b></div></div>
@@ -474,6 +522,7 @@ function buildHtml(rows: Row[], dayISO: string, briefCfg: BriefCfg = {}, onboard
     ${weeklyCard}
     ${sundayCard}
     ${cards}
+    ${bufferBlock(rows, dayISO, briefCfg)}
   </body></html>`;
 }
 
@@ -505,10 +554,10 @@ async function pruneOldPdfs(url: string, key: string): Promise<void> {
  * Build + upload the sheet for TODAY's run. Exported for publish-reels.ts;
  * also runnable standalone: npm run reel:captions-pdf.
  */
-export async function generateAndUploadCaptionsPdf(dayISO?: string): Promise<void> {
+export async function generateAndUploadCaptionsPdf(dayISO?: string, localOut?: string): Promise<void> {
   const { url, key } = creds();
   const res = await fetch(
-    `${url}/rest/v1/marketing_reels?status=neq.archived&select=reel_date,kind,caption,caption_pro,status,updated_at,caption_meta&order=kind.asc&limit=50`,
+    `${url}/rest/v1/marketing_reels?status=neq.archived&select=reel_date,kind,caption,caption_pro,status,updated_at,caption_meta,video_path&order=kind.asc&limit=50`,
     { headers: { apikey: key, Authorization: `Bearer ${key}` } },
   );
   if (!res.ok) throw new Error(`marketing_reels read → HTTP ${res.status}`);
@@ -531,6 +580,12 @@ export async function generateAndUploadCaptionsPdf(dayISO?: string): Promise<voi
     await browser.close();
   }
 
+  // --local=<file>: keep the PDF on disk and upload nothing (a preview never replaces the day's sheet).
+  if (localOut) {
+    await import('node:fs').then((fs) => fs.copyFileSync(pdfPath, localOut));
+    console.log(`[captions-pdf] wrote ${localOut} — NOT uploaded (${rows.length} caption sets)`);
+    return;
+  }
   const body = new Uint8Array(await import('node:fs').then((fs) => fs.readFileSync(pdfPath)));
   const up = await fetch(`${url}/storage/v1/object/${BUCKET}/captions/${stamp}.pdf`, {
     method: 'POST',
@@ -542,10 +597,11 @@ export async function generateAndUploadCaptionsPdf(dayISO?: string): Promise<voi
   await pruneOldPdfs(url, key);
 }
 
-// Standalone entry: tsx scripts/render-captions-pdf.ts [--day=YYYY-MM-DD]
+// Standalone entry: tsx scripts/render-captions-pdf.ts [--day=YYYY-MM-DD] [--local=<file.pdf>]
 // --day regenerates a past run day's sheet (rows must still exist, i.e. inside
 // the 30-day retention window). The daily publish never passes it.
 if (process.argv[1]?.endsWith('render-captions-pdf.ts')) {
   const day = process.argv.find((a) => a.startsWith('--day='))?.slice(6);
-  generateAndUploadCaptionsPdf(day).catch((e) => { console.error('[captions-pdf]', e); process.exit(1); });
+  const local = process.argv.find((a) => a.startsWith('--local='))?.slice(8);
+  generateAndUploadCaptionsPdf(day, local).catch((e) => { console.error('[captions-pdf]', e); process.exit(1); });
 }

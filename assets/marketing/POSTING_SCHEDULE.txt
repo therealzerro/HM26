@@ -1,3 +1,70 @@
+HITMASTER ZK6 — DAILY POSTING SCHEDULE (v2, 2026-12-12 — MKT-106, Ledger work order)
+
+v2 REPLACES THE v1 CLOCK BELOW FOR DAILY USE. v1 is kept underneath for its
+reasoning. Mirror: constants/postingSchedule.ts (the clock) and
+lib/social/bufferPlan.ts (the Buffer slots, limits, text and lint).
+
+WHY THE TIMES: Meta's video export — cross-posted reels put up 9 AM–noon ET
+got a median 246 three-second views against 118 before 9 AM ET. Pro goes first
+because 17 missed Pro days were followed by members leaving.
+
+BY HAND (the groups)
+  1. ~8:30 AM  PRO GROUP — Pro brief, then the Pro All-Day / Midday / Evening
+               reels. ALWAYS FIRST.
+  2. ~8:45 AM  FREE GROUP — Free brief + Free All-Day reel.
+  3. 9:30–noon CROSS-POSTS — the Free reel to outside groups. Rotate the list;
+               not the same groups every day.
+
+BUFFER (Page + Instagram + YouTube) — scheduled the same morning, by hand, in
+the Buffer app. Nothing in this repo posts or calls Buffer.
+  4. 9:30 AM   Page + Instagram: Free All-Day reel.
+               YouTube: allday_public (covered cut). Short 1 of 2.
+  5. ~1:00 PM  Page + Instagram: the verify reel (yesterday's graded board).
+               NEVER on a zero-match day — check the reel before scheduling.
+               YouTube: verify_public if it was built (3 of 6 or better), else
+               record_public. Short 2 of 2.
+  6. after 4:30 PM  optional Page + Instagram: verify_midday, only when it
+               exists and has matches. Never YouTube (the cap is used).
+  7. Evergreen fallback (R27): 9:30 AM Page + Instagram only, once the
+               evergreen queue exists. NOT BUILT YET.
+
+AFTER EACH PAGE REEL PUBLISHES: post and PIN the first comment by hand. Buffer's
+free plan has no first comment, and Buffer never supports one on Facebook Reels.
+The captions sheet prints the exact text.
+
+BUFFER FREE PLAN LIMITS (Buffer's own pricing and support pages, read 12/12)
+  - 3 channels: Facebook Page, Instagram, YouTube.
+  - Queue: 10 scheduled posts per channel. A slot frees when a post publishes.
+  - Rolling 24 hours (not a calendar day): Facebook 35, Instagram 50, YouTube
+    Shorts 2. The YouTube 2 is the binding one — never schedule a third Short
+    inside 24 hours of the first.
+  - No custom covers. No first comment.
+  - Instagram: every video publishes as a Reel; adding music, stickers, text,
+    links or topics in Buffer turns the post into a manual reminder; links in
+    a caption are not clickable, so the Instagram caption says "link in bio".
+  - YouTube: the title is filled from caption line 1 unless typed. Ours would
+    be a link, so every YouTube post gets its own typed title (from the title
+    bank). An unverified channel cannot put outside links in a description.
+  - Spacing: no two Buffer posts to one channel inside 90 minutes.
+
+WHAT MAY GO WHERE
+  - Page + Instagram: Free cuts and the verify reels, digits visible (BRAND-09).
+    Pricing allowed. A Pro cut only after its release: Midday 4:30 PM ET the
+    same day; All-Day and Evening the next morning.
+  - YouTube: covered cuts only (allday_public, verify_public, record_public).
+    No three-digit numbers, no price, no Pro, no session words, free group
+    link only. Titles and descriptions are linted at tier 1.
+  - Never schedule a verify reel on an earlier day. Board reels are scheduled
+    only on the morning they are built.
+
+UNCHANGED FROM v1, NOT NAMED IN THE 12/12 ORDER (kept until ruled otherwise):
+  verify into the Pro and Free groups with the morning stack; midday_free into
+  the Free group before ~12:30 PM; verify_midday into the Free group at 4:30 PM;
+  evening_free into the Free group before ~6:30 PM.
+
+================================================================================
+v1 (2026-08-02) — KEPT FOR ITS REASONING. THE CLOCK ABOVE WINS.
+================================================================================
 HITMASTER ZK6 — DAILY POSTING SCHEDULE (v1, 2026-08-02)
 
 THREE SURFACES, THREE CLOCKS

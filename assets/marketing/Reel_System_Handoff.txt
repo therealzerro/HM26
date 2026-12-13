@@ -1,7 +1,44 @@
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-13 · v7.53
+Content Agent Handoff · 2026-12-13 · v7.54
 ================================================================================
+v7.54 (2026-12-12, late ET) — MKT-106 BUFFER FREE PLAN: SCHEDULE + SHEET BLOCK
+BUILT (your work order; id = next free after the reserved 96–105).
+POSTING NOW READS (this supersedes the posting clock described in the body
+below, including §F and §I where they name posting times or destinations):
+groups by hand first (8:30 Pro, 8:45 Free, cross-posts 9:30–noon), then Buffer
+by hand: 9:30 Page+IG Free All-Day / YouTube allday_public; 1:00 PM Page+IG
+verify / YouTube verify_public else record_public; after 4:30 PM optional
+Page+IG verify_midday. Full text: assets/marketing/POSTING_SCHEDULE.txt (v2).
+SHEET: ends with "BUFFER — PAGE · INSTAGRAM · YOUTUBE": per slot the file name,
+Facebook caption (free link line 1, tags last), Instagram caption ("link in
+bio", no URL), YouTube title (bank E2, rotates daily) and description, and the
+first comment to pin by hand, with the check boxes. Every field is linted; a
+failing field prints a red DO NOT POST line.
+ADMIN → REELS: each export shows FB / IG / YT chips and Copy buttons for the
+same text. A Pro cut shows YT off always and FB/IG off until its release time.
+Nothing posts and nothing calls Buffer.
+RENDERED ON 12/12's REAL ROWS: all 10 fields lint PASS.
+CONFLICTS WITH EXISTING RULES — YOUR RULING NEEDED (nothing was dropped):
+ 1. record_public lost its daily 7 PM slot (MKT-79 ruled both public cuts
+    daily). Under D it posts only as the YouTube fallback when verify_public
+    was not built.
+ 2. allday_public was Page + YouTube at 9:00; now YouTube only at 9:30. The
+    Page gets the Free All-Day reel instead.
+ 3. Section D names no slot for verify in the groups, midday_free,
+    evening_free, or verify_midday in the Free group. I kept all four at their
+    old places.
+ 4. Evening Pro reel moves from 5:30 PM to the 8:30 AM Pro stack, as written.
+ 5. "Next morning" for released All-Day / Evening Pro cuts is coded as 8:30 AM
+    ET the next day. My reading.
+ 6. YouTube descriptions carry the free group link, as ordered; it will not be
+    clickable (or may be refused) until the channel is verified.
+ 7. Evergreen queue does not exist: slot 7 and the Tue/Wed EVERGREEN BATCH
+    reminder are not printed.
+ 8. constants/socialPlatforms.ts still has Instagram enabled:false (until
+    MKT-104). The Buffer block does not read that flag.
+ 9. Page and Instagram text is linted with the free-room rule set (pricing
+    allowed, core banned words blocked). BRAND-09 has no rule set of its own.
 v7.53 (2026-12-12, late ET) — FUNNEL INTELLIGENCE REBUILT + 11 ROWS RESTORED
 (operator orders). Admin → Funnel now has six tabs (Overview, Funnel, Trends,
 Revenue, Subscribers, Data) and a 7/14/30/60/90-day range with change against

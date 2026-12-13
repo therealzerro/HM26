@@ -53,6 +53,7 @@ import {
 } from '@/lib/captureExportImage';
 import { getTodayET } from '@/lib/dateUtils';
 import { POSTING_SESSIONS, SCHEDULE_SKIP_ORDER } from '@/constants/postingSchedule';
+import { BufferReelRow } from './BufferReelRow';
 import {
   SOCIAL_PLATFORMS, PLATFORM_IDS, platformCaption, platformLink,
   platformAcceptsAudience,
@@ -546,6 +547,9 @@ function ReelCard({ reel, urls, onPosted, expanded, onToggle }: {
           </TouchableOpacity>
         )}
       </View>
+
+      {/* MKT-106: Buffer channel eligibility + copy buttons (same builder as the sheet) */}
+      <BufferReelRow reel={reel} freeGroupUrl={urls.free} />
 
       {/* target — rows carrying a pro draft (verify) swap the caption to the
           matching variant on switch: free draft is qualitative, pro draft has

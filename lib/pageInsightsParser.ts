@@ -13,6 +13,8 @@
  *
  * Blocks and where they land (fb_page_daily, one row per day, no PII):
  *   "Viewers"              → viewers_unique
+ *   "Views" (daily: header "Date","Primary")  → media_views   (2026-12-13)
+ *   "Facebook visits"      → page_visits                      (2026-12-13)
  *   "Content interactions" → content_interactions
  *   "Facebook follows"     → follows_new
  *   "Untitled" daily block whose header is "Date","FB_PAGE,SUBSCRIBE,UNIQUE_USERS"
@@ -23,7 +25,9 @@
  * Skipped on purpose (reported in `skipped`, never stored): the Subscribers
  * summary counters, the 2-column subscriptions-only earnings export (no total —
  * paste the full earnings export instead), Age & gender, Top cities, Top
- * countries, Views / Content interactions / Published content by type.
+ * countries, Views / Content interactions / Published content BY TYPE (the
+ * by-type "Views" block has no Date header; the daily one does — that is how
+ * the two are told apart).
  *
  * Cells are RFC-style quoted CSV — a quoted cell may contain commas
  * ("FB_PAGE,SUBSCRIBE,UNIQUE_USERS"), so this parser does not split on bare
@@ -35,6 +39,8 @@ import type { ParsedEarningsRow } from './earningsParser';
 export interface ParsedPageDay {
   day: string; // YYYY-MM-DD
   viewers_unique?: number | null;
+  media_views?: number | null;
+  page_visits?: number | null;
   content_interactions?: number | null;
   follows_new?: number | null;
   subscribers_total?: number | null;
@@ -79,6 +85,7 @@ const TITLE_TO_METRIC: Record<string, Metric> = {
   'viewers': 'viewers_unique',
   'content interactions': 'content_interactions',
   'facebook follows': 'follows_new',
+  'facebook visits': 'page_visits',
 };
 
 const SKIP_TITLES = new Set([
@@ -131,6 +138,7 @@ export function parsePageInsights(rawText: string): PageInsightsParseResult {
       if (t === 'approximate earnings') { mode = { kind: 'earnings', title }; continue; }
       if (TITLE_TO_METRIC[t]) { mode = { kind: 'metric', title, metric: TITLE_TO_METRIC[t], lastDay: null }; continue; }
       if (t === 'untitled') { mode = { kind: 'idle', title }; continue; } // decided by its header
+      if (t === 'views') { mode = { kind: 'idle', title }; continue; } // daily series or by-type table — decided by the next line
       if (t === 'subscribers') { mode = { kind: 'summary', title, key: 'subscribers' }; continue; }
       if (t === 'gained subscribers') { mode = { kind: 'summary', title, key: 'gained' }; continue; }
       if (t === 'gifted subscribers') { mode = { kind: 'summary', title, key: 'gifted' }; continue; }
@@ -159,6 +167,10 @@ export function parsePageInsights(rawText: string): PageInsightsParseResult {
         mode = { kind: 'metric', title: 'Subscribers (daily)', metric: 'subscribers_total', lastDay: null };
         continue;
       }
+      if (mode.kind === 'idle' && mode.title.toLowerCase() === 'views') {
+        mode = { kind: 'metric', title: 'Views', metric: 'media_views', lastDay: null };
+        continue;
+      }
       if (mode.kind === 'idle' && mode.title.toLowerCase() === 'untitled') {
         res.warnings.push('Untitled daily block with an unknown metric header — skipped');
         mode = { kind: 'skip', title: 'Untitled' };
@@ -169,6 +181,13 @@ export function parsePageInsights(rawText: string): PageInsightsParseResult {
     // ── Summary counters: a lone number under a Subscribers summary title ──
     if (mode.kind === 'summary') {
       if (nonEmpty.length === 1 && /^-?\d+(\.\d+)?$/.test(first)) { res.summary[mode.key] = Number(first); mode = { kind: 'idle', title: '' }; }
+      continue;
+    }
+
+    // "Views" with no Date header is the by-type table (Reels / Links / Photo) — not stored.
+    if (mode.kind === 'idle' && mode.title.toLowerCase() === 'views' && !isDateRow) {
+      if (!res.skipped.includes(mode.title)) res.skipped.push(mode.title);
+      mode = { kind: 'skip', title: mode.title };
       continue;
     }
 
@@ -203,7 +222,7 @@ export function parsePageInsights(rawText: string): PageInsightsParseResult {
   res.days = Array.from(byDay.values()).sort((a, b) => (a.day < b.day ? -1 : 1));
   res.metrics = Array.from(metricsSeen);
   if (res.days.length === 0 && res.earnings.length === 0 && lines.length > 0) {
-    res.errors.push('No page-level daily series or earnings rows found — expected Viewers / Content interactions / Facebook follows / Subscribers / Approximate earnings exports');
+    res.errors.push('No page-level daily series or earnings rows found — expected Views / Viewers / Content interactions / Facebook visits / Facebook follows / Subscribers / Approximate earnings exports');
   }
   return res;
 }

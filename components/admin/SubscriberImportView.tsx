@@ -543,7 +543,7 @@ function PagePasteTab({ onCommitted }: { onCommitted: () => void }) {
   const first = parsed.days[0]?.day ?? parsed.earnings[0]?.earn_date ?? '—';
   const last = parsed.days[parsed.days.length - 1]?.day ?? parsed.earnings[parsed.earnings.length - 1]?.earn_date ?? '—';
   const nothing = parsed.days.length === 0 && parsed.earnings.length === 0;
-  const sum = (k: 'viewers_unique' | 'content_interactions' | 'follows_new') =>
+  const sum = (k: 'viewers_unique' | 'content_interactions' | 'follows_new' | 'media_views' | 'page_visits') =>
     parsed.days.reduce((a, d) => a + (typeof d[k] === 'number' ? (d[k] as number) : 0), 0);
   const lastSubs = [...parsed.days].reverse().find(d => typeof d.subscribers_total === 'number');
 
@@ -585,7 +585,7 @@ function PagePasteTab({ onCommitted }: { onCommitted: () => void }) {
     <ScrollView contentContainerStyle={{ padding: 16 }}>
       <Text style={st.title}>Import Page Insights</Text>
       <Text style={st.sub}>
-        Professional dashboard → Insights → export: Viewers, Content interactions, Facebook follows, Subscribers,
+        Professional dashboard → Insights → export: Views, Viewers, Content interactions, Facebook visits, Facebook follows, Subscribers,
         and the full Approximate earnings file. Paste one or all of them as-is. Only the series you paste are
         updated; audience and content-type tables are recognised and skipped (nothing personal is stored).
       </Text>
@@ -609,6 +609,8 @@ function PagePasteTab({ onCommitted }: { onCommitted: () => void }) {
         <Card style={{ padding: 12, marginBottom: 14 }}>
           <SectionTitle>Preview</SectionTitle>
           {parsed.metrics.includes('viewers_unique') && <Text style={{ fontSize: 11, color: colors.text }}>Viewers: {sum('viewers_unique').toLocaleString()} over {parsed.days.filter(d => typeof d.viewers_unique === 'number').length} days ({Math.round(sum('viewers_unique') / Math.max(1, parsed.days.filter(d => typeof d.viewers_unique === 'number').length)).toLocaleString()}/day)</Text>}
+          {parsed.metrics.includes('media_views') && <Text style={{ fontSize: 11, color: colors.text }}>Views: {sum('media_views').toLocaleString()}</Text>}
+          {parsed.metrics.includes('page_visits') && <Text style={{ fontSize: 11, color: colors.text }}>Page visits: {sum('page_visits').toLocaleString()}</Text>}
           {parsed.metrics.includes('content_interactions') && <Text style={{ fontSize: 11, color: colors.text }}>Content interactions: {sum('content_interactions').toLocaleString()}</Text>}
           {parsed.metrics.includes('follows_new') && <Text style={{ fontSize: 11, color: colors.text }}>New follows: {sum('follows_new')}</Text>}
           {lastSubs && <Text style={{ fontSize: 11, color: colors.text }}>Subscribers (latest full day): {lastSubs.subscribers_total} on {lastSubs.day}</Text>}

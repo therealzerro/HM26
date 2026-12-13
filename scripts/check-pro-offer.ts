@@ -35,7 +35,6 @@ const DOC_FILES = [
   'assets/HitMaster_Master_Marketing_Brand_Reference.md', 'assets/marketing/POSTING_SCHEDULE.txt',
 ];
 const ALLOW: Record<string, string> = {
-  'components/admin/FunnelDashboardView.tsx': 'admin payout accounting: Meta paid $1.74 per renewal billed at the retired price; the basis moves with the MRR migration, which needs an operator ruling',
   'lib/earningsParser.ts': 'comment documents the per-renewal amounts found in past Meta earnings exports',
 };
 /** F1 (order §F): these show the APP-STORE product (trial / monthly / yearly), a different product

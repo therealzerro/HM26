@@ -17,6 +17,8 @@
 export const PRO_PRICE_USD = 4.99;
 /** Captions and prose. */
 export const PRO_PRICE_DISPLAY = '$4.99/mo';
+/** MKT-95 A1: the day the price changed. New subscribers pay it from this day; existing ones from their first renewal after it. */
+export const PRO_PRICE_CHANGE_DATE = '2026-12-12';
 /** Cards and endcards. */
 export const PRO_PRICE_DISPLAY_CAPS = '$4.99/MO';
 /** Meta's own "Promotional link" for the Page subscription — exact, trailing slash included. */

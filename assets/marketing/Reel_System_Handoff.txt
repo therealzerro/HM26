@@ -1,7 +1,27 @@
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-13 · v7.49
+Content Agent Handoff · 2026-12-13 · v7.50
 ================================================================================
+v7.50 (2026-12-13) — MKT-96 AND MKT-99 BUILT ON THE OPERATOR'S WORD ("start
+mkt-96 and mkt-99 now"), ahead of the 12/13 run summary and ahead of MKT-97.
+MKT-96 ALERT: from 9:15 AM ET with nothing handed off, a red card shows in Admin
+and on the Home tab (admin role only); the 9:30 Pro reminder is unchanged.
+Device reminder: a native build gets a 9:15 ET notification that cancels itself
+once a hand-off is logged. The operator runs Admin in a browser, where nothing
+can ring with the tab closed — so there is an "Add 9:15 alarm to calendar"
+button (daily phone alarm, cannot know about hand-offs). Not yet seen on a
+device.
+MKT-99 ROSTER + PRICE: roster matches Meta (38 active). Each member has a price
+schedule: new price from the first renewal after 12/12, new members from day
+one. Funnel shows gross from those prices and net from Meta's payouts only; the
+fixed per-renewal divisor is gone everywhere. Today: gross $87.12 (nobody has
+switched yet), $189.62 once all 38 switch (last one 1/12), December list
+billings $121.12. Command: npm run roster:reconcile -- <export> [--apply].
+ONE READING FOR YOU TO CONFIRM: a member whose billing day is the 12th renewed
+on 12/12 at the old price and moves to $4.99 on 1/12 ("renewal after today").
+Meta exports for 10/14–12/12 (both groups, page, earnings, subscribers) are all
+imported; every one of those export formats now parses.
+NEXT: 12/13 run summary; MKT-97 is still unbuilt.
 v7.49 (2026-12-13) — MKT-95 RULINGS 2, 3, 5, 6 APPLIED.
 (2) In-app paywall: untouched. Logged in MASTER_AUDIT: the in-app paid tier must
 be renamed before any store launch so it does not collide with Facebook "Pro".

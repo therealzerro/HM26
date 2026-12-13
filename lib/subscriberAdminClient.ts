@@ -104,6 +104,9 @@ export interface ProSubscriber {
   acquisition_source: string | null;
   acquisition_notes: string | null;
   monthly_price_usd: number;
+  /** MKT-99 schedule columns — present only once migration 2026_12_13_pro_subscriber_price_schedule is applied. */
+  price_effective_date?: string | null;
+  prior_price_usd?: number | null;
   notes: string | null;
   created_at: string;
   updated_at: string;

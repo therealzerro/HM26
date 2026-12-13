@@ -12,6 +12,7 @@ import {
   type GroupDailyRow,
 } from '@/lib/subscriberAdminClient';
 import { identityLabel, isPlaceholderEmail } from '@/lib/subscriberNameLink';
+import { grossSummary, priceOn, priceSchedule } from '@/lib/proPricing';
 import * as Clipboard from 'expo-clipboard';
 import { getTodayET } from '@/lib/dateUtils';
 import { PRO_ONBOARDING_TEMPLATES, ONBOARDING_DUE_DAYS, ONBOARDING_TOUCH_LABEL, fillName, type OnboardingTouchKey } from '@/lib/social/proOnboarding';
@@ -199,6 +200,15 @@ function SubscriberRow({
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 11, color: colors.textSecondary }}>{row.date_subscribed}</Text>
+          {row.status === 'active' && (() => {
+            const sch = priceSchedule(row);
+            const today = getTodayET();
+            return (
+              <Text style={{ fontSize: 9, color: colors.textTertiary }}>
+                ${priceOn(row, today).toFixed(2)}/mo{sch.prior !== null && today < sch.effective ? ` → $${sch.price.toFixed(2)} on ${sch.effective}` : ''}
+              </Text>
+            );
+          })()}
           <Text style={{ fontSize: 9, color: colors.textTertiary, marginTop: 2 }}>{daysActive}d</Text>
         </View>
         <View style={{ width: 78, alignItems: 'flex-end' }}>
@@ -438,7 +448,7 @@ function ProSubscribersInner() {
     active: rows.filter(r => r.status === 'active').length,
     churned: rows.filter(r => r.status === 'churned').length,
     comped: rows.filter(r => r.status === 'comped').length,
-    mrr: rows.filter(r => r.status === 'active').reduce((s, r) => s + (Number(r.monthly_price_usd) || 0), 0),
+    gross: grossSummary(rows, getTodayET()),
   }), [rows]);
 
   // Renewal calendar: Meta bills each subscriber monthly on their subscribe
@@ -520,7 +530,12 @@ function ProSubscribersInner() {
         </Card>
         <Card style={{ padding: 10, flexGrow: 1, flexBasis: 100 }}>
           <Text style={{ fontSize: 9, color: colors.textTertiary, letterSpacing: 1 }}>GROSS MRR</Text>
-          <Text style={{ fontSize: 22, fontWeight: '800', color: colors.primary }}>${totals.mrr.toFixed(2)}</Text>
+          <Text style={{ fontSize: 22, fontWeight: '800', color: colors.primary }}>${totals.gross.grossToday.toFixed(2)}</Text>
+          {totals.gross.mixed && (
+            <Text style={{ fontSize: 9, color: colors.textSecondary, marginTop: 2 }}>
+              {totals.gross.onOldPrice} still on their old price · ${totals.gross.grossAtFullSwitch.toFixed(2)} from {totals.gross.lastSwitchDate}
+            </Text>
+          )}
         </Card>
         <Card style={{ padding: 10, flexGrow: 1, flexBasis: 100 }}>
           <Text style={{ fontSize: 9, color: colors.textTertiary, letterSpacing: 1 }}>CHURNED</Text>

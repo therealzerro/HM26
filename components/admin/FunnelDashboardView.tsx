@@ -1,3 +1,6 @@
+import { PRO_PRICE_DISPLAY } from '@/constants/proOffer';
+import { expectedGrossForMonth, grossSummary } from '@/lib/proPricing';
+import { getTodayET } from '@/lib/dateUtils';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native';
 import { alertAsync } from '@/lib/confirm';
@@ -559,10 +562,8 @@ function FunnelDashboardInner() {
   const pulse = useMemo(() => groupPulse(groupDaily), [groupDaily]);
   const rosterGap = pulse ? activeNow - pulse.members : null;
 
-  // Payouts by calendar month (newest first) + the paying-equivalent headcount:
-  // Meta pays $1.74 per $2.49 renewal, so 30-day subscription payouts ÷ 1.74 is
-  // how many renewals actually cleared — the number the roster and the group
-  // count both drift away from.
+  // Payouts by calendar month (newest first). Net revenue is Meta's imported
+  // earnings, never a per-renewal constant (MKT-99, Ledger ruling 3).
   const byMonth = useMemo(() => {
     const n = (v: number | string) => Number(v) || 0;
     const m = new Map<string, { subs: number; other: number; total: number }>();
@@ -576,7 +577,9 @@ function FunnelDashboardInner() {
     }
     return Array.from(m.entries()).sort((a, b) => (a[0] < b[0] ? 1 : -1));
   }, [earn]);
-  const payingEquiv = earnings ? earnings.subs30 / 1.74 : null;
+  // Gross list-price figures from each member's own price schedule (lib/proPricing).
+  const gross = useMemo(() => grossSummary(subs, getTodayET()), [subs]);
+  const billedThisMonth = useMemo(() => expectedGrossForMonth(subs, getTodayET().slice(0, 7)), [subs]);
   const pageSubs = useMemo(() => {
     const r = pageDaily.slice().sort((a, b) => (a.day < b.day ? 1 : -1)).find(x => typeof x.subscribers_total === 'number');
     return r ? { value: r.subscribers_total as number, day: r.day } : null;
@@ -648,19 +651,29 @@ function FunnelDashboardInner() {
               color={colors.gold}
             />
           )}
-          {/* MKT-95 ruling 3 (2026-12-13): no MRR figure while members sit on two
-              prices. The stored gross_mrr / net_mrr columns assume one price for
-              the whole roster; MKT-99 (roster reconcile) replaces them with
-              per-subscriber price + Meta's imported earnings. */}
-          <Card style={{ padding: 12, flexGrow: 1, flexBasis: 290, borderColor: colors.gold + '55' }}>
-            <Text style={{ fontSize: 9, color: colors.textTertiary, letterSpacing: 1.5 }}>MRR</Text>
-            <Text style={{ fontSize: 16, fontWeight: '800', color: colors.gold, marginTop: 4 }}>Mixed-price month</Text>
-            <Text style={{ fontSize: 10, color: colors.textSecondary, marginTop: 2 }}>
-              No MRR figure is shown. New subscribers pay the new price from 2026-12-12; existing ones switch on their
-              renewal day after that date, so the roster is on two prices. Use the Meta payouts below — they are the
-              actual money.
-            </Text>
-          </Card>
+          {/* MKT-99: gross MRR from per-subscriber prices (new price from the member's
+              first renewal after the change date). Net is the Meta payouts section. */}
+          <MetricTile
+            label="GROSS MRR · TODAY'S PRICES"
+            value={money(gross.grossToday)}
+            sub={gross.mixed
+              ? `mixed-price period · ${gross.onNewPrice} at ${PRO_PRICE_DISPLAY} · ${gross.onOldPrice} still on their old price`
+              : `${gross.active} active, all at ${PRO_PRICE_DISPLAY}`}
+            color={colors.primary}
+          />
+          {gross.mixed && (
+            <MetricTile
+              label="GROSS MRR · ALL SWITCHED"
+              value={money(gross.grossAtFullSwitch)}
+              sub={`from ${gross.lastSwitchDate} if nobody leaves`}
+              color={colors.primary}
+            />
+          )}
+          <MetricTile
+            label={`LIST BILLINGS · ${getTodayET().slice(0, 7)}`}
+            value={money(billedThisMonth.gross)}
+            sub={`${billedThisMonth.renewals} billings at list price · net = Meta payouts below`}
+          />
         </View>
       )}
 
@@ -672,20 +685,7 @@ function FunnelDashboardInner() {
             <MetricTile label={`SUBS · ${earnings.month}`} value={`$${earnings.subsMonth.toFixed(2)}`} sub="month to date" color={colors.success} />
             <MetricTile label="OTHER · LAST 30D" value={`$${earnings.other30.toFixed(2)}`} sub="content + stars" />
             <MetricTile label="ALL-TIME" value={`$${earnings.all.toFixed(2)}`} sub="since 2026-04-14" color={colors.gold} />
-            {payingEquiv != null && (
-              <MetricTile
-                label="PAYING · 30D ÷ $1.74"
-                value={payingEquiv.toFixed(0)}
-                sub={`renewals that cleared · roster ${activeNow}${pulse ? ` · group ${pulse.members}` : ''}${pageSubs ? ` · page ${pageSubs.value}` : ''}`}
-                color={activeNow - payingEquiv > 5 ? colors.gold : colors.success}
-              />
-            )}
           </View>
-          <Text style={{ fontSize: 10, color: colors.textSecondary, marginTop: 6 }}>
-            The PAYING tile and the ≈RENEWALS column divide payouts by the old per-renewal net. They are right for
-            payouts through 2026-12-11 and read high once renewals at the new price enter the window (mixed-price
-            month). Payout dollars are unaffected.
-          </Text>
           {byMonth.length > 0 && (
             <Card style={{ padding: 12, marginTop: 10 }}>
               <SectionTitle>Payouts by month</SectionTitle>
@@ -694,7 +694,6 @@ function FunnelDashboardInner() {
                 <Text style={{ width: 70, fontSize: 9, color: colors.textTertiary, letterSpacing: 1, textAlign: 'right' }}>SUBS</Text>
                 <Text style={{ width: 60, fontSize: 9, color: colors.textTertiary, letterSpacing: 1, textAlign: 'right' }}>OTHER</Text>
                 <Text style={{ width: 70, fontSize: 9, color: colors.textTertiary, letterSpacing: 1, textAlign: 'right' }}>TOTAL</Text>
-                <Text style={{ width: 62, fontSize: 9, color: colors.textTertiary, letterSpacing: 1, textAlign: 'right' }}>≈RENEWALS</Text>
               </View>
               {byMonth.map(([month, v]) => (
                 <View key={month} style={{ flexDirection: 'row', paddingVertical: 4, borderTopWidth: 1, borderTopColor: colors.border, gap: 6 }}>
@@ -702,12 +701,10 @@ function FunnelDashboardInner() {
                   <Text style={{ width: 70, fontSize: 11, color: colors.success, textAlign: 'right', fontVariant: ['tabular-nums'], fontWeight: '700' }}>{money(v.subs)}</Text>
                   <Text style={{ width: 60, fontSize: 11, color: colors.textSecondary, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{money(v.other)}</Text>
                   <Text style={{ width: 70, fontSize: 11, color: colors.text, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{money(v.total)}</Text>
-                  <Text style={{ width: 62, fontSize: 11, color: colors.textSecondary, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{(v.subs / 1.74).toFixed(0)}</Text>
                 </View>
               ))}
               <Text style={{ fontSize: 10, color: colors.textSecondary, marginTop: 6 }}>
-                ≈RENEWALS = subscriptions ÷ $1.74 (legacy $0.99 subs pay $0.69, so early months read slightly high). OTHER =
-                content monetization + stars; the April spike is a single day.
+                Net of Meta&apos;s cut, as paid. OTHER = content monetization + stars; the April spike is a single day.
               </Text>
             </Card>
           )}

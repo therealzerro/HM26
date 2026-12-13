@@ -487,7 +487,7 @@ function EarningsPasteTab({ onCommitted }: { onCommitted: () => void }) {
 
       {parsed.rows.length > 0 && (
         <Card style={{ padding: 12, marginBottom: 14 }}>
-          <SectionTitle>Preview by month (subscriptions ÷ $1.74 ≈ renewals)</SectionTitle>
+          <SectionTitle>Preview by month (subscriptions · total)</SectionTitle>
           {Array.from(parsed.rows.reduce((m, r) => {
             const k = r.earn_date.slice(0, 7);
             const c = m.get(k) ?? { subs: 0, total: 0, days: 0 };
@@ -501,7 +501,6 @@ function EarningsPasteTab({ onCommitted }: { onCommitted: () => void }) {
                 <Text style={{ flex: 1, fontSize: 11, color: colors.text }}>{k} <Text style={{ color: colors.textTertiary }}>({v.days}d)</Text></Text>
                 <Text style={{ width: 80, fontSize: 11, color: colors.success, textAlign: 'right', fontWeight: '700' }}>${v.subs.toFixed(2)}</Text>
                 <Text style={{ width: 80, fontSize: 11, color: colors.textSecondary, textAlign: 'right' }}>${v.total.toFixed(2)}</Text>
-                <Text style={{ width: 50, fontSize: 11, color: colors.textSecondary, textAlign: 'right' }}>≈{(v.subs / 1.74).toFixed(0)}</Text>
               </View>
             ))}
         </Card>

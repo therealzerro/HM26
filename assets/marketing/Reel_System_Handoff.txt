@@ -1,7 +1,20 @@
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-13 · v7.54
+Content Agent Handoff · 2026-12-13 · v7.55
 ================================================================================
+v7.55 (2026-12-12, late ET) — MKT-106 RULINGS APPLIED + FUNNEL MAP UPDATED.
+record_public: Sunday 7:00 PM ET Page + Instagram slot added (Sundays only, on
+the sheet and in Admin); other days it is only the 1:00 PM YouTube fallback.
+Rulings 2–7 and 9 needed no code change. Ruling 8: comment added on the
+Instagram flag (off for API publishing until MKT-104; Buffer by hand does not
+read it).
+LIVE: the Buffer block prints on the captions sheet from the 12/13 run onward.
+The 12/12 sheet was not rebuilt.
+FUNNEL MAP: the Page action button points to the FREE GROUP. Pro sign-up routes
+are the pinned comments, the verify first comments, the free group's featured
+Pro post and the endcard price lines. Written into the MKT-93 report (Item 5,
+dated amendment) and POSTING_SCHEDULE.txt.
+Still owed: the 12/13 run summary.
 v7.54 (2026-12-12, late ET) — MKT-106 BUFFER FREE PLAN: SCHEDULE + SHEET BLOCK
 BUILT (your work order; id = next free after the reserved 96–105).
 POSTING NOW READS (this supersedes the posting clock described in the body

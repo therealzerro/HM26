@@ -24,7 +24,7 @@ import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { POSTING_SESSIONS, SCHEDULE_SKIP_ORDER, postingOrder } from '../constants/postingSchedule';
+import { POSTING_SESSIONS, SCHEDULE_SKIP_ORDER, postingOrder, sessionsFor } from '../constants/postingSchedule';
 import { buildAnchorThread, buildSundayReceipts } from './anchor-thread';
 import { generateCaption, SURFACE_TIER, type CaptionData } from '../lib/social/captions';
 import { lintCaption } from '../lib/social/brandLint';
@@ -388,7 +388,7 @@ function bufferBlock(rows: Row[], dayISO: string, cfg: BriefCfg): string {
 
 function buildHtml(rows: Row[], dayISO: string, briefCfg: BriefCfg = {}, onboarding: OnboardingCounts | null = null): string {
   // ── Page 1: the schedule card. One page, large type, times ET. ──────────
-  const sessions = POSTING_SESSIONS.map((s) => {
+  const sessions = sessionsFor(dayISO).map((s) => {
     const reels = s.kinds.length
       ? `<div class="reels">${s.kinds.map((k) => `<span class="reel">${esc(KIND_LABEL[k] ?? `🎬 ${k}`)}</span>`).join('<span class="arrow">→</span>')}</div>`
       : '';

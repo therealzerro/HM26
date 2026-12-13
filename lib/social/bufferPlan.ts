@@ -43,7 +43,7 @@ export const YOUTUBE_KINDS = new Set(['allday_public', 'verify_public', 'record_
 const m = (h: number, min = 0) => h * 60 + min;
 /** "Pro after the draw" (R1): Midday board releases 4:30 PM ET the same day. */
 export const MIDDAY_RELEASE_MIN = m(16, 30);
-/** All-Day + Evening Pro boards: the next morning (interim: with the verify reel). */
+/** All-Day + Evening Pro boards: 8:30 AM ET the next day (confirmed by Ledger 12/12; a timer option comes later). */
 export const NEXT_MORNING_RELEASE_MIN = m(8, 30);
 
 const nextDay = (day: string) => new Date(new Date(day + 'T00:00:00Z').getTime() + 86400000).toISOString().slice(0, 10);
@@ -258,7 +258,9 @@ export function buildBufferTexts(r: BufferReel, cfg: BufferCfg, postDay: string)
 
 // ── The day's Buffer slots (Section D, items 4–7) ────────────────────────────
 export interface BufferSlot {
-  id: 'morning' | 'afternoon' | 'sameday';
+  id: 'morning' | 'afternoon' | 'sameday' | 'weekly';
+  /** Day of week this slot exists on (0 = Sunday); absent = every day. */
+  onlyDow?: number;
   time: string;
   minutes: number;
   title: string;
@@ -286,7 +288,21 @@ export const BUFFER_SLOTS: BufferSlot[] = [
     pageKind: 'verify_midday', youtubeKinds: [], optional: true,
     note: 'Only when it exists and has matches. Never YouTube — the cap of 2 is used.',
   },
+  // Ledger ruling 12/12 (MKT-106 conflict 1): record_public has no daily Page
+  // slot; it goes to Page + Instagram once a week, Sunday evening, alongside
+  // the Sunday receipts.
+  {
+    id: 'weekly', time: '7:00 PM', minutes: m(19, 0), title: 'The 30-day record (Sundays)', onlyDow: 0,
+    pageKind: 'record_public', youtubeKinds: [], optional: true,
+    note: 'Sundays only, alongside the Sunday receipts. Page + Instagram. YouTube takes this reel only as the 1:00 PM fallback.',
+  },
 ];
+
+/** The slots that exist on `postDay`. */
+export function slotsFor(postDay: string): BufferSlot[] {
+  const dow = new Date(postDay + 'T00:00:00Z').getUTCDay();
+  return BUFFER_SLOTS.filter(s => s.onlyDow === undefined || s.onlyDow === dow);
+}
 
 export interface PlannedPost { slot: BufferSlot; channel: Channel; reel: BufferReel; texts: BufferTexts }
 export interface DayPlan { posts: PlannedPost[]; warnings: string[] }
@@ -296,7 +312,7 @@ export function planBufferDay(rows: BufferReel[], cfg: BufferCfg, postDay: strin
   const posts: PlannedPost[] = [];
   const warnings: string[] = [];
   const newest = (kind: string) => rows.filter(r => r.kind === kind).sort((a, b) => (a.reel_date < b.reel_date ? 1 : -1))[0];
-  for (const slot of BUFFER_SLOTS) {
+  for (const slot of slotsFor(postDay)) {
     const page = newest(slot.pageKind);
     if (page) {
       const texts = buildBufferTexts(page, cfg, postDay);

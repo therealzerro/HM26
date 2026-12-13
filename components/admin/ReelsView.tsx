@@ -52,7 +52,7 @@ import {
   shareToPhotosAvailable, shareDataUrlToApps, saveDataUrlToPhotos,
 } from '@/lib/captureExportImage';
 import { getTodayET } from '@/lib/dateUtils';
-import { POSTING_SESSIONS, SCHEDULE_SKIP_ORDER } from '@/constants/postingSchedule';
+import { SCHEDULE_SKIP_ORDER, sessionsFor } from '@/constants/postingSchedule';
 import { BufferReelRow } from './BufferReelRow';
 import {
   SOCIAL_PLATFORMS, PLATFORM_IDS, platformCaption, platformLink,
@@ -1558,7 +1558,7 @@ export default function ReelsView() {
         </TouchableOpacity>
         {schedOpen && (
           <View style={{ marginTop: 8, gap: 8 }}>
-            {POSTING_SESSIONS.map(s => (
+            {sessionsFor(getTodayET()).map(s => (
               <View key={s.time}>
                 <Text style={{ fontSize: 11, color: colors.text }}>
                   <Text style={{ fontWeight: '800' }}>{s.time}</Text>

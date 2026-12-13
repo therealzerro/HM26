@@ -19,6 +19,8 @@ export interface ScheduleSession {
   note?: string;
   /** Hard deadline, rendered prominently. */
   deadline?: string;
+  /** Day of week this session exists on (0 = Sunday); absent = every day. */
+  onlyDow?: number;
 }
 
 export const POSTING_SESSIONS: ScheduleSession[] = [
@@ -57,7 +59,19 @@ export const POSTING_SESSIONS: ScheduleSession[] = [
     kinds: ['evening_free'],
     deadline: 'live before ~6:30 PM ET — some jurisdictions cut early',
   },
+  // Ledger ruling 12/12: record_public has no daily Page slot — weekly instead.
+  {
+    time: '7:00 PM', title: 'SUNDAY · Buffer · the 30-day record', onlyDow: 0,
+    kinds: [],
+    note: 'Sundays only, alongside the Sunday receipts: record_public to Page + Instagram through Buffer.',
+  },
 ];
+
+/** The sessions that exist on `dayISO` (YYYY-MM-DD). */
+export function sessionsFor(dayISO: string): ScheduleSession[] {
+  const dow = new Date(dayISO + 'T00:00:00Z').getUTCDay();
+  return POSTING_SESSIONS.filter(s => s.onlyDow === undefined || s.onlyDow === dow);
+}
 
 export const SCHEDULE_SKIP_ORDER =
   'If a session must drop: ① Public  ② Free All-Day  ③ Verify — NEVER a board ahead of its own draw.';

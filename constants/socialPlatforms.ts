@@ -203,6 +203,9 @@ export const SOCIAL_PLATFORMS: Record<PlatformId, SocialPlatform> = {
     hashtags: [],
     allowsLinks: false,  // in-caption links are not tappable
     requiresTwoQuestion: true,
+    // Ledger ruling 2026-12-12 (MKT-106 conflict 8): this flag stays OFF for API
+    // publishing until MKT-104. Posting to Instagram BY HAND through Buffer does
+    // not depend on it — that eligibility lives in lib/social/bufferPlan.ts.
     enabled: false,
     // Not a Phase 2 unblock: this one is a standing ruling, not a gate.
     disabledReason: 'DO NOT ENABLE — needs a linked FB Page + Meta review against a page de-recommended twice; Meta enforces across linked accounts',

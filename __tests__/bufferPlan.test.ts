@@ -130,7 +130,11 @@ describe('the day plan (Section D)', () => {
   it('fills the slots, falls back to the record reel on YouTube, and never plans a third Short', () => {
     const plan = planBufferDay(rows, cfg, DAY);
     const key = plan.posts.map(p => `${p.slot.id}:${p.channel}:${p.reel.kind}`);
-    expect(key).toEqual(['morning:fb:allday_free', 'morning:ig:allday_free', 'morning:yt:allday_public', 'afternoon:fb:verify', 'afternoon:ig:verify', 'afternoon:yt:record_public']);
+    // DAY is a Sunday: the weekly record slot is there too.
+    expect(key).toEqual(['morning:fb:allday_free', 'morning:ig:allday_free', 'morning:yt:allday_public', 'afternoon:fb:verify', 'afternoon:ig:verify', 'afternoon:yt:record_public', 'weekly:fb:record_public', 'weekly:ig:record_public']);
+    const monday = planBufferDay(rows, cfg, '2026-12-14').posts.map(p => `${p.slot.id}:${p.channel}`);
+    expect(monday.some(k => k.startsWith('weekly'))).toBe(false);
+    expect(monday).toContain('afternoon:yt');
     expect(plan.posts.filter(p => p.channel === 'yt')).toHaveLength(BUFFER_FACTS.dailyCap.yt);
     expect(plan.warnings).toEqual([]);
   });

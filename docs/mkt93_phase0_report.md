@@ -638,6 +638,18 @@ This matters more after the ruling: the reels now going on the Page are the Pro 
 
 **(3) Not determinable.** Every Meta-side setting above marked unknown. Whether any Monday featured post ran.
 
+**AMENDMENT 2026-12-12 (operator change, relayed by Ledger) — the funnel map as it stands now.** The table above is the 12/12 morning finding and is left as written; this block is current.
+
+| Step | State from 12/12 |
+|---|---|
+| Page action button | **Points to the FREE GROUP** (operator set it 12/12). It is no longer a Pro subscribe route. This settles the "Page CTA button: unknown" row and proposed route 2 |
+| Pro sign-up routes | Four, and only these: (1) pinned comments on the Page; (2) the first comment under each verify reel (`Pro reads every board first — <price> 👇 <subscribe link>`, printed on the captions sheet and copied from Admin → Reels, MKT-106); (3) the free group's featured Pro post (Monday featured post, text on the sheet); (4) the endcard price lines |
+| Pro link value | `social_pro_url` = Meta's own subscribe link (MKT-95), mirrored in `constants/proOffer.ts`. The old group URL and the `/subscribenow` URL are retired and lint-blocked |
+| Free group routes | Page action button; caption line 1 on every Page-reachable kind (R18); the first comment under free and covered reels; the Instagram bio link ("link in bio" line in every Instagram caption); the YouTube description link (works once the channel is verified) |
+| First comments | Printed per reel on the sheet's Buffer block; posted and pinned by hand (Buffer's free plan has none) |
+
+Path a stranger takes: reel on Page / Instagram / YouTube → Page name or first comment → **Free group** (button, link, bio) → inside the free group: verify reels, the featured Pro post and the covered session boards → **Pro** through the subscribe link.
+
 ---
 
 ## ITEM 6 — Search discovery

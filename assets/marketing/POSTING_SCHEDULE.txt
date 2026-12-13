@@ -25,8 +25,16 @@ the Buffer app. Nothing in this repo posts or calls Buffer.
                record_public. Short 2 of 2.
   6. after 4:30 PM  optional Page + Instagram: verify_midday, only when it
                exists and has matches. Never YouTube (the cap is used).
+  6b. SUNDAYS 7:00 PM  Page + Instagram: record_public (the 30-day record),
+               alongside the Sunday receipts. record_public has NO daily Page
+               slot (Ledger ruling 12/12); on other days it is only the YouTube
+               fallback at 1:00 PM.
   7. Evergreen fallback (R27): 9:30 AM Page + Instagram only, once the
                evergreen queue exists. NOT BUILT YET.
+
+THE PAGE'S ACTION BUTTON POINTS TO THE FREE GROUP (operator, 12/12). Pro sign-up
+routes are the pinned comments, the verify first comments, the free group's
+featured Pro post and the endcard price lines.
 
 AFTER EACH PAGE REEL PUBLISHES: post and PIN the first comment by hand. Buffer's
 free plan has no first comment, and Buffer never supports one on Facebook Reels.
@@ -50,14 +58,14 @@ BUFFER FREE PLAN LIMITS (Buffer's own pricing and support pages, read 12/12)
 WHAT MAY GO WHERE
   - Page + Instagram: Free cuts and the verify reels, digits visible (BRAND-09).
     Pricing allowed. A Pro cut only after its release: Midday 4:30 PM ET the
-    same day; All-Day and Evening the next morning.
+    same day; All-Day and Evening 8:30 AM ET the next day (confirmed 12/12).
   - YouTube: covered cuts only (allday_public, verify_public, record_public).
     No three-digit numbers, no price, no Pro, no session words, free group
     link only. Titles and descriptions are linted at tier 1.
   - Never schedule a verify reel on an earlier day. Board reels are scheduled
     only on the morning they are built.
 
-UNCHANGED FROM v1, NOT NAMED IN THE 12/12 ORDER (kept until ruled otherwise):
+UNCHANGED FROM v1 — CONFIRMED BY LEDGER 12/12:
   verify into the Pro and Free groups with the morning stack; midday_free into
   the Free group before ~12:30 PM; verify_midday into the Free group at 4:30 PM;
   evening_free into the Free group before ~6:30 PM.

@@ -250,6 +250,20 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### MKT-107 — hitmasterzk.com: THE SEARCH SITE (Ledger work order v2, 2026-12-13) · 🟡 PHASE 0 REPORTED 2026-12-13 · NOTHING BUILT · no migration, no DNS change · 11 rulings + 7 operator answers owed
+
+- **Report:** `docs/mkt107_phase0_report.md` (D1–D8, operator iPad steps, rulings, questions).
+- **Launch blocker 1 — provenance:** `histories.source` = `lotterypost_manual` on all 18,372 rows; `verified_at` null on every row. Under Ledger's starting rule (publish only what is checked against the state lottery's own source) 0 rows are publishable today. DATA-06's ~200 checked rows were never marked. Lottery Post terms NOT fetched; operator paste owed.
+- **Launch blocker 2 — MKT-81 conflict:** MKT-81 (9/18) ruled the domain tier-1 (no three-digit combinations, no state-tied results, no banned vocabulary). This order reverses it; explicit supersession owed, plus whether any Meta surface may link to the domain.
+- **Domain (re-read 12/13, unchanged since 9/18):** GoDaddy registrar + DNS, parking A records, no MX/SPF/DKIM, `_dmarc` default, HTTP 403, HTTPS fails. No code path, app link, auth redirect or email depends on it.
+- **Data:** 39 draw streams (not 42 pages' worth: Tri-State and Western Canada are one draw each), 333 dates, history from 4/9/2026 (TX from 1/1). No stream under 90 days. Every one of the 1,000 exact orders has ≥7 draws (max 33). 20 non-Sunday dates with no row, cause unknown (listed in the report).
+- **E2 conflict:** the order holds All-Day with the Pro boards until 8:30 AM next day, but the free group gets the full All-Day board the same morning. Ruling owed.
+- **Recommended design (unbuilt):** plain TypeScript generator in `/site`; GitHub runner + `wrangler pages deploy` (no Cloudflare build count; failed lint = no upload); `site_public_*` views + one `site_build` login that reads only those views, release times enforced in the view; email into `web_leads` (MKT-81 posture), sending waits for the postal address. About 1,330 files.
+- **Measurement limit:** Facebook reports no referrer for group joins; site attribution = CTA clicks on our side only.
+- **Finding, outside this order:** `slate_snapshots`, `adaptive_tracking`, `histories` are readable with the app's anon key (public select policies, by design for the app). The site build must not use that key.
+
+---
+
 ### MKT-106 — BUFFER FREE PLAN: POSTING SCHEDULE v2 + CAPTIONS-SHEET BUFFER BLOCK + ADMIN CHIPS/COPY (Ledger work order 2026-12-12; id = next free after the reserved 96–105) · 🟡 BUILT · sheet rendered on real rows · Admin row not eyeballed · 9 conflicts awaiting Ledger
 
 - **One builder, two outputs** — `lib/social/bufferPlan.ts` (pure): Buffer free-plan facts (3 channels, queue 10, rolling-24h caps FB 35 / IG 50 / YT 2, 90-minute spacing, IG 2,200, YT title 100 / description 5,000); `bufferEligibility(kind, reel_date, ET now)` per Section C (YouTube = covered cuts only; a Pro cut is off Page/IG until release — Midday 4:30 PM ET same day, All-Day/Evening 8:30 AM ET next day, my reading of "next morning"; verify kinds and boards same-day only); `buildBufferTexts` (FB caption = link line 1 + stored body + the two tags, never doubled when the stored caption already has them; IG = "Free board every morning — link in bio." + body + tags, no URL; YT title from the E2 bank rotating by calendar day; YT description = public body + free link + `#Shorts` + tags; first comment = free link for free/covered kinds, price + subscribe link from the mirror for verify kinds); `planBufferDay` (the three slots, verify_public else record_public on YouTube, spacing and cap check). Nothing posts; nothing calls Buffer.

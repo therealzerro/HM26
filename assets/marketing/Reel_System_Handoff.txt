@@ -1,7 +1,25 @@
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-13 · v7.55
+Content Agent Handoff · 2026-12-13 · v7.56
 ================================================================================
+v7.56 (2026-12-13) — MKT-107 PHASE 0 REPORTED: hitmasterzk.com, THE SEARCH SITE.
+Report only. Nothing built, no migration, no DNS change.
+Full report: docs/mkt107_phase0_report.md.
+TWO THINGS BLOCK LAUNCH AND NEED LEDGER:
+  1. Every stored result (18,372 rows) is marked lotterypost_manual and none is
+     marked verified. Under your starting rule nothing is publishable today.
+  2. MKT-81 (9/18) made the domain a tier-1 surface: no three-digit
+     combinations, no state-tied results. This order reverses that. Say so
+     explicitly, and say whether any Meta surface may link to the domain.
+ASKS FOR LEDGER (11 rulings, section 4 of the report). The ones that shape copy:
+  - 39 pages, not 42: Tri-State is one draw, Western Canada is one draw.
+  - E2 lists All-Day as held until next morning; the free group gets it in full
+    the same morning. Confirm only Midday and Evening are held.
+  - Vocabulary switch (I1): confirm the allowed nouns.
+  - History starts 4/9/2026 (Texas 1/1). "Whole history" on a number page is
+    eight months. Every number has at least 7 draws; no empty number page.
+COPY OWED BY LEDGER WHEN M1 STARTS: /, /today/, /free/, /pro/, /how-it-works/,
+39 intros, title patterns.
 v7.55 (2026-12-12, late ET) — MKT-106 RULINGS APPLIED + FUNNEL MAP UPDATED.
 record_public: Sunday 7:00 PM ET Page + Instagram slot added (Sundays only, on
 the sheet and in Admin); other days it is only the 1:00 PM YouTube fallback.

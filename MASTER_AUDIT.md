@@ -250,6 +250,13 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### MKT-96 — 9:15 AM ET POSTING ALERT (Ledger ruling R10; operator "start mkt-96 and mkt-99 now" 2026-12-13, ahead of the run summary) · 🟡 BUILT 2026-12-13, NOT EYEBALLED ON A DEVICE
+
+- **In-app alert** (`components/admin/PostingAlertBanner.tsx`, replaces `ProNotPostedBanner`): from **9:15 AM ET** with NOTHING handed off today (no reel marked posted, no logged post) → red "Nothing handed off today" card with the minimum-day line; from 9:30 with something out but nothing Pro → the MKT-86 E2 Pro reminder, unchanged. Shown above every Admin view **and on the Home tab for the admin role only** (`app/(tabs)/index.tsx`, one guarded line — subscribers never render it). Per-day, per-kind dismiss. Reads `marketing_reels` (anon) and the publish log; `social_posts` is not anon-readable in prod (42501), so the banner falls back to `fbPublish.listPosts` through the admin-key gateway.
+- **Device reminder** (`lib/postingReminder.ts`, setup card on the Admin dashboard): NATIVE = 14 local notifications, one per day at the exact 9:15 ET instant (DST-proof), re-laid whenever the banner polls, today's dropped once a hand-off is logged. No server, no push token, no cron — OPS-01 untouched. **WEB (how the operator runs Admin today — Expo Go is blocked on the SDK 57 mismatch, no dev build): a browser cannot ring with the tab closed.** So web gets (a) a browser notification at 9:15 while the tab is open and (b) **"Add 9:15 alarm to calendar"** — an `.ics` with a daily 9:15 America/New_York event + alarm, added to the phone once; it rings with the app closed but cannot know whether a hand-off happened. **The cancel-on-hand-off behaviour only exists on a native build.**
+- **Logic + tests:** `lib/postingAlert.ts` (pure: ET clock, hand-off evaluation, alert kind, next 9:15 instants, calendar file); `__tests__/postingAlert.test.ts` 16 tests incl. both DST changes. tsc clean, eslint 0 errors.
+- **Not verified:** nothing was eyeballed in a browser or on a phone (the banner needs a 9:15+ ET clock with nothing posted; the native path needs a build that does not exist). First real check = tomorrow morning in Admin on the phone.
+
 ### ENH-FUNNEL-05 — All seven Meta export formats ingest; 10/14→12/12 series loaded; roster reconciled to Meta ✅ 2026-12-13
 
 **Trigger (operator 12/13):** pasted the free-group export, the Pro-group export and five Page exports (Views, Viewers, Content interactions, Facebook visits, Facebook follows): "these are all of the export formats make sure our funnel systems can ingest this data type in the future".

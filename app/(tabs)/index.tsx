@@ -50,6 +50,7 @@ import { LockedPicksSummary } from '@/components/LockedPicksSummary';
 import { LoadingPhrase } from '@/components/LoadingPhrase';
 import { CosmicBackground } from '@/components/CosmicBackground';
 import { TrialOfferBanner } from '@/components/TrialOfferBanner';
+import { PostingAlertBanner } from '@/components/admin/PostingAlertBanner';
 import { BudgetPlanner } from '@/components/BudgetPlanner';
 import { LastHitPill } from '@/components/LastHitPill';
 import { DailyRecapCard } from '@/components/DailyRecapCard';
@@ -809,6 +810,9 @@ export default function HomeScreen() {
         >
           <ScopeSegment value={scope as any} onChange={setScope as any} size="compact" />
         </ScreenHeader>
+
+        {/* MKT-96: operator-only posting alert (admin role). Subscribers never see it. */}
+        {user?.role === 'admin' && <PostingAlertBanner onOpen={() => router.push('/(tabs)/admin')} openLabel="Open Admin" />}
 
         {/* §4.2 — last-hit pill (suppressed if no hit in last 7 days) */}
         <LastHitPill />

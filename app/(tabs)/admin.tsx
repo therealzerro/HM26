@@ -34,7 +34,7 @@ import BriefView from '@/components/admin/BriefView';
 import AnalyticsView from '@/components/admin/AnalyticsView';
 import PublishView, { PublishDeepLinkPreset } from '@/components/admin/PublishView';
 import ReelsView from '@/components/admin/ReelsView';
-import { ProNotPostedBanner } from '@/components/admin/ProNotPostedBanner';
+import { PostingAlertBanner, PostingReminderCard } from '@/components/admin/PostingAlertBanner';
 import { ReelRunSummaryBanner } from '@/components/admin/ReelRunSummaryBanner';
 
 // ─── Nav config ───────────────────────────────────────────────────────────────
@@ -191,10 +191,11 @@ function AdminScreen() {
           required everywhere; enter it once per device and it's stored. */}
       <AdminKeyGate>
       <View style={{ flex: 1 }}>
-        {/* MKT-86 E2: after 9:30 AM ET, a red reminder when nothing Pro is marked
-            posted today — one tap to the Social brief. Reminder only; never schedules. */}
-        <ProNotPostedBanner onOpenReels={() => setView('reels')} />
+        {/* MKT-96 (on MKT-86 E2): 9:15 AM ET nothing handed off / 9:30 no Pro post —
+            one tap to Reels. Reminder only; never schedules or posts. */}
+        <PostingAlertBanner onOpen={() => setView('reels')} />
         <ReelRunSummaryBanner onOpenReels={() => setView('reels')} />
+        {view === 'dashboard' && <PostingReminderCard />}
         {view === 'dashboard' && <DashboardView setView={setView} imports={imports ?? []} healthMetrics={healthMetrics} regenerateSlate={regenerateSlate} checkSlateLock={checkSlateLock} onOpenZK30Import={(type) => { setWizardPreset({ type, jurisdiction: 'TX' }); setView('wizard'); }} />}
         {view === 'brief' && <ErrorBoundary fallback="Brief view error"><BriefView /></ErrorBoundary>}
         {view === 'publish' && <ErrorBoundary fallback="Publish view error"><PublishView initialPreset={publishPreset} onPresetConsumed={() => setPublishPreset(null)} /></ErrorBoundary>}

@@ -586,3 +586,61 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     expect(text(h)).not.toMatch(/\bofficial/i);
   });
 });
+
+describe('late-board rule (Ledger 2026-12-14, B)', () => {
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const { applyLateRule, cutoffFor } = require('../site/data');
+  const raw = JSON.parse(fs.readFileSync(fixtures, 'utf8'));
+  const allday = (d: string) => raw.matches.filter((m: any) => m.scope === 'allday' && m.slate_date === d);
+  const dates: string[] = [...new Set<string>(raw.boards.filter((b: any) => b.scope === 'allday').map((b: any) => b.slate_date))].sort();
+  const usable = dates.filter(d => d >= '2026-11-25' && d <= '2026-12-10' && allday(d).some((m: any) => m.session === 'midday') && allday(d).some((m: any) => m.session === 'evening'));
+  const LATE = usable[0], BACK = usable[1];
+  const streams: string[] = [...new Set<string>(raw.matches.map((m: any) => m.jurisdiction))];
+  raw.cutoffs = streams.flatMap(s => [{ stream: s, name: 'Midday', cutoff_et: '13:00:00', no_sunday: false }, { stream: s, name: 'Night', cutoff_et: '21:00:00', no_sunday: false }]);
+  const next = (d: string) => new Date(Date.parse(d + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+  for (const b of raw.boards) {
+    if (b.scope === 'allday' && b.slate_date === LATE) b.board_set_at = `${LATE}T19:00:00+00:00`;       // 2:00 PM Eastern, after every midday cutoff
+    else if (b.scope === 'allday' && b.slate_date === BACK) b.board_set_at = `${next(BACK)}T18:00:00+00:00`; // written the next day
+    else b.board_set_at = `${b.slate_date}T11:00:00+00:00`;                                               // 6:00 AM Eastern
+  }
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'late-')), 'f.json');
+  fs.writeFileSync(f, JSON.stringify(raw));
+  const built = buildSite({ now: at('12:00'), fixtures: f });
+  const all = built.pages.map(p => p.html).join('\n');
+  const record = built.pages.find(p => p.path === '/record/')!.html;
+  const rowOf = (d: string) => new RegExp(`<tr><th scope="row">(?:(?!</tr>).)*${d}(?:(?!</tr>).)*</tr>`, 's').exec(record)?.[0] ?? '';
+
+  it('the fixture has what the test needs', () => { expect(LATE).toBeTruthy(); expect(BACK).toBeTruthy(); expect(built.findings).toEqual([]); });
+  it('a board set after a draw\'s cutoff never produces a visible match for that draw on any page', () => {
+    const row = rowOf(LATE);
+    expect(row).toContain(`data-board="allday:${LATE}"`);
+    expect(row).not.toMatch(/match in [^"]* midday"/);
+    expect(row).toMatch(/match in [^"]* evening"/); // draws whose cutoff came later still count (B3)
+    expect(row).toContain('Board set 2:00 PM Eastern, after some draws had closed. Matches from those draws are not counted.');
+    // every other surface: nothing printed for that date carries a midday match
+    const day = new Date(LATE + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
+    for (const p of built.pages.filter(x => x.type === 'state')) {
+      const rec = p.html.slice(p.html.indexOf('<h2 id="record">'), p.html.indexOf('<h2 id="how">'));
+      for (const tr of rec.match(/<tr>.*?<\/tr>/gs) ?? []) if (tr.includes(`<td>${day}</td>`)) expect(tr).not.toMatch(/, midday<\/td>/);
+    }
+    const kept = applyLateRule({ boards: raw.boards, matches: raw.matches, days: raw.days, cutoffs: raw.cutoffs });
+    expect(kept.matches.filter((m: any) => m.scope === 'allday' && m.slate_date === LATE && m.session === 'midday')).toEqual([]);
+    expect(kept.matches.filter((m: any) => m.scope === 'allday' && m.slate_date === LATE && m.session === 'evening').length).toBe(allday(LATE).filter((m: any) => m.session === 'evening').length);
+  });
+  it('a board first written after its own date ended is not a posted board: its numbers appear nowhere', () => {
+    expect(all).not.toContain(`data-board="allday:${BACK}"`);
+    expect(rowOf(BACK)).toContain('No board was posted this day.');
+    const kept = applyLateRule({ boards: raw.boards, matches: raw.matches, days: raw.days, cutoffs: raw.cutoffs });
+    expect(kept.boards.some((b: any) => b.scope === 'allday' && b.slate_date === BACK)).toBe(false);
+    expect(kept.matches.some((m: any) => m.scope === 'allday' && m.slate_date === BACK)).toBe(false);
+  });
+  it('only /record/ says either line; a stream with no cutoff on file shows no match; multi-draw uses the latest cutoff', () => {
+    for (const p of built.pages.filter(x => x.path !== '/record/')) expect(p.html).not.toMatch(/No board was posted this day|after some draws had closed/);
+    const one = { slate_date: LATE, scope: 'allday', rank: 1, posted_order: '123', board_set_at: `${LATE}T16:00:00+00:00` }; // 11:00 AM Eastern
+    const m = (j: string, s: string) => ({ slate_date: LATE, scope: 'allday', rank: 1, posted_order: '123', jurisdiction: j, session: s, match_type: 'box' });
+    const cut = [{ stream: 'TX', name: 'Morning', cutoff_et: '10:30:00', no_sunday: false }, { stream: 'TX', name: 'Day', cutoff_et: '12:57:00', no_sunday: false }];
+    expect(cutoffFor(cut, 'TX', 'midday')).toBe('12:57');
+    const out = applyLateRule({ boards: [one], matches: [m('TX', 'midday'), m('ZZ', 'midday')], days: [], cutoffs: cut } as any);
+    expect(out.matches.map((x: any) => x.jurisdiction)).toEqual(['TX']);
+  });
+});

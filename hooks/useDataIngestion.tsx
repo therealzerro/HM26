@@ -643,7 +643,11 @@ export const [DataIngestionProvider, useDataIngestion] = createContextHook<DataI
               entryCount: data.entries.length, 
               accepted, 
               rejected, 
-              errors: errors.slice(0, 5)
+              errors: errors.slice(0, 5),
+              // Ledger 2026-12-14: every import says what the guard did, so "nothing held" is read, not inferred.
+              guard: (guard as any).off ? 'off' : 'on',
+              guard_checked: uniqueEntries.length,
+              guard_held: guard.held.length,
             } 
           } 
         });

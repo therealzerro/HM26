@@ -91,6 +91,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 8px
 .rec td,.rec th{white-space:nowrap}.rec td .sig{margin:4px}.rec .sig{gap:3px}.rec .sig b{width:26px;height:34px;font-size:18px;border-radius:7px}.rec td .pick{display:inline-flex;margin-right:10px;vertical-align:top}.rec .lab{font-size:11px;line-height:14px;min-height:14px}
 td .sig{margin:6px 14px 6px 4px}ol.steps{padding-left:24px}ol.steps li{margin:0 0 8px}ul.list{padding-left:22px}ul.list li{margin:0 0 8px}
 ${STATS_CSS}
+.rec .late{white-space:normal;margin:4px 0 0;max-width:340px}
 .tcard{margin:24px 0;padding:20px 16px}.tcard .board.b3{gap:10px 8px}.tcard h2{font-size:20px;line-height:26px;margin:0 0 12px}.tcard .notice{border-color:var(--ink);font-weight:700}.tcard .board{margin:0 0 8px}.tcard .stamp{margin:8px 0 12px}.soon-t{font-size:13px;border:1px solid currentColor;border-radius:8px;padding:1px 6px;white-space:nowrap}
 .jump{display:flex;gap:0 13px;font-size:15px;white-space:nowrap;overflow-x:auto;margin:0 0 8px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}.jump a{min-height:48px;line-height:48px}
 details.more{margin:0 0 16px}details.more summary{min-height:48px;line-height:48px;cursor:pointer;font-weight:700;color:var(--link)}
@@ -406,13 +407,28 @@ ${price ? `<p>Pro members get every board for every session before the draw, for
 }
 
 // ── The record (2.4, 3.4) ───────────────────────────────────────────────────
+/** Late-board rule (Ledger 2026-12-14, B2b / B4). Only /record/ says either line. */
+const RECORD = {
+  noBoard: 'No board was posted this day.',
+  late: (clock: string) => `Board set ${clock} Eastern, after some draws had closed. Matches from those draws are not counted.`,
+} as const;
 export function recordPage(ctx: Ctx): Page {
-  const days = boardDates(ctx.data, 'allday').filter(d => d < ctx.today && isFinal(ctx.data, d, 'allday')).slice(-30).reverse();
-  const lines = days.map(d => `<tr><th scope="row">${dateLink(d)}</th><td data-board="allday:${d}">${rowsFor(ctx.data, d, 'allday').map(r => {
+  const posted = boardDates(ctx.data, 'allday').filter(d => d < ctx.today && isFinal(ctx.data, d, 'allday'));
+  // Every day from the first board shown to the last: a day with no posted board says so (late-board rule, B2b).
+  const span: string[] = [];
+  for (let d = posted[0]; d && d <= posted[posted.length - 1]; d = new Date(Date.parse(d + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10)) span.push(d);
+  const days = span.slice(-30).reverse();
+  const lines = days.map(d => {
+    const rows = rowsFor(ctx.data, d, 'allday');
+    if (!posted.includes(d)) return `<tr><th scope="row">${dateLink(d)}</th><td>${RECORD.noBoard}</td></tr>`;
+    const set = boardSetAt(rows, ctx.data.cutoffs);
+    const late = set && !set.before ? `<p class="small late">${esc(RECORD.late(set.clock))}</p>` : '';
+    return `<tr><th scope="row">${dateLink(d)}</th><td data-board="allday:${d}">${rows.map(r => {
     const m = best(matchesFor(ctx.data, d, 'allday'), r.rank);
     const name = `Signal ${spaced(r.posted_order)}${m ? `, ${m.match_type} match in ${streamLabel(m.jurisdiction)} ${m.session}` : ', no match'}`;
     return `<span class="pick">${signal(r.posted_order, m ? (m.match_type === 'straight' ? 'straight' : 'box') : 'miss', name)}${m ? `<span class="lab">${labelOf(m)}</span>` : ''}</span>`;
-  }).join('')}</td></tr>`).join('');
+  }).join('')}${late}</td></tr>`;
+  }).join('');
   return layout(ctx, {
     path: '/record/', type: 'record', crumbs: [['The record', '/record/']], wide: true,
     title: 'The record: every match and every miss | HitMaster ZK6',

@@ -172,7 +172,7 @@ if (missing.length > 0) console.log(`⚠ days missing inside range: ${missing.jo
       actor_id: ACTOR,
       action: 'import_ledger',
       target: 'allday',
-      payload_meta: { entryCount: rows.length, accepted, rejected: 0, held: guard.held.length, alreadyStored: guard.repeats.length, source: 'import-results.ts', files: files.map((f) => basename(f)) },
+      payload_meta: { entryCount: rows.length, accepted, rejected: 0, held: guard.held.length, alreadyStored: guard.repeats.length, guard: (guard as any).off ? 'off' : 'on', guard_checked: rows.length, guard_held: guard.held.length, source: 'import-results.ts', files: files.map((f) => basename(f)) },
     });
   } catch (e) {
     await sbPatch(`/imports?id=eq.${importId}`, { status: 'failed', error_text: String(e).slice(0, 500) }).catch(() => {});

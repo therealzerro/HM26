@@ -61,13 +61,63 @@ export function etClock(now: Date): string {
 
 const cleanCfg = (v: unknown) => String(v ?? '').replace(/^"|"$/g, '').trim();
 
+/** The instant of an Eastern wall-clock time on a date. */
+function etInstant(date: string, hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  const guess = Date.parse(`${date}T12:00:00Z`);
+  return Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10), h, m) - etOffsetMinutes(new Date(guess)) * 60000;
+}
+const MIDDAY_BEFORE = '16:00'; // a cutoff earlier than this belongs to the midday part of the day
+
+/**
+ * The bet cutoff a match row is judged against (Ledger 2026-12-14, B1/B6): the
+ * cutoff of that stream and part of the day. A stored result does not say
+ * which draw of a multi-draw session it was, so the LATEST cutoff is used.
+ * null = no cutoff on file for it.
+ */
+export function cutoffFor(cutoffs: CutoffRow[], stream: string, session: 'midday' | 'evening'): string | null {
+  const mine = cutoffs.filter(c => c.stream === stream && ((c.cutoff_et.slice(0, 5) < MIDDAY_BEFORE) === (session === 'midday'))).map(c => c.cutoff_et.slice(0, 5)).sort();
+  return mine.length ? mine[mine.length - 1] : null;
+}
+
+/**
+ * LATE-BOARD RULE (Ledger 2026-12-14, B). The site's own guard; the
+ * site_public_* views apply the same rule and are the authority.
+ *  - A board first written after its own date ended (Eastern) is not a posted
+ *    board: its numbers and matches are dropped. (The views also drop a board
+ *    written after that date's results were imported; the build cannot see
+ *    import times.)
+ *  - A match is kept only when the board was set BEFORE the bet cutoff of that
+ *    stream and part of the day. No cutoff on file = not shown.
+ * With no cutoff table at all (before it was applied) matches pass untouched.
+ */
+export function applyLateRule<T extends Pick<SiteData, 'boards' | 'matches' | 'days' | 'cutoffs'>>(d: T): T {
+  const setAt = new Map<string, number>();
+  for (const b of d.boards) {
+    if (!b.board_set_at) continue;
+    const k = `${b.slate_date}|${b.scope}`, t = Date.parse(b.board_set_at);
+    if (!setAt.has(k) || t < setAt.get(k)!) setAt.set(k, t);
+  }
+  const unposted = new Set([...setAt].filter(([k, t]) => t >= etInstant(k.split('|')[0], '24:00')).map(([k]) => k));
+  const boards = d.boards.filter(b => !unposted.has(`${b.slate_date}|${b.scope}`));
+  const days = d.days.filter(x => !unposted.has(`${x.slate_date}|${x.scope}`));
+  const matches = d.matches.filter(m => {
+    const k = `${m.slate_date}|${m.scope}`;
+    if (unposted.has(k)) return false;
+    if (!d.cutoffs || !d.cutoffs.length || !setAt.has(k)) return true;
+    const c = cutoffFor(d.cutoffs, m.jurisdiction, m.session as 'midday' | 'evening');
+    return !!c && setAt.get(k)! < etInstant(m.slate_date, c);
+  });
+  return { ...d, boards, matches, days };
+}
+
 function fromFixtures(now: Date, file: string): SiteData {
   const raw = JSON.parse(readFileSync(file, 'utf8')) as Omit<SiteData, 'source'>;
   const boards = raw.boards.filter(b => b.slate_date >= SITE.historyStart && isReleased(b.slate_date, b.scope, now));
   const matches = raw.matches.filter(m => isReleased(m.slate_date, m.scope, now));
   const keys = new Set(boards.map(b => `${b.slate_date}|${b.scope}`));
   const days = raw.days.filter(d => keys.has(`${d.slate_date}|${d.scope}`));
-  return { boards, matches, days, results: raw.results ?? [], streams: raw.streams ?? [], cutoffs: raw.cutoffs, config: raw.config, source: 'fixtures' };
+  return applyLateRule({ boards, matches, days, results: raw.results ?? [], streams: raw.streams ?? [], cutoffs: raw.cutoffs, config: raw.config, source: 'fixtures' as const });
 }
 
 function fromDatabase(url: string): SiteData {
@@ -87,7 +137,7 @@ function fromDatabase(url: string): SiteData {
   const j = JSON.parse(out);
   const config: Record<string, string> = {};
   for (const [k, v] of Object.entries(j.config ?? {})) config[k] = cleanCfg(v);
-  return { boards: j.boards, matches: j.matches, days: j.days, results: j.results, streams: j.streams, cutoffs: j.cutoffs, config, source: 'live' };
+  return applyLateRule({ boards: j.boards, matches: j.matches, days: j.days, results: j.results, streams: j.streams, cutoffs: j.cutoffs, config, source: 'live' as const });
 }
 
 function pgEnv(url: string): Record<string, string> {

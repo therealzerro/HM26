@@ -1,0 +1,47 @@
+/**
+ * MKT-108 M2 — where a sign-in link lands (web only). Reads the session from
+ * the address, stores it, wipes it from the address bar, and opens the Account.
+ * Anything else shows the one ruled line: the link has expired or was used.
+ */
+import React, { useEffect, useState } from 'react';
+import { Text, TouchableOpacity, View } from 'react-native';
+import { router } from 'expo-router';
+import { MEMBER_COPY as C } from '@/constants/memberCopy';
+import { MemberPage, m } from '@/components/member/MemberPage';
+import { saveSession, sessionFromUrl } from '@/lib/memberAuth';
+
+export default function AuthCallback() {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let live = true;
+    (async () => {
+      try {
+        const s = sessionFromUrl(window.location.href, Date.now());
+        // The tokens must not stay in the address bar or the browser history.
+        window.history.replaceState(null, '', window.location.pathname);
+        if (!s) { if (live) setFailed(true); return; }
+        await saveSession(s);
+        if (live) router.replace('/my-account' as never);
+      } catch {
+        try { window.history.replaceState(null, '', window.location.pathname); } catch { /* ignore */ }
+        if (live) setFailed(true);
+      }
+    })();
+    return () => { live = false; };
+  }, []);
+
+  return (
+    <MemberPage title={C.signInTitle}>
+      {failed ? (
+        <View>
+          <Text accessibilityRole="alert" style={[m.p, { marginTop: 24 }]}>{C.expired}</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={() => router.replace('/sign-in' as never)} style={m.btn}>
+            <Text style={m.btnText}>{C.newLink}</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+    </MemberPage>
+  );
+}

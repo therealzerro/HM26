@@ -644,3 +644,12 @@ describe('late-board rule (Ledger 2026-12-14, B)', () => {
     expect(out.matches.map((x: any) => x.jurisdiction)).toEqual(['TX']);
   });
 });
+
+it('the /pro/ brief is not read from the public bucket (wrong variant; Ledger 2026-12-14)', async () => {
+  const { fetchProBrief, PRO_BRIEF_FROM_PUBLIC_BUCKET } = require('../site/build');
+  expect(PRO_BRIEF_FROM_PUBLIC_BUCKET).toBe(false);
+  const real = global.fetch; let called = false;
+  (global as any).fetch = async () => { called = true; throw new Error('must not fetch'); };
+  try { expect(await fetchProBrief(new Date('2026-12-14T12:00:00-05:00'), '/tmp/x')).toBeUndefined(); } finally { (global as any).fetch = real; }
+  expect(called).toBe(false);
+});

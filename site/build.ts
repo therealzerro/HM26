@@ -61,7 +61,16 @@ export function briefDays(now: Date, lookback = BRIEF_MAX_AGE_DAYS): string[] {
   return out;
 }
 /** Fetch the newest released brief into a temp file. Only released days are ever requested. */
+/**
+ * OFF since 2026-12-14 (Ledger): the public bucket holds a LATER-STATE brief
+ * (Midday resolved, All-Day live), not the morning Pro Brief with all 18
+ * numbers. The block stays hidden until the daily run stores the morning
+ * brief privately and the build reads it from there. Do not turn this on to
+ * read the public bucket again.
+ */
+export const PRO_BRIEF_FROM_PUBLIC_BUCKET = false;
 export async function fetchProBrief(now: Date, dir: string): Promise<{ date: string; file: string } | undefined> {
+  if (!PRO_BRIEF_FROM_PUBLIC_BUCKET) return undefined;
   for (const d of briefDays(now)) {
     try {
       const res = await fetch(`${SITE.briefBase}/${d}/hm-pro-brief-${d}.png`, { signal: AbortSignal.timeout(20000) });

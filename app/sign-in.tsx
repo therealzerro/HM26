@@ -44,6 +44,8 @@ export default function SignIn() {
           <Text style={m.p}>{C.sentBody.replace('{email}', sent)}</Text>
           <Text style={m.p}>{C.sentHelp}</Text>
           {err ? <Text accessibilityRole="alert" style={m.err}>{err}</Text> : null}
+          {/* The bot check draws itself here, right above the button, only if Cloudflare needs the visitor to act. */}
+          <View nativeID={BOT_CHECK_ELEMENT_ID} style={{ marginTop: 12 }} />
           <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { void send(sent); }} style={[m.btn, busy && { opacity: 0.6 }]}>
             <Text style={m.btnText}>{C.sendAgain}</Text>
           </TouchableOpacity>
@@ -65,14 +67,14 @@ export default function SignIn() {
             style={m.input}
           />
           {err ? <Text accessibilityRole="alert" style={m.err}>{err}</Text> : null}
+          {/* The bot check draws itself here, right above the button, only if Cloudflare needs the visitor to act. */}
+          <View nativeID={BOT_CHECK_ELEMENT_ID} style={{ marginTop: 12 }} />
           <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { void send(email); }} style={[m.btn, busy && { opacity: 0.6 }]}>
             <Text style={m.btnText}>{C.sendButton}</Text>
           </TouchableOpacity>
           <Text style={m.small}>{C.finePrint}</Text>
         </View>
       )}
-      {/* The bot check draws itself here only if Cloudflare needs the visitor to act. */}
-      <View nativeID={BOT_CHECK_ELEMENT_ID} />
     </MemberPage>
   );
 }

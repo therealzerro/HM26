@@ -20,6 +20,8 @@ export interface Ctx {
   data: SiteData; today: string; publishedClock: string; noindex: boolean; analyticsToken?: string;
   /** A Pro Brief whose three boards have ALL passed public release, copied into the site. */
   proBrief?: { date: string; src: string };
+  /** True once today's All-Day release time (8:45 AM ET) has passed. */
+  alldayDue?: boolean;
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -71,6 +73,10 @@ p{margin:0 0 16px}.small{font-size:16px;line-height:24px;color:var(--small)}.nig
 .btn{display:flex;align-items:center;justify-content:center;min-height:56px;padding:8px 20px;border-radius:14px;background:var(--gold);color:var(--ink);font-weight:700;text-decoration:none;text-align:center;width:100%;max-width:440px;margin:0 auto}
 .btn.pro{background:var(--paper);border:2px solid var(--ink)}
 .note{text-align:center;margin:10px 0 0}
+.first h1{font-size:24px;line-height:28px;margin:0 0 8px}.first .sub{font-size:15px;line-height:21px;margin:0 0 4px}.first .notice{margin:10px 0 0;font-weight:700}.first h2{font-size:18px;line-height:22px;margin:10px 0 0;text-align:center}
+.board.b3{grid-template-columns:repeat(3,max-content);gap:10px 14px;margin:12px auto 4px}.b3 .sig{gap:4px}.hero.b3 .sig b{width:30px;height:38px;font-size:22px;border-radius:8px}.b3 .pick{gap:3px}.b3 .lab{font-size:11px;line-height:14px;min-height:14px;letter-spacing:0}
+.first .stamp{margin:8px auto 12px;font-size:15px;line-height:21px;max-width:none}.first .stamp::before{margin-bottom:8px}.first .btn{min-height:52px}.first .note{margin-top:8px}
+.proof{display:block;text-align:center;margin:14px 0 0;color:var(--paper);font-weight:700;font-size:16px;line-height:22px}.night{padding-top:16px}
 .brief{margin:16px 0 0}.brief img{display:block;width:100%;height:auto;border-radius:14px}.brief figcaption{margin-top:8px}.doors{margin-bottom:28px}.doors .btn{margin-top:12px}.btn.door{background:var(--paper);border:2px solid var(--ink)}.btn.soon{flex-direction:column;opacity:.6;cursor:default;border-style:dashed}.btn.soon small{font-weight:400;font-size:14px;line-height:18px}
 .notice{border:2px solid var(--paper);border-radius:16px;padding:12px 16px;margin:0 0 8px}
 .card{border:2px solid var(--ink);border-radius:16px;padding:24px;margin:32px 0}.card p:first-child{margin-bottom:16px}
@@ -94,8 +100,8 @@ footer nav a{display:inline-block;min-height:48px;line-height:48px;margin-right:
 @keyframes up{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.js .board.graded .pick.m .sig,.js .board.graded .pick.m .lab,.js .board.graded.in .pick.m .sig,.js .board.graded.in .pick.m .lab{opacity:1!important;animation:none!important}}
 @media (min-width:900px){body{font-size:19px;line-height:30px}h1{font-size:52px;line-height:56px}h2{font-size:32px;line-height:38px;margin-top:72px}h3{font-size:22px;line-height:28px}
-.hero .sig b{width:64px;height:76px;font-size:56px}.sig b{font-size:30px}.board{gap:32px 40px}.night{padding:48px 24px 72px}.sticky{display:none}}
-@media (min-width:400px) and (max-width:899px){.hero .sig b{width:52px;height:68px;font-size:40px}}
+.hero .sig b{width:64px;height:76px;font-size:56px}.hero.b3 .sig b{width:48px;height:60px;font-size:38px}.b3 .lab{font-size:14px;line-height:18px}.board.b3{gap:20px 32px}.first h1{font-size:40px;line-height:44px}.first .sub{font-size:18px;line-height:28px}.sig b{font-size:30px}.board{gap:32px 40px}.night{padding:48px 24px 72px}.sticky{display:none}}
+@media (min-width:400px) and (max-width:899px){.hero .sig b{width:52px;height:68px;font-size:40px}.hero.b3 .sig b{width:32px;height:40px;font-size:23px}}
 `.trim().replace(/\n/g, '');
 
 /** The only script: sticky bar show/hide and the one grading motion (4.2). */
@@ -159,7 +165,7 @@ const matchName = (m: MatchRow) => `Signal ${spaced(m.posted_order)}, ${m.match_
 const labelOf = (m: MatchRow) => (m.match_type === 'straight' ? COPY.straight : COPY.box);
 
 /** A board of six signals. `graded` shows the marks; `showMiss` dims misses (record only). */
-function board(rows: BoardRow[], matches: MatchRow[], graded: boolean, o: { hero?: boolean; showMiss?: boolean; labels?: boolean } = {}): string {
+function board(rows: BoardRow[], matches: MatchRow[], graded: boolean, o: { hero?: boolean; showMiss?: boolean; labels?: boolean; three?: boolean } = {}): string {
   if (!rows.length) return '';
   const { slate_date, scope } = rows[0];
   let i = 0;
@@ -171,13 +177,13 @@ function board(rows: BoardRow[], matches: MatchRow[], graded: boolean, o: { hero
     return `<div class="pick${m ? ' m' : ''}"${m ? ` style="--i:${i++}"` : ''}>${signal(r.posted_order, mark, name)}${lab}</div>`;
   }).join('');
   // data-board is what the release guard and the release-time test read (R3 / E2).
-  return `<div class="board${o.hero ? ' hero' : ''}${graded ? ' graded' : ''}" data-board="${scope}:${slate_date}">${picks}</div>`;
+  return `<div class="board${o.hero ? ' hero' : ''}${o.three ? ' b3' : ''}${graded ? ' graded' : ''}" data-board="${scope}:${slate_date}">${picks}</div>`;
 }
 
 // ── Layout (2.1, 2.10) ──────────────────────────────────────────────────────
 interface LayoutIn {
   path: string; type: PageType; title: string; description: string; crumbs?: [string, string][];
-  hero?: string; body: string; index?: boolean; sticky?: boolean; wide?: boolean; sample?: boolean;
+  hero?: string; body: string; index?: boolean; sticky?: boolean; stickyLabel?: string; wide?: boolean; sample?: boolean;
 }
 function layout(ctx: Ctx, p: LayoutIn): Page {
   const canonical = SITE.origin + p.path;
@@ -189,7 +195,7 @@ function layout(ctx: Ctx, p: LayoutIn): Page {
   ];
   const beacon = ctx.analyticsToken
     ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(ctx.analyticsToken)}"}'></script>` : '';
-  const sticky = p.sticky === false ? '' : `<div class="sticky" hidden><a class="btn" href="${esc(freeUrl(ctx, p.type, 'sticky'))}" rel="noopener">${COPY.button}</a></div>`;
+  const sticky = p.sticky === false ? '' : `<div class="sticky" hidden><a class="btn" href="${esc(freeUrl(ctx, p.type, 'sticky'))}" rel="noopener">${p.stickyLabel ?? COPY.button}</a></div>`;
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -234,19 +240,30 @@ function shownBoard(ctx: Ctx): Shown | null {
  * printed only when that time is earlier than the day's first draw.
  */
 export interface SetAt { clock: string; before: boolean }
-export function boardSetAt(rows: BoardRow[]): SetAt | null {
+/**
+ * Minutes after midnight Eastern before which a board counts as set "before the
+ * day's draws": the earliest BET CUTOFF of any stream that day (a board set
+ * before the cutoff is always set before the draw). Sunday skips the draws
+ * that do not run on Sunday. With no cutoff table, the older first-draw time.
+ */
+export function beforeLimit(slateDate: string, cutoffs?: { cutoff_et: string; no_sunday: boolean }[]): number {
+  const sunday = new Date(slateDate + 'T12:00:00Z').getUTCDay() === 0;
+  const mins = (cutoffs ?? []).filter(c => !(sunday && c.no_sunday)).map(c => { const [h, m] = c.cutoff_et.split(':').map(Number); return h * 60 + m; }).filter(Number.isFinite);
+  return mins.length ? Math.min(...mins) : FIRST_DRAW_ET.hour * 60 + FIRST_DRAW_ET.minute;
+}
+export function boardSetAt(rows: BoardRow[], cutoffs?: { cutoff_et: string; no_sunday: boolean }[]): SetAt | null {
   const iso = rows.map(r => r.board_set_at).filter((x): x is string => !!x).sort()[0];
   if (!iso || !rows.length) return null;
   const at = new Date(iso);
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(at).map(x => [x.type, x.value]));
   const etDay = `${p.year}-${p.month}-${p.day}`;
-  const before = etDay < rows[0].slate_date || (etDay === rows[0].slate_date && +p.hour * 60 + +p.minute < FIRST_DRAW_ET.hour * 60 + FIRST_DRAW_ET.minute);
+  const before = etDay < rows[0].slate_date || (etDay === rows[0].slate_date && +p.hour * 60 + +p.minute < beforeLimit(rows[0].slate_date, cutoffs));
   const clock = at.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
   // A board set on another day says so; a bare clock time would read as that morning.
   return { clock: etDay === rows[0].slate_date ? clock : `${fmtDate(etDay)}, ${clock}`, before };
 }
-function stamp(s: Shown): string {
-  const set = boardSetAt(s.rows);
+function stamp(s: Shown, cutoffs?: SiteData['cutoffs']): string {
+  const set = boardSetAt(s.rows, cutoffs);
   if (!set) return '';
   const tail = s.final ? ' Eastern. Graded after the draws.' : set.before ? ' Eastern, before the day\'s draws.' : ' Eastern.';
   return `<p class="stamp">Board set ${esc(set.clock)}${tail}</p>`;
@@ -256,7 +273,7 @@ function heroBoard(ctx: Ctx, type: PageType): string {
   if (!s) return `<p class="notice">Today's board is published here at ${COPY.release} Eastern.</p>\n${button(ctx, type, 'hero', true)}`;
   const notice = s.isToday ? '' : `<p class="notice">Today's board is published here at ${COPY.release} Eastern. This is yesterday's board.</p>\n`;
   return `${notice}${board(s.rows, s.matches, s.final, { hero: true })}
-${stamp(s)}
+${stamp(s, ctx.data.cutoffs)}
 ${button(ctx, type, 'hero', true)}`;
 }
 function gradingRows(s: Shown): string {
@@ -281,14 +298,67 @@ function weekStrip(ctx: Ctx): string {
     return `<span class="day" data-board="allday:${d}" role="img" aria-label="${fmtDay(d)}: ${n ? `${n} of 6 signals matched` : 'no match'}">${rows.map(r => { const m = best(ms, r.rank); return `<span class="tile${m ? (m.match_type === 'straight' ? ' st' : ' m') : ''}"></span>`; }).join('')}</span>`;
   }).join('')}</div>`;
 }
+const HOME = {
+  h1: "Today's 6 Pick 3 numbers. Free, before the draw.",
+  sub: 'Posted every morning at 8:45 Eastern. Checked the same day against Pick 3 and Cash 3 draws in 42 states and provinces. Every match and every miss stays on the record.',
+  button: "Get tomorrow's numbers free",
+  noClaim: 'HitMaster does not claim its numbers are more likely to draw than any other combination. Every combination is equally likely on every draw.',
+} as const;
+const fmtShort = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
+const dayBefore = (d: string) => new Date(Date.parse(d + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
+
+/**
+ * The proof line (first screen, item 6): ONE match from the most recent fully
+ * graded All-Day board. A straight match is preferred. Never a count or a rate.
+ */
+export function proofLine(ctx: Ctx): string {
+  const day = boardDates(ctx.data, 'allday').filter(d => d <= ctx.today && isFinal(ctx.data, d, 'allday')).pop();
+  if (!day) return '';
+  const yesterday = day === dayBefore(ctx.today);
+  const ms = matchesFor(ctx.data, day, 'allday').slice().sort((a, b) =>
+    (a.match_type === 'straight' ? 0 : 1) - (b.match_type === 'straight' ? 0 : 1) || a.rank - b.rank || a.jurisdiction.localeCompare(b.jurisdiction) || a.session.localeCompare(b.session));
+  const m = ms[0];
+  const text = m
+    ? `${yesterday ? 'Yesterday:' : `On ${fmtShort(day)}:`} ${m.posted_order} drew ${m.match_type === 'straight' ? 'straight' : 'in any order'} in ${streamLabel(m.jurisdiction)} ${m.session === 'midday' ? 'Midday' : 'Evening'}.`
+    : yesterday ? "Yesterday's board is graded on the record." : `The ${fmtShort(day)} board is graded on the record.`;
+  return `<a class="proof" href="/record/">${esc(text)}</a>`;
+}
+
+/** The first screen (docs/mkt107_first_screen.md): h1, sub, board, stamp, gold button, proof line. */
+function firstScreen(ctx: Ctx): string {
+  const s = shownBoard(ctx);
+  const gold = `<a class="btn" href="${esc(freeUrl(ctx, 'home', 'hero'))}" rel="noopener">${HOME.button}</a>
+<p class="note small">${COPY.note}</p>`;
+  let mid = '';
+  if (s && s.isToday) mid = board(s.rows, s.matches, s.final, { hero: true, three: true });
+  else {
+    // No board of today: before 8:45 it is simply not out yet; after, the run was missed. Never a made-up board.
+    const line = ctx.alldayDue ? 'No board was posted today.' : `Today's numbers post at ${COPY.release} Eastern.`;
+    const head = s ? (!ctx.alldayDue && s.date === dayBefore(ctx.today) ? "Yesterday's board" : fmtDate(s.date)) : '';
+    mid = `<p class="notice">${line}</p>${s ? `\n<h2>${esc(head)}</h2>\n${board(s.rows, s.matches, s.final, { hero: true, three: true })}` : ''}`;
+  }
+  return `<div class="first"><h1>${esc(HOME.h1)}</h1>
+<p class="sub">${esc(HOME.sub)}</p>
+${mid}
+<div data-hero-btn>${s ? stamp(s, ctx.data.cutoffs) : ''}
+${gold}
+${proofLine(ctx)}</div></div>`;
+}
+
 export function homePage(ctx: Ctx, open: Stream[]): Page {
+  const price = ctx.data.config.pro_price_display;
+  const proUrl = ctx.data.config.social_pro_url;
   return layout(ctx, {
-    path: '/', type: 'home',
-    title: 'HitMaster ZK6: six signals a day, graded in the open',
-    description: 'Six signals posted every morning before the draw, then graded the same day across 42 states and provinces. Every match and every miss stays on the record.',
-    hero: `<h1>Six signals a day. Posted before the draw. Graded in the open.</h1>
-${heroBoard(ctx, 'home')}`,
-    body: `<h2>Check our record</h2>
+    path: '/', type: 'home', stickyLabel: HOME.button,
+    title: "Today's 6 Pick 3 numbers, free before the draw | HitMaster ZK6",
+    description: 'Six Pick 3 numbers posted every morning before the draw, then graded the same day against draws in 42 states and provinces. Every match and every miss stays on the record.',
+    hero: firstScreen(ctx),
+    body: `${open.length === STREAMS.length ? `<h2>Find your state</h2>
+<p>${open.map(s => `<a href="/${s.slug}/">${esc(s.name)}</a>`).join(' &middot; ')}</p>
+` : ''}${proUrl ? `<div class="card"><p>Pro gets all three boards before the draws: Midday, Evening and All-Day.${price ? ` ${esc(price)}.` : ''}</p>
+<a class="btn pro" href="${esc(withUtm(proUrl, 'home', 'pro'))}" rel="noopener">Go Pro on Facebook</a>
+<p class="note"><a href="/pro/">See what Pro includes</a></p></div>
+` : ''}<h2>Check our record</h2>
 <p>Bright is a match. Dim is a miss. We keep both.</p>
 ${weekStrip(ctx)}
 <p><a href="/record/">See all 30 days</a></p>
@@ -297,10 +367,7 @@ ${weekStrip(ctx)}
 <p><a href="/how-it-works/">Read the full explanation</a></p>
 <h2>What a signal is</h2>
 <p>${esc(VERBATIM.definition)}</p>
-<h2>Find your state or province</h2>
-${open.length
-    ? `<p>See the results we have on record where you live.</p><p>${open.map(s => `<a href="/${s.slug}/">${esc(s.name)}</a>`).join(' &middot; ')}</p>`
-    : `<p>State pages open one at a time as we verify each one. Today's board covers all of them.</p>`}
+<p>${esc(HOME.noClaim)}</p>
 <h2>Get the board every morning</h2>
 <p>The free group on Facebook gets the six signals each morning and the graded board the next day.</p>
 ${button(ctx, 'home', 'footer')}`,

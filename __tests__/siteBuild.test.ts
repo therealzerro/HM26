@@ -174,12 +174,111 @@ describe('design v2', () => {
       for (const m of p.html.matchAll(/class="sig s-(straight|box)" role="img" aria-label="([^"]*)"/g)) {
         if (/^Signal/.test(m[2])) expect(m[2]).toMatch(new RegExp(`${m[1]} match in`));
       }
-      for (const b of p.html.matchAll(/<a class="btn"[^>]*>([^<]*)<\/a>/g)) expect(b[1]).toBe('Join the free group on Facebook');
+      for (const b of p.html.matchAll(/<a class="btn"[^>]*>([^<]*)<\/a>/g)) expect(["Join the free group on Facebook", "Get tomorrow's numbers free"]).toContain(b[1]);
     }
     const samples = r.pages.filter(p => p.sample);
     expect(samples.map(p => p.path)).toEqual(['/florida/', expect.stringMatching(/^\/results\//), '/number/482/']);
     for (const p of samples) { expect(p.index).toBe(false); expect(p.html).toContain('SAMPLE'); }
     expect(buildSite({ now: at('09:00'), fixtures }).pages.some(p => p.sample)).toBe(false);
+  });
+});
+
+describe('stamp: before the earliest bet cutoff (operator list, 12/13)', () => {
+  const { beforeLimit, boardSetAt } = require('../site/render');
+  const cut = [{ cutoff_et: '09:48:00', no_sunday: true }, { cutoff_et: '10:30', no_sunday: true }, { cutoff_et: '12:00', no_sunday: false }, { cutoff_et: '22:42', no_sunday: true }];
+  const row = (date: string, iso: string) => [{ slate_date: date, scope: 'allday', rank: 1, posted_order: '123', board_set_at: iso }];
+  it('Monday to Saturday the limit is 9:48 AM; Sunday skips the no-Sunday draws', () => {
+    expect(beforeLimit('2026-12-14', cut)).toBe(9 * 60 + 48);   // Monday
+    expect(beforeLimit('2026-12-13', cut)).toBe(12 * 60);       // Sunday
+    expect(beforeLimit('2026-12-14')).toBe(9 * 60 + 53);        // no table yet: the older first-draw time
+    expect(beforeLimit('2026-12-14', [])).toBe(9 * 60 + 53);
+  });
+  it('9:47 is before, 9:48 is not; on Sunday 11:59 is before', () => {
+    expect(boardSetAt(row('2026-12-14', '2026-12-14T09:47:00-05:00'), cut).before).toBe(true);
+    expect(boardSetAt(row('2026-12-14', '2026-12-14T09:48:00-05:00'), cut).before).toBe(false);
+    expect(boardSetAt(row('2026-12-14', '2026-12-14T09:50:00-05:00')).before).toBe(true);   // old rule, no table
+    expect(boardSetAt(row('2026-12-13', '2026-12-13T11:59:00-05:00'), cut).before).toBe(true);
+    expect(boardSetAt(row('2026-12-13', '2026-12-13T12:00:00-05:00'), cut).before).toBe(false);
+  });
+  it('no cutoff time is ever printed on a page', () => {
+    const h = buildSite({ now: at('09:00'), fixtures }).pages.map(p => p.html).join('');
+    expect(h).not.toMatch(/cutoff|9:48|last chance/i);
+  });
+});
+
+describe('home first screen (docs/mkt107_first_screen.md)', () => {
+  const { proofLine } = require('../site/render');
+  const home = (now: Date, f = fixtures) => buildSite({ now, fixtures: f }).pages.find(x => x.path === '/')!.html;
+  const text = (h: string) => h.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#39;|&apos;/g, "'").replace(/\s+/g, ' ');
+  const variant = (name: string, edit: (raw: any) => void) => {
+    const raw = JSON.parse(require('fs').readFileSync(fixtures, 'utf8')); edit(raw);
+    const f = join(require('os').tmpdir(), `site_sample_${name}.json`); require('fs').writeFileSync(f, JSON.stringify(raw)); return f;
+  };
+  it('carries the h1, sub, board of two rows of three, stamp, gold button, in that order', () => {
+    const h = home(at('09:00'));
+    expect(h).toContain("<title>Today's 6 Pick 3 numbers, free before the draw | HitMaster ZK6</title>".replace("'", '&#39;').replace('&#39;', "'"));
+    const order = ["<h1>Today's 6 Pick 3 numbers. Free, before the draw.</h1>", 'Posted every morning at 8:45 Eastern.', 'class="board hero b3"', 'class="stamp"', ">Get tomorrow's numbers free</a>", 'Free. The board is posted there every morning.', 'class="proof"']
+      .map(x => h.indexOf(x));
+    expect(order.every(i => i > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect((h.match(/<h1/g) ?? []).length).toBe(1);
+    expect(h).toMatch(/<div class="sticky" hidden><a class="btn"[^>]*>Get tomorrow's numbers free<\/a>/);
+    expect(h).toMatch(/<a class="btn" href="https:\/\/www\.facebook\.com\/groups\/[^"]*utm_source=site[^"]*utm_campaign=hero"/);
+  });
+  it('before 8:45 says when the numbers post and shows yesterday\'s board under its heading', () => {
+    const h = home(at('08:00'));
+    expect(h).toContain("Today's numbers post at 8:45 AM Eastern.");
+    expect(h).toContain("<h2>Yesterday's board</h2>");
+    expect(h).toContain('data-board="allday:2026-12-13"');
+    expect(h).not.toContain('data-board="allday:2026-12-14"');
+    expect(h).not.toContain('No board was posted today.');
+  });
+  it('a missed run says so and shows the most recent board under its date, never a made-up one', () => {
+    const f = variant('missed', raw => { raw.boards = raw.boards.filter((b: any) => b.slate_date !== '2026-12-14'); });
+    const h = home(at('13:00'), f);
+    expect(h).toContain('No board was posted today.');
+    expect(h).toContain('<h2>December 13, 2026</h2>');
+    expect(h).not.toContain("Yesterday's board");
+    expect(h).not.toContain('data-board="allday:2026-12-14"');
+  });
+  it('graded: the stamp says graded after the draws', () => {
+    const f = variant('graded', raw => { raw.days = raw.days.map((d: any) => d.slate_date === '2026-12-14' ? { ...d, graded_final: true } : d);
+      if (!raw.days.some((d: any) => d.slate_date === '2026-12-14' && d.scope === 'allday')) raw.days.push({ slate_date: '2026-12-14', scope: 'allday', midday_rows: 30, evening_rows: 40, graded_final: true }); });
+    expect(home(at('23:30'), f)).toMatch(/class="stamp">Board set [^<]* Eastern\. Graded after the draws\./);
+  });
+  it('proof line: one match, straight preferred, real date word, no count or rate, links to the record', () => {
+    const raw = JSON.parse(require('fs').readFileSync(fixtures, 'utf8'));
+    const mk = (matches: any[], today: string) => proofLine({ today, data: { ...raw, matches } } as any);
+    const day = '2026-12-13';
+    const box = { slate_date: day, scope: 'allday', rank: 1, posted_order: '326', jurisdiction: 'FL', session: 'midday', match_type: 'box' };
+    const straight = { ...box, rank: 4, posted_order: '482', jurisdiction: 'GA', session: 'evening', match_type: 'straight' };
+    expect(mk([box, straight], '2026-12-14')).toBe('<a class="proof" href="/record/">Yesterday: 482 drew straight in Georgia Evening.</a>');
+    expect(mk([box], '2026-12-14')).toBe('<a class="proof" href="/record/">Yesterday: 326 drew in any order in Florida Midday.</a>');
+    expect(mk([], '2026-12-14')).toBe('<a class="proof" href="/record/">Yesterday&#39;s board is graded on the record.</a>'.replace('&#39;', "'"));
+    // not yesterday: the real date, never the word
+    const older = raw.days.map((d: any) => d.slate_date === '2026-12-14' ? { ...d, graded_final: false } : d);
+    const line = proofLine({ today: '2026-12-15', data: { ...raw, days: older, matches: [box] } } as any);
+    expect(line).toContain('On Dec 13: 326 drew in any order in Florida Midday.');
+    for (const l of [mk([box, straight], '2026-12-14'), mk([], '2026-12-14'), line]) {
+      const t = text(l).replace(/\b\d{3}\b/, '').replace(/Dec \d+/, '');
+      expect(t).not.toMatch(/\d|%|\bof\b|percent|rate|total/i);
+    }
+  });
+  it('names no site account and no email form on the home page', () => {
+    const h = home(at('09:00'));
+    expect(text(h)).not.toMatch(/account|sign in|log in|email/i);
+    expect(h).not.toMatch(/<form|<input/);
+    expect(h).not.toContain('Opening soon');
+  });
+  it('Pro block: price from config, Facebook door, link to the Pro page; no state picker until the stream pages exist', () => {
+    const h = home(at('09:00'));
+    const price = JSON.parse(require('fs').readFileSync(fixtures, 'utf8')).config.pro_price_display;
+    expect(h).toContain(`Pro gets all three boards before the draws: Midday, Evening and All-Day. ${price}.`);
+    expect(h).toMatch(/<a class="btn pro" href="[^"]*utm_medium=home[^"]*" rel="noopener">Go Pro on Facebook<\/a>/);
+    expect(h).toContain('<a href="/pro/">See what Pro includes</a>');
+    expect(h).not.toContain('Find your state');
+    expect(h).not.toContain('one at a time');
+    expect(h).toContain('HitMaster does not claim its numbers are more likely to draw than any other combination.');
   });
 });
 
@@ -197,7 +296,8 @@ describe('two doors (MKT-108 6.1 / 6.2)', () => {
   it('pro: both doors, price from config, required lines, no crypto link yet', () => {
     const h = page('/pro/');
     expect(h).toContain('<h1>Pro: all three boards before the draws</h1>');
-    expect(h).toContain('Midday, Evening and All-Day. $4.99/mo.');
+    const price = JSON.parse(require('fs').readFileSync(fixtures, 'utf8')).config.pro_price_display; // from config, never typed here
+    expect(h).toContain(`Midday, Evening and All-Day. ${price}.`);
     expect(h).toMatch(/<span class="btn pro soon"[^>]*>Go Pro on the site \(pay with crypto\)<small>Opening soon/);
     expect(h).toMatch(/<a class="btn pro" href="https:\/\/www\.facebook\.com\/HitMasterapp\/subscribe\/[^"]*" rel="noopener">Go Pro on Facebook \(pay by card\)<\/a>/);
     expect(h).toContain('Pro is the same on both. Pick the way you like to pay.');

@@ -17,10 +17,16 @@ import { RELEASE, SITE, type Scope } from './config';
 export interface BoardRow { slate_date: string; scope: Scope; rank: number; posted_order: string; /** When the board was set (the stored slate's creation time). Absent until the view carries it. */ board_set_at?: string | null }
 export interface MatchRow { slate_date: string; scope: Scope; rank: number; posted_order: string; jurisdiction: string; session: 'midday' | 'evening'; match_type: 'straight' | 'box' }
 export interface DayRow { slate_date: string; scope: Scope; midday_rows: number; evening_rows: number; graded_final: boolean }
-export interface ResultRow { jurisdiction: string; game: string; date_et: string; session: 'midday' | 'evening'; result_digits: string; comboset_sorted: string; source: string; verified_at: string }
+export interface ResultRow { jurisdiction: string; game: string; date_et: string; session: 'midday' | 'evening'; result_digits: string; comboset_sorted: string; /** verified against a second source */ checked: boolean; /** order within one stream, date and session; stable, NOT the order the draws were held */ draw_no: number }
+export interface StreamRow { jurisdiction: string; checked_through: string | null; last_import_at: string | null }
+export interface CutoffRow { stream: string; name: string | null; cutoff_et: string; no_sunday: boolean }
 export interface SiteData {
   boards: BoardRow[]; matches: MatchRow[]; days: DayRow[]; results: ResultRow[];
   config: Record<string, string>;
+  /** Bet cutoffs (public.draw_cutoffs). Used only to judge the stamp; never printed. Absent until the table is applied. */
+  cutoffs?: CutoffRow[];
+  /** One row per stream (site_public_streams). */
+  streams?: StreamRow[];
   source: 'live' | 'fixtures' | 'none';
 }
 
@@ -61,8 +67,7 @@ function fromFixtures(now: Date, file: string): SiteData {
   const matches = raw.matches.filter(m => isReleased(m.slate_date, m.scope, now));
   const keys = new Set(boards.map(b => `${b.slate_date}|${b.scope}`));
   const days = raw.days.filter(d => keys.has(`${d.slate_date}|${d.scope}`));
-  const results = raw.results.filter(r => r.verified_at && /^official_/.test(r.source));
-  return { boards, matches, days, results, config: raw.config, source: 'fixtures' };
+  return { boards, matches, days, results: raw.results ?? [], streams: raw.streams ?? [], cutoffs: raw.cutoffs, config: raw.config, source: 'fixtures' };
 }
 
 function fromDatabase(url: string): SiteData {
@@ -70,7 +75,9 @@ function fromDatabase(url: string): SiteData {
     'boards',  (select coalesce(json_agg(t), '[]') from (select * from site_public_boards where slate_date >= current_date - 45 order by slate_date, scope, rank) t),
     'matches', (select coalesce(json_agg(t), '[]') from (select * from site_public_matches where slate_date >= current_date - 45) t),
     'days',    (select coalesce(json_agg(t), '[]') from (select * from site_public_days where slate_date >= current_date - 45) t),
-    'results', (select coalesce(json_agg(t), '[]') from site_public_results t),
+    'results', (select coalesce(json_agg(t), '[]') from (select * from site_public_results order by jurisdiction, date_et, session, draw_no) t),
+    'streams', (select coalesce(json_agg(t), '[]') from site_public_streams t),
+    'cutoffs', (select coalesce(json_agg(t), '[]') from (select stream, name, cutoff_et, no_sunday from draw_cutoffs) t),
     'config',  (select coalesce(json_object_agg(key, value), '{}') from site_public_config))`;
   // The URL goes in the environment, never on the command line or in a log.
   const out = execFileSync('psql', ['-X', '-At', '-v', 'ON_ERROR_STOP=1', '-c', sql], {
@@ -80,7 +87,7 @@ function fromDatabase(url: string): SiteData {
   const j = JSON.parse(out);
   const config: Record<string, string> = {};
   for (const [k, v] of Object.entries(j.config ?? {})) config[k] = cleanCfg(v);
-  return { boards: j.boards, matches: j.matches, days: j.days, results: j.results, config, source: 'live' };
+  return { boards: j.boards, matches: j.matches, days: j.days, results: j.results, streams: j.streams, cutoffs: j.cutoffs, config, source: 'live' };
 }
 
 function pgEnv(url: string): Record<string, string> {

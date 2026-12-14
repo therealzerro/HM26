@@ -38,7 +38,7 @@ function sampleResults(today: string): ResultRow[] {
     const date = new Date(Date.parse(today + 'T12:00:00Z') - d * 86400000).toISOString().slice(0, 10);
     codes.forEach((jurisdiction, j) => (['midday', 'evening'] as const).forEach((session, k) => {
       const result_digits = d % 9 === 0 && j < 2 ? '482' : String((d * 37 + j * 113 + k * 59 + 7) % 1000).padStart(3, '0');
-      out.push({ jurisdiction, game: 'Pick 3', date_et: date, session, result_digits, comboset_sorted: '', source: `official_${jurisdiction.toLowerCase()}`, verified_at: date });
+      out.push({ jurisdiction, game: 'Pick 3', date_et: date, session, result_digits, comboset_sorted: '', checked: true, draw_no: 1 });
     }));
   }
   return out;
@@ -92,13 +92,14 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
   const allday = [...new Set(data.boards.filter(x => x.scope === 'allday').map(x => x.slate_date))].sort();
   const shown = allday.includes(today) ? today : allday.filter(d => d < today).pop();
   if (shown) {
-    const set = boardSetAt(data.boards.filter(x => x.scope === 'allday' && x.slate_date === shown));
+    const set = boardSetAt(data.boards.filter(x => x.scope === 'allday' && x.slate_date === shown), data.cutoffs);
     if (!set) flags.push(`NO STAMP: board ${shown} has no set time`);
     else if (!set.before) flags.push(`LATE BOARD: ${shown} set ${set.clock} ET, not before the first draw`);
   }
   // A brief is shown only when all three of its day's boards are released at build time (checked again here).
   const brief = opts.proBrief && briefDays(now, 400).includes(opts.proBrief.date) ? opts.proBrief : undefined;
   const ctx: Ctx = { data, today, publishedClock: etClock(now), noindex: !index, analyticsToken: opts.analyticsToken,
+    alldayDue: releaseInstant(today, 'allday').getTime() <= now.getTime(),
     proBrief: brief ? { date: brief.date, src: `/img/pro-brief-${brief.date}.png` } : undefined };
 
   // No stream page is open: a stream opens only when its last 30 days are

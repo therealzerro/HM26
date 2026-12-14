@@ -15,7 +15,19 @@ export interface BoardRow { slate_date: string; scope: Scope; rank: number; post
   /** Stored with the board: the score and the four readings (signal_burst is the draw-gap reading). */
   energy_score?: number | null; signal_box?: number | null; signal_pburst?: number | null; signal_co?: number | null; signal_burst?: number | null }
 export interface MatchRow { slate_date: string; scope: Scope; rank: number; posted_order: string; jurisdiction: string; session: 'midday' | 'evening'; result_digits: string; match_type: 'straight' | 'box' }
-export interface MemberAccess { pro: boolean; history_from: string; signal_checks_left: number | null; today_et: string }
+/** What the server says about one of today's boards, whether or not this member may see it yet. */
+export type BoardToday = 'written' | 'open' | 'closed';
+export interface MemberAccess {
+  pro: boolean; history_from: string; signal_checks_left: number | null; today_et: string;
+  /** First date with a draw result on record: Results is open in full to every member (rulings item 19). */
+  results_from?: string;
+  /**
+   * Today's boards: 'written' = a board is stored; 'open' = none yet and one can still be posted;
+   * 'closed' = none, and a result of that part of today is already stored, so none can be posted.
+   * Free is told about the All-Day board only. Absent until migration m5f is applied.
+   */
+  boards_today?: Partial<Record<Scope, BoardToday>>;
+}
 
 export class MemberDataError extends Error { constructor(public status: number) { super(`member data ${status}`); } }
 
@@ -66,6 +78,17 @@ export type BoardState =
   | { kind: 'covered' }
   /** Nothing to show: not written yet, or set too late to count as posted. */
   | { kind: 'none' };
+
+/**
+ * Which line stands in for a board of TODAY that is not on the screen (rulings item 1), so the
+ * line is never untrue: 'before' = written and waiting for its Free release time; 'notYet' = not
+ * written and still can be; 'noBoard' = none was posted (too late now, or written too late to count).
+ * Without the server's word (older server) it falls back to the release clock alone.
+ */
+export function waitingLine(st: BoardState, today: BoardToday | undefined): 'before' | 'notYet' | 'noBoard' {
+  if (st.kind === 'covered') return today === 'open' ? 'notYet' : today === 'closed' ? 'noBoard' : 'before';
+  return today === 'open' ? 'notYet' : 'noBoard';
+}
 
 /** What to draw for one of a day's boards, from the rows the server returned for that day. */
 export function boardState(scope: Scope, boardDate: string, rows: readonly BoardRow[], pro: boolean, nowMs: number): BoardState {

@@ -1,8 +1,27 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-14 · v7.66
+Content Agent Handoff · 2026-12-14 · v7.67
 ================================================================================
+CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
+  Gemini CLI: removed from this machine 12/14 (program and its folder). Do not
+  install it again. Codex: still installed, untouched, waiting on the operator's
+  word. (The Gemini app used to generate reel video is not a coding agent and is
+  not affected.)
+v7.67 (2026-12-14, 12:45 PM ET) — NO CAPTION CHANGE. The valve stands.
+MEMBER SCREENS: LEDGER RULED ON ALL 147 STRINGS (docs/m5_stage3b_ledger_rulings.md).
+  Applied in code, committed, NOT uploaded: the test address serves the earlier
+  build until member-deploy is run by hand.
+  Two rulings need the server and are NOT live. Migration drafted, NOT applied,
+  needs the operator's yes:
+  supabase/migrations/2026_12_14_mkt108_m5f_results_open_boards_today.sql
+  (Results open in full to every member; the home's "not posted yet" lines).
+  Item 6 (score any number in Check a number): reported in the audit, nothing
+  built, operator rules. Screen and the /pro/ line stay as they are until then.
+SIGN-IN EMAIL: one change allowed by Ledger if Supabase has no Reply-To and no
+  plain-text option: ONE line directly above the footer,
+  "Need help? Email zerro@hitmasterzk.com". NOT added yet: the operator has not
+  said whether Supabase offers either option.
 v7.66 (2026-12-14, 11:30 AM ET) — STATE AT CLOSE OF THE MORNING. NO CAPTION CHANGE. The valve stands.
 MEMBER HOST (M5 stage 4): LIVE ON ITS TEST ADDRESS, https://hitmasterzk-app.pages.dev
   (Pages project hitmasterzk-app; started by hand: Actions > member-deploy).

@@ -58,9 +58,12 @@ export default function MemberNumber() {
               <Text style={m.small}>{C.scoreNote}</Text>
               {READINGS.some(([, f]) => p[f] != null) ? <Text accessibilityRole="header" style={m.h2}>{C.detailReadings}</Text> : null}
               {READINGS.map(([k, f]) => (p[f] == null ? null : (
-                <View key={k} style={[m.row, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}>
-                  <Text style={{ color: INK, fontSize: 17 }}>{C.readings[k]}</Text>
-                  <Text style={{ color: INK, fontSize: 17, fontWeight: '700' }}>{readingPct(p[f]!)}</Text>
+                <View key={k} style={m.row}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={{ color: INK, fontSize: 17 }}>{C.readings[k]}</Text>
+                    <Text style={{ color: INK, fontSize: 17, fontWeight: '700' }}>{readingPct(p[f]!)}</Text>
+                  </View>
+                  <Text style={[m.small, { marginTop: 2 }]}>{C.readingLines[k]}</Text>
                 </View>
               )))}
             </View>

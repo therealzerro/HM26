@@ -17,7 +17,9 @@ export default function MemberResults() {
   const { date: asked } = useLocalSearchParams<{ date?: string }>();
   const [step, setStep] = useState(0);
   const { state, failed, reload } = useMemberLoad(async (s, a) => {
-    const date = clampDate(addDays(clampDate(asked, a.history_from, a.today_et), step), a.history_from, a.today_et);
+    // Results are open in full to every member (rulings item 19): the floor is the first result on record, not the member's window.
+    const floor = a.results_from ?? a.history_from;
+    const date = clampDate(addDays(clampDate(asked, floor, a.today_et), step), floor, a.today_et);
     const rows = await getResults(s, date, date);
     return { date, followed: await loadFollowed(s.user_id, STREAMS.map(x => x.code)), rows: [...rows].sort((x, y) => streamName(x.jurisdiction).localeCompare(streamName(y.jurisdiction))) };
   }, [asked, step]);
@@ -29,7 +31,7 @@ export default function MemberResults() {
       {state ? (
         <View>
           <Text style={[m.p, { fontWeight: '700' }]}>{fmtDay(state.data.date)}</Text>
-          <DayPager date={state.data.date} from={state.access.history_from} today={state.access.today_et} onGo={d => setStep(x => x + d)} />
+          <DayPager date={state.data.date} from={state.access.results_from ?? state.access.history_from} today={state.access.today_et} onGo={d => setStep(x => x + d)} />
           {state.data.followed.length > 0 ? (
             <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
               {([[false, A.resultsMine], [true, A.resultsAll]] as const).map(([v, label]) => (
@@ -54,7 +56,6 @@ export default function MemberResults() {
               </View>
             );
           })}
-          <Text style={m.small}>{state.access.pro ? C.windowPro : C.windowFree}</Text>
         </View>
       ) : failed ? <LoadFailed retry={() => { void reload(); }} /> : null}
     </MemberPage>

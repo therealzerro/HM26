@@ -15,7 +15,7 @@ import { SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
 import { MemberPage, m, INK, GOLD, PAPER } from '@/components/member/MemberPage';
 import { Cells, LoadFailed, Six, go, streamName, useMemberLoad } from '@/components/member/parts';
 import { getHomeStream } from '@/lib/memberAuth';
-import { addDays, boardState, easternClock, fmtDay, getBoards, getMatches, getResults, latestByPart, proofMatch, type BoardRow, type Scope } from '@/lib/memberData';
+import { addDays, boardState, easternClock, fmtDay, getBoards, getMatches, getResults, latestByPart, proofMatch, waitingLine, type BoardRow, type BoardToday, type Scope } from '@/lib/memberData';
 import { STREAMS } from '@/site/streams';
 
 /** Tools a member can open in this build. A tool appears on the home only once its member screen exists. */
@@ -32,11 +32,15 @@ function Tool({ label, tag, onPress }: { label: string; tag?: string; onPress: (
   );
 }
 
-function ProBoards({ today, boards, now }: { today: string; boards: readonly BoardRow[]; now: number }) {
+type TodayBoards = Partial<Record<Scope, BoardToday>> | undefined;
+function ProBoards({ today, boards, now, told }: { today: string; boards: readonly BoardRow[]; now: number; told: TodayBoards }) {
   const order: Scope[] = ['midday', 'evening', 'allday'];
   const [tab, setTab] = useState<Scope>('midday');
-  const none = boards.length === 0;
-  if (none && easternClock(now).minutes < PRO_ROOM_MINUTES) return <Text style={[m.p, { marginBottom: 0 }]}>{C.proBefore}</Text>;
+  // No board at all yet: one line, no tabs. "Not posted yet" while any of the three can still be posted.
+  if (boards.length === 0) {
+    const open = told ? (['midday', 'evening', 'allday'] as const).some(sc => told[sc] === 'open') : easternClock(now).minutes < PRO_ROOM_MINUTES;
+    return <Text style={[m.p, { marginBottom: 0 }]}>{open ? C.proNotYet : C.noBoard}</Text>;
+  }
   const st = boardState(tab, today, boards, true, now);
   return (
     <View>
@@ -47,7 +51,7 @@ function ProBoards({ today, boards, now }: { today: string; boards: readonly Boa
           </TouchableOpacity>
         ))}
       </View>
-      {st.kind === 'open' ? <Six picks={st.picks} /> : <Text style={[m.p, { marginBottom: 0 }]}>{C.noBoard}</Text>}
+      {st.kind === 'open' ? <Six picks={st.picks} /> : <Text style={[m.p, { marginBottom: 0 }]}>{waitingLine(st, told?.[tab]) === 'notYet' ? C.proNotYet : C.noBoard}</Text>}
     </View>
   );
 }
@@ -95,9 +99,9 @@ export default function MemberHome() {
 
             <View style={m.card}>
               <Text accessibilityRole="header" style={[m.h2, { marginTop: 0 }]}>{access.pro ? C.proHeading : C.freeHeading}</Text>
-              {access.pro ? <ProBoards today={access.today_et} boards={data.boards} now={at} /> : (
+              {access.pro ? <ProBoards today={access.today_et} boards={data.boards} now={at} told={access.boards_today} /> : (
                 <View>
-                  {allday.kind === 'open' ? <Six picks={allday.picks} /> : <Text style={m.p}>{allday.kind === 'covered' ? C.freeBefore : C.noBoard}</Text>}
+                  {allday.kind === 'open' ? <Six picks={allday.picks} /> : <Text style={m.p}>{{ before: C.freeBefore, notYet: C.freeNotYet, noBoard: C.noBoard }[waitingLine(allday, access.boards_today?.allday)]}</Text>}
                   <Text style={[m.p, { marginTop: 16, marginBottom: 0 }]}>{C.freeUnder}</Text>
                   <TouchableOpacity accessibilityRole="link" onPress={proPage} style={m.linkRow}><Text style={m.link}>{C.seePro}</Text></TouchableOpacity>
                 </View>

@@ -57,9 +57,12 @@ export default function MemberCheck() {
           )}
           {r.score != null ? <Text style={m.small}>{C.scoreNote}</Text> : null}
           {r.readings ? (Object.keys(C.readings) as (keyof typeof C.readings)[]).map(k => (
-            <View key={k} style={[m.row, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}>
-              <Text style={{ color: INK, fontSize: 17 }}>{C.readings[k]}</Text>
-              <Text style={{ color: INK, fontSize: 17, fontWeight: '700' }}>{readingPct(r.readings![k])}</Text>
+            <View key={k} style={m.row}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text style={{ color: INK, fontSize: 17 }}>{C.readings[k]}</Text>
+                <Text style={{ color: INK, fontSize: 17, fontWeight: '700' }}>{readingPct(r.readings![k])}</Text>
+              </View>
+              <Text style={[m.small, { marginTop: 2 }]}>{C.readingLines[k]}</Text>
             </View>
           )) : null}
           <View style={{ marginTop: 16 }}>

@@ -3,9 +3,12 @@
  *
  * MEMBER HOME: FINAL COPY, Ledger 2026-12-14 ("Nothing else on the member home").
  * Do not add or reword a home line without a ruling. Tier names are Free and Pro only.
- * Rank reads "1st … 6th" (posted order), never "top" or "best" (wording rule B4).
+ * Rank reads "1st … 6th", never "top" or "best" (wording rule B4).
  *
- * INNER SCREENS (Results, Boards, Our record): DRAFT, not ruled yet.
+ * EVERY OTHER LINE HERE IS RULED TOO: Ledger's rulings on the stage 3b report,
+ * 2026-12-14 (docs/m5_stage3b_ledger_rulings.md): the draft strings approved as
+ * written, except the lines that file changes. Lines still marked DRAFT below were
+ * drafted then and are now approved. Do not reword any line without a ruling.
  */
 export const HOME_COPY = {
   tab: 'Home',
@@ -22,7 +25,10 @@ export const HOME_COPY = {
   freeUnder: 'The Midday and Evening boards open to Free after their draws. Pro has all three now.',
   seePro: 'See Pro',
   proHeading: "Today's boards",
-  proBefore: "Today's boards post at 8:30 AM Eastern.",
+  // Waiting lines (rulings item 1): each is true whenever it shows. Which one shows is decided by
+  // lib/memberData.ts waitingLine(), from what the server says about today's boards.
+  proNotYet: "Today's boards are not posted yet.",
+  freeNotYet: "Today's board is not posted yet.",
   tabs: { midday: 'Midday', evening: 'Evening', allday: 'All-Day' },
   noBoard: 'No board was posted today.',
   posted: ['1st', '2nd', '3rd', '4th', '5th', '6th'],
@@ -61,12 +67,19 @@ export const HOME_COPY = {
   scoreLabel: 'ZK6 score', // (Ledger) B1: never "energy"
   scoreNote: 'A ZK6 score describes how a combination sits in past draws. It does not measure how likely it is to be drawn.', // (Ledger) B1
   onBoard: "On today's {board} board", // (Ledger) B2
-  notOnBoards: "Not on today's boards.", // (Ledger) B2
+  notOnBoards: 'Not on a board open to you today.', // (Ledger) rulings item 4: the same line for a covered board and for none
   boardName: { allday: 'All-Day', midday: 'Midday', evening: 'Evening' },
-  // The four readings: names are DRAFT, for Ledger to name (rule B3). What each measures is in docs/web_member_strings.md.
-  readings: { box: 'Set history', pburst: 'Position pairs', co: 'Pairs together', dgc: 'Draw gaps' },
+  // The four readings: names and the one line under each are RULED (rulings item 9). Plain figures only:
+  // no colour scale, no adjective, no word for high or low.
+  readings: { box: 'Set history', pburst: 'Position pairs', co: 'Pairs together', dgc: 'Draw spacing' },
+  readingLines: {
+    box: 'How often these three digits were drawn in any order.',
+    pburst: 'How often its digit pairs were drawn in the same positions.',
+    co: 'How often its digit pairs were drawn in the same draw.',
+    dgc: 'How evenly spaced its past draws are.',
+  },
   noScore: 'No ZK6 score is stored for this number today.',
-  usedFree: "You've used today's check. Free gets one a day.",
+  usedFree: "You've used today's check. Free gets one a day. Pro has no limit.", // (Ledger) pending rulings item 6
   checkFailed: 'We could not check that. Try again.',
   // MY NUMBERS — DRAFT
   numbersTitle: 'My numbers',
@@ -89,11 +102,11 @@ export const HOME_COPY = {
       'There are three boards a day: All-Day, Midday and Evening. The All-Day board is graded against every draw that day. The Midday and Evening boards are graded against the draws in their part of the day.',
     ] },
     { h: 'Posted 1st to 6th', p: [
-      'The labels 1st to 6th are the order the six were posted in. Every combination is equally likely on every draw.',
+      'The six are listed in the order our engine ranked them, 1st to 6th. The rank is ours. It does not make any combination more likely to draw. Every combination is equally likely on every draw.', // (Ledger) rulings item 8
     ] },
     { h: 'When each board opens', p: [
       'Free: the All-Day board at 8:45 AM Eastern. The Midday and Evening boards open to Free after their draws.',
-      'Pro: all three boards at 8:30 AM Eastern.',
+      'Pro: all three boards as soon as they are posted.', // (Ledger) rulings
     ] },
     { h: 'How a board is graded', p: [
       'Straight match: our number came up in the exact order drawn.', // (ruled, site)

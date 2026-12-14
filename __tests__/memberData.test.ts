@@ -1,7 +1,7 @@
 /** MKT-108 M5 stage 3 — what the member home draws from what the server returned. */
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { addDays, boardState, byDateDesc, clampDate, easternClock, fmtDay, freeReleased, latestByPart, proofMatch, numberPath, parseNumberAsk, readingPct, sortMatches, threeDigits, type BoardRow, type MatchRow } from '../lib/memberData';
+import { addDays, boardState, byDateDesc, clampDate, easternClock, fmtDay, freeReleased, latestByPart, proofMatch, numberPath, parseNumberAsk, readingPct, sortMatches, threeDigits, waitingLine, type BoardRow, type MatchRow } from '../lib/memberData';
 import { HOME_COPY } from '../constants/memberHomeCopy';
 import { BUDGET_COPY } from '../constants/memberBudgetCopy';
 import { ACCOUNT_EXTRA_COPY } from '../constants/memberAccountCopy';
@@ -53,11 +53,30 @@ describe('matches and copy', () => {
     const flat = (o: any): string[] => (typeof o === 'string' ? [o] : Object.values(o).flatMap(flat));
     const all = flat(HOME_COPY).join(' | ');
     expect(all).not.toMatch(/Seeker|Oracle|Mystic/);
-    expect(all).not.toMatch(/\bwin|lucky|jackpot|payout|\bbet\b|guarantee|\bhot\b|overdue|\bdue\b|optimal|\bbest\b|more likely to/i);
+    expect(all).not.toMatch(/\bwin|lucky|jackpot|payout|\bbet\b|guarantee|\bhot\b|overdue|\bdue\b|optimal|\bbest\b/i);
+    // "more likely to" appears only inside Ledger's denial (rulings item 8), never as a claim.
+    expect(all.replace(/does not make any combination more likely to draw/gi, '')).not.toMatch(/more likely/i);
+    expect(HOME_COPY.readings.dgc).toBe('Draw spacing'); // rulings item 9
+    expect(HOME_COPY.usedFree).toBe("You've used today's check. Free gets one a day. Pro has no limit.");
     expect(HOME_COPY.foot).toBe('Every combination is equally likely on every draw. A board is what we post, not a prediction.');
     expect(all.match(/predict/gi)).toHaveLength(1); // only Ledger's foot line, as a denial
     expect(all).not.toMatch(/\b(cold|pressure|streak|trend|odds|edge|favored|strong|weak|prime|lock|sure|top|winner|energy|verdict)\b/i); // wording rules B1–B3
     expect([...HOME_COPY.posted]).toEqual(['1st', '2nd', '3rd', '4th', '5th', '6th']); // B4
+  });
+});
+
+describe('the waiting line for a board of today that is not on the screen (rulings item 1)', () => {
+  it('Free: written and waiting says the release time; not written says not posted yet; too late says none', () => {
+    expect(waitingLine({ kind: 'covered' }, 'written')).toBe('before');
+    expect(waitingLine({ kind: 'covered' }, 'open')).toBe('notYet');
+    expect(waitingLine({ kind: 'covered' }, 'closed')).toBe('noBoard');
+    expect(waitingLine({ kind: 'covered' }, undefined)).toBe('before'); // older server: the release clock alone
+  });
+  it('after release, or for Pro: not posted yet only while one can still be posted', () => {
+    expect(waitingLine({ kind: 'none' }, 'open')).toBe('notYet');
+    expect(waitingLine({ kind: 'none' }, 'closed')).toBe('noBoard');
+    expect(waitingLine({ kind: 'none' }, 'written')).toBe('noBoard');
+    expect(waitingLine({ kind: 'none' }, undefined)).toBe('noBoard');
   });
 });
 
@@ -101,7 +120,7 @@ describe('Check a number', () => {
     expect(HOME_COPY.scoreLabel).toBe('ZK6 score');
     expect(HOME_COPY.scoreNote).toBe('A ZK6 score describes how a combination sits in past draws. It does not measure how likely it is to be drawn.');
     expect(HOME_COPY.onBoard).toBe("On today's {board} board");
-    expect(HOME_COPY.notOnBoards).toBe("Not on today's boards.");
+    expect(HOME_COPY.notOnBoards).toBe('Not on a board open to you today.');
     const src = readFileSync(join(root, 'components/member/MemberCheck.tsx'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     expect(src).not.toMatch(/verdict|recommend|consider|skip|keep|drop|times_drawn|draws_since/i);
   });

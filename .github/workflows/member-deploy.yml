@@ -20,11 +20,23 @@
 # until the four deploys, stage 2b, a working sign-in sender and Ledger's
 # sign-off on the strings are all done. After a run, check the host from
 # outside: npx tsx scripts/check-member-host.ts https://<project>.pages.dev
+#
+# TWO PLACES IT CAN UPLOAD TO, chosen when the run is started (operator's yes, 2026-12-14):
+#   test     https://hitmasterzk-app.pages.dev          the standing test address
+#   preview  https://preview.hitmasterzk-app.pages.dev  for a build the operator has not
+#            seen yet. The test address is NOT changed by a preview upload.
+# The default is PREVIEW, so a run started without choosing never replaces the test address.
+# Both carry the same noindex header and the same sign-in wall.
 name: member-deploy
 
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: 'Where to upload: preview (a separate address) or test (the standing test address)'
+        type: choice
+        options: [preview, test]
+        default: preview
       reason:
         description: 'Why this build was started'
         type: string
@@ -92,8 +104,12 @@ jobs:
             echo "Creating the Pages project $PAGES_PROJECT"
             $W pages project create "$PAGES_PROJECT" --production-branch main
           fi
-          $W pages deploy dist-member --project-name "$PAGES_PROJECT" --branch main --commit-dirty=true \
-            --commit-message "member build (run #${{ github.run_number }})"
+          # Cloudflare serves the project's production branch (main) at <project>.pages.dev and
+          # any other branch at <branch>.<project>.pages.dev.
+          if [ "${{ inputs.target }}" = "test" ]; then BRANCH=main; else BRANCH=preview; fi
+          echo "Uploading to branch $BRANCH (target: ${{ inputs.target }})"
+          $W pages deploy dist-member --project-name "$PAGES_PROJECT" --branch "$BRANCH" --commit-dirty=true \
+            --commit-message "member build, ${{ inputs.target }} (run #${{ github.run_number }})"
 
       - name: Run summary
         if: always()
@@ -101,5 +117,7 @@ jobs:
           {
             echo "### Member web app"
             echo "- Started by: ${{ inputs.reason }}"
+            echo "- Target: ${{ inputs.target }}"
+            if [ "${{ inputs.target }}" = "test" ]; then echo "- Address: https://$PAGES_PROJECT.pages.dev"; else echo "- Address: https://preview.$PAGES_PROJECT.pages.dev (the test address is unchanged)"; fi
             echo "- Upload: ${{ job.status }}"
           } >> "$GITHUB_STEP_SUMMARY"

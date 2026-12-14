@@ -44,7 +44,7 @@ const wrap = (caption: string, head: string[], body: string) =>
   `<div class="tw"><table class="st"><caption>${esc(caption)}</caption><thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
 
 /** 1. Digits by position. The bar is decoration drawn in CSS from --w; the number is always printed. */
-function digitsTable(c: Counts, cap: string): string {
+export function digitsTable(c: Counts, cap: string): string {
   const max = Math.max(1, ...c.pos.flat());
   const body = Array.from({ length: 10 }, (_, d) => `<tr><th scope="row">${d}</th>${c.pos.map(p => `<td style="--w:${Math.round((p[d] / max) * 100)}%">${p[d]}</td>`).join('')}</tr>`).join('');
   return wrap(cap, ['Digit', 'First', 'Second', 'Third'], body) +

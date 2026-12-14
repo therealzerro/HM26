@@ -331,7 +331,8 @@ describe('Pro Brief on /pro/ (released days only)', () => {
   it('shows the block with the caption and alt text, serving the site\'s own copy', () => {
     const r = buildSite({ now: at('09:00'), fixtures, proBrief: { date: '2026-12-13', file: png } });
     const h = r.pages.find(x => x.path === '/pro/')!.html;
-    expect(h).toContain('<h2>What members got yesterday</h2>');
+    expect(h).toContain('<h2>What members got on Dec 13</h2>');
+    expect(h).not.toContain('What members got yesterday');
     expect(h).toContain("Yesterday's Pro Brief. Members had these boards before the draws.");
     expect(h).toContain("alt=\"Pro Brief for December 13, 2026: Midday, Evening and All-Day boards with the previous day's graded matches.\"");
     expect(h).toContain('src="/img/pro-brief-2026-12-13.png"');
@@ -343,14 +344,21 @@ describe('Pro Brief on /pro/ (released days only)', () => {
     const h = pro({ now: at('09:00'), proBrief: { date: '2026-12-10', file: png } });
     expect(h).toContain('The Pro Brief for December 10, 2026. Members had these boards before the draws.');
     expect(h).not.toContain("Yesterday's Pro Brief");
+    expect(h).toContain('<h2>What members got on Dec 10</h2>');
+  });
+  it('a brief seven days old still shows; one more than seven days old hides the block', () => {
+    expect(pro({ now: at('09:00'), proBrief: { date: '2026-12-07', file: png } })).toContain('<h2>What members got on Dec 7</h2>');
+    const old = buildSite({ now: at('09:00'), fixtures, proBrief: { date: '2026-12-06', file: png } });
+    expect(old.pages.find(x => x.path === '/pro/')!.html).not.toContain('What members got on');
+    expect(Object.keys(old.assets).some(k => k.startsWith('img/'))).toBe(false);
   });
   it('refuses a brief whose boards are not all released, and omits the block when there is none', () => {
     const early = new Date('2026-12-13T08:00:00-05:00');
     const r = buildSite({ now: early, fixtures, proBrief: { date: '2026-12-12', file: png } });
-    expect(r.pages.find(x => x.path === '/pro/')!.html).not.toContain('What members got yesterday');
+    expect(r.pages.find(x => x.path === '/pro/')!.html).not.toContain('What members got on');
     expect(Object.keys(r.assets).some(k => k.startsWith('img/'))).toBe(false);
     expect(pro({ now: at('09:00'), proBrief: { date: '2026-12-14', file: png } })).not.toContain('pro-brief');
-    expect(pro({ now: at('09:00') })).not.toContain('What members got yesterday');
+    expect(pro({ now: at('09:00') })).not.toContain('What members got on');
   });
 });
 
@@ -404,58 +412,108 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     expect(c.oe).toEqual([2, 0, 0, 1]);
     expect([c.midday, c.evening]).toEqual([1, 2]);
   });
-  it('all 39 stream pages are built, clean, inside 110 KB, and the home picker lists all 39', () => {
+  it('all 39 stream pages are built, clean, inside 45 KB, and the home picker lists all 39', () => {
     expect(built.findings).toEqual([]);
     const states = built.pages.filter(p => p.type === 'state');
     expect(states).toHaveLength(39);
-    for (const p of states) expect(Buffer.byteLength(p.html)).toBeLessThan(110 * 1024);
+    for (const p of states) expect(Buffer.byteLength(p.html)).toBeLessThan(45 * 1024);
     const home = page('/');
     expect(home).toContain('Find your state');
     for (const st of STREAMS) expect(home).toContain(`href="/${st.slug}/"`);
     expect(text(home)).not.toMatch(/one at a time/i);
   });
-  it('copy: title, h1, status, required note, three windows with 30 days open, no draw times section', () => {
+  it('v2: the public stream page contains exactly one statistics table, on every stream', () => {
+    for (const p of built.pages.filter(x => x.type === 'state')) {
+      expect((p.html.match(/<table class="st"/g) ?? []).length).toBe(1);
+      expect(p.html).not.toMatch(/Sum of the three digits|Odd and even<\/h3>|Draw type<\/h3>|Last 90 days|<summary>Since /);
+    }
+  });
+  it('v2: all 30 days of results are present in the HTML, seven outside the fold-out', () => {
+    for (const slug of ['florida', 'texas', 'western-canada']) {
+      const h = page(`/${slug}/`);
+      const sec = h.slice(h.indexOf('<h2 id="results">'), h.indexOf('<h2 id="glance">'));
+      const days = new Set([...sec.matchAll(/href="\/results\/(\d{4}-\d{2}-\d{2})\/"/g)].map(m => m[1]));
+      expect(days.size).toBe(30);
+      const open = sec.slice(0, sec.indexOf('<details class="more">'));
+      expect(new Set([...open.matchAll(/href="\/results\/(\d{4}-\d{2}-\d{2})\/"/g)].map(m => m[1])).size).toBe(7);
+      expect(sec).toContain('<summary>Show all 30 days</summary>');
+    }
+  });
+  it('v2 order and copy: latest, today card, jump links, results, at a glance, teaser, record, how to read', () => {
     const h = page('/florida/');
     expect(h).toContain('<title>Florida Pick 3 results and statistics | HitMaster ZK6</title>');
     expect(h).toContain('<h1>Florida Pick 3 results and statistics</h1>');
     expect(text(h)).toContain('Last updated December 13, 2026 at 4:18 PM Eastern.');
-    expect(text(h)).toContain('These are counts of past draws. Past draws do not change future draws. Every combination is equally likely on every draw.');
-    expect(h).toContain('<details open><summary>Last 30 days <span class="thru">Through Dec 13, 2026</span></summary>');
-    expect(h).toContain('<details><summary>Last 90 days <span class="thru">Through Dec 13, 2026</span></summary>');
-    expect(h).toContain('<details><summary>Since April 9, 2026 <span class="thru">Through Dec 13, 2026</span></summary>');
+    const order = ['<h2>Latest results</h2>', "<h2>Today's 6 Pick 3 numbers, posted before the Florida draw</h2>", '<nav class="jump"', '<h2 id="results">Results</h2>', '<h2 id="glance">At a glance</h2>', '<h2>More Florida statistics</h2>', '<h2 id="record">On the record in Florida</h2>', '<h2 id="how">How to read this page</h2>'].map(x => h.indexOf(x));
+    expect(order.every(i => i > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(text(h)).toContain('Results At a glance Our record How to read this page');
+    // at a glance: the note first, two sentences, one table
+    const g = text(h.slice(h.indexOf('<h2 id="glance">'), h.indexOf('<h2>More Florida statistics</h2>')));
+    expect(g).toContain('Last 30 days, through Dec 13, 2026.');
+    expect(g).toMatch(/These are counts of past draws\. Past draws do not change future draws\. Every combination is equally likely on every draw\. 60 draws in the last 30 days: 30 at midday and 30 in the evening\. \d+ had three different digits, \d+ had two the same and \d+ had all three the same\./);
+    expect(g).toContain('Across 60 draws, an even spread would be 6 per digit in each position.');
+    // how to read, verbatim
+    for (const l of ['Straight match: our number came up in the exact order drawn.', 'Box match: the same three digits came up in any order.', 'Midday and evening are the two parts of the day a state draws in. Some states draw more than once in each.', 'Counts show what was drawn. They do not show what will be drawn.']) expect(text(h)).toContain(l);
     expect(text(h)).toMatch(/Each date in the last 45 days that one of our six signals matched a Florida draw\.|No signal has matched a Florida draw in the last 45 days\./);
-    for (const hd of ['Digits by position', 'Draw type', 'Sum of the three digits', 'Odd and even', 'Midday and evening']) expect(h).toContain(`<h3>${hd}</h3>`);
-    expect(text(h)).toContain('Across 60 draws, an even spread would be 6 per digit in each position.');
     expect(text(h)).not.toMatch(/Draw times|Checked against|unchecked/i);
     expect(text(page('/new-york/'))).toContain('Checked against the state source through December 1, 2026.');
     expect(page('/tri-state/')).toContain('<h1>Maine, New Hampshire and Vermont Pick 3 results and statistics (Tri-State)</h1>');
   });
-  it('natural order only: digits 0 to 9 and sums 0 to 27 in order, nothing sorted by count', () => {
+  it('v2 today card: the All-Day board after release with the stamp; before release the one line and no board', () => {
+    const h = page('/florida/'); // built at noon
+    const card = h.slice(h.indexOf('<section class="card tcard">'), h.indexOf('<nav class="jump"'));
+    expect(card).toMatch(/data-board="allday:2026-12-14"/);
+    expect((card.match(/class="pick/g) ?? []).length).toBe(6);
+    expect(card).toContain('b3');
+    expect(text(card)).toContain("Get tomorrow's numbers free");
+    expect(card).toMatch(/class="btn" data-hero-btn href="https:\/\/[^"]*facebook\.com\/[^"]*utm_campaign=card/);
+    expect(text(card)).toContain('Create a free account Opening soon');
+    const early = buildSite({ now: at('08:00'), fixtures: withResults(40, ['FL']) }).pages.find(x => x.path === '/florida/')!.html;
+    const c2 = early.slice(early.indexOf('<section class="card tcard">'), early.indexOf('<nav class="jump"'));
+    expect(text(c2)).toContain("Today's numbers post at 8:45 AM Eastern.");
+    expect(c2).not.toContain('data-board');
+  });
+  it('v2 teaser: lists only what is built, names no likelihood, doors closed until M5', () => {
+    const h = page('/florida/');
+    const t = text(h.slice(h.indexOf('<h2>More Florida statistics</h2>'), h.indexOf('<h2 id="record">')));
+    expect(t).toContain('90 days and the full record back to April 9, 2026. Midday and evening separately. Sums. Odd and even.');
+    expect(t).toContain('Create a free account Opening soon');
+    expect(t).toContain('All three boards before the draws.');
+    expect(t).not.toContain('Pattern Explorer'); // per-state Pattern Explorer and pair tables are not built until M5
+    expect(t).toContain('Go Pro on Facebook');
+    expect(t).toContain('Go Pro on the site Opening soon');
+    const wc = page('/western-canada/');
+    expect(text(wc.slice(wc.indexOf('<h2>More Western Canada statistics</h2>'), wc.indexOf('<h2 id="record">')))).not.toContain('Midday and evening separately');
+    for (const p of built.pages.filter(x => x.type === 'state')) {
+      const body = text(p.html.slice(p.html.indexOf('<h2>More '), p.html.indexOf('</main>')));
+      expect(body).not.toMatch(/chance|likel|odds|improve|better|win|predict|guarantee|due\b|hot|cold/i);
+    }
+  });
+  it('natural order only: digits 0 to 9 in order, nothing sorted by count', () => {
     const h = page('/florida/');
     const digits = /<caption>Digits by position, all draws, last 30 days<\/caption>[\s\S]*?<\/table>/.exec(h)![0];
     expect([...digits.matchAll(/<th scope="row">(\d+)<\/th>/g)].map(m => +m[1])).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    const sums = /<caption>Sum of the three digits, all draws, last 30 days<\/caption>[\s\S]*?<\/table>/.exec(h)![0];
-    expect([...sums.matchAll(/<th scope="row">(\d+)<\/th>/g)].map(m => +m[1])).toEqual(Array.from({ length: 28 }, (_, i) => i));
     expect(text(h)).not.toMatch(/most drawn|least drawn|overdue|top numbers|best numbers|streak|since last|rank/i);
   });
-  it('an evening-only stream has no session split and no Midday and evening table', () => {
+  it('an evening-only stream: one sentence with no split; Canadian streams name the provincial lottery in the page body', () => {
     const h = page('/western-canada/');
-    expect(h).not.toContain('<h3>Midday and evening</h3>');
-    expect(h).not.toMatch(/Midday draws|Evening draws/);
+    expect(text(h)).toContain('30 draws in the last 30 days. ');
+    expect(text(h)).not.toMatch(/at midday and/);
     expect(text(h)).toContain('Across 30 draws, an even spread would be 3 per digit in each position.');
+    expect(text(h)).toContain('Results shown for reference. Always confirm with your provincial lottery.');
+    expect(text(page('/ontario/'))).toContain('Always confirm with your provincial lottery.');
+    expect(text(page('/florida/'))).not.toContain('provincial lottery.  ');
     expect(text(page('/oklahoma/'))).toContain('Evening draw on record. Midday draw not on record here.');
   });
   it('a multi-draw stream lists every result, counts draws not days, and names no draw', () => {
     const h = page('/texas/');
     expect(text(h)).toContain('Texas holds more than one draw in this part of the day. Each result is shown.');
-    // 30 days, two parts of the day, two draws each
+    expect(text(h)).toContain('120 draws in the last 30 days: 60 at midday and 60 in the evening.');
     expect(text(h)).toContain('Across 120 draws, an even spread would be 12 per digit in each position.');
     const latest = /<h3>Midday, [^<]*<\/h3>[\s\S]*?<p class="res">([\s\S]*?)<\/p>/.exec(h)![1];
     expect((latest.match(/class="sig"/g) ?? []).length).toBe(2);
     expect(text(h)).not.toMatch(/\b(Morning|Night|Day draw|first draw|second draw)\b/);
-    // Georgia: only the evening holds more than one
-    const ga = page('/georgia/');
-    expect((text(ga).match(/Georgia holds more than one draw/g) ?? []).length).toBe(2); // latest + last 30 days, evening only
     expect(text(page('/florida/'))).not.toContain('holds more than one draw');
   });
   it('a window with fewer than 20 draws says so; 20 is enough', () => {
@@ -463,7 +521,8 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     expect(ok).not.toContain(NOT_ENOUGH);
     const b = buildSite({ now: at('12:00'), fixtures: withResults(19, ['WA']) });
     const h = b.pages.find(x => x.path === '/washington/')!.html;
-    expect((h.match(new RegExp(NOT_ENOUGH, 'g')) ?? []).length).toBe(3);
+    expect((h.match(new RegExp(NOT_ENOUGH, 'g')) ?? []).length).toBe(1);
+    expect(h).not.toContain('<table class="st"');
     expect(b.pages.filter(p => p.type === 'state')).toHaveLength(1);
     expect(b.pages[0].html).not.toContain('Find your state'); // picker waits for all 39
   });

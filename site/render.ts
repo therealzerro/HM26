@@ -15,7 +15,7 @@ import { VERBATIM } from './lint';
 import { STREAMS, streamByCode, streamLabel, type Stream } from './streams';
 import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
 import { maxFor } from '../lib/resultGuard';
-import { STATS_CSS, statisticsHtml } from './stats';
+import { STATS_CSS, MIN_DRAWS, NOT_ENOUGH, count, digitsTable } from './stats';
 
 export interface Page { path: string; html: string; type: PageType; index: boolean; sample?: boolean }
 export interface Ctx {
@@ -91,6 +91,10 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 8px
 .rec td,.rec th{white-space:nowrap}.rec td .sig{margin:4px}.rec .sig{gap:3px}.rec .sig b{width:26px;height:34px;font-size:18px;border-radius:7px}.rec td .pick{display:inline-flex;margin-right:10px;vertical-align:top}.rec .lab{font-size:11px;line-height:14px;min-height:14px}
 td .sig{margin:6px 14px 6px 4px}ol.steps{padding-left:24px}ol.steps li{margin:0 0 8px}ul.list{padding-left:22px}ul.list li{margin:0 0 8px}
 ${STATS_CSS}
+.tcard{margin:24px 0;padding:20px 16px}.tcard .board.b3{gap:10px 8px}.tcard h2{font-size:20px;line-height:26px;margin:0 0 12px}.tcard .notice{border-color:var(--ink);font-weight:700}.tcard .board{margin:0 0 8px}.tcard .stamp{margin:8px 0 12px}.soon-t{font-size:13px;border:1px solid currentColor;border-radius:8px;padding:1px 6px;white-space:nowrap}
+.jump{display:flex;gap:0 13px;font-size:15px;white-space:nowrap;overflow-x:auto;margin:0 0 8px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}.jump a{min-height:48px;line-height:48px}
+details.more{margin:0 0 16px}details.more summary{min-height:48px;line-height:48px;cursor:pointer;font-weight:700;color:var(--link)}
+.tease{display:grid;gap:12px;margin:0 0 24px}.tease>div{border:2px solid var(--ink);border-radius:16px;padding:16px 20px}.tease h3{margin:0 0 6px}.tease p{margin:0 0 8px}.tease p:last-child{margin:0}@media(min-width:720px){.tease{grid-template-columns:1fr 1fr}}
 .h1row+.sub{margin-top:12px}.res td:first-child{white-space:nowrap}.nl{text-decoration:none;display:inline-block}.nl:focus-visible{outline-offset:1px}.res caption{text-align:left;padding:0 0 6px;caption-side:top}.res td,.res th{padding:6px 12px 6px 0}
 .h1row{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
 footer{border-top:1px solid var(--rule);padding:32px 16px 96px;font-size:16px;line-height:24px;color:var(--small)}
@@ -464,13 +468,16 @@ ${button(ctx, 'free', 'footer')}`,
   });
 }
 
-/** MKT-108: yesterday's Pro Brief on /pro/. Shown only when the build was handed a released one. */
+/**
+ * MKT-108: the newest released Pro Brief on /pro/. Shown only when the build was handed a released one.
+ * The heading carries the brief's real date (Ledger 2026-12-14): never "yesterday" unless it was.
+ */
 function proBriefBlock(ctx: Ctx): string {
   const b = ctx.proBrief;
   if (!b) return '';
   const yesterday = new Date(Date.parse(ctx.today + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
   const lead = b.date === yesterday ? "Yesterday's Pro Brief." : `The Pro Brief for ${fmtDate(b.date)}.`;
-  return `<h2>What members got yesterday</h2>
+  return `<h2>What members got on ${esc(fmtShort(b.date))}</h2>
 <figure class="brief"><img src="${esc(b.src)}" width="1080" height="1350" loading="lazy" decoding="async" alt="Pro Brief for ${esc(fmtDate(b.date))}: Midday, Evening and All-Day boards with the previous day's graded matches.">
 <figcaption class="small">${lead} Members had these boards before the draws.</figcaption></figure>
 `;
@@ -534,11 +541,41 @@ const fmtStamp = (iso: string) => new Date(iso).toLocaleString('en-US', { timeZo
 const multiLine = (name: string) => `${name} holds more than one draw in this part of the day. Each result is shown.`;
 
 /**
- * A stream page (ruling 12/13, D1/D2): results on record + statistics.
+ * A stream page, v2 (Ledger 2026-12-14, after the operator's review of the live
+ * Texas page): results first, today's numbers card, ONE statistics table, a
+ * teaser for the member statistics, the record, and a plain "how to read" box.
+ * The 90-day and full-history windows, the session splits, sums and odd/even
+ * tables are NOT on the public page: they move behind sign-in at M5.
  * A session that holds more than one draw lists every result in draw_no
  * order; no draw name is printed, because the stored row carries none.
  * "Draw times" is left out until the operator supplies real draw times.
  */
+const CANADA = new Set(['ON', 'QC', 'W.Canada']);
+const HOW_TO_READ = [
+  'Straight match: our number came up in the exact order drawn.',
+  'Box match: the same three digits came up in any order.',
+  'Midday and evening are the two parts of the day a state draws in. Some states draw more than once in each.',
+  'Counts show what was drawn. They do not show what will be drawn.',
+] as const;
+/** Per-stream Pattern Explorer and pair tables are built at M5. Until then the Pro row lists only what a member gets today. */
+const MEMBER_STATS_BUILT = false;
+
+/** Today's numbers card (v2 item 3): the All-Day board after its release, else the one line. Never an older board. */
+function todayCard(ctx: Ctx, s: Stream): string {
+  const shown = shownBoard(ctx);
+  const today = shown && shown.isToday ? shown : null;
+  const mid = today
+    ? `${board(today.rows, today.matches, today.final, { hero: true, three: true })}\n${stamp(today, ctx.data.cutoffs)}`
+    : `<p class="notice">${ctx.alldayDue ? 'No board was posted today.' : `Today's numbers post at ${COPY.release} Eastern.`}</p>`;
+  const account = SITE.siteDoors.freeAccountUrl
+    ? `<a href="${esc(SITE.siteDoors.freeAccountUrl)}">${DOORS.free.a}</a>`
+    : `${DOORS.free.a} <span class="soon-t">${DOORS.soon}</span>`;
+  return `<section class="card tcard"><h2>Today's 6 Pick 3 numbers, posted before the ${esc(s.name)} draw</h2>
+${mid}
+<a class="btn" data-hero-btn href="${esc(freeUrl(ctx, 'state', 'card'))}" rel="noopener">${HOME.button}</a>
+<p class="note small">${account}</p></section>`;
+}
+
 export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sample?: boolean } = {}): Page {
   const rs = results.filter(r => r.jurisdiction === s.code && s.sessions.includes(r.session))
     .sort((a, b) => (a.date_et !== b.date_et ? (a.date_et < b.date_et ? 1 : -1) : a.session !== b.session ? (a.session === 'midday' ? -1 : 1) : (a.draw_no ?? 1) - (b.draw_no ?? 1)));
@@ -551,7 +588,8 @@ export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sampl
   const cells = (rows: ResultRow[]) => rows.map(cellRow).join('') || '<span class="small">Not on record</span>';
   const of = (date: string, sess: 'midday' | 'evening') => rs.filter(r => r.date_et === date && r.session === sess);
   const dates = [...new Set(rs.map(r => r.date_et))];
-  const ref = `<p class="small">${esc(VERBATIM.reference)}</p>`;
+  // The footer keeps the required line as written; in the page body a Canadian stream names its provincial lottery.
+  const ref = `<p class="small">${esc(CANADA.has(s.code) ? VERBATIM.reference.replace('state lottery', 'provincial lottery') : VERBATIM.reference)}</p>`;
 
   // Latest results: the most recent date on record for each part of the day.
   const latest = s.sessions.map(sess => {
@@ -559,28 +597,39 @@ export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sampl
     return d ? `<h3>${SESSION[sess]}, ${fmtDay(d)}</h3>${multi(sess) ? `<p class="small">${esc(multiLine(s.name))}</p>` : ''}<p class="res">${cells(of(d, sess))}</p>` : '';
   }).join('');
 
-  // Last 30 days on record.
+  // Results: the last 7 draw days, then the rest of the 30 inside <details> (all 30 stay in the HTML).
+  const table = (ds: string[]) => (!ds.length ? '' : anyMulti
+    ? s.sessions.map(sess => `<h3>${SESSION[sess]}</h3><div class="tw"><table class="res"><thead><tr><th scope="col">Date</th><th scope="col">${multi(sess) ? 'Results' : 'Result'}</th></tr></thead><tbody>${ds.filter(d => of(d, sess).length).map(d => `<tr><th scope="row">${dateLink(d)}</th><td>${cells(of(d, sess))}</td></tr>`).join('')}</tbody></table></div>`).join('')
+    : `<div class="tw"><table class="res"><thead><tr><th scope="col">Date</th>${s.sessions.map(x => `<th scope="col">${SESSION[x]}</th>`).join('')}</tr></thead><tbody>${ds.map(d => `<tr><th scope="row">${dateLink(d)}</th>${s.sessions.map(x => `<td>${cells(of(d, x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
   const d30 = dates.slice(0, 30);
-  const last30 = anyMulti
-    ? s.sessions.map(sess => `<h3>${SESSION[sess]}</h3>${multi(sess) ? `<p class="small">${esc(multiLine(s.name))}</p>` : ''}<div class="tw"><table class="res"><thead><tr><th scope="col">Date</th><th scope="col">${multi(sess) ? 'Results' : 'Result'}</th></tr></thead><tbody>${d30.filter(d => of(d, sess).length).map(d => `<tr><th scope="row">${dateLink(d)}</th><td>${cells(of(d, sess))}</td></tr>`).join('')}</tbody></table></div>`).join('')
-    : `<div class="tw"><table class="res"><thead><tr><th scope="col">Date</th>${s.sessions.map(x => `<th scope="col">${SESSION[x]}</th>`).join('')}</tr></thead><tbody>${d30.map(d => `<tr><th scope="row">${dateLink(d)}</th>${s.sessions.map(x => `<td>${cells(of(d, x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const multiNote = anyMulti ? `<p class="small">${esc(multiLine(s.name))}</p>` : '';
+  const resultsHtml = d30.length
+    ? `${multiNote}${table(d30.slice(0, 7))}${d30.length > 7 ? `<details class="more"><summary>Show all 30 days</summary>${table(d30.slice(7))}</details>` : ''}`
+    : '<p>No result on record yet.</p>';
 
-  // Statistics windows. Draws are counted, never days.
+  // At a glance: the last 30 days, ending on the stream's latest draw day. Draws are counted, never days.
   const first = rs.length ? rs[rs.length - 1].date_et : SITE.historyStart;
   const since = first < SITE.historyStart ? first : SITE.historyStart;
-  // A window ends on the stream's latest draw day on record, so "last 30 days" is 30 full draw days.
   const end = rs.length ? rs[0].date_et : ctx.today;
-  const through = rs.length ? `Through ${new Date(end + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' })}` : undefined;
-  const windows = [
-    { label: 'Last 30 days', through, rows: rs.filter(r => r.date_et > dayMinus(end, 30)) },
-    { label: 'Last 90 days', through, rows: rs.filter(r => r.date_et > dayMinus(end, 90)) },
-    { label: `Since ${fmtDate(since)}`, through, rows: rs.filter(r => r.date_et >= since) },
-  ];
+  const c = count(rs.filter(r => r.date_et > dayMinus(end, 30)));
+  const glance = c.n < MIN_DRAWS ? `<p>${NOT_ENOUGH}</p>` : `<p>${both ? `${c.n} draws in the last 30 days: ${c.midday} at midday and ${c.evening} in the evening.` : `${c.n} draws in the last 30 days.`}</p>
+<p>${c.type[0]} had three different digits, ${c.type[1]} had two the same and ${c.type[2]} had all three the same.</p>
+${digitsTable(c, 'Digits by position, all draws, last 30 days')}`;
+
+  // Teaser: what sits behind the two doors. Only what is built is listed.
+  const price = ctx.data.config.pro_price_display;
+  const proLink = ctx.data.config.social_pro_url;
+  const freeLine = `90 days and the full record back to ${fmtDate(since)}.${both ? ' Midday and evening separately.' : ''} Sums. Odd and even.`;
+  const proLine = `${MEMBER_STATS_BUILT ? `Pattern Explorer and pair tables for ${s.name}, plus all three boards before the draws.` : 'All three boards before the draws.'}${price ? ` ${price}.` : ''}`;
+  const soon = (label: string, url: string) => (url ? `<a href="${esc(url)}">${label}</a>` : `<span>${label} <span class="soon-t">${DOORS.soon}</span></span>`);
+  const teaser = `<div class="tease"><div><h3>Free account</h3><p>${esc(freeLine)}</p><p class="small">${soon(DOORS.free.a, SITE.siteDoors.freeAccountUrl)}</p></div>
+<div><h3>Pro</h3><p>${esc(proLine)}</p><p class="small">${proLink ? `<a href="${esc(withUtm(proLink, 'state', 'teaser'))}" rel="noopener">Go Pro on Facebook</a> · ` : ''}${soon('Go Pro on the site', SITE.siteDoors.proCheckoutUrl)}</p></div></div>`;
+
   const ms = ctx.data.matches.filter(m => m.jurisdiction === s.code && m.scope === 'allday').sort((a, b) => (a.slate_date < b.slate_date ? 1 : a.slate_date > b.slate_date ? -1 : a.rank - b.rank));
   return layout(ctx, {
     path: `/${s.slug}/`, type: 'state', crumbs: [[s.name, `/${s.slug}/`]], wide: true, sample: o.sample,
     title: `${s.name} ${s.game} results and statistics | HitMaster ZK6`,
-    description: `${s.name} ${s.game} results, updated after every draw day, with digit counts, draw types and sums for the last 30 and 90 days.`,
+    description: `${s.name} ${s.game} results, updated after every draw day, with the last 30 days of draws and digit counts.`,
     body: `<h1>${esc(h1)}</h1>
 ${info?.last_import_at ? `<p class="sub">Last updated ${esc(fmtStamp(info.last_import_at))} Eastern.</p>` : ''}
 ${info?.checked_through ? `<p>Checked against the state source through ${fmtDate(info.checked_through)}.</p>` : ''}
@@ -588,16 +637,22 @@ ${s.code === 'OK' ? '<p>Evening draw on record. Midday draw not on record here.<
 <h2>Latest results</h2>
 ${latest || '<p>No result on record yet.</p>'}
 ${ref}
-<div class="wrap" style="margin-left:0">${askCard(ctx, 'state', `Every morning we post six signals before the ${s.name} draw, then grade them the same day.`, ["See today's six signals", '/today/'])}</div>
-<h2>Statistics</h2>
-<p>These are counts of past draws. ${esc(VERBATIM.fairness)}</p>
-${statisticsHtml(windows, both)}
-<h2>Last 30 days</h2>
-${last30}
+${todayCard(ctx, s)}
+<nav class="jump" aria-label="On this page"><a href="#results">Results</a><a href="#glance">At a glance</a><a href="#record">Our record</a><a href="#how">How to read this page</a></nav>
+<h2 id="results">Results</h2>
+${resultsHtml}
 ${ref}
-<h2>On the record in ${esc(s.name)}</h2>
+<h2 id="glance">At a glance</h2>
+<p class="small">Last 30 days, through ${esc(fmtShortY(end))}.</p>
+<p>These are counts of past draws. ${esc(VERBATIM.fairness)}</p>
+${glance}
+<h2>More ${esc(s.name)} statistics</h2>
+${teaser}
+<h2 id="record">On the record in ${esc(s.name)}</h2>
 <p>Each date in the last 45 days that one of our six signals matched a ${esc(s.name)} draw.</p>
-${ms.length ? `<table class="res"><tbody>${ms.map(m => `<tr><td>${fmtDay(m.slate_date)}</td><td>${signal(m.posted_order, m.match_type === 'straight' ? 'straight' : 'box', matchName(m))}</td><td>${labelOf(m)}, ${m.session}</td></tr>`).join('')}</tbody></table>` : `<p>No signal has matched a ${esc(s.name)} draw in the last 45 days.</p>`}`,
+${ms.length ? `<table class="res"><tbody>${ms.map(m => `<tr><td>${fmtDay(m.slate_date)}</td><td>${signal(m.posted_order, m.match_type === 'straight' ? 'straight' : 'box', matchName(m))}</td><td>${labelOf(m)}, ${m.session}</td></tr>`).join('')}</tbody></table>` : `<p>No signal has matched a ${esc(s.name)} draw in the last 45 days.</p>`}
+<h2 id="how">How to read this page</h2>
+<ul class="list">${HOW_TO_READ.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`,
   });
 }
 

@@ -1,5 +1,5 @@
 /**
- * MKT-108 — keeps the "What members got yesterday" block on /pro/ current.
+ * MKT-108 — keeps the "What members got on {date}" block on /pro/ current.
  *
  * The site build shows the newest Pro Brief it finds in storage for a day whose
  * three boards have ALL passed public release. The storage bucket is public, so

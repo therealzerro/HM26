@@ -44,11 +44,14 @@ function sampleResults(today: string): ResultRow[] {
   return out;
 }
 
+/** The newest released Pro Brief is shown for this many days, then the block is hidden. */
+export const BRIEF_MAX_AGE_DAYS = 7;
+
 /**
  * Days whose Pro Brief may be shown, newest first: every one of the day's three
  * boards has passed public release at `now`. Today is never in the list.
  */
-export function briefDays(now: Date, lookback = 7): string[] {
+export function briefDays(now: Date, lookback = BRIEF_MAX_AGE_DAYS): string[] {
   const today = etDate(now);
   const out: string[] = [];
   for (let i = 1; i <= lookback; i++) {
@@ -97,7 +100,8 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     else if (!set.before) flags.push(`LATE BOARD: ${shown} set ${set.clock} ET, not before the first draw`);
   }
   // A brief is shown only when all three of its day's boards are released at build time (checked again here).
-  const brief = opts.proBrief && briefDays(now, 400).includes(opts.proBrief.date) ? opts.proBrief : undefined;
+  // ...and only while it is at most BRIEF_MAX_AGE_DAYS old: an older brief hides the block (Ledger 2026-12-14).
+  const brief = opts.proBrief && briefDays(now, BRIEF_MAX_AGE_DAYS).includes(opts.proBrief.date) ? opts.proBrief : undefined;
   const ctx: Ctx = { data, today, publishedClock: etClock(now), noindex: !index, analyticsToken: opts.analyticsToken,
     alldayDue: releaseInstant(today, 'allday').getTime() <= now.getTime(),
     proBrief: brief ? { date: brief.date, src: `/img/pro-brief-${brief.date}.png` } : undefined };
@@ -149,8 +153,9 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     }
     // Design 4.1: HTML + CSS + JS under 60 KB per page before fonts.
     // Stream pages: 110 KB (statistics ruling D1).
-    const budget = (p.type === 'state' ? 110 : 60) * 1024;
-    if (Buffer.byteLength(p.html) > budget) findings.push({ page: p.path, where: 'html', rule: p.type === 'state' ? 'page-over-110kb' : 'page-over-60kb', term: String(Buffer.byteLength(p.html)) });
+    // Stream pages v2 (Ledger 2026-12-14): 45 KB before fonts. Every other page: 60 KB.
+    const budget = (p.type === 'state' ? 45 : 60) * 1024;
+    if (Buffer.byteLength(p.html) > budget) findings.push({ page: p.path, where: 'html', rule: p.type === 'state' ? 'page-over-45kb' : 'page-over-60kb', term: String(Buffer.byteLength(p.html)) });
     // No secret, key or connection string may reach a built file (L).
     if (/postgres(ql)?:\/\/|service_role|eyJhbGciOi|supabase\.co/i.test(p.html)) findings.push({ page: p.path, where: 'html', rule: 'no-secret-in-output', term: '' });
   }

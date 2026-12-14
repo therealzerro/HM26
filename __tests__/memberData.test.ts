@@ -231,6 +231,22 @@ describe('Account page additions (member build)', () => {
   });
 });
 
+describe('Check a number and number detail read the same row', () => {
+  const sql = readFileSync(join(__dirname, '..', 'supabase/migrations/2026_12_14_mkt108_m5e_signal_check_reads_board_row.sql'), 'utf8');
+  const body = sql.slice(sql.indexOf('CREATE OR REPLACE FUNCTION'), sql.indexOf('-- ROLLBACK'));
+  it('the check takes score and readings from member_boards only, never from the other table', () => {
+    expect(body).not.toMatch(/daily_intelligence|datasets_/);
+    expect(body.match(/public\.member_boards\(v_today, v_today\)/g)).toHaveLength(2);
+    expect(body).toContain('b.energy_score, b.signal_box, b.signal_pburst, b.signal_co, b.signal_burst');
+    expect(body).toContain("'box', v_b, 'pburst', v_p, 'co', v_c, 'dgc', v_g"); // same answer shape as before
+  });
+  it('still counts before it reads, and keeps its grants', () => {
+    expect(body.indexOf('member_signal_check_use()')).toBeLessThan(body.indexOf('FROM public.member_boards'));
+    expect(body).toContain('REVOKE ALL ON FUNCTION public.member_signal_check(text) FROM PUBLIC, anon;');
+    expect(body).toContain('GRANT EXECUTE ON FUNCTION public.member_signal_check(text) TO authenticated, service_role;');
+  });
+});
+
 describe('Number detail', () => {
   const root = join(__dirname, '..');
   it('addresses one number on one board, and refuses a malformed address', () => {

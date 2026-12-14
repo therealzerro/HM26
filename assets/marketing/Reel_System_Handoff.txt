@@ -43,8 +43,11 @@ SIGN-IN EMAIL SENDER (Amazon SES, us-east-2 only):
   a build session. POSTED by the operator 12/14 about 11:25 AM ET; AWS answer owed.
   STANDING RULE (Ledger 12/14): the Supabase dashboard's invite-by-email is NEVER
   used for members.
-  Owed by the operator's hand, with Ledger: SES SMTP credentials typed straight
-  into Supabase; sender signin@auth.hitmasterzk.com / HitMaster ZK6; the template.
+  SENDER SET (operator's hand, ~11:50 AM ET): Supabase sends through an SES Mail
+  Manager entry point, hm-ses-smtp. HOST IS THE ENTRY POINT'S OWN ADDRESS, not
+  email-smtp.us-east-2.amazonaws.com (that one refuses these credentials: 535).
+  First sign-in through SES: 11:56 AM ET, the operator. Sandbox: only verified
+  addresses get a link (his alone). Owed: the email template; SPF/DKIM/DMARC report.
 AWS ON THIS MACHINE: profile "hitmaster"; the signed-in role is FULL ADMINISTRATOR.
   Guardrails (Ledger): SES only; nothing created, changed or deleted without the
   operator's yes for that action; no credential printed; files stay in ~/.aws.

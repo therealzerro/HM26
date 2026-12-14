@@ -1,7 +1,21 @@
+
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-14 · v7.58
+Content Agent Handoff · 2026-12-14 · v7.59
 ================================================================================
+v7.59 (2026-12-14) — MKT-107: FIRST UPLOAD DONE, VIEWS APPLIED, RULINGS + DESIGN v2 RECEIVED.
+Live at the pages.dev address, noindex, pages only: NO boards until the
+operator stores the SITE_DB_URL secret. Views applied (five: boards, matches,
+days, results, config). Build hooks added at the end of the reel run, minimum
+day, Daily Workflow, grading and imports; they and the Publish site button do
+nothing until the GitHub token (REEL_GH_TOKEN) is stored on the server.
+Survey rulings: docs/mkt107_survey_rulings.md. Design + copy v2:
+docs/mkt107_design_copy_v2.md (not built yet; current pages are placeholders).
+FOR LEDGER — ONE NEW RULING OWED: 73 older date-and-board pairs (4/18 to 9/27)
+do not hold exactly six posted signals in the data (early backfill, replaced
+boards). The site leaves those boards off. Rule for the date pages?
+NO CAPTION CHANGE. The valve stands.
+--------------------------------------------------------------------------------
 v7.58 (2026-12-14) — MKT-107 M1 STEPS 3-5 BUILT. FIRST UPLOAD WAITS ON ONE TAP.
 The site builds (9 pages, noindex, placeholder copy) and its release-time test
 passes at 8:00, 8:44, 8:50 AM and 4:35 PM ET. Deploy workflow: site-deploy

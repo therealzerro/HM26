@@ -1,8 +1,99 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-14 · v7.60
+Content Agent Handoff · 2026-12-14 · v7.64
 ================================================================================
+v7.64 (2026-12-14, 1:50 AM ET) — LATE-BOARD RULE LIVE ON THE SITE. NO CAPTION CHANGE YET.
+THE RULE: a match is a pre-draw match only when the board was set before the bet
+  cutoff of that stream and part of the day. A board first written after its own
+  date ended, or after that date's results were stored, is not a posted board.
+SITE: live (two views + site code, commit ac3e8c5), uploaded with stream page v2.
+  Not posted in the 45-day window: Nov 14, Nov 15, Dec 8 (all three boards).
+  Late, judged per draw: Nov 3, 17, 18, 23, 27, Dec 9.
+APP TRACK RECORD, VERIFY REELS, RECORD REEL, PRO BRIEF "YESTERDAY" LINES: operator
+  ruled YES, going forward. PHASE 0 REPORTED, NOTHING BUILT. Until it is built the
+  reel pipeline still reads stored matches as before. A caption may not name a
+  match that fails the rule: check by hand on a late-run day until the build lands.
+--------------------------------------------------------------------------------
+v7.63 state follows.
+v7.63 (2026-12-14, late) — STATE AT CLOSE. NO CAPTION CHANGE. The valve stands.
+ONE SESSION WRITES TO THIS WORKING TREE AT A TIME (Ledger 12/14). A second session
+  says so HERE before it touches a file.
+RESULT GUARD: live in both imports (Admin import and the command-line import), with
+  the on/off switch and "Store it anyway" on every held row. Default on. No import
+  has run through it yet.
+SITE (test address, noindex): 39 stream pages with statistics uploaded; date pages
+  from April 9, 2026 and all 1,000 number pages uploaded. Cutoff table applied.
+  /pro/ brief block: heading now carries the brief's real date ("What members got
+  on {Mon D}") and the block hides when the newest released brief is more than
+  7 days old. BUILT, NOT UPLOADED.
+M2 (free accounts): built and committed (985a33d). profiles table APPLIED.
+  Sign-in by emailed link, Account page, final copy in. No real sign-in yet:
+  the sender is not set up. Sender chosen: Amazon SES (operator steps in
+  docs/mkt108_phase0.md section 11).
+M3 (Pro): APPLIED and committed (ef342ef). pro_entitlements, is_pro(), Facebook
+  claim, Admin "Pro access on the site" card. Facebook Pro has no end date: a
+  roster import confirms it; only a later complete import that lacks the member,
+  or a churn mark, ends it, 7 days on.
+FOUR DEPLOYS WAIT ON THE COMMAND-LINE LOGIN, each on the operator's word:
+  admin-ops (read route), M1-g (caller check on the eleven functions),
+  pro-claim, pro-admin. Until then nobody can be Pro on the site.
+M5 (app behind sign-in): SCOPED and RULED, nothing built. Audit: MKT-108.
+VERIFY TAB (Admin, result-checking paste helper): written 12/13 8:47 PM ET by
+  another session; uncommitted; waits on the operator's word.
+OWED BY HAND: SES end states; the two-real-members rules test after the sender.
+--------------------------------------------------------------------------------
+v7.62 (2026-12-14) — SEC-07 ITEM 1 REPORTED. M1-a, M1-b APPLIED.
+Audit: SEC-07, MKT-108 rulings D1-D7 recorded.
+SEC-07 item 1: detail held in docs/private/sec07_detail.md (not committed).
+APPLIED: M1-a (histories_tx writes closed), M1-b (client write grants revoked).
+BUILT, NOT DEPLOYED: M1-g (caller check on the eleven open functions).
+  Waits on the operator: a fresh Supabase command-line login on the codespace,
+  and his word before the parity run (it regenerates boards).
+RULING 12/14 on SEC-07 item 1: recorded in docs/private/sec07_detail.md (not committed).
+SITE: two doors built on /free/ and /pro/ (copy 6.1 / 6.2). Facebook doors live.
+  Site doors shown, not clickable, tagged "Opening soon" (my placeholder).
+  Not uploaded. Shots in docs/mkt107_design_v2_shots/.
+12/14: stamp view applied; site built and uploaded (commit 9599484): stamp + two doors
+  live on the test address. /pro/ "What members got yesterday" block BUILT, not
+  uploaded: only ONE Pro Brief is in storage (12/12, from the minimum-day run);
+  the daily run uploads none. Bucket is public: a brief uploaded early is readable
+  by address before release.
+12/14 late: Pro Brief block live on the test address (commit 80b4b27).
+  Admin read path BUILT (admin-ops read route, app routing, rig helper), not deployed.
+  REEL RIG CHANGE: eight capture scripts now open the browser through
+  scripts/lib/operatorContext.ts. First reel run after this = eyeball it.
+12/14 later: both Ledger files saved in docs/. HOME FIRST SCREEN BUILT (four states,
+  items 1-5 fit 390x664), not uploaded. Results-view change DRAFTED, not applied.
+  FOR LEDGER: 1,135 stream-date-session keys hold two real results (TX, GA, DC, TN
+  daily; NJ/NC/MI Double Draw days). The typo guard's "duplicate with different
+  digits = conflict" rule needs a per-stream allowance. Ruling owed.
+(resolved) FOR LEDGER: TWO files are NOT in the repo: docs/mkt107_first_screen.md and
+  MKT-107_ruling_publish_on_import_and_statistics_20261213.txt. Paste both.
+FOR LEDGER: no written spec in the repo for "new first screen". Send layout
+  and copy. Also: what does "Create a free account" do while M2 is frozen?
+CLAUDE.md amended for R-4. Native paywall copy filed as BRAND-11.
+NO CAPTION CHANGE. The valve stands.
+--------------------------------------------------------------------------------
+v7.61 (2026-12-14) — MKT-108 PHASE 0 REPORTED. NOTHING BUILT. STOPPED FOR RULINGS.
+Report: docs/mkt108_phase0.md. Audit: MKT-108 and SEC-07.
+FOR THE OPERATOR, FIRST: SEC-07 item 1. Detail held in docs/private/sec07_detail.md
+  (not committed).
+FOR LEDGER:
+  - NOWPayments section 15.1 confirmed: no US residents. CoinGate: no US.
+    Recommendation: BTCPay Server, self-hosted, Bitcoin on-chain, Lightning off.
+  - Pro-only in the app today is five things: all six numbers (Free sees
+    two), unlimited Signal Checks, Pattern Explorer, saved slates, pair
+    scores. Write the Pro page from those. The in-app paywall claims more
+    than the app does.
+  - Copy 6.8 says Free gets the All-Day board. The app gives Free two of six
+    numbers on all three boards. One rule needed.
+  - R-4 (lottery, numbers, play) conflicts with the CLAUDE.md line from
+    MKT-107 R5. Not amended. Confirm R-4 supersedes it.
+  - MKT-107 R9 (no email of any kind) blocks login email. Amend or hold.
+  - Web build runs; first load 5-7 s on fast 4G, over the 3 s target.
+NO CAPTION CHANGE. The valve stands.
+--------------------------------------------------------------------------------
 v7.60 (2026-12-14) — MKT-107 DESIGN + COPY v2 BUILT. REPORT AND SCREENSHOTS READY.
 Report: docs/mkt107_design_v2_report.md. Screenshots at 390 and 1280:
 docs/mkt107_design_v2_shots/ (made-up rows; stream, date, number = SAMPLE).

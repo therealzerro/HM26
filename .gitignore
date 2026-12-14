@@ -42,3 +42,6 @@ __pycache__/
 
 # E1 MINIMUM PRO DAY (MKT-86): daily framed Pro brief PNG from `npm run brief:pro`
 assets/marketing/brief_today/
+
+# SEC-07 detail and other private notes: never committed (Ledger 2026-12-14)
+docs/private/

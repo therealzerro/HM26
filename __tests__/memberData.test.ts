@@ -3,6 +3,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { addDays, boardState, byDateDesc, clampDate, easternClock, fmtDay, freeReleased, latestByPart, proofMatch, readingPct, sortMatches, threeDigits, type BoardRow, type MatchRow } from '../lib/memberData';
 import { HOME_COPY } from '../constants/memberHomeCopy';
+import { MAX_NUMBERS, addNumbers, drawsFor, parseList, removeNumber } from '../lib/myNumbers';
 
 const at = (et: string) => Date.parse(`2026-12-14T${et}:00-05:00`);
 const six = (scope: any, date = '2026-12-14'): BoardRow[] => [1, 2, 3, 4, 5, 6].map(rank => ({ slate_date: date, scope, rank, posted_order: `12${rank}`, combo_set: `{1,2,${rank}}`, board_set_at: `${date}T12:00:00Z` }));
@@ -109,10 +110,37 @@ describe('Check a number', () => {
   });
 });
 
+describe('My numbers', () => {
+  const root = join(__dirname, '..');
+  it('keeps only well-formed, unique entries from whatever was stored', () => {
+    expect(parseList(null)).toEqual([]); expect(parseList('not json')).toEqual([]); expect(parseList('{"a":1}')).toEqual([]);
+    expect(parseList(JSON.stringify([{ digits: '127', note: 'x', added: '2026-12-14' }, { digits: '127' }, { digits: '12' }, { digits: 'abc' }, null, { digits: '007', note: 5 }])))
+      .toEqual([{ digits: '127', note: 'x', added: '2026-12-14' }, { digits: '007', note: '', added: '' }]);
+    expect(parseList(JSON.stringify(Array.from({ length: 400 }, (_, i) => ({ digits: String(i).padStart(3, '0') }))))).toHaveLength(MAX_NUMBERS);
+  });
+  it('adds newest first, skips repeats and bad input, and removes', () => {
+    const a = addNumbers([], ['482', '917', '482', '9x7'], '2026-12-14');
+    expect(a.added).toBe(2); expect(a.list.map(x => x.digits)).toEqual(['482', '917']);
+    const b = addNumbers(a.list, ['917', '305'], '2026-12-15', 'mine');
+    expect(b.added).toBe(1); expect(b.list[0]).toEqual({ digits: '305', note: 'mine', added: '2026-12-15' });
+    expect(removeNumber(b.list, '482').map(x => x.digits)).toEqual(['305', '917']);
+  });
+  it('finds a number among results in exact order or any order, newest first', () => {
+    const h = (date_et: string, session: any, d: string) => ({ date_et, jurisdiction: 'FL', game: 'Pick 3', session, result_digits: d, comboset_sorted: '' });
+    const r = drawsFor('127', [h('2026-12-10', 'midday', '712'), h('2026-12-12', 'evening', '127'), h('2026-12-12', 'midday', '128'), h('2026-12-13', 'midday', '271')]);
+    expect(r.map(x => [x.row.date_et, x.exact])).toEqual([['2026-12-13', false], ['2026-12-12', true], ['2026-12-10', false]]);
+  });
+  it('"Add today\'s board" offers only boards the server served this member', () => {
+    const src = readFileSync(join(root, 'components/member/MemberNumbers.tsx'), 'utf8');
+    expect(src).toMatch(/boardState\(sc, state\.access\.today_et, state\.data\.boards[\s\S]{0,120}st\.kind !== 'open' \? null/);
+    expect(readFileSync(join(root, 'lib/myNumbers.ts'), 'utf8')).not.toMatch(/rest\/v1|fetch\(/);
+  });
+});
+
 describe('the member screens in the build', () => {
   const root = join(__dirname, '..');
   it('no member screen or shared part reads a table directly, or uses a classic loader', () => {
-    for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'MemberCheck', 'parts']) {
+    for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'MemberCheck', 'MemberNumbers', 'parts']) {
       const src = readFileSync(join(root, `components/member/${f}.tsx`), 'utf8');
       expect(src).not.toMatch(/fetchFromSupabase|rest\/v1|useSnapshot|useDataIngestion|useCoverage|useAuth|lib\/supabase/);
       expect(src).not.toMatch(/BudgetPlanner|HeatCheck|energy|TrialOffer|Onboarding|paywall/); // held for the wording review / ruled out

@@ -8,10 +8,10 @@ import { addDays, byDateDesc, fmtDay, getMatches, sortMatches, type MatchRow } f
 
 export default function MemberRecord() {
   const { state, failed, reload } = useMemberLoad(async (s, a) => {
-    // The server refuses a span over 400 days; ask in year-long pieces.
+    // A single answer is capped at 1,000 rows by the API, so ask a month at a time (about 130 matches a month today).
     const out: MatchRow[] = [];
-    for (let to = a.today_et; to >= a.history_from; to = addDays(to, -366)) {
-      const from = addDays(to, -365) < a.history_from ? a.history_from : addDays(to, -365);
+    for (let to = a.today_et; to >= a.history_from; to = addDays(to, -31)) {
+      const from = addDays(to, -30) < a.history_from ? a.history_from : addDays(to, -30);
       out.push(...await getMatches(s, from, to));
     }
     return byDateDesc(sortMatches(out), r => r.slate_date);

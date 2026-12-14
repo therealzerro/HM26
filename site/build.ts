@@ -16,7 +16,7 @@ import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { SCOPES, SITE, type Scope } from './config';
-import { etClock, etDate, isReleased, loadData, releaseInstant, type ResultRow, type SiteData } from './data';
+import { etClock, etDate, isReleased, loadData, readProBriefFromDatabase, releaseInstant, type ResultRow, type SiteData } from './data';
 import { lintPage, VERBATIM, type SiteFinding } from './lint';
 import { boardSetAt, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
 import { STREAMS } from './streams';
@@ -70,6 +70,9 @@ export function briefDays(now: Date, lookback = BRIEF_MAX_AGE_DAYS): string[] {
  */
 export const PRO_BRIEF_FROM_PUBLIC_BUCKET = false;
 export async function fetchProBrief(now: Date, dir: string): Promise<{ date: string; file: string } | undefined> {
+  // The private store first: the morning brief, released by the database's own clock.
+  const stored = readProBriefFromDatabase(dir);
+  if (stored) return stored;
   if (!PRO_BRIEF_FROM_PUBLIC_BUCKET) return undefined;
   for (const d of briefDays(now)) {
     try {

@@ -10,7 +10,7 @@
  *                    behave like production.
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RELEASE, SITE, type Scope } from './config';
 
@@ -138,6 +138,31 @@ function fromDatabase(url: string): SiteData {
   const config: Record<string, string> = {};
   for (const [k, v] of Object.entries(j.config ?? {})) config[k] = cleanCfg(v);
   return applyLateRule({ boards: j.boards, matches: j.matches, days: j.days, results: j.results, streams: j.streams, cutoffs: j.cutoffs, config, source: 'live' as const });
+}
+
+/**
+ * The morning Pro Brief for /pro/ (MKT-108): the one row of
+ * site_public_pro_brief, which the database returns only after all three of
+ * that day's boards are released. No SITE_DB_URL, no row, no view yet, or any
+ * error → undefined, and the block is simply left out. Never throws.
+ */
+export function readProBriefFromDatabase(dir: string): { date: string; file: string } | undefined {
+  const url = process.env.SITE_DB_URL;
+  if (!url) return undefined;
+  try {
+    const out = execFileSync('psql', ['-X', '-At', '-v', 'ON_ERROR_STOP=1', '-c', "select json_build_object('date', board_date, 'png', png_base64) from site_public_pro_brief"], {
+      env: { ...process.env, PGDATABASE: undefined, DATABASE_URL: undefined, PGCONNECT_TIMEOUT: '20', PGAPPNAME: 'site-build', PGSERVICEFILE: '/dev/null', ...pgEnv(url) } as NodeJS.ProcessEnv,
+      maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
+    }).toString().trim();
+    if (!out) return undefined;
+    const j = JSON.parse(out) as { date: string; png: string };
+    const buf = Buffer.from(j.png.replace(/\s/g, ''), 'base64');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(j.date) || buf.length < 1000 || buf.readUInt32BE(0) !== 0x89504e47) return undefined; // not a PNG
+    mkdirSync(dir, { recursive: true });
+    const file = join(dir, `pro-brief-${j.date}.png`);
+    writeFileSync(file, buf);
+    return { date: j.date, file };
+  } catch { return undefined; }
 }
 
 function pgEnv(url: string): Record<string, string> {

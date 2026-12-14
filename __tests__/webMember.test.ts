@@ -38,7 +38,7 @@ describe('what never ships in the member build', () => {
     const { readdirSync } = require('fs');
     const rootRoutes = (readdirSync(join(root, 'app')) as string[]).filter(f => /\.tsx$/.test(f) && !f.startsWith('_') && !f.startsWith('+')).map(f => `app/${f}`).filter(f => !covered(f));
     expect(rootRoutes.sort()).toEqual(['app/auth-callback.tsx', 'app/my-account.tsx', 'app/sign-in.tsx']);
-    expect((readdirSync(join(root, 'app/(member)')) as string[]).sort()).toEqual(['home.tsx', 'replay.tsx', 'results.tsx', 'track-record.tsx']);
+    expect((readdirSync(join(root, 'app/(member)')) as string[]).sort()).toEqual(['check.tsx', 'home.tsx', 'replay.tsx', 'results.tsx', 'track-record.tsx']);
   });
   it('the role is never set from the device in the member build, and the wall sits above the data providers', () => {
     const auth = readFileSync(join(root, 'hooks/useAuth.tsx'), 'utf8');

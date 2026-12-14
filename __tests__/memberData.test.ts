@@ -1,7 +1,7 @@
 /** MKT-108 M5 stage 3 — what the member home draws from what the server returned. */
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { addDays, boardState, byDateDesc, clampDate, easternClock, fmtDay, freeReleased, latestByPart, proofMatch, sortMatches, type BoardRow, type MatchRow } from '../lib/memberData';
+import { addDays, boardState, byDateDesc, clampDate, easternClock, fmtDay, freeReleased, latestByPart, proofMatch, readingPct, sortMatches, threeDigits, type BoardRow, type MatchRow } from '../lib/memberData';
 import { HOME_COPY } from '../constants/memberHomeCopy';
 
 const at = (et: string) => Date.parse(`2026-12-14T${et}:00-05:00`);
@@ -85,10 +85,34 @@ describe('dates and the history window', () => {
   });
 });
 
+describe('Check a number', () => {
+  const root = join(__dirname, '..');
+  it('sends only three digits', () => {
+    expect(threeDigits(' 127 ')).toBe('127'); expect(threeDigits('007')).toBe('007');
+    for (const bad of ['', '12', '1234', '12a', '1 2', "1'7"]) expect(threeDigits(bad)).toBeNull();
+    expect(readingPct(0.426)).toBe(43); expect(readingPct(1)).toBe(100); expect(readingPct(87)).toBe(87); expect(readingPct(-1)).toBe(0);
+  });
+  it('carries the ruled lines, and no verdict or advice (rules B1, B2)', () => {
+    expect(HOME_COPY.scoreLabel).toBe('ZK6 score');
+    expect(HOME_COPY.scoreNote).toBe('A ZK6 score describes how a combination sits in past draws. It does not measure how likely it is to be drawn.');
+    expect(HOME_COPY.onBoard).toBe("On today's {board} board");
+    expect(HOME_COPY.notOnBoards).toBe("Not on today's boards.");
+    const src = readFileSync(join(root, 'components/member/MemberCheck.tsx'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(src).not.toMatch(/verdict|recommend|consider|skip|keep|drop|times_drawn|draws_since/i);
+  });
+  it('the server speaks only about boards the member may see, and gives stored readings only for those', () => {
+    const sql = readFileSync(join(root, 'supabase/migrations/2026_12_14_mkt108_m5c_member_signal_check.sql'), 'utf8');
+    expect(sql).toContain('FROM public.member_boards(v_today, v_today) b WHERE b.combo_set = v_set');
+    expect(sql).toMatch(/IF v_scope IS NOT NULL THEN\s+SELECT x\.signal_box/);
+    expect(sql).toContain('REVOKE ALL ON FUNCTION public.member_signal_check(text) FROM PUBLIC, anon;');
+    expect(sql.indexOf('member_signal_check_use()')).toBeLessThan(sql.indexOf('FROM public.member_boards')); // counted before anything is read
+  });
+});
+
 describe('the member screens in the build', () => {
   const root = join(__dirname, '..');
   it('no member screen or shared part reads a table directly, or uses a classic loader', () => {
-    for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'parts']) {
+    for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'MemberCheck', 'parts']) {
       const src = readFileSync(join(root, `components/member/${f}.tsx`), 'utf8');
       expect(src).not.toMatch(/fetchFromSupabase|rest\/v1|useSnapshot|useDataIngestion|useCoverage|useAuth|lib\/supabase/);
       expect(src).not.toMatch(/BudgetPlanner|HeatCheck|energy|TrialOffer|Onboarding|paywall/); // held for the wording review / ruled out

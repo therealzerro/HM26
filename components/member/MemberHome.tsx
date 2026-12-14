@@ -19,7 +19,7 @@ import { addDays, boardState, easternClock, fmtDay, getBoards, getMatches, getRe
 import { STREAMS } from '@/site/streams';
 
 /** Tools a member can open in this build. A tool appears on the home only once its member screen exists. */
-const BUILT = { results: true, boards: true, record: true, numbers: false, check: false, learn: false, patterns: false, budget: false } as const;
+const BUILT = { results: true, boards: true, record: true, numbers: false, check: true, learn: false, patterns: false, budget: false } as const;
 const proPage = () => { void Linking.openURL(`${SEARCH_SITE_ORIGIN}/pro/`); };
 const PRO_ROOM_MINUTES = 8 * 60 + 30;
 

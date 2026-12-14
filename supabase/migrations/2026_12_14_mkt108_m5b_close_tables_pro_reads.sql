@@ -3,8 +3,7 @@
 -- Needs the operator's yes at that time.
 --
 -- WHAT IT DOES
---   1. Signal Check for a signed-in member, served by a function (Free: 1 per Eastern
---      day, counted on the server by member_signal_check_use; Pro: not limited).
+--   1. (Signal Check moved to the m5c migration.)
 --   2. Removes the "anyone may read" policies from the board, record, result and
 --      dataset tables. After this the public key reads none of them.
 --   3. Pro-only reads, by policy: results history (Pattern Explorer), pair tables
@@ -31,41 +30,8 @@
 -- Nothing here touches the engine, grading or any stored row.
 
 -- ── 1. Signal Check ─────────────────────────────────────────────────────────
--- Returns the rows the Signal Check screen reads today for ONE three-digit entry:
--- the national any-order row, its three pair rows, and today's stored reading if any.
--- It never says whether the entry is on a board.
-CREATE FUNCTION public.member_signal_check(p_digits text) RETURNS json
-LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path TO '' AS $$
-DECLARE
-  v_use  json;
-  v_set  text;
-  v_keys text[];
-  d      text[];
-BEGIN
-  IF auth.uid() IS NULL OR p_digits !~ '^[0-9]{3}$' THEN RETURN json_build_object('allowed', false, 'left', 0); END IF;
-  v_use := public.member_signal_check_use();
-  IF NOT (v_use ->> 'allowed')::boolean THEN RETURN v_use; END IF;
-  SELECT array_agg(x ORDER BY x) INTO d FROM unnest(string_to_array(p_digits, NULL)) AS x;
-  v_set := array_to_string(d, '');
-  v_keys := ARRAY[d[1] || d[2], d[2] || d[3], d[1] || d[3]];
-  RETURN json_build_object(
-    'allowed', true, 'left', v_use -> 'left',
-    'box', (SELECT row_to_json(b) FROM (SELECT x.key, x.ds_raw, x.times_drawn, x.draws_since, x.last_seen
-              FROM public.datasets_box x
-              WHERE x.key = v_set AND x.class_id = 1 AND x.scope = 'allday' AND x.horizon_label = 'H01Y' AND x.deleted_at IS NULL
-              LIMIT 1) b),
-    'pairs', (SELECT coalesce(json_agg(row_to_json(p)), '[]'::json) FROM (SELECT x.key, x.class_id, x.ds_raw, x.times_drawn
-              FROM public.datasets_pair x
-              WHERE x.key = ANY (v_keys) AND x.scope = 'allday' AND x.horizon_label = 'H01Y' AND x.deleted_at IS NULL) p),
-    'reading', (SELECT row_to_json(r) FROM (SELECT x.signal_box, x.signal_pburst, x.signal_co, x.signal_dgc, x.energy_score
-              FROM public.daily_intelligence x
-              WHERE x.slate_date = (now() AT TIME ZONE 'America/New_York')::date
-                AND replace(replace(replace(x.combo_set, '{', ''), '}', ''), ',', '') = v_set
-              LIMIT 1) r));
-END;
-$$;
-REVOKE ALL ON FUNCTION public.member_signal_check(text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.member_signal_check(text) TO authenticated, service_role;
+-- Moved to its own additive migration: 2026_12_14_mkt108_m5c_member_signal_check.sql.
+-- It must be applied BEFORE this file (the member build reads Signal Check through it).
 
 -- ── 2. Close the tables to the public key ───────────────────────────────────
 DROP POLICY "snapshots_select_anon"          ON public.slate_snapshots;
@@ -94,4 +60,3 @@ CREATE POLICY "datasets_box_select_pro"  ON public.datasets_box  FOR SELECT TO a
 --   CREATE POLICY "histories_select_public"       ON public.histories          FOR SELECT TO public USING (true);
 --   CREATE POLICY "datasets_pair_select_public"   ON public.datasets_pair      FOR SELECT TO public USING (true);
 --   CREATE POLICY "datasets_box_select_public"    ON public.datasets_box       FOR SELECT TO public USING (true);
---   DROP FUNCTION public.member_signal_check(text);

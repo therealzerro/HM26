@@ -30,6 +30,9 @@ export interface ResultRow { date_et: string; jurisdiction: string; game: string
 export const getResults = (s: MemberSession, from: string, to: string, stream: string | null = null, d: Deps = defaultDeps()) => rpc<ResultRow[]>(s, 'member_results', { p_from: from, p_to: to, p_stream: stream }, d);
 export const getMatches = (s: MemberSession, from: string, to: string, d: Deps = defaultDeps()) => rpc<MatchRow[]>(s, 'member_matches', { p_from: from, p_to: to }, d);
 
+export interface SignalCheck { allowed: boolean; left: number | null; refused?: string; score?: number | null; readings?: { box: number; pburst: number; co: number; dgc: number } | null; on_boards?: Scope[] }
+export const signalCheck = (s: MemberSession, digits: string, d: Deps = defaultDeps()) => rpc<SignalCheck>(s, 'member_signal_check', { p_digits: digits }, d);
+
 // ── pure ────────────────────────────────────────────────────────────────────
 /** Eastern wall clock of an instant, as minutes since that Eastern midnight, with the Eastern date. */
 export function easternClock(nowMs: number): { date: string; minutes: number } {
@@ -99,3 +102,8 @@ export function latestByPart(rows: readonly ResultRow[]): Partial<Record<'midday
   for (const r of rows) if (!out[r.session] || r.date_et > out[r.session]!.date_et) out[r.session] = r;
   return out;
 }
+
+/** Exactly three digits, or null. Anything else is never sent to the server. */
+export const threeDigits = (raw: string): string | null => (/^[0-9]{3}$/.test(raw.trim()) ? raw.trim() : null);
+/** A stored reading as a whole number out of 100 (readings are stored 0..1). */
+export const readingPct = (v: number): number => Math.max(0, Math.min(100, Math.round(v <= 1 ? v * 100 : v)));

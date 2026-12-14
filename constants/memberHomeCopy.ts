@@ -53,6 +53,21 @@ export const HOME_COPY = {
   none: 'No board was posted this day.',
   straight: 'exact order', box: 'any order',
   session: { midday: 'midday', evening: 'evening' },
+  // CHECK A NUMBER. Lines marked (Ledger) are ruled wording (rules B1, B2, 2026-12-14); the rest is DRAFT.
+  checkTitle: 'Check a number',
+  checkLabel: 'Three digits',
+  checkButton: 'Check',
+  checkBad: 'Enter three digits, 0 to 9.',
+  scoreLabel: 'ZK6 score', // (Ledger) B1: never "energy"
+  scoreNote: 'A ZK6 score describes how a combination sits in past draws. It does not measure how likely it is to be drawn.', // (Ledger) B1
+  onBoard: "On today's {board} board", // (Ledger) B2
+  notOnBoards: "Not on today's boards.", // (Ledger) B2
+  boardName: { allday: 'All-Day', midday: 'Midday', evening: 'Evening' },
+  // The four readings: names are DRAFT, for Ledger to name (rule B3). What each measures is in docs/web_member_strings.md.
+  readings: { box: 'Set history', pburst: 'Position pairs', co: 'Pairs together', dgc: 'Draw gaps' },
+  noScore: 'No ZK6 score is stored for this number today.',
+  usedFree: "You've used today's check. Free gets one a day.",
+  checkFailed: 'We could not check that. Try again.',
   nav: { home: 'Home', results: 'Results', replay: 'Boards', record: 'Our record', account: 'Account' },
   // TRACK RECORD
   recordTitle: 'Our record',

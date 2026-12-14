@@ -77,7 +77,7 @@ export function MatchLine({ x }: { x: MatchRow }) {
 /** One row of links at the top of every member screen. */
 export function MemberNav() {
   const path = usePathname();
-  const items: [string, string][] = [[C.nav.home, '/home'], [C.nav.results, '/results'], [C.nav.record, '/track-record'], [C.nav.replay, '/replay'], [C.nav.account, '/my-account']];
+  const items: [string, string][] = [[C.nav.home, '/home'], [C.nav.results, '/results'], [C.nav.record, '/track-record'], [C.tools.check, '/check'], [C.nav.replay, '/replay'], [C.nav.account, '/my-account']];
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, marginTop: 4 }}>
       {items.map(([label, to]) => (

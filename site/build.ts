@@ -107,11 +107,29 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
   const open = STREAMS.filter(x => withRows.has(x.code));
   const pages = [homePage(ctx, open), todayPage(ctx), recordPage(ctx), howPage(ctx), freePage(ctx), proPage(ctx), privacyPage(ctx), termsPage(ctx), notFoundPage(ctx)];
   for (const st of open) pages.push(streamPage(ctx, st, data.results));
+  // Date pages from the history start, and all 1,000 number pages (A2). Built only when results are on record.
+  if (data.results.length) {
+    const since = data.results.filter(r => r.date_et >= SITE.historyStart);
+    const byDate = new Map<string, ResultRow[]>();
+    const bySet = new Map<string, ResultRow[]>();
+    for (const r of since) {
+      (byDate.get(r.date_et) ?? byDate.set(r.date_et, []).get(r.date_et)!).push(r);
+      const k = r.result_digits.split('').sort().join('');
+      (bySet.get(k) ?? bySet.set(k, []).get(k)!).push(r);
+    }
+    const dates = [...byDate.keys()].sort();
+    dates.forEach((d, i) => pages.push(datePage(ctx, d, byDate.get(d)!, { prev: dates[i - 1], next: dates[i + 1] })));
+    const coverage = new Set(since.map(r => r.jurisdiction)).size;
+    for (let i = 0; i < 1000; i++) {
+      const nnn = String(i).padStart(3, '0');
+      pages.push(numberPage(ctx, nnn, bySet.get(nnn.split('').sort().join('')) ?? [], { coverage }));
+    }
+  }
   if (opts.samples) {
     const rs = sampleResults(today);
     const o = { sample: true };
     if (!withRows.has('FL')) pages.push(streamPage(ctx, STREAMS.find(x => x.code === 'FL')!, rs, o));
-    pages.push(datePage(ctx, rs[0].date_et, rs, o), numberPage(ctx, '482', rs, o));
+    if (!data.results.length) pages.push(datePage(ctx, rs[0].date_et, rs, o), numberPage(ctx, '482', rs, o));
   }
 
   const findings: SiteFinding[] = [];

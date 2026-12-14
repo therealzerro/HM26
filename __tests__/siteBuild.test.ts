@@ -467,6 +467,60 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     expect(b.pages.filter(p => p.type === 'state')).toHaveLength(1);
     expect(b.pages[0].html).not.toContain('Find your state'); // picker waits for all 39
   });
+  it('date pages: one per day on record, every stream on one line, multi-draw results all shown, coverage line true', () => {
+    const dates = built.pages.filter(p => p.type === 'date');
+    expect(dates).toHaveLength(120);
+    const h = page('/results/2026-12-12/');
+    expect(h).toContain('<h1>Three-digit draws for December 12, 2026</h1>');
+    expect(text(h)).toContain('Covers all 39 games.');
+    expect(text(h)).not.toMatch(/Verified results only|of 39 games/);
+    const mid = /<h2>Midday draws<\/h2>([\s\S]*?)<h2>Evening draws<\/h2>/.exec(h)![1];
+    expect(text(mid)).toContain('Tennessee and Texas hold more than one draw in this part of the day. Each result is shown.');
+    const tx = /<th scope="row">Texas<\/th><td>([\s\S]*?)<\/td>/.exec(mid)![1];
+    expect((tx.match(/class="sig"/g) ?? []).length).toBe(2);
+    expect((mid.match(/<th scope="row">/g) ?? []).length).toBe(31); // the 31 streams with a midday draw
+    expect(mid).toMatch(/<a class="nl" href="\/number\/\d{3}\/">/);
+    expect(h).toContain('href="/results/2026-12-11/"');
+    expect(h).toContain('href="/results/2026-12-13/"');
+    expect(h.split('Results shown for reference. Always confirm with your state lottery.').length - 1).toBeGreaterThanOrEqual(3);
+    expect(text(h)).not.toMatch(/\b(Morning|Night)\b/);
+    for (const p of dates) expect(Buffer.byteLength(p.html)).toBeLessThan(60 * 1024);
+  });
+  it('number pages: all 1,000, two lists with plain counts, newest first, nothing else counted', () => {
+    const nums = built.pages.filter(p => p.type === 'number');
+    expect(nums).toHaveLength(1000);
+    for (const p of nums) expect(Buffer.byteLength(p.html)).toBeLessThan(60 * 1024);
+    const raw = JSON.parse(fs.readFileSync(withResults(), 'utf8')).results as any[];
+    const exact = raw.filter(r => r.result_digits === '482').length;
+    const any = raw.filter(r => r.result_digits.split('').sort().join('') === '248').length;
+    const h = page('/number/482/');
+    expect(h).toContain('<h1>4-8-2: where and when it drew</h1>');
+    expect(text(h)).toContain('On record since April 9, 2026. Covers all 39 games.');
+    expect(text(h)).toContain('Past draws do not change future draws. Every combination is equally likely on every draw.');
+    expect(text(h)).toContain(`${exact === 1 ? '1 draw' : `${exact} draws`} on record in the order 4-8-2.`);
+    expect(text(h)).toContain(`${any} draws on record with the digits 4-8-2 in any order.`);
+    const anyTable = h.slice(h.indexOf('<h2>Drawn in any order</h2>'));
+    expect((anyTable.match(/<tr><td>/g) ?? []).length).toBe(any);
+    const ds = [...anyTable.matchAll(/href="\/results\/(\d{4}-\d{2}-\d{2})\/"/g)].map(m => m[1]);
+    expect(ds).toEqual([...ds].sort().reverse());
+    expect(text(h)).not.toMatch(/%|most|least|overdue|since last|days since|average|expected/i);
+    // a triple has one arrangement: both lists are the same draws
+    const t = page('/number/777/');
+    const n777 = raw.filter(r => r.result_digits === '777').length;
+    expect((t.match(/<tr><td>/g) ?? []).length).toBe(n777 * 2);
+  });
+  it('rows before April 9, 2026 never reach a date or number page', () => {
+    const f = withResults(3, ['TX']);
+    const raw = JSON.parse(fs.readFileSync(f, 'utf8'));
+    raw.results.push({ jurisdiction: 'TX', game: 'Pick 3', date_et: '2026-02-03', session: 'midday', result_digits: '555', comboset_sorted: '', checked: false, draw_no: 1 });
+    fs.writeFileSync(f, JSON.stringify(raw));
+    const b = buildSite({ now: at('12:00'), fixtures: f });
+    expect(b.pages.find(p => p.path === '/results/2026-02-03/')).toBeUndefined();
+    const five = b.pages.find(p => p.path === '/number/555/')!.html;
+    expect(five).not.toContain('Feb 3');
+    expect(text(b.pages.find(p => p.path === '/results/2026-12-12/')!.html)).toContain('Covers 1 of 39 games.');
+    expect(b.findings).toEqual([]);
+  });
   it('every results block carries the reference line; the word "official" never appears', () => {
     const h = page('/texas/');
     expect(h.split('Results shown for reference. Always confirm with your state lottery.').length - 1).toBeGreaterThanOrEqual(3);

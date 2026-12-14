@@ -12,7 +12,7 @@
  */
 import { FIRST_DRAW_ET, SITE, withUtm, type PageType, type Scope } from './config';
 import { VERBATIM } from './lint';
-import { STREAMS, streamLabel, type Stream } from './streams';
+import { STREAMS, streamByCode, streamLabel, type Stream } from './streams';
 import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
 import { maxFor } from '../lib/resultGuard';
 import { STATS_CSS, statisticsHtml } from './stats';
@@ -29,6 +29,7 @@ export interface Ctx {
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 export const fmtDate = (d: string) =>
   new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' });
+const fmtShortY = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
 const fmtDay = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
 
 // ── Shared copy (Part 3.1) ──────────────────────────────────────────────────
@@ -90,6 +91,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 8px
 .rec td,.rec th{white-space:nowrap}.rec td .sig{margin:4px}.rec .sig{gap:3px}.rec .sig b{width:26px;height:34px;font-size:18px;border-radius:7px}.rec td .pick{display:inline-flex;margin-right:10px;vertical-align:top}.rec .lab{font-size:11px;line-height:14px;min-height:14px}
 td .sig{margin:6px 14px 6px 4px}ol.steps{padding-left:24px}ol.steps li{margin:0 0 8px}ul.list{padding-left:22px}ul.list li{margin:0 0 8px}
 ${STATS_CSS}
+.h1row+.sub{margin-top:12px}.res td:first-child{white-space:nowrap}.nl{text-decoration:none;display:inline-block}.nl:focus-visible{outline-offset:1px}.res caption{text-align:left;padding:0 0 6px;caption-side:top}.res td,.res th{padding:6px 12px 6px 0}
 .h1row{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
 footer{border-top:1px solid var(--rule);padding:32px 16px 96px;font-size:16px;line-height:24px;color:var(--small)}
 footer nav a{display:inline-block;min-height:48px;line-height:48px;margin-right:18px}
@@ -402,7 +404,7 @@ ${price ? `<p>Pro members get every board for every session before the draw, for
 // ── The record (2.4, 3.4) ───────────────────────────────────────────────────
 export function recordPage(ctx: Ctx): Page {
   const days = boardDates(ctx.data, 'allday').filter(d => d < ctx.today && isFinal(ctx.data, d, 'allday')).slice(-30).reverse();
-  const lines = days.map(d => `<tr><th scope="row">${fmtDay(d)}</th><td data-board="allday:${d}">${rowsFor(ctx.data, d, 'allday').map(r => {
+  const lines = days.map(d => `<tr><th scope="row">${dateLink(d)}</th><td data-board="allday:${d}">${rowsFor(ctx.data, d, 'allday').map(r => {
     const m = best(matchesFor(ctx.data, d, 'allday'), r.rank);
     const name = `Signal ${spaced(r.posted_order)}${m ? `, ${m.match_type} match in ${streamLabel(m.jurisdiction)} ${m.session}` : ', no match'}`;
     return `<span class="pick">${signal(r.posted_order, m ? (m.match_type === 'straight' ? 'straight' : 'box') : 'miss', name)}${m ? `<span class="lab">${labelOf(m)}</span>` : ''}</span>`;
@@ -560,8 +562,8 @@ export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sampl
   // Last 30 days on record.
   const d30 = dates.slice(0, 30);
   const last30 = anyMulti
-    ? s.sessions.map(sess => `<h3>${SESSION[sess]}</h3>${multi(sess) ? `<p class="small">${esc(multiLine(s.name))}</p>` : ''}<div class="tw"><table class="res"><thead><tr><th scope="col">Date</th><th scope="col">${multi(sess) ? 'Results' : 'Result'}</th></tr></thead><tbody>${d30.filter(d => of(d, sess).length).map(d => `<tr><th scope="row">${fmtDay(d)}</th><td>${cells(of(d, sess))}</td></tr>`).join('')}</tbody></table></div>`).join('')
-    : `<div class="tw"><table class="res"><thead><tr><th scope="col">Date</th>${s.sessions.map(x => `<th scope="col">${SESSION[x]}</th>`).join('')}</tr></thead><tbody>${d30.map(d => `<tr><th scope="row">${fmtDay(d)}</th>${s.sessions.map(x => `<td>${cells(of(d, x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    ? s.sessions.map(sess => `<h3>${SESSION[sess]}</h3>${multi(sess) ? `<p class="small">${esc(multiLine(s.name))}</p>` : ''}<div class="tw"><table class="res"><thead><tr><th scope="col">Date</th><th scope="col">${multi(sess) ? 'Results' : 'Result'}</th></tr></thead><tbody>${d30.filter(d => of(d, sess).length).map(d => `<tr><th scope="row">${dateLink(d)}</th><td>${cells(of(d, sess))}</td></tr>`).join('')}</tbody></table></div>`).join('')
+    : `<div class="tw"><table class="res"><thead><tr><th scope="col">Date</th>${s.sessions.map(x => `<th scope="col">${SESSION[x]}</th>`).join('')}</tr></thead><tbody>${d30.map(d => `<tr><th scope="row">${dateLink(d)}</th>${s.sessions.map(x => `<td>${cells(of(d, x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
   // Statistics windows. Draws are counted, never days.
   const first = rs.length ? rs[rs.length - 1].date_et : SITE.historyStart;
@@ -599,51 +601,85 @@ ${ms.length ? `<table class="res"><tbody>${ms.map(m => `<tr><td>${fmtDay(m.slate
   });
 }
 
-export function datePage(ctx: Ctx, date: string, results: ResultRow[], o: { sample?: boolean } = {}): Page {
+const covers = (n: number) => (n >= STREAMS.length ? `Covers all ${STREAMS.length} games.` : `Covers ${n} of ${STREAMS.length} games.`);
+const dateHref = (d: string) => `/results/${d}/`;
+/** A date as a link to its date page, when that page exists (dates from the history start). */
+const dateLink = (d: string, label = fmtDay(d)) => (d >= SITE.historyStart ? `<a href="${dateHref(d)}">${label}</a>` : label);
+const byDraw = (a: ResultRow, b: ResultRow) => (a.draw_no ?? 1) - (b.draw_no ?? 1);
+const listNames = (xs: string[]) => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]);
+
+/**
+ * A date page (2.6, statistics ruling D3): every draw on record for one day,
+ * grouped by part of the day, one line per stream. A stream that holds more
+ * than one draw in that part of the day shows every result, unnamed.
+ */
+export function datePage(ctx: Ctx, date: string, results: ResultRow[], o: { sample?: boolean; prev?: string; next?: string } = {}): Page {
   const rs = results.filter(r => r.date_et === date);
   const n = games(rs);
-  const group = (session: 'midday' | 'evening') => `<table><tbody>${rs.filter(r => r.session === session).sort((a, b) => streamLabel(a.jurisdiction).localeCompare(streamLabel(b.jurisdiction))).map(r => `<tr><th scope="row">${esc(streamLabel(r.jurisdiction))}</th><td>${cellRow(r)}</td></tr>`).join('')}</tbody></table>`;
+  const cell = (r: ResultRow) => `<a class="nl" href="/number/${r.result_digits}/">${cellRow(r)}</a>`;
+  const group = (session: 'midday' | 'evening') => {
+    const mine = rs.filter(r => r.session === session);
+    if (!mine.length) return '<p>No draw on record for this part of the day yet.</p>';
+    const codes = [...new Set(mine.map(r => r.jurisdiction))].sort((a, b) => streamLabel(a).localeCompare(streamLabel(b)));
+    const many = codes.filter(c => maxFor(c, session) > 1).map(c => streamByCode(c)?.name ?? c);
+    return `${many.length ? `<p class="small">${esc(listNames(many))} ${many.length > 1 ? 'hold' : 'holds'} more than one draw in this part of the day. Each result is shown.</p>` : ''}
+<table class="res"><tbody>${codes.map(c => `<tr><th scope="row">${esc(streamLabel(c))}</th><td>${mine.filter(r => r.jurisdiction === c).sort(byDraw).map(cell).join('')}</td></tr>`).join('')}</tbody></table>`;
+  };
   const bySet = new Map<string, ResultRow[]>();
   for (const r of rs) bySet.set(r.result_digits, [...(bySet.get(r.result_digits) ?? []), r]);
-  const multi = [...bySet.entries()].filter(([, v]) => v.length > 1);
+  const multi = [...bySet.entries()].filter(([, v]) => v.length > 1).sort(([a], [b]) => (a < b ? -1 : 1));
+  const nav = o.prev || o.next ? `<p>${o.prev ? `<a href="${dateHref(o.prev)}">${fmtDate(o.prev)}</a>` : ''}${o.prev && o.next ? ' &middot; ' : ''}${o.next ? `<a href="${dateHref(o.next)}">${fmtDate(o.next)}</a>` : ''}</p>` : '';
   return layout(ctx, {
-    path: `/results/${date}/`, type: 'date', crumbs: [[fmtDate(date), `/results/${date}/`]], wide: true, sample: o.sample,
+    path: dateHref(date), type: 'date', crumbs: [[fmtDate(date), dateHref(date)]], wide: true, sample: o.sample,
     index: n >= SITE.indexableAtStreams,
     title: `${fmtDate(date)}: three-digit draws by state | HitMaster ZK6`,
-    description: `Every three-digit draw on record for ${fmtDate(date)}, by state and session. Covers ${n} of 39 games, verified results only.`,
+    description: `Every three-digit draw on record for ${fmtDate(date)}, by state and session. ${covers(n)}`,
     body: `<h1>Three-digit draws for ${fmtDate(date)}</h1>
-<p class="sub">Covers ${n} of 39 games. Verified results only.</p>
+<p class="sub">${covers(n)}</p>
 <h2>Midday draws</h2>
 ${group('midday')}
+<p class="small">${esc(VERBATIM.reference)}</p>
 <div class="wrap" style="margin-left:0">${askCard(ctx, 'date', 'We post six signals every morning and grade them against draws like these the same day.')}</div>
 <h2>Evening draws</h2>
 ${group('evening')}
-${multi.length ? `<h2>Drew in more than one place</h2><table><tbody>${multi.map(([d, v]) => `<tr><td>${signal(d)}</td><td>${v.map(r => `${esc(streamLabel(r.jurisdiction))} ${r.session}`).join(', ')}</td></tr>`).join('')}</tbody></table>` : ''}
-<p class="small">${esc(VERBATIM.reference)}</p>`,
+<p class="small">${esc(VERBATIM.reference)}</p>
+${multi.length ? `<h2>Drew in more than one place</h2><table class="res"><tbody>${multi.map(([d, v]) => `<tr><td>${signal(d, 'plain', spaced(d))}</td><td>${v.map(r => `${esc(streamLabel(r.jurisdiction))} ${SESSION[r.session]}`).join(', ')}</td></tr>`).join('')}</tbody></table>` : ''}
+${nav}`,
   });
 }
 
-export function numberPage(ctx: Ctx, nnn: string, results: ResultRow[], o: { sample?: boolean } = {}): Page {
+/**
+ * A number page (2.7, D3): where and when one combination drew, exact order and
+ * any order, since the history start. Two lists and their plain counts; no
+ * other statistic. Rows are in date order, newest first.
+ * `rows` may be only the rows of this number's set; `coverage` is then the
+ * count of streams on record over the whole period.
+ */
+export function numberPage(ctx: Ctx, nnn: string, rows: ResultRow[], o: { sample?: boolean; coverage?: number } = {}): Page {
   const sorted = nnn.split('').sort().join('');
-  const since = results.filter(r => r.date_et >= SITE.historyStart);
-  const exact = since.filter(r => r.result_digits === nnn);
-  const any = since.filter(r => r.result_digits.split('').sort().join('') === sorted);
-  const n = games(since);
+  const since = rows.filter(r => r.date_et >= SITE.historyStart);
+  const any = since.filter(r => r.result_digits.split('').sort().join('') === sorted)
+    .sort((a, b) => (a.date_et !== b.date_et ? (a.date_et < b.date_et ? 1 : -1) : streamLabel(a.jurisdiction).localeCompare(streamLabel(b.jurisdiction)) || (a.session === b.session ? byDraw(a, b) : a.session === 'midday' ? -1 : 1)));
+  const exact = any.filter(r => r.result_digits === nnn);
+  const n = o.coverage ?? games(since);
   const dashed = nnn.split('').join('-');
-  const table = (rows: ResultRow[]) => rows.length ? `<table><thead><tr><th scope="col">Date</th><th scope="col">Where</th><th scope="col">Draw</th><th scope="col">Result</th></tr></thead><tbody>${rows.sort((a, b) => (a.date_et < b.date_et ? 1 : -1)).map(r => `<tr><td>${fmtDay(r.date_et)}</td><td>${esc(streamLabel(r.jurisdiction))}</td><td>${SESSION[r.session]}</td><td>${cellRow(r)}</td></tr>`).join('')}</tbody></table>` : '<p>None on record in the period shown.</p>';
+  const times = (k: number) => (k === 1 ? '1 draw' : `${k} draws`);
+  const table = (list: ResultRow[], cap: string, withResult: boolean) => list.length
+    ? `<div class="tw"><table class="res"><caption class="small">${cap}</caption><thead><tr><th scope="col">Date</th><th scope="col">Where</th><th scope="col">Draw</th>${withResult ? '<th scope="col">Result</th>' : ''}</tr></thead><tbody>${list.map(r => `<tr><td>${dateLink(r.date_et, fmtShortY(r.date_et))}</td><td>${esc(streamByCode(r.jurisdiction)?.name ?? r.jurisdiction)}</td><td>${SESSION[r.session]}</td>${withResult ? `<td>${cellRow(r)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`
+    : '<p>None on record in the period shown.</p>';
   return layout(ctx, {
     path: `/number/${nnn}/`, type: 'number', crumbs: [[dashed, `/number/${nnn}/`]], wide: true, sample: o.sample,
     index: n >= SITE.indexableAtStreams,
     title: `${nnn}: every draw on record since ${SITE.historyStartLabel}`,
     description: `Where and when ${dashed} drew, by state and session, exact order and any order. On record since ${SITE.historyStartLabel}.`,
-    body: `<div class="h1row"><h1>${dashed}: where and when it drew</h1><span class="hero">${signal(nnn)}</span></div>
-<p class="sub">On record since ${SITE.historyStartLabel}. Covers ${n} of 39 games.</p>
+    body: `<div class="h1row"><h1>${dashed}: where and when it drew</h1><span class="hero">${signal(nnn, 'plain', spaced(nnn))}</span></div>
+<p class="sub">On record since ${SITE.historyStartLabel}. ${covers(n)}</p>
 <p>${esc(VERBATIM.fairness)}</p>
 <h2>Drawn in this exact order</h2>
-${table(exact)}
+${table(exact, `${times(exact.length)} on record in the order ${dashed}.`, false)}
 <div class="wrap" style="margin-left:0">${askCard(ctx, 'number', 'Following a number? We post six signals every morning and grade them in the open.', ["See today's six signals", '/today/'])}</div>
 <h2>Drawn in any order</h2>
-${table(any)}
+${table(any, `${times(any.length)} on record with the digits ${dashed} in any order.`, true)}
 <p class="small">${esc(VERBATIM.reference)}</p>`,
   });
 }

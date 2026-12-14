@@ -1,7 +1,7 @@
 -- MKT-108 M5 — "Check a number": the one-a-day limit is dropped for launch.
 -- Ledger's ruling 3 (2026-12-14, on the operator's delegation): the screen is open to
 -- every signed-in member as built; the server-side daily counter comes out of the path.
--- STATUS: APPLIED 2026-12-14 ~12:45 PM ET as mkt108_m5g_signal_check_no_limit.
+-- STATUS: APPLIED 2026-12-14 ~12:38 PM ET as mkt108_m5g_signal_check_no_limit.
 --
 -- WHAT CHANGES: the body of ONE function, member_signal_check(text). It no longer calls
 -- member_signal_check_use(), so it no longer writes a row to member_signal_checks and

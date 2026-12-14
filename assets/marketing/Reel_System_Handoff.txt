@@ -7,7 +7,7 @@ CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
-v7.68 (2026-12-14, 12:50 PM ET) — NO CAPTION CHANGE. The valve stands.
+v7.68 (2026-12-14, 12:40 PM ET) — NO CAPTION CHANGE. The valve stands.
 LEDGER'S DELEGATED RULINGS (12:34 PM), DONE: migration m5f applied and checked
   (Results back to Jan 1, 2026 for every member; Free is told about the All-Day
   board only). Check a number: the one-a-day limit is gone (screens, server

@@ -61,12 +61,12 @@ p{margin:0 0 16px}.small{font-size:16px;line-height:24px;color:var(--small)}.nig
 .board{display:grid;grid-template-columns:repeat(2,max-content);justify-content:center;gap:24px 14px;margin:24px auto 16px}
 .pick{display:flex;flex-direction:column;align-items:center;gap:6px}
 .sig{display:inline-flex;gap:6px;position:relative;border-radius:14px}
-.c{width:40px;height:48px;border-radius:10px;background:#fff;border:1.5px solid rgba(21,19,46,.12);color:var(--ink);display:flex;align-items:center;justify-content:center;font:700 26px/1 "Archivo Digits","Atkinson Hyperlegible",system-ui,sans-serif}
-.hero .c{width:44px;height:60px;font-size:34px}
-.s-straight .c{background:var(--gold);border-color:var(--gold)}
+.sig b{width:40px;height:48px;border-radius:10px;background:#fff;border:1.5px solid rgba(21,19,46,.12);color:var(--ink);display:flex;align-items:center;justify-content:center;font:700 26px/1 "Archivo Digits","Atkinson Hyperlegible",system-ui,sans-serif}
+.hero .sig b{width:44px;height:60px;font-size:34px}
+.s-straight b{background:var(--gold);border-color:var(--gold)}
 .s-straight::after{content:"";position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M10 2 5 10h3l-1 6 6-8h-3z' fill='%23FBBF24'/%3E%3C/svg%3E") center/18px no-repeat}
 .s-box{outline:3px solid var(--cyanp);outline-offset:3px}.night .s-box{outline-color:var(--cyan)}
-.s-miss .c{opacity:.38}
+.s-miss b{opacity:.38}
 .lab{font-size:16px;line-height:20px;font-weight:700;min-height:20px;letter-spacing:.02em}
 .stamp{margin:24px auto 24px;max-width:340px;text-align:center}.stamp::before{content:"";display:block;width:96px;height:2px;background:var(--violet);margin:0 auto 12px}
 .center{text-align:center}
@@ -80,7 +80,7 @@ p{margin:0 0 16px}.small{font-size:16px;line-height:24px;color:var(--small)}.nig
 .rec{overflow-x:auto;margin:16px -16px;padding:0 16px;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
 .rec table{min-width:760px}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 8px 12px 0;border-bottom:1px solid var(--rule);vertical-align:middle}th{font-weight:700}
-.rec td,.rec th{white-space:nowrap}.rec td .sig{margin:4px}.rec .sig{gap:3px}.rec .c{width:26px;height:34px;font-size:18px;border-radius:7px}.rec td .pick{display:inline-flex;margin-right:10px}.rec .lab{font-size:11px;line-height:14px;min-height:14px}
+.rec td,.rec th{white-space:nowrap}.rec td .sig{margin:4px}.rec .sig{gap:3px}.rec .sig b{width:26px;height:34px;font-size:18px;border-radius:7px}.rec td .pick{display:inline-flex;margin-right:10px;vertical-align:top}.rec .lab{font-size:11px;line-height:14px;min-height:14px}
 td .sig{margin:6px 14px 6px 4px}ol.steps{padding-left:24px}ol.steps li{margin:0 0 8px}ul.list{padding-left:22px}ul.list li{margin:0 0 8px}
 .h1row{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
 footer{border-top:1px solid var(--rule);padding:32px 16px 96px;font-size:16px;line-height:24px;color:var(--small)}
@@ -95,8 +95,8 @@ footer nav a{display:inline-block;min-height:48px;line-height:48px;margin-right:
 @keyframes up{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.js .board.graded .pick.m .sig,.js .board.graded .pick.m .lab,.js .board.graded.in .pick.m .sig,.js .board.graded.in .pick.m .lab{opacity:1!important;animation:none!important}}
 @media (min-width:900px){body{font-size:19px;line-height:30px}h1{font-size:52px;line-height:56px}h2{font-size:32px;line-height:38px;margin-top:72px}h3{font-size:22px;line-height:28px}
-.hero .c{width:64px;height:76px;font-size:56px}.c{font-size:30px}.board{gap:32px 40px}.night{padding:48px 24px 72px}.sticky{display:none}}
-@media (min-width:400px) and (max-width:899px){.hero .c{width:52px;height:68px;font-size:40px}}
+.hero .sig b{width:64px;height:76px;font-size:56px}.sig b{font-size:30px}.board{gap:32px 40px}.night{padding:48px 24px 72px}.sticky{display:none}}
+@media (min-width:400px) and (max-width:899px){.hero .sig b{width:52px;height:68px;font-size:40px}}
 `.trim().replace(/\n/g, '');
 
 /** The only script: sticky bar show/hide and the one grading motion (4.2). */
@@ -121,7 +121,7 @@ const spaced = (n: string) => n.split('').join(' ');
 export function signal(digits: string, mark: Mark = 'plain', name?: string): string {
   const cls = mark === 'plain' ? 'sig' : `sig s-${mark}`;
   const label = name ?? `Signal ${spaced(digits)}`;
-  return `<span class="${cls}" role="img" aria-label="${esc(label)}">${digits.split('').map(d => `<span class="c" aria-hidden="true">${esc(d)}</span>`).join('')}</span>`;
+  return `<span class="${cls}" role="img" aria-label="${esc(label)}">${digits.split('').map(d => `<b>${esc(d)}</b>`).join('')}</span>`;
 }
 
 const rowsFor = (d: SiteData, date: string, scope: Scope) => d.boards.filter(b => b.slate_date === date && b.scope === scope).sort((a, b) => a.rank - b.rank);
@@ -129,6 +129,7 @@ const matchesFor = (d: SiteData, date: string, scope: Scope) => d.matches.filter
 const isFinal = (d: SiteData, date: string, scope: Scope) => !!d.days.find(x => x.slate_date === date && x.scope === scope)?.graded_final;
 const boardDates = (d: SiteData, scope: Scope) => [...new Set(d.boards.filter(b => b.scope === scope).map(b => b.slate_date))].sort();
 const best = (ms: MatchRow[], rank: number) => { const r = ms.filter(m => m.rank === rank); return r.find(m => m.match_type === 'straight') ?? r[0]; };
+const matchName = (m: MatchRow) => `Signal ${spaced(m.posted_order)}, ${m.match_type} match in ${streamLabel(m.jurisdiction)} ${m.session}`;
 const labelOf = (m: MatchRow) => (m.match_type === 'straight' ? COPY.straight : COPY.box);
 
 /** A board of six signals. `graded` shows the marks; `showMiss` dims misses (record only). */
@@ -221,7 +222,7 @@ function gradingRows(s: Shown): string {
   if (!s.final || !s.isToday) return '';
   const seen = new Set<string>();
   const lines = [...s.matches].sort((a, b) => a.rank - b.rank).filter(m => { const k = `${m.rank}|${m.jurisdiction}|${m.session}`; if (seen.has(k)) return false; seen.add(k); return true; })
-    .map(m => `<tr><td>${signal(m.posted_order, m.match_type === 'straight' ? 'straight' : 'box')}</td><td>${labelOf(m)} in ${esc(streamLabel(m.jurisdiction))}, ${m.session}</td></tr>`);
+    .map(m => `<tr><td>${signal(m.posted_order, m.match_type === 'straight' ? 'straight' : 'box', matchName(m))}</td><td>${labelOf(m)} in ${esc(streamLabel(m.jurisdiction))}, ${m.session}</td></tr>`);
   return `<h2>How today's board graded</h2>
 ${lines.length ? `<table><tbody>${lines.join('')}</tbody></table>` : `<p>No matches on this board. It stays on the record with every other day.</p>`}`;
 }
@@ -292,7 +293,7 @@ export function recordPage(ctx: Ctx): Page {
   const lines = days.map(d => `<tr><th scope="row">${fmtDay(d)}</th><td data-board="allday:${d}">${rowsFor(ctx.data, d, 'allday').map(r => {
     const m = best(matchesFor(ctx.data, d, 'allday'), r.rank);
     const name = `Signal ${spaced(r.posted_order)}${m ? `, ${m.match_type} match in ${streamLabel(m.jurisdiction)} ${m.session}` : ', no match'}`;
-    return `<span class="pick">${signal(r.posted_order, m ? (m.match_type === 'straight' ? 'straight' : 'box') : 'miss', name)}<span class="lab">${m ? labelOf(m) : ''}</span></span>`;
+    return `<span class="pick">${signal(r.posted_order, m ? (m.match_type === 'straight' ? 'straight' : 'box') : 'miss', name)}${m ? `<span class="lab">${labelOf(m)}</span>` : ''}</span>`;
   }).join('')}</td></tr>`).join('');
   return layout(ctx, {
     path: '/record/', type: 'record', crumbs: [['The record', '/record/']], wide: true,
@@ -427,7 +428,7 @@ ${table(latest)}
 ${table(rs.filter(r => days30.includes(r.date_et)))}
 <h2>On the record in ${esc(s.name)}</h2>
 <p>Each date one of our six signals matched a ${esc(s.name)} draw.</p>
-${ms.length ? `<table><tbody>${ms.map(m => `<tr><td>${fmtDay(m.slate_date)}</td><td>${signal(m.posted_order, m.match_type === 'straight' ? 'straight' : 'box')}</td><td>${labelOf(m)}, ${m.session}</td></tr>`).join('')}</tbody></table>` : `<p>No signal has matched a ${esc(s.name)} draw in the period shown.</p>`}
+${ms.length ? `<table><tbody>${ms.map(m => `<tr><td>${fmtDay(m.slate_date)}</td><td>${signal(m.posted_order, m.match_type === 'straight' ? 'straight' : 'box', matchName(m))}</td><td>${labelOf(m)}, ${m.session}</td></tr>`).join('')}</tbody></table>` : `<p>No signal has matched a ${esc(s.name)} draw in the period shown.</p>`}
 <p class="small">${esc(VERBATIM.reference)}</p>`,
   });
 }

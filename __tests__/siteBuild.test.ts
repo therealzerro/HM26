@@ -151,6 +151,7 @@ describe('design v2', () => {
     expect(r.findings).toEqual([]);
     for (const p of r.pages) {
       expect(Buffer.byteLength(p.html)).toBeLessThan(60 * 1024);
+      if (p.path === '/record/') expect((p.html.match(/<tr><th scope="row">/g) ?? []).length).toBe(30); // the full 30 lines, inside the budget
       for (const m of p.html.matchAll(/class="sig s-(straight|box)" role="img" aria-label="([^"]*)"/g)) {
         if (/^Signal/.test(m[2])) expect(m[2]).toMatch(new RegExp(`${m[1]} match in`));
       }

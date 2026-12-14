@@ -1,5 +1,6 @@
 /** MKT-108 M2 — free accounts: emailed link, no password, the member's own row only. */
 import { cleanEmail, getHomeStream, getSession, MemberAuthError, requestSignInLink, saveSession, sessionFromUrl, setHomeStream, signOut, validEmail, type Deps, type MemberSession } from '../lib/memberAuth';
+import { BOT_CHECK_ON, botCheckToken, loadBotCheck } from '../lib/botCheck';
 
 const NOW = 1_800_000_000_000; // ms
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -37,10 +38,9 @@ describe('asking for a sign-in link', () => {
     expect(JSON.parse(calls[1].init.body)).toEqual({ email: 'a@b.co', create_user: true });
   });
   it('the bot check is off, and loads nothing, when the build has no site key', () => {
-    const b = require('../lib/botCheck');
-    expect(b.BOT_CHECK_ON).toBe(false);
-    expect(b.loadBotCheck()).toBeNull();
-    return expect(b.botCheckToken()).resolves.toBeNull();
+    expect(BOT_CHECK_ON).toBe(false);
+    expect(loadBotCheck()).toBeNull();
+    return expect(botCheckToken()).resolves.toBeNull();
   });
   it('refuses a bad address before any request', async () => {
     const { d, calls } = deps(() => ({ body: {} }));

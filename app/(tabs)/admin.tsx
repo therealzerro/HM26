@@ -39,6 +39,7 @@ import { ReelRunSummaryBanner } from '@/components/admin/ReelRunSummaryBanner';
 import { SitePublishCard } from '@/components/admin/SitePublishCard';
 import { ResultsDeskCard } from '@/components/admin/ResultsDeskCard';
 import { ProAccessCard } from '@/components/admin/ProAccessCard';
+import { StreamVerifyView } from '@/components/admin/StreamVerifyView';
 
 // ─── Nav config ───────────────────────────────────────────────────────────────
 // DESIGN-02 T2/T3: four labeled domains in one horizontal scroller. Every id is
@@ -49,6 +50,7 @@ const NAV_GROUPS: { domain: string; items: NavItem[] }[] = [
     { id:'wizard', icon:'📥', label:'Import' },
     { id:'history', icon:'🗂', label:'History' },
     { id:'matrix', icon:'📊', label:'Coverage' },
+    { id:'verify', icon:'✅', label:'Verify' },
     { id:'health', icon:'⚡', label:'Health' },
     { id:'nationwide', icon:'🌎', label:'Nationwide' },
   ]},
@@ -208,6 +210,7 @@ function AdminScreen() {
         {view === 'reels' && <ErrorBoundary fallback="Reels view error"><ReelsView /></ErrorBoundary>}
         {view === 'wizard' && <ImportWizardView setView={setView} importHistory={importHistory} importLedger={importLedger} regenerateSlate={regenerateSlate} preset={wizardPreset} onClearPreset={() => setWizardPreset(null)} />}
         {view === 'history' && <ImportHistoryView />}
+        {view === 'verify' && <ErrorBoundary fallback="Verify view error"><StreamVerifyView /></ErrorBoundary>}
         {view === 'matrix' && <ErrorBoundary fallback="Coverage matrix error"><CoverageMatrixView setView={setView} /></ErrorBoundary>}
         {view === 'health' && <HealthTestsView />}
         {view === 'engine' && <EngineConfigView regenerateSlate={regenerateSlate} onOpenProposals={() => setView('proposals')} />}

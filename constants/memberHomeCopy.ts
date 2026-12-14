@@ -129,6 +129,18 @@ export const HOME_COPY = {
   patternTimes: '{n} times', patternOnce: '1 time',
   pastNote: 'Counts show what was drawn. They do not show what will be drawn.', // (ruled, site)
   patternFailed: 'We could not look that up. Try again.',
+  // NUMBER DETAIL — DRAFT, except scoreLabel / scoreNote (ruled, B1) which it reuses.
+  detailPlace: 'Posted {place} on the {board}, {date}.',
+  detailMissing: 'That number is not on a board you can see.',
+  detailReadings: 'The four readings',
+  detailMatches: 'Matches that day',
+  detailMatchLine: '{State} {Part} drew {digits} ({how}).',
+  detailNoMatch: 'No match that day.',
+  detailNotGraded: 'This board is graded after its draws.',
+  detailAdd: 'Add to My numbers', detailAdded: 'Added to My numbers.', detailHave: 'Already on your list.',
+  detailPattern: 'Look it up in Pattern Explorer',
+  detailSite: 'See every draw of {number}',
+  detailBack: 'Back to the board',
   nav: { home: 'Home', results: 'Results', replay: 'Boards', record: 'Our record', account: 'Account' },
   // TRACK RECORD
   recordTitle: 'Our record',

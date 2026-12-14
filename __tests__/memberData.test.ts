@@ -1,7 +1,7 @@
 /** MKT-108 M5 stage 3 — what the member home draws from what the server returned. */
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { addDays, boardState, byDateDesc, clampDate, easternClock, fmtDay, freeReleased, latestByPart, proofMatch, readingPct, sortMatches, threeDigits, type BoardRow, type MatchRow } from '../lib/memberData';
+import { addDays, boardState, byDateDesc, clampDate, easternClock, fmtDay, freeReleased, latestByPart, proofMatch, numberPath, parseNumberAsk, readingPct, sortMatches, threeDigits, type BoardRow, type MatchRow } from '../lib/memberData';
 import { HOME_COPY } from '../constants/memberHomeCopy';
 import { BUDGET_COPY } from '../constants/memberBudgetCopy';
 import { ACCOUNT_EXTRA_COPY } from '../constants/memberAccountCopy';
@@ -231,10 +231,32 @@ describe('Account page additions (member build)', () => {
   });
 });
 
+describe('Number detail', () => {
+  const root = join(__dirname, '..');
+  it('addresses one number on one board, and refuses a malformed address', () => {
+    expect(numberPath({ slate_date: '2026-12-14', scope: 'allday', rank: 3 })).toBe('/number?date=2026-12-14&board=allday&n=3');
+    expect(parseNumberAsk({ date: '2026-12-14', board: 'allday', n: '3' })).toEqual({ date: '2026-12-14', scope: 'allday', rank: 3 });
+    for (const bad of [{}, { date: '12/14', board: 'allday', n: '3' }, { date: '2026-12-14', board: 'night', n: '3' }, { date: '2026-12-14', board: 'allday', n: '7' }, { date: '2026-12-14', board: 'allday', n: '0' }, { date: ['x'], board: 'allday', n: '3' }])
+      expect(parseNumberAsk(bad as any)).toBeNull();
+  });
+  it('shows only a number on a board the server served, by the same board rule as every other screen', () => {
+    const src = readFileSync(join(root, 'components/member/MemberNumber.tsx'), 'utf8');
+    expect(src).toMatch(/const st = boardState\(ask\.scope, ask\.date, boards, a\.pro, Date\.now\(\)\);\s+const pick = st\.kind === 'open' \?/);
+    expect(src).toContain('C.scoreNote');
+    expect(src).not.toMatch(/rest\/v1|fetchFromSupabase/);
+  });
+  it('carries no score word, verdict, pay figure or pair commentary (rules B1 to B5)', () => {
+    const src = readFileSync(join(root, 'components/member/MemberNumber.tsx'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(src).not.toMatch(/ON FIRE|BLAZING|\bHOT\b|WARM|COOL|verdict|\bbest\b|Pays|payout|\$\d|pair|leads|quiet|percentile/i);
+    const copy = Object.entries(HOME_COPY).filter(([k]) => k.startsWith('detail')).map(([, v]) => v).join(' | ');
+    expect(copy).not.toMatch(/\b(energy|hot|cold|due|overdue|pressure|streak|trend|odds|edge|favored|strong|weak|prime|lock|sure|best|top|optimal|winner|pays?)\b/i);
+  });
+});
+
 describe('the member screens in the build', () => {
   const root = join(__dirname, '..');
   it('no member screen or shared part reads a table directly, or uses a classic loader', () => {
-    for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'MemberCheck', 'MemberNumbers', 'MemberLearn', 'MemberPatterns', 'MemberBudget', 'parts']) {
+    for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'MemberCheck', 'MemberNumbers', 'MemberLearn', 'MemberPatterns', 'MemberBudget', 'MemberNumber', 'parts']) {
       const src = readFileSync(join(root, `components/member/${f}.tsx`), 'utf8');
       expect(src).not.toMatch(/fetchFromSupabase|rest\/v1|useSnapshot|useDataIngestion|useCoverage|useAuth|lib\/supabase/);
       expect(src).not.toMatch(/BudgetPlanner|HeatCheck|energy|TrialOffer|Onboarding|paywall/); // held for the wording review / ruled out

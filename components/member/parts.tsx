@@ -5,7 +5,7 @@ import { router, usePathname } from 'expo-router';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { m, INK, NIGHT, PAPER } from '@/components/member/MemberPage';
 import { getSession, type MemberSession } from '@/lib/memberAuth';
-import { boardState, getAccess, MemberDataError, type BoardRow, type MatchRow, type MemberAccess, type Scope } from '@/lib/memberData';
+import { boardState, getAccess, numberPath, MemberDataError, type BoardRow, type MatchRow, type MemberAccess, type Scope } from '@/lib/memberData';
 import { STREAMS } from '@/site/streams';
 
 export const streamName = (code: string) => STREAMS.find(s => s.code === code)?.name ?? code;
@@ -23,15 +23,23 @@ export function Cells({ digits }: { digits: string }) {
   );
 }
 
+/** One board number under its "1st … 6th" label; a link to that number's detail page. */
+function Pick({ p }: { p: BoardRow }) {
+  const place = C.posted[p.rank - 1] ?? String(p.rank);
+  return (
+    <TouchableOpacity accessibilityRole="link" accessibilityLabel={`${place}: ${p.posted_order.split('').join(' ')}`} onPress={go(numberPath(p))} style={{ alignItems: 'center', width: '33%', minHeight: 44 }}>
+      <Text style={{ color: INK, opacity: 0.7, fontSize: 14, fontWeight: '700', marginBottom: 4 }}>{place}</Text>
+      <Cells digits={p.posted_order} />
+    </TouchableOpacity>
+  );
+}
+
 /** Six signals in posted order, each under "1st … 6th". */
 export function Six({ picks }: { picks: readonly BoardRow[] }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 14 }}>
       {picks.map(p => (
-        <View key={p.rank} style={{ alignItems: 'center', width: '33%' }}>
-          <Text style={{ color: INK, opacity: 0.7, fontSize: 14, fontWeight: '700', marginBottom: 4 }}>{C.posted[p.rank - 1] ?? p.rank}</Text>
-          <Cells digits={p.posted_order} />
-        </View>
+        <Pick key={p.rank} p={p} />
       ))}
     </View>
   );
@@ -45,10 +53,7 @@ export function Board({ scope, date, boards, pro, now }: { scope: Scope; date: s
       {st.kind === 'open' ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 14 }}>
           {st.picks.map(p => (
-            <View key={p.rank} style={{ alignItems: 'center', width: '33%' }}>
-              <Text style={{ color: INK, opacity: 0.7, fontSize: 14, fontWeight: '700', marginBottom: 4 }}>{C.posted[p.rank - 1] ?? p.rank}</Text>
-              <Cells digits={p.posted_order} />
-            </View>
+            <Pick key={p.rank} p={p} />
           ))}
         </View>
       ) : st.kind === 'covered' ? (

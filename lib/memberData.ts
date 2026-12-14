@@ -11,7 +11,9 @@ import { RELEASE } from '../site/config';
 
 export type Scope = 'allday' | 'midday' | 'evening';
 export const SCOPES: readonly Scope[] = ['allday', 'midday', 'evening'];
-export interface BoardRow { slate_date: string; scope: Scope; rank: number; posted_order: string; combo_set: string; board_set_at: string }
+export interface BoardRow { slate_date: string; scope: Scope; rank: number; posted_order: string; combo_set: string; board_set_at: string;
+  /** Stored with the board: the score and the four readings (signal_burst is the draw-gap reading). */
+  energy_score?: number | null; signal_box?: number | null; signal_pburst?: number | null; signal_co?: number | null; signal_burst?: number | null }
 export interface MatchRow { slate_date: string; scope: Scope; rank: number; posted_order: string; jurisdiction: string; session: 'midday' | 'evening'; result_digits: string; match_type: 'straight' | 'box' }
 export interface MemberAccess { pro: boolean; history_from: string; signal_checks_left: number | null; today_et: string }
 
@@ -116,3 +118,15 @@ export function latestByPart(rows: readonly ResultRow[]): Partial<Record<'midday
 export const threeDigits = (raw: string): string | null => (/^[0-9]{3}$/.test(raw.trim()) ? raw.trim() : null);
 /** A stored reading as a whole number out of 100 (readings are stored 0..1). */
 export const readingPct = (v: number): number => Math.max(0, Math.min(100, Math.round(v <= 1 ? v * 100 : v)));
+
+/** The address of one board number's detail page. */
+export const numberPath = (p: Pick<BoardRow, 'slate_date' | 'scope' | 'rank'>): string => `/number?date=${p.slate_date}&board=${p.scope}&n=${p.rank}`;
+/** Read a detail address back; anything malformed is null (the page then shows its "not found" line). */
+export function parseNumberAsk(q: { date?: unknown; board?: unknown; n?: unknown }): { date: string; scope: Scope; rank: number } | null {
+  const date = typeof q.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(q.date) ? q.date : null;
+  const scope = (SCOPES as readonly string[]).includes(q.board as string) ? (q.board as Scope) : null;
+  const rank = typeof q.n === 'string' && /^[1-6]$/.test(q.n) ? Number(q.n) : null;
+  return date && scope && rank ? { date, scope, rank } : null;
+}
+/** The ZK6 score stored with a board number (the server column keeps its old internal name), 0 to 100, or null. */
+export const zk6Score = (p: BoardRow): number | null => (p.energy_score == null ? null : Math.min(100, p.energy_score));

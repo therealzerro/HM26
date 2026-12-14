@@ -18,6 +18,8 @@ import { ToastProvider } from "@/components/Toast";
 import { theme } from "@/constants/theme";
 import { ZK30ViewModeProvider } from "@/lib/zk30/viewMode";
 import { ThemeProvider, useTheme } from "@/lib/theme";
+import { WEB_MEMBER } from "@/lib/webMember";
+import { MemberGate } from "@/components/member/MemberGate";
 import { useFonts } from "expo-font";
 import {
   Inter_400Regular,
@@ -86,20 +88,20 @@ function RootLayoutNav() {
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen
+      {!WEB_MEMBER && <Stack.Screen
         name="admin-image-export"
         options={{ title: "Image Export", ...modalScreenOptions }}
-      />
-      <Stack.Screen
+      />}
+      {!WEB_MEMBER && <Stack.Screen
         name="paywall"
         // headerShown:false — the screen renders its own back chevron; the
         // native title bar doubled the header and top inset (DESIGN-02 T0.3)
         options={{ title: "Premium", headerShown: false, ...modalScreenOptions }}
-      />
-      <Stack.Screen
+      />}
+      {!WEB_MEMBER && <Stack.Screen
         name="coming-soon"
         options={{ title: "Coming Soon", ...modalScreenOptions }}
-      />
+      />}
       <Stack.Screen
         name="replay"
         options={{ title: "Replay", headerShown: false, ...modalScreenOptions }}
@@ -112,7 +114,7 @@ function RootLayoutNav() {
         name="pattern-explorer"
         options={{ title: "Pattern Explorer", ...modalScreenOptions }}
       />
-      <Stack.Screen
+      {!WEB_MEMBER && <Stack.Screen
         name="zk30-import"
         options={{
           title: "ZK30 TX Import",
@@ -125,7 +127,7 @@ function RootLayoutNav() {
           presentation: "card",
           contentStyle: { backgroundColor: theme.colors.background },
         }}
-      />
+      />}
     </Stack>
     </View>
   );
@@ -145,7 +147,8 @@ function AppContent() {
   const [isReady, setIsReady] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
 
-  const [fontsLoaded] = useFonts({
+  // WEB-LOAD-01: a font that fails or times out must not hold the app on the loading frame for good.
+  const [fontsOk, fontsFailed] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
@@ -153,6 +156,8 @@ function AppContent() {
     JetBrainsMono_400Regular,
     JetBrainsMono_700Bold,
   });
+
+  const fontsLoaded = fontsOk || !!fontsFailed;
 
   useEffect(() => {
     let mounted = true;
@@ -193,9 +198,7 @@ function AppContent() {
     return <LoadingScreen />;
   }
 
-  return (
-    <ErrorBoundary>
-      <ThemeProvider>
+  const app = (
         <AppModeProvider>
           <ToastProvider>
             <ScopeProvider>
@@ -215,6 +218,11 @@ function AppContent() {
             </ScopeProvider>
           </ToastProvider>
         </AppModeProvider>
+  );
+  return (
+    <ErrorBoundary>
+      <ThemeProvider>
+        {WEB_MEMBER ? <MemberGate>{app}</MemberGate> : app}
       </ThemeProvider>
     </ErrorBoundary>
   );

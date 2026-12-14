@@ -1,0 +1,57 @@
+/**
+ * MKT-108 M5 — the member web build (app.hitmasterzk.com).
+ *
+ * One switch: EXPO_PUBLIC_WEB_MEMBER=1 at export time. With it on:
+ *   - every route needs a signed-in session, except /sign-in and /auth-callback;
+ *   - the role is the server's answer (pro_entitlements), never the device's;
+ *   - the operator routes are not in the bundle (metro.config.js).
+ * With it off (native apps, the Admin app, the reel rig) nothing here changes
+ * anything. The reel rig never uses this build: it reaches the app with the
+ * admin key, never a member login (Ledger ruling 2026-12-14).
+ *
+ * The wall is not the lock. What a member may READ is decided on the server.
+ */
+import { Platform } from 'react-native';
+
+export const WEB_MEMBER: boolean = Platform.OS === 'web' && process.env.EXPO_PUBLIC_WEB_MEMBER === '1';
+
+/** The only addresses a signed-out visitor may open. */
+export const PUBLIC_PATHS = ['/sign-in', '/auth-callback'] as const;
+const trim = (p: string) => (p.length > 1 ? p.replace(/\/+$/, '') : p);
+export const isPublicPath = (path: string): boolean => (PUBLIC_PATHS as readonly string[]).includes(trim(path.split(/[?#]/)[0]));
+
+/**
+ * Where to go after sign-in. Same host only: a path that starts with one "/",
+ * carries no scheme, host, backslash or control character, and is not itself a
+ * public page. Anything else is refused (null) and the member lands on home.
+ */
+export function safeNext(raw: string | null | undefined): string | null {
+  if (!raw || raw.length > 300) return null;
+  if (!/^\/(?![/\\])/.test(raw)) return null;
+  if (/[\\\u0000-\u001f]|:\/\//.test(raw)) return null;
+  if (isPublicPath(raw)) return null;
+  return raw;
+}
+
+/** The sign-in address for a visitor who asked for `path` while signed out. */
+export function signInAddress(path: string): string {
+  const next = safeNext(path);
+  return next && next !== '/' ? `/sign-in?next=${encodeURIComponent(next)}` : '/sign-in';
+}
+
+/** Routes that never ship in the member build. One list, read by metro.config.js and the tests. */
+export const MEMBER_BUILD_EXCLUDED_ROUTES = [
+  'app/(tabs)/admin.tsx', 'app/(tabs)/admin-imports.tsx', 'app/(tabs)/intelligence.tsx', 'app/(tabs)/coverage.tsx', 'app/(tabs)/zk30.tsx',
+  'app/brief-capture.tsx', 'app/admin-image-export.tsx', 'app/zk30-import.tsx',
+  // Ledger M5 ruling 5: out of the web build.
+  'app/coming-soon.tsx', 'app/paywall.tsx',
+] as const;
+
+const AFTER_KEY = 'hm:after-sign-in';
+/** Remembered on this browser only, so the emailed link needs no extra address part. */
+export function rememberNext(raw: string | null | undefined): void {
+  try { const n = safeNext(raw); if (n) window.localStorage.setItem(AFTER_KEY, n); else window.localStorage.removeItem(AFTER_KEY); } catch { /* private mode: land on home */ }
+}
+export function takeNext(): string | null {
+  try { const n = safeNext(window.localStorage.getItem(AFTER_KEY)); window.localStorage.removeItem(AFTER_KEY); return n; } catch { return null; }
+}

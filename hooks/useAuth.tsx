@@ -2,6 +2,9 @@ import createContextHook from '@nkzw/create-context-hook';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { UserRole } from '@/types/core';
+import { WEB_MEMBER } from '@/lib/webMember';
+import { getEntitlements, getSession, signOut as memberSignOut } from '@/lib/memberAuth';
+import { proStatus } from '@/lib/proStatus';
 
 interface AuthState {
   user: {
@@ -24,6 +27,18 @@ export const [AuthProvider, useAuth] = createContextHook<AuthState>(() => {
   }, []);
 
   const loadUser = async () => {
+    // M5 member web build: the role is the server's answer. Nothing stored on the device is read,
+    // and nothing here can grant Pro: the server refuses Pro data to a Free token whatever this says.
+    if (WEB_MEMBER) {
+      try {
+        const s = await getSession();
+        if (!s) { setUser({ id: 'default', role: 'free' }); return; }
+        let role: UserRole = 'free';
+        try { if (proStatus(await getEntitlements(s), Date.now()).kind === 'pro') role = 'premium'; } catch { /* unreadable = Free */ }
+        setUser({ id: s.user_id, role });
+      } finally { setIsLoading(false); }
+      return;
+    }
     try {
       const stored = await AsyncStorage.getItem('user');
       if (stored) {
@@ -44,12 +59,18 @@ export const [AuthProvider, useAuth] = createContextHook<AuthState>(() => {
   };
 
   const setRole = useCallback(async (role: UserRole) => {
+    if (WEB_MEMBER) return; // the device never sets a role in the member build
     const updatedUser = { ...user, id: user?.id || 'default', role };
     setUser(updatedUser);
     await AsyncStorage.setItem('user', JSON.stringify(updatedUser));
   }, [user]);
 
   const signOut = useCallback(async () => {
+    if (WEB_MEMBER) {
+      await memberSignOut();
+      if (typeof window !== 'undefined') window.location.replace('/sign-in?out=1');
+      return;
+    }
     const defaultUser = { id: 'default', role: 'free' as UserRole };
     setUser(defaultUser);
     try {

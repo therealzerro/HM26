@@ -3,15 +3,18 @@
  * The link returns to /auth-callback on this same address.
  * Copy is ruled (constants/memberCopy.ts): no other text on this page.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { MEMBER_COPY as C } from '@/constants/memberCopy';
 import { MemberPage, m } from '@/components/member/MemberPage';
 import { cleanEmail, requestSignInLink } from '@/lib/memberAuth';
+import { WEB_MEMBER, rememberNext } from '@/lib/webMember';
 
 export default function SignIn() {
-  const { out } = useLocalSearchParams<{ out?: string }>();
+  const { out, next } = useLocalSearchParams<{ out?: string; next?: string }>();
+  // M5: the address the visitor asked for, kept on this browser only (same host, checked in rememberNext).
+  useEffect(() => { if (WEB_MEMBER && typeof next === 'string') rememberNext(next); }, [next]);
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);

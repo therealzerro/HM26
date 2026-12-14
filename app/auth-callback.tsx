@@ -9,6 +9,7 @@ import { router } from 'expo-router';
 import { MEMBER_COPY as C } from '@/constants/memberCopy';
 import { MemberPage, m } from '@/components/member/MemberPage';
 import { saveSession, sessionFromUrl } from '@/lib/memberAuth';
+import { WEB_MEMBER, takeNext } from '@/lib/webMember';
 
 export default function AuthCallback() {
   const [failed, setFailed] = useState(false);
@@ -23,7 +24,8 @@ export default function AuthCallback() {
         window.history.replaceState(null, '', window.location.pathname);
         if (!s) { if (live) setFailed(true); return; }
         await saveSession(s);
-        if (live) router.replace('/my-account' as never);
+        // M5: in the member build, back to the address the visitor asked for, else home.
+        if (live) router.replace((WEB_MEMBER ? takeNext() ?? '/' : '/my-account') as never);
       } catch {
         try { window.history.replaceState(null, '', window.location.pathname); } catch { /* ignore */ }
         if (live) setFailed(true);

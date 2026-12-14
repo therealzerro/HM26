@@ -45,3 +45,6 @@ assets/marketing/brief_today/
 
 # SEC-07 detail and other private notes: never committed (Ledger 2026-12-14)
 docs/private/
+
+# MKT-108 M5 member web build output
+dist-member/

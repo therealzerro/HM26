@@ -6,6 +6,7 @@
     "start": "scripts/ensure-swap.sh; expo start --port 8081",
     "start-tunnel": "scripts/ensure-swap.sh; expo start --tunnel --port 8081",
     "start-web": "expo start --web --port 8081",
+    "web:member": "bash scripts/build-member-web.sh",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "lint": "expo lint && tsx scripts/check-posted-order.ts && tsx scripts/check-pro-offer.ts && tsx scripts/check-search-site-link.ts",

@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { theme } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
 import { useAuth } from '@/hooks/useAuth';
+import { WEB_MEMBER } from '@/lib/webMember';
 import { storage } from '@/lib/storage';
 import { fetchFromSupabase } from '@/lib/supabase';
 import { Crown, Zap, ClipboardList, BookMarked, User, Target } from 'lucide-react-native';
@@ -177,14 +178,14 @@ export default function TabLayout() {
           tabBarIcon: ({ focused }) => <TabIcon Icon={BookMarked} label="Number Book" focused={focused} />,
         }}
       />
-      <Tabs.Screen
+      {!WEB_MEMBER && <Tabs.Screen
         name="zk30"
         options={{
           title: 'ZK30',
           tabBarIcon: ({ focused }) => <TabIcon Icon={Target} label="ZK30" focused={focused} />,
           ...(isAdmin ? {} : { href: null }),
         }}
-      />
+      />}
       <Tabs.Screen
         name="account"
         options={{
@@ -194,10 +195,10 @@ export default function TabLayout() {
       />
       {/* Learn moved off the tab bar — accessed from inside book.tsx (Number Book sidebar). */}
       <Tabs.Screen name="learn" options={{ href: null }} />
-      <Tabs.Screen name="coverage" options={{ href: null }} />
-      <Tabs.Screen name="intelligence" options={{ href: null }} />
-      <Tabs.Screen name="admin" options={{ href: null }} />
-      <Tabs.Screen name="admin-imports" options={{ href: null }} />
+      {!WEB_MEMBER && <Tabs.Screen name="coverage" options={{ href: null }} />}
+      {!WEB_MEMBER && <Tabs.Screen name="intelligence" options={{ href: null }} />}
+      {!WEB_MEMBER && <Tabs.Screen name="admin" options={{ href: null }} />}
+      {!WEB_MEMBER && <Tabs.Screen name="admin-imports" options={{ href: null }} />}
     </Tabs>
   );
 }

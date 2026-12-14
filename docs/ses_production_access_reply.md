@@ -6,7 +6,7 @@ Three sentences differ from the first draft: "The email will be plain…",
 "We will send from signin@auth.hitmasterzk.com." and "we do not send to any address
 that did not request a link." If the operator's copy differs from this one, his governs.
 
-Status: NOT YET POSTED (updated in MASTER_AUDIT.md when the operator says it is).
+Status: POSTED by the operator in the case, 2026-12-14, about 11:25 AM ET.
 
 ---
 

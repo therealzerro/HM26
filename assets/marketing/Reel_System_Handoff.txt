@@ -40,7 +40,7 @@ SIGN-IN EMAIL SENDER (Amazon SES, us-east-2 only):
   recipients only.
   SECOND TEXT (Ledger, corrected): docs/ses_production_access_reply.md. Route: the
   operator posts it as a reply inside the case from the AWS console. Not sent from
-  a build session. Check the audit for whether it has been posted.
+  a build session. POSTED by the operator 12/14 about 11:25 AM ET; AWS answer owed.
   STANDING RULE (Ledger 12/14): the Supabase dashboard's invite-by-email is NEVER
   used for members.
   Owed by the operator's hand, with Ledger: SES SMTP credentials typed straight

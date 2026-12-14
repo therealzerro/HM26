@@ -10,7 +10,10 @@ CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
 v7.70 (2026-12-14, 1:55 PM ET) — NO CAPTION CHANGE. The valve stands.
 *** THE AWS ACCOUNT IS SUSPENDED (seen ~1:50 PM). NO SIGN-IN EMAIL CAN BE SENT. ***
   Last email out 12:51 PM; refused from 1:39 PM ("535 5.7.1 Delivery not
-  authorized"). Reason not known. Contact with AWS is the operator's, with Ledger.
+  authorized"). REASON (AWS's notice): account verification documents not
+  received. DEADLINE 19 DEC 2026, then the account's projects are closed and
+  deleted. The operator uploads an ID and a recent statement through AWS's own
+  link, by his own hand. Do not open a new AWS account meanwhile (AWS's words).
   Supabase's sender still points at the suspended account. Devices already signed
   in stay signed in until their session ends.
   PREVIEW ADDRESS: https://preview.hitmasterzk-app.pages.dev carries restore step 1

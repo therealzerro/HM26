@@ -81,6 +81,35 @@ export const HOME_COPY = {
   drewAny: 'Drew in any order in {State} {Part}, {date}.',
   drewWindow: 'Draws shown are from {State} in the last 7 days.',
   saveFailed: 'We could not save your list on this device.',
+  // HOW TO READ A BOARD — DRAFT, except lines marked (ruled), which are copied from text already ruled for the site or the home.
+  learnTitle: 'How to read a board',
+  learn: [
+    { h: 'What a board is', p: [
+      'A board is six three-digit numbers we post before the draws.',
+      'There are three boards a day: All-Day, Midday and Evening. The All-Day board is graded against every draw that day. The Midday and Evening boards are graded against the draws in their part of the day.',
+    ] },
+    { h: 'Posted 1st to 6th', p: [
+      'The labels 1st to 6th are the order the six were posted in. Every combination is equally likely on every draw.',
+    ] },
+    { h: 'When each board opens', p: [
+      'Free: the All-Day board at 8:45 AM Eastern. The Midday and Evening boards open to Free after their draws.',
+      'Pro: all three boards at 8:30 AM Eastern.',
+    ] },
+    { h: 'How a board is graded', p: [
+      'Straight match: our number came up in the exact order drawn.', // (ruled, site)
+      'Box match: the same three digits came up in any order.', // (ruled, site)
+      'Midday and evening are the two parts of the day a state draws in. Some states draw more than once in each.', // (ruled, site)
+      'A board set after a draw has closed is not counted for that draw.',
+      'Matches and misses are both kept and both shown.', // (ruled, site)
+    ] },
+    { h: 'The ZK6 score', p: [
+      'A ZK6 score describes how a combination sits in past draws. It does not measure how likely it is to be drawn.', // (ruled, B1)
+    ] },
+    { h: 'What a board is not', p: [
+      'We do not sell tickets. We are not part of any state or provincial lottery. We do not promise an outcome, and nothing here is financial advice.', // (ruled, site)
+      'Counts show what was drawn. They do not show what will be drawn.', // (ruled, site)
+    ] },
+  ],
   nav: { home: 'Home', results: 'Results', replay: 'Boards', record: 'Our record', account: 'Account' },
   // TRACK RECORD
   recordTitle: 'Our record',

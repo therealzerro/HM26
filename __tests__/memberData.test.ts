@@ -137,10 +137,22 @@ describe('My numbers', () => {
   });
 });
 
+describe('How to read a board', () => {
+  const all = HOME_COPY.learn.flatMap(x => [x.h, ...x.p]).join(' ');
+  it('carries the ruled lines word for word', () => {
+    for (const line of ['Straight match: our number came up in the exact order drawn.', 'Box match: the same three digits came up in any order.',
+      'Counts show what was drawn. They do not show what will be drawn.', HOME_COPY.scoreNote]) expect(all).toContain(line);
+  });
+  it('says the posted order is not a likelihood, and gives no advice, payouts or old tier names', () => {
+    expect(all).toContain('Every combination is equally likely on every draw.');
+    expect(all).not.toMatch(/\b(hot|cold|due|overdue|pressure|streak|trend|odds|edge|favored|strong|weak|prime|lock|sure|best|top|optimal|winner|win|pays?|payout|recommend|should|energy|verdict|Seeker|Oracle|Mystic)\b/i);
+  });
+});
+
 describe('the member screens in the build', () => {
   const root = join(__dirname, '..');
   it('no member screen or shared part reads a table directly, or uses a classic loader', () => {
-    for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'MemberCheck', 'MemberNumbers', 'parts']) {
+    for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'MemberCheck', 'MemberNumbers', 'MemberLearn', 'parts']) {
       const src = readFileSync(join(root, `components/member/${f}.tsx`), 'utf8');
       expect(src).not.toMatch(/fetchFromSupabase|rest\/v1|useSnapshot|useDataIngestion|useCoverage|useAuth|lib\/supabase/);
       expect(src).not.toMatch(/BudgetPlanner|HeatCheck|energy|TrialOffer|Onboarding|paywall/); // held for the wording review / ruled out

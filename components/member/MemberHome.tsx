@@ -19,7 +19,7 @@ import { addDays, boardState, easternClock, fmtDay, getBoards, getMatches, getRe
 import { STREAMS } from '@/site/streams';
 
 /** Tools a member can open in this build. A tool appears on the home only once its member screen exists. */
-const BUILT = { results: true, boards: true, record: true, numbers: true, check: true, learn: true, patterns: false, budget: false } as const;
+const BUILT = { results: true, boards: true, record: true, numbers: true, check: true, learn: true, patterns: true, budget: false } as const;
 const proPage = () => { void Linking.openURL(`${SEARCH_SITE_ORIGIN}/pro/`); };
 const PRO_ROOM_MINUTES = 8 * 60 + 30;
 
@@ -118,7 +118,7 @@ export default function MemberHome() {
               {BUILT.record && <Tool label={C.tools.record} onPress={go('/track-record')} />}
               {BUILT.check && <Tool label={C.tools.check} tag={access.pro ? undefined : C.checkTag} onPress={go('/check')} />}
               {BUILT.learn && <Tool label={C.tools.learn} onPress={go('/learn')} />}
-              {BUILT.patterns && <Tool label={C.proTools.patterns} tag={access.pro ? undefined : C.proTag} onPress={access.pro ? go('/pattern-explorer') : proPage} />}
+              {BUILT.patterns && <Tool label={C.proTools.patterns} tag={access.pro ? undefined : C.proTag} onPress={access.pro ? go('/patterns') : proPage} />}
               {BUILT.budget && <Tool label={C.proTools.budget} tag={access.pro ? undefined : C.proTag} onPress={access.pro ? go('/budget') : proPage} />}
             </View>
 

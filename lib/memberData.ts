@@ -33,6 +33,15 @@ export const getMatches = (s: MemberSession, from: string, to: string, d: Deps =
 export interface SignalCheck { allowed: boolean; left: number | null; refused?: string; score?: number | null; readings?: { box: number; pburst: number; co: number; dgc: number } | null; on_boards?: Scope[] }
 export const signalCheck = (s: MemberSession, digits: string, d: Deps = defaultDeps()) => rpc<SignalCheck>(s, 'member_signal_check', { p_digits: digits }, d);
 
+export interface Pattern {
+  allowed: boolean; from?: string; to?: string; draws?: number; drawn?: number;
+  orders?: { digits: string; n: number }[]; streams?: { stream: string; n: number; last: string }[];
+  appearances?: { date: string; stream: string; session: 'midday' | 'evening'; digits: string }[];
+  board_matches?: { date: string; scope: Scope; posted: string; stream: string; session: 'midday' | 'evening'; digits: string; type: 'straight' | 'box' }[];
+}
+export type PatternWindow = 30 | 90 | null;
+export const getPattern = (s: MemberSession, digits: string, days: PatternWindow, d: Deps = defaultDeps()) => rpc<Pattern>(s, 'member_pattern', { p_digits: digits, p_days: days }, d);
+
 // ── pure ────────────────────────────────────────────────────────────────────
 /** Eastern wall clock of an instant, as minutes since that Eastern midnight, with the Eastern date. */
 export function easternClock(nowMs: number): { date: string; minutes: number } {

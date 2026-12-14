@@ -110,6 +110,25 @@ export const HOME_COPY = {
       'Counts show what was drawn. They do not show what will be drawn.', // (ruled, site)
     ] },
   ],
+  // PATTERN EXPLORER (Pro) — DRAFT, except pastNote (ruled, site). Rule B6: counts and past matches only.
+  patternTitle: 'Pattern Explorer',
+  patternSub: 'Look up any three digits in the draws on record.',
+  patternButton: 'Look up',
+  patternWindow: { d30: 'Last 30 days', d90: 'Last 90 days', all: 'Full record' },
+  patternSpan: '{from} to {to}',
+  patternDrawn: 'Drawn {n} of {total} draws on record, in any order.',
+  patternOrders: 'Each order drawn',
+  patternStreams: 'Where it was drawn',
+  patternLast: 'latest {date}',
+  patternAppear: 'Latest draws',
+  patternAppearCap: 'Showing the newest {shown} of {n}.',
+  patternNone: 'Not drawn in this period.',
+  patternBoards: 'On our boards',
+  patternBoardLine: '{date}: {posted} on the {board}, {State} {Part} drew {digits} ({how}).',
+  patternBoardsNone: 'No match on our boards in this period.',
+  patternTimes: '{n} times', patternOnce: '1 time',
+  pastNote: 'Counts show what was drawn. They do not show what will be drawn.', // (ruled, site)
+  patternFailed: 'We could not look that up. Try again.',
   nav: { home: 'Home', results: 'Results', replay: 'Boards', record: 'Our record', account: 'Account' },
   // TRACK RECORD
   recordTitle: 'Our record',

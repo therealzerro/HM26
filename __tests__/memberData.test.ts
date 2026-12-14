@@ -149,10 +149,32 @@ describe('How to read a board', () => {
   });
 });
 
+describe('Pattern Explorer', () => {
+  const root = join(__dirname, '..');
+  const sql = readFileSync(join(root, 'supabase/migrations/2026_12_14_mkt108_m5d_member_pattern.sql'), 'utf8');
+  const body = sql.slice(sql.indexOf('CREATE FUNCTION'));
+  it('the server answers Pro only, before reading anything', () => {
+    expect(body).toMatch(/IF auth\.uid\(\) IS NULL OR NOT public\.is_pro\(\) OR p_digits IS NULL OR p_digits !~ '\^\[0-9\]\{3\}\$' THEN\s+RETURN json_build_object\('allowed', false\);/);
+    expect(body.indexOf('is_pro()')).toBeLessThan(body.indexOf('public.histories'));
+    expect(body).toContain('REVOKE ALL ON FUNCTION public.member_pattern(text, integer) FROM PUBLIC, anon;');
+  });
+  it('board matches come from the record\'s own rule, and nothing but counts and past draws is returned (rule B6)', () => {
+    expect(body).toContain('public.member_matches(');
+    expect(body).not.toMatch(/expected|ratio|draws_since|ds_raw|energy|signal_|daily_intelligence|datasets_/i);
+  });
+  it('the screen carries the ruled past-draws note and sends a Free member to the Pro page', () => {
+    expect(HOME_COPY.pastNote).toBe('Counts show what was drawn. They do not show what will be drawn.');
+    const src = readFileSync(join(root, 'components/member/MemberPatterns.tsx'), 'utf8');
+    expect(src).toContain('C.pastNote');
+    expect(src).toMatch(/if \(!a\.pro\) \{ toProPage\(\); return null; \}/);
+    expect(src.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/expected|ratio|overdue|\bdue\b|longest gap|draws since/i);
+  });
+});
+
 describe('the member screens in the build', () => {
   const root = join(__dirname, '..');
   it('no member screen or shared part reads a table directly, or uses a classic loader', () => {
-    for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'MemberCheck', 'MemberNumbers', 'MemberLearn', 'parts']) {
+    for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'MemberCheck', 'MemberNumbers', 'MemberLearn', 'MemberPatterns', 'parts']) {
       const src = readFileSync(join(root, `components/member/${f}.tsx`), 'utf8');
       expect(src).not.toMatch(/fetchFromSupabase|rest\/v1|useSnapshot|useDataIngestion|useCoverage|useAuth|lib\/supabase/);
       expect(src).not.toMatch(/BudgetPlanner|HeatCheck|energy|TrialOffer|Onboarding|paywall/); // held for the wording review / ruled out

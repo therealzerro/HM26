@@ -538,6 +538,7 @@ const PRO = {
     'Unlimited Signal Checks. Type any three digits and see how HitMaster reads them. Free gets one a day.',
     'Pattern Explorer. Search past draws by pattern across every state we track.',
     'The full record back to April 9, 2026.',
+    'Budget Planner. Set what you want to spend and split it across the numbers on your board.',
   ],
   noChange: [
     'Pro gives you more boards, earlier. It does not change how likely any combination is to draw. Every combination is equally likely on every draw.',

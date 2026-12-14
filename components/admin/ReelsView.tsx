@@ -1371,7 +1371,7 @@ function ReelRunCard({ onProgress }: { onProgress: () => void }) {
                   <Text style={st.btnGhostText}>↗ Open image</Text>
                 </TouchableOpacity>
               )}
-              {it.status === 'built' && !it.url && <Text style={{ fontSize: 10, color: colors.textSecondary }}>in the reel list below</Text>}
+              {it.status === 'built' && !it.url && <Text style={{ fontSize: 10, color: colors.textSecondary }}>{it.kind === 'pro_brief' ? 'not kept online. Download it with the Pro Brief button on this screen.' : 'in the reel list below'}</Text>}
             </View>
           ))}
         </View>

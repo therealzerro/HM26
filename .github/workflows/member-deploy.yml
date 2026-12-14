@@ -15,8 +15,11 @@
 # and its PUBLIC key, the same two the reel run uses). No service key, admin
 # key or database login is given to this job, so none can reach the bundle.
 #
-# The custom address (app.hitmasterzk.com) is attached to the Pages project by
-# hand in the Cloudflare dashboard, once. This job never touches DNS.
+# TEST ADDRESS ONLY (Ledger, 2026-12-14): this job uploads to the project's
+# pages.dev address and never touches DNS. app.hitmasterzk.com is NOT attached
+# until the four deploys, stage 2b, a working sign-in sender and Ledger's
+# sign-off on the strings are all done. After a run, check the host from
+# outside: npx tsx scripts/check-member-host.ts https://<project>.pages.dev
 name: member-deploy
 
 on:

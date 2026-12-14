@@ -48,7 +48,7 @@ export default function MemberPatterns() {
           <Text style={m.p}>{C.patternSub}</Text>
           <Text style={m.label} nativeID="pattern-digits">{C.checkLabel}</Text>
           <TextInput value={text} onChangeText={t => setText(t.replace(/[^0-9]/g, '').slice(0, 3))} onSubmitEditing={() => { void run(); }}
-            accessibilityLabel={C.checkLabel} accessibilityLabelledBy="pattern-digits" keyboardType="number-pad" inputMode="numeric" maxLength={3} returnKeyType="go" style={m.input} />
+            accessibilityLabel={C.checkLabel} accessibilityLabelledBy="pattern-digits" keyboardType="number-pad" inputMode="numeric" maxLength={3} returnKeyType="go" autoComplete="off" autoCorrect={false} spellCheck={false} enterKeyHint="go" style={m.input} />
           <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
             {WINDOWS.map(([w, k]) => (
               <TouchableOpacity key={k} accessibilityRole="radio" accessibilityState={{ checked: win === w }} onPress={() => pick(w)}

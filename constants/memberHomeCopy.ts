@@ -77,7 +77,10 @@ export const HOME_COPY = {
     co: 'How often its digit pairs were drawn in the same draw.',
     dgc: 'How evenly spaced its past draws are.',
   },
-  noScore: 'No ZK6 score is stored for this number today.',
+  // From draws on record, always shown (phone review, change 1b). Counts only; pastNote goes under them.
+  drawn30: 'Drawn {n} times in the last 30 days across every state we track, in any order.',
+  latest30: 'Latest: {date}, {State} {Part}, drew {digits}.',
+  none30: 'Not drawn in the last 30 days in any state we track.',
   // No limit line: the one-a-day limit was dropped for launch (Ledger 2026-12-14, ruling 3). The check is open to every signed-in member.
   checkFailed: 'We could not check that. Try again.',
   // MY NUMBERS — DRAFT
@@ -167,7 +170,8 @@ export const HOME_COPY = {
   // PAST BOARDS
   replayTitle: 'Boards',
   replayMatches: 'Matches that day',
-  replayNoMatch: 'No match that day.',
+  replayNoMatch: 'No match that day.', // only for a fully graded day
+  replayNotGraded: "Graded after today's draws.", // a day still in progress (phone review, change 4)
   earlier: 'Earlier day', later: 'Later day',
   equal: 'Every combination is equally likely on every draw. Rank and order are how we post a board.',
 } as const;

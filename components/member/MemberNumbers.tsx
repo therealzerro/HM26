@@ -51,7 +51,7 @@ export default function MemberNumbers() {
       {state && list ? (
         <View>
           <Text style={m.label} nativeID="add-digits">{C.addLabel}</Text>
-          <TextInput value={digits} onChangeText={t => setDigits(t.replace(/[^0-9]/g, '').slice(0, 3))} onSubmitEditing={addOne} accessibilityLabel={C.addLabel} accessibilityLabelledBy="add-digits" keyboardType="number-pad" inputMode="numeric" maxLength={3} style={m.input} />
+          <TextInput value={digits} onChangeText={t => setDigits(t.replace(/[^0-9]/g, '').slice(0, 3))} onSubmitEditing={addOne} accessibilityLabel={C.addLabel} accessibilityLabelledBy="add-digits" keyboardType="number-pad" inputMode="numeric" maxLength={3} autoComplete="off" autoCorrect={false} spellCheck={false} style={m.input} />
           <Text style={m.label} nativeID="add-note">{C.noteLabel}</Text>
           <TextInput value={note} onChangeText={t => setNote(t.slice(0, MAX_NOTE))} onSubmitEditing={addOne} accessibilityLabel={C.noteLabel} accessibilityLabelledBy="add-note" maxLength={MAX_NOTE} style={m.input} />
           <TouchableOpacity accessibilityRole="button" onPress={addOne} style={m.btn}><Text style={m.btnText}>{C.addButton}</Text></TouchableOpacity>

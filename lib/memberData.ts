@@ -44,7 +44,13 @@ export interface ResultRow { date_et: string; jurisdiction: string; game: string
 export const getResults = (s: MemberSession, from: string, to: string, stream: string | null = null, d: Deps = defaultDeps()) => rpc<ResultRow[]>(s, 'member_results', { p_from: from, p_to: to, p_stream: stream }, d);
 export const getMatches = (s: MemberSession, from: string, to: string, d: Deps = defaultDeps()) => rpc<MatchRow[]>(s, 'member_matches', { p_from: from, p_to: to }, d);
 
-export interface SignalCheck { allowed: boolean; left: number | null; refused?: string; score?: number | null; readings?: { box: number; pburst: number; co: number; dgc: number } | null; on_boards?: Scope[] }
+export interface SignalCheck {
+  allowed: boolean; left: number | null; refused?: string; score?: number | null;
+  readings?: { box: number; pburst: number; co: number; dgc: number } | null; on_boards?: Scope[];
+  /** Draws of these three digits, any order, every stream, in the last 30 days (today included). Absent on an older server. */
+  drawn_30?: number;
+  latest?: { date: string; stream: string; session: 'midday' | 'evening'; digits: string } | null;
+}
 export const signalCheck = (s: MemberSession, digits: string, d: Deps = defaultDeps()) => rpc<SignalCheck>(s, 'member_signal_check', { p_digits: digits }, d);
 
 export interface Pattern {

@@ -26,7 +26,7 @@ export default function MemberReplay() {
           <DayPager date={state.data.date} from={state.access.history_from} today={state.access.today_et} onGo={d => setStep(x => x + d)} />
           {SCOPES.map(sc => <Board key={sc} scope={sc} date={state.data.date} boards={state.data.boards} pro={state.access.pro} now={state.at} />)}
           <Text accessibilityRole="header" style={m.h2}>{C.replayMatches}</Text>
-          {state.data.matches.length === 0 ? <Text style={m.p}>{C.replayNoMatch}</Text> : state.data.matches.map((x, i) => <MatchLine key={i} x={x} />)}
+          {state.data.matches.length === 0 ? <Text style={m.p}>{state.data.date >= state.access.today_et ? C.replayNotGraded : C.replayNoMatch}</Text> : state.data.matches.map((x, i) => <MatchLine key={i} x={x} />)}
           <Text style={m.small}>{state.access.pro ? C.windowPro : C.windowFree}</Text>
         </View>
       ) : failed ? <LoadFailed retry={() => { void reload(); }} /> : null}

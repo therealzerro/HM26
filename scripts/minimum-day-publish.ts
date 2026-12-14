@@ -42,6 +42,10 @@ async function publish(dir: string, dry: boolean): Promise<void> {
     if (!tier || it.status !== 'built') continue;
     const file = join(dir, `hm-brief-${tier}-${day}.png`);
     if (!existsSync(file)) { it.status = 'failed'; it.why = 'image file missing after the render'; continue; }
+    // Ledger 2026-12-14: a Pro Brief never goes to the public bucket. A later-state brief can
+    // show a board's numbers before its draws, and that bucket is readable by address.
+    // The image stays where it was rendered; the summary says so.
+    if (it.kind === 'pro_brief') { it.why = 'built; not uploaded (Pro Briefs are never put in public storage). Take it from the machine that rendered it.'; continue; }
     const path = briefStoragePath(it.kind as 'pro_brief' | 'free_brief', day);
     if (dry) { it.url = `${URL_}/storage/v1/object/public/${BUCKET}/${path}`; continue; }
     const up = await fetch(`${URL_}/storage/v1/object/${BUCKET}/${path}`, {

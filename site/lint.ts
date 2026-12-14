@@ -25,6 +25,8 @@ const BANNED: { re: RegExp; rule: string }[] = [
   { re: /\bformulas?\b/gi, rule: 'no-formula' },
   // Spared: the game name "Pick 3", and Ledger's final two-doors line (MKT-108 6.2), where it is a verb about paying.
   { re: /\bpicks?\b(?!\s*3\b)(?! the way you like to pay\b)/gi, rule: 'no-pick' },
+  // MKT-108 (Ledger 2026-12-14): on the web the tiers are Free and Pro. The app's old tier names never appear.
+  { re: /\bSeeker\b|\bOracle\+?(?=\W|$)|\bMystic\b/g, rule: 'no-old-tier-name' },
   // R2f — the history starts April 9, 2026. Never imply more.
   { re: /\bwhole history\b|\ball[- ]time\b|\bentire history\b|\bever drawn\b/gi, rule: 'no-whole-history' },
   // M2 guard — nothing that reads as a tip.
@@ -104,6 +106,8 @@ export function lintPage(path: string, html: string): SiteFinding[] {
   out.push(...lintText(path, 'description', desc, { headline: true }));
   for (const h of h1s) out.push(...lintText(path, 'h1', h, { headline: true }));
   out.push(...lintText(path, 'body', visibleText(html)));
+  // MKT-108 (Ledger 2026-12-14): /pro/ states the schedule, never a promise of delivery, and never "optimal" or "best".
+  if (path === '/pro/') for (const m of visibleText(html).matchAll(/\bevery morning\b|\bnever miss\b|\bwithout fail\b|\boptimal\b|\bbest\b/gi)) out.push({ page: path, where: 'body', rule: 'pro-page-word', term: m[0] });
   // R1d — nothing of Meta's runs on the search site.
   if (/connect\.facebook\.net|fbq\(|facebook-domain-verification|fb-root/i.test(html)) out.push({ page: path, where: 'html', rule: 'no-meta-pixel', term: 'meta sdk / pixel' });
   // G3 — no script is needed to read a page; only the analytics beacon may load.

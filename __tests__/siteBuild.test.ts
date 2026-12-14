@@ -273,7 +273,7 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
   it('Pro block: price from config, Facebook door, link to the Pro page; no state picker until the stream pages exist', () => {
     const h = home(at('09:00'));
     const price = JSON.parse(require('fs').readFileSync(fixtures, 'utf8')).config.pro_price_display;
-    expect(h).toContain(`Pro gets all three boards before the draws: Midday, Evening and All-Day. ${price}.`);
+    expect(h).toContain(`Pro gets all 18 numbers at 8:30 AM Eastern: Midday, Evening and All-Day. Free gets six. ${price}.`);
     expect(h).toMatch(/<a class="btn pro" href="[^"]*utm_medium=home[^"]*" rel="noopener">Go Pro on Facebook<\/a>/);
     expect(h).toContain('<a href="/pro/">See what Pro includes</a>');
     expect(h).not.toContain('Find your state');
@@ -293,17 +293,47 @@ describe('two doors (MKT-108 6.1 / 6.2)', () => {
     expect(h).toContain('Same six numbers either way, posted before the draw.');
     expect(h).not.toMatch(/<a [^>]*>Create a free account/);
   });
-  it('pro: both doors, price from config, required lines, no crypto link yet', () => {
+  it('pro (Ledger final copy 12/14): H1, price from config, both doors, comparison, sections in order, no crypto link yet', () => {
     const h = page('/pro/');
-    expect(h).toContain('<h1>Pro: all three boards before the draws</h1>');
+    const t = h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    expect(h).toContain('<title>HitMaster ZK6 Pro: all 18 numbers before the draws</title>');
+    expect(h).toContain('<h1>18 numbers a day, before the draws. Free gets 6.</h1>');
     const price = JSON.parse(require('fs').readFileSync(fixtures, 'utf8')).config.pro_price_display; // from config, never typed here
-    expect(h).toContain(`Midday, Evening and All-Day. ${price}.`);
+    expect(t).toContain(`Pro members get all three boards at 8:30 AM Eastern: Midday, Evening and All-Day, six numbers each. ${price}.`);
     expect(h).toMatch(/<span class="btn pro soon"[^>]*>Go Pro on the site \(pay with crypto\)<small>Opening soon/);
     expect(h).toMatch(/<a class="btn pro" href="https:\/\/www\.facebook\.com\/HitMasterapp\/subscribe\/[^"]*" rel="noopener">Go Pro on Facebook \(pay by card\)<\/a>/);
     expect(h).toContain('Pro is the same on both. Pick the way you like to pay.');
-    expect(h).toContain('HitMaster does not claim its numbers are more likely to draw than any other combination.');
-    expect(h).toContain('18 and over. Not affiliated with any state lottery.');
     expect(h).not.toMatch(/<a [^>]*>Go Pro on the site/);
+    const order = ['Free and Pro, side by side', 'The two boards you see covered', 'A Pro morning', 'Opening with the member app', 'What Pro does not change', 'Graded in the open', 'What it costs'].map(x => h.indexOf(`<h2>${x}</h2>`));
+    expect(order.every(i => i > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // the comparison: seven rows, Free then Pro in each
+    expect((h.match(/<div class="cmp-r">/g) ?? []).length).toBe(7);
+    expect(t).toContain('Numbers before the draws Free 6 Pro 18');
+    expect(t).toContain('Midday board Free Covered until 4:30 PM Eastern, after its draws Pro Open at 8:30 AM');
+    expect(t).toContain('Evening board Free Covered until 8:30 AM the next day Pro Open at 8:30 AM');
+    expect(t).toContain('It does not change how likely any combination is to draw. Every combination is equally likely on every draw.');
+    expect(t).toContain('No ranking makes any combination more likely.');
+    expect(t).toContain('A board set after a draw has closed is not counted for that draw.');
+    expect(h).toContain('<a href="/record/">See the record</a>');
+    expect(t).toContain('On the site: a prepaid pass, paid once. It does not renew by itself. Opening soon');
+    expect(h).toContain('<a href="/free/">New here? Start with the free group.</a>');
+  });
+  it('pro: no match counts, no delivery promise, no old tier names; app items carry no price and no door', () => {
+    const h = page('/pro/');
+    const t = h.replace(/<(style|script)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    expect(t).not.toMatch(/every morning|never miss|without fail|optimal|\bbest\b|guarantee|\bwin|system|secret|predict/i);
+    expect(t).not.toMatch(/\d+ (of \d+ )?(match|matches|matched)\b|\d+%/i);
+    expect(t).not.toMatch(/Seeker|Oracle|Mystic/);
+    const app = /<ul class="list" data-app-items>([\s\S]*?)<\/ul>/.exec(h)![1];
+    expect((app.match(/<li>/g) ?? []).length).toBe(2);
+    expect(app).not.toMatch(/<a |\$|class="btn/);
+    // 18 and 6 are counts of numbers posted, never of matches
+    for (const m of t.matchAll(/\b(18|6)\b[^.]{0,40}/g)) expect(m[0]).not.toMatch(/match/i);
+    const { lintPage, lintText } = require('../site/lint');
+    expect(lintPage('/pro/', h)).toEqual([]);
+    expect(lintPage('/pro/', h.replace('A Pro morning', 'Every morning in Pro')).map((f: any) => f.rule)).toContain('pro-page-word');
+    for (const name of ['Seeker', 'Oracle+', 'Mystic']) expect(lintText('/x/', 'body', `You are ${name} now.`).map((f: any) => f.rule)).toContain('no-old-tier-name');
   });
   it('the lint spares only the approved pay line, not the word', () => {
     const { lintText } = require('../site/lint');
@@ -479,7 +509,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     const t = text(h.slice(h.indexOf('<h2>More Florida statistics</h2>'), h.indexOf('<h2 id="record">')));
     expect(t).toContain('90 days and the full record back to April 9, 2026. Midday and evening separately. Sums. Odd and even.');
     expect(t).toContain('Create a free account Opening soon');
-    expect(t).toContain('All three boards before the draws.');
+    expect(t).toMatch(/All 18 numbers at 8:30 AM Eastern, Midday and Evening boards included\. Free gets six\. \S+\./);
     expect(t).not.toContain('Pattern Explorer'); // per-state Pattern Explorer and pair tables are not built until M5
     expect(t).toContain('Go Pro on Facebook');
     expect(t).toContain('Go Pro on the site Opening soon');

@@ -95,6 +95,9 @@ ${STATS_CSS}
 .tcard{margin:24px 0;padding:20px 16px}.tcard .board.b3{gap:10px 8px}.tcard h2{font-size:20px;line-height:26px;margin:0 0 12px}.tcard .notice{border-color:var(--ink);font-weight:700}.tcard .board{margin:0 0 8px}.tcard .stamp{margin:8px 0 12px}.soon-t{font-size:13px;border:1px solid currentColor;border-radius:8px;padding:1px 6px;white-space:nowrap}
 .jump{display:flex;gap:0 13px;font-size:15px;white-space:nowrap;overflow-x:auto;margin:0 0 8px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}.jump a{min-height:48px;line-height:48px}
 details.more{margin:0 0 16px}details.more summary{min-height:48px;line-height:48px;cursor:pointer;font-weight:700;color:var(--link)}
+.pair{display:grid;gap:12px}.pair .btn{margin-top:0}@media(min-width:720px){.pair{grid-template-columns:1fr 1fr}}
+.cmp{margin:0 0 24px}.cmp-h{display:none}.cmp-r{border-top:1px solid var(--rule);padding:12px 0}.cmp-r h3{margin:0 0 6px;font-size:17px;line-height:24px}.cmp-r p{margin:0 0 4px}.cmp .who{display:inline-block;min-width:44px;font-weight:700}
+@media(min-width:720px){.cmp-h,.cmp-r{display:grid;grid-template-columns:1.1fr 1fr 1.2fr;gap:0 20px;align-items:start}.cmp-h{font-weight:700;padding:0 0 8px}.cmp-r h3{margin:0}.cmp .who{display:none}}
 .tease{display:grid;gap:12px;margin:0 0 24px}.tease>div{border:2px solid var(--ink);border-radius:16px;padding:16px 20px}.tease h3{margin:0 0 6px}.tease p{margin:0 0 8px}.tease p:last-child{margin:0}@media(min-width:720px){.tease{grid-template-columns:1fr 1fr}}
 .h1row+.sub{margin-top:12px}.res td:first-child{white-space:nowrap}.nl{text-decoration:none;display:inline-block}.nl:focus-visible{outline-offset:1px}.res caption{text-align:left;padding:0 0 6px;caption-side:top}.res td,.res th{padding:6px 12px 6px 0}
 .h1row{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
@@ -365,7 +368,7 @@ export function homePage(ctx: Ctx, open: Stream[]): Page {
     hero: firstScreen(ctx),
     body: `${open.length === STREAMS.length ? `<h2>Find your state</h2>
 <p>${open.map(s => `<a href="/${s.slug}/">${esc(s.name)}</a>`).join(' &middot; ')}</p>
-` : ''}${proUrl ? `<div class="card"><p>Pro gets all three boards before the draws: Midday, Evening and All-Day.${price ? ` ${esc(price)}.` : ''}</p>
+` : ''}${proUrl ? `<div class="card"><p>Pro gets all 18 numbers at 8:30 AM Eastern: Midday, Evening and All-Day. Free gets six.${price ? ` ${esc(price)}.` : ''}</p>
 <a class="btn pro" href="${esc(withUtm(proUrl, 'home', 'pro'))}" rel="noopener">Go Pro on Facebook</a>
 <p class="note"><a href="/pro/">See what Pro includes</a></p></div>
 ` : ''}<h2>Check our record</h2>
@@ -496,25 +499,90 @@ function proBriefBlock(ctx: Ctx): string {
   return `<h2>What members got on ${esc(fmtShort(b.date))}</h2>
 <figure class="brief"><img src="${esc(b.src)}" width="1080" height="1350" loading="lazy" decoding="async" alt="Pro Brief for ${esc(fmtDate(b.date))}: Midday, Evening and All-Day boards with the previous day's graded matches.">
 <figcaption class="small">${lead} Members had these boards before the draws.</figcaption></figure>
+<p>This is the whole product on one screen. Nothing on it was changed after the draws.</p>
 `;
+}
+
+/**
+ * /pro/ — Ledger's final copy of 2026-12-14 (docs/mkt108_pro_page_copy.md),
+ * written from what a member receives today. Rules that came with it: the page
+ * states the schedule, never a promise of delivery; app tools are named only in
+ * the "Opening with the member app" section until the server enforces them (M5);
+ * tier names are Free and Pro only; the price comes from config.
+ */
+const PRO = {
+  title: 'HitMaster ZK6 Pro: all 18 numbers before the draws',
+  h1: '18 numbers a day, before the draws. Free gets 6.',
+  sub: 'Pro members get all three boards at 8:30 AM Eastern: Midday, Evening and All-Day, six numbers each.',
+  doorFacebook: 'Go Pro on Facebook (pay by card)',
+  doorSite: 'Go Pro on the site (pay with crypto)',
+  doorNote: 'Pro is the same on both. Pick the way you like to pay.',
+  compare: [
+    ['Numbers before the draws', '6', '18'],
+    ['Boards you can read', 'All-Day', 'Midday, Evening and All-Day'],
+    ['When you get them', '8:45 AM Eastern', '8:30 AM Eastern'],
+    ['Midday board', 'Covered until 4:30 PM Eastern, after its draws', 'Open at 8:30 AM'],
+    ['Evening board', 'Covered until 8:30 AM the next day', 'Open at 8:30 AM'],
+    ['Morning brief', 'The All-Day six', 'All 18 on one screen'],
+    ['Yesterday, graded', 'Yes', 'Yes, with the states and exact-order matches written out'],
+  ],
+  covered: 'If you are in the free group, you see the Midday and Evening boards with the numbers covered. In Pro they are open at 8:30 AM Eastern, before either one\'s draws.',
+  morning: [
+    ['8:30 AM Eastern.', 'The Pro Brief: all 18 numbers on one screen, with yesterday\'s matches under them.'],
+    ['The three boards.', 'Midday, Evening and All-Day, each posted in the Pro room with its six numbers typed out, in the exact order we post them.'],
+    ['The next morning.', 'Yesterday\'s boards graded against the draws, with the states and the exact-order matches written out.'],
+  ],
+  appSub: 'These are built and will switch on for Pro when sign-in opens on the site.',
+  /** Remove an item the day it is live and move it into the comparison. The full record line waits on the operator's match-history ruling. */
+  app: [
+    'Unlimited Signal Checks. Type any three digits and see how HitMaster reads them. Free gets one a day.',
+    'Pattern Explorer. Search past draws by pattern across every state we track.',
+  ],
+  noChange: [
+    'Pro gives you more boards, earlier. It does not change how likely any combination is to draw. Every combination is equally likely on every draw.',
+    'The order and rank on a board are how we post it. No ranking makes any combination more likely.',
+  ],
+  record: 'Every board is graded the same day. Matches and misses both stay on the record. A board set after a draw has closed is not counted for that draw.',
+  costFacebook: 'On Facebook: billed by Facebook. Manage or cancel it in your Facebook settings.',
+  costSite: 'On the site: a prepaid pass, paid once. It does not renew by itself.',
+} as const;
+
+function proDoorPair(ctx: Ctx, campaign: string): string {
+  const link = ctx.data.config.social_pro_url;
+  return `<div class="pair">${link ? `<a class="btn pro" href="${esc(withUtm(link, 'pro', campaign))}" rel="noopener">${PRO.doorFacebook}</a>` : ''}
+${siteDoor(PRO.doorSite, SITE.siteDoors.proCheckoutUrl, 'pro')}</div>
+<p class="note small">${PRO.doorNote}</p>`;
 }
 
 export function proPage(ctx: Ctx): Page {
   const price = ctx.data.config.pro_price_display;
+  const priceLine = price ? ` ${esc(price)}.` : '';
   return layout(ctx, {
     path: '/pro/', type: 'pro', crumbs: [['Pro', '/pro/']], sticky: false,
-    title: 'HitMaster ZK6 Pro: every board, before the draw',
-    description: `Pro members get every board for every session, uncovered, each morning before the draw.${price ? ` ${price}, through Facebook.` : ''}`,
-    body: `${proDoors(ctx, 'h1')}
-<p>On Facebook, Pro is a private group. Members get every board for every session each morning, with every digit shown, before the draws.</p>
-<h2>What Pro includes</h2>
-<ul class="list"><li>The All-Day, Midday and Evening boards every morning.</li><li>Each board graded the same day.</li><li>A daily brief that ranks the six signals on each board.</li><li>A members' room where questions get answered.</li></ul>
-${proBriefBlock(ctx)}${price ? `<h2>What it costs</h2>
-<p>${esc(price)}, billed by Facebook. You manage or cancel it in your Facebook settings.</p>` : ''}
+    title: PRO.title,
+    description: `Pro members get all three Pick 3 boards at 8:30 AM Eastern: Midday, Evening and All-Day, six numbers each. Free gets six.${price ? ` ${price}.` : ''}`,
+    body: `<section class="doors"><h1>${esc(PRO.h1)}</h1>
+<p>${esc(PRO.sub)}${priceLine}</p>
+${proDoorPair(ctx, 'doors')}</section>
+<h2>Free and Pro, side by side</h2>
+<div class="cmp"><div class="cmp-h" aria-hidden="true"><span></span><span>Free</span><span>Pro</span></div>
+${PRO.compare.map(([k, f, p]) => `<div class="cmp-r"><h3>${esc(k)}</h3><p><span class="who">Free</span> ${esc(f)}</p><p><span class="who">Pro</span> ${esc(p)}</p></div>`).join('\n')}</div>
+${proBriefBlock(ctx)}<h2>The two boards you see covered</h2>
+<p>${esc(PRO.covered)}</p>
+<h2>A Pro morning</h2>
+<ul class="list">${PRO.morning.map(([k, v]) => `<li><strong>${esc(k)}</strong> ${esc(v)}</li>`).join('')}</ul>
+<h2>Opening with the member app</h2>
+<p class="small">${esc(PRO.appSub)}</p>
+<ul class="list" data-app-items>${PRO.app.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
 <h2>What Pro does not change</h2>
-<p>Pro gives you the boards sooner and in full. It does not change how likely any combination is to draw.</p>
-<p class="small">HitMaster does not claim its numbers are more likely to draw than any other combination. Every combination is equally likely on every draw.</p>
-<p class="small">18 and over. Not affiliated with any state lottery.</p>
+${PRO.noChange.map(x => `<p>${esc(x)}</p>`).join('\n')}
+<h2>Graded in the open</h2>
+<p>${esc(PRO.record)}</p>
+<p><a href="/record/">See the record</a></p>
+${price ? `<h2>What it costs</h2>
+<p>${esc(price)}.</p>
+<ul class="list"><li>${esc(PRO.costFacebook)}</li><li>${esc(PRO.costSite)}${SITE.siteDoors.proCheckoutUrl ? '' : ` <span class="soon-t">${DOORS.soon}</span>`}</li></ul>
+${proDoorPair(ctx, 'cost')}` : ''}
 <p class="center" style="margin-top:16px"><a href="/free/">New here? Start with the free group.</a></p>`,
   });
 }
@@ -636,7 +704,7 @@ ${digitsTable(c, 'Digits by position, all draws, last 30 days')}`;
   const price = ctx.data.config.pro_price_display;
   const proLink = ctx.data.config.social_pro_url;
   const freeLine = `90 days and the full record back to ${fmtDate(since)}.${both ? ' Midday and evening separately.' : ''} Sums. Odd and even.`;
-  const proLine = `${MEMBER_STATS_BUILT ? `Pattern Explorer and pair tables for ${s.name}, plus all three boards before the draws.` : 'All three boards before the draws.'}${price ? ` ${price}.` : ''}`;
+  const proLine = `All 18 numbers at 8:30 AM Eastern, Midday and Evening boards included. Free gets six.${price ? ` ${price}.` : ''}`;
   const soon = (label: string, url: string) => (url ? `<a href="${esc(url)}">${label}</a>` : `<span>${label} <span class="soon-t">${DOORS.soon}</span></span>`);
   const teaser = `<div class="tease"><div><h3>Free account</h3><p>${esc(freeLine)}</p><p class="small">${soon(DOORS.free.a, SITE.siteDoors.freeAccountUrl)}</p></div>
 <div><h3>Pro</h3><p>${esc(proLine)}</p><p class="small">${proLink ? `<a href="${esc(withUtm(proLink, 'state', 'teaser'))}" rel="noopener">Go Pro on Facebook</a> · ` : ''}${soon('Go Pro on the site', SITE.siteDoors.proCheckoutUrl)}</p></div></div>`;

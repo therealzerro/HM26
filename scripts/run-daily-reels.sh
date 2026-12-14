@@ -211,7 +211,8 @@ npx tsx scripts/site-pro-brief.ts hold || echo "⚠ today's Pro Brief was not he
 # Store it privately for /pro/ only while it is still the morning brief (no draw of
 # today stored yet). Best effort: any failure prints a reason and the run goes on.
 npx tsx scripts/site-pro-brief.ts store || echo "⚠ morning Pro Brief not stored for the site (the /pro/ block will skip this day)."
-npx tsx scripts/site-pro-brief.ts release || echo "⚠ held Pro Brief not uploaded (the /pro/ block stays on the last one)."
+# Ledger 2026-12-14: no Pro Brief is uploaded to the public bucket any more (the old
+# `release` step is no longer run; the site reads the private store above).
 # MKT-107 R3: the search site rebuilds at the end of every reel run. Best effort;
 # it never changes the run's result, and the build holds any board not yet released.
 npx tsx scripts/request-site-build.ts "reel run" || true

@@ -6,6 +6,7 @@
 //   • Fill border-radius matches the track (2px)
 //   • Native glow under fill via shadow props
 // ───────────────────────────────────────────────────────────
+import { WEB_MEMBER } from '@/lib/webMember';
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Platform } from 'react-native';
 import { theme } from '@/constants/theme';
@@ -33,7 +34,7 @@ export function SignalBar({ label, value, color }: SignalBarProps) {
       accessibilityLabel={`${label} signal`}
       accessibilityValue={{ min: 0, max: 100, now: valuePct, text: `${valuePct} of 100` }}
     >
-      <Text style={s.label}>{label}</Text>
+      <Text style={[s.label, WEB_MEMBER && { width: 104 }]} numberOfLines={1}>{label}</Text>
       <View style={s.track}>
         <View
           style={[

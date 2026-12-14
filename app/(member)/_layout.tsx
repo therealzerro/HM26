@@ -58,7 +58,7 @@ export default function MemberTabs() {
           height: 64 + insets.bottom, paddingTop: 6, paddingBottom: 8 + insets.bottom,
           shadowColor: colors.purple, shadowOffset: { width: 0, height: -2 }, shadowOpacity: 0.25, shadowRadius: 12, elevation: 12,
         },
-        tabBarLabelStyle: { fontSize: 10, fontWeight: '700', fontFamily: theme.typography.fontFamily.bold, letterSpacing: 0.4, textTransform: 'uppercase' },
+        tabBarLabelStyle: { fontSize: 9, fontWeight: '700', fontFamily: theme.typography.fontFamily.bold, letterSpacing: 0, textTransform: 'uppercase' },
         headerShown: false,
       }}
     >

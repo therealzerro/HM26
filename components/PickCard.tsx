@@ -12,6 +12,12 @@ import { getTodayET } from '@/lib/dateUtils';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useEnergyBandHitRates, bandFor } from '@/hooks/useEnergyBandHitRates';
 import { PickExplainerModal } from './PickExplainerModal';
+import { WEB_MEMBER } from '@/lib/webMember';
+
+// Member web build (MKT-108 M5, rule 3): the card keeps its form; likelihood wording is replaced with the
+// ruled words, and the parts that need data the member functions do not serve are left out.
+const M_ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
+const M_READ = { BOX: 'Set history', PBURST: 'Position pairs', CO: 'Pairs together', DGC: 'Draw spacing' } as const;
 
 function signalColors(colors: ColorTokens) {
   return {
@@ -152,7 +158,7 @@ export function PickCard({ pick, onTap, onUnlock }: PickCardProps) {
   const { byBand: bandStats } = useEnergyBandHitRates();
   const bandKey = bandFor(pick.energy);
   const bandStat = bandKey ? bandStats.get(bandKey) : undefined;
-  const showBandFooter = !!bandStat && bandStat.total >= 50;
+  const showBandFooter = !WEB_MEMBER && !!bandStat && bandStat.total >= 50;
   const glowAnim = useRef(new Animated.Value(0.3)).current;
   const glowRef = useRef<Animated.CompositeAnimation | null>(null);
   const hitAnim = useRef(new Animated.Value(0.4)).current;
@@ -280,14 +286,14 @@ export function PickCard({ pick, onTap, onUnlock }: PickCardProps) {
         delayLongPress={600}
         activeOpacity={0.85}
         accessibilityRole="button"
-        accessibilityLabel={`Signal ${pick.rank}, combo ${(pick.bestOrder ?? pick.combo).split('').join(' ')}, energy ${pick.energy} ${heat.label}${isHit ? `, match — ${pick.hitType === 'straight' ? 'straight' : 'box'}${pick.hitResult ? ` ${pick.hitResult}` : ''}` : ''}`}
-        accessibilityHint="Double tap to open signal details. Long press to share."
+        accessibilityLabel={`Signal ${pick.rank}, combo ${(pick.bestOrder ?? pick.combo).split('').join(' ')}, ${WEB_MEMBER ? 'ZK6 score' : 'energy'} ${pick.energy}${WEB_MEMBER ? '' : ' ' + heat.label}${isHit ? `, match — ${pick.hitType === 'straight' ? 'straight' : 'box'}${pick.hitResult ? ` ${pick.hitResult}` : ''}` : ''}`}
+        accessibilityHint={WEB_MEMBER ? "Opens this number's detail." : "Double tap to open signal details. Long press to share."}
       >
         {/* ── HIT banner ── */}
         {isHit && (
           <View style={[s.hitBanner, { backgroundColor: hitColor + '18', borderColor: hitColor + '50' }]}>
             <Text style={[s.hitBannerText, { color: hitColor }]}>
-              {pick.hitType === 'straight' ? '⭐ STRAIGHT MATCH' : '🎯 BOX MATCH'}
+              {pick.hitType === 'straight' ? '⭐ STRAIGHT MATCH' : WEB_MEMBER ? '🎯 MATCH · ANY ORDER' : '🎯 BOX MATCH'}
               {pick.hitResult ? ` — ${pick.hitResult}` : ''}
             </Text>
           </View>
@@ -295,7 +301,7 @@ export function PickCard({ pick, onTap, onUnlock }: PickCardProps) {
         {/* ── HOT STREAK banner ── */}
         {isHotStreak && !isHit && (
           <View style={s.hotStreakBanner}>
-            <Text style={s.hotStreakText}>🔥 STRONG SIGNAL — Energy {pick.energy}/100</Text>
+            <Text style={s.hotStreakText}>{WEB_MEMBER ? `ZK6 score ${pick.energy}/100` : `🔥 STRONG SIGNAL — Energy ${pick.energy}/100`}</Text>
           </View>
         )}
 
@@ -324,7 +330,7 @@ export function PickCard({ pick, onTap, onUnlock }: PickCardProps) {
           <View style={{ flex: 1 }}>
             {/* Best Straight — primary */}
             <View style={{ marginBottom: 6 }}>
-              <Text style={[s.bestStraightLabel, { color: tempC }]}>⚡ Best Straight</Text>
+              <Text style={[s.bestStraightLabel, { color: tempC }]}>{WEB_MEMBER ? `⚡ Posted ${M_ORD[pick.rank - 1] ?? ''}` : '⚡ Best Straight'}</Text>
               <Text
                 style={[
                   s.bestStraightDigits,
@@ -341,26 +347,26 @@ export function PickCard({ pick, onTap, onUnlock }: PickCardProps) {
               >
                 {(pick.bestOrder ?? pick.combo).split('').join(' - ')}
               </Text>
-              <Text style={s.boxSetSecondary}>Box: {pick.comboSet}</Text>
+              <Text style={s.boxSetSecondary}>{WEB_MEMBER ? 'Any order' : 'Box'}: {pick.comboSet}</Text>
               {(() => {
                 const genTime = formatGenTime(pick.generatedAt);
                 const scopeLabel = SCOPE_LABELS[pick.snapshotScope ?? ''] ?? pick.snapshotScope;
                 if (!genTime && !scopeLabel) return null;
                 return (
                   <Text style={s.genTimestamp}>
-                    {genTime ? `Generated ${genTime}` : ''}
+                    {genTime ? `${WEB_MEMBER ? 'Posted' : 'Generated'} ${genTime}` : ''}
                     {genTime && scopeLabel ? ' · ' : ''}
-                    {scopeLabel ? `${scopeLabel} scope` : ''}
+                    {scopeLabel ? `${scopeLabel} ${WEB_MEMBER ? 'board' : 'scope'}` : ''}
                   </Text>
                 );
               })()}
             </View>
 
             {/* WHY THIS PICK */}
-            <View style={s.whyBanner}>
+            {!WEB_MEMBER && <View style={s.whyBanner}>
               <Text style={s.whyLabel}>WHY THIS SIGNAL</Text>
               <Text style={s.whyText}>{whySummary(pick)}</Text>
-            </View>
+            </View>}
 
             {/* Signal convergence dots */}
             <View style={s.signalDots}>
@@ -371,13 +377,15 @@ export function PickCard({ pick, onTap, onUnlock }: PickCardProps) {
                 </View>
               ))}
               <Text style={s.sigDotHint}>
-                {convergingSignals.filter(s => s.on).length}/{convergingSignals.length} signals converging
+                {WEB_MEMBER
+                  ? `${convergingSignals.filter(s => s.on).length} of ${convergingSignals.length} readings at 65+`
+                  : `${convergingSignals.filter(s => s.on).length}/${convergingSignals.length} signals converging`}
               </Text>
             </View>
 
             {/* Quick stats row */}
             <View style={s.quickStats}>
-              <View style={s.qStat}>
+              {!WEB_MEMBER && <View style={s.qStat}>
                 <Text style={s.qStatNum}>
                   {pick.drawsSince == null
                     ? '—'
@@ -388,7 +396,7 @@ export function PickCard({ pick, onTap, onUnlock }: PickCardProps) {
                     : pick.drawsSince}
                 </Text>
                 <Text style={s.qStatLabel}>draws ago</Text>
-              </View>
+              </View>}
               {pick.timesDrawn != null && pick.timesDrawn > 0 && (
                 <View style={s.qStat}>
                   <Text style={s.qStatNum}>{pick.timesDrawn}×</Text>
@@ -398,7 +406,7 @@ export function PickCard({ pick, onTap, onUnlock }: PickCardProps) {
               {pick.energy != null && (
                 <View style={s.qStat}>
                   <Text style={[s.qStatNum, { color: heat.color }]}>{pick.energy}</Text>
-                  <Text style={s.qStatLabel}>energy</Text>
+                  <Text style={s.qStatLabel}>{WEB_MEMBER ? 'ZK6 score' : 'energy'}</Text>
                 </View>
               )}
             </View>
@@ -420,17 +428,17 @@ export function PickCard({ pick, onTap, onUnlock }: PickCardProps) {
                   <Text style={[s.tagText, { color: colors.primary }]}>Pair {pick.topPair}</Text>
                 </View>
               )}
-              {(pick.timesDrawn === 0 || pick.timesDrawn == null) && (
+              {!WEB_MEMBER && (pick.timesDrawn === 0 || pick.timesDrawn == null) && (
                 <View style={[s.tag, { backgroundColor: colors.surfaceLight }]}>
                   <Text style={[s.tagText, { color: colors.textTertiary }]}>Limited data</Text>
                 </View>
               )}
             </View>
 
-            <SignalBar label="BOX"    value={pick.signals.BOX}        color={SIGNAL_COLORS.BOX} />
-            <SignalBar label="PBURST" value={pick.signals.PBURST}     color={SIGNAL_COLORS.PBURST} />
-            <SignalBar label="CO"     value={pick.signals.CO}         color={SIGNAL_COLORS.CO} />
-            <SignalBar label="DGC"    value={pick.signals.DGC ?? 0}   color={SIGNAL_COLORS.DGC} />
+            <SignalBar label={WEB_MEMBER ? M_READ.BOX : "BOX"}    value={pick.signals.BOX}        color={SIGNAL_COLORS.BOX} />
+            <SignalBar label={WEB_MEMBER ? M_READ.PBURST : "PBURST"} value={pick.signals.PBURST}     color={SIGNAL_COLORS.PBURST} />
+            <SignalBar label={WEB_MEMBER ? M_READ.CO : "CO"}     value={pick.signals.CO}         color={SIGNAL_COLORS.CO} />
+            <SignalBar label={WEB_MEMBER ? M_READ.DGC : "DGC"}    value={pick.signals.DGC ?? 0}   color={SIGNAL_COLORS.DGC} />
 
             {(pressure || (pick.timesDrawn != null && pick.timesDrawn > 0)) && (
               <View style={s.pressureBlock}>
@@ -488,7 +496,7 @@ export function PickCard({ pick, onTap, onUnlock }: PickCardProps) {
         )}
 
         {/* Bottom row */}
-        <View style={[s.bottomRow, showBandFooter && s.bottomRowNoDivider]}>
+        {!WEB_MEMBER && <View style={[s.bottomRow, showBandFooter && s.bottomRowNoDivider]}>
           {pick.lastSeen && (
             <Text style={s.lastSeenText}>{formatLastSeen(pick.lastSeen)}</Text>
           )}
@@ -510,7 +518,7 @@ export function PickCard({ pick, onTap, onUnlock }: PickCardProps) {
           >
             <Text style={s.shareBtnText}>📤 Share</Text>
           </TouchableOpacity>
-        </View>
+        </View>}
       </TouchableOpacity>
       <PickExplainerModal visible={explainerOpen} onClose={() => setExplainerOpen(false)} pick={pick} />
     </Animated.View>

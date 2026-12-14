@@ -44,7 +44,8 @@ describe('what never ships in the member build', () => {
     const auth = readFileSync(join(root, 'hooks/useAuth.tsx'), 'utf8');
     expect(auth).toMatch(/if \(WEB_MEMBER\) return; \/\/ the device never sets a role/);
     const layout = readFileSync(join(root, 'app/_layout.tsx'), 'utf8');
-    expect(layout).toContain('{WEB_MEMBER ? <MemberGate><Stack screenOptions={{ headerShown: false }} /></MemberGate> : app}');
+    // Restore step 2 (2026-12-14): the toast and scope providers mount INSIDE the wall; both keep device state only.
+    expect(layout).toContain('{WEB_MEMBER ? <MemberGate><ToastProvider><ScopeProvider><Stack screenOptions={{ headerShown: false }} /></ScopeProvider></ToastProvider></MemberGate> : app}');
     expect(layout).toContain('const app = WEB_MEMBER ? null : ('); // no classic data provider mounts in the member build
     // the reel rig films other builds: there a failed font must still hold the loading frame
     expect(layout).toContain('const fontsLoaded = fontsOk || (WEB_MEMBER && !!fontsFailed);');

@@ -1,3 +1,4 @@
+import { WEB_MEMBER } from '@/lib/webMember';
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Svg, { Polyline, Circle, Line } from 'react-native-svg';
@@ -31,7 +32,7 @@ export function EnergySparkline({ series, highlight, scopeLabel, width = 320, he
   if (!stats || series.length < 2) {
     return (
       <View style={s.empty}>
-        <Text style={s.emptySub}>Not enough history yet to plot energy trend.</Text>
+        <Text style={s.emptySub}>{WEB_MEMBER ? 'Not enough history yet to plot the 30-day line.' : 'Not enough history yet to plot energy trend.'}</Text>
       </View>
     );
   }
@@ -58,7 +59,7 @@ export function EnergySparkline({ series, highlight, scopeLabel, width = 320, he
   return (
     <View style={s.container}>
       <View style={s.headerRow}>
-        <Text style={s.headerLabel}>30-DAY ENERGY{scopeLabel ? ` · ${scopeLabel}` : ''}</Text>
+        <Text style={s.headerLabel}>{WEB_MEMBER ? '30-DAY ZK6 SCORE' : '30-DAY ENERGY'}{scopeLabel ? ` · ${scopeLabel}` : ''}</Text>
         <Text style={s.headerStat}>
           today <Text style={[s.headerStatNum, { color: todayColor }]}>{stats.today}</Text>
           <Text style={s.headerSep}> · </Text>

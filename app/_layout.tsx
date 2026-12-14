@@ -224,8 +224,8 @@ function AppContent() {
   return (
     <ErrorBoundary>
       <ThemeProvider>
-        {/* Member web build: the wall, then the member screens only. None of the classic data providers mount. */}
-        {WEB_MEMBER ? <MemberGate><Stack screenOptions={{ headerShown: false }} /></MemberGate> : app}
+        {/* Member web build: the wall, then the member screens only. None of the classic data providers mount; the toast and scope providers keep device state only. */}
+        {WEB_MEMBER ? <MemberGate><ToastProvider><ScopeProvider><Stack screenOptions={{ headerShown: false }} /></ScopeProvider></ToastProvider></MemberGate> : app}
       </ThemeProvider>
     </ErrorBoundary>
   );

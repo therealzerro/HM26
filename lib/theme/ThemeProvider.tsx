@@ -20,6 +20,7 @@
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { useColorScheme } from 'react-native';
+import { WEB_MEMBER } from '@/lib/webMember';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { darkColors, lightColors, type ColorTokens } from './palettes';
 import { darkShadows, lightShadows, type ShadowTokens } from './shadows';
@@ -59,7 +60,7 @@ const ThemeContext = createContext<ThemeContextValue>({
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme(); // 'light' | 'dark' | null
-  const [mode, setModeState] = useState<ThemeMode>('system');
+  const [mode, setModeState] = useState<ThemeMode>(WEB_MEMBER ? 'dark' : 'system') // member web build opens in the app's dark look until the member picks;
   const [hydrated, setHydrated] = useState(false);
 
   // Hydrate from AsyncStorage once on mount. Render dark until hydration

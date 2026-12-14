@@ -1,3 +1,4 @@
+import { WEB_MEMBER } from '@/lib/webMember';
 import React, { useMemo } from 'react';
 import { TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { useTheme, type ColorTokens } from '@/lib/theme';
@@ -16,8 +17,8 @@ export function HeatCheckFAB({ onPress, bottomOffset = 80 }: Props) {
       style={[s.fab, { bottom: bottomOffset }]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel="Signal check any number"
-      accessibilityHint="Opens a panel to check the energy and match history of any 3-digit combo."
+      accessibilityLabel={WEB_MEMBER ? "Check a number" : "Signal check any number"}
+      accessibilityHint={WEB_MEMBER ? "Opens Check a number." : "Opens a panel to check the energy and match history of any 3-digit combo."}
       activeOpacity={0.85}
     >
       <Text style={s.icon}>🔥</Text>

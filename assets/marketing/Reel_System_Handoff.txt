@@ -1,12 +1,19 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-14 · v7.70
+Content Agent Handoff · 2026-12-14 · v7.71
 ================================================================================
 CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
+v7.71 (2026-12-14, afternoon) — NO CAPTION CHANGE. The valve stands.
+M5 RESTORE STEP 2 BUILT, NOT UPLOADED: the member Home is now the app Home's layout
+  (components/member/MemberHome.tsx), fed by member_boards / member_matches only.
+  Shared app components carry `WEB_MEMBER ? member : app` wording switches; the
+  phone apps and the reel rig draw exactly what they drew before. Do not remove a
+  switch when editing PickCard, EnergyMeter, EnergySparkline, HitBadge, SignalBar.
+  Local look at any member screen without sign-in: scripts/member-preview-shots.ts.
 v7.70 (2026-12-14, 1:55 PM ET) — NO CAPTION CHANGE. The valve stands.
 *** THE AWS ACCOUNT IS SUSPENDED (seen ~1:50 PM). NO SIGN-IN EMAIL CAN BE SENT. ***
   Last email out 12:51 PM; refused from 1:39 PM ("535 5.7.1 Delivery not

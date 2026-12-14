@@ -5,6 +5,7 @@
 // aligns labels with PickCard's heatInfo bands, and adds a
 // soft ring glow on all energies (was only ≥80).
 // ───────────────────────────────────────────────────────────
+import { WEB_MEMBER } from '@/lib/webMember';
 import React, { useEffect, useRef, useMemo } from 'react';
 import { View, Text, StyleSheet, Animated, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -74,7 +75,7 @@ export function EnergyMeter({ value, size = 80 }: EnergyMeterProps) {
     }
   }, [value, reduceMotion]);
 
-  const label = energyLabel(value);
+  const label = WEB_MEMBER ? 'ZK6' : energyLabel(value); // member web build: a figure, no score word (rule 3)
   return (
     <View
       style={{ width: size, height: size + 16, alignItems: 'center' }}

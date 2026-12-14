@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchFromSupabase } from '@/lib/supabase';
+import { WEB_MEMBER } from '@/lib/webMember';
 
 export interface BandStat {
   band: string;
@@ -54,6 +55,7 @@ export function useEnergyBandHitRates(): EnergyBandStatsResult {
       return Array.isArray(data) ? data : [];
     },
     staleTime: 60 * 60 * 1000, // 1h — band rates move slowly
+    enabled: !WEB_MEMBER, // member web build: no direct table read (MKT-108 M5)
   });
 
   return useMemo(() => {

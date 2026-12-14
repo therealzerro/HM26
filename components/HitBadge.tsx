@@ -1,3 +1,4 @@
+import { WEB_MEMBER } from '@/lib/webMember';
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, StyleProp, ViewStyle } from 'react-native';
 import { theme } from '@/constants/theme';
@@ -32,7 +33,7 @@ export function HitBadge({ type, compact, style }: Props) {
   const s = useMemo(() => makeS(colors), [colors]);
   const color = type === 'straight' ? colors.gold : colors.cyan;
   const emoji = type === 'straight' ? '⭐' : '🎯';
-  const label = type === 'straight' ? 'STRAIGHT' : 'BOX';
+  const label = type === 'straight' ? 'STRAIGHT' : WEB_MEMBER ? 'MATCH' : 'BOX'; // member web build: ruled word for an any-order match
   return (
     <View
       style={[

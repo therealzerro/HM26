@@ -294,7 +294,9 @@ describe('the member screens in the build', () => {
     for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'MemberCheck', 'MemberNumbers', 'MemberLearn', 'MemberPatterns', 'MemberBudget', 'MemberNumber', 'parts']) {
       const src = readFileSync(join(root, `components/member/${f}.tsx`), 'utf8');
       expect(src).not.toMatch(/fetchFromSupabase|rest\/v1|useSnapshot|useDataIngestion|useCoverage|useAuth|lib\/supabase/);
-      expect(src).not.toMatch(/BudgetPlanner|HeatCheck|energy|TrialOffer|Onboarding|paywall/); // held for the wording review / ruled out
+      // Restore (operator ruling 2026-12-14): the app's own parts are used again, so the Check button and the card's
+      // internal `energy` field are allowed; what stays out is ruled out or held, and the word is never shown.
+      expect(src).not.toMatch(/BudgetPlanner|TrialOffer|Onboarding|paywall|RegenConfirmation|PostingAlert|ENERGY|Energy\b/);
     }
     const data = readFileSync(join(root, 'lib/memberData.ts'), 'utf8');
     expect(data.match(/rest\/v1\/[a-z_/]+/g)).toEqual(['rest/v1/rpc/']);

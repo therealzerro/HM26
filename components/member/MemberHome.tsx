@@ -1,134 +1,366 @@
 /**
- * MKT-108 M5 stage 3 — the member home (web app, signed in), at /home.
- * Layout and every word: Ledger's final copy of 2026-12-14 (constants/memberHomeCopy.ts).
- * "Nothing else on the member home": no streak, recap, trial offer, onboarding
- * pop-up, or tier name but Free and Pro.
+ * MKT-108 M5 restore step 2 — the member Home in the app's own form (operator ruling
+ * 2026-12-14: the web build looks and works as the app). The layout, styles and shared
+ * components are the app Home's (app/(tabs)/index.tsx); the styles below are copied from it.
  *
- * Reads ONLY through the server's member_* functions: the Free rule, the Pro
- * rule, the history window and the late-board rule are applied there, not here.
+ * It differs from the app Home only in the five ruled ways:
+ *  1. every read goes through the server's member_* functions (lib/memberData.ts);
+ *  2. no regeneration, trial offer, watch-to-unlock, store price or on-device upgrade;
+ *  3. likelihood wording is replaced (scores are figures; tiers are Free and Pro);
+ *  4. no operator part (posting alert, engine line);
+ *  5. the ruled Free / Pro split decides what is on the screen, on the server.
+ * Held for a ruling and left out: the streak badge, the onboarding pop-up, the pay figures
+ * (Budget Planner block), the "what got close" card, the match pop-up.
  */
-import React, { useEffect, useState } from 'react';
-import { Linking, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import MoreHorizontal from 'lucide-react-native/dist/esm/icons/ellipsis';
+import Search from 'lucide-react-native/dist/esm/icons/search';
+import X from 'lucide-react-native/dist/esm/icons/x';
+import { theme } from '@/constants/theme';
+import { useTheme, heatColor, type ColorTokens } from '@/lib/theme';
+import { useScope } from '@/hooks/useScope';
+import { useCountUp } from '@/hooks/useCountUp';
+import { scopeAccent } from '@/lib/scopeAccent';
+import { DrawTicker } from '@/components/DrawTicker';
+import { PickCard, type PickItem } from '@/components/PickCard';
+import { HeatCheckFAB } from '@/components/HeatCheckFAB';
+import { LoadingPhrase } from '@/components/LoadingPhrase';
+import { CosmicBackground } from '@/components/CosmicBackground';
+import { EnergySparkline } from '@/components/EnergySparkline';
+import { ScopeSegment } from '@/components/ScopeSegment';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { HitCard } from '@/components/HitCard';
+import { BrandMark } from '@/components/BrandMark';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { MEMBER_COPY } from '@/constants/memberCopy';
 import { SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
-import { MemberPage, m, INK, GOLD, PAPER, ON_LIGHT } from '@/components/member/MemberPage';
-import { Cells, LoadFailed, Six, go, streamName, useMemberLoad } from '@/components/member/parts';
-import { getHomeStream } from '@/lib/memberAuth';
-import { addDays, boardState, easternClock, fmtDay, getBoards, getMatches, getResults, latestByPart, proofMatch, waitingLine, type BoardRow, type BoardToday, type Scope } from '@/lib/memberData';
-import { STREAMS } from '@/site/streams';
+import { LoadFailed, go, streamName, useMemberLoad } from '@/components/member/parts';
+import { addDays, boardState, easternClock, getBoards, getMatches, numberPath, waitingLine, type Scope } from '@/lib/memberData';
+import { scoreSeries, toPickItem } from '@/lib/memberBoardView';
 
-/** Tools a member can open in this build. A tool appears on the home only once its member screen exists. */
-const BUILT = { results: true, boards: true, record: true, numbers: true, check: true, learn: true, patterns: true, budget: true } as const;
+const SCOPE_LABELS: Record<string, string> = { midday: '☀️ Midday', evening: '🌙 Evening', allday: '◈ All Day' };
 const proPage = () => { void Linking.openURL(`${SEARCH_SITE_ORIGIN}/pro/`); };
-const PRO_ROOM_MINUTES = 8 * 60 + 30;
 
-function Tool({ label, tag, onPress }: { label: string; tag?: string; onPress: () => void }) {
-  return (
-    <TouchableOpacity accessibilityRole="button" onPress={onPress} style={{ minHeight: 52, minWidth: '47%', flexGrow: 1, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(20,12,38,0.72)', borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, flexDirection: 'row', gap: 8 }}>
-      <Text style={{ color: INK, fontSize: 17, fontWeight: '700' }}>{label}</Text>
-      {tag ? <Text style={{ color: ON_LIGHT, fontSize: 12, fontWeight: '800', borderWidth: 1.5, borderColor: GOLD, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 1, backgroundColor: GOLD }}>{tag}</Text> : null}
+function useDrawCountdown(scope: string): string {
+  const [text, setText] = React.useState('');
+  React.useEffect(() => {
+    const targets: [number, number][] =
+      scope === 'midday'  ? [[12, 0]]  :
+      scope === 'evening' ? [[19, 30]] :
+      [[12, 0], [19, 30]];
+    const tick = () => {
+      const nowET = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
+      let closest = Infinity;
+      for (const [h, m] of targets) {
+        const t = new Date(nowET);
+        t.setHours(h, m, 0, 0);
+        if (t <= nowET) t.setDate(t.getDate() + 1);
+        const diff = t.getTime() - nowET.getTime();
+        if (diff < closest) closest = diff;
+      }
+      if (!isFinite(closest)) { setText(''); return; }
+      const hr = Math.floor(closest / 3_600_000);
+      const mn = Math.floor((closest % 3_600_000) / 60_000);
+      const sc = Math.floor((closest % 60_000) / 1_000);
+      setText(hr > 0 ? `${hr}h ${mn}m` : `${mn}m ${sc}s`);
+    };
+    tick();
+    const id = setInterval(tick, 1_000);
+    return () => clearInterval(id);
+  }, [scope]);
+  return text;
+}
+
+// ─── Overflow sheet (the app's "More" sheet; the engine line is an operator part and is left out) ───
+function OverflowSheet({ visible, onClose, scope, pro }: { visible: boolean; onClose: () => void; scope: string; pro: boolean }) {
+  const { colors } = useTheme();
+  const os = useMemo(() => makeOs(colors), [colors]);
+  const row = (label: string, onPress: () => void, tag?: string) => (
+    <TouchableOpacity style={os.actionRow} accessibilityRole="button" onPress={() => { onClose(); setTimeout(onPress, 200); }}>
+      {label === C.tools.check ? <Search size={16} color={colors.text} /> : null}
+      <Text style={os.actionLabel}>{label}</Text>
+      {tag ? <Text style={{ marginLeft: 'auto', fontSize: 10, fontWeight: '900', color: colors.gold, letterSpacing: 1 }}>{tag.toUpperCase()}</Text> : null}
     </TouchableOpacity>
   );
-}
-
-type TodayBoards = Partial<Record<Scope, BoardToday>> | undefined;
-function ProBoards({ today, boards, now, told }: { today: string; boards: readonly BoardRow[]; now: number; told: TodayBoards }) {
-  const order: Scope[] = ['midday', 'evening', 'allday'];
-  const [tab, setTab] = useState<Scope>('midday');
-  // No board at all yet: one line, no tabs. "Not posted yet" while any of the three can still be posted.
-  if (boards.length === 0) {
-    const open = told ? (['midday', 'evening', 'allday'] as const).some(sc => told[sc] === 'open') : easternClock(now).minutes < PRO_ROOM_MINUTES;
-    return <Text style={[m.p, { marginBottom: 0 }]}>{open ? C.proNotYet : C.noBoard}</Text>;
-  }
-  const st = boardState(tab, today, boards, true, now);
   return (
-    <View>
-      <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderWidth: 2, borderColor: INK, borderRadius: 12, overflow: 'hidden', marginBottom: 16 }}>
-        {order.map(sc => (
-          <TouchableOpacity key={sc} accessibilityRole="tab" accessibilityState={{ selected: tab === sc }} onPress={() => setTab(sc)} style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: tab === sc ? INK : PAPER }}>
-            <Text style={{ color: tab === sc ? PAPER : INK, fontSize: 16, fontWeight: '700' }}>{C.tabs[sc]}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-      {st.kind === 'open' ? <Six picks={st.picks} /> : <Text style={[m.p, { marginBottom: 0 }]}>{waitingLine(st, told?.[tab]) === 'notYet' ? C.proNotYet : C.noBoard}</Text>}
-    </View>
+    <Modal transparent visible={visible} animationType="slide" onRequestClose={onClose}>
+      <Pressable style={os.backdrop} onPress={onClose}>
+        <Pressable style={os.sheet} onPress={e => e.stopPropagation()}>
+          <View style={os.handle} />
+          <View style={os.headerRow}>
+            <Text style={os.heading}>More</Text>
+            <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Close"><X size={20} color={colors.textSecondary} /></TouchableOpacity>
+          </View>
+          <Text style={os.sectionTitle}>Live data</Text>
+          <DrawTicker scope={scope} />
+          {row(C.tools.check, go('/check'))}
+          {row(C.tools.record, go('/track-record'))}
+          {row(C.tools.learn, go('/learn'))}
+          {row(C.proTools.patterns, pro ? go('/patterns') : proPage, pro ? undefined : C.proTag)}
+          {row(C.proTools.budget, pro ? go('/budget') : proPage, pro ? undefined : C.proTag)}
+          <Text style={os.sectionTitle}>About</Text>
+          <Text style={os.disclaimer}>{C.foot}</Text>
+        </Pressable>
+      </Pressable>
+    </Modal>
   );
 }
+const makeOs = (colors: ColorTokens) => StyleSheet.create({
+  // scrim stays dark in both modes (LIGHT-01)
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
+  sheet: { backgroundColor: colors.bgElevated, borderTopLeftRadius: theme.borderRadius.sheet, borderTopRightRadius: theme.borderRadius.sheet, padding: 20, paddingBottom: 36, gap: 12, borderTopWidth: 1.5, borderColor: colors.purple + '44' },
+  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 6 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  heading: { fontSize: 18, fontWeight: '900', color: colors.text },
+  sectionTitle: { fontSize: 10, fontWeight: '900', letterSpacing: 1.5, color: colors.textTertiary, marginTop: 8, fontFamily: theme.typography.fontFamily.monoBold },
+  modeRow: { flexDirection: 'row', gap: 6 },
+  modeBtn: { flex: 1, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: colors.border, alignItems: 'center', backgroundColor: colors.card },
+  modeBtnOn: { borderColor: colors.purple + '88', backgroundColor: colors.purple + '18' },
+  modeBtnText: { fontSize: 11, fontWeight: '700', color: colors.textTertiary },
+  modeBtnTextOn: { color: colors.purple },
+  modeBtnSub: { fontSize: 9, color: colors.textTertiary + '88', marginTop: 1 },
+  actionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  actionLabel: { fontSize: 13, fontWeight: '700', color: colors.text },
+  statusLine: { fontSize: 11, color: colors.textSecondary, fontFamily: theme.typography.fontFamily.mono, lineHeight: 17 },
+  disclaimer: { fontSize: 11, color: colors.textTertiary, lineHeight: 18 },
+});
 
+// ─── Home ───────────────────────────────────────────────────────────────
 export default function MemberHome() {
-  const { state, failed, reload } = useMemberLoad(async (s, a) => {
-    const yesterday = addDays(a.today_et, -1);
-    const [boards, matches, home] = await Promise.all([getBoards(s, a.today_et, a.today_et), getMatches(s, yesterday, yesterday), getHomeStream(s).catch(() => null)]);
-    const stream = STREAMS.find(x => x.code === home) ?? null;
-    const latest = stream ? latestByPart(await getResults(s, addDays(a.today_et, -10), a.today_et, stream.code)) : {};
-    return { boards, proof: proofMatch(matches, yesterday), stream, latest };
+  const { colors } = useTheme();
+  const s = useMemo(() => makeS(colors), [colors]);
+  const insets = useSafeAreaInsets();
+  const { scope: rawScope, setScope } = useScope();
+  const scope = (['allday', 'midday', 'evening'] as const).includes(rawScope as Scope) ? (rawScope as Scope) : 'allday';
+  const [overflowOpen, setOverflowOpen] = useState(false);
+
+  const { state, failed, reload } = useMemberLoad(async (ses, a) => {
+    const [boards, matches] = await Promise.all([getBoards(ses, addDays(a.today_et, -29), a.today_et), getMatches(ses, a.today_et, a.today_et)]);
+    return { boards, matches };
   }, []);
   // A board opens on the clock: look again on each quarter hour (8:30, 8:45 and 4:30 all fall on one).
   useEffect(() => { const t = setInterval(() => { if (easternClock(Date.now()).minutes % 15 === 0) void reload(); }, 60_000); return () => clearInterval(t); }, [reload]);
 
-  return (
-    <MemberPage title={C.tab}>
-      {state ? (() => {
-        const { access, data, at } = state;
-        const allday = boardState('allday', access.today_et, data.boards, access.pro, at);
-        return (
-          <View>
-            <Text accessibilityRole="header" style={m.h1}>{access.pro ? C.statusPro : C.statusFree}</Text>
+  // A Free member opens on the board that is open to them: once per visit, move off a covered board to All-Day.
+  const [moved, setMoved] = useState(false);
+  useEffect(() => {
+    if (!state || moved) return;
+    setMoved(true);
+    const a = state.access;
+    if (!a.pro && scope !== 'allday' && boardState(scope, a.today_et, state.data.boards, false, state.at).kind !== 'open') setScope('allday' as never);
+  }, [state, moved, scope, setScope]);
 
-            {data.stream ? (
-              <View style={m.card}>
-                <Text accessibilityRole="header" style={[m.h2, { marginTop: 0 }]}>{C.stateHeading.replace('{State}', data.stream.name).replace('{Game}', data.stream.game)}</Text>
-                {(['midday', 'evening'] as const).map(part => {
-                  const r = data.latest[part];
-                  return r ? (
-                    <View key={part} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6 }}>
-                      <Text style={{ color: INK, fontSize: 17, flex: 1 }}>{C.partLabel[part]} · {fmtDay(r.date_et)}</Text>
-                      <Cells digits={r.result_digits} />
-                    </View>
-                  ) : null;
-                })}
-                <TouchableOpacity accessibilityRole="link" onPress={() => { void Linking.openURL(`${SEARCH_SITE_ORIGIN}/${data.stream!.slug}/`); }} style={m.linkRow}>
-                  <Text style={m.link}>{C.stateLink.replace('{State}', data.stream.name)}</Text>
-                </TouchableOpacity>
+  const today = state?.access.today_et ?? '';
+  const pro = !!state?.access.pro;
+  const board = useMemo(() => (state ? boardState(scope, today, state.data.boards, pro, state.at) : null), [state, scope, today, pro]);
+  const items = useMemo((): PickItem[] => (board?.kind === 'open' && state ? board.picks.map(r => toPickItem(r, state.data.matches)) : []), [board, state]);
+  const rowOf = (rank: number) => (board?.kind === 'open' ? board.picks.find(r => r.rank === rank) : undefined);
+  const matches = useMemo(() => (state ? state.data.matches.filter(x => x.slate_date === today) : []), [state, today]);
+  const scopeMatches = useMemo(() => matches.filter(x => x.scope === scope).sort((a, b) => a.rank - b.rank || a.jurisdiction.localeCompare(b.jurisdiction)), [matches, scope]);
+  const series = useMemo(() => (state ? scoreSeries(state.data.boards, scope) : []), [state, scope]);
+
+  const avgScore = items.length ? Math.round(items.reduce((a, x) => a + x.energy, 0) / items.length) : 0;
+  const strong = items.filter(p => p.energy >= 70).length;
+  const nextDrawIn = useDrawCountdown(scope);
+  const matchCount = useCountUp(matches.length);
+  const first = scopeMatches[0];
+  const postedAt = board?.kind === 'open' ? new Date(board.picks[0].board_set_at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) : null;
+  const waiting = board && board.kind !== 'open' ? waitingLine(board, state?.access.boards_today?.[scope]) : null;
+
+  return (
+    <View style={[s.container, { paddingTop: insets.top }]}>
+      <CosmicBackground />
+      <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent}>
+        <ScreenHeader
+          title={
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <BrandMark size="sm" />
+              <Text style={s.title}>Today&apos;s <Text style={{ color: colors.cyan }}>Signals</Text> ⚡</Text>
+            </View>
+          }
+          subtitle={<Text style={{ fontSize: 12, color: colors.textSecondary }}>{postedAt ? `Posted ${postedAt} ET` : ' '}</Text>}
+          rightSlot={
+            <>
+              <View style={[s.tierBadge, { backgroundColor: pro ? colors.premium : colors.free }]}>
+                <Text style={s.tierText}>{pro ? 'Pro ♛' : 'Free'}</Text>
               </View>
-            ) : (
-              <TouchableOpacity accessibilityRole="link" onPress={go('/my-account')} style={m.linkRow}><Text style={m.link}>{MEMBER_COPY.pickTitle}</Text></TouchableOpacity>
+              <TouchableOpacity onPress={() => setOverflowOpen(true)} style={s.overflowBtn} accessibilityRole="button" accessibilityLabel="More">
+                <MoreHorizontal size={20} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </>
+          }
+        >
+          <ScopeSegment value={scope as any} onChange={setScope as any} size="compact" />
+        </ScreenHeader>
+
+        {!state ? (failed ? <LoadFailed retry={() => { void reload(); }} /> : <View style={s.loadingCard}><LoadingPhrase style={s.loadingText} /></View>) : (
+          <>
+            {/* ── Unified hero: average score · matches today · next draw ── */}
+            <View style={s.heroStat}>
+              <View style={s.heroCol}>
+                <Text style={[s.heroColNum, { color: heatColor(avgScore, colors) }]} maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit>{items.length ? avgScore : '—'}</Text>
+                <Text style={s.heroColLabel}>AVG ZK6 SCORE</Text>
+                <Text style={s.heroColMeta}>{items.length ? '6 signals' : ' '}</Text>
+                <Text style={[s.heroColMeta, { color: scopeAccent(scope, colors), fontWeight: '700' }]}>{SCOPE_LABELS[scope]}</Text>
+              </View>
+              <View style={s.heroDivider} />
+              <View style={s.heroCol}>
+                <Text style={[s.heroColNum, { color: colors.cyan }]} maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit>{matchCount}</Text>
+                <Text style={s.heroColLabel}>{matches.length === 1 ? 'MATCH TODAY' : 'MATCHES TODAY'}</Text>
+                <Text style={s.heroColMeta}>verified against the draw results</Text>
+              </View>
+              {nextDrawIn ? (
+                <>
+                  <View style={s.heroDivider} />
+                  <View style={s.countdownBox}>
+                    <Text style={s.countdownLabel}>NEXT DRAW</Text>
+                    <Text style={s.countdownTime}>{nextDrawIn}</Text>
+                  </View>
+                </>
+              ) : null}
+            </View>
+
+            {series.length >= 2 && <EnergySparkline series={series} highlight={items.length ? avgScore : series[series.length - 1]} scopeLabel={SCOPE_LABELS[scope]} />}
+
+            {first && (
+              <View style={s.hitBanner}>
+                <Text style={{ fontSize: 22 }}>🔥</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.hitBannerTitle}>ZK6 MATCH TODAY · {first.result_digits} in {streamName(first.jurisdiction)}</Text>
+                  <Text style={s.hitBannerSub}>{first.session === 'midday' ? '☀️ Midday' : '🌙 Evening'} · {first.match_type === 'straight' ? 'Straight match ✓' : 'Match ✓'}</Text>
+                </View>
+              </View>
             )}
 
-            <View style={m.card}>
-              <Text accessibilityRole="header" style={[m.h2, { marginTop: 0 }]}>{access.pro ? C.proHeading : C.freeHeading}</Text>
-              {access.pro ? <ProBoards today={access.today_et} boards={data.boards} now={at} told={access.boards_today} /> : (
-                <View>
-                  {allday.kind === 'open' ? <Six picks={allday.picks} /> : <Text style={m.p}>{{ before: C.freeBefore, notYet: C.freeNotYet, noBoard: C.noBoard }[waitingLine(allday, access.boards_today?.allday)]}</Text>}
-                  <Text style={[m.p, { marginTop: 16, marginBottom: 0 }]}>{C.freeUnder}</Text>
-                  <TouchableOpacity accessibilityRole="link" onPress={proPage} style={m.linkRow}><Text style={m.link}>{C.seePro}</Text></TouchableOpacity>
+            {scopeMatches.length > 0 && (
+              <View style={s.hitsSectionWrap}>
+                <Text style={s.hitsSectionTitle}>🎯 TODAY&apos;S MATCHES</Text>
+                {scopeMatches.map((x, i) => (
+                  <HitCard key={i} combo={x.posted_order} hitType={x.match_type} hitState={streamName(x.jurisdiction)} hitSession={x.session} />
+                ))}
+              </View>
+            )}
+
+            {/* ── ZK6 SIGNALS — the board ── */}
+            <View style={s.slateSection}>
+              <View style={s.slateSectionHdr}>
+                <Text style={s.slateSectionTitle}>ZK6 <Text style={{ color: colors.cyan }}>SIGNALS</Text></Text>
+                {items.length > 0 && (
+                  <View style={[s.confPill, { borderColor: colors.cyan + '66', backgroundColor: colors.cyan + '14' }]}>
+                    <Text style={[s.confPillText, { color: colors.cyan }]}>{strong} OF {items.length} AT 70+</Text>
+                  </View>
+                )}
+              </View>
+
+              {items.map(pick => {
+                const r = rowOf(pick.rank);
+                return <PickCard key={`${pick.rank}-${pick.combo}`} pick={pick} onTap={r ? go(numberPath(r)) : undefined} />;
+              })}
+
+              {board && board.kind !== 'open' && (
+                <View style={s.proGate}>
+                  <Text style={s.proGateTitle}>{C.board[scope]}</Text>
+                  <Text style={s.proGateDesc}>
+                    {waiting === 'before' ? C.covered[scope] : waiting === 'notYet' ? (pro ? C.proNotYet : C.freeNotYet) : C.noBoard}
+                    {!pro && waiting === 'before' ? ` ${C.coveredPro}` : ''}
+                  </Text>
+                  {!pro && waiting === 'before' && (
+                    <TouchableOpacity style={s.proGateBtn} onPress={proPage} accessibilityRole="link"><Text style={s.proGateBtnText}>{C.seePro} ♛</Text></TouchableOpacity>
+                  )}
+                </View>
+              )}
+
+              {items.length > 0 && <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textTertiary, marginTop: 10 }}>{C.scoreNote}</Text>}
+
+              {!pro && board?.kind === 'open' && (
+                <View style={s.proGate}>
+                  <Text style={s.proGateTitle}>{C.proTag}</Text>
+                  <Text style={s.proGateDesc}>{C.freeUnder}</Text>
+                  <TouchableOpacity style={s.proGateBtn} onPress={proPage} accessibilityRole="link"><Text style={s.proGateBtnText}>{C.seePro} ♛</Text></TouchableOpacity>
                 </View>
               )}
             </View>
 
-            <Text style={[m.p, { marginTop: 20, marginBottom: 0 }]}>
-              {data.proof
-                ? C.yesterday.replace('{number}', data.proof.posted_order).replace('{how}', C.how[data.proof.match_type]).replace('{State}', streamName(data.proof.jurisdiction)).replace('{Part}', C.partLabel[data.proof.session])
-                : C.yesterdayNone}
-            </Text>
-            <TouchableOpacity accessibilityRole="link" onPress={go('/track-record')} style={m.linkRow}><Text style={m.link}>{C.recordLink}</Text></TouchableOpacity>
+            <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textTertiary, textAlign: 'center', paddingHorizontal: theme.layout.screenInset, marginTop: 8 }}>{C.foot}</Text>
+            <View style={{ height: 40 }} />
+          </>
+        )}
+      </ScrollView>
 
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 }}>
-              {BUILT.results && <Tool label={C.tools.results} onPress={go('/results')} />}
-              {BUILT.boards && <Tool label={C.tools.boards} onPress={go('/replay')} />}
-              {BUILT.numbers && <Tool label={C.tools.numbers} onPress={go('/numbers')} />}
-              {BUILT.record && <Tool label={C.tools.record} onPress={go('/track-record')} />}
-              {BUILT.check && <Tool label={C.tools.check} onPress={go('/check')} />}
-              {BUILT.learn && <Tool label={C.tools.learn} onPress={go('/learn')} />}
-              {BUILT.patterns && <Tool label={C.proTools.patterns} tag={access.pro ? undefined : C.proTag} onPress={access.pro ? go('/patterns') : proPage} />}
-              {BUILT.budget && <Tool label={C.proTools.budget} tag={access.pro ? undefined : C.proTag} onPress={access.pro ? go('/budget') : proPage} />}
-            </View>
-
-            <Text style={m.small}>{C.foot}</Text>
-          </View>
-        );
-      })() : failed ? <LoadFailed retry={() => { void reload(); }} /> : null}
-    </MemberPage>
+      <HeatCheckFAB onPress={go('/check')} />
+      <OverflowSheet visible={overflowOpen} onClose={() => setOverflowOpen(false)} scope={scope} pro={pro} />
+    </View>
   );
 }
+
+const makeS = (colors: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+  scroll: { flex: 1 },
+  scrollContent: { paddingBottom: 32 },
+
+  // header layout moved to components/ScreenHeader.tsx (design.md step 3).
+  // title/subtitle styles stay here because they're still consumed locally.
+  title: { fontSize: 22, fontWeight: '900', color: colors.text, lineHeight: 26, fontFamily: theme.typography.fontFamily.bold },
+  subtitle: { fontSize: 12, color: colors.textTertiary, marginTop: 2, fontFamily: theme.typography.fontFamily.mono },
+  tierBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99 },
+  tierText: { fontSize: 11, fontWeight: '800', color: '#fff', letterSpacing: 0.5 }, // white on saturated tier fill (free/premium/admin): intentional in both modes (LIGHT-01)
+  streakBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.amber + '18', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1, borderColor: colors.amber + '55' },
+  streakText: { fontSize: 10, fontWeight: '800', color: colors.amber, fontFamily: theme.typography.fontFamily.monoBold },
+  streakNext: { fontSize: 9, color: colors.amber + 'AA', fontFamily: theme.typography.fontFamily.mono },
+  overflowBtn: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+
+  // scope tab styles moved to components/ScopeSegment.tsx (design.md step 1)
+
+  heroStat: { flexDirection: 'row', alignItems: 'stretch', marginHorizontal: theme.layout.screenInset, marginTop: 10, paddingHorizontal: 10, paddingVertical: 7, backgroundColor: colors.bgElevated, borderRadius: theme.borderRadius.tile, borderWidth: 1, borderColor: colors.border },
+  heroCol: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  heroColNum: { fontSize: 22, fontWeight: '900', fontFamily: theme.typography.fontFamily.monoBold, lineHeight: 24, letterSpacing: -0.7 },
+  heroColLabel: { fontSize: 8, fontWeight: '900', color: colors.cyan, letterSpacing: 1.4, fontFamily: theme.typography.fontFamily.monoBold, marginTop: 1 },
+  heroColMeta: { fontSize: 9, color: colors.textSecondary, marginTop: 0, textAlign: 'center' },
+  heroDivider: { width: 1, backgroundColor: colors.border, marginHorizontal: 3 },
+
+  countdownBox: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.purple + '18', borderRadius: 7, borderWidth: 1, borderColor: colors.purple + '44', paddingHorizontal: 7, paddingVertical: 3, minWidth: 56 },
+  countdownLabel: { fontSize: 7, fontWeight: '900', color: colors.purple, letterSpacing: 1.5, fontFamily: theme.typography.fontFamily.monoBold },
+  countdownTime: { fontSize: 11, fontWeight: '900', color: colors.purple, fontFamily: theme.typography.fontFamily.monoBold, marginTop: 1 },
+
+  hitBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: theme.layout.screenInset, marginTop: 12, backgroundColor: colors.cyan + '18', borderRadius: theme.borderRadius.lg, borderWidth: 1.5, borderColor: colors.cyan + '55', padding: 12 },
+  hitBannerTitle: { fontSize: 13, fontWeight: '800', color: colors.cyan, fontFamily: theme.typography.fontFamily.monoBold },
+  hitBannerSub: { fontSize: 11, color: colors.cyan + 'AA', marginTop: 2 },
+
+  lossCard: { marginHorizontal: theme.layout.screenInset, marginTop: 12, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: colors.card, borderRadius: theme.borderRadius.lg, borderWidth: 1, borderColor: colors.border, gap: 6 },
+  lossTitle: { fontSize: 13, fontWeight: '800', color: colors.text, fontFamily: theme.typography.fontFamily.monoBold },
+  lossBody: { fontSize: 12, color: colors.textSecondary, lineHeight: 18 },
+  lossBold: { color: colors.text, fontWeight: '800', fontFamily: theme.typography.fontFamily.monoBold },
+  lossFooter: { fontSize: 11, color: colors.textTertiary, marginTop: 2, fontStyle: 'italic' },
+
+  // hits row/badge moved to components/HitCard.tsx + components/HitBadge.tsx (design.md step 4).
+  // Section wrapper stays — provides the screen-edge inset + title spacing.
+  hitsSectionWrap: { marginHorizontal: theme.layout.screenInset, marginTop: 12, gap: 8 },
+  hitsSectionTitle: { fontSize: 10, fontWeight: '900', color: colors.gold, marginBottom: 2, letterSpacing: 1.5, fontFamily: theme.typography.fontFamily.monoBold },
+
+  slateSection: { paddingHorizontal: theme.layout.screenInset, marginTop: 16 },
+  slateSectionHdr: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, gap: 8 },
+  slateSectionTitle: { fontSize: 12, fontWeight: '900', color: colors.text, letterSpacing: 2, fontFamily: theme.typography.fontFamily.monoBold },
+  confPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 99, borderWidth: 1 },
+  confPillText: { fontSize: 9, fontWeight: '900', letterSpacing: 1.2, fontFamily: theme.typography.fontFamily.monoBold },
+  confSub: { fontSize: 11, color: colors.textTertiary, marginTop: -6, marginBottom: 10 },
+  generateBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.purple, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10 },
+  generateBtnText: { color: '#fff', fontWeight: '700', fontSize: 12 }, // white-on-purple: intentional in both modes (LIGHT-01)
+  loadingCard: { backgroundColor: colors.card, borderRadius: theme.borderRadius.card, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: colors.border },
+  loadingText: { fontSize: 13, color: colors.textTertiary },
+
+  proGate: { borderRadius: theme.borderRadius.card, padding: 22, alignItems: 'center', borderWidth: 1.5, borderColor: colors.purple + '66', marginTop: 8, marginBottom: 16, backgroundColor: colors.purple + '12' },
+  proGateLocked: { fontSize: 11, fontWeight: '900', color: colors.purple, letterSpacing: 1.5, fontFamily: theme.typography.fontFamily.monoBold, marginBottom: 4 },
+  proGateTitle: { fontSize: 16, fontWeight: '800', color: colors.text, marginBottom: 6 },
+  proGateDesc: { fontSize: 12, color: colors.textSecondary, textAlign: 'center', marginBottom: 14, lineHeight: 18 },
+  proGateBtn: { backgroundColor: colors.purple, paddingHorizontal: 24, paddingVertical: 11, borderRadius: 13 },
+  proGateBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 }, // white-on-purple: intentional in both modes (LIGHT-01)
+
+  // scrim stays dark in both modes (LIGHT-01)
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  modalCard: { width: '100%', maxWidth: 400, backgroundColor: colors.bgElevated, borderRadius: theme.borderRadius.card, borderWidth: 1, borderColor: colors.border, padding: 20 },
+  modalTitle: { fontSize: 17, fontWeight: '700', color: colors.text, marginBottom: 8 },
+  modalBody: { fontSize: 14, color: colors.textSecondary, marginBottom: 16 },
+  modalBtn: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.borderMed, paddingVertical: 10, borderRadius: 10, alignItems: 'center' },
+  modalBtnText: { color: colors.text, fontWeight: '600' },
+});

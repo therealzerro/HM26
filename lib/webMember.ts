@@ -39,17 +39,21 @@ export function signInAddress(path: string): string {
   return next && next !== '/' ? `/sign-in?next=${encodeURIComponent(next)}` : '/sign-in';
 }
 
-/** Routes that never ship in the member build. One list, read by metro.config.js and the tests. */
+/**
+ * Routes that never ship in the member build: every operator route and every classic
+ * app screen (those read the tables directly and carry the old lock). A path ending in
+ * "/" is a whole folder. One list, mirrored in metro.config.js and held together by a test.
+ */
 export const MEMBER_BUILD_EXCLUDED_ROUTES = [
-  'app/(tabs)/admin.tsx', 'app/(tabs)/admin-imports.tsx', 'app/(tabs)/intelligence.tsx', 'app/(tabs)/coverage.tsx', 'app/(tabs)/zk30.tsx',
+  'app/(tabs)/',
   'app/brief-capture.tsx', 'app/admin-image-export.tsx', 'app/zk30-import.tsx',
-  // Ledger M5 ruling 5: out of the web build.
   'app/coming-soon.tsx', 'app/paywall.tsx',
-  // Stage 3: the member home replaces the classic Home; the Profile tab gives way to /my-account.
-  'app/(tabs)/index.tsx', 'app/(tabs)/account.tsx',
+  'app/track-record.tsx', 'app/replay.tsx', 'app/pattern-explorer.tsx',
 ] as const;
 /** Routes that exist only in the member build. */
-export const MEMBER_ONLY_ROUTES = ['app/(tabs)/home.tsx'] as const;
+export const MEMBER_ONLY_ROUTES = ['app/(member)/'] as const;
+/** Shared loaders that read tables directly; the member build gets an empty stand-in for each. */
+export const MEMBER_BUILD_STUBBED = ['hooks/useSnapshot.tsx', 'hooks/useCoverage.tsx', 'hooks/useDataIngestion.tsx'] as const;
 /** Where a signed-in member lands. */
 export const MEMBER_HOME = '/home';
 

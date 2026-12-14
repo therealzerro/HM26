@@ -26,6 +26,8 @@ async function rpc<T>(s: MemberSession, fn: string, args: Record<string, unknown
 }
 export const getAccess = (s: MemberSession, d: Deps = defaultDeps()) => rpc<MemberAccess | null>(s, 'member_access', {}, d);
 export const getBoards = (s: MemberSession, from: string, to: string, d: Deps = defaultDeps()) => rpc<BoardRow[]>(s, 'member_boards', { p_from: from, p_to: to }, d);
+export interface ResultRow { date_et: string; jurisdiction: string; game: string | null; session: 'midday' | 'evening'; result_digits: string; comboset_sorted: string }
+export const getResults = (s: MemberSession, from: string, to: string, stream: string | null = null, d: Deps = defaultDeps()) => rpc<ResultRow[]>(s, 'member_results', { p_from: from, p_to: to, p_stream: stream }, d);
 export const getMatches = (s: MemberSession, from: string, to: string, d: Deps = defaultDeps()) => rpc<MatchRow[]>(s, 'member_matches', { p_from: from, p_to: to }, d);
 
 // ── pure ────────────────────────────────────────────────────────────────────
@@ -63,4 +65,37 @@ export function boardState(scope: Scope, boardDate: string, rows: readonly Board
 export function sortMatches(rows: readonly MatchRow[]): MatchRow[] {
   const o = (s: Scope) => SCOPES.indexOf(s);
   return [...rows].sort((a, b) => o(a.scope) - o(b.scope) || a.rank - b.rank || a.jurisdiction.localeCompare(b.jurisdiction) || a.session.localeCompare(b.session));
+}
+
+// ── dates and the member's history window (display only: the server applies the window) ──
+export const addDays = (date: string, n: number): string => new Date(Date.parse(date + 'T00:00:00Z') + n * 86_400_000).toISOString().slice(0, 10);
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+/** A date the member may ask for: inside [history_from, today]. Anything else becomes today. */
+export function clampDate(raw: string | null | undefined, from: string, today: string): string {
+  if (!raw || !ISO.test(raw) || Number.isNaN(Date.parse(raw + 'T00:00:00Z'))) return today;
+  return raw < from ? from : raw > today ? today : raw;
+}
+/** "Dec 14, 2026" for an Eastern calendar date. */
+export const fmtDay = (date: string): string => new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
+/** Rows grouped by their date, newest date first; order inside a date is kept. */
+export function byDateDesc<T>(rows: readonly T[], dateOf: (r: T) => string): { date: string; rows: T[] }[] {
+  const m = new Map<string, T[]>();
+  for (const r of rows) { const d = dateOf(r); (m.get(d) ?? m.set(d, []).get(d)!).push(r); }
+  return [...m.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([date, rs]) => ({ date, rows: rs }));
+}
+
+/**
+ * The one match the home's "Yesterday" line names: the site's proof-line rule
+ * (All-Day board only; exact order before any order, then posted place, stream, part of day).
+ */
+export function proofMatch(rows: readonly MatchRow[], day: string): MatchRow | null {
+  const ms = rows.filter(r => r.slate_date === day && r.scope === 'allday').sort((a, b) =>
+    (a.match_type === 'straight' ? 0 : 1) - (b.match_type === 'straight' ? 0 : 1) || a.rank - b.rank || a.jurisdiction.localeCompare(b.jurisdiction) || a.session.localeCompare(b.session));
+  return ms[0] ?? null;
+}
+/** The newest result of each part of the day, from one stream's rows. */
+export function latestByPart(rows: readonly ResultRow[]): Partial<Record<'midday' | 'evening', ResultRow>> {
+  const out: Partial<Record<'midday' | 'evening', ResultRow>> = {};
+  for (const r of rows) if (!out[r.session] || r.date_et > out[r.session]!.date_et) out[r.session] = r;
+  return out;
 }

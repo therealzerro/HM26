@@ -1,7 +1,7 @@
 /** MKT-108 M5 — the member web build: which addresses are open, where sign-in returns to, what never ships. */
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { isPublicPath, safeNext, signInAddress, MEMBER_BUILD_EXCLUDED_ROUTES, PUBLIC_PATHS } from '../lib/webMember';
+import { isPublicPath, safeNext, signInAddress, MEMBER_BUILD_EXCLUDED_ROUTES, MEMBER_BUILD_STUBBED, MEMBER_ONLY_ROUTES, PUBLIC_PATHS } from '../lib/webMember';
 
 describe('the sign-in wall', () => {
   it('only sign-in and the link landing page are open', () => {
@@ -23,21 +23,29 @@ describe('the sign-in wall', () => {
 
 describe('what never ships in the member build', () => {
   const root = join(__dirname, '..');
-  it('every operator route is on the list and the bundler blocks the same list', () => {
-    for (const f of ['app/(tabs)/admin.tsx', 'app/(tabs)/admin-imports.tsx', 'app/(tabs)/intelligence.tsx', 'app/(tabs)/coverage.tsx', 'app/(tabs)/zk30.tsx', 'app/brief-capture.tsx', 'app/admin-image-export.tsx', 'app/zk30-import.tsx', 'app/paywall.tsx', 'app/coming-soon.tsx']) {
-      expect(MEMBER_BUILD_EXCLUDED_ROUTES).toContain(f);
+  const covered = (f: string) => MEMBER_BUILD_EXCLUDED_ROUTES.some(x => (x.endsWith('/') ? f.startsWith(x) : f === x));
+  it('every operator route and every classic screen is left out, and the bundler blocks the same list', () => {
+    for (const f of ['app/(tabs)/admin.tsx', 'app/(tabs)/admin-imports.tsx', 'app/(tabs)/intelligence.tsx', 'app/(tabs)/coverage.tsx', 'app/(tabs)/zk30.tsx', 'app/brief-capture.tsx', 'app/admin-image-export.tsx', 'app/zk30-import.tsx', 'app/paywall.tsx', 'app/coming-soon.tsx',
+      'app/(tabs)/index.tsx', 'app/(tabs)/account.tsx', 'app/(tabs)/explore.tsx', 'app/(tabs)/results.tsx', 'app/(tabs)/book.tsx', 'app/(tabs)/learn.tsx', 'app/track-record.tsx', 'app/replay.tsx', 'app/pattern-explorer.tsx']) {
+      expect(covered(f)).toBe(true);
       expect(() => readFileSync(join(root, f))).not.toThrow(); // a renamed route would slip past the block
     }
     const metro = readFileSync(join(root, 'metro.config.js'), 'utf8');
-    for (const f of MEMBER_BUILD_EXCLUDED_ROUTES) expect(metro).toContain(`'${f}'`);
-    expect(metro).toContain("process.env.EXPO_PUBLIC_WEB_MEMBER === '1'");
+    for (const f of [...MEMBER_BUILD_EXCLUDED_ROUTES, ...MEMBER_ONLY_ROUTES, ...MEMBER_BUILD_STUBBED]) expect(metro).toContain(`'${f}'`);
+    expect(metro).toContain("process.env.EXPO_PUBLIC_WEB_MEMBER !== '1'");
+  });
+  it('only the member pages are routes of the member build', () => {
+    const { readdirSync } = require('fs');
+    const rootRoutes = (readdirSync(join(root, 'app')) as string[]).filter(f => /\.tsx$/.test(f) && !f.startsWith('_') && !f.startsWith('+')).map(f => `app/${f}`).filter(f => !covered(f));
+    expect(rootRoutes.sort()).toEqual(['app/auth-callback.tsx', 'app/my-account.tsx', 'app/sign-in.tsx']);
+    expect((readdirSync(join(root, 'app/(member)')) as string[]).sort()).toEqual(['home.tsx', 'replay.tsx', 'results.tsx', 'track-record.tsx']);
   });
   it('the role is never set from the device in the member build, and the wall sits above the data providers', () => {
     const auth = readFileSync(join(root, 'hooks/useAuth.tsx'), 'utf8');
     expect(auth).toMatch(/if \(WEB_MEMBER\) return; \/\/ the device never sets a role/);
     const layout = readFileSync(join(root, 'app/_layout.tsx'), 'utf8');
-    expect(layout).toContain('{WEB_MEMBER ? <MemberGate>{app}</MemberGate> : app}');
-    expect(layout.indexOf('<MemberGate>')).toBeGreaterThan(layout.indexOf('<SnapshotProvider>')); // app is built first, mounted only inside the gate
+    expect(layout).toContain('{WEB_MEMBER ? <MemberGate><Stack screenOptions={{ headerShown: false }} /></MemberGate> : app}');
+    expect(layout).toContain('const app = WEB_MEMBER ? null : ('); // no classic data provider mounts in the member build
     // the reel rig films other builds: there a failed font must still hold the loading frame
     expect(layout).toContain('const fontsLoaded = fontsOk || (WEB_MEMBER && !!fontsFailed);');
     const gate = readFileSync(join(root, 'components/member/MemberGate.tsx'), 'utf8');

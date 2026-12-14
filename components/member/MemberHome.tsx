@@ -1,151 +1,131 @@
 /**
- * MKT-108 M5 stage 3 — the member home (web app, signed in). Replaces the app's
- * Home in the member build only (app/(tabs)/home.tsx; the classic Home file is
- * not in that bundle).
+ * MKT-108 M5 stage 3 — the member home (web app, signed in), at /home.
+ * Layout and every word: Ledger's final copy of 2026-12-14 (constants/memberHomeCopy.ts).
+ * "Nothing else on the member home": no streak, recap, trial offer, onboarding
+ * pop-up, or tier name but Free and Pro.
  *
- * Reads ONLY through the server's member_* functions. What a Free or Pro member
- * sees here is whatever the server returned: the Free rule (All-Day at 8:45 AM
- * ET, Midday and Evening after public release), the Pro rule (all three when
- * written) and the late-board rule are applied there, not here.
- *
- * Left out on purpose (Ledger M5 ruling 5): onboarding, trial offer, streak,
- * recap, role switcher. Energy and signal readings are not shown here until
- * their wording is reviewed. Budget Planner is held for the same review.
+ * Reads ONLY through the server's member_* functions: the Free rule, the Pro
+ * rule, the history window and the late-board rule are applied there, not here.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Linking, Text, TouchableOpacity, View } from 'react-native';
-import { router } from 'expo-router';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
+import { MEMBER_COPY } from '@/constants/memberCopy';
 import { SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
-import { MemberPage, m, INK, GOLD, NIGHT, PAPER } from '@/components/member/MemberPage';
-import { HeatCheckModal } from '@/components/HeatCheckModal';
-import { getSession } from '@/lib/memberAuth';
-import { boardState, easternClock, getAccess, getBoards, getMatches, sortMatches, MemberDataError, SCOPES, type BoardRow, type MatchRow, type MemberAccess, type Scope } from '@/lib/memberData';
+import { MemberPage, m, INK, GOLD, PAPER } from '@/components/member/MemberPage';
+import { Cells, LoadFailed, Six, go, streamName, useMemberLoad } from '@/components/member/parts';
+import { getHomeStream } from '@/lib/memberAuth';
+import { addDays, boardState, easternClock, fmtDay, getBoards, getMatches, getResults, latestByPart, proofMatch, type BoardRow, type Scope } from '@/lib/memberData';
 import { STREAMS } from '@/site/streams';
 
-const streamName = (code: string) => STREAMS.find(s => s.code === code)?.name ?? code;
-type Loaded = { access: MemberAccess; boards: BoardRow[]; matches: MatchRow[]; today: string };
+/** Tools a member can open in this build. A tool appears on the home only once its member screen exists. */
+const BUILT = { results: true, boards: true, record: true, numbers: false, check: false, learn: false, patterns: false, budget: false } as const;
+const proPage = () => { void Linking.openURL(`${SEARCH_SITE_ORIGIN}/pro/`); };
+const PRO_ROOM_MINUTES = 8 * 60 + 30;
 
-function Cells({ digits }: { digits: string }) {
+function Tool({ label, tag, onPress }: { label: string; tag?: string; onPress: () => void }) {
   return (
-    <View style={{ flexDirection: 'row', gap: 3 }}>
-      {digits.split('').map((d, i) => (
-        <View key={i} style={{ width: 28, height: 40, borderRadius: 7, backgroundColor: NIGHT, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: PAPER, fontSize: 22, fontWeight: '800' }}>{d}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function Board({ scope, data, now }: { scope: Scope; data: Loaded; now: number }) {
-  const st = boardState(scope, data.today, data.boards, data.access.pro, now);
-  return (
-    <View style={m.card} accessibilityLabel={C.board[scope]}>
-      <Text accessibilityRole="header" style={[m.h2, { marginTop: 0 }]}>{C.board[scope]}</Text>
-      {st.kind === 'open' ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 14 }}>
-          {st.picks.map(p => (
-            <View key={p.rank} style={{ alignItems: 'center', width: '33%' }}>
-              <Text style={{ color: INK, opacity: 0.7, fontSize: 14, fontWeight: '700', marginBottom: 4 }}>{p.rank}</Text>
-              <Cells digits={p.posted_order} />
-            </View>
-          ))}
-        </View>
-      ) : st.kind === 'covered' ? (
-        <View>
-          <Text style={m.p}>{C.covered[scope]}</Text>
-          <Text style={[m.p, { fontWeight: '700', marginBottom: 0 }]}>{C.coveredPro}</Text>
-        </View>
-      ) : (
-        <Text style={[m.p, { marginBottom: 0 }]}>{C.none}</Text>
-      )}
-    </View>
-  );
-}
-
-function Tool({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <TouchableOpacity accessibilityRole="button" onPress={onPress} style={{ minHeight: 52, minWidth: '47%', flexGrow: 1, borderWidth: 2, borderColor: INK, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 }}>
+    <TouchableOpacity accessibilityRole="button" onPress={onPress} style={{ minHeight: 52, minWidth: '47%', flexGrow: 1, borderWidth: 2, borderColor: INK, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, flexDirection: 'row', gap: 8 }}>
       <Text style={{ color: INK, fontSize: 17, fontWeight: '700' }}>{label}</Text>
+      {tag ? <Text style={{ color: INK, fontSize: 12, fontWeight: '800', borderWidth: 1.5, borderColor: INK, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 1, backgroundColor: GOLD }}>{tag}</Text> : null}
     </TouchableOpacity>
   );
 }
 
-export default function MemberHome() {
-  const [data, setData] = useState<Loaded | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [check, setCheck] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
-
-  const load = useCallback(async () => {
-    setFailed(false);
-    try {
-      const s = await getSession();
-      if (!s) { if (typeof window !== 'undefined') window.location.replace('/sign-in'); return; }
-      const access = await getAccess(s);
-      if (!access) throw new MemberDataError(401);
-      const today = access.today_et;
-      const [boards, matches] = await Promise.all([getBoards(s, today, today), getMatches(s, today, today)]);
-      setNow(Date.now());
-      setData({ access, boards, matches: sortMatches(matches), today });
-    } catch { setFailed(true); }
-  }, []);
-  useEffect(() => { void load(); }, [load]);
-  // A board opens for Free on the clock: look again when the Eastern minute changes past a release time.
-  useEffect(() => { const t = setInterval(() => { if (easternClock(Date.now()).minutes % 15 === 0) void load(); }, 60_000); return () => clearInterval(t); }, [load]);
-
-  const go = (path: string) => () => router.push(path as never);
+function ProBoards({ today, boards, now }: { today: string; boards: readonly BoardRow[]; now: number }) {
+  const order: Scope[] = ['midday', 'evening', 'allday'];
+  const [tab, setTab] = useState<Scope>('midday');
+  const none = boards.length === 0;
+  if (none && easternClock(now).minutes < PRO_ROOM_MINUTES) return <Text style={[m.p, { marginBottom: 0 }]}>{C.proBefore}</Text>;
+  const st = boardState(tab, today, boards, true, now);
   return (
-    <MemberPage title={C.tab}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16 }}>
-        <Text accessibilityRole="header" style={[m.h1, { marginTop: 0, marginBottom: 0 }]}>{C.title}</Text>
-        <TouchableOpacity accessibilityRole="link" onPress={go('/my-account')} style={m.linkRow}><Text style={m.link}>{C.account}</Text></TouchableOpacity>
+    <View>
+      <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderWidth: 2, borderColor: INK, borderRadius: 12, overflow: 'hidden', marginBottom: 16 }}>
+        {order.map(sc => (
+          <TouchableOpacity key={sc} accessibilityRole="tab" accessibilityState={{ selected: tab === sc }} onPress={() => setTab(sc)} style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: tab === sc ? INK : PAPER }}>
+            <Text style={{ color: tab === sc ? PAPER : INK, fontSize: 16, fontWeight: '700' }}>{C.tabs[sc]}</Text>
+          </TouchableOpacity>
+        ))}
       </View>
-      {data ? (
-        <View>
-          <View style={{ alignSelf: 'flex-start', backgroundColor: data.access.pro ? GOLD : PAPER, borderWidth: 2, borderColor: INK, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 2, marginTop: 8 }}>
-            <Text style={{ color: INK, fontSize: 15, fontWeight: '800' }}>{data.access.pro ? C.tierPro : C.tierFree}</Text>
+      {st.kind === 'open' ? <Six picks={st.picks} /> : <Text style={[m.p, { marginBottom: 0 }]}>{C.noBoard}</Text>}
+    </View>
+  );
+}
+
+export default function MemberHome() {
+  const { state, failed, reload } = useMemberLoad(async (s, a) => {
+    const yesterday = addDays(a.today_et, -1);
+    const [boards, matches, home] = await Promise.all([getBoards(s, a.today_et, a.today_et), getMatches(s, yesterday, yesterday), getHomeStream(s).catch(() => null)]);
+    const stream = STREAMS.find(x => x.code === home) ?? null;
+    const latest = stream ? latestByPart(await getResults(s, addDays(a.today_et, -10), a.today_et, stream.code)) : {};
+    return { boards, proof: proofMatch(matches, yesterday), stream, latest };
+  }, []);
+  // A board opens on the clock: look again on each quarter hour (8:30, 8:45 and 4:30 all fall on one).
+  useEffect(() => { const t = setInterval(() => { if (easternClock(Date.now()).minutes % 15 === 0) void reload(); }, 60_000); return () => clearInterval(t); }, [reload]);
+
+  const account = <TouchableOpacity accessibilityRole="link" onPress={go('/my-account')} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: PAPER, fontSize: 16, textDecorationLine: 'underline' }}>{C.account}</Text></TouchableOpacity>;
+  return (
+    <MemberPage title={C.tab} bar={account}>
+      {state ? (() => {
+        const { access, data, at } = state;
+        const allday = boardState('allday', access.today_et, data.boards, access.pro, at);
+        return (
+          <View>
+            <Text accessibilityRole="header" style={m.h1}>{access.pro ? C.statusPro : C.statusFree}</Text>
+
+            {data.stream ? (
+              <View style={m.card}>
+                <Text accessibilityRole="header" style={[m.h2, { marginTop: 0 }]}>{C.stateHeading.replace('{State}', data.stream.name).replace('{Game}', data.stream.game)}</Text>
+                {(['midday', 'evening'] as const).map(part => {
+                  const r = data.latest[part];
+                  return r ? (
+                    <View key={part} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6 }}>
+                      <Text style={{ color: INK, fontSize: 17, flex: 1 }}>{C.partLabel[part]} · {fmtDay(r.date_et)}</Text>
+                      <Cells digits={r.result_digits} />
+                    </View>
+                  ) : null;
+                })}
+                <TouchableOpacity accessibilityRole="link" onPress={() => { void Linking.openURL(`${SEARCH_SITE_ORIGIN}/${data.stream!.slug}/`); }} style={m.linkRow}>
+                  <Text style={m.link}>{C.stateLink.replace('{State}', data.stream.name)}</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <TouchableOpacity accessibilityRole="link" onPress={go('/my-account')} style={m.linkRow}><Text style={m.link}>{MEMBER_COPY.pickTitle}</Text></TouchableOpacity>
+            )}
+
+            <View style={m.card}>
+              <Text accessibilityRole="header" style={[m.h2, { marginTop: 0 }]}>{access.pro ? C.proHeading : C.freeHeading}</Text>
+              {access.pro ? <ProBoards today={access.today_et} boards={data.boards} now={at} /> : (
+                <View>
+                  {allday.kind === 'open' ? <Six picks={allday.picks} /> : <Text style={m.p}>{allday.kind === 'covered' ? C.freeBefore : C.noBoard}</Text>}
+                  <Text style={[m.p, { marginTop: 16, marginBottom: 0 }]}>{C.freeUnder}</Text>
+                  <TouchableOpacity accessibilityRole="link" onPress={proPage} style={m.linkRow}><Text style={m.link}>{C.seePro}</Text></TouchableOpacity>
+                </View>
+              )}
+            </View>
+
+            <Text style={[m.p, { marginTop: 20, marginBottom: 0 }]}>
+              {data.proof
+                ? C.yesterday.replace('{number}', data.proof.posted_order).replace('{how}', C.how[data.proof.match_type]).replace('{State}', streamName(data.proof.jurisdiction)).replace('{Part}', C.partLabel[data.proof.session])
+                : C.yesterdayNone}
+            </Text>
+            <TouchableOpacity accessibilityRole="link" onPress={go('/track-record')} style={m.linkRow}><Text style={m.link}>{C.recordLink}</Text></TouchableOpacity>
+
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 }}>
+              {BUILT.results && <Tool label={C.tools.results} onPress={go('/results')} />}
+              {BUILT.boards && <Tool label={C.tools.boards} onPress={go('/replay')} />}
+              {BUILT.numbers && <Tool label={C.tools.numbers} onPress={go('/book')} />}
+              {BUILT.record && <Tool label={C.tools.record} onPress={go('/track-record')} />}
+              {BUILT.check && <Tool label={C.tools.check} tag={access.pro ? undefined : C.checkTag} onPress={go('/check')} />}
+              {BUILT.learn && <Tool label={C.tools.learn} onPress={go('/learn')} />}
+              {BUILT.patterns && <Tool label={C.proTools.patterns} tag={access.pro ? undefined : C.proTag} onPress={access.pro ? go('/pattern-explorer') : proPage} />}
+              {BUILT.budget && <Tool label={C.proTools.budget} tag={access.pro ? undefined : C.proTag} onPress={access.pro ? go('/budget') : proPage} />}
+            </View>
+
+            <Text style={m.small}>{C.foot}</Text>
           </View>
-          {SCOPES.map(sc => <Board key={sc} scope={sc} data={data} now={now} />)}
-          <Text accessibilityRole="header" style={m.h2}>{C.matchesTitle}</Text>
-          {data.matches.length === 0 ? <Text style={m.p}>{C.matchesNone}</Text> : data.matches.map((x, i) => (
-            <View key={i} style={[m.row, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }]}>
-              <Cells digits={x.posted_order} />
-              <Text style={{ color: INK, fontSize: 16, lineHeight: 22, flex: 1 }}>
-                {C.board[x.scope]} · {streamName(x.jurisdiction)} {C.session[x.session]} · <Text style={{ fontWeight: '800' }}>{x.match_type === 'straight' ? C.straight : C.box}</Text>
-              </Text>
-            </View>
-          ))}
-          <Text accessibilityRole="header" style={m.h2}>{C.toolsTitle}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            <Tool label={C.tools.results} onPress={go('/results')} />
-            <Tool label={C.tools.slates} onPress={go('/explore')} />
-            <Tool label={C.tools.book} onPress={go('/book')} />
-            <Tool label={C.tools.record} onPress={go('/track-record')} />
-            <Tool label={C.tools.check} onPress={() => setCheck(true)} />
-            <Tool label={C.tools.learn} onPress={go('/learn')} />
-          </View>
-          <Text accessibilityRole="header" style={m.h2}>{C.proToolsTitle}</Text>
-          {data.access.pro ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-              <Tool label={C.proTools.patterns} onPress={go('/pattern-explorer')} />
-            </View>
-          ) : (
-            <View>
-              <Text style={m.p}>{C.proToolsFree}</Text>
-              <TouchableOpacity accessibilityRole="link" onPress={() => { void Linking.openURL(`${SEARCH_SITE_ORIGIN}/pro/`); }} style={m.linkRow}><Text style={m.link}>{C.seePro}</Text></TouchableOpacity>
-            </View>
-          )}
-          <Text style={m.small}>{C.equal}</Text>
-          <HeatCheckModal visible={check} onClose={() => setCheck(false)} initialCombo="" scope="allday" />
-        </View>
-      ) : failed ? (
-        <View>
-          <Text accessibilityRole="alert" style={[m.p, { marginTop: 24 }]}>{C.loadFailed}</Text>
-          <TouchableOpacity accessibilityRole="button" onPress={() => { void load(); }} style={m.btn}><Text style={m.btnText}>{C.retry}</Text></TouchableOpacity>
-        </View>
-      ) : null}
+        );
+      })() : failed ? <LoadFailed retry={() => { void reload(); }} /> : null}
     </MemberPage>
   );
 }

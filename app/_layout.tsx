@@ -200,7 +200,7 @@ function AppContent() {
     return <LoadingScreen />;
   }
 
-  const app = (
+  const app = WEB_MEMBER ? null : (
         <AppModeProvider>
           <ToastProvider>
             <ScopeProvider>
@@ -224,7 +224,8 @@ function AppContent() {
   return (
     <ErrorBoundary>
       <ThemeProvider>
-        {WEB_MEMBER ? <MemberGate>{app}</MemberGate> : app}
+        {/* Member web build: the wall, then the member screens only. None of the classic data providers mount. */}
+        {WEB_MEMBER ? <MemberGate><Stack screenOptions={{ headerShown: false }} /></MemberGate> : app}
       </ThemeProvider>
     </ErrorBoundary>
   );

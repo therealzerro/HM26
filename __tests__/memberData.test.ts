@@ -1,9 +1,8 @@
 /** MKT-108 M5 stage 3 — what the member home draws from what the server returned. */
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { boardState, easternClock, freeReleased, sortMatches, type BoardRow, type MatchRow } from '../lib/memberData';
+import { addDays, boardState, byDateDesc, clampDate, easternClock, fmtDay, freeReleased, latestByPart, proofMatch, sortMatches, type BoardRow, type MatchRow } from '../lib/memberData';
 import { HOME_COPY } from '../constants/memberHomeCopy';
-import { MEMBER_BUILD_EXCLUDED_ROUTES, MEMBER_ONLY_ROUTES } from '../lib/webMember';
 
 const at = (et: string) => Date.parse(`2026-12-14T${et}:00-05:00`);
 const six = (scope: any, date = '2026-12-14'): BoardRow[] => [1, 2, 3, 4, 5, 6].map(rank => ({ slate_date: date, scope, rank, posted_order: `12${rank}`, combo_set: `{1,2,${rank}}`, board_set_at: `${date}T12:00:00Z` }));
@@ -46,27 +45,55 @@ describe('matches and copy', () => {
     expect(sortMatches([r('evening', 1, 'FL'), r('allday', 3, 'TX'), r('allday', 3, 'FL'), r('allday', 1, 'NY')]).map(x => `${x.scope}${x.rank}${x.jurisdiction}`)).toEqual(['allday1NY', 'allday3FL', 'allday3TX', 'evening1FL']);
   });
   it('the draft copy names only Free and Pro and makes no likelihood or count claim', () => {
-    const all = JSON.stringify(HOME_COPY);
+    const flat = (o: any): string[] => (typeof o === 'string' ? [o] : Object.values(o).flatMap(flat));
+    const all = flat(HOME_COPY).join(' | ');
     expect(all).not.toMatch(/Seeker|Oracle|Mystic/);
-    expect(all).not.toMatch(/\bwin|lucky|jackpot|payout|\bbet\b|guarantee|predict|\bhot\b|overdue|\bdue\b|optimal|\bbest\b|more likely to/i);
-    expect(HOME_COPY.equal).toContain('equally likely');
+    expect(all).not.toMatch(/\bwin|lucky|jackpot|payout|\bbet\b|guarantee|\bhot\b|overdue|\bdue\b|optimal|\bbest\b|more likely to/i);
+    expect(HOME_COPY.foot).toBe('Every combination is equally likely on every draw. A board is what we post, not a prediction.');
+    expect(all.match(/predict/gi)).toHaveLength(1); // only Ledger's foot line, as a denial
+    expect(all).not.toMatch(/\b(cold|pressure|streak|trend|odds|edge|favored|strong|weak|prime|lock|sure|top|winner|energy|verdict)\b/i); // wording rules B1–B3
+    expect([...HOME_COPY.posted]).toEqual(['1st', '2nd', '3rd', '4th', '5th', '6th']); // B4
   });
 });
 
-describe('the member home in the build', () => {
-  const root = join(__dirname, '..');
-  it('replaces the classic Home and the Profile tab in the member build, and exists nowhere else', () => {
-    expect(MEMBER_BUILD_EXCLUDED_ROUTES).toEqual(expect.arrayContaining(['app/(tabs)/index.tsx', 'app/(tabs)/account.tsx']));
-    expect([...MEMBER_ONLY_ROUTES]).toEqual(['app/(tabs)/home.tsx']);
-    const metro = readFileSync(join(root, 'metro.config.js'), 'utf8');
-    expect(metro).toContain("const MEMBER_ONLY_ROUTES = ['app/(tabs)/home.tsx'];");
-    expect(metro).toMatch(/EXPO_PUBLIC_WEB_MEMBER !== '1'\) \{\s*for \(const f of MEMBER_ONLY_ROUTES\)/);
+describe("the home's Yesterday line and state card", () => {
+  const r = (scope: any, rank: number, j: string, type: any, session: any = 'midday', date = '2026-12-13'): MatchRow => ({ slate_date: date, scope, rank, posted_order: '123', jurisdiction: j, session, result_digits: '123', match_type: type });
+  it('follows the site proof-line rule: All-Day only, exact order first, then posted place, stream, part of day', () => {
+    expect(proofMatch([r('allday', 1, 'TX', 'box'), r('allday', 4, 'NY', 'straight'), r('allday', 4, 'FL', 'straight'), r('midday', 1, 'AZ', 'straight')], '2026-12-13')).toMatchObject({ rank: 4, jurisdiction: 'FL' });
+    expect(proofMatch([r('midday', 1, 'AZ', 'straight')], '2026-12-13')).toBeNull();
+    expect(proofMatch([r('allday', 1, 'AZ', 'straight', 'midday', '2026-12-12')], '2026-12-13')).toBeNull();
   });
-  it('reads boards and matches only through the member functions, with no direct table read', () => {
-    const home = readFileSync(join(root, 'components/member/MemberHome.tsx'), 'utf8');
+  it('takes the newest result of each part of the day', () => {
+    const h = (date_et: string, session: any, d: string) => ({ date_et, jurisdiction: 'FL', game: 'Pick 3', session, result_digits: d, comboset_sorted: '' });
+    const l = latestByPart([h('2026-12-12', 'midday', '111'), h('2026-12-13', 'midday', '222'), h('2026-12-12', 'evening', '333')]);
+    expect(l.midday?.result_digits).toBe('222'); expect(l.evening?.result_digits).toBe('333');
+  });
+});
+
+describe('dates and the history window', () => {
+  it('steps days and keeps a requested date inside the window', () => {
+    expect(addDays('2026-12-14', -1)).toBe('2026-12-13');
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
+    expect(clampDate('2026-11-20', '2026-10-30', '2026-12-14')).toBe('2026-11-20');
+    expect(clampDate('2026-04-09', '2026-10-30', '2026-12-14')).toBe('2026-10-30'); // Free asking past its 45 days
+    expect(clampDate('2027-01-01', '2026-10-30', '2026-12-14')).toBe('2026-12-14');
+    for (const bad of [null, undefined, '', 'x', '2026-13-40', "2026-12-01'--"]) expect(clampDate(bad as any, '2026-10-30', '2026-12-14')).toBe('2026-12-14');
+    expect(fmtDay('2026-12-14')).toBe('Dec 14, 2026');
+  });
+  it('groups rows by date, newest first', () => {
+    expect(byDateDesc([{ d: '2026-12-01', n: 1 }, { d: '2026-12-03', n: 2 }, { d: '2026-12-01', n: 3 }], r => r.d).map(g => [g.date, g.rows.map(r => r.n)])).toEqual([['2026-12-03', [2]], ['2026-12-01', [1, 3]]]);
+  });
+});
+
+describe('the member screens in the build', () => {
+  const root = join(__dirname, '..');
+  it('no member screen or shared part reads a table directly, or uses a classic loader', () => {
+    for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'parts']) {
+      const src = readFileSync(join(root, `components/member/${f}.tsx`), 'utf8');
+      expect(src).not.toMatch(/fetchFromSupabase|rest\/v1|useSnapshot|useDataIngestion|useCoverage|useAuth|lib\/supabase/);
+      expect(src).not.toMatch(/BudgetPlanner|HeatCheck|energy|TrialOffer|Onboarding|paywall/); // held for the wording review / ruled out
+    }
     const data = readFileSync(join(root, 'lib/memberData.ts'), 'utf8');
-    expect(home).not.toMatch(/fetchFromSupabase|rest\/v1|useSnapshot|useAuth/);
     expect(data.match(/rest\/v1\/[a-z_/]+/g)).toEqual(['rest/v1/rpc/']);
-    expect(home).not.toMatch(/BudgetPlanner|energy|TrialOffer|Onboarding/); // held for the wording review / ruled out
   });
 });

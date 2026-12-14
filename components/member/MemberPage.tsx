@@ -5,7 +5,7 @@ import { Redirect, Stack } from 'expo-router';
 
 export const INK = '#15132E', PAPER = '#F7F6FC', GOLD = '#FBBF24', NIGHT = '#1E1B4B', LINK = '#6D28D9';
 
-export function MemberPage({ title, children }: { title: string; children: React.ReactNode }) {
+export function MemberPage({ title, children, bar }: { title: string; children: React.ReactNode; /** optional link at the right of the top bar */ bar?: React.ReactNode }) {
   // The app shell paints a 1024 px backdrop image behind every screen, which lets a phone scroll sideways.
   // Stop that on these pages (the shell itself is M5's to fix).
   useEffect(() => {
@@ -19,7 +19,7 @@ export function MemberPage({ title, children }: { title: string; children: React
   return (
     <View style={m.root}>
       <Stack.Screen options={{ headerShown: false, title }} />
-      <View style={m.bar}><Text style={m.brand}>HitMaster ZK6</Text></View>
+      <View style={[m.bar, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}><Text style={m.brand}>HitMaster ZK6</Text>{bar}</View>
       <ScrollView contentContainerStyle={m.col}>{children}</ScrollView>
     </View>
   );

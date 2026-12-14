@@ -6,7 +6,6 @@ import { useQuery } from '@tanstack/react-query';
 import { theme } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
 import { useAuth } from '@/hooks/useAuth';
-import { WEB_MEMBER } from '@/lib/webMember';
 import { storage } from '@/lib/storage';
 import { fetchFromSupabase } from '@/lib/supabase';
 import { Crown, Zap, ClipboardList, BookMarked, User, Target } from 'lucide-react-native';
@@ -99,8 +98,6 @@ function useUnviewedResultsHits(): boolean {
       });
       return valid.length > 0;
     },
-    // M5: the member build reads boards and matches through the server's member functions only.
-    enabled: !WEB_MEMBER,
     staleTime: 60 * 1000,
     refetchInterval: 5 * 60 * 1000,
   });
@@ -152,20 +149,13 @@ export default function TabLayout() {
         headerShown: false,
       }}
     >
-      {!WEB_MEMBER && <Tabs.Screen
+      <Tabs.Screen
         name="index"
         options={{
           title: 'Home',
           tabBarIcon: ({ focused }) => <TabIcon Icon={Crown} label="Home" focused={focused} />,
         }}
-      />}
-      {WEB_MEMBER && <Tabs.Screen
-        name="home"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ focused }) => <TabIcon Icon={Crown} label="Home" focused={focused} />,
-        }}
-      />}
+      />
       <Tabs.Screen
         name="explore"
         options={{
@@ -187,27 +177,27 @@ export default function TabLayout() {
           tabBarIcon: ({ focused }) => <TabIcon Icon={BookMarked} label="Number Book" focused={focused} />,
         }}
       />
-      {!WEB_MEMBER && <Tabs.Screen
+      <Tabs.Screen
         name="zk30"
         options={{
           title: 'ZK30',
           tabBarIcon: ({ focused }) => <TabIcon Icon={Target} label="ZK30" focused={focused} />,
           ...(isAdmin ? {} : { href: null }),
         }}
-      />}
-      {!WEB_MEMBER && <Tabs.Screen
+      />
+      <Tabs.Screen
         name="account"
         options={{
           title: 'Profile',
           tabBarIcon: ({ focused }) => <TabIcon Icon={User} label="Profile" focused={focused} />,
         }}
-      />}
+      />
       {/* Learn moved off the tab bar — accessed from inside book.tsx (Number Book sidebar). */}
       <Tabs.Screen name="learn" options={{ href: null }} />
-      {!WEB_MEMBER && <Tabs.Screen name="coverage" options={{ href: null }} />}
-      {!WEB_MEMBER && <Tabs.Screen name="intelligence" options={{ href: null }} />}
-      {!WEB_MEMBER && <Tabs.Screen name="admin" options={{ href: null }} />}
-      {!WEB_MEMBER && <Tabs.Screen name="admin-imports" options={{ href: null }} />}
+      <Tabs.Screen name="coverage" options={{ href: null }} />
+      <Tabs.Screen name="intelligence" options={{ href: null }} />
+      <Tabs.Screen name="admin" options={{ href: null }} />
+      <Tabs.Screen name="admin-imports" options={{ href: null }} />
     </Tabs>
   );
 }

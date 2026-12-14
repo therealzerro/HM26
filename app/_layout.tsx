@@ -147,7 +147,7 @@ function AppContent() {
   const [isReady, setIsReady] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
 
-  // WEB-LOAD-01: a font that fails or times out must not hold the app on the loading frame for good.
+  // WEB-LOAD-01: in the member web build a font that fails or times out must not hold the app on the loading frame for good.
   const [fontsOk, fontsFailed] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
@@ -157,7 +157,9 @@ function AppContent() {
     JetBrainsMono_700Bold,
   });
 
-  const fontsLoaded = fontsOk || !!fontsFailed;
+  // Member web build only (Ledger 2026-12-14): no capture script checks that the real fonts loaded,
+  // so every other build keeps the old gate and a failed font still stops a capture, never films it.
+  const fontsLoaded = fontsOk || (WEB_MEMBER && !!fontsFailed);
 
   useEffect(() => {
     let mounted = true;

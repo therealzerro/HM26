@@ -38,6 +38,8 @@ describe('what never ships in the member build', () => {
     const layout = readFileSync(join(root, 'app/_layout.tsx'), 'utf8');
     expect(layout).toContain('{WEB_MEMBER ? <MemberGate>{app}</MemberGate> : app}');
     expect(layout.indexOf('<MemberGate>')).toBeGreaterThan(layout.indexOf('<SnapshotProvider>')); // app is built first, mounted only inside the gate
+    // the reel rig films other builds: there a failed font must still hold the loading frame
+    expect(layout).toContain('const fontsLoaded = fontsOk || (WEB_MEMBER && !!fontsFailed);');
     const gate = readFileSync(join(root, 'components/member/MemberGate.tsx'), 'utf8');
     expect(gate).not.toMatch(/SnapshotProvider|fetchFromSupabase/);
   });

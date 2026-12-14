@@ -38,6 +38,11 @@ SIGN-IN EMAIL SENDER (Amazon SES, us-east-2 only):
   request's wording is Ledger's, sent only on the operator's yes. The audit lists
   the true details the first text left out. Still sandbox: 200 a day, verified
   recipients only.
+  SECOND TEXT (Ledger, corrected): docs/ses_production_access_reply.md. Route: the
+  operator posts it as a reply inside the case from the AWS console. Not sent from
+  a build session. Check the audit for whether it has been posted.
+  STANDING RULE (Ledger 12/14): the Supabase dashboard's invite-by-email is NEVER
+  used for members.
   Owed by the operator's hand, with Ledger: SES SMTP credentials typed straight
   into Supabase; sender signin@auth.hitmasterzk.com / HitMaster ZK6; the template.
 AWS ON THIS MACHINE: profile "hitmaster"; the signed-in role is FULL ADMINISTRATOR.

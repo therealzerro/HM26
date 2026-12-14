@@ -8,7 +8,7 @@ import React, { useEffect, useState } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { MEMBER_COPY as C } from '@/constants/memberCopy';
-import { MemberPage, m } from '@/components/member/MemberPage';
+import { MemberPage, m } from '@/components/member/SignInPage';
 import { cleanEmail, MemberAuthError, requestSignInLink, validEmail } from '@/lib/memberAuth';
 import { BOT_CHECK_ELEMENT_ID, botCheckToken, loadBotCheck } from '@/lib/botCheck';
 import { WEB_MEMBER, rememberNext } from '@/lib/webMember';

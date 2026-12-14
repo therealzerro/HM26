@@ -10,7 +10,7 @@ import { Linking, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { BUDGET_COPY as B } from '@/constants/memberBudgetCopy';
 import { SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
-import { MemberPage, m, INK } from '@/components/member/MemberPage';
+import { MemberPage, m, INK, PAPER } from '@/components/member/MemberPage';
 import { Cells, LoadFailed, MemberNav, useMemberLoad } from '@/components/member/parts';
 import { boardState, getBoards, SCOPES, type Scope } from '@/lib/memberData';
 import { equalSplit, fmtMoney, parseMoney, totals } from '@/lib/budgetPlan';
@@ -55,7 +55,7 @@ export default function MemberBudget() {
                   {open.map(x => (
                     <TouchableOpacity key={x.sc} accessibilityRole="radio" accessibilityState={{ checked: current?.sc === x.sc }} onPress={() => setScope(x.sc)}
                       style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 10, borderWidth: 2, borderColor: INK, backgroundColor: current?.sc === x.sc ? INK : 'transparent' }}>
-                      <Text style={{ color: current?.sc === x.sc ? '#FFFFFF' : INK, fontSize: 16, fontWeight: '700' }}>{C.boardName[x.sc]}</Text>
+                      <Text style={{ color: current?.sc === x.sc ? PAPER : INK, fontSize: 16, fontWeight: '700' }}>{C.boardName[x.sc]}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>

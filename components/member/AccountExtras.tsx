@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { ACCOUNT_EXTRA_COPY as A } from '@/constants/memberAccountCopy';
-import { m, INK } from '@/components/member/MemberPage';
+import { m, INK, PAPER } from '@/components/member/MemberPage';
 import { getSession } from '@/lib/memberAuth';
 import { loadFollowed, saveFollowed, toggleFollowed } from '@/lib/myStates';
 import { STREAMS } from '@/site/streams';
@@ -29,7 +29,7 @@ export default function AccountExtras() {
             return (
               <TouchableOpacity key={s.code} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={s.name} onPress={() => put(toggleFollowed(followed, s.code))} style={[m.row, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
                 <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: INK, backgroundColor: on ? INK : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                  {on ? <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800', lineHeight: 20 }}>✓</Text> : null}
+                  {on ? <Text style={{ color: PAPER, fontSize: 16, fontWeight: '800', lineHeight: 20 }}>✓</Text> : null}
                 </View>
                 <Text style={{ color: INK, fontSize: 18, fontWeight: on ? '700' : '400' }}>{s.name}</Text>
               </TouchableOpacity>

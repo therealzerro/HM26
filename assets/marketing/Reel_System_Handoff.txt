@@ -1,12 +1,25 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-14 · v7.68
+Content Agent Handoff · 2026-12-14 · v7.69
 ================================================================================
 CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
+v7.69 (2026-12-14, 2:00 PM ET) — NO CAPTION CHANGE. The valve stands.
+DIRECTION CHANGE (operator, 1:09 PM): THE SIGNED-IN WEB BUILD IS TO LOOK AND WORK
+  AS THE CLASSIC APP (dark look, same tabs, same screens), differing only in five
+  ruled ways (member functions for every read; nothing the product does not do;
+  likelihood wording replaced; no operator screens; sign-in wall and Free/Pro split).
+  Plan: docs/m5_restore_plan.md (nine steps, five new read-only server functions,
+  each needing the operator's yes; rulings owed are listed in its section 5).
+  STEP 1 BUILT, NOT UPLOADED: the app's tab bar and dark palette on the member
+  screens (content still the simplified build's). NOTHING GOES TO THE MEMBER HOST
+  UNTIL THE OPERATOR HAS SEEN IT. The test address still serves the 12:45 PM build.
+  Icon library: import icons one file each (lucide-react-native/dist/esm/icons/x);
+  the main entry adds 1.9 MB to the member script.
+  Migrations applied today: m5f, m5g, m5h (rollbacks in each file).
 v7.68 (2026-12-14, 12:40 PM ET) — NO CAPTION CHANGE. The valve stands.
 LEDGER'S DELEGATED RULINGS (12:34 PM), DONE: migration m5f applied and checked
   (Results back to Jan 1, 2026 for every member; Free is told about the All-Day

@@ -8,7 +8,7 @@ import React, { useState } from 'react';
 import { Linking, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
-import { MemberPage, m, INK } from '@/components/member/MemberPage';
+import { MemberPage, m, INK, PAPER } from '@/components/member/MemberPage';
 import { Cells, LoadFailed, MemberNav, streamName, useMemberLoad } from '@/components/member/parts';
 import { getSession } from '@/lib/memberAuth';
 import { fmtDay, getPattern, threeDigits, type Pattern, type PatternWindow } from '@/lib/memberData';
@@ -53,7 +53,7 @@ export default function MemberPatterns() {
             {WINDOWS.map(([w, k]) => (
               <TouchableOpacity key={k} accessibilityRole="radio" accessibilityState={{ checked: win === w }} onPress={() => pick(w)}
                 style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 10, borderWidth: 2, borderColor: INK, backgroundColor: win === w ? INK : 'transparent' }}>
-                <Text style={{ color: win === w ? '#FFFFFF' : INK, fontSize: 16, fontWeight: '700' }}>{C.patternWindow[k]}</Text>
+                <Text style={{ color: win === w ? PAPER : INK, fontSize: 16, fontWeight: '700' }}>{C.patternWindow[k]}</Text>
               </TouchableOpacity>
             ))}
           </View>

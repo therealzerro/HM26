@@ -1,9 +1,9 @@
 /** MKT-108 M5 — shared pieces of the member web screens. Draw only what the server returned. */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
-import { router, usePathname } from 'expo-router';
+import { router } from 'expo-router';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { m, INK, NIGHT, PAPER } from '@/components/member/MemberPage';
+import { m, INK } from '@/components/member/MemberPage';
 import { getSession, type MemberSession } from '@/lib/memberAuth';
 import { boardState, getAccess, numberPath, MemberDataError, type BoardRow, type MatchRow, type MemberAccess, type Scope } from '@/lib/memberData';
 import { STREAMS } from '@/site/streams';
@@ -15,8 +15,8 @@ export function Cells({ digits }: { digits: string }) {
   return (
     <View style={{ flexDirection: 'row', gap: 3 }}>
       {digits.split('').map((d, i) => (
-        <View key={i} style={{ width: 28, height: 40, borderRadius: 7, backgroundColor: NIGHT, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: PAPER, fontSize: 22, fontWeight: '800' }}>{d}</Text>
+        <View key={i} style={{ width: 28, height: 40, borderRadius: 7, backgroundColor: 'rgba(155,91,255,0.22)', borderWidth: 1, borderColor: 'rgba(155,91,255,0.55)', alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: INK, fontSize: 22, fontWeight: '800' }}>{d}</Text>
         </View>
       ))}
     </View>
@@ -79,20 +79,8 @@ export function MatchLine({ x }: { x: MatchRow }) {
   );
 }
 
-/** One row of links at the top of every member screen. */
-export function MemberNav() {
-  const path = usePathname();
-  const items: [string, string][] = [[C.nav.home, '/home'], [C.nav.results, '/results'], [C.nav.record, '/track-record'], [C.tools.check, '/check'], [C.tools.numbers, '/numbers'], [C.nav.replay, '/replay'], [C.nav.account, '/my-account']];
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, marginTop: 4 }}>
-      {items.map(([label, to]) => (
-        <TouchableOpacity key={to} accessibilityRole="link" onPress={go(to)} style={{ minHeight: 44, justifyContent: 'center' }}>
-          <Text style={[m.link, { fontSize: 16 }, path === to && { fontWeight: '800', textDecorationLine: 'none', color: INK }]}>{label}</Text>
-        </TouchableOpacity>
-      ))}
-    </View>
-  );
-}
+/** Was a row of text links. The app's tab bar (app/(member)/_layout.tsx) is the navigation now. */
+export function MemberNav() { return null; }
 
 /**
  * Loads the member's access, then whatever `fetcher` asks the server for.

@@ -12,7 +12,7 @@ import { Linking, Text, TouchableOpacity, View } from 'react-native';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { MEMBER_COPY } from '@/constants/memberCopy';
 import { SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
-import { MemberPage, m, INK, GOLD, PAPER } from '@/components/member/MemberPage';
+import { MemberPage, m, INK, GOLD, PAPER, ON_LIGHT } from '@/components/member/MemberPage';
 import { Cells, LoadFailed, Six, go, streamName, useMemberLoad } from '@/components/member/parts';
 import { getHomeStream } from '@/lib/memberAuth';
 import { addDays, boardState, easternClock, fmtDay, getBoards, getMatches, getResults, latestByPart, proofMatch, waitingLine, type BoardRow, type BoardToday, type Scope } from '@/lib/memberData';
@@ -25,9 +25,9 @@ const PRO_ROOM_MINUTES = 8 * 60 + 30;
 
 function Tool({ label, tag, onPress }: { label: string; tag?: string; onPress: () => void }) {
   return (
-    <TouchableOpacity accessibilityRole="button" onPress={onPress} style={{ minHeight: 52, minWidth: '47%', flexGrow: 1, borderWidth: 2, borderColor: INK, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, flexDirection: 'row', gap: 8 }}>
+    <TouchableOpacity accessibilityRole="button" onPress={onPress} style={{ minHeight: 52, minWidth: '47%', flexGrow: 1, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(20,12,38,0.72)', borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, flexDirection: 'row', gap: 8 }}>
       <Text style={{ color: INK, fontSize: 17, fontWeight: '700' }}>{label}</Text>
-      {tag ? <Text style={{ color: INK, fontSize: 12, fontWeight: '800', borderWidth: 1.5, borderColor: INK, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 1, backgroundColor: GOLD }}>{tag}</Text> : null}
+      {tag ? <Text style={{ color: ON_LIGHT, fontSize: 12, fontWeight: '800', borderWidth: 1.5, borderColor: GOLD, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 1, backgroundColor: GOLD }}>{tag}</Text> : null}
     </TouchableOpacity>
   );
 }
@@ -67,9 +67,8 @@ export default function MemberHome() {
   // A board opens on the clock: look again on each quarter hour (8:30, 8:45 and 4:30 all fall on one).
   useEffect(() => { const t = setInterval(() => { if (easternClock(Date.now()).minutes % 15 === 0) void reload(); }, 60_000); return () => clearInterval(t); }, [reload]);
 
-  const account = <TouchableOpacity accessibilityRole="link" onPress={go('/my-account')} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: PAPER, fontSize: 16, textDecorationLine: 'underline' }}>{C.account}</Text></TouchableOpacity>;
   return (
-    <MemberPage title={C.tab} bar={account}>
+    <MemberPage title={C.tab}>
       {state ? (() => {
         const { access, data, at } = state;
         const allday = boardState('allday', access.today_et, data.boards, access.pro, at);

@@ -7,7 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { router } from 'expo-router';
 import { MEMBER_COPY as C } from '@/constants/memberCopy';
-import { MemberPage, m } from '@/components/member/MemberPage';
+import { MemberPage, m } from '@/components/member/SignInPage';
 import { saveSession, sessionFromUrl } from '@/lib/memberAuth';
 import { MEMBER_HOME, WEB_MEMBER, takeNext } from '@/lib/webMember';
 

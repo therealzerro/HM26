@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { MemberPage, m, INK } from '@/components/member/MemberPage';
+import { MemberPage, m, INK, PAPER } from '@/components/member/MemberPage';
 import { Cells, DayPager, LoadFailed, MemberNav, streamName, useMemberLoad } from '@/components/member/parts';
 import { addDays, clampDate, fmtDay, getResults } from '@/lib/memberData';
 import { ACCOUNT_EXTRA_COPY as A } from '@/constants/memberAccountCopy';
@@ -37,7 +37,7 @@ export default function MemberResults() {
               {([[false, A.resultsMine], [true, A.resultsAll]] as const).map(([v, label]) => (
                 <TouchableOpacity key={label} accessibilityRole="radio" accessibilityState={{ checked: all === v }} onPress={() => setAll(v)}
                   style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 10, borderWidth: 2, borderColor: INK, backgroundColor: all === v ? INK : 'transparent' }}>
-                  <Text style={{ color: all === v ? '#FFFFFF' : INK, fontSize: 16, fontWeight: '700' }}>{label}</Text>
+                  <Text style={{ color: all === v ? PAPER : INK, fontSize: 16, fontWeight: '700' }}>{label}</Text>
                 </TouchableOpacity>
               ))}
             </View>

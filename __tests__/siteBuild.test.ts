@@ -128,22 +128,41 @@ describe('pages', () => {
 });
 
 describe('design v2', () => {
-  const prior = { 'allday:2026-12-14': { t: '8:45 AM', b: true } };
-  const today = (now: Date, p = prior) => buildSite({ now, fixtures, prior: p }).pages.find(x => x.path === '/today/')!.html;
+  const today = (now: Date, o: { empty?: boolean } = {}) => buildSite({ now, fixtures, ...o }).pages.find(x => x.path === '/today/')!.html;
+  const stampOf = (html: string) => /<p class="stamp">([^<]*)<\/p>/.exec(html)?.[1];
 
-  it('state A says the board shown is yesterday\'s; state B carries the stamp', () => {
+  it('state A says the board shown is yesterday\'s and stamps it as graded', () => {
     expect(today(at('08:00'))).toContain("Today's board is published here at 8:45 AM Eastern. This is yesterday's board.");
-    expect(today(at('08:00'))).not.toContain('Published here');
-    expect(today(at('09:00'))).toContain('Published here 8:45 AM Eastern, before the draws.');
+    expect(stampOf(today(at('08:00')))).toBe('Board set 8:10 AM Eastern. Graded after the draws.');
   });
 
-  it('keeps the first time a board went up, and does not say "before the draws" when it was not', () => {
-    const late = buildSite({ now: at('13:10'), fixtures });
-    expect(late.first['allday:2026-12-14']).toEqual({ t: '1:10 PM', b: false });
-    const html = late.pages.find(x => x.path === '/today/')!.html;
-    expect(html).toContain('Published here 1:10 PM Eastern.');
-    expect(html).not.toContain('before the draws');
-    expect(buildSite({ now: at('15:00'), fixtures, prior: late.first }).first['allday:2026-12-14'].t).toBe('1:10 PM');
+  it('the stamp is the board\'s own set time: identical across builds on the same day', () => {
+    const stamps = ['08:50', '13:10', '20:40', '23:59'].map(t => stampOf(today(at(t))));
+    expect(new Set(stamps).size).toBe(1);
+    expect(stamps[0]).toBe("Board set 8:10 AM Eastern, before the day's draws.");
+    expect(today(at('20:40'))).not.toMatch(/Published here \d/);
+  });
+
+  it('a board set after the first draw makes no "before" claim and is flagged in the summary', () => {
+    const lateDay = new Date('2026-12-10T15:00:00-05:00');        // sample board of 12/10 was set 2:05 PM
+    // At 3 PM that day the board is not graded yet; the sample marks every past day final, so unmark it.
+    const raw = JSON.parse(require('fs').readFileSync(fixtures, 'utf8'));
+    raw.days = raw.days.map((d: any) => d.slate_date === '2026-12-10' ? { ...d, graded_final: false } : d);
+    const ungraded = join(require('os').tmpdir(), 'site_sample_ungraded_1210.json');
+    require('fs').writeFileSync(ungraded, JSON.stringify(raw));
+    const r = buildSite({ now: lateDay, fixtures: ungraded });
+    // Once graded, the same late board carries the graded tail and still no "before" claim.
+    expect(stampOf(buildSite({ now: lateDay, fixtures }).pages.find(x => x.path === '/today/')!.html)).toBe('Board set 2:05 PM Eastern. Graded after the draws.');
+    expect(stampOf(r.pages.find(x => x.path === '/today/')!.html)).toBe('Board set 2:05 PM Eastern.');
+    expect(r.flags).toEqual(['LATE BOARD: 2026-12-10 set 2:05 PM ET, not before the first draw']);
+    expect(summaryLine(r)).toContain('LATE BOARD: 2026-12-10');
+    expect(buildSite({ now: at('09:00'), fixtures }).flags).toEqual([]);
+    // 9:52 AM is before the first draw; 9:53 AM is not.
+    const edge = (iso: string) => require('../site/render').boardSetAt([{ slate_date: '2026-12-14', scope: 'allday', rank: 1, posted_order: '123', board_set_at: iso }]);
+    expect(edge('2026-12-14T09:52:00-05:00')).toEqual({ clock: '9:52 AM', before: true });
+    expect(edge('2026-12-14T09:53:00-05:00')).toEqual({ clock: '9:53 AM', before: false });
+    expect(edge('2026-12-15T13:21:00-05:00')).toEqual({ clock: 'December 15, 2026, 1:21 PM', before: false });
+    expect(edge(undefined as never)).toBeNull();
   });
 
   it('never marks a match by color alone, uses one button name, and stays under 60 KB', () => {
@@ -161,6 +180,41 @@ describe('design v2', () => {
     expect(samples.map(p => p.path)).toEqual(['/florida/', expect.stringMatching(/^\/results\//), '/number/482/']);
     for (const p of samples) { expect(p.index).toBe(false); expect(p.html).toContain('SAMPLE'); }
     expect(buildSite({ now: at('09:00'), fixtures }).pages.some(p => p.sample)).toBe(false);
+  });
+});
+
+describe('two doors (MKT-108 6.1 / 6.2)', () => {
+  const r = buildSite({ now: at('09:00'), fixtures });
+  const page = (path: string) => r.pages.find(x => x.path === path)!.html;
+  it('free: both doors, Facebook live, the site door not a link while accounts are frozen', () => {
+    const h = page('/free/');
+    expect(h).toContain("<h1>Get tomorrow&#39;s numbers free</h1>".replace('&#39;', "'"));
+    expect(h).toMatch(/<span class="btn door soon" role="link" aria-disabled="true">Create a free account<small>Opening soon<\/small><\/span>/);
+    expect(h).toMatch(/<a class="btn" data-hero-btn href="https:\/\/www\.facebook\.com\/groups\/[^"]*utm_campaign=doors" rel="noopener">Join the free group on Facebook<\/a>/);
+    expect(h).toContain('Same six numbers either way, posted before the draw.');
+    expect(h).not.toMatch(/<a [^>]*>Create a free account/);
+  });
+  it('pro: both doors, price from config, required lines, no crypto link yet', () => {
+    const h = page('/pro/');
+    expect(h).toContain('<h1>Pro: all three boards before the draws</h1>');
+    expect(h).toContain('Midday, Evening and All-Day. $4.99/mo.');
+    expect(h).toMatch(/<span class="btn pro soon"[^>]*>Go Pro on the site \(pay with crypto\)<small>Opening soon/);
+    expect(h).toMatch(/<a class="btn pro" href="https:\/\/www\.facebook\.com\/HitMasterapp\/subscribe\/[^"]*" rel="noopener">Go Pro on Facebook \(pay by card\)<\/a>/);
+    expect(h).toContain('Pro is the same on both. Pick the way you like to pay.');
+    expect(h).toContain('HitMaster does not claim its numbers are more likely to draw than any other combination.');
+    expect(h).toContain('18 and over. Not affiliated with any state lottery.');
+    expect(h).not.toMatch(/<a [^>]*>Go Pro on the site/);
+  });
+  it('the lint spares only the approved pay line, not the word', () => {
+    const { lintText } = require('../site/lint');
+    const rules = (t: string) => lintText('/x/', 'body', t).map((f: any) => f.rule);
+    expect(rules('Pick the way you like to pay.')).not.toContain('no-pick');
+    expect(rules('Pick the numbers you like.')).toContain('no-pick');
+    expect(rules("Today's picks")).toContain('no-pick');
+  });
+  it('every page still has exactly one h1 and lints clean', () => {
+    expect(r.findings).toEqual([]);
+    for (const p of ['/free/', '/pro/']) expect((page(p).match(/<h1/g) ?? []).length).toBe(1);
   });
 });
 

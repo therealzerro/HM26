@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RELEASE, SITE, type Scope } from './config';
 
-export interface BoardRow { slate_date: string; scope: Scope; rank: number; posted_order: string }
+export interface BoardRow { slate_date: string; scope: Scope; rank: number; posted_order: string; /** When the board was set (the stored slate's creation time). Absent until the view carries it. */ board_set_at?: string | null }
 export interface MatchRow { slate_date: string; scope: Scope; rank: number; posted_order: string; jurisdiction: string; session: 'midday' | 'evening'; match_type: 'straight' | 'box' }
 export interface DayRow { slate_date: string; scope: Scope; midday_rows: number; evening_rows: number; graded_final: boolean }
 export interface ResultRow { jurisdiction: string; game: string; date_et: string; session: 'midday' | 'evening'; result_digits: string; comboset_sorted: string; source: string; verified_at: string }
@@ -67,7 +67,7 @@ function fromFixtures(now: Date, file: string): SiteData {
 
 function fromDatabase(url: string): SiteData {
   const sql = `select json_build_object(
-    'boards',  (select coalesce(json_agg(t), '[]') from (select slate_date, scope, rank, posted_order from site_public_boards where slate_date >= current_date - 45 order by slate_date, scope, rank) t),
+    'boards',  (select coalesce(json_agg(t), '[]') from (select * from site_public_boards where slate_date >= current_date - 45 order by slate_date, scope, rank) t),
     'matches', (select coalesce(json_agg(t), '[]') from (select * from site_public_matches where slate_date >= current_date - 45) t),
     'days',    (select coalesce(json_agg(t), '[]') from (select * from site_public_days where slate_date >= current_date - 45) t),
     'results', (select coalesce(json_agg(t), '[]') from site_public_results t),

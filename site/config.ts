@@ -28,6 +28,12 @@ export const SITE = {
    */
   vocab: 'search' as 'search' | 'brand',
   freeGroupFallback: 'https://www.facebook.com/groups/3851453614997541',
+  /**
+   * TWO DOORS (MKT-108 R-2). The Facebook door of each offer is live. The site
+   * door (free account, Pro by crypto pass) is shown but NOT a link until its
+   * milestone ships (M2 / M4, frozen behind SEC-07). Set the URL to open one.
+   */
+  siteDoors: { freeAccountUrl: '' as string, proCheckoutUrl: '' as string },
 } as const;
 
 /** Release clock — the TypeScript mirror of public.site_board_released() (R3). */
@@ -36,6 +42,13 @@ export const RELEASE = {
   midday:  { dayOffset: 0, hour: 16, minute: 30 },
   evening: { dayOffset: 1, hour: 8,  minute: 30 },
 } as const;
+/**
+ * The earliest draw of any stream on any day, Eastern time: Tennessee's morning
+ * draw as the app's ticker carries it (9:53 AM ET; Tennessee's own site refused
+ * the survey, so this time is NOT confirmed from the lottery). A board set at or
+ * after this time was not set before the day's draws.
+ */
+export const FIRST_DRAW_ET = { hour: 9, minute: 53 } as const;
 export type Scope = keyof typeof RELEASE;
 export const SCOPES: Scope[] = ['allday', 'midday', 'evening'];
 export const SCOPE_LABEL: Record<Scope, string> = { allday: 'All-Day', midday: 'Midday', evening: 'Evening' };

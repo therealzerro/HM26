@@ -10,7 +10,7 @@
  * Every page reads and every link works with scripts off. The one inline
  * script only shows/hides the sticky bar and plays the one grading motion.
  */
-import { SITE, withUtm, type PageType, type Scope } from './config';
+import { FIRST_DRAW_ET, SITE, withUtm, type PageType, type Scope } from './config';
 import { VERBATIM } from './lint';
 import { STREAMS, streamLabel, type Stream } from './streams';
 import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
@@ -18,10 +18,6 @@ import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
 export interface Page { path: string; html: string; type: PageType; index: boolean; sample?: boolean }
 export interface Ctx {
   data: SiteData; today: string; publishedClock: string; noindex: boolean; analyticsToken?: string;
-  /** "scope:date" → the ET clock time that board first went up on the site. */
-  firstPublished?: Record<string, string>;
-  /** True when today's All-Day board first went up before the first draw of the day. */
-  beforeDraws?: Record<string, boolean>;
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -73,6 +69,7 @@ p{margin:0 0 16px}.small{font-size:16px;line-height:24px;color:var(--small)}.nig
 .btn{display:flex;align-items:center;justify-content:center;min-height:56px;padding:8px 20px;border-radius:14px;background:var(--gold);color:var(--ink);font-weight:700;text-decoration:none;text-align:center;width:100%;max-width:440px;margin:0 auto}
 .btn.pro{background:var(--paper);border:2px solid var(--ink)}
 .note{text-align:center;margin:10px 0 0}
+.doors{margin-bottom:28px}.doors .btn{margin-top:12px}.btn.door{background:var(--paper);border:2px solid var(--ink)}.btn.soon{flex-direction:column;opacity:.6;cursor:default;border-style:dashed}.btn.soon small{font-weight:400;font-size:14px;line-height:18px}
 .notice{border:2px solid var(--paper);border-radius:16px;padding:12px 16px;margin:0 0 8px}
 .card{border:2px solid var(--ink);border-radius:16px;padding:24px;margin:32px 0}.card p:first-child{margin-bottom:16px}
 .strip{display:flex;flex-wrap:wrap;gap:8px 14px;margin:12px 0 16px}.day{display:inline-flex;gap:3px}
@@ -110,6 +107,33 @@ function button(ctx: Ctx, type: PageType, id: string, hero = false): string {
   return `<a class="btn"${hero ? ' data-hero-btn' : ''} href="${esc(freeUrl(ctx, type, id))}" rel="noopener">${COPY.button}</a>
 <p class="note small">${COPY.note}</p>`;
 }
+// ── Two doors (MKT-108 copy 6.1 / 6.2; the site door is a link only once open) ──
+const DOORS = {
+  free: { heading: "Get tomorrow's numbers free", a: 'Create a free account', b: COPY.button, note: 'Same six numbers either way, posted before the draw.' },
+  pro: { heading: 'Pro: all three boards before the draws', a: 'Go Pro on the site (pay with crypto)', b: 'Go Pro on Facebook (pay by card)', note: 'Pro is the same on both. Pick the way you like to pay.' },
+  soon: 'Opening soon',
+} as const;
+function siteDoor(label: string, url: string, cls: string): string {
+  return url
+    ? `<a class="btn ${cls}" href="${esc(url)}">${label}</a>`
+    : `<span class="btn ${cls} soon" role="link" aria-disabled="true">${label}<small>${DOORS.soon}</small></span>`;
+}
+export function freeDoors(ctx: Ctx, type: PageType, level: 'h1' | 'h2' = 'h2'): string {
+  return `<section class="doors"><${level}>${esc(DOORS.free.heading)}</${level}>
+${siteDoor(DOORS.free.a, SITE.siteDoors.freeAccountUrl, 'door')}
+<a class="btn" data-hero-btn href="${esc(freeUrl(ctx, type, 'doors'))}" rel="noopener">${DOORS.free.b}</a>
+<p class="note small">${DOORS.free.note}</p></section>`;
+}
+export function proDoors(ctx: Ctx, level: 'h1' | 'h2' = 'h2'): string {
+  const price = ctx.data.config.pro_price_display;
+  const link = ctx.data.config.social_pro_url;
+  return `<section class="doors"><${level}>${esc(DOORS.pro.heading)}</${level}>
+<p>Midday, Evening and All-Day.${price ? ` ${esc(price)}.` : ''}</p>
+${siteDoor(DOORS.pro.a, SITE.siteDoors.proCheckoutUrl, 'pro')}
+${link ? `<a class="btn pro" href="${esc(withUtm(link, 'pro', 'doors'))}" rel="noopener">${DOORS.pro.b}</a>` : ''}
+<p class="note small">${DOORS.pro.note}</p></section>`;
+}
+
 function askCard(ctx: Ctx, type: PageType, sentence: string, link?: [string, string]): string {
   return `<div class="card"><p>${esc(sentence)}</p>${link ? `<p><a href="${link[1]}">${esc(link[0])}</a></p>` : ''}
 ${button(ctx, type, 'inline')}</div>`;
@@ -202,19 +226,35 @@ function shownBoard(ctx: Ctx): Shown | null {
   const final = isFinal(ctx.data, date, 'allday');
   return { date, isToday: date === ctx.today, final, rows: rowsFor(ctx.data, date, 'allday'), matches: final ? matchesFor(ctx.data, date, 'allday') : [] };
 }
-function stamp(ctx: Ctx, s: Shown): string {
-  const key = `allday:${s.date}`;
-  const time = ctx.firstPublished?.[key];
-  if (!time || !s.isToday) return '';
-  const tail = s.final ? ' Eastern. Graded after the draws.' : ctx.beforeDraws?.[key] ? ' Eastern, before the draws.' : ' Eastern.';
-  return `<p class="stamp">Published here ${esc(time)}${tail}</p>`;
+/**
+ * The stamp (Ledger correction to R7): the board's OWN creation time, from the
+ * stored slate. It never changes between builds. "before the day's draws" is
+ * printed only when that time is earlier than the day's first draw.
+ */
+export interface SetAt { clock: string; before: boolean }
+export function boardSetAt(rows: BoardRow[]): SetAt | null {
+  const iso = rows.map(r => r.board_set_at).filter((x): x is string => !!x).sort()[0];
+  if (!iso || !rows.length) return null;
+  const at = new Date(iso);
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(at).map(x => [x.type, x.value]));
+  const etDay = `${p.year}-${p.month}-${p.day}`;
+  const before = etDay < rows[0].slate_date || (etDay === rows[0].slate_date && +p.hour * 60 + +p.minute < FIRST_DRAW_ET.hour * 60 + FIRST_DRAW_ET.minute);
+  const clock = at.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
+  // A board set on another day says so; a bare clock time would read as that morning.
+  return { clock: etDay === rows[0].slate_date ? clock : `${fmtDate(etDay)}, ${clock}`, before };
+}
+function stamp(s: Shown): string {
+  const set = boardSetAt(s.rows);
+  if (!set) return '';
+  const tail = s.final ? ' Eastern. Graded after the draws.' : set.before ? ' Eastern, before the day\'s draws.' : ' Eastern.';
+  return `<p class="stamp">Board set ${esc(set.clock)}${tail}</p>`;
 }
 function heroBoard(ctx: Ctx, type: PageType): string {
   const s = shownBoard(ctx);
   if (!s) return `<p class="notice">Today's board is published here at ${COPY.release} Eastern.</p>\n${button(ctx, type, 'hero', true)}`;
   const notice = s.isToday ? '' : `<p class="notice">Today's board is published here at ${COPY.release} Eastern. This is yesterday's board.</p>\n`;
   return `${notice}${board(s.rows, s.matches, s.final, { hero: true })}
-${stamp(ctx, s)}
+${stamp(s)}
 ${button(ctx, type, 'hero', true)}`;
 }
 function gradingRows(s: Shown): string {
@@ -339,9 +379,7 @@ export function freePage(ctx: Ctx): Page {
     path: '/free/', type: 'free', crumbs: [['Free group', '/free/']],
     title: 'The free HitMaster board, every morning on Facebook',
     description: 'Join the free HitMaster ZK6 group on Facebook. Six signals every morning before the draw, and the graded board the next day.',
-    body: `<h1>The free board, every morning</h1>
-<p>Join the free group on Facebook and the day's six signals reach you each morning. The graded board follows the next day.</p>
-${button(ctx, 'free', 'hero', true)}
+    body: `${freeDoors(ctx, 'free', 'h1')}
 <h2>What you get, free</h2>
 <ul class="list"><li>The day's six signals, each morning before the draws.</li><li>Yesterday's board, graded, with every match and every miss.</li><li>The midday and evening boards once they are released.</li><li>People who follow the draws in 42 states and provinces.</li></ul>
 <h2>What it costs</h2>
@@ -354,20 +392,20 @@ ${button(ctx, 'free', 'footer')}`,
 
 export function proPage(ctx: Ctx): Page {
   const price = ctx.data.config.pro_price_display;
-  const link = ctx.data.config.social_pro_url;
   return layout(ctx, {
     path: '/pro/', type: 'pro', crumbs: [['Pro', '/pro/']], sticky: false,
     title: 'HitMaster ZK6 Pro: every board, before the draw',
     description: `Pro members get every board for every session, uncovered, each morning before the draw.${price ? ` ${price}, through Facebook.` : ''}`,
-    body: `<h1>Pro: every board, before the draw</h1>
-<p>Pro is a private group on Facebook. Members get every board for every session each morning, with every digit shown, before the draws.</p>
+    body: `${proDoors(ctx, 'h1')}
+<p>On Facebook, Pro is a private group. Members get every board for every session each morning, with every digit shown, before the draws.</p>
 <h2>What Pro includes</h2>
 <ul class="list"><li>The All-Day, Midday and Evening boards every morning.</li><li>Each board graded the same day.</li><li>A daily brief that ranks the six signals on each board.</li><li>A members' room where questions get answered.</li></ul>
 ${price ? `<h2>What it costs</h2>
 <p>${esc(price)}, billed by Facebook. You manage or cancel it in your Facebook settings.</p>` : ''}
 <h2>What Pro does not change</h2>
 <p>Pro gives you the boards sooner and in full. It does not change how likely any combination is to draw.</p>
-${link ? `<a class="btn pro" href="${esc(withUtm(link, 'pro', 'pro'))}" rel="noopener">See Pro on Facebook</a>` : ''}
+<p class="small">HitMaster does not claim its numbers are more likely to draw than any other combination. Every combination is equally likely on every draw.</p>
+<p class="small">18 and over. Not affiliated with any state lottery.</p>
 <p class="center" style="margin-top:16px"><a href="/free/">New here? Start with the free group.</a></p>`,
   });
 }

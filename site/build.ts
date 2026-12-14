@@ -17,23 +17,15 @@ import { dirname, join } from 'node:path';
 import { SITE, type Scope } from './config';
 import { etClock, etDate, isReleased, loadData, type ResultRow, type SiteData } from './data';
 import { lintPage, VERBATIM, type SiteFinding } from './lint';
-import { datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
+import { boardSetAt, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
 import { STREAMS } from './streams';
 
-/** When a board first went up on the site: ET clock time, and whether that was before the day's first draw. */
-export interface FirstSeen { t: string; b: boolean }
 export interface BuildOptions {
   now?: Date; fixtures?: string; empty?: boolean; index?: boolean; analyticsToken?: string;
-  /** `first` from the build.json that is live now, so a later build keeps the original time. */
-  prior?: Record<string, FirstSeen>;
   /** Also build one stream, one date and one number page from MADE-UP rows, marked SAMPLE. Never uploaded. */
   samples?: boolean;
 }
-export interface BuildResult { pages: Page[]; files: Record<string, string>; assets: Record<string, string>; findings: SiteFinding[]; data: SiteData; now: Date; first: Record<string, FirstSeen> }
-
-/** No draw in any stream is earlier than this ET hour; a board first seen before it went up "before the draws". */
-const FIRST_DRAW_HOUR_ET = 11;
-const etHour = (now: Date) => Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', hour: '2-digit' }).format(now));
+export interface BuildResult { pages: Page[]; files: Record<string, string>; assets: Record<string, string>; findings: SiteFinding[]; data: SiteData; now: Date; /** Flags for the summary line (a board set after the first draw, or no set time at all). */ flags: string[] }
 
 /** Made-up verified rows for the SAMPLE pages only. */
 function sampleResults(today: string): ResultRow[] {
@@ -62,16 +54,16 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
   const data = loadData(now, { fixtures: opts.fixtures, empty: opts.empty });
   const index = !!opts.index;
   const today = etDate(now);
-  // The stamp (design 1.6): the time a board FIRST went up here, carried from build to build.
-  const first: Record<string, FirstSeen> = {};
-  const todayKey = `allday:${today}`;
-  for (const [k, v] of Object.entries(opts.prior ?? {})) if (k.slice(-10) >= etDate(new Date(now.getTime() - 3 * 86400000))) first[k] = v;
-  if (data.boards.some(b => b.scope === 'allday' && b.slate_date === today) && !first[todayKey]) first[todayKey] = { t: etClock(now), b: etHour(now) < FIRST_DRAW_HOUR_ET };
-  const ctx: Ctx = {
-    data, today, publishedClock: etClock(now), noindex: !index, analyticsToken: opts.analyticsToken,
-    firstPublished: Object.fromEntries(Object.entries(first).map(([k, v]) => [k, v.t])),
-    beforeDraws: Object.fromEntries(Object.entries(first).map(([k, v]) => [k, v.b])),
-  };
+  // The stamp: the shown All-Day board's own creation time. Flag it when it is not before the first draw.
+  const flags: string[] = [];
+  const allday = [...new Set(data.boards.filter(x => x.scope === 'allday').map(x => x.slate_date))].sort();
+  const shown = allday.includes(today) ? today : allday.filter(d => d < today).pop();
+  if (shown) {
+    const set = boardSetAt(data.boards.filter(x => x.scope === 'allday' && x.slate_date === shown));
+    if (!set) flags.push(`NO STAMP: board ${shown} has no set time`);
+    else if (!set.before) flags.push(`LATE BOARD: ${shown} set ${set.clock} ET, not before the first draw`);
+  }
+  const ctx: Ctx = { data, today, publishedClock: etClock(now), noindex: !index, analyticsToken: opts.analyticsToken };
 
   // No stream page is open: a stream opens only when its last 30 days are
   // verified against the lottery's own source (R2f), and none is yet.
@@ -124,12 +116,12 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     'fonts/LICENSE-Archivo-OFL.txt': join(__dirname, 'assets/fonts/LICENSE-Archivo-OFL.txt'),
     'anchor.jpg': join(__dirname, 'assets/anchor.jpg'),
   };
-  const partial: BuildResult = { pages, files, assets, findings, data, now, first };
-  files['build.json'] = JSON.stringify({ line: summaryLine(partial), built_at: now.toISOString(), source: data.source, pages: pages.length, first }) + '\n';
+  const partial: BuildResult = { pages, files, assets, findings, data, now, flags };
+  files['build.json'] = JSON.stringify({ line: summaryLine(partial), built_at: now.toISOString(), source: data.source, pages: pages.length, flags }) + '\n';
   files['_headers'] += `\n/build.json\n  Access-Control-Allow-Origin: *\n  Cache-Control: no-store\n\n/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n`;
   files['favicon.svg'] = FAVICON;
   files['og.svg'] = OG;
-  return { pages, files, assets, findings, data, now, first };
+  return { pages, files, assets, findings, data, now, flags };
 }
 
 export function writeSite(result: BuildResult, outDir: string): void {
@@ -151,17 +143,7 @@ export function summaryLine(r: BuildResult): string {
   const d = r.data;
   const latest = (scope: Scope) => [...new Set(d.boards.filter(b => b.scope === scope).map(b => b.slate_date))].sort().pop() ?? 'none';
   const rows = d.source === 'none' ? 'no rows (views not in use)' : `${d.source} rows; boards allday ${latest('allday')}, midday ${latest('midday')}, evening ${latest('evening')}`;
-  return `SITE BUILD ${etDate(r.now)} ${etClock(r.now)} ET: ${r.pages.length} pages, ${rows}; ${r.pages.filter(p => p.index).length} indexable; lint ${r.findings.length ? `FAILED (${r.findings.length})` : 'clean'}`;
-}
-
-/** `first` of the build that is live now. Best effort: an unreadable file just means the time restarts. */
-async function fetchPrior(origin: string): Promise<Record<string, FirstSeen>> {
-  try {
-    const res = await fetch(`${origin}/build.json?t=${Date.now()}`, { signal: AbortSignal.timeout(8000) });
-    if (!res.ok) return {};
-    const j = await res.json();
-    return j && typeof j.first === 'object' && j.first ? j.first : {};
-  } catch { return {}; }
+  return `SITE BUILD ${etDate(r.now)} ${etClock(r.now)} ET: ${r.pages.length} pages, ${rows}; ${r.pages.filter(p => p.index).length} indexable; lint ${r.findings.length ? `FAILED (${r.findings.length})` : 'clean'}${r.flags.length ? `; ${r.flags.join('; ')}` : ''}`;
 }
 
 if (require.main === module) {
@@ -170,7 +152,6 @@ if (require.main === module) {
     const has = (k: string) => process.argv.includes(`--${k}`);
     const out = arg('out') ?? join(__dirname, 'dist');
     const nowArg = arg('now');
-    const priorOrigin = process.env.SITE_LIVE_ORIGIN;
     const result = buildSite({
       now: nowArg ? new Date(nowArg) : undefined,
       empty: has('empty'),
@@ -178,7 +159,6 @@ if (require.main === module) {
       fixtures: has('fixtures') ? join(__dirname, 'fixtures', 'sample.json') : undefined,
       index: process.env.SITE_INDEX === '1',
       analyticsToken: process.env.SITE_CF_ANALYTICS_TOKEN || undefined,
-      prior: priorOrigin ? await fetchPrior(priorOrigin) : {},
     });
     console.log(summaryLine(result));
     if (result.findings.length) {

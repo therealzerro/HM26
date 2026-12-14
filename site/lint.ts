@@ -24,7 +24,8 @@ const BANNED: { re: RegExp; rule: string }[] = [
   { re: /\bsystems?\b/gi, rule: 'no-system' },
   { re: /\bsecrets?\b/gi, rule: 'no-secret' },
   { re: /\bformulas?\b/gi, rule: 'no-formula' },
-  { re: /\bpicks?\b(?!\s*3\b)/gi, rule: 'no-pick' },
+  // Spared: the game name "Pick 3", and Ledger's final two-doors line (MKT-108 6.2), where it is a verb about paying.
+  { re: /\bpicks?\b(?!\s*3\b)(?! the way you like to pay\b)/gi, rule: 'no-pick' },
   // R2f — the history starts April 9, 2026. Never imply more.
   { re: /\bwhole history\b|\ball[- ]time\b|\bentire history\b|\bever drawn\b/gi, rule: 'no-whole-history' },
   // M2 guard — nothing that reads as a tip.

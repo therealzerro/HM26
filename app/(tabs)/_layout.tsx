@@ -99,6 +99,8 @@ function useUnviewedResultsHits(): boolean {
       });
       return valid.length > 0;
     },
+    // M5: the member build reads boards and matches through the server's member functions only.
+    enabled: !WEB_MEMBER,
     staleTime: 60 * 1000,
     refetchInterval: 5 * 60 * 1000,
   });
@@ -150,13 +152,20 @@ export default function TabLayout() {
         headerShown: false,
       }}
     >
-      <Tabs.Screen
+      {!WEB_MEMBER && <Tabs.Screen
         name="index"
         options={{
           title: 'Home',
           tabBarIcon: ({ focused }) => <TabIcon Icon={Crown} label="Home" focused={focused} />,
         }}
-      />
+      />}
+      {WEB_MEMBER && <Tabs.Screen
+        name="home"
+        options={{
+          title: 'Home',
+          tabBarIcon: ({ focused }) => <TabIcon Icon={Crown} label="Home" focused={focused} />,
+        }}
+      />}
       <Tabs.Screen
         name="explore"
         options={{
@@ -186,13 +195,13 @@ export default function TabLayout() {
           ...(isAdmin ? {} : { href: null }),
         }}
       />}
-      <Tabs.Screen
+      {!WEB_MEMBER && <Tabs.Screen
         name="account"
         options={{
           title: 'Profile',
           tabBarIcon: ({ focused }) => <TabIcon Icon={User} label="Profile" focused={focused} />,
         }}
-      />
+      />}
       {/* Learn moved off the tab bar — accessed from inside book.tsx (Number Book sidebar). */}
       <Tabs.Screen name="learn" options={{ href: null }} />
       {!WEB_MEMBER && <Tabs.Screen name="coverage" options={{ href: null }} />}

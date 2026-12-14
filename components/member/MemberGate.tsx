@@ -7,9 +7,9 @@
  */
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { Slot, usePathname } from 'expo-router';
+import { Slot, router, usePathname } from 'expo-router';
 import { getSession } from '@/lib/memberAuth';
-import { isPublicPath, signInAddress } from '@/lib/webMember';
+import { MEMBER_HOME, isPublicPath, signInAddress } from '@/lib/webMember';
 
 export function MemberGate({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -30,6 +30,9 @@ export function MemberGate({ children }: { children: React.ReactNode }) {
       window.location.replace(signInAddress(window.location.pathname + window.location.search));
     }
   }, [open, verdict]);
+
+  // The member build has no route at "/": a signed-in member lands on the member home.
+  useEffect(() => { if (verdict === true && path === '/') router.replace(MEMBER_HOME as never); }, [verdict, path]);
 
   if (open) return <Slot />;
   if (verdict !== true) return <View style={{ flex: 1 }} />;

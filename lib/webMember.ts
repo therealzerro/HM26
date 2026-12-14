@@ -45,7 +45,13 @@ export const MEMBER_BUILD_EXCLUDED_ROUTES = [
   'app/brief-capture.tsx', 'app/admin-image-export.tsx', 'app/zk30-import.tsx',
   // Ledger M5 ruling 5: out of the web build.
   'app/coming-soon.tsx', 'app/paywall.tsx',
+  // Stage 3: the member home replaces the classic Home; the Profile tab gives way to /my-account.
+  'app/(tabs)/index.tsx', 'app/(tabs)/account.tsx',
 ] as const;
+/** Routes that exist only in the member build. */
+export const MEMBER_ONLY_ROUTES = ['app/(tabs)/home.tsx'] as const;
+/** Where a signed-in member lands. */
+export const MEMBER_HOME = '/home';
 
 const AFTER_KEY = 'hm:after-sign-in';
 /** Remembered on this browser only, so the emailed link needs no extra address part. */

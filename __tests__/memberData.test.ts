@@ -3,6 +3,8 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { addDays, boardState, byDateDesc, clampDate, easternClock, fmtDay, freeReleased, latestByPart, proofMatch, readingPct, sortMatches, threeDigits, type BoardRow, type MatchRow } from '../lib/memberData';
 import { HOME_COPY } from '../constants/memberHomeCopy';
+import { BUDGET_COPY } from '../constants/memberBudgetCopy';
+import { equalSplit, fmtMoney, parseMoney, totals } from '../lib/budgetPlan';
 import { MAX_NUMBERS, addNumbers, drawsFor, parseList, removeNumber } from '../lib/myNumbers';
 
 const at = (et: string) => Date.parse(`2026-12-14T${et}:00-05:00`);
@@ -171,10 +173,43 @@ describe('Pattern Explorer', () => {
   });
 });
 
+describe('Budget Planner (rule B5)', () => {
+  const root = join(__dirname, '..');
+  it('reads money typed by hand, in whole cents', () => {
+    expect(parseMoney('20')).toBe(2000); expect(parseMoney('$12.5')).toBe(1250); expect(parseMoney('1,000.25')).toBe(100025); expect(parseMoney('0')).toBe(0);
+    for (const bad of ['', 'abc', '-5', '1.234', '1e3', '99999999']) expect(parseMoney(bad)).toBeNull();
+    expect(fmtMoney(333)).toBe('$3.33'); expect(fmtMoney(100000)).toBe('$1,000.00');
+  });
+  it('splits equally: every line the same, the remainder left unplanned, never given to one line', () => {
+    expect(equalSplit(2000, 6)).toEqual([333, 333, 333, 333, 333, 333]);
+    expect(totals(2000, equalSplit(2000, 6))).toEqual({ planned: 1998, left: 2, over: 0 });
+    for (const [limit, n] of [[1, 6], [599, 6], [600, 6], [12345, 6], [1000000, 6], [50, 3]] as const) {
+      const s = equalSplit(limit, n); expect(new Set(s).size).toBe(1); expect(totals(limit, s).over).toBe(0); expect(totals(limit, s).left).toBeLessThan(n);
+    }
+    expect(equalSplit(0, 6)).toEqual([0, 0, 0, 0, 0, 0]); expect(equalSplit(500, 0)).toEqual([]);
+    expect(totals(1000, [600, 600])).toEqual({ planned: 1200, left: 0, over: 200 });
+  });
+  it('carries the two fixed lines word for word and shows both always', () => {
+    expect(BUDGET_COPY.limitLine).toBe("Set a limit you can afford. Spending more does not change any combination's chance.");
+    expect(BUDGET_COPY.helpLine).toBe('If gambling is a problem for you or someone you know, call 1-800-GAMBLER.');
+    const src = readFileSync(join(root, 'components/member/MemberBudget.tsx'), 'utf8');
+    expect(src).toContain('{B.limitLine}'); expect(src).toContain('{B.helpLine}');
+    // both sit outside every condition except "the member is Pro and the page loaded"
+    expect(src.indexOf('{B.limitLine}')).toBeLessThan(src.indexOf('open.length === 0 ?')); expect(src.indexOf('{B.helpLine}')).toBeGreaterThan(src.lastIndexOf('B.equalNote'));
+  });
+  it('has no weighting and no payout, projection or return, in copy or code', () => {
+    const copy = Object.values(BUDGET_COPY).join(' | ');
+    const code = ['lib/budgetPlan.ts', 'components/member/MemberBudget.tsx'].map(f => readFileSync(join(root, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')).join('\n').replace(/fontWeight|window/g, '');
+    for (const t of [copy, code]) expect(t).not.toMatch(/\bpays?\b|payout|\bwin(s|ner|ning)?\b|winnings|\breturns? on\b|profit|project(ed|ion)|\bodds\b|straight|\bbox\b|per match|\brank\b|weight|energy|score/i);
+    expect(copy).not.toMatch(/\b(hot|cold|due|overdue|pressure|streak|trend|edge|favored|strong|weak|prime|lock|sure|best|top|optimal|winner)\b/i);
+    expect(code).toMatch(/if \(!a\.pro\) \{ toProPage\(\); return null; \}/);
+  });
+});
+
 describe('the member screens in the build', () => {
   const root = join(__dirname, '..');
   it('no member screen or shared part reads a table directly, or uses a classic loader', () => {
-    for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'MemberCheck', 'MemberNumbers', 'MemberLearn', 'MemberPatterns', 'parts']) {
+    for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'MemberCheck', 'MemberNumbers', 'MemberLearn', 'MemberPatterns', 'MemberBudget', 'parts']) {
       const src = readFileSync(join(root, `components/member/${f}.tsx`), 'utf8');
       expect(src).not.toMatch(/fetchFromSupabase|rest\/v1|useSnapshot|useDataIngestion|useCoverage|useAuth|lib\/supabase/);
       expect(src).not.toMatch(/BudgetPlanner|HeatCheck|energy|TrialOffer|Onboarding|paywall/); // held for the wording review / ruled out

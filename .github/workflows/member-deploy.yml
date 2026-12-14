@@ -1,0 +1,98 @@
+# MKT-108 M5 stage 4 — build the member web app (app.hitmasterzk.com) and upload
+# it to its own Cloudflare Pages project (direct upload with wrangler).
+#
+# OPERATOR-TRIGGERED ONLY. There is no `schedule:` block and there must never
+# be one (OPS-01: nothing in this system runs on a timer). It is started from
+# the Actions tab. No button, hook or import starts it: the member app changes
+# only when its code changes, never when a board or a result does.
+#
+# The built files are never committed (the repo is public). The tests and the
+# output checks run BEFORE the upload; if any fails, nothing is uploaded and
+# the last good build stays up.
+#
+# Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID (the same two the search
+# site uses) and REEL_SUPABASE_URL, REEL_SUPABASE_ANON_KEY (the project address
+# and its PUBLIC key, the same two the reel run uses). No service key, admin
+# key or database login is given to this job, so none can reach the bundle.
+#
+# The custom address (app.hitmasterzk.com) is attached to the Pages project by
+# hand in the Cloudflare dashboard, once. This job never touches DNS.
+name: member-deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: 'Why this build was started'
+        type: string
+        default: manual
+
+concurrency:
+  group: member-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PAGES_PROJECT: hitmasterzk-app
+
+jobs:
+  member:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Tests (the wall, sign-in, member reads)
+        run: npx jest __tests__/webMember.test.ts __tests__/memberAuth.test.ts __tests__/memberData.test.ts
+
+      - name: Build
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.REEL_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.REEL_SUPABASE_ANON_KEY }}
+          EXPO_PUBLIC_BACKEND: enabled
+        run: |
+          for V in EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_ANON_KEY; do
+            [ -n "${!V}" ] || { echo "ABORT: the repo secret behind $V is not set."; exit 1; }
+          done
+          bash scripts/build-member-web.sh dist-member
+
+      - name: Check the output (no private key, noindex, one page for every address)
+        run: bash scripts/check-member-build.sh dist-member
+
+      - name: Upload to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          for V in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            [ -n "${!V}" ] || { echo "ABORT: repo secret $V is not set."; exit 1; }
+          done
+          W="npx --yes wrangler@4"
+          if ! $W pages project list 2>/dev/null | grep -qw "$PAGES_PROJECT"; then
+            echo "Creating the Pages project $PAGES_PROJECT"
+            $W pages project create "$PAGES_PROJECT" --production-branch main
+          fi
+          $W pages deploy dist-member --project-name "$PAGES_PROJECT" --branch main --commit-dirty=true \
+            --commit-message "member build (run #${{ github.run_number }})"
+
+      - name: Run summary
+        if: always()
+        run: |
+          {
+            echo "### Member web app"
+            echo "- Started by: ${{ inputs.reason }}"
+            echo "- Upload: ${{ job.status }}"
+          } >> "$GITHUB_STEP_SUMMARY"

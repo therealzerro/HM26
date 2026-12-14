@@ -107,8 +107,9 @@ Heading: **A Pro morning**
 Heading: **Opening with the member app**
 Sub: These are built and will switch on for Pro when sign-in opens on the site.
 
-- Unlimited Signal Checks. Type any three digits and see how HitMaster reads
-  them. Free gets one a day.
+- ~~Unlimited Signal Checks.~~ REMOVED 2026-12-14 (Ledger ruling 3c): the check
+  has no limit at launch, for Free or Pro. It returns as a Pro line only when
+  "check any number" ships (ticket ENG-CHECK-ANY-01).
 - Pattern Explorer. Search past draws by pattern across every state we track.
 - The full record back to April 9, 2026. *(only if the operator rules match
   history as above)*

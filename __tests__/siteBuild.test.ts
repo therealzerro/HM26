@@ -326,7 +326,8 @@ describe('two doors (MKT-108 6.1 / 6.2)', () => {
     expect(t).not.toMatch(/\d+ (of \d+ )?(match|matches|matched)\b|\d+%/i);
     expect(t).not.toMatch(/Seeker|Oracle|Mystic/);
     const app = /<ul class="list" data-app-items>([\s\S]*?)<\/ul>/.exec(h)![1];
-    expect((app.match(/<li>/g) ?? []).length).toBe(4);
+    expect((app.match(/<li>/g) ?? []).length).toBe(3); // Pattern Explorer, the full record, Budget Planner (Ledger ruling 3c, 2026-12-14)
+    expect(h).not.toMatch(/Signal Check/i);
     expect(app).toContain('Budget Planner. Set what you want to spend and split it across the numbers on your board.');
     expect(app).not.toMatch(/chance|odds|likel|improve|better|more often/i);
     expect(app).toContain('The full record back to April 9, 2026.');

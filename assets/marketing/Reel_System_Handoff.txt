@@ -1,19 +1,28 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-14 · v7.67
+Content Agent Handoff · 2026-12-14 · v7.68
 ================================================================================
 CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
-  Gemini CLI: removed from this machine 12/14 (program and its folder). Do not
-  install it again. Codex: still installed, untouched, waiting on the operator's
-  word. (The Gemini app used to generate reel video is not a coding agent and is
-  not affected.)
-v7.67 (2026-12-14, 12:45 PM ET) — NO CAPTION CHANGE. The valve stands.
+  Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
+  folders). Do not install either again. (The Gemini app used to generate reel
+  video is not a coding agent and is not affected.)
+v7.68 (2026-12-14, 12:50 PM ET) — NO CAPTION CHANGE. The valve stands.
+LEDGER'S DELEGATED RULINGS (12:34 PM), DONE: migration m5f applied and checked
+  (Results back to Jan 1, 2026 for every member; Free is told about the All-Day
+  board only). Check a number: the one-a-day limit is gone (screens, server
+  function by migration m5g, and the /pro/ line). Sign-in email file has the
+  "Need help?" line. Ticket ENG-CHECK-ANY-01 filed, not built.
+  OWED BY THE OPERATOR'S HAND: (1) run site-deploy so /pro/ loses the "Unlimited
+  Signal Checks" line; (2) run member-deploy, then four screenshots for Ledger
+  (Home, a board, Check a number, Account); (3) paste
+  docs/signin_email_template.html into BOTH Supabase templates, then the test.
+  Rollbacks: m5f = the two bodies in the m5a file; m5g = the body in the m5e file.
+v7.67 (2026-12-14, about 12:30 PM ET) — NO CAPTION CHANGE. The valve stands.
 MEMBER SCREENS: LEDGER RULED ON ALL 147 STRINGS (docs/m5_stage3b_ledger_rulings.md).
   Applied in code, committed, NOT uploaded: the test address serves the earlier
   build until member-deploy is run by hand.
-  Two rulings need the server and are NOT live. Migration drafted, NOT applied,
-  needs the operator's yes:
+  (SUPERSEDED by v7.68: the migration is applied.) Two rulings needed the server:
   supabase/migrations/2026_12_14_mkt108_m5f_results_open_boards_today.sql
   (Results open in full to every member; the home's "not posted yet" lines).
   Item 6 (score any number in Check a number): reported in the audit, nothing

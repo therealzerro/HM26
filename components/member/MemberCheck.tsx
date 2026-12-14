@@ -45,7 +45,7 @@ export default function MemberCheck() {
         <Text style={m.btnText}>{C.checkButton}</Text>
       </TouchableOpacity>
 
-      {r && !r.allowed ? <Text accessibilityRole="alert" style={[m.p, { marginTop: 24, fontWeight: '700' }]}>{C.usedFree}</Text> : null}
+      {r && !r.allowed ? <Text accessibilityRole="alert" style={[m.p, { marginTop: 24, fontWeight: '700' }]}>{C.checkFailed}</Text> : null}
       {r && r.allowed && res ? (
         <View style={m.card}>
           <Cells digits={res.digits} />

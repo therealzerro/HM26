@@ -533,9 +533,9 @@ const PRO = {
     ['The next morning.', 'Yesterday\'s boards graded against the draws, with the states and the exact-order matches written out.'],
   ],
   appSub: 'These are built and will switch on for Pro when sign-in opens on the site.',
-  /** Remove an item the day it is live and move it into the comparison. The full record line is in by the operator's match-history ruling of 2026-12-14. */
+  /** Remove an item the day it is live and move it into the comparison. The full record line is in by the operator's match-history ruling of 2026-12-14.
+   *  "Unlimited Signal Checks" was taken out 2026-12-14 (Ledger ruling 3c): the check has no limit at launch, for Free or Pro. */
   app: [
-    'Unlimited Signal Checks. Type any three digits and see how HitMaster reads them. Free gets one a day.',
     'Pattern Explorer. Search past draws by pattern across every state we track.',
     'The full record back to April 9, 2026.',
     'Budget Planner. Set what you want to spend and split it across the numbers on your board.',

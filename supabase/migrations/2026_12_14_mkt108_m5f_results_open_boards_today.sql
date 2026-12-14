@@ -1,5 +1,5 @@
 -- MKT-108 M5 stage 3b, Ledger's rulings 2026-12-14 (docs/m5_stage3b_ledger_rulings.md), items 1 and 19.
--- DRAFT — NOT APPLIED. Needs the operator's yes.
+-- STATUS: APPLIED 2026-12-14 ~12:35 PM ET as mkt108_m5f_results_open_boards_today (operator's yes).
 --
 -- What changes (two existing functions replaced; nothing dropped, no table touched, no grant changed):
 --

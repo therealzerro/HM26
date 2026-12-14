@@ -39,7 +39,6 @@ export const HOME_COPY = {
   recordLink: 'Our record',
   // 5. tools (plain names; the old screen names do not show on the web)
   tools: { results: 'Results', boards: 'Boards', numbers: 'My numbers', record: 'Our record', check: 'Check a number', learn: 'How to read a board' },
-  checkTag: '1 a day',
   proTools: { patterns: 'Pattern Explorer', budget: 'Budget Planner' },
   proTag: 'Pro',
   // 6. foot of the screen, always
@@ -79,7 +78,7 @@ export const HOME_COPY = {
     dgc: 'How evenly spaced its past draws are.',
   },
   noScore: 'No ZK6 score is stored for this number today.',
-  usedFree: "You've used today's check. Free gets one a day. Pro has no limit.", // (Ledger) pending rulings item 6
+  // No limit line: the one-a-day limit was dropped for launch (Ledger 2026-12-14, ruling 3). The check is open to every signed-in member.
   checkFailed: 'We could not check that. Try again.',
   // MY NUMBERS — DRAFT
   numbersTitle: 'My numbers',

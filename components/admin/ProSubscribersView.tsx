@@ -1,3 +1,4 @@
+import { requestProRosterSync } from '@/lib/proAdmin';
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native';
 import { alertAsync } from '@/lib/confirm';
@@ -329,6 +330,7 @@ function AddManualForm({ onAdded }: { onAdded: () => void }) {
         records_updated: 0,
         records_skipped: 0,
       });
+      requestProRosterSync(); // MKT-108 4.6
       setEmail('');
       onAdded();
     } catch (e) {

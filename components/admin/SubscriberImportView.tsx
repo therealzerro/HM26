@@ -1,3 +1,4 @@
+import { requestProRosterSync, syncProRoster } from '@/lib/proAdmin';
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native';
 import { alertAsync, confirmAsync } from '@/lib/confirm';
@@ -79,11 +80,31 @@ function SubscriberPasteTab({ onCommitted }: { onCommitted: () => void }) {
         warnings: parsed.warnings,
         errors: parsed.errors,
       });
+      // MKT-108 M3 (Ledger ruling a–d): apply this import to members with Pro on the site through Facebook.
+      // Listed members are confirmed. Members it does not list end in 7 days, but only once the operator says the
+      // paste is the complete current list: the supporter list can be partial, and a partial paste must end nobody.
+      let siteNote = '';
+      try {
+        const emails = rowsToCommit.map(r => r.email);
+        const look = await syncProRoster(emails, false);
+        let ended = false;
+        if (look.missing > 0) {
+          ended = await confirmAsync(
+            `${look.missing} site member${look.missing === 1 ? '' : 's'} not in this import`,
+            `${look.missing} member${look.missing === 1 ? ' has' : 's have'} Pro on the site through Facebook and ${look.missing === 1 ? 'is' : 'are'} not in this paste. If this paste is the COMPLETE current subscriber list, their site Pro ends in 7 days (a later import that lists them turns it back on). If the paste is partial, choose Cancel: nobody is ended.`,
+          );
+        }
+        const done = await syncProRoster(emails, ended || look.missing === 0);
+        siteNote = `\n\nSite members: ${done.confirmed} confirmed` + (done.missing ? `, ${done.missing} not listed (${ended ? 'end in 7 days' : 'NOT ended'})` : '') + (done.churned ? `, ${done.churned} churned (end in 7 days)` : '') + (done.granted_from_queue ? `, ${done.granted_from_queue} turned on from the queue` : '') + '.';
+      } catch (e) {
+        siteNote = '\n\nSite members: not updated (' + (e instanceof Error ? e.message : String(e)) + '). Nobody was ended. Use "Apply roster" on the Pro access card.';
+      }
       alertAsync(
         'Import complete',
         `${res.created} new, ${res.updated} updated, ${res.skipped} skipped.` +
           (hasNameRows ? `\n\nName rows: ${plan.counts.exact} already linked, ${plan.counts.guessed} linked to an email by name match, ${plan.counts.new} name-only rows created.` : '') +
-          (potentialChurns.length ? `\n\n${potentialChurns.length} active subs not in this import (potential churns — review manually).` : ''),
+          (potentialChurns.length ? `\n\n${potentialChurns.length} active subs not in this import (potential churns — review manually).` : '') +
+          siteNote,
       );
       setRaw('');
       setPotentialChurns([]);
@@ -238,6 +259,7 @@ function SubscriberPasteTab({ onCommitted }: { onCommitted: () => void }) {
                   errors: failed.length ? failed : undefined,
                 });
               } catch { /* audit row is best-effort */ }
+              requestProRosterSync(); // MKT-108 M3: a site member marked churned ends 7 days from now
               setBusy(false);
               alertAsync('Churn recorded', `${done} marked churned (${today}).` + (failed.length ? `\n\n${failed.length} failed:\n${failed.join('\n')}` : ''));
               setPotentialChurns([]);

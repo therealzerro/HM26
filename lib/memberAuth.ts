@@ -11,6 +11,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { MEMBER_COPY as C } from '../constants/memberCopy';
+import type { EntitlementRow } from './proStatus';
 
 export interface MemberSession { access_token: string; refresh_token: string; /** epoch seconds */ expires_at: number; user_id: string; email: string | null }
 export interface Deps {
@@ -127,4 +128,19 @@ export async function setHomeStream(s: MemberSession, code: string, known: reado
     method: 'POST', headers: { ...own(s, d), Prefer: 'return=minimal' }, body: JSON.stringify({ user_id: s.user_id, home_stream: code }),
   });
   if (!ins.ok) throw fail();
+}
+
+// ── Pro (M3). Read-only here: the member's own rows. Nothing on the device grants Pro. ──
+export async function getEntitlements(s: MemberSession, d: Deps = defaultDeps()): Promise<EntitlementRow[]> {
+  const res = await d.fetch(`${d.url}/rest/v1/pro_entitlements?user_id=eq.${s.user_id}&select=source,starts_at,expires_at,status&order=starts_at.desc`, { headers: own(s, d) });
+  if (!res.ok) throw new MemberAuthError(C.unruled.loadFailed);
+  return (await res.json()) as EntitlementRow[];
+}
+
+/** "I subscribed on Facebook." Sends nothing but the member's own token; the answer is the same either way. */
+export async function claimFacebook(s: MemberSession, d: Deps = defaultDeps()): Promise<void> {
+  let res: Response;
+  try { res = await d.fetch(`${d.url}/functions/v1/pro-claim`, { method: 'POST', headers: own(s, d), body: '{}' }); }
+  catch { throw new MemberAuthError(C.unruled.claimFailed); }
+  if (!res.ok) throw new MemberAuthError(C.unruled.claimFailed);
 }

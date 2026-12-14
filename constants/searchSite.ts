@@ -17,3 +17,9 @@ export const SEARCH_SITE_ORIGIN = `https://${SEARCH_SITE_HOST}`;
 
 /** Matches the host however it is typed in a caption: with www, spaces or "dot". */
 export const SEARCH_SITE_RE = /hitmasterzk\s*(?:\.|\(dot\)|\[dot\]|\bdot\b)\s*com/i;
+
+/**
+ * The operator's mailbox on the same domain. For the web-only member pages
+ * (sign-in, Account) and the site ONLY: never in a Meta- or YouTube-bound string (R1).
+ */
+export const MEMBER_HELP_EMAIL = `zerro@${SEARCH_SITE_HOST}`;

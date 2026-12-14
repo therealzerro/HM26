@@ -4,6 +4,9 @@
  * pages. No price and no Pro line until M3." Do not add or reword a line here
  * without a ruling. The two lines under `unruled` have no ruled wording yet.
  */
+// The address is spelled in constants/searchSite.ts only (MKT-107 R1 lint). These pages are never Meta-bound.
+import { MEMBER_HELP_EMAIL } from './searchSite';
+
 export const MEMBER_COPY = {
   // SIGN IN
   signInTitle: 'Sign in to HitMaster ZK6',
@@ -34,8 +37,22 @@ export const MEMBER_COPY = {
   change: 'Change',
   signOut: 'Sign out',
   signedOut: "You're signed out.",
-  // NOT RULED: shown only when the member's own row cannot be read or saved.
+  // ACCOUNT, Pro lines by source (Ledger ruling 2026-12-14; replaces 6.8's single Pro and Ended lines).
+  // Never a date for Facebook.
+  proFacebook: "You're on Pro through your Facebook subscription.",
+  proDated: "You're on Pro through {date}.", // pass, or by hand
+  endedFacebook: 'Your Pro access through Facebook has ended. You\'re on Free. Still subscribed? Tap "I subscribed on Facebook" again.',
+  endedDated: "Your Pro pass ended {date}. You're on Free.",
+  revoked: "You're on Free.",
+  // 6.8 "5 days" line: OFF until passes are on sale (M4; ruled).
+  ending: 'Your pass ends {date}. Add days now and you lose none.',
+  // FACEBOOK CLAIM (work order 6.7; second After line added by ruling 2026-12-14, same for everyone)
+  claimButton: 'I subscribed on Facebook',
+  claimAfter: "Thanks. If the email on this account matches your Facebook subscription, Pro turns on right away. If it doesn't, we check by hand, usually within a day.",
+  claimAfter2: `Subscribed with a different email? Write to ${MEMBER_HELP_EMAIL} from that address.`,
+  // NOT RULED: shown only when the member's own row cannot be read or saved, or the claim cannot be sent.
   unruled: {
+    claimFailed: 'We could not send that. Try again.',
     loadFailed: 'We could not load your account. Try again.',
     saveFailed: 'We could not save that. Try again.',
   },

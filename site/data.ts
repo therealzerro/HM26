@@ -21,7 +21,7 @@ export interface ResultRow { jurisdiction: string; game: string; date_et: string
 export interface SiteData {
   boards: BoardRow[]; matches: MatchRow[]; days: DayRow[]; results: ResultRow[];
   config: Record<string, string>;
-  source: 'live' | 'fixtures';
+  source: 'live' | 'fixtures' | 'none';
 }
 
 /** Offset of America/New_York from UTC, in minutes, at a given instant. */
@@ -91,7 +91,13 @@ function pgEnv(url: string): Record<string, string> {
   };
 }
 
-export function loadData(now: Date, opts: { fixtures?: string } = {}): SiteData {
+/**
+ * `empty` builds the pages with no board, match or result rows at all (source
+ * 'none'). It is what a build does before the site_public_* views exist: the
+ * pages and their copy go up, no number does. Sample rows are never uploaded.
+ */
+export function loadData(now: Date, opts: { fixtures?: string; empty?: boolean } = {}): SiteData {
+  if (opts.empty) return { boards: [], matches: [], days: [], results: [], config: {}, source: 'none' };
   const url = process.env.SITE_DB_URL;
   if (url && !opts.fixtures) return fromDatabase(url);
   return fromFixtures(now, opts.fixtures ?? join(__dirname, 'fixtures', 'sample.json'));

@@ -1,5 +1,6 @@
 -- MKT-108 M5 — "Check a number" always returns something real (Ledger's phone review,
 -- 2026-12-14 12:52 PM ET, change 1b, on the operator's delegation).
+-- STATUS: APPLIED 2026-12-14 1:12 PM ET as mkt108_m5h_signal_check_draws_30 (operator's yes).
 --
 -- WHAT CHANGES: the body of ONE function, member_signal_check(text). Two fields are ADDED
 -- to its answer; everything it returned before is unchanged:

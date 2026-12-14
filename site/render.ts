@@ -18,6 +18,8 @@ import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
 export interface Page { path: string; html: string; type: PageType; index: boolean; sample?: boolean }
 export interface Ctx {
   data: SiteData; today: string; publishedClock: string; noindex: boolean; analyticsToken?: string;
+  /** A Pro Brief whose three boards have ALL passed public release, copied into the site. */
+  proBrief?: { date: string; src: string };
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -69,7 +71,7 @@ p{margin:0 0 16px}.small{font-size:16px;line-height:24px;color:var(--small)}.nig
 .btn{display:flex;align-items:center;justify-content:center;min-height:56px;padding:8px 20px;border-radius:14px;background:var(--gold);color:var(--ink);font-weight:700;text-decoration:none;text-align:center;width:100%;max-width:440px;margin:0 auto}
 .btn.pro{background:var(--paper);border:2px solid var(--ink)}
 .note{text-align:center;margin:10px 0 0}
-.doors{margin-bottom:28px}.doors .btn{margin-top:12px}.btn.door{background:var(--paper);border:2px solid var(--ink)}.btn.soon{flex-direction:column;opacity:.6;cursor:default;border-style:dashed}.btn.soon small{font-weight:400;font-size:14px;line-height:18px}
+.brief{margin:16px 0 0}.brief img{display:block;width:100%;height:auto;border-radius:14px}.brief figcaption{margin-top:8px}.doors{margin-bottom:28px}.doors .btn{margin-top:12px}.btn.door{background:var(--paper);border:2px solid var(--ink)}.btn.soon{flex-direction:column;opacity:.6;cursor:default;border-style:dashed}.btn.soon small{font-weight:400;font-size:14px;line-height:18px}
 .notice{border:2px solid var(--paper);border-radius:16px;padding:12px 16px;margin:0 0 8px}
 .card{border:2px solid var(--ink);border-radius:16px;padding:24px;margin:32px 0}.card p:first-child{margin-bottom:16px}
 .strip{display:flex;flex-wrap:wrap;gap:8px 14px;margin:12px 0 16px}.day{display:inline-flex;gap:3px}
@@ -390,6 +392,18 @@ ${button(ctx, 'free', 'footer')}`,
   });
 }
 
+/** MKT-108: yesterday's Pro Brief on /pro/. Shown only when the build was handed a released one. */
+function proBriefBlock(ctx: Ctx): string {
+  const b = ctx.proBrief;
+  if (!b) return '';
+  const yesterday = new Date(Date.parse(ctx.today + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
+  const lead = b.date === yesterday ? "Yesterday's Pro Brief." : `The Pro Brief for ${fmtDate(b.date)}.`;
+  return `<h2>What members got yesterday</h2>
+<figure class="brief"><img src="${esc(b.src)}" width="1080" height="1350" loading="lazy" decoding="async" alt="Pro Brief for ${esc(fmtDate(b.date))}: Midday, Evening and All-Day boards with the previous day's graded matches.">
+<figcaption class="small">${lead} Members had these boards before the draws.</figcaption></figure>
+`;
+}
+
 export function proPage(ctx: Ctx): Page {
   const price = ctx.data.config.pro_price_display;
   return layout(ctx, {
@@ -400,7 +414,7 @@ export function proPage(ctx: Ctx): Page {
 <p>On Facebook, Pro is a private group. Members get every board for every session each morning, with every digit shown, before the draws.</p>
 <h2>What Pro includes</h2>
 <ul class="list"><li>The All-Day, Midday and Evening boards every morning.</li><li>Each board graded the same day.</li><li>A daily brief that ranks the six signals on each board.</li><li>A members' room where questions get answered.</li></ul>
-${price ? `<h2>What it costs</h2>
+${proBriefBlock(ctx)}${price ? `<h2>What it costs</h2>
 <p>${esc(price)}, billed by Facebook. You manage or cancel it in your Facebook settings.</p>` : ''}
 <h2>What Pro does not change</h2>
 <p>Pro gives you the boards sooner and in full. It does not change how likely any combination is to draw.</p>

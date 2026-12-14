@@ -218,6 +218,42 @@ describe('two doors (MKT-108 6.1 / 6.2)', () => {
   });
 });
 
+describe('Pro Brief on /pro/ (released days only)', () => {
+  const { briefDays } = require('../site/build');
+  const png = join(require('os').tmpdir(), 'site_test_brief.png');
+  require('fs').writeFileSync(png, Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+  const pro = (o: any) => buildSite({ fixtures, ...o }).pages.find((x: any) => x.path === '/pro/')!.html;
+  it('a day qualifies only after its Evening board is released (8:30 AM ET the next day)', () => {
+    expect(briefDays(new Date('2026-12-13T08:29:00-05:00'))[0]).toBe('2026-12-11');
+    expect(briefDays(new Date('2026-12-13T08:30:00-05:00'))[0]).toBe('2026-12-12');
+    expect(briefDays(new Date('2026-12-13T23:59:00-05:00'))).not.toContain('2026-12-13');
+  });
+  it('shows the block with the caption and alt text, serving the site\'s own copy', () => {
+    const r = buildSite({ now: at('09:00'), fixtures, proBrief: { date: '2026-12-13', file: png } });
+    const h = r.pages.find(x => x.path === '/pro/')!.html;
+    expect(h).toContain('<h2>What members got yesterday</h2>');
+    expect(h).toContain("Yesterday's Pro Brief. Members had these boards before the draws.");
+    expect(h).toContain("alt=\"Pro Brief for December 13, 2026: Midday, Evening and All-Day boards with the previous day's graded matches.\"");
+    expect(h).toContain('src="/img/pro-brief-2026-12-13.png"');
+    expect(h).not.toContain('supabase');
+    expect(r.assets['img/pro-brief-2026-12-13.png']).toBe(png);
+    expect(r.findings).toEqual([]);
+  });
+  it('an older released brief is dated, not called yesterday\'s', () => {
+    const h = pro({ now: at('09:00'), proBrief: { date: '2026-12-10', file: png } });
+    expect(h).toContain('The Pro Brief for December 10, 2026. Members had these boards before the draws.');
+    expect(h).not.toContain("Yesterday's Pro Brief");
+  });
+  it('refuses a brief whose boards are not all released, and omits the block when there is none', () => {
+    const early = new Date('2026-12-13T08:00:00-05:00');
+    const r = buildSite({ now: early, fixtures, proBrief: { date: '2026-12-12', file: png } });
+    expect(r.pages.find(x => x.path === '/pro/')!.html).not.toContain('What members got yesterday');
+    expect(Object.keys(r.assets).some(k => k.startsWith('img/'))).toBe(false);
+    expect(pro({ now: at('09:00'), proBrief: { date: '2026-12-14', file: png } })).not.toContain('pro-brief');
+    expect(pro({ now: at('09:00') })).not.toContain('What members got yesterday');
+  });
+});
+
 describe('site copy law', () => {
   it('blocks the banned words and spares the game names', () => {
     const rules = (t: string) => lintText('/x/', 'body', t).map(f => f.rule);

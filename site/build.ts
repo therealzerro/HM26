@@ -14,14 +14,17 @@
  */
 import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { SITE, type Scope } from './config';
-import { etClock, etDate, isReleased, loadData, type ResultRow, type SiteData } from './data';
+import { tmpdir } from 'node:os';
+import { SCOPES, SITE, type Scope } from './config';
+import { etClock, etDate, isReleased, loadData, releaseInstant, type ResultRow, type SiteData } from './data';
 import { lintPage, VERBATIM, type SiteFinding } from './lint';
 import { boardSetAt, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
 import { STREAMS } from './streams';
 
 export interface BuildOptions {
   now?: Date; fixtures?: string; empty?: boolean; index?: boolean; analyticsToken?: string;
+  /** A released Pro Brief image already on disk: its board date and file. */
+  proBrief?: { date: string; file: string };
   /** Also build one stream, one date and one number page from MADE-UP rows, marked SAMPLE. Never uploaded. */
   samples?: boolean;
 }
@@ -39,6 +42,36 @@ function sampleResults(today: string): ResultRow[] {
     }));
   }
   return out;
+}
+
+/**
+ * Days whose Pro Brief may be shown, newest first: every one of the day's three
+ * boards has passed public release at `now`. Today is never in the list.
+ */
+export function briefDays(now: Date, lookback = 7): string[] {
+  const today = etDate(now);
+  const out: string[] = [];
+  for (let i = 1; i <= lookback; i++) {
+    const d = new Date(Date.parse(today + 'T12:00:00Z') - i * 86400000).toISOString().slice(0, 10);
+    if (SCOPES.every(s => releaseInstant(d, s).getTime() <= now.getTime())) out.push(d);
+  }
+  return out;
+}
+/** Fetch the newest released brief into a temp file. Only released days are ever requested. */
+export async function fetchProBrief(now: Date, dir: string): Promise<{ date: string; file: string } | undefined> {
+  for (const d of briefDays(now)) {
+    try {
+      const res = await fetch(`${SITE.briefBase}/${d}/hm-pro-brief-${d}.png`, { signal: AbortSignal.timeout(20000) });
+      if (!res.ok) continue;
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length < 1000 || buf.readUInt32BE(0) !== 0x89504e47) continue; // not a PNG
+      mkdirSync(dir, { recursive: true });
+      const file = join(dir, `pro-brief-${d}.png`);
+      writeFileSync(file, buf);
+      return { date: d, file };
+    } catch { /* no brief is a normal day; the block is simply left out */ }
+  }
+  return undefined;
 }
 
 /** Every board the HTML carries, as [scope, date] — the release guard reads these. */
@@ -63,7 +96,10 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     if (!set) flags.push(`NO STAMP: board ${shown} has no set time`);
     else if (!set.before) flags.push(`LATE BOARD: ${shown} set ${set.clock} ET, not before the first draw`);
   }
-  const ctx: Ctx = { data, today, publishedClock: etClock(now), noindex: !index, analyticsToken: opts.analyticsToken };
+  // A brief is shown only when all three of its day's boards are released at build time (checked again here).
+  const brief = opts.proBrief && briefDays(now, 400).includes(opts.proBrief.date) ? opts.proBrief : undefined;
+  const ctx: Ctx = { data, today, publishedClock: etClock(now), noindex: !index, analyticsToken: opts.analyticsToken,
+    proBrief: brief ? { date: brief.date, src: `/img/pro-brief-${brief.date}.png` } : undefined };
 
   // No stream page is open: a stream opens only when its last 30 days are
   // verified against the lottery's own source (R2f), and none is yet.
@@ -115,6 +151,7 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     'fonts/LICENSE-AtkinsonHyperlegible-OFL.txt': join(__dirname, 'assets/fonts/LICENSE-AtkinsonHyperlegible-OFL.txt'),
     'fonts/LICENSE-Archivo-OFL.txt': join(__dirname, 'assets/fonts/LICENSE-Archivo-OFL.txt'),
     'anchor.jpg': join(__dirname, 'assets/anchor.jpg'),
+    ...(brief ? { [`img/pro-brief-${brief.date}.png`]: brief.file } : {}),
   };
   const partial: BuildResult = { pages, files, assets, findings, data, now, flags };
   files['build.json'] = JSON.stringify({ line: summaryLine(partial), built_at: now.toISOString(), source: data.source, pages: pages.length, flags }) + '\n';
@@ -152,7 +189,10 @@ if (require.main === module) {
     const has = (k: string) => process.argv.includes(`--${k}`);
     const out = arg('out') ?? join(__dirname, 'dist');
     const nowArg = arg('now');
+    const at = nowArg ? new Date(nowArg) : new Date();
+    const proBrief = has('empty') || has('fixtures') ? undefined : await fetchProBrief(at, join(tmpdir(), 'hm-site-brief'));
     const result = buildSite({
+      proBrief,
       now: nowArg ? new Date(nowArg) : undefined,
       empty: has('empty'),
       samples: has('samples'),

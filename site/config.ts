@@ -33,6 +33,11 @@ export const SITE = {
    * door (free account, Pro by crypto pass) is shown but NOT a link until its
    * milestone ships (M2 / M4, frozen behind SEC-07). Set the URL to open one.
    */
+/**
+   * Where the Pro Brief images live (public bucket, briefs/<day>/hm-pro-brief-<day>.png).
+   * Read at BUILD time only; the page serves its own copy, never this address.
+   */
+  briefBase: 'https://tgagarhwqbdcwoqhpapi.supabase.co/storage/v1/object/public/marketing-reels/briefs',
   siteDoors: { freeAccountUrl: '' as string, proCheckoutUrl: '' as string },
 } as const;
 

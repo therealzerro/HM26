@@ -1,13 +1,22 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-14 · v7.69
+Content Agent Handoff · 2026-12-14 · v7.70
 ================================================================================
 CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
-v7.69 (2026-12-14, 2:00 PM ET) — NO CAPTION CHANGE. The valve stands.
+v7.70 (2026-12-14, 1:55 PM ET) — NO CAPTION CHANGE. The valve stands.
+*** THE AWS ACCOUNT IS SUSPENDED (seen ~1:50 PM). NO SIGN-IN EMAIL CAN BE SENT. ***
+  Last email out 12:51 PM; refused from 1:39 PM ("535 5.7.1 Delivery not
+  authorized"). Reason not known. Contact with AWS is the operator's, with Ledger.
+  Supabase's sender still points at the suspended account. Devices already signed
+  in stay signed in until their session ends.
+  PREVIEW ADDRESS: https://preview.hitmasterzk-app.pages.dev carries restore step 1
+  (member-deploy, target = preview; default). Test address unchanged. The operator
+  has NOT seen the preview signed in (sign-in is blocked by the suspension).
+v7.69 (2026-12-14, about 1:20 PM ET) — NO CAPTION CHANGE. The valve stands.
 DIRECTION CHANGE (operator, 1:09 PM): THE SIGNED-IN WEB BUILD IS TO LOOK AND WORK
   AS THE CLASSIC APP (dark look, same tabs, same screens), differing only in five
   ruled ways (member functions for every read; nothing the product does not do;

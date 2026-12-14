@@ -1,8 +1,64 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-14 · v7.65
+Content Agent Handoff · 2026-12-14 · v7.66
 ================================================================================
+v7.66 (2026-12-14, 11:30 AM ET) — STATE AT CLOSE OF THE MORNING. NO CAPTION CHANGE. The valve stands.
+MEMBER HOST (M5 stage 4): LIVE ON ITS TEST ADDRESS, https://hitmasterzk-app.pages.dev
+  (Pages project hitmasterzk-app; started by hand: Actions > member-deploy).
+  TEST ADDRESS ONLY (Ledger): no custom address, no DNS record for it, Supabase
+  Site URL untouched. app.hitmasterzk.com waits for the four deploys, stage 2b,
+  a working sign-in sender and Ledger's sign-off on the strings.
+  Checked live: noindex on every address; signed out, every address lands on the
+  sign-in page with 0 requests outside the host; nothing on the search site links
+  to it; site doors still "Opening soon".
+  Load time, signed out, phone profile: fast 4G 3.2-3.6 s, slow 4G about 8 s.
+  MISSES the 3 s target. Not worked on.
+  Repo secrets the job needs (set by the operator today): REEL_SUPABASE_URL,
+  REEL_SUPABASE_ANON_KEY. Repo VARIABLE: TURNSTILE_SITE_KEY.
+  Check after any upload: npx tsx scripts/check-member-host.ts <address>
+SIGN-UP BOT CHECK: BUILT AND ON. Cloudflare Turnstile. Site key = repo variable;
+  secret key typed into Supabase by the operator, nowhere else. Supabase refuses
+  any email sign-in request without a token. Only the member build can make one:
+  the ordinary web build's /sign-in can no longer ask for a link.
+  The box, when Cloudflare shows it, sits right above the button.
+FIRST REAL MEMBER SIGN-IN: done by the operator on the test address. Supabase's
+  allowed return list now holds https://hitmasterzk-app.pages.dev/auth-callback.
+  Mail still goes out through Supabase's built-in sender (team addresses only), so
+  NOBODY ELSE CAN SIGN IN YET. auth.users has one row (the operator).
+  RULE (Ledger): a sign-in link is never pasted into any chat. If one is, end that
+  session at once and say so. (One was today; that session was ended.)
+SIGN-IN EMAIL SENDER (Amazon SES, us-east-2 only):
+  Domain auth.hitmasterzk.com VERIFIED with DKIM (three CNAMEs in Cloudflare).
+  Bounce and complaint notices go to one topic that emails zerro@hitmasterzk.com
+  (subscription confirmed). Suppression list on for both.
+  PRODUCTION ACCESS: requested 11:10 AM ET with Ledger's text, DENIED two minutes
+  later. AWS case 179726466600097. AWS's words: submit another request with more
+  information. No reason given. NOTHING ANSWERED, NOTHING RE-SENT: the second
+  request's wording is Ledger's, sent only on the operator's yes. The audit lists
+  the true details the first text left out. Still sandbox: 200 a day, verified
+  recipients only.
+  Owed by the operator's hand, with Ledger: SES SMTP credentials typed straight
+  into Supabase; sender signin@auth.hitmasterzk.com / HitMaster ZK6; the template.
+AWS ON THIS MACHINE: profile "hitmaster"; the signed-in role is FULL ADMINISTRATOR.
+  Guardrails (Ledger): SES only; nothing created, changed or deleted without the
+  operator's yes for that action; no credential printed; files stay in ~/.aws.
+  Created to date, all on his yes: the SES identity; a $5 monthly cost alert
+  (emails zerro@hitmasterzk.com at $4 and $5, counted before the $100 credit);
+  the one notification topic with its one subscription.
+  Free plan; AWS's pages do not say whether production access needs an upgrade.
+  STILL OPEN: sign this machine out of AWS once the sender works; the operator's
+  decision on Gemini CLI (installed here with Codex; their AWS entries removed).
+  AWS skills update by hand only (start-up hook removed). AWS's rules file was
+  NOT added to CLAUDE.md.
+MEMBER SCREENS: unchanged since v7.65. Ledger's 20 rulings on the stage 3b report
+  and the 147 draft strings are still owed.
+UNCOMMITTED ON PURPOSE — DO NOT COMMIT, DO NOT REVERT: the SEC-07 M1-g files,
+  exactly as listed under v7.65 below. Nothing was added to or taken from that set
+  today. Waits for the command-line sitting and the operator's yes per function.
+PRO BRIEF: the 12/14 morning brief was stored privately by the daily run (4:39 AM ET).
+--------------------------------------------------------------------------------
+v7.65 state follows.
 v7.65 (2026-12-14, 10 AM ET) — STATE BEFORE A SESSION RESTART. NO CAPTION CHANGE. The valve stands.
 MEMBER APP (M5): all eleven member screens built and pushed. Stage 3b report with
   20 rulings asked: docs/m5_stage3b_report_for_ledger.md. Rulings not yet received.

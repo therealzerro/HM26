@@ -66,6 +66,10 @@ jobs:
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.REEL_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.REEL_SUPABASE_ANON_KEY }}
           EXPO_PUBLIC_BACKEND: enabled
+          # Sign-up bot check (Cloudflare Turnstile). A site key is public by design; it is a repo
+          # VARIABLE, not a secret. Unset = the build carries no bot check. Its secret half is typed
+          # into Supabase by the operator and never reaches this repo or this job.
+          EXPO_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
         run: |
           for V in EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_ANON_KEY; do
             [ -n "${!V}" ] || { echo "ABORT: the repo secret behind $V is not set."; exit 1; }

@@ -29,6 +29,19 @@ describe('asking for a sign-in link', () => {
     expect(JSON.parse(calls[0].init.body)).toEqual({ email: 'person@example.test', create_user: true });
     expect(calls[0].init.headers.Authorization).toBeUndefined();
   });
+  it('carries the bot-check token when there is one, and no such field when there is none', async () => {
+    const { d, calls } = deps(() => ({ body: {} }));
+    await requestSignInLink('a@b.co', 'x', d, 'tok-123');
+    expect(JSON.parse(calls[0].init.body)).toEqual({ email: 'a@b.co', create_user: true, gotrue_meta_security: { captcha_token: 'tok-123' } });
+    await requestSignInLink('a@b.co', 'x', d, null);
+    expect(JSON.parse(calls[1].init.body)).toEqual({ email: 'a@b.co', create_user: true });
+  });
+  it('the bot check is off, and loads nothing, when the build has no site key', () => {
+    const b = require('../lib/botCheck');
+    expect(b.BOT_CHECK_ON).toBe(false);
+    expect(b.loadBotCheck()).toBeNull();
+    return expect(b.botCheckToken()).resolves.toBeNull();
+  });
   it('refuses a bad address before any request', async () => {
     const { d, calls } = deps(() => ({ body: {} }));
     for (const e of ['', 'nope', 'a@b', 'a b@c.com']) await expect(requestSignInLink(e, 'x', d)).rejects.toThrow("That doesn't look like an email address. Check it and try again.");

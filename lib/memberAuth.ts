@@ -36,14 +36,15 @@ export const validEmail = (raw: string) => EMAIL.test(cleanEmail(raw)) && cleanE
 /** Ruled words for the member. Never echoes a server message. */
 const plain = (status: number): string => (status === 429 ? C.tooMany : C.sendFailed);
 
-/** Ask for a sign-in link. Creates the account on first use. */
-export async function requestSignInLink(emailRaw: string, redirectTo: string, d: Deps = defaultDeps()): Promise<void> {
+/** Ask for a sign-in link. Creates the account on first use. `botToken`: one fresh bot-check token, if the check is on. */
+export async function requestSignInLink(emailRaw: string, redirectTo: string, d: Deps = defaultDeps(), botToken?: string | null): Promise<void> {
   if (!validEmail(emailRaw)) throw new MemberAuthError(C.badAddress);
   let res: Response;
   try {
     res = await d.fetch(`${d.url}/auth/v1/otp?redirect_to=${encodeURIComponent(redirectTo)}`, {
       method: 'POST', headers: { apikey: d.anonKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: cleanEmail(emailRaw), create_user: true }),
+      // The bot-check token, when the build carries the check (lib/botCheck.ts). Supabase verifies it.
+      body: JSON.stringify({ email: cleanEmail(emailRaw), create_user: true, ...(botToken ? { gotrue_meta_security: { captcha_token: botToken } } : {}) }),
     });
   } catch { throw new MemberAuthError(C.sendFailed); }
   if (!res.ok) throw new MemberAuthError(plain(res.status));

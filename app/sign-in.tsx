@@ -2,13 +2,15 @@
  * MKT-108 M2 — sign in (web only). Email in, link out. No password.
  * The link returns to /auth-callback on this same address.
  * Copy is ruled (constants/memberCopy.ts): no other text on this page.
+ * Bot check (lib/botCheck.ts): adds no wording of ours; a refused check reads as the ruled "couldn't send" line.
  */
 import React, { useEffect, useState } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { MEMBER_COPY as C } from '@/constants/memberCopy';
 import { MemberPage, m } from '@/components/member/MemberPage';
-import { cleanEmail, requestSignInLink } from '@/lib/memberAuth';
+import { cleanEmail, MemberAuthError, requestSignInLink, validEmail } from '@/lib/memberAuth';
+import { BOT_CHECK_ELEMENT_ID, botCheckToken, loadBotCheck } from '@/lib/botCheck';
 import { WEB_MEMBER, rememberNext } from '@/lib/webMember';
 
 export default function SignIn() {
@@ -25,7 +27,11 @@ export default function SignIn() {
     setBusy(true); setErr(null);
     try {
       const back = `${typeof window !== 'undefined' ? window.location.origin : ''}/auth-callback`;
-      await requestSignInLink(to, back);
+      // Bot check (off unless the build carries a site key): one fresh token per send.
+      // A bad address is refused before the visitor is asked to prove anything.
+      let token: string | null = null;
+      if (validEmail(to)) { try { token = await botCheckToken(); } catch { throw new MemberAuthError(C.sendFailed); } }
+      await requestSignInLink(to, back, undefined, token);
       setSent(cleanEmail(to));
     } catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
   };
@@ -54,6 +60,7 @@ export default function SignIn() {
           <TextInput
             value={email} onChangeText={setEmail} onSubmitEditing={() => { void send(email); }}
             accessibilityLabel={C.emailLabel} accessibilityLabelledBy="email-label"
+            onFocus={() => { void loadBotCheck()?.catch(() => {}); }}
             keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" inputMode="email" returnKeyType="send"
             style={m.input}
           />
@@ -64,6 +71,8 @@ export default function SignIn() {
           <Text style={m.small}>{C.finePrint}</Text>
         </View>
       )}
+      {/* The bot check draws itself here only if Cloudflare needs the visitor to act. */}
+      <View nativeID={BOT_CHECK_ELEMENT_ID} />
     </MemberPage>
   );
 }

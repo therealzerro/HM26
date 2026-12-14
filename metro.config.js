@@ -18,7 +18,7 @@ const MEMBER_BUILD_EXCLUDED_ROUTES = [
   'app/(tabs)/',
   'app/brief-capture.tsx', 'app/admin-image-export.tsx', 'app/zk30-import.tsx',
   'app/coming-soon.tsx', 'app/paywall.tsx',
-  'app/track-record.tsx', 'app/replay.tsx', 'app/pattern-explorer.tsx',
+  'app/track-record.tsx', 'app/replay.tsx', 'app/pattern-explorer.tsx', 'app/my-account.tsx',
 ];
 const MEMBER_ONLY_ROUTES = ['app/(member)/'];
 // Shared loaders that read tables directly: resolved to an empty stand-in in the member build.

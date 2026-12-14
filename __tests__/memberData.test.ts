@@ -4,6 +4,8 @@ import { join } from 'path';
 import { addDays, boardState, byDateDesc, clampDate, easternClock, fmtDay, freeReleased, latestByPart, proofMatch, readingPct, sortMatches, threeDigits, type BoardRow, type MatchRow } from '../lib/memberData';
 import { HOME_COPY } from '../constants/memberHomeCopy';
 import { BUDGET_COPY } from '../constants/memberBudgetCopy';
+import { ACCOUNT_EXTRA_COPY } from '../constants/memberAccountCopy';
+import { onlyFollowed, parseFollowed, toggleFollowed } from '../lib/myStates';
 import { equalSplit, fmtMoney, parseMoney, totals } from '../lib/budgetPlan';
 import { MAX_NUMBERS, addNumbers, drawsFor, parseList, removeNumber } from '../lib/myNumbers';
 
@@ -203,6 +205,29 @@ describe('Budget Planner (rule B5)', () => {
     for (const t of [copy, code]) expect(t).not.toMatch(/\bpays?\b|payout|\bwin(s|ner|ning)?\b|winnings|\breturns? on\b|profit|project(ed|ion)|\bodds\b|straight|\bbox\b|per match|\brank\b|weight|energy|score/i);
     expect(copy).not.toMatch(/\b(hot|cold|due|overdue|pressure|streak|trend|edge|favored|strong|weak|prime|lock|sure|best|top|optimal|winner)\b/i);
     expect(code).toMatch(/if \(!a\.pro\) \{ toProPage\(\); return null; \}/);
+  });
+});
+
+describe('Account page additions (member build)', () => {
+  const root = join(__dirname, '..');
+  it('keeps only real streams in the followed list, toggles, and narrows results', () => {
+    const known = ['FL', 'TX', 'NY'];
+    expect(parseFollowed(null, known)).toEqual([]); expect(parseFollowed('x', known)).toEqual([]);
+    expect(parseFollowed(JSON.stringify(['FL', 'ZZ', 'FL', 5, 'NY']), known)).toEqual(['FL', 'NY']);
+    expect(toggleFollowed(['FL'], 'TX')).toEqual(['FL', 'TX']); expect(toggleFollowed(['FL', 'TX'], 'FL')).toEqual(['TX']);
+    const rows = [{ jurisdiction: 'FL' }, { jurisdiction: 'TX' }, { jurisdiction: 'NY' }];
+    expect(onlyFollowed(rows, [])).toEqual(rows); expect(onlyFollowed(rows, ['TX'])).toEqual([{ jurisdiction: 'TX' }]);
+  });
+  it('the word list carries the ruled lines and no banned word, advice, old tier name or old score word', () => {
+    const all = ACCOUNT_EXTRA_COPY.words.map(w => `${w.t}: ${w.d}`).join(' | ') + ' | ' + Object.values(ACCOUNT_EXTRA_COPY).filter(v => typeof v === 'string').join(' | ');
+    for (const line of ['Our number came up in the exact order drawn.', 'The same three digits came up in any order.', HOME_COPY.scoreNote]) expect(all).toContain(line);
+    expect(all).not.toMatch(/\b(hot|cold|due|overdue|pressure|streak|trend|odds|edge|favored|strong|weak|prime|lock|sure|best|top|optimal|winner|win|energy|verdict|blazing|proprietary|Seeker|Oracle|Mystic|predict\w*)\b/i);
+  });
+  it('the ruled account page is one component; only the member route adds to it', () => {
+    expect(readFileSync(join(root, 'app/my-account.tsx'), 'utf8')).toMatch(/export \{ default \} from '@\/components\/member\/MyAccount';\s*$/);
+    const page = readFileSync(join(root, 'components/member/MyAccount.tsx'), 'utf8');
+    expect(page).not.toMatch(/AccountExtras|memberAccountCopy|MemberNav/);
+    expect(readFileSync(join(root, 'app/(member)/my-account.tsx'), 'utf8')).toContain('<MyAccount top={<MemberNav />} extras={<AccountExtras />} />');
   });
 });
 

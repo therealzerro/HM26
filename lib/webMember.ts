@@ -48,7 +48,7 @@ export const MEMBER_BUILD_EXCLUDED_ROUTES = [
   'app/(tabs)/',
   'app/brief-capture.tsx', 'app/admin-image-export.tsx', 'app/zk30-import.tsx',
   'app/coming-soon.tsx', 'app/paywall.tsx',
-  'app/track-record.tsx', 'app/replay.tsx', 'app/pattern-explorer.tsx',
+  'app/track-record.tsx', 'app/replay.tsx', 'app/pattern-explorer.tsx', 'app/my-account.tsx',
 ] as const;
 /** Routes that exist only in the member build. */
 export const MEMBER_ONLY_ROUTES = ['app/(member)/'] as const;

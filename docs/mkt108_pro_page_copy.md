@@ -4,7 +4,9 @@ Replaces the current /pro/ page copy and the Pro row of the stream-page teaser. 
 `docs/pro_inventory.md`, plus one clearly labelled "opening with the member app"
 section. R-4 vocabulary applies. Price always from config.
 
-**Build status (2026-12-14):** built in `site/render.ts` (`PRO`, `proPage`, the home Pro block, the stream teaser), lint in `site/lint.ts`, tests in `__tests__/siteBuild.test.ts`. Section 6 ships with two items; "The full record back to April 9, 2026" waits on the operator's match-history ruling.
+**Build status (2026-12-14):** built in `site/render.ts` (`PRO`, `proPage`, the home Pro block, the stream teaser), lint in `site/lint.ts`, tests in `__tests__/siteBuild.test.ts`. Section 6 ships with three items.
+
+**Operator rulings 2026-12-14:** Budget Planner is Pro-only. Match history: Free keeps the last 45 days, Pro gets the full record back to April 9, 2026. Both are enforced in the M5 build, not before.
 
 ## Rulings that come with this copy
 

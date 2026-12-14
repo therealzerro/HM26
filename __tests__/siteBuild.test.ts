@@ -326,7 +326,8 @@ describe('two doors (MKT-108 6.1 / 6.2)', () => {
     expect(t).not.toMatch(/\d+ (of \d+ )?(match|matches|matched)\b|\d+%/i);
     expect(t).not.toMatch(/Seeker|Oracle|Mystic/);
     const app = /<ul class="list" data-app-items>([\s\S]*?)<\/ul>/.exec(h)![1];
-    expect((app.match(/<li>/g) ?? []).length).toBe(2);
+    expect((app.match(/<li>/g) ?? []).length).toBe(3);
+    expect(app).toContain('The full record back to April 9, 2026.');
     expect(app).not.toMatch(/<a |\$|class="btn/);
     // 18 and 6 are counts of numbers posted, never of matches
     for (const m of t.matchAll(/\b(18|6)\b[^.]{0,40}/g)) expect(m[0]).not.toMatch(/match/i);

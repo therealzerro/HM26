@@ -28,6 +28,9 @@ export interface ImportSummary {
   last_seen?: string;
   importedDates?: string[];
   rejectedSamples?: string[];
+  /** MKT-107 B3: rows the typo guard held (not stored), and rows already stored digit for digit. */
+  heldCount?: number;
+  alreadyStored?: number;
 }
 
 export interface HitDetectionResult {

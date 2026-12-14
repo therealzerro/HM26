@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import { fetchFromSupabase, countFromSupabase } from '@/lib/supabase';
 import { adminOpsFetch } from '@/lib/adminOps';
+import { guardImport, recordHeld } from '@/lib/heldResults';
+import { appIo } from '@/lib/heldResultsClient';
 import { useAuth } from '@/hooks/useAuth';
 import { Scope, HorizonLabel, Import, AuditLog, ImportSummary, RegenerateResult } from '@/types/core';
 import { runHitDetectionForDates } from '@/lib/hitDetection';
@@ -570,12 +572,26 @@ export const [DataIngestionProvider, useDataIngestion] = createContextHook<DataI
         const inputDupes = validEntries.length - uniqueEntries.length;
         if (inputDupes > 0) errors.push(`${inputDupes} duplicate row(s) in pasted input merged before insert`);
 
+        // MKT-107 B3: the typo guard. Each row is checked against its stream's
+        // schedule and the rows already stored. A failing row is HELD (logged
+        // for the Admin "Held results" list) and the rest of the import goes
+        // through. If the stored rows cannot be read this throws and the
+        // import stops: nothing unguarded is stored.
+        const guard = await guardImport(appIo, uniqueEntries as any[]);
+        const toStore: any[] = guard.accepted;
+        if ((guard as any).off) errors.unshift('Result guard is OFF: rows stored as pasted, none checked.');
+        if (guard.held.length > 0) {
+          await recordHeld(appIo, guard.held, { importId: importRecId, source: 'admin import' });
+          errors.unshift(`${guard.held.length} row(s) HELD, not stored. See Admin, "Held results".`);
+          for (const h of guard.held.slice(0, 3)) rejectedSamples.push(`HELD ${h.row.jurisdiction} ${h.row.date_et} ${h.row.session} ${h.row.result_digits}: ${h.detail}`);
+        }
+
         // Batch insert in chunks of 50 with retry/backoff on transient errors
         // (parity with the box/pair import path — a single 429 no longer
         // silently drops 50 draw results).
         const BATCH_SIZE = 50;
-        for (let i = 0; i < uniqueEntries.length; i += BATCH_SIZE) {
-          const chunk = uniqueEntries.slice(i, i + BATCH_SIZE);
+        for (let i = 0; i < toStore.length; i += BATCH_SIZE) {
+          const chunk = toStore.slice(i, i + BATCH_SIZE);
           let landed = false;
           for (let attempt = 0; attempt < 3 && !landed; attempt++) {
             try {
@@ -613,6 +629,8 @@ export const [DataIngestionProvider, useDataIngestion] = createContextHook<DataI
           warnings: errors.slice(0, 10),
           importedDates,
           rejectedSamples: rejectedSamples.length > 0 ? rejectedSamples : undefined,
+          heldCount: guard.held.length,
+          alreadyStored: guard.repeats.length,
         } as ImportSummary;
         await adminOpsFetch({ 
           path: '/rest/v1/audit_logs', 

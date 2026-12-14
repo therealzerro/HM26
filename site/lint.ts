@@ -17,8 +17,7 @@ const BANNED: { re: RegExp; rule: string }[] = [
   { re: /\bluck(y|ily)?\b/gi, rule: 'no-luck' },
   { re: /\bbet(s|ting)?\b/gi, rule: 'no-bet' },
   { re: /\bjackpots?\b/gi, rule: 'no-jackpot' },
-  // "play" as an instruction. The game name "Play 3" (CT, DE) is a noun and is spared.
-  { re: /\bplay(s|ed|ing)?\b(?!\s*3\b)/gi, rule: 'no-play' },
+  // "play" is allowed on the site since MKT-108 R-4 (2026-12-13); the rule that barred it was removed 12/14.
   { re: /\bpredict(s|ed|ing|ion|ions|ive)?\b/gi, rule: 'no-prediction' },
   { re: /\bguarantee[ds]?\b/gi, rule: 'no-guarantee' },
   { re: /\bsystems?\b/gi, rule: 'no-system' },
@@ -29,7 +28,9 @@ const BANNED: { re: RegExp; rule: string }[] = [
   // R2f — the history starts April 9, 2026. Never imply more.
   { re: /\bwhole history\b|\ball[- ]time\b|\bentire history\b|\bever drawn\b/gi, rule: 'no-whole-history' },
   // M2 guard — nothing that reads as a tip.
-  { re: /\bmost drawn\b|\bleast drawn\b|\bgaps? since\b/gi, rule: 'no-ranking' },
+  { re: /\bmost drawn\b|\bleast drawn\b|\bgaps? since\b|\boverdue\b|\btop numbers?\b|\bbest numbers?\b|\bstreaks?\b|\bdraws since\b|\bdays since\b/gi, rule: 'no-ranking' },
+  // Statistics ruling C4 (12/13).
+  { re: /\bsure\b/gi, rule: 'no-sure' },
 ];
 
 /** 'brand' mode only: the in-app voice (no game names, no "lottery"). */

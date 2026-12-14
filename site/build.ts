@@ -102,13 +102,16 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     alldayDue: releaseInstant(today, 'allday').getTime() <= now.getTime(),
     proBrief: brief ? { date: brief.date, src: `/img/pro-brief-${brief.date}.png` } : undefined };
 
-  // No stream page is open: a stream opens only when its last 30 days are
-  // verified against the lottery's own source (R2f), and none is yet.
-  const pages = [homePage(ctx, []), todayPage(ctx), recordPage(ctx), howPage(ctx), freePage(ctx), proPage(ctx), privacyPage(ctx), termsPage(ctx), notFoundPage(ctx)];
+  // MKT-107 A2 (12/13): every stream with a row on record has its page, rebuilt on every import.
+  const withRows = new Set(data.results.map(r => r.jurisdiction));
+  const open = STREAMS.filter(x => withRows.has(x.code));
+  const pages = [homePage(ctx, open), todayPage(ctx), recordPage(ctx), howPage(ctx), freePage(ctx), proPage(ctx), privacyPage(ctx), termsPage(ctx), notFoundPage(ctx)];
+  for (const st of open) pages.push(streamPage(ctx, st, data.results));
   if (opts.samples) {
     const rs = sampleResults(today);
     const o = { sample: true };
-    pages.push(streamPage(ctx, STREAMS.find(x => x.code === 'FL')!, rs, o), datePage(ctx, rs[0].date_et, rs, o), numberPage(ctx, '482', rs, o));
+    if (!withRows.has('FL')) pages.push(streamPage(ctx, STREAMS.find(x => x.code === 'FL')!, rs, o));
+    pages.push(datePage(ctx, rs[0].date_et, rs, o), numberPage(ctx, '482', rs, o));
   }
 
   const findings: SiteFinding[] = [];
@@ -127,7 +130,9 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
       if (!isReleased(date, scope, now)) findings.push({ page: p.path, where: 'board', rule: 'board-before-release', term: `${scope}:${date}` });
     }
     // Design 4.1: HTML + CSS + JS under 60 KB per page before fonts.
-    if (Buffer.byteLength(p.html) > 60 * 1024) findings.push({ page: p.path, where: 'html', rule: 'page-over-60kb', term: String(Buffer.byteLength(p.html)) });
+    // Stream pages: 110 KB (statistics ruling D1).
+    const budget = (p.type === 'state' ? 110 : 60) * 1024;
+    if (Buffer.byteLength(p.html) > budget) findings.push({ page: p.path, where: 'html', rule: p.type === 'state' ? 'page-over-110kb' : 'page-over-60kb', term: String(Buffer.byteLength(p.html)) });
     // No secret, key or connection string may reach a built file (L).
     if (/postgres(ql)?:\/\/|service_role|eyJhbGciOi|supabase\.co/i.test(p.html)) findings.push({ page: p.path, where: 'html', rule: 'no-secret-in-output', term: '' });
   }

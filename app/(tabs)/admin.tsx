@@ -37,6 +37,7 @@ import ReelsView from '@/components/admin/ReelsView';
 import { PostingAlertBanner, PostingReminderCard } from '@/components/admin/PostingAlertBanner';
 import { ReelRunSummaryBanner } from '@/components/admin/ReelRunSummaryBanner';
 import { SitePublishCard } from '@/components/admin/SitePublishCard';
+import { ResultsDeskCard } from '@/components/admin/ResultsDeskCard';
 
 // ─── Nav config ───────────────────────────────────────────────────────────────
 // DESIGN-02 T2/T3: four labeled domains in one horizontal scroller. Every id is
@@ -197,6 +198,7 @@ function AdminScreen() {
         <PostingAlertBanner onOpen={() => setView('reels')} />
         <ReelRunSummaryBanner onOpenReels={() => setView('reels')} />
         <SitePublishCard />
+        <ResultsDeskCard showTools={view === 'dashboard' || view === 'wizard' || view === 'history'} />
         {view === 'dashboard' && <PostingReminderCard />}
         {view === 'dashboard' && <DashboardView setView={setView} imports={imports ?? []} healthMetrics={healthMetrics} regenerateSlate={regenerateSlate} checkSlateLock={checkSlateLock} onOpenZK30Import={(type) => { setWizardPreset({ type, jurisdiction: 'TX' }); setView('wizard'); }} />}
         {view === 'brief' && <ErrorBoundary fallback="Brief view error"><BriefView /></ErrorBoundary>}

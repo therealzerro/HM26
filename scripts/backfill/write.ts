@@ -32,6 +32,13 @@ function headers(prefer?: string): Record<string, string> {
   return h;
 }
 
+/** Read rows (service role). Used by the import's typo guard to see what is already stored. */
+export async function sbGet<T>(path: string): Promise<T> {
+  const res = await fetch(`${REST}${path}`, { headers: headers() });
+  if (!res.ok) throw new Error(`GET ${path.split('?')[0]} → HTTP ${res.status}`);
+  return res.json() as Promise<T>;
+}
+
 export async function sbPost(path: string, body: unknown, prefer = 'return=minimal'): Promise<unknown> {
   const res = await fetch(`${REST}${path}`, { method: 'POST', headers: headers(prefer), body: JSON.stringify(body) });
   if (!res.ok) {

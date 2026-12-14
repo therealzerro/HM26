@@ -364,3 +364,112 @@ describe('site copy law', () => {
     expect(lintText('/x/', 'h1', '143 matches in 30 days', { headline: true }).map(f => f.rule)).toContain('no-aggregate-count-headline');
   });
 });
+
+
+describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const { count, NOT_ENOUGH } = require('../site/stats');
+  const { STREAMS } = require('../site/streams');
+  const { maxFor } = require('../lib/resultGuard');
+  // Deterministic rows for every stream: 120 days back from 2026-12-13, honouring each stream's real shape.
+  function withResults(days = 120, only?: string[]) {
+    const raw = JSON.parse(fs.readFileSync(fixtures, 'utf8'));
+    let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const results: any[] = [];
+    for (const st of STREAMS) {
+      if (only && !only.includes(st.code)) continue;
+      for (let i = 0; i < days; i++) {
+        const date = new Date(Date.UTC(2026, 11, 13) - i * 86400000).toISOString().slice(0, 10);
+        for (const session of st.sessions) for (let n = 1; n <= maxFor(st.code, session); n++) {
+          results.push({ jurisdiction: st.code, game: st.game, date_et: date, session, result_digits: String(Math.floor(rnd() * 1000)).padStart(3, '0'), comboset_sorted: '', checked: false, draw_no: n });
+        }
+      }
+    }
+    raw.results = results;
+    raw.streams = STREAMS.map((st: any) => ({ jurisdiction: st.code, checked_through: st.code === 'NY' ? '2026-12-01' : null, last_import_at: '2026-12-13T21:18:00Z' }));
+    const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'site-')), 'f.json');
+    fs.writeFileSync(f, JSON.stringify(raw));
+    return f;
+  }
+  const built = buildSite({ now: at('12:00'), fixtures: withResults() });
+  const page = (p: string) => built.pages.find(x => x.path === p)!.html;
+  const text = (h: string) => h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+  it('counts are right: positions, draw type, sum, odd and even, by draw', () => {
+    const c = count([{ date_et: 'x', session: 'midday', result_digits: '482' }, { date_et: 'x', session: 'evening', result_digits: '117' }, { date_et: 'x', session: 'evening', result_digits: '999' }]);
+    expect(c.n).toBe(3);
+    expect([c.pos[0][4], c.pos[1][8], c.pos[2][2], c.pos[0][1], c.pos[1][1], c.pos[2][9]]).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(c.type).toEqual([1, 1, 1]);
+    expect([c.sum[14], c.sum[9], c.sum[27]]).toEqual([1, 1, 1]);
+    expect(c.oe).toEqual([2, 0, 0, 1]);
+    expect([c.midday, c.evening]).toEqual([1, 2]);
+  });
+  it('all 39 stream pages are built, clean, inside 110 KB, and the home picker lists all 39', () => {
+    expect(built.findings).toEqual([]);
+    const states = built.pages.filter(p => p.type === 'state');
+    expect(states).toHaveLength(39);
+    for (const p of states) expect(Buffer.byteLength(p.html)).toBeLessThan(110 * 1024);
+    const home = page('/');
+    expect(home).toContain('Find your state');
+    for (const st of STREAMS) expect(home).toContain(`href="/${st.slug}/"`);
+    expect(text(home)).not.toMatch(/one at a time/i);
+  });
+  it('copy: title, h1, status, required note, three windows with 30 days open, no draw times section', () => {
+    const h = page('/florida/');
+    expect(h).toContain('<title>Florida Pick 3 results and statistics | HitMaster ZK6</title>');
+    expect(h).toContain('<h1>Florida Pick 3 results and statistics</h1>');
+    expect(text(h)).toContain('Last updated December 13, 2026 at 4:18 PM Eastern.');
+    expect(text(h)).toContain('These are counts of past draws. Past draws do not change future draws. Every combination is equally likely on every draw.');
+    expect(h).toContain('<details open><summary>Last 30 days <span class="thru">Through Dec 13, 2026</span></summary>');
+    expect(h).toContain('<details><summary>Last 90 days <span class="thru">Through Dec 13, 2026</span></summary>');
+    expect(h).toContain('<details><summary>Since April 9, 2026 <span class="thru">Through Dec 13, 2026</span></summary>');
+    expect(text(h)).toMatch(/Each date in the last 45 days that one of our six signals matched a Florida draw\.|No signal has matched a Florida draw in the last 45 days\./);
+    for (const hd of ['Digits by position', 'Draw type', 'Sum of the three digits', 'Odd and even', 'Midday and evening']) expect(h).toContain(`<h3>${hd}</h3>`);
+    expect(text(h)).toContain('Across 60 draws, an even spread would be 6 per digit in each position.');
+    expect(text(h)).not.toMatch(/Draw times|Checked against|unchecked/i);
+    expect(text(page('/new-york/'))).toContain('Checked against the state source through December 1, 2026.');
+    expect(page('/tri-state/')).toContain('<h1>Maine, New Hampshire and Vermont Pick 3 results and statistics (Tri-State)</h1>');
+  });
+  it('natural order only: digits 0 to 9 and sums 0 to 27 in order, nothing sorted by count', () => {
+    const h = page('/florida/');
+    const digits = /<caption>Digits by position, all draws, last 30 days<\/caption>[\s\S]*?<\/table>/.exec(h)![0];
+    expect([...digits.matchAll(/<th scope="row">(\d+)<\/th>/g)].map(m => +m[1])).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    const sums = /<caption>Sum of the three digits, all draws, last 30 days<\/caption>[\s\S]*?<\/table>/.exec(h)![0];
+    expect([...sums.matchAll(/<th scope="row">(\d+)<\/th>/g)].map(m => +m[1])).toEqual(Array.from({ length: 28 }, (_, i) => i));
+    expect(text(h)).not.toMatch(/most drawn|least drawn|overdue|top numbers|best numbers|streak|since last|rank/i);
+  });
+  it('an evening-only stream has no session split and no Midday and evening table', () => {
+    const h = page('/western-canada/');
+    expect(h).not.toContain('<h3>Midday and evening</h3>');
+    expect(h).not.toMatch(/Midday draws|Evening draws/);
+    expect(text(h)).toContain('Across 30 draws, an even spread would be 3 per digit in each position.');
+    expect(text(page('/oklahoma/'))).toContain('Evening draw on record. Midday draw not on record here.');
+  });
+  it('a multi-draw stream lists every result, counts draws not days, and names no draw', () => {
+    const h = page('/texas/');
+    expect(text(h)).toContain('Texas holds more than one draw in this part of the day. Each result is shown.');
+    // 30 days, two parts of the day, two draws each
+    expect(text(h)).toContain('Across 120 draws, an even spread would be 12 per digit in each position.');
+    const latest = /<h3>Midday, [^<]*<\/h3>[\s\S]*?<p class="res">([\s\S]*?)<\/p>/.exec(h)![1];
+    expect((latest.match(/class="sig"/g) ?? []).length).toBe(2);
+    expect(text(h)).not.toMatch(/\b(Morning|Night|Day draw|first draw|second draw)\b/);
+    // Georgia: only the evening holds more than one
+    const ga = page('/georgia/');
+    expect((text(ga).match(/Georgia holds more than one draw/g) ?? []).length).toBe(2); // latest + last 30 days, evening only
+    expect(text(page('/florida/'))).not.toContain('holds more than one draw');
+  });
+  it('a window with fewer than 20 draws says so; 20 is enough', () => {
+    const ok = buildSite({ now: at('12:00'), fixtures: withResults(20, ['WA']) }).pages.find(x => x.path === '/washington/')!.html;
+    expect(ok).not.toContain(NOT_ENOUGH);
+    const b = buildSite({ now: at('12:00'), fixtures: withResults(19, ['WA']) });
+    const h = b.pages.find(x => x.path === '/washington/')!.html;
+    expect((h.match(new RegExp(NOT_ENOUGH, 'g')) ?? []).length).toBe(3);
+    expect(b.pages.filter(p => p.type === 'state')).toHaveLength(1);
+    expect(b.pages[0].html).not.toContain('Find your state'); // picker waits for all 39
+  });
+  it('every results block carries the reference line; the word "official" never appears', () => {
+    const h = page('/texas/');
+    expect(h.split('Results shown for reference. Always confirm with your state lottery.').length - 1).toBeGreaterThanOrEqual(3);
+    expect(text(h)).not.toMatch(/\bofficial/i);
+  });
+});

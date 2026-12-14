@@ -20,7 +20,12 @@
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { parseRawLedgerData, ParsedLedgerRow } from '../../lib/parseLedger.js';
-import { sbPost, sbPatch, invokeFunction } from '../backfill/write.js';
+import { sbGet, sbPost, sbPatch, invokeFunction } from '../backfill/write.js';
+import { guardImport, recordHeld, type Io } from '../../lib/heldResults';
+
+// MKT-107 B3: the typo guard. Paths arrive as /rest/v1/...; the helpers here take them without that prefix.
+const strip = (p: string) => p.replace(/^\/rest\/v1/, '');
+const io: Io = { get: p => sbGet(strip(p)), post: (p, b, prefer) => sbPost(strip(p), b, prefer), patch: (p, b) => sbPatch(strip(p), b) };
 import { requestSiteBuild } from '../request-site-build';
 
 // imports.created_by / audit_logs.actor_id are uuid columns; the app sends
@@ -111,14 +116,22 @@ for (let t = new Date(`${dates[0]}T12:00:00Z`); ; t.setUTCDate(t.getUTCDate() + 
 }
 if (missing.length > 0) console.log(`⚠ days missing inside range: ${missing.join(', ')}`);
 
-if (!apply) {
-  console.log('\nDRY RUN — no writes. Re-run with --apply to import.');
-  process.exit(0);
-}
-
-// ── Apply ────────────────────────────────────────────────────────────────────
+// ── Apply (and the typo guard, which also reports on a dry run) ─────────────────
 
 (async () => {
+  // MKT-107 B3: every row is checked against the stream's schedule and the rows
+  // already stored. A failing row is HELD (listed in Admin), the rest go in.
+  // If the stored rows cannot be read the import stops: nothing unguarded goes in.
+  const guard = await guardImport(io, rows);
+  console.log(`\n── typo guard ────────────────────────────────────────────`);
+  if ((guard as any).off) console.log('RESULT GUARD IS OFF (Admin switch): every row is stored as pasted.');
+  console.log(`to store: ${guard.accepted.length}   already stored: ${guard.repeats.length}   HELD: ${guard.held.length}`);
+  for (const h of guard.held) console.log(`   HELD ${h.row.jurisdiction} ${h.row.date_et} ${h.row.session} ${h.row.result_digits}: ${h.detail}${h.action ? `  [Admin: ${h.action}]` : ''}`);
+  if (!apply) {
+    console.log('\nDRY RUN — no writes. Re-run with --apply to import.');
+    process.exit(0);
+  }
+
   const importRec = (await sbPost(
     '/imports',
     { type: 'ledger', scope: 'allday', counts: rows.length, status: 'processing', created_by: ACTOR },
@@ -130,7 +143,7 @@ if (!apply) {
 
   let accepted = 0;
   try {
-    const payload = rows.map((r) => ({
+    const payload = guard.accepted.map((r) => ({
       jurisdiction: r.jurisdiction,
       game: r.game,
       date_et: r.date_et,
@@ -153,12 +166,13 @@ if (!apply) {
     }
     console.log();
 
+    if (guard.held.length) console.log(`held rows written to the Admin list: ${await recordHeld(io, guard.held, { importId, source: 'import-results.ts' })}`);
     await sbPatch(`/imports?id=eq.${importId}`, { status: 'completed' });
     await sbPost('/audit_logs', {
       actor_id: ACTOR,
       action: 'import_ledger',
       target: 'allday',
-      payload_meta: { entryCount: rows.length, accepted, rejected: 0, source: 'import-results.ts', files: files.map((f) => basename(f)) },
+      payload_meta: { entryCount: rows.length, accepted, rejected: 0, held: guard.held.length, alreadyStored: guard.repeats.length, source: 'import-results.ts', files: files.map((f) => basename(f)) },
     });
   } catch (e) {
     await sbPatch(`/imports?id=eq.${importId}`, { status: 'failed', error_text: String(e).slice(0, 500) }).catch(() => {});
@@ -178,7 +192,7 @@ if (!apply) {
     console.log('hit detection skipped (--no-hit-detect)');
   }
 
-  console.log(`\nDone. ${accepted} rows upserted across ${dates.length} days.`);
+  console.log(`\nDone. ${accepted} rows upserted across ${dates.length} days.${guard.held.length ? ` ${guard.held.length} row(s) HELD — see Admin, "Held results".` : ''}`);
   console.log('Reminder: datasets_box/datasets_pair rebuild + slate generation only run via the Daily Workflow button.');
   // MKT-107 R3: rebuild the search site after an import + grading (best effort, never fails the import).
   console.log(`[site] ${await requestSiteBuild('cli import')}`);

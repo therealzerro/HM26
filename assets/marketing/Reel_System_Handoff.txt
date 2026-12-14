@@ -1,8 +1,39 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-14 · v7.64
+Content Agent Handoff · 2026-12-14 · v7.65
 ================================================================================
+v7.65 (2026-12-14, 10 AM ET) — STATE BEFORE A SESSION RESTART. NO CAPTION CHANGE. The valve stands.
+MEMBER APP (M5): all eleven member screens built and pushed. Stage 3b report with
+  20 rulings asked: docs/m5_stage3b_report_for_ledger.md. Rulings not yet received.
+STAGE 4 (member host): upload job and checks built and pushed (be9af18, 3728699).
+  NOT RUN: the first member-deploy run is the operator's tap (Actions tab).
+  TEST ADDRESS ONLY (Ledger): no custom address, no DNS record, no Site URL change
+  until the four deploys, stage 2b, a working sign-in sender and Ledger's sign-off
+  on the strings. After the run: npx tsx scripts/check-member-host.ts <address>.
+  Site doors stay "Opening soon". Nothing on the search site links to the member host.
+UNCOMMITTED ON PURPOSE — DO NOT COMMIT, DO NOT REVERT (SEC-07 M1-g, waits for the
+  command-line sitting and the operator's yes per function):
+  changed: CLAUDE.md, app/(tabs)/zk30.tsx, app/zk30-import.tsx,
+    components/admin/DashboardView.tsx, lib/backfillIntelHits.ts, lib/hitDetection.ts,
+    lib/rebuildTrigger.ts, lib/supabase.ts, eight scripts/ capture and render files,
+    twelve supabase/functions/*/index.ts files.
+  new: lib/edgeFnAuth.ts, supabase/functions/_shared/callerAuth.ts, scripts/lib/,
+    __tests__/sec07AdminRead.test.ts, __tests__/sec07CallerAuth.test.ts,
+    docs/sec07_key_cutover.md, two 2026_12_14_sec07_m1a / m1b migration files,
+    docs/MKT-107_ruling_publish_on_import_and_statistics_20261213.txt,
+    _preview_pro_brief_2026-08-07.png.
+AWS (for the sign-in email sender, Amazon SES, region us-east-2 only):
+  command-line tool installed for this user; profile "hitmaster"; sign-in lasts
+  12 hours. Credential files live in ~/.aws, outside the repo. NOTHING HAS BEEN
+  CREATED IN AWS. Ledger's guardrails: SES only; nothing created, changed or deleted
+  without the operator's yes for that action; Claude Code is the only coding agent
+  (the AWS entries were removed from the Gemini CLI and Codex config files); the
+  AWS skills are updated by hand on the operator's word (start-up hook removed);
+  the AWS rules file was NOT added to CLAUDE.md (operator's choice).
+  The signed-in role is full administrator: every AWS command needs care.
+--------------------------------------------------------------------------------
+v7.64 state follows.
 v7.64 (2026-12-14, 1:50 AM ET) — LATE-BOARD RULE LIVE ON THE SITE. NO CAPTION CHANGE YET.
 THE RULE: a match is a pre-draw match only when the board was set before the bet
   cutoff of that stream and part of the day. A board first written after its own

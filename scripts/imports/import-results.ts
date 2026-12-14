@@ -21,6 +21,7 @@ import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { parseRawLedgerData, ParsedLedgerRow } from '../../lib/parseLedger.js';
 import { sbPost, sbPatch, invokeFunction } from '../backfill/write.js';
+import { requestSiteBuild } from '../request-site-build';
 
 // imports.created_by / audit_logs.actor_id are uuid columns; the app sends
 // null when no auth uuid exists (getActorId), so the CLI does the same and
@@ -179,6 +180,8 @@ if (!apply) {
 
   console.log(`\nDone. ${accepted} rows upserted across ${dates.length} days.`);
   console.log('Reminder: datasets_box/datasets_pair rebuild + slate generation only run via the Daily Workflow button.');
+  // MKT-107 R3: rebuild the search site after an import + grading (best effort, never fails the import).
+  console.log(`[site] ${await requestSiteBuild('cli import')}`);
 })().catch((e) => {
   console.error('\nIMPORT FAILED:', e);
   process.exit(1);

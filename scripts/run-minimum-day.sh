@@ -93,5 +93,6 @@ rm -rf "$BRIEF_DIR"
 for O in "${OUTCOMES[@]}"; do
   case "$O" in *"|failed|"*) RC=1 ;; esac
 done
+npx tsx scripts/request-site-build.ts "minimum day" || true   # MKT-107 R3, best effort
 [ "$RC" = 0 ] && echo "=== minimum day done ===" || echo "=== minimum day finished WITH FAILURES — see the summary ==="
 exit "$RC"

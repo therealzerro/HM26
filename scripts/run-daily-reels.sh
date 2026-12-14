@@ -204,6 +204,9 @@ done
 # write it never changes the run's result.
 printf '%s\n' "${OUTCOMES[@]}" | npx tsx scripts/reel-run-summary.ts "$STAMP" "${FROM:-verify}" \
   || echo "⚠ run summary not written to app_config (banner will show the previous run)."
+# MKT-107 R3: the search site rebuilds at the end of every reel run. Best effort;
+# it never changes the run's result, and the build holds any board not yet released.
+npx tsx scripts/request-site-build.ts "reel run" || true
 if [ "$FAILED" = 1 ]; then
   echo "=== finished WITH FAILURES — see RUN SUMMARY ==="
   exit 1

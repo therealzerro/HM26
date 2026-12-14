@@ -14,7 +14,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Linking, Text, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '@/lib/theme';
-import { fetchSitePublishStatus, startSitePublish, type SiteRun } from '@/lib/sitePublish';
+import { fetchLiveSiteBuild, fetchSitePublishStatus, startSitePublish, type SiteBuildInfo, type SiteRun } from '@/lib/sitePublish';
 import { Card } from './AdminShared';
 
 const clock = (iso: string) => new Date(iso).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -26,8 +26,10 @@ export function SitePublishCard() {
   const [busy, setBusy] = useState(false);
   const [awaiting, setAwaiting] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [live, setLive] = useState<SiteBuildInfo | null>(null);
 
   const refresh = useCallback(async () => {
+    void fetchLiveSiteBuild().then(setLive);
     try {
       const s = await fetchSitePublishStatus();
       setConfigured(s.configured);
@@ -90,6 +92,7 @@ export function SitePublishCard() {
         ) : null}
       </View>
       {bad ? <Text style={{ fontSize: 10, color: colors.error, marginTop: 6 }}>The last build did not upload. The site still shows the build before it.</Text> : null}
+      {live ? <Text style={{ fontSize: 10, color: colors.textSecondary, marginTop: 6 }}>Live now: {live.line}</Text> : null}
       {msg ? <Text style={{ fontSize: 11, color: colors.textSecondary, marginTop: 6 }}>{msg}</Text> : null}
     </Card>
   );

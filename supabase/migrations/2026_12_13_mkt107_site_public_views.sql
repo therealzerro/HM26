@@ -1,6 +1,8 @@
 -- MKT-107 (Ledger rulings 2026-12-13, R2 / R3 / R8) — the search site's read path.
 --
--- STATUS: DRAFT. NOT APPLIED. The operator's yes is required before this runs.
+-- STATUS: APPLIED 2026-12-14 on the operator's yes (three migrations on the project:
+-- mkt107_site_public_views, mkt107_site_build_execute_release_clock,
+-- mkt107_site_views_one_row_per_pick). This file is the combined, current state.
 --
 -- What it does: five views and one login role. It changes NO existing table,
 -- column, policy or grant. Dropping the views and the role undoes all of it
@@ -40,34 +42,45 @@ $$;
 -- ── 1. Boards: the six posted orders, after release ─────────────────────────
 -- posted_order is the permutation shown on the slate (ENG-AT-POSTED-01). Never
 -- `combo` (BUG-155 class).
+-- adaptive_tracking holds extra rows per pick (one per additional matched
+-- state), and 73 older date×board pairs (4/18 → 9/27) hold more or fewer than
+-- six posted picks (partial backfill, replaced boards). The site gets ONE row
+-- per pick, and only boards that are exactly six picks at ranks 1-6; any other
+-- day is left off rather than shown wrong.
 CREATE OR REPLACE VIEW public.site_public_boards
 WITH (security_invoker = false) AS
-SELECT a.slate_date, a.scope, a.rank, a.posted_order
-FROM public.adaptive_tracking a
-WHERE a.posted_order IS NOT NULL
-  AND a.scope IN ('allday', 'midday', 'evening')
-  AND a.slate_date >= DATE '2026-04-09'
-  AND public.site_board_released(a.slate_date, a.scope);
+WITH picks AS (
+  SELECT DISTINCT a.slate_date, a.scope, a.rank, a.posted_order
+  FROM public.adaptive_tracking a
+  WHERE a.posted_order IS NOT NULL
+    AND a.scope IN ('allday', 'midday', 'evening')
+    AND a.slate_date >= DATE '2026-04-09'
+    AND public.site_board_released(a.slate_date, a.scope)
+), whole AS (
+  SELECT slate_date, scope FROM picks
+  GROUP BY slate_date, scope
+  HAVING count(*) = 6 AND count(DISTINCT rank) = 6 AND min(rank) = 1 AND max(rank) = 6
+)
+SELECT p.slate_date, p.scope, p.rank, p.posted_order
+FROM picks p JOIN whole w USING (slate_date, scope);
 
 -- ── 2. Matches: our own grading record, by strict join ──────────────────────
--- Picks × histories on the same date, session-compatible, same set — never the
--- stored hit flags (BUG-162). Exposes match type and the jurisdiction where the
--- signal matched (R2b). It does NOT expose the drawn digits: a box match's
--- digit order would publish an unverified result.
+-- Released picks × histories on the same date, session-compatible, same set —
+-- never the stored hit flags (BUG-162). Exposes match type and the jurisdiction
+-- where the signal matched (R2b). It does NOT expose the drawn digits: a box
+-- match's digit order would publish an unverified result.
 CREATE OR REPLACE VIEW public.site_public_matches
 WITH (security_invoker = false) AS
-SELECT a.slate_date, a.scope, a.rank, a.posted_order,
+SELECT DISTINCT b.slate_date, b.scope, b.rank, b.posted_order,
        h.jurisdiction, h.session,
-       CASE WHEN h.result_digits = a.posted_order THEN 'straight' ELSE 'box' END AS match_type
-FROM public.adaptive_tracking a
+       CASE WHEN h.result_digits = b.posted_order THEN 'straight' ELSE 'box' END AS match_type
+FROM public.site_public_boards b
+JOIN public.adaptive_tracking a
+  ON a.slate_date = b.slate_date AND a.scope = b.scope AND a.rank = b.rank AND a.posted_order = b.posted_order
 JOIN public.histories h
-  ON h.date_et = a.slate_date
+  ON h.date_et = b.slate_date
  AND h.comboset_sorted = a.combo_set
- AND (a.scope = 'allday' OR h.session = a.scope)
-WHERE a.posted_order IS NOT NULL
-  AND a.scope IN ('allday', 'midday', 'evening')
-  AND a.slate_date >= DATE '2026-04-09'
-  AND public.site_board_released(a.slate_date, a.scope);
+ AND (b.scope = 'allday' OR h.session = b.scope);
 
 -- ── 3. Day status: is a (date, scope) fully graded? ─────────────────────────
 -- A board is final when every session it covers has results on the ledger.
@@ -128,7 +141,9 @@ GRANT USAGE ON SCHEMA public TO site_build;
 GRANT SELECT ON public.site_public_boards, public.site_public_matches, public.site_public_days,
                 public.site_public_results, public.site_public_config
   TO site_build;
--- No EXECUTE grant on site_board_released: the views call it with the owner's rights.
+-- A view checks the functions it calls against the CALLER, so the reader needs
+-- EXECUTE on the release clock (a pure date/time test; it reads no table).
+GRANT EXECUTE ON FUNCTION public.site_board_released(date, text) TO site_build;
 
 -- ── Rollback ────────────────────────────────────────────────────────────────
 -- DROP VIEW IF EXISTS public.site_public_days, public.site_public_matches, public.site_public_boards,

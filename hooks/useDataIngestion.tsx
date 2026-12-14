@@ -6,6 +6,7 @@ import { adminOpsFetch } from '@/lib/adminOps';
 import { useAuth } from '@/hooks/useAuth';
 import { Scope, HorizonLabel, Import, AuditLog, ImportSummary, RegenerateResult } from '@/types/core';
 import { runHitDetectionForDates } from '@/lib/hitDetection';
+import { requestSiteBuild } from '@/lib/sitePublish';
 // HitDetectionResult from lib: { totalHits, scopeResults, ran }
 type HitDetectionResult = { totalHits: number; scopeResults: Record<string, number>; ran: boolean };
 import { useScope } from '@/hooks/useScope';
@@ -637,6 +638,7 @@ export const [DataIngestionProvider, useDataIngestion] = createContextHook<DataI
           const hd = await runHitDetectionAndRefresh(importedDates.length > 0 ? importedDates : undefined);
           (summary as any).hitDetectionRan = hd.ran;
           (summary as any).totalHits = hd.totalHits;
+          requestSiteBuild('import'); // MKT-107 R3: rebuild the search site after import + grading (best effort)
         } catch (e) {
           console.log('[importLedger] hit detection error:', e);
           (summary as any).hitDetectionRan = false;

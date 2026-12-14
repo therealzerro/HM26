@@ -11,6 +11,7 @@
  * It carries no site content and no board: the workflow reads the
  * site_public_* views itself, and those views hold the release times.
  *
+ * Auth: X-Admin-Key (Admin app) or the service-role key as the bearer (repo scripts).
  * Secrets: ADMIN_OPS_KEY, REEL_GH_TOKEN (the same fine-grained token the reel
  *          button uses: Actions read+write on the repo), optional REEL_GH_REPO
  *          / REEL_GH_REF.
@@ -22,6 +23,7 @@
  */
 
 const ADMIN_OPS_KEY = Deno.env.get('ADMIN_OPS_KEY') ?? '';
+const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const GH_TOKEN = Deno.env.get('REEL_GH_TOKEN') ?? '';
 const GH_REPO = Deno.env.get('REEL_GH_REPO') ?? 'therealzerro/HM26';
 const GH_REF = Deno.env.get('REEL_GH_REF') ?? 'main';
@@ -62,8 +64,13 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json(405, { error: 'POST only' });
 
+  // Two callers: the Admin app (X-Admin-Key) and the repo's own scripts at the
+  // end of a reel run or a CLI import (service-role bearer, from .env.backtest).
   const adminKey = req.headers.get('x-admin-key') ?? '';
-  if (!ADMIN_OPS_KEY || adminKey !== ADMIN_OPS_KEY) return json(401, { error: 'unauthorized' });
+  const bearer = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const byAdmin = !!ADMIN_OPS_KEY && adminKey === ADMIN_OPS_KEY;
+  const byScript = !!SERVICE_KEY && bearer === SERVICE_KEY;
+  if (!byAdmin && !byScript) return json(401, { error: 'unauthorized' });
 
   let payload: { action?: string; reason?: string };
   try { payload = await req.json(); } catch { return json(400, { error: 'invalid JSON body' }); }

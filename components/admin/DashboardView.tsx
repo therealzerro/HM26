@@ -12,6 +12,7 @@ import { useScope } from '@/hooks/useScope';
 import { fetchFromSupabase } from '@/lib/supabase';
 import { adminOpsFetch } from '@/lib/adminOps';
 import { getTodayET, getTomorrowET, getYesterdayET } from '@/lib/dateUtils';
+import { requestSiteBuild } from '@/lib/sitePublish';
 import { runHitDetectionAllScopes, runHitDetectionAndRefresh, HitDetectionResult } from '@/lib/hitDetection';
 import { runDailyRebuild, runDailyReport } from '@/lib/rebuildTrigger';
 import { RegenConfirmationModal } from '@/components/RegenConfirmationModal';
@@ -331,6 +332,9 @@ export default function DashboardView({ setView, imports, healthMetrics, regener
         reportMsg = 'Daily report: failed (non-fatal)';
       }
       setWorkflowProgress(`Done · ${rebuildMsg} · ${aucRefreshMsg} · Hits detected · Slates: ${results.join(' / ')} · ${reportMsg}`);
+      // MKT-107 R3: the search site rebuilds after every Daily Workflow. Best effort;
+      // the build's own release clock decides which boards it may carry.
+      requestSiteBuild('daily workflow');
     } catch (e) {
       setWorkflowProgress('Workflow error — check logs');
     } finally {
@@ -358,6 +362,7 @@ export default function DashboardView({ setView, imports, healthMetrics, regener
       const combined: HitDetectionResult = { hitsFound: totalHits, scopesChecked: totalScopes, supplementsGenerated: totalSupplements };
       setDetectResult(combined);
       setDetectProgress('');
+      requestSiteBuild('grading'); // MKT-107 R3
       if (totalHits > 0 || totalSupplements > 0) {
         queryClient.invalidateQueries({ queryKey: ['snapshot'] });
         queryClient.invalidateQueries({ queryKey: ['daily_intelligence_hits'] });

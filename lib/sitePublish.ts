@@ -54,6 +54,24 @@ export const startSitePublish = (reason = 'button'): Promise<{ started: true; re
  * build. Best effort and silent: a failed request never fails the hand-off,
  * and the "Publish site" button is the manual way to do the same thing.
  */
+/** Best-effort build request from any operator action (Daily Workflow, import, grading). Never throws. */
+export function requestSiteBuild(reason: string): void {
+  void startSitePublish(reason).catch((e: unknown) => { console.log(`[site] build request (${reason}) failed:`, e); });
+}
+
+/** Where the built site answers until the domain is attached (step 6). Admin-only use. */
+export const SITE_PREVIEW_ORIGIN = 'https://hitmasterzk.pages.dev';
+export interface SiteBuildInfo { line: string; built_at: string; source: string; pages: number }
+/** The summary line of the build that is LIVE (written by the build itself). Null when unreadable. */
+export async function fetchLiveSiteBuild(): Promise<SiteBuildInfo | null> {
+  try {
+    const res = await fetch(`${SITE_PREVIEW_ORIGIN}/build.json?t=${Date.now()}`);
+    if (!res.ok) return null;
+    const j = await res.json();
+    return j && typeof j.line === 'string' ? (j as SiteBuildInfo) : null;
+  } catch { return null; }
+}
+
 export function requestSiteBuildAfterHandoff(targetName: string): void {
   const reason = `hand-off ${String(targetName).toLowerCase().replace(/[^a-z0-9 ]/g, '').slice(0, 30)}`.trim();
   void startSitePublish(reason).catch((e: unknown) => { console.log('[site] build request after hand-off failed:', e); });

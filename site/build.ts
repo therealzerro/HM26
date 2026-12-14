@@ -72,6 +72,10 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
   const secure = `  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: interest-cohort=()\n`;
   // The pages.dev address is never indexed, before or after launch.
   files['_headers'] = `/*\n${secure}${index ? '' : '  X-Robots-Tag: noindex\n'}\nhttps://:project.pages.dev/*\n  X-Robots-Tag: noindex\n\nhttps://:version.:project.pages.dev/*\n  X-Robots-Tag: noindex\n`;
+  // What is live, in one line, for the Admin banner. Nothing here that the pages do not already show.
+  const partial: BuildResult = { pages, files, findings, data, now };
+  files['build.json'] = JSON.stringify({ line: summaryLine(partial), built_at: now.toISOString(), source: data.source, pages: pages.length }) + '\n';
+  files['_headers'] += `\n/build.json\n  Access-Control-Allow-Origin: *\n  Cache-Control: no-store\n`;
   files['favicon.svg'] = FAVICON;
   files['og.svg'] = OG;
   return { pages, files, findings, data, now };

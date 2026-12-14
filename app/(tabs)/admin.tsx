@@ -36,6 +36,7 @@ import PublishView, { PublishDeepLinkPreset } from '@/components/admin/PublishVi
 import ReelsView from '@/components/admin/ReelsView';
 import { PostingAlertBanner, PostingReminderCard } from '@/components/admin/PostingAlertBanner';
 import { ReelRunSummaryBanner } from '@/components/admin/ReelRunSummaryBanner';
+import { SitePublishCard } from '@/components/admin/SitePublishCard';
 
 // ─── Nav config ───────────────────────────────────────────────────────────────
 // DESIGN-02 T2/T3: four labeled domains in one horizontal scroller. Every id is
@@ -195,6 +196,7 @@ function AdminScreen() {
             one tap to Reels. Reminder only; never schedules or posts. */}
         <PostingAlertBanner onOpen={() => setView('reels')} />
         <ReelRunSummaryBanner onOpenReels={() => setView('reels')} />
+        <SitePublishCard />
         {view === 'dashboard' && <PostingReminderCard />}
         {view === 'dashboard' && <DashboardView setView={setView} imports={imports ?? []} healthMetrics={healthMetrics} regenerateSlate={regenerateSlate} checkSlateLock={checkSlateLock} onOpenZK30Import={(type) => { setWizardPreset({ type, jurisdiction: 'TX' }); setView('wizard'); }} />}
         {view === 'brief' && <ErrorBoundary fallback="Brief view error"><BriefView /></ErrorBoundary>}

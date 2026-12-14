@@ -6,6 +6,7 @@
  *  - Nothing of Meta's, no client script, no secret, noindex until launch.
  */
 import { join } from 'node:path';
+import { PRO_PRICE_DISPLAY } from '../constants/proOffer';
 import { boardsIn, buildSite, summaryLine } from '../site/build';
 import { isReleased, releaseInstant } from '../site/data';
 import { lintText, VERBATIM } from '../site/lint';
@@ -110,7 +111,7 @@ describe('pages', () => {
 
   it('takes the Pro price and link from config only', () => {
     const pro = (r: typeof live) => r.pages.find(p => p.path === '/pro/')!.html;
-    expect(pro(live)).toContain('$4.99/mo');
+    expect(pro(live)).toContain(PRO_PRICE_DISPLAY);
     expect(pro(empty)).not.toMatch(/\$\d/);
     expect(pro(empty)).not.toContain('subscribe_pro');
   });

@@ -12,6 +12,7 @@ import {
   AdminKeyMissingError,
   AdminKeyInvalidError,
 } from '@/lib/subscriberAdminClient';
+import { requestSiteBuildAfterHandoff } from '../sitePublish';
 
 const extra = Constants.expoConfig?.extra || {};
 const SUPABASE_URL = extra.supabaseUrl ?? process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -68,8 +69,14 @@ export const fbPublish = {
     twoQAck: { q1: boolean; q2: boolean };
     imageMeta?: Record<string, unknown>; scheduledFor?: string; override?: boolean;
   }) => callFbPublish<{ ok: boolean; postId: string; scheduled: boolean }>('publish_page_photo', p),
-  logAssist: (p: { caption: string; tier: number; kind: string; targetName: string; imageMeta?: Record<string, unknown> | null }) =>
-    callFbPublish<{ ok: boolean; duplicateToday: boolean; duplicates: { id: string; target_name: string }[] }>('log_assist', p),
+  logAssist: async (p: { caption: string; tier: number; kind: string; targetName: string; imageMeta?: Record<string, unknown> | null }) => {
+    const r = await callFbPublish<{ ok: boolean; duplicateToday: boolean; duplicates: { id: string; target_name: string }[] }>('log_assist', p);
+    // MKT-107 R3: every logged Free-group (tier 2) or Pro (tier 4) hand-off asks
+    // for a search-site build. Best effort; it never fails the hand-off, and no
+    // caption or board travels with it (the build reads its own release-timed views).
+    if (p.tier === 2 || p.tier === 4) requestSiteBuildAfterHandoff(p.targetName);
+    return r;
+  },
   listPosts: (limit = 20) => callFbPublish<{ posts: any[] }>('list_posts', { limit }),
   cancelScheduled: (p: { fbPostId: string; rowId?: string }) =>
     callFbPublish<{ ok: boolean; cancelled: boolean }>('cancel_scheduled', p),

@@ -31,7 +31,7 @@ describe('no-search-site-link — blocking on every tier', () => {
 
 describe('what the rule leaves alone', () => {
   it('the wordmark and the hashtag', () => {
-    for (const s of ['HitMaster ZK6', '#HitMasterZK6', 'HITMASTER ZK6 PRO', 'facebook.com/groups/hitmasterzk']) {
+    for (const s of ['HitMaster ZK6', '#HitMasterZK6', 'HITMASTER ZK6 PRO', 'facebook.com/HitMasterapp']) {
       expect(lintSearchSite(s)).toEqual([]);
     }
   });

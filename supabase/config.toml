@@ -32,3 +32,7 @@ verify_jwt = true
 # OPS-09: operator's Start-reel-run button → GitHub workflow_dispatch. X-Admin-Key gated.
 [functions.reel-run]
 verify_jwt = true
+
+# MKT-107 R3: "Publish site" button and hand-off hook → GitHub workflow_dispatch of site-deploy. X-Admin-Key gated.
+[functions.site-publish]
+verify_jwt = true

@@ -1,7 +1,19 @@
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-13 · v7.57
+Content Agent Handoff · 2026-12-14 · v7.58
 ================================================================================
+v7.58 (2026-12-14) — MKT-107 M1 STEPS 3-5 BUILT. FIRST UPLOAD WAITS ON ONE TAP.
+The site builds (9 pages, noindex, placeholder copy) and its release-time test
+passes at 8:00, 8:44, 8:50 AM and 4:35 PM ET. Deploy workflow: site-deploy
+(started by hand only). Admin has a "Publish site" button; every logged Free
+or Pro hand-off also asks for a build. NO CAPTION CHANGE: the valve stands,
+nothing Meta- or YouTube-bound names the site.
+NOT LIVE YET: the first run must be started by the operator (Actions tab →
+site-deploy → Run workflow). Until the site_public_* migration is applied the
+upload carries the pages with NO boards and NO results.
+STILL OWED BY LEDGER: the six survey rulings below; final copy for /, /today/,
+/free/, /pro/, /how-it-works/ and the title patterns.
+--------------------------------------------------------------------------------
 v7.57 (2026-12-13) — MKT-107 RULINGS RECORDED, R1 LINT BUILT, SOURCE SURVEY REPORTED.
 R1: no caption, comment, bio, sheet line or YouTube text may name the search
 site. lintCaption blocks it on every tier (rule no-search-site-link) and

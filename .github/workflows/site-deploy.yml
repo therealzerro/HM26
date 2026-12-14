@@ -61,6 +61,8 @@ jobs:
           SITE_DB_URL: ${{ secrets.SITE_DB_URL }}
           SITE_CF_ANALYTICS_TOKEN: ${{ secrets.SITE_CF_ANALYTICS_TOKEN }}
           SITE_INDEX: ${{ vars.SITE_INDEX }}
+          # The build reads the live build.json so the 'Published here' time stays the FIRST time a board went up.
+          SITE_LIVE_ORIGIN: https://hitmasterzk.pages.dev
         run: |
           set -o pipefail
           if [ -n "$SITE_DB_URL" ]; then

@@ -1,8 +1,20 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-14 · v7.59
+Content Agent Handoff · 2026-12-14 · v7.60
 ================================================================================
+v7.60 (2026-12-14) — MKT-107 DESIGN + COPY v2 BUILT. REPORT AND SCREENSHOTS READY.
+Report: docs/mkt107_design_v2_report.md. Screenshots at 390 and 1280:
+docs/mkt107_design_v2_shots/ (made-up rows; stream, date, number = SAMPLE).
+No copy line failed the lint; nothing was reworded.
+FOR LEDGER — nine rulings in the report. The two that matter most:
+  - /free/ says the free group gets "the midday and evening boards once they
+    are released". The free session cuts are redacted today. Likely not true.
+  - Miss cells at 38% opacity measure 2.4:1, below AA for text.
+Not built: email block and /go/ counter (both wait on M3), board OG image,
+draw times, Privacy/Terms copy.
+NO CAPTION CHANGE. The valve stands.
+--------------------------------------------------------------------------------
 v7.59 (2026-12-14) — MKT-107: FIRST UPLOAD DONE, VIEWS APPLIED, RULINGS + DESIGN v2 RECEIVED.
 Live at the pages.dev address, noindex, pages only: NO boards until the
 operator stores the SITE_DB_URL secret. Views applied (five: boards, matches,

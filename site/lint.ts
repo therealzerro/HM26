@@ -51,7 +51,9 @@ export const VERBATIM = {
     'A signal is one of the six combinations HitMaster posts each day. It is a pick on the record, not a prediction. HitMaster does not claim its signals are more likely to draw than any other combination.',
   reference: 'Results shown for reference. Always confirm with your state lottery.',
   fairness: 'Past draws do not change future draws. Every combination is equally likely on every draw.',
-  helpline: 'If gambling is a problem for you or someone you know: 1-800-GAMBLER',
+  helpline: 'If gambling is a problem for you or someone you know, call 1-800-GAMBLER.',
+  notAffiliated: '18+ only. HitMaster ZK6 is not affiliated with or endorsed by any state or provincial lottery.',
+  short: 'A signal is a combination we post before the draw and grade in the open. We do not claim it is more likely to draw than any other.',
 } as const;
 
 export function lintText(page: string, where: string, raw: string, opts: { headline?: boolean } = {}): SiteFinding[] {
@@ -103,7 +105,9 @@ export function lintPage(path: string, html: string): SiteFinding[] {
   // R1d — nothing of Meta's runs on the search site.
   if (/connect\.facebook\.net|fbq\(|facebook-domain-verification|fb-root/i.test(html)) out.push({ page: path, where: 'html', rule: 'no-meta-pixel', term: 'meta sdk / pixel' });
   // G3 — no script is needed to read a page; only the analytics beacon may load.
-  const scripts = [...html.matchAll(/<script\b[^>]*>/gi)].map(m => m[0]).filter(s => !/application\/ld\+json/.test(s) && !/static\.cloudflareinsights\.com/.test(s));
+  const scripts = [...html.matchAll(/<script\b[^>]*>/gi)].map(m => m[0]).filter(s => !/application\/ld\+json/.test(s) && !/static\.cloudflareinsights\.com/.test(s) && s !== '<script data-hm>');
+  // Exactly one own inline script (sticky bar + the one grading motion, design 4.2).
+  if ((html.match(/<script data-hm>/g) ?? []).length > 1) out.push({ page: path, where: 'html', rule: 'one-own-script', term: '' });
   if (scripts.length) out.push({ page: path, where: 'html', rule: 'no-client-script', term: scripts[0].slice(0, 60) });
   return out;
 }

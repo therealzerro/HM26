@@ -1,65 +1,160 @@
 /**
- * Page templates. Plain strings, no client JavaScript, system fonts, one small
- * inline stylesheet (G3: 18px body, large digits, AA contrast, 48px targets,
- * no pop-ups, no carousels, readable with scripts off).
+ * Page templates — Ledger design + copy v2 (docs/mkt107_design_copy_v2.md).
  *
- * ALL COPY HERE IS PLACEHOLDER inside the copy law (I6). Ledger writes the
- * final text for /, /today/, /free/, /pro/, /how-it-works/ and the titles.
+ * THE COPY IN THIS FILE IS LEDGER'S, VERBATIM. If a line fails the site lint it
+ * is reported to Ledger, never reworded here.
+ *
+ * One component carries the design: the digit cell. A signal is three cells;
+ * grading is a mark on those cells plus its label (never color alone).
+ *
+ * Every page reads and every link works with scripts off. The one inline
+ * script only shows/hides the sticky bar and plays the one grading motion.
  */
-import { SITE, SCOPES, SCOPE_LABEL, withUtm, type PageType, type Scope } from './config';
+import { SITE, withUtm, type PageType, type Scope } from './config';
 import { VERBATIM } from './lint';
-import { STREAMS, streamLabel } from './streams';
-import type { BoardRow, MatchRow, SiteData } from './data';
+import { STREAMS, streamLabel, type Stream } from './streams';
+import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
 
-export interface Page { path: string; html: string; type: PageType; index: boolean }
-export interface Ctx { data: SiteData; today: string; publishedClock: string; noindex: boolean; analyticsToken?: string }
+export interface Page { path: string; html: string; type: PageType; index: boolean; sample?: boolean }
+export interface Ctx {
+  data: SiteData; today: string; publishedClock: string; noindex: boolean; analyticsToken?: string;
+  /** "scope:date" → the ET clock time that board first went up on the site. */
+  firstPublished?: Record<string, string>;
+  /** True when today's All-Day board first went up before the first draw of the day. */
+  beforeDraws?: Record<string, boolean>;
+}
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const agency = () => (SITE.vocab === 'search' ? 'state lottery' : 'state draw operator');
 export const fmtDate = (d: string) =>
   new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' });
-const fmtShort = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
+const fmtDay = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
 
+// ── Shared copy (Part 3.1) ──────────────────────────────────────────────────
+const COPY = {
+  button: 'Join the free group on Facebook',
+  note: 'Free. The board is posted there every morning.',
+  straight: 'STRAIGHT MATCH', straightExplain: 'Same three digits, same order.',
+  box: 'BOX MATCH', boxExplain: 'Same three digits, any order.',
+  release: '8:45 AM',
+} as const;
+
+// ── Styles (Part 1) ─────────────────────────────────────────────────────────
 const CSS = `
-:root{--bg:#0A0A0F;--panel:#15132f;--line:#2f2a66;--text:#F4F4FA;--dim:#B9B8D3;--purple:#C084FC;--gold:#FBBF24;--cyan:#22D3EE}
+@font-face{font-family:"Atkinson Hyperlegible";src:url(/fonts/atkinson-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible";src:url(/fonts/atkinson-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Archivo Digits";src:url(/fonts/archivo-expanded-700-digits.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+30-39}
+:root{--night:#1E1B4B;--deep:#0A0A0F;--paper:#F7F6FC;--ink:#15132E;--gold:#FBBF24;--cyan:#06B6D4;--cyanp:#0E7490;--violet:#A855F7;--link:#6D28D9;--rule:rgba(21,19,46,.1);--small:rgba(21,19,46,.8)}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:18px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-a{color:var(--cyan)}main,header,footer{max-width:720px;margin:0 auto;padding:0 18px}
-header{padding-top:18px;padding-bottom:6px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
-.brand{font-weight:800;font-size:20px;color:var(--text);text-decoration:none;letter-spacing:.02em}.brand b{color:var(--gold)}
-nav a{display:inline-block;min-height:48px;line-height:48px;padding:0 8px;color:var(--dim);text-decoration:none}
-h1{font-size:30px;line-height:1.2;margin:18px 0 12px}h2{font-size:23px;margin:34px 0 10px;color:var(--purple)}
-p{margin:0 0 14px}.dim{color:var(--dim)}.small{font-size:16px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
-.board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
-.tile{background:#0f0d24;border:2px solid var(--line);border-radius:12px;padding:12px 6px;text-align:center}
-.tile .d{font-size:34px;font-weight:800;letter-spacing:.12em;font-variant-numeric:tabular-nums}
-.tile .m{font-size:15px;color:var(--dim);min-height:22px}.tile.match{border-color:var(--gold)}.tile.match .m{color:var(--gold);font-weight:700}
-.btn{display:block;min-height:52px;line-height:52px;text-align:center;border-radius:12px;font-weight:800;text-decoration:none;margin:12px 0;padding:0 14px}
-.btn.primary{background:var(--gold);color:#17120a}.btn.second{border:2px solid var(--purple);color:var(--text)}
-table{width:100%;border-collapse:collapse;margin:10px 0}th,td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--dim);font-weight:600;font-size:16px}
-.strip{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:8px 0 16px}
-.cell{aspect-ratio:1;border-radius:6px;border:1px solid var(--line);background:#0f0d24;font-size:11px;color:var(--dim);display:flex;align-items:center;justify-content:center}
-.cell.match{background:var(--gold);border-color:var(--gold);color:#17120a;font-weight:800}.cell.wait{border-style:dashed}
-ul.plain{list-style:none;padding:0;margin:0;columns:2;column-gap:18px}ul.plain li{padding:5px 0;break-inside:avoid}
-footer{margin-top:44px;padding-top:18px;padding-bottom:40px;border-top:1px solid var(--line);color:var(--dim);font-size:16px}
-footer a{display:inline-block;min-height:48px;line-height:48px;margin-right:16px}
-@media (max-width:420px){.tile .d{font-size:28px}h1{font-size:26px}ul.plain{columns:1}}
-`.trim();
+body{margin:0;background:var(--paper);color:var(--ink);font:400 18px/28px "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--link)}a:focus-visible,button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.night a:focus-visible,.top a:focus-visible,.sticky a:focus-visible{outline-color:var(--gold)}
+.top{background:var(--night);height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+.top a{color:var(--paper);text-decoration:none;font-weight:700;display:flex;align-items:center;gap:10px;min-height:48px}
+.top img{width:40px;height:40px;border-radius:50%;display:block}.top .t{font-weight:400;text-decoration:underline;padding:0 8px}
+.night{background:linear-gradient(var(--night) 70%,var(--deep));color:var(--paper);padding:24px 16px 48px;text-align:left}
+.wrap{max-width:680px;margin:0 auto}.wide{max-width:880px;margin:0 auto}
+main.paper{padding:8px 16px 48px}
+h1{font-size:34px;line-height:38px;font-weight:700;letter-spacing:-.01em;margin:16px 0}
+h2{font-size:26px;line-height:32px;margin:48px 0 12px}h3{font-size:20px;line-height:26px;margin:24px 0 8px}
+p{margin:0 0 16px}.small{font-size:16px;line-height:24px;color:var(--small)}.night .small{color:var(--paper)}
+.sub{font-size:20px;line-height:26px;margin:-8px 0 16px}
+.board{display:grid;grid-template-columns:repeat(2,max-content);justify-content:center;gap:24px 14px;margin:24px auto 16px}
+.pick{display:flex;flex-direction:column;align-items:center;gap:6px}
+.sig{display:inline-flex;gap:6px;position:relative;border-radius:14px}
+.c{width:40px;height:48px;border-radius:10px;background:#fff;border:1.5px solid rgba(21,19,46,.12);color:var(--ink);display:flex;align-items:center;justify-content:center;font:700 26px/1 "Archivo Digits","Atkinson Hyperlegible",system-ui,sans-serif}
+.hero .c{width:44px;height:60px;font-size:34px}
+.s-straight .c{background:var(--gold);border-color:var(--gold)}
+.s-straight::after{content:"";position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M10 2 5 10h3l-1 6 6-8h-3z' fill='%23FBBF24'/%3E%3C/svg%3E") center/18px no-repeat}
+.s-box{outline:3px solid var(--cyanp);outline-offset:3px}.night .s-box{outline-color:var(--cyan)}
+.s-miss .c{opacity:.38}
+.lab{font-size:16px;line-height:20px;font-weight:700;min-height:20px;letter-spacing:.02em}
+.stamp{margin:24px auto 24px;max-width:340px;text-align:center}.stamp::before{content:"";display:block;width:96px;height:2px;background:var(--violet);margin:0 auto 12px}
+.center{text-align:center}
+.btn{display:flex;align-items:center;justify-content:center;min-height:56px;padding:8px 20px;border-radius:14px;background:var(--gold);color:var(--ink);font-weight:700;text-decoration:none;text-align:center;width:100%;max-width:440px;margin:0 auto}
+.btn.pro{background:var(--paper);border:2px solid var(--ink)}
+.note{text-align:center;margin:10px 0 0}
+.notice{border:2px solid var(--paper);border-radius:16px;padding:12px 16px;margin:0 0 8px}
+.card{border:2px solid var(--ink);border-radius:16px;padding:24px;margin:32px 0}.card p:first-child{margin-bottom:16px}
+.strip{display:flex;flex-wrap:wrap;gap:8px 14px;margin:12px 0 16px}.day{display:inline-flex;gap:3px}
+.tile{width:14px;height:22px;border-radius:4px;background:var(--ink);opacity:.2}.tile.m{opacity:1;background:var(--ink)}.tile.st{opacity:1;background:var(--gold);border:1.5px solid var(--ink)}
+.rec{overflow-x:auto;margin:16px -16px;padding:0 16px;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.rec table{min-width:760px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 8px 12px 0;border-bottom:1px solid var(--rule);vertical-align:middle}th{font-weight:700}
+.rec td,.rec th{white-space:nowrap}.rec td .sig{margin:4px}.rec .sig{gap:3px}.rec .c{width:26px;height:34px;font-size:18px;border-radius:7px}.rec td .pick{display:inline-flex;margin-right:10px}.rec .lab{font-size:11px;line-height:14px;min-height:14px}
+td .sig{margin:6px 14px 6px 4px}ol.steps{padding-left:24px}ol.steps li{margin:0 0 8px}ul.list{padding-left:22px}ul.list li{margin:0 0 8px}
+.h1row{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+footer{border-top:1px solid var(--rule);padding:32px 16px 96px;font-size:16px;line-height:24px;color:var(--small)}
+footer nav a{display:inline-block;min-height:48px;line-height:48px;margin-right:18px}
+.sticky{position:fixed;left:0;right:0;bottom:0;height:64px;background:var(--night);box-shadow:0 -2px 10px rgba(10,10,15,.35);display:flex;align-items:center;padding:0 16px;z-index:5}
+.sticky[hidden]{display:none}.sticky .btn{min-height:48px}
+.sample{background:var(--ink);color:var(--paper);text-align:center;font-weight:700;padding:6px}
+.js .board.graded .pick.m .sig,.js .board.graded .pick.m .lab{opacity:0}
+.js .board.graded.in .pick.m .sig{animation:mark .24s ease-out forwards;animation-delay:calc(var(--i)*.12s)}
+.js .board.graded.in .pick.m .lab{animation:up .24s ease-out forwards;animation-delay:calc(var(--i)*.12s + .12s)}
+@keyframes mark{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(-12px)}}
+@keyframes up{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.js .board.graded .pick.m .sig,.js .board.graded .pick.m .lab,.js .board.graded.in .pick.m .sig,.js .board.graded.in .pick.m .lab{opacity:1!important;animation:none!important}}
+@media (min-width:900px){body{font-size:19px;line-height:30px}h1{font-size:52px;line-height:56px}h2{font-size:32px;line-height:38px;margin-top:72px}h3{font-size:22px;line-height:28px}
+.hero .c{width:64px;height:76px;font-size:56px}.c{font-size:30px}.board{gap:32px 40px}.night{padding:48px 24px 72px}.sticky{display:none}}
+@media (min-width:400px) and (max-width:899px){.hero .c{width:52px;height:68px;font-size:40px}}
+`.trim().replace(/\n/g, '');
 
+/** The only script: sticky bar show/hide and the one grading motion (4.2). */
+const JS = `document.documentElement.classList.add('js');(function(){var d=document,s=d.querySelector('.sticky'),h=d.querySelector('[data-hero-btn]'),f=d.querySelector('footer'),hv=!!h,fv=false;function u(){if(s)s.hidden=hv||fv}if(!('IntersectionObserver'in window)){d.querySelectorAll('.board.graded').forEach(function(b){b.classList.add('in')});return}if(s&&f){if(h)new IntersectionObserver(function(e){hv=e[0].isIntersecting;u()}).observe(h);new IntersectionObserver(function(e){fv=e[0].isIntersecting;u()}).observe(f)}var o=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');o.unobserve(e.target)}})},{threshold:.4});d.querySelectorAll('.board.graded').forEach(function(b){o.observe(b)})})();`;
+
+// ── Links and asks ──────────────────────────────────────────────────────────
 function freeUrl(ctx: Ctx, type: PageType, id: string): string {
   return withUtm(ctx.data.config.social_free_group_url || SITE.freeGroupFallback, type, id);
 }
-
-function cta(ctx: Ctx, type: PageType): string {
-  // G1: the free group is the first ask. The email form joins it in M3 (R9).
-  return `<a class="btn primary" href="${esc(freeUrl(ctx, type, 'join_free'))}" rel="noopener">Join the free group</a>`;
+function button(ctx: Ctx, type: PageType, id: string, hero = false): string {
+  return `<a class="btn"${hero ? ' data-hero-btn' : ''} href="${esc(freeUrl(ctx, type, id))}" rel="noopener">${COPY.button}</a>
+<p class="note small">${COPY.note}</p>`;
+}
+function askCard(ctx: Ctx, type: PageType, sentence: string, link?: [string, string]): string {
+  return `<div class="card"><p>${esc(sentence)}</p>${link ? `<p><a href="${link[1]}">${esc(link[0])}</a></p>` : ''}
+${button(ctx, type, 'inline')}</div>`;
 }
 
-function layout(ctx: Ctx, p: { path: string; type: PageType; title: string; description: string; h1: string; crumbs?: [string, string][]; body: string; index?: boolean }): Page {
+// ── The digit cell (1.5) ────────────────────────────────────────────────────
+type Mark = 'plain' | 'straight' | 'box' | 'miss';
+const spaced = (n: string) => n.split('').join(' ');
+export function signal(digits: string, mark: Mark = 'plain', name?: string): string {
+  const cls = mark === 'plain' ? 'sig' : `sig s-${mark}`;
+  const label = name ?? `Signal ${spaced(digits)}`;
+  return `<span class="${cls}" role="img" aria-label="${esc(label)}">${digits.split('').map(d => `<span class="c" aria-hidden="true">${esc(d)}</span>`).join('')}</span>`;
+}
+
+const rowsFor = (d: SiteData, date: string, scope: Scope) => d.boards.filter(b => b.slate_date === date && b.scope === scope).sort((a, b) => a.rank - b.rank);
+const matchesFor = (d: SiteData, date: string, scope: Scope) => d.matches.filter(m => m.slate_date === date && m.scope === scope);
+const isFinal = (d: SiteData, date: string, scope: Scope) => !!d.days.find(x => x.slate_date === date && x.scope === scope)?.graded_final;
+const boardDates = (d: SiteData, scope: Scope) => [...new Set(d.boards.filter(b => b.scope === scope).map(b => b.slate_date))].sort();
+const best = (ms: MatchRow[], rank: number) => { const r = ms.filter(m => m.rank === rank); return r.find(m => m.match_type === 'straight') ?? r[0]; };
+const labelOf = (m: MatchRow) => (m.match_type === 'straight' ? COPY.straight : COPY.box);
+
+/** A board of six signals. `graded` shows the marks; `showMiss` dims misses (record only). */
+function board(rows: BoardRow[], matches: MatchRow[], graded: boolean, o: { hero?: boolean; showMiss?: boolean; labels?: boolean } = {}): string {
+  if (!rows.length) return '';
+  const { slate_date, scope } = rows[0];
+  let i = 0;
+  const picks = rows.map(r => {
+    const m = graded ? best(matches, r.rank) : undefined;
+    const mark: Mark = m ? (m.match_type === 'straight' ? 'straight' : 'box') : graded && o.showMiss ? 'miss' : 'plain';
+    const name = `Signal ${spaced(r.posted_order)}${m ? `, ${m.match_type} match in ${streamLabel(m.jurisdiction)} ${m.session}` : graded ? ', no match' : ''}`;
+    const lab = o.labels === false ? '' : `<span class="lab">${m ? labelOf(m) : ''}</span>`;
+    return `<div class="pick${m ? ' m' : ''}"${m ? ` style="--i:${i++}"` : ''}>${signal(r.posted_order, mark, name)}${lab}</div>`;
+  }).join('');
+  // data-board is what the release guard and the release-time test read (R3 / E2).
+  return `<div class="board${o.hero ? ' hero' : ''}${graded ? ' graded' : ''}" data-board="${scope}:${slate_date}">${picks}</div>`;
+}
+
+// ── Layout (2.1, 2.10) ──────────────────────────────────────────────────────
+interface LayoutIn {
+  path: string; type: PageType; title: string; description: string; crumbs?: [string, string][];
+  hero?: string; body: string; index?: boolean; sticky?: boolean; wide?: boolean; sample?: boolean;
+}
+function layout(ctx: Ctx, p: LayoutIn): Page {
   const canonical = SITE.origin + p.path;
-  const index = (p.index ?? true) && !ctx.noindex;
+  const index = (p.index ?? true) && !ctx.noindex && !p.sample;
   const crumbs = [['Home', '/'] as [string, string], ...(p.crumbs ?? [])];
   const ld = [
     { '@context': 'https://schema.org', '@type': 'Organization', name: SITE.name, url: SITE.origin + '/' },
@@ -67,6 +162,7 @@ function layout(ctx: Ctx, p: { path: string; type: PageType; title: string; desc
   ];
   const beacon = ctx.analyticsToken
     ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(ctx.analyticsToken)}"}'></script>` : '';
+  const sticky = p.sticky === false ? '' : `<div class="sticky" hidden><a class="btn" href="${esc(freeUrl(ctx, p.type, 'sticky'))}" rel="noopener">${COPY.button}</a></div>`;
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -77,165 +173,181 @@ ${index ? '' : '<meta name="robots" content="noindex">\n'}<meta property="og:typ
 <meta property="og:title" content="${esc(p.title)}"><meta property="og:description" content="${esc(p.description)}">
 <meta property="og:url" content="${esc(canonical)}"><meta property="og:image" content="${SITE.origin}/og.svg">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<style>${CSS}</style>
+${p.hero ? '<link rel="preload" href="/fonts/atkinson-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/archivo-expanded-700-digits.woff2" as="font" type="font/woff2" crossorigin>\n' : ''}<style>${CSS}</style>
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head><body>
-<header><a class="brand" href="/">HitMaster <b>ZK6</b></a>
-<nav aria-label="Main"><a href="/today/">Today</a><a href="/record/">Record</a><a href="/how-it-works/">How it works</a><a href="/free/">Free group</a></nav></header>
-<main>
-<h1>${esc(p.h1)}</h1>
+${p.sample ? '<div class="sample">SAMPLE — made-up rows, not a real page</div>\n' : ''}<header class="top"><a href="/"><img src="/anchor.jpg" alt="" width="40" height="40">HitMaster ZK6</a><a class="t" href="/today/">Today</a></header>
+${p.hero ? `<div class="night"><div class="wrap">${p.hero}</div></div>\n` : ''}<main class="paper"><div class="${p.wide ? 'wide' : 'wrap'}">
 ${p.body}
-</main>
-<footer>
-<p>18+ only &middot; Not affiliated with or endorsed by any ${agency()}.</p>
-<p>${esc(VERBATIM.reference)}</p>
-<p>${esc(VERBATIM.helpline)}</p>
-<p>${esc(VERBATIM.definition)}</p>
-<p><a href="/pro/">Pro</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></p>
-</footer>
+</div></main>
+<footer><div class="wrap">
+<nav aria-label="Site"><a href="/today/">Today</a><a href="/record/">The record</a><a href="/how-it-works/">How it works</a><a href="/free/">Free group</a><a href="/pro/">Pro</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav>
+<p>${esc(VERBATIM.notAffiliated)} ${esc(VERBATIM.reference)} ${esc(VERBATIM.helpline)}</p>
+<p>${esc(VERBATIM.short)}</p>
+</div></footer>
+${sticky}
+<script data-hm>${JS}</script>
 ${beacon}</body></html>
 `;
-  return { path: p.path, html, type: p.type, index };
+  return { path: p.path, html, type: p.type, index, sample: p.sample };
 }
 
-// ── Boards ──────────────────────────────────────────────────────────────────
-function boardBlock(rows: BoardRow[], matches: MatchRow[], graded: boolean): string {
-  if (!rows.length) return '';
-  const { slate_date, scope } = rows[0];
-  const tiles = [...rows].sort((a, b) => a.rank - b.rank).map(r => {
-    const ms = matches.filter(m => m.rank === r.rank);
-    const straight = ms.find(m => m.match_type === 'straight');
-    const best = straight ?? ms[0];
-    const label = !graded ? '' : best ? `${best.match_type === 'straight' ? 'STRAIGHT MATCH' : 'BOX MATCH'} &middot; ${esc(streamLabel(best.jurisdiction))}` : 'No match';
-    return `<div class="tile${best && graded ? ' match' : ''}"><div class="d">${esc(r.posted_order)}</div><div class="m">${label}</div></div>`;
-  }).join('');
-  // data-board is what the release-time test reads (E2).
-  return `<div class="board" data-board="${scope}:${slate_date}">${tiles}</div>`;
-}
-
-const rowsFor = (d: SiteData, date: string, scope: Scope) => d.boards.filter(b => b.slate_date === date && b.scope === scope);
-const matchesFor = (d: SiteData, date: string, scope: Scope) => d.matches.filter(m => m.slate_date === date && m.scope === scope);
-const isFinal = (d: SiteData, date: string, scope: Scope) => !!d.days.find(x => x.slate_date === date && x.scope === scope)?.graded_final;
-const latestDate = (d: SiteData, scope: Scope, pred: (date: string) => boolean = () => true) =>
-  [...new Set(d.boards.filter(b => b.scope === scope).map(b => b.slate_date))].sort().reverse().find(pred);
-
-function freeBoardSection(ctx: Ctx): string {
-  const date = latestDate(ctx.data, 'allday');
-  if (!date) return `<div class="panel"><p>The free board is posted here every morning.</p></div>`;
+// ── The hero board and its four states (3.3) ────────────────────────────────
+interface Shown { date: string; isToday: boolean; final: boolean; rows: BoardRow[]; matches: MatchRow[] }
+function shownBoard(ctx: Ctx): Shown | null {
+  const dates = boardDates(ctx.data, 'allday');
+  const date = dates.includes(ctx.today) ? ctx.today : dates.filter(d => d < ctx.today).pop();
+  if (!date) return null;
   const final = isFinal(ctx.data, date, 'allday');
-  const head = date === ctx.today ? `Today's free board` : `The free board for ${fmtDate(date)}`;
-  return `<h2>${head}</h2>
-<p class="dim small">${fmtDate(date)} &middot; Published here ${esc(ctx.publishedClock)} ET.</p>
-${boardBlock(rowsFor(ctx.data, date, 'allday'), matchesFor(ctx.data, date, 'allday'), final)}
-<p class="dim small">${final ? 'Graded against the day\'s draws.' : 'Six signals, posted before the draw. Graded here after the day\'s draws are in.'}</p>`;
+  return { date, isToday: date === ctx.today, final, rows: rowsFor(ctx.data, date, 'allday'), matches: final ? matchesFor(ctx.data, date, 'allday') : [] };
 }
-
-function gradedSection(ctx: Ctx, heading: string): string {
-  const date = latestDate(ctx.data, 'allday', d => d < ctx.today && isFinal(ctx.data, d, 'allday'));
-  if (!date) return '';
-  return `<h2>${heading}</h2><p class="dim small">${fmtDate(date)} &middot; every match and every miss.</p>
-${boardBlock(rowsFor(ctx.data, date, 'allday'), matchesFor(ctx.data, date, 'allday'), true)}
-<p><a href="/record/">See the last 30 days on the record</a></p>`;
+function stamp(ctx: Ctx, s: Shown): string {
+  const key = `allday:${s.date}`;
+  const time = ctx.firstPublished?.[key];
+  if (!time || !s.isToday) return '';
+  const tail = s.final ? ' Eastern. Graded after the draws.' : ctx.beforeDraws?.[key] ? ' Eastern, before the draws.' : ' Eastern.';
+  return `<p class="stamp">Published here ${esc(time)}${tail}</p>`;
 }
+function heroBoard(ctx: Ctx, type: PageType): string {
+  const s = shownBoard(ctx);
+  if (!s) return `<p class="notice">Today's board is published here at ${COPY.release} Eastern.</p>\n${button(ctx, type, 'hero', true)}`;
+  const notice = s.isToday ? '' : `<p class="notice">Today's board is published here at ${COPY.release} Eastern. This is yesterday's board.</p>\n`;
+  return `${notice}${board(s.rows, s.matches, s.final, { hero: true })}
+${stamp(ctx, s)}
+${button(ctx, type, 'hero', true)}`;
+}
+function gradingRows(s: Shown): string {
+  // Copy exists for today's board only (states C and D); yesterday's board in state A shows its marks alone.
+  if (!s.final || !s.isToday) return '';
+  const seen = new Set<string>();
+  const lines = [...s.matches].sort((a, b) => a.rank - b.rank).filter(m => { const k = `${m.rank}|${m.jurisdiction}|${m.session}`; if (seen.has(k)) return false; seen.add(k); return true; })
+    .map(m => `<tr><td>${signal(m.posted_order, m.match_type === 'straight' ? 'straight' : 'box')}</td><td>${labelOf(m)} in ${esc(streamLabel(m.jurisdiction))}, ${m.session}</td></tr>`);
+  return `<h2>How today's board graded</h2>
+${lines.length ? `<table><tbody>${lines.join('')}</tbody></table>` : `<p>No matches on this board. It stays on the record with every other day.</p>`}`;
+}
+const help = `<p class="small"><strong>${COPY.straight}:</strong> ${COPY.straightExplain} &nbsp; <strong>${COPY.box}:</strong> ${COPY.boxExplain}</p>`;
 
-// ── Pages ───────────────────────────────────────────────────────────────────
-export function homePage(ctx: Ctx, openSlugs: Set<string>): Page {
-  const list = STREAMS.map(s => `<li>${openSlugs.has(s.slug) ? `<a href="/${s.slug}/">${esc(s.name)}</a>` : esc(s.name)}</li>`).join('');
+// ── Home (2.2, 3.2) ─────────────────────────────────────────────────────────
+function weekStrip(ctx: Ctx): string {
+  const days = boardDates(ctx.data, 'allday').filter(d => d < ctx.today && isFinal(ctx.data, d, 'allday')).slice(-7);
+  if (!days.length) return '';
+  return `<div class="strip">${days.map(d => {
+    const ms = matchesFor(ctx.data, d, 'allday');
+    const rows = rowsFor(ctx.data, d, 'allday');
+    const n = rows.filter(r => best(ms, r.rank)).length;
+    return `<span class="day" data-board="allday:${d}" role="img" aria-label="${fmtDay(d)}: ${n ? `${n} of 6 signals matched` : 'no match'}">${rows.map(r => { const m = best(ms, r.rank); return `<span class="tile${m ? (m.match_type === 'straight' ? ' st' : ' m') : ''}"></span>`; }).join('')}</span>`;
+  }).join('')}</div>`;
+}
+export function homePage(ctx: Ctx, open: Stream[]): Page {
   return layout(ctx, {
     path: '/', type: 'home',
-    title: 'HitMaster ZK6 — six signals a day, graded in the open',
-    description: 'Six signals posted every morning before the draw, graded the same day across 42 states and provinces. Every match and every miss on the record.',
-    h1: 'Six signals a day, graded in the open',
-    body: `<p>${esc(VERBATIM.claim)}</p>
+    title: 'HitMaster ZK6: six signals a day, graded in the open',
+    description: 'Six signals posted every morning before the draw, then graded the same day across 42 states and provinces. Every match and every miss stays on the record.',
+    hero: `<h1>Six signals a day. Posted before the draw. Graded in the open.</h1>
+${heroBoard(ctx, 'home')}`,
+    body: `<h2>Check our record</h2>
+<p>Bright is a match. Dim is a miss. We keep both.</p>
+${weekStrip(ctx)}
+<p><a href="/record/">See all 30 days</a></p>
+<h2>How it works</h2>
+<ol class="steps"><li>Every morning we post six three-digit signals.</li><li>The draws happen in 42 states and provinces.</li><li>The same day, we mark every match and keep every miss.</li></ol>
+<p><a href="/how-it-works/">Read the full explanation</a></p>
+<h2>What a signal is</h2>
 <p>${esc(VERBATIM.definition)}</p>
-${freeBoardSection(ctx)}
-${cta(ctx, 'home')}
-${gradedSection(ctx, 'Yesterday, graded')}
-<h2>States and provinces</h2>
-<p class="dim small">Each page opens once its results are checked against the ${agency()}'s own published source.</p>
-<ul class="plain">${list}</ul>`,
+<h2>Find your state or province</h2>
+${open.length
+    ? `<p>See the results we have on record where you live.</p><p>${open.map(s => `<a href="/${s.slug}/">${esc(s.name)}</a>`).join(' &middot; ')}</p>`
+    : `<p>State pages open one at a time as we verify each one. Today's board covers all of them.</p>`}
+<h2>Get the board every morning</h2>
+<p>The free group on Facebook gets the six signals each morning and the graded board the next day.</p>
+${button(ctx, 'home', 'footer')}`,
   });
 }
 
+// ── Today (2.3, 3.3) ────────────────────────────────────────────────────────
 export function todayPage(ctx: Ctx): Page {
-  const sessions = (['midday', 'evening'] as Scope[]).map(scope => {
-    const date = latestDate(ctx.data, scope);
-    if (!date) return '';
-    const final = isFinal(ctx.data, date, scope);
-    return `<h2>${SCOPE_LABEL[scope]} board, ${fmtDate(date)}</h2>
-<p class="dim small">Shown here after its release to Pro members.</p>
-${boardBlock(rowsFor(ctx.data, date, scope), matchesFor(ctx.data, date, scope), final)}`;
-  }).join('\n');
+  const s = shownBoard(ctx);
+  const price = ctx.data.config.pro_price_display;
   return layout(ctx, {
     path: '/today/', type: 'today', crumbs: [['Today', '/today/']],
-    title: `Today's free board — six signals for ${fmtDate(ctx.today)}`,
-    description: 'Today\'s six free signals, posted before the draw and graded the same day. Bookmark this page; it carries the current board every morning.',
-    h1: `Today's free board`,
-    body: `${freeBoardSection(ctx)}
-${cta(ctx, 'today')}
-${sessions}
-${gradedSection(ctx, 'The last graded board')}
-<p class="small"><a href="/pro/">What Pro members get</a></p>`,
+    title: `Today's six signals, ${fmtDate(ctx.today)} | HitMaster ZK6`,
+    description: 'Today\'s six signals, posted before the draw. Come back after the draws to see each one graded against results in 42 states and provinces.',
+    hero: `<h1>Today's six signals</h1>
+<p class="sub">${fmtDate(s ? s.date : ctx.today)}</p>
+${heroBoard(ctx, 'today')}`,
+    body: `${s && s.isToday && !s.final ? `<p>These six cover all of today's draws. We grade them after the draws and mark the matches on this page.</p>` : ''}
+${s ? gradingRows(s) : ''}
+${help}
+<h2>Want it every morning?</h2>
+${button(ctx, 'today', 'inline')}
+<p class="center" style="margin-top:24px">Tomorrow's board is published here at ${COPY.release} Eastern.</p>
+${price ? `<p>Pro members get every board for every session before the draw, for ${esc(price)}.</p>` : ''}
+<p><a href="/pro/">See what Pro includes</a></p>`,
   });
 }
 
+// ── The record (2.4, 3.4) ───────────────────────────────────────────────────
 export function recordPage(ctx: Ctx): Page {
-  const dates = [...new Set(ctx.data.boards.filter(b => b.slate_date < ctx.today).map(b => b.slate_date))].sort().reverse().slice(0, 30).reverse();
-  const strip = (scope: Scope) => `<h2>${SCOPE_LABEL[scope]} board</h2><div class="strip" data-record="${scope}">${dates.map(d => {
-    const has = rowsFor(ctx.data, d, scope).length > 0;
-    const final = has && isFinal(ctx.data, d, scope);
-    const matched = final && matchesFor(ctx.data, d, scope).length > 0;
-    const cls = !has || !final ? 'cell wait' : matched ? 'cell match' : 'cell';
-    return `<div class="${cls}" title="${fmtShort(d)}">${d.slice(8)}</div>`;
-  }).join('')}</div>`;
-  const rows = [...dates].reverse().flatMap(d => SCOPES.flatMap(scope => {
-    if (!rowsFor(ctx.data, d, scope).length || !isFinal(ctx.data, d, scope)) return [];
-    const ms = matchesFor(ctx.data, d, scope);
-    const seen = new Set<string>();
-    const lines = ms.filter(m => { const k = `${m.rank}|${m.jurisdiction}|${m.match_type}`; if (seen.has(k)) return false; seen.add(k); return true; })
-      .sort((a, b) => a.rank - b.rank)
-      .map(m => `${esc(m.posted_order)} &middot; ${m.match_type === 'straight' ? 'STRAIGHT MATCH' : 'BOX MATCH'} &middot; ${esc(streamLabel(m.jurisdiction))}`);
-    return [`<tr><td>${fmtShort(d)}</td><td>${SCOPE_LABEL[scope]}</td><td>${lines.length ? lines.join('<br>') : '<span class="dim">No match</span>'}</td></tr>`];
-  })).join('');
+  const days = boardDates(ctx.data, 'allday').filter(d => d < ctx.today && isFinal(ctx.data, d, 'allday')).slice(-30).reverse();
+  const lines = days.map(d => `<tr><th scope="row">${fmtDay(d)}</th><td data-board="allday:${d}">${rowsFor(ctx.data, d, 'allday').map(r => {
+    const m = best(matchesFor(ctx.data, d, 'allday'), r.rank);
+    const name = `Signal ${spaced(r.posted_order)}${m ? `, ${m.match_type} match in ${streamLabel(m.jurisdiction)} ${m.session}` : ', no match'}`;
+    return `<span class="pick">${signal(r.posted_order, m ? (m.match_type === 'straight' ? 'straight' : 'box') : 'miss', name)}<span class="lab">${m ? labelOf(m) : ''}</span></span>`;
+  }).join('')}</td></tr>`).join('');
   return layout(ctx, {
-    path: '/record/', type: 'record', crumbs: [['Record', '/record/']],
-    title: 'The HitMaster ZK6 record — the last 30 days, every match and every miss',
-    description: 'Thirty days of posted signals, graded against the draws. A gold tile is a day a board matched; a dim tile is a day it did not.',
-    h1: 'The record: the last 30 days',
-    body: `<p>${esc(VERBATIM.claim)}</p>
-<p class="dim small">A gold tile is a day that board matched. A dim tile is a day it did not. A dashed tile is not graded yet.</p>
-${SCOPES.map(strip).join('\n')}
-${cta(ctx, 'record')}
-<h2>Day by day</h2>
-<table><thead><tr><th>Date</th><th>Board</th><th>Signals that matched, and where</th></tr></thead><tbody>${rows}</tbody></table>
-<p class="dim small">${esc(VERBATIM.fairness)}</p>`,
+    path: '/record/', type: 'record', crumbs: [['The record', '/record/']], wide: true,
+    title: 'The record: every match and every miss | HitMaster ZK6',
+    description: 'The last 30 days of HitMaster boards, graded against the draws in 42 states and provinces. Matches and misses are both shown.',
+    body: `<h1>The record</h1>
+<p>The last 30 days, one line per board. Bright is a match. Dim is a miss. Nothing is removed.</p>
+${help}
+${lines ? `<div class="rec"><table><thead><tr><th scope="col">Date</th><th scope="col">The six signals</th></tr></thead><tbody>${lines}</tbody></table></div>` : ''}
+<p>${esc(VERBATIM.fairness)}</p>
+<div class="wrap" style="margin-left:0">${askCard(ctx, 'record', 'We post the next board tomorrow morning.')}</div>`,
   });
 }
 
+// ── Reading pages (2.8, 3.5–3.7) ────────────────────────────────────────────
 export function howPage(ctx: Ctx): Page {
   return layout(ctx, {
     path: '/how-it-works/', type: 'how', crumbs: [['How it works', '/how-it-works/']],
-    title: 'How HitMaster ZK6 works — signals, grading and the record',
-    description: 'What a signal is, when the boards are posted, how each day is graded against the draws, and what the record shows.',
-    h1: 'How it works',
-    body: `<h2>What a signal is</h2><p>${esc(VERBATIM.definition)}</p>
-<h2>When the boards are posted</h2><p>Three boards of six signals are posted each morning, before the first draw of the day: All-Day, Midday and Evening. The All-Day board is free and appears here the same morning.</p>
-<h2>How a day is graded</h2><p>After the day's draws are in, each signal is compared with every draw it covers. Exact order is a STRAIGHT MATCH. The same three digits in another order is a BOX MATCH. A signal with neither is a miss, and it stays on the record.</p>
-<h2>What the record shows</h2><p>${esc(VERBATIM.claim)}</p><p>${esc(VERBATIM.fairness)}</p>
-${cta(ctx, 'how')}`,
+    title: 'How HitMaster ZK6 works: post, grade, keep the record',
+    description: 'What a signal is, when the board is posted, how each signal is graded, and what HitMaster does not claim.',
+    body: `<h1>How it works</h1>
+<h2>1. We post six signals every morning</h2>
+<p>A signal is a three-digit combination. We post six of them each morning, before the day's draws.</p>
+<h2>2. The draws happen</h2>
+<p>We follow 39 daily three-digit games across 42 states and provinces, midday and evening where a game has both.</p>
+<h2>3. We grade every signal the same day</h2>
+<p>After the draws, each signal is checked against the results. ${COPY.straight} means the same three digits in the same order. ${COPY.box} means the same three digits in any order.</p>
+<h2>4. Everything stays on the record</h2>
+<p>Matches and misses are both kept and both shown. You can check any day on the record page.</p>
+${button(ctx, 'how', 'inline', true)}
+<h2>What a signal is, exactly</h2>
+<p>${esc(VERBATIM.definition)}</p>
+<h2>What HitMaster does not do</h2>
+<p>We do not sell tickets. We are not part of any state or provincial lottery. We do not promise an outcome, and nothing here is financial advice. ${esc(VERBATIM.fairness)}</p>
+<h2>Why people follow it</h2>
+<p>One place to see 42 states and provinces. A board that arrives every morning. A record you can check yourself. A community that follows the draws together.</p>
+${button(ctx, 'how', 'footer')}`,
   });
 }
 
 export function freePage(ctx: Ctx): Page {
   return layout(ctx, {
     path: '/free/', type: 'free', crumbs: [['Free group', '/free/']],
-    title: 'The free HitMaster ZK6 group — the daily board at no cost',
-    description: 'The free group gets the full All-Day board every morning and the graded board the next day.',
-    h1: 'The free group',
-    body: `<p>Members of the free group get the full All-Day board every morning, six signals posted before the draw, and the same board graded afterwards.</p>
-${cta(ctx, 'free')}
-<p class="dim small">The group is on Facebook. Joining costs nothing.</p>
-<p><a href="/today/">See today's free board here</a></p>`,
+    title: 'The free HitMaster board, every morning on Facebook',
+    description: 'Join the free HitMaster ZK6 group on Facebook. Six signals every morning before the draw, and the graded board the next day.',
+    body: `<h1>The free board, every morning</h1>
+<p>Join the free group on Facebook and the day's six signals reach you each morning. The graded board follows the next day.</p>
+${button(ctx, 'free', 'hero', true)}
+<h2>What you get, free</h2>
+<ul class="list"><li>The day's six signals, each morning before the draws.</li><li>Yesterday's board, graded, with every match and every miss.</li><li>The midday and evening boards once they are released.</li><li>People who follow the draws in 42 states and provinces.</li></ul>
+<h2>What it costs</h2>
+<p>Nothing. You can leave the group whenever you like.</p>
+<h2>What it is not</h2>
+<p>${esc(VERBATIM.definition)}</p>
+${button(ctx, 'free', 'footer')}`,
   });
 }
 
@@ -243,42 +355,130 @@ export function proPage(ctx: Ctx): Page {
   const price = ctx.data.config.pro_price_display;
   const link = ctx.data.config.social_pro_url;
   return layout(ctx, {
-    path: '/pro/', type: 'pro', crumbs: [['Pro', '/pro/']],
-    title: 'HitMaster ZK6 Pro — the Midday and Evening boards before the draw',
-    description: 'Pro members get the Midday and Evening boards in full each morning, before the draw.',
-    h1: 'HitMaster ZK6 Pro',
-    body: `<p>Pro members get all three boards in full each morning: All-Day, Midday and Evening. The Midday and Evening boards appear on this site only after their draws.</p>
-${price && link ? `<p>Pro is ${esc(price)}.</p><a class="btn second" href="${esc(withUtm(link, 'pro', 'subscribe_pro'))}" rel="noopener">Subscribe to Pro</a>` : ''}
-<p class="dim small">${esc(VERBATIM.definition)}</p>
-<p>New here? Start with the free group.</p>
-${cta(ctx, 'pro')}`,
+    path: '/pro/', type: 'pro', crumbs: [['Pro', '/pro/']], sticky: false,
+    title: 'HitMaster ZK6 Pro: every board, before the draw',
+    description: `Pro members get every board for every session, uncovered, each morning before the draw.${price ? ` ${price}, through Facebook.` : ''}`,
+    body: `<h1>Pro: every board, before the draw</h1>
+<p>Pro is a private group on Facebook. Members get every board for every session each morning, with every digit shown, before the draws.</p>
+<h2>What Pro includes</h2>
+<ul class="list"><li>The All-Day, Midday and Evening boards every morning.</li><li>Each board graded the same day.</li><li>A daily brief that ranks the six signals on each board.</li><li>A members' room where questions get answered.</li></ul>
+${price ? `<h2>What it costs</h2>
+<p>${esc(price)}, billed by Facebook. You manage or cancel it in your Facebook settings.</p>` : ''}
+<h2>What Pro does not change</h2>
+<p>Pro gives you the boards sooner and in full. It does not change how likely any combination is to draw.</p>
+${link ? `<a class="btn pro" href="${esc(withUtm(link, 'pro', 'pro'))}" rel="noopener">See Pro on Facebook</a>` : ''}
+<p class="center" style="margin-top:16px"><a href="/free/">New here? Start with the free group.</a></p>`,
   });
 }
 
-const DRAFT = '<p class="panel"><strong>Template draft.</strong> This page is a draft awaiting the operator\'s review and is not legal advice.</p>';
+// Privacy and terms: no Ledger copy yet. Template drafts, noindex.
+const DRAFT = '<p class="card"><strong>Template draft.</strong> This page is a draft awaiting review and is not legal advice.</p>';
 export function privacyPage(ctx: Ctx): Page {
   return layout(ctx, {
-    path: '/privacy/', type: 'legal', index: false, crumbs: [['Privacy', '/privacy/']],
-    title: 'Privacy — HitMaster ZK6', description: 'What this site collects and what it does not.', h1: 'Privacy',
-    body: `${DRAFT}<h2>What this site collects</h2><p>Pages on this site set no cookies. Visits are counted with Cloudflare Web Analytics, which records page views without cookies and without building a profile of a visitor. When a button on this site is used, one count is added for that button for that day; nothing about the visitor is stored with it.</p>
-<h2>Links to other sites</h2><p>The free group and Pro are on Facebook. Facebook's own privacy policy applies there.</p>
-<h2>Contact</h2><p>Questions about this page can be sent through the free group.</p>`,
+    path: '/privacy/', type: 'legal', index: false, sticky: false, crumbs: [['Privacy', '/privacy/']],
+    title: 'Privacy | HitMaster ZK6', description: 'What this site collects and what it does not.',
+    body: `<h1>Privacy</h1>${DRAFT}<h2>What this site collects</h2><p>Pages on this site set no cookies. Visits are counted with Cloudflare Web Analytics, which records page views without cookies and without building a profile of a visitor.</p>
+<h2>Links to other sites</h2><p>The free group and Pro are on Facebook. Facebook's own privacy policy applies there.</p>`,
   });
 }
 export function termsPage(ctx: Ctx): Page {
   return layout(ctx, {
-    path: '/terms/', type: 'legal', index: false, crumbs: [['Terms', '/terms/']],
-    title: 'Terms — HitMaster ZK6', description: 'The terms for using this site.', h1: 'Terms',
-    body: `${DRAFT}<h2>What this site is</h2><p>${esc(VERBATIM.definition)}</p><p>This site is for information. It is for adults aged 18 and over. It is not affiliated with or endorsed by any ${agency()}.</p>
+    path: '/terms/', type: 'legal', index: false, sticky: false, crumbs: [['Terms', '/terms/']],
+    title: 'Terms | HitMaster ZK6', description: 'The terms for using this site.',
+    body: `<h1>Terms</h1>${DRAFT}<h2>What this site is</h2><p>${esc(VERBATIM.definition)}</p><p>This site is for information. It is for adults aged 18 and over.</p>
 <h2>Results</h2><p>${esc(VERBATIM.reference)}</p><p>${esc(VERBATIM.fairness)}</p>
-<h2>No advice</h2><p>Nothing on this site is financial advice or a recommendation to buy a ticket.</p>
-<p>${esc(VERBATIM.helpline)}</p>`,
+<h2>No advice</h2><p>Nothing on this site is financial advice or a recommendation to buy a ticket.</p>`,
   });
 }
 export function notFoundPage(ctx: Ctx): Page {
   return layout(ctx, {
     path: '/404.html', type: 'legal', index: false,
-    title: 'Page not found — HitMaster ZK6', description: 'That page is not here.', h1: 'That page is not here',
-    body: `<p><a href="/today/">Today's free board</a> &middot; <a href="/record/">The record</a></p>`,
+    title: 'Page not found | HitMaster ZK6', description: 'That page is not here.',
+    body: `<h1>That page is not here.</h1><p>Today's board is, though.</p><p><a href="/today/">See today's six signals</a></p>`,
   });
 }
+
+// ── Search pages (2.5–2.7, 3.8). Not open yet: built only as SAMPLE pages. ──
+const cellRow = (r: ResultRow) => signal(r.result_digits, 'plain', `${spaced(r.result_digits)}`);
+const games = (rs: ResultRow[]) => new Set(rs.map(r => r.jurisdiction)).size;
+const SESSION = { midday: 'Midday', evening: 'Evening' } as const;
+
+export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sample?: boolean } = {}): Page {
+  const rs = results.filter(r => r.jurisdiction === s.code).sort((a, b) => (a.date_et < b.date_et ? 1 : a.date_et > b.date_et ? -1 : a.session < b.session ? 1 : -1));
+  const vdate = rs[0]?.date_et ?? ctx.today;
+  const state = s.covers ? s.covers.slice(0, -1).join(', ') + ' and ' + s.covers[s.covers.length - 1] : s.name;
+  const h1 = s.covers ? `${state} ${s.game} results (${s.name})` : `${s.name} ${s.game} results`;
+  const one = s.sessions.length === 1;
+  const table = (rows: ResultRow[]) => `<table><thead><tr><th scope="col">Date</th><th scope="col">Draw</th><th scope="col">Result</th></tr></thead><tbody>${rows.map(r => `<tr><td>${fmtDay(r.date_et)}</td><td>${SESSION[r.session]}</td><td>${cellRow(r)}</td></tr>`).join('')}</tbody></table>`;
+  const latest = rs.filter(r => r.date_et === vdate);
+  const days30 = [...new Set(rs.map(r => r.date_et))].slice(0, 30);
+  const ms = ctx.data.matches.filter(m => m.jurisdiction === s.code && m.scope === 'allday' && m.slate_date <= vdate);
+  return layout(ctx, {
+    path: `/${s.slug}/`, type: 'state', crumbs: [[s.name, `/${s.slug}/`]], wide: true, sample: o.sample,
+    title: one ? `${h1}, evening draw` : `${h1}, midday and evening | HitMaster ZK6`,
+    description: `${s.name} ${s.game} results on record, verified through ${fmtDate(vdate)}, with every date a HitMaster signal matched in ${s.name}.`,
+    body: `<h1>${esc(h1)}</h1>
+<p class="sub">Verified through ${fmtDate(vdate)}</p>
+${s.code === 'OK' ? '<p>Evening draw on record. Midday draw not on record here.</p>' : ''}
+<h2>Latest results</h2>
+${table(latest)}
+<div class="wrap" style="margin-left:0">${askCard(ctx, 'state', `Every morning we post six signals before the ${s.name} draw, then grade them here the same day.`, ["See today's six signals", '/today/'])}</div>
+<h2>Last 30 days</h2>
+${table(rs.filter(r => days30.includes(r.date_et)))}
+<h2>On the record in ${esc(s.name)}</h2>
+<p>Each date one of our six signals matched a ${esc(s.name)} draw.</p>
+${ms.length ? `<table><tbody>${ms.map(m => `<tr><td>${fmtDay(m.slate_date)}</td><td>${signal(m.posted_order, m.match_type === 'straight' ? 'straight' : 'box')}</td><td>${labelOf(m)}, ${m.session}</td></tr>`).join('')}</tbody></table>` : `<p>No signal has matched a ${esc(s.name)} draw in the period shown.</p>`}
+<p class="small">${esc(VERBATIM.reference)}</p>`,
+  });
+}
+
+export function datePage(ctx: Ctx, date: string, results: ResultRow[], o: { sample?: boolean } = {}): Page {
+  const rs = results.filter(r => r.date_et === date);
+  const n = games(rs);
+  const group = (session: 'midday' | 'evening') => `<table><tbody>${rs.filter(r => r.session === session).sort((a, b) => streamLabel(a.jurisdiction).localeCompare(streamLabel(b.jurisdiction))).map(r => `<tr><th scope="row">${esc(streamLabel(r.jurisdiction))}</th><td>${cellRow(r)}</td></tr>`).join('')}</tbody></table>`;
+  const bySet = new Map<string, ResultRow[]>();
+  for (const r of rs) bySet.set(r.result_digits, [...(bySet.get(r.result_digits) ?? []), r]);
+  const multi = [...bySet.entries()].filter(([, v]) => v.length > 1);
+  return layout(ctx, {
+    path: `/results/${date}/`, type: 'date', crumbs: [[fmtDate(date), `/results/${date}/`]], wide: true, sample: o.sample,
+    index: n >= SITE.indexableAtStreams,
+    title: `${fmtDate(date)}: three-digit draws by state | HitMaster ZK6`,
+    description: `Every three-digit draw on record for ${fmtDate(date)}, by state and session. Covers ${n} of 39 games, verified results only.`,
+    body: `<h1>Three-digit draws for ${fmtDate(date)}</h1>
+<p class="sub">Covers ${n} of 39 games. Verified results only.</p>
+<h2>Midday draws</h2>
+${group('midday')}
+<div class="wrap" style="margin-left:0">${askCard(ctx, 'date', 'We post six signals every morning and grade them against draws like these the same day.')}</div>
+<h2>Evening draws</h2>
+${group('evening')}
+${multi.length ? `<h2>Drew in more than one place</h2><table><tbody>${multi.map(([d, v]) => `<tr><td>${signal(d)}</td><td>${v.map(r => `${esc(streamLabel(r.jurisdiction))} ${r.session}`).join(', ')}</td></tr>`).join('')}</tbody></table>` : ''}
+<p class="small">${esc(VERBATIM.reference)}</p>`,
+  });
+}
+
+export function numberPage(ctx: Ctx, nnn: string, results: ResultRow[], o: { sample?: boolean } = {}): Page {
+  const sorted = nnn.split('').sort().join('');
+  const since = results.filter(r => r.date_et >= SITE.historyStart);
+  const exact = since.filter(r => r.result_digits === nnn);
+  const any = since.filter(r => r.result_digits.split('').sort().join('') === sorted);
+  const n = games(since);
+  const dashed = nnn.split('').join('-');
+  const table = (rows: ResultRow[]) => rows.length ? `<table><thead><tr><th scope="col">Date</th><th scope="col">Where</th><th scope="col">Draw</th><th scope="col">Result</th></tr></thead><tbody>${rows.sort((a, b) => (a.date_et < b.date_et ? 1 : -1)).map(r => `<tr><td>${fmtDay(r.date_et)}</td><td>${esc(streamLabel(r.jurisdiction))}</td><td>${SESSION[r.session]}</td><td>${cellRow(r)}</td></tr>`).join('')}</tbody></table>` : '<p>None on record in the period shown.</p>';
+  return layout(ctx, {
+    path: `/number/${nnn}/`, type: 'number', crumbs: [[dashed, `/number/${nnn}/`]], wide: true, sample: o.sample,
+    index: n >= SITE.indexableAtStreams,
+    title: `${nnn}: every draw on record since ${SITE.historyStartLabel}`,
+    description: `Where and when ${dashed} drew, by state and session, exact order and any order. On record since ${SITE.historyStartLabel}.`,
+    body: `<div class="h1row"><h1>${dashed}: where and when it drew</h1><span class="hero">${signal(nnn)}</span></div>
+<p class="sub">On record since ${SITE.historyStartLabel}. Covers ${n} of 39 games.</p>
+<p>${esc(VERBATIM.fairness)}</p>
+<h2>Drawn in this exact order</h2>
+${table(exact)}
+<div class="wrap" style="margin-left:0">${askCard(ctx, 'number', 'Following a number? We post six signals every morning and grade them in the open.', ["See today's six signals", '/today/'])}</div>
+<h2>Drawn in any order</h2>
+${table(any)}
+<p class="small">${esc(VERBATIM.reference)}</p>`,
+  });
+}
+
+export { STREAMS };

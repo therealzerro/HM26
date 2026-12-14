@@ -14,9 +14,15 @@ import { lintText, VERBATIM } from '../site/lint';
 const fixtures = join(__dirname, '..', 'site', 'fixtures', 'sample.json');
 // December: Eastern time is UTC-5.
 const at = (et: string) => new Date(`2026-12-14T${et}:00-05:00`);
+// `boards` = what the HTML carries (design v2 shows the All-Day board only);
+// `given` = what the release clock hands the generator at that instant.
 const all = (now: Date) => {
   const r = buildSite({ now, fixtures });
-  return { r, boards: new Set(r.pages.flatMap(p => boardsIn(p.html)).map(([s, d]) => `${s}:${d}`)) };
+  return {
+    r,
+    boards: new Set(r.pages.flatMap(p => boardsIn(p.html)).map(([s, d]) => `${s}:${d}`)),
+    given: new Set(r.data.boards.map(b => `${b.scope}:${b.slate_date}`)),
+  };
 };
 
 describe('release clock (R3)', () => {
@@ -32,12 +38,13 @@ describe('release clock (R3)', () => {
   });
 
   it('8:00 AM ET: yesterday\'s All-Day board, no board of today, no Evening board of yesterday', () => {
-    const { r, boards } = all(at('08:00'));
+    const { r, boards, given } = all(at('08:00'));
     expect(r.findings).toEqual([]);
     expect(boards.has('allday:2026-12-13')).toBe(true);
-    expect(boards.has('midday:2026-12-13')).toBe(true);
-    expect(boards.has('evening:2026-12-12')).toBe(true);
-    for (const b of ['allday:2026-12-14', 'midday:2026-12-14', 'evening:2026-12-14', 'evening:2026-12-13']) expect(boards.has(b)).toBe(false);
+    expect(given.has('midday:2026-12-13')).toBe(true);
+    expect(given.has('evening:2026-12-12')).toBe(true);
+    for (const b of ['allday:2026-12-14', 'midday:2026-12-14', 'evening:2026-12-14', 'evening:2026-12-13']) { expect(boards.has(b)).toBe(false); expect(given.has(b)).toBe(false); }
+    expect([...boards].every(b => b.startsWith('allday:'))).toBe(true);
     for (const p of r.pages) expect(p.html).not.toMatch(/data-board="[a-z]+:2026-12-14"/);
   });
 
@@ -46,18 +53,18 @@ describe('release clock (R3)', () => {
   });
 
   it('8:50 AM ET: today\'s All-Day board and yesterday\'s Evening board; today\'s Midday and Evening held', () => {
-    const { r, boards } = all(at('08:50'));
+    const { r, boards, given } = all(at('08:50'));
     expect(r.findings).toEqual([]);
     expect(boards.has('allday:2026-12-14')).toBe(true);
-    expect(boards.has('evening:2026-12-13')).toBe(true);
-    expect(boards.has('midday:2026-12-14')).toBe(false);
-    expect(boards.has('evening:2026-12-14')).toBe(false);
+    expect(given.has('evening:2026-12-13')).toBe(true);
+    for (const b of ['midday:2026-12-14', 'evening:2026-12-14']) { expect(boards.has(b)).toBe(false); expect(given.has(b)).toBe(false); }
   });
 
   it('4:35 PM ET: today\'s Midday board; today\'s Evening board still held', () => {
-    const { r, boards } = all(at('16:35'));
+    const { r, boards, given } = all(at('16:35'));
     expect(r.findings).toEqual([]);
-    expect(boards.has('midday:2026-12-14')).toBe(true);
+    expect(given.has('midday:2026-12-14')).toBe(true);
+    expect(given.has('evening:2026-12-14')).toBe(false);
     expect(boards.has('evening:2026-12-14')).toBe(false);
   });
 
@@ -66,7 +73,8 @@ describe('release clock (R3)', () => {
     const raw = require(fixtures) as { boards: { slate_date: string; scope: string; posted_order: string }[] };
     const held = raw.boards.filter(b => b.slate_date === '2026-12-14').map(b => b.posted_order);
     const shown = new Set(raw.boards.filter(b => b.slate_date < '2026-12-14').map(b => b.posted_order));
-    const tiles = r.pages.flatMap(p => [...p.html.matchAll(/<div class="d">(\d{3})<\/div>/g)].map(m => m[1]));
+    const tiles = r.pages.flatMap(p => [...p.html.matchAll(/aria-label="Signal (\d) (\d) (\d)/g)].map(m => m[1] + m[2] + m[3]));
+    expect(tiles.length).toBeGreaterThan(6);
     for (const h of held.filter(x => !shown.has(x))) expect(tiles).not.toContain(h);
   });
 });
@@ -103,17 +111,55 @@ describe('pages', () => {
   it('has no Meta code, no client script, no secret; outbound links carry the UTM scheme', () => {
     for (const p of live.pages) {
       expect(p.html).not.toMatch(/connect\.facebook\.net|fbq\(|facebook-domain-verification/);
-      expect(p.html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')).not.toMatch(/<script/);
+      // One own inline script (sticky bar + the grading motion) and the JSON-LD block; nothing else.
+      expect(p.html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '').match(/<script[^>]*>/g)).toEqual(['<script data-hm>']);
+      expect(p.html).not.toMatch(/<script[^>]+src=/);
       expect(p.html).not.toMatch(/supabase|postgres|eyJhbGciOi/i);
     }
-    expect(live.pages[0].html).toContain('utm_source=site&amp;utm_medium=home&amp;utm_campaign=join_free');
+    expect(live.pages[0].html).toContain('utm_source=site&amp;utm_medium=home&amp;utm_campaign=hero');
   });
 
   it('takes the Pro price and link from config only', () => {
     const pro = (r: typeof live) => r.pages.find(p => p.path === '/pro/')!.html;
     expect(pro(live)).toContain(PRO_PRICE_DISPLAY);
     expect(pro(empty)).not.toMatch(/\$\d/);
-    expect(pro(empty)).not.toContain('subscribe_pro');
+    expect(pro(empty)).not.toContain('See Pro on Facebook');
+  });
+});
+
+describe('design v2', () => {
+  const prior = { 'allday:2026-12-14': { t: '8:45 AM', b: true } };
+  const today = (now: Date, p = prior) => buildSite({ now, fixtures, prior: p }).pages.find(x => x.path === '/today/')!.html;
+
+  it('state A says the board shown is yesterday\'s; state B carries the stamp', () => {
+    expect(today(at('08:00'))).toContain("Today's board is published here at 8:45 AM Eastern. This is yesterday's board.");
+    expect(today(at('08:00'))).not.toContain('Published here');
+    expect(today(at('09:00'))).toContain('Published here 8:45 AM Eastern, before the draws.');
+  });
+
+  it('keeps the first time a board went up, and does not say "before the draws" when it was not', () => {
+    const late = buildSite({ now: at('13:10'), fixtures });
+    expect(late.first['allday:2026-12-14']).toEqual({ t: '1:10 PM', b: false });
+    const html = late.pages.find(x => x.path === '/today/')!.html;
+    expect(html).toContain('Published here 1:10 PM Eastern.');
+    expect(html).not.toContain('before the draws');
+    expect(buildSite({ now: at('15:00'), fixtures, prior: late.first }).first['allday:2026-12-14'].t).toBe('1:10 PM');
+  });
+
+  it('never marks a match by color alone, uses one button name, and stays under 60 KB', () => {
+    const r = buildSite({ now: at('09:00'), fixtures, samples: true });
+    expect(r.findings).toEqual([]);
+    for (const p of r.pages) {
+      expect(Buffer.byteLength(p.html)).toBeLessThan(60 * 1024);
+      for (const m of p.html.matchAll(/class="sig s-(straight|box)" role="img" aria-label="([^"]*)"/g)) {
+        if (/^Signal/.test(m[2])) expect(m[2]).toMatch(new RegExp(`${m[1]} match in`));
+      }
+      for (const b of p.html.matchAll(/<a class="btn"[^>]*>([^<]*)<\/a>/g)) expect(b[1]).toBe('Join the free group on Facebook');
+    }
+    const samples = r.pages.filter(p => p.sample);
+    expect(samples.map(p => p.path)).toEqual(['/florida/', expect.stringMatching(/^\/results\//), '/number/482/']);
+    for (const p of samples) { expect(p.index).toBe(false); expect(p.html).toContain('SAMPLE'); }
+    expect(buildSite({ now: at('09:00'), fixtures }).pages.some(p => p.sample)).toBe(false);
   });
 });
 

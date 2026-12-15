@@ -1,0 +1,81 @@
+# OPS-13 — Operator console · Phase 0 plan (Ledger work order 2026-12-15 3:40 PM, part C)
+
+**Plan only. Nothing here is built, applied or deployed.** No member email, name or lead row appears in this file.
+
+## C1. Separation
+
+| Point | Plan |
+|---|---|
+| Own build | A new folder `/console` with its own entry and its own build script (`npm run web:console`), a plain web app. It imports nothing from `app/`, `components/member/` or `components/admin/`; the member build imports nothing from `/console`. |
+| Own address | A third Pages project on a test address (name is the operator's), `noindex`, no link to it from the site, the join page, the member app or any Meta- or YouTube-bound string (added to `check:search-site`). |
+| Own sign-in gate | The same email-link sign-in the member app uses, on the console's own return address. After sign-in the console calls one function, `console-whoami`; anything but "operator" shows a closed page and signs out. |
+| Operator check on every call | All console data comes from ONE edge function family (`console-*`), each call carrying the signed-in account's token. The function asks the auth server who the caller is and checks `internal_accounts` (kind `operator`, from OPS-12) on **every** call. No console data is readable with the public key, and no table gets a browser grant. The admin key is not in the console bundle. |
+| No operator code in the member bundle | The existing bundle scan stays and gains the console's marker strings ("Claims queue", "Entitlement history", "Operator log", "Orders"). A second scan fails the console build if it finds a member-screen marker, so the two cannot be merged by accident. |
+| Operator action log | Every write function writes one row to `operator_log` (who = account id, what, target id, reason, when) in the same transaction as the change. No write path skips it. |
+
+## C2. Version 1 screens and where each number comes from
+
+| Tab | Shows | Source (server function, operator-only) | New database object |
+|---|---|---|---|
+| MEMBERS | totals; Free and Pro; Pro by source (Facebook claim, pass, by hand); new per day; active in 7 and 30 days; by state; by sign-up source tag; searchable list (email shown to the operator only) | `console-members` | `console_member_counts()`, `console_member_list(q, page)`; "active" needs a last-seen stamp: **one new column** `profiles.last_seen_at`, written at most once a day by `member_access` (no timer). Until that ships, "active" reads the auth server's last sign-in time, which undercounts returning members who stay signed in. |
+| LIST | `web_leads` by day, state, source, page; leads that became members; unsubscribes | `console-list` | `console_lead_counts()`. "Became members" = a lead address equal to an account address, compared on the server; the console receives counts, and addresses only in the member list. |
+| PRO | claims queue with approve / reject; grant and end by hand, with a reason; entitlement history | `console-pro` | none new: `pro_admin_overview`, `pro_claim_decide`, `pro_admin_grant`, `pro_admin_revoke` (M3, applied). A reason becomes required. History = all `pro_entitlements` rows for one member, newest first. |
+| PAYMENTS | see C3 | `console-orders` | see C3 |
+| LOG | every operator action, who and when | `console-log` | `operator_log` |
+
+Every count leaves out `internal_accounts` (operator and test) and `operator_preview` rows (OPS-12, B3). The console shows that exclusion as one line under each total.
+
+## C3. Payments — built READY and OFF
+
+| Piece | Plan |
+|---|---|
+| Pass catalog | `constants/passCatalog.ts`: pass ids, lengths in days and prices. Prices come from this one config (as the Pro price does today from `constants/proOffer.ts`); the price scan is widened so a typed-in price fails the build. Empty until the operator rules lengths and prices. |
+| Orders | `orders` (id, account id, pass id, amount and currency copied from the catalog at creation, state, provider, provider reference, created, paid, entitlement id) and `order_events` (append-only: every confirmation received, raw body hash, signature result, state before and after). No browser grant on either. |
+| Order states | `created` → `pending` → `paid`; side exits `expired`, `underpaid`, `late`, `failed`, `refunded`, `cancelled`. Only `paid` grants. `underpaid` and `late` wait in an operator queue; nothing is granted automatically from them. |
+| Confirmation receiver | One edge function `order-confirm`: checks the provider's signature over the raw body with a constant-time compare, refuses on mismatch, and is idempotent on the provider's delivery id (a repeat is answered 200 and changes nothing). It never trusts an amount in the body without matching the order's stored amount and currency. |
+| Automatic entitlement on paid | In the same transaction as the move to `paid`: one `pro_entitlements` row, source `pass` (new allowed source; see "differs" below), linked by `order_id` (the column exists since M3), starting at the later of now and the end of the member's current dated Pro. |
+| Hand adjustment | Operator-only, reason required, logged: mark paid, extend, end, refund-mark. |
+| Provider interface | `PaymentProvider { createOrder, verifyConfirmation, parseConfirmation }` with ONE implementation: `TestProvider` (signs with a test secret generated at test time, never stored). No real provider, key, wallet or account. A switch `PAYMENTS_LIVE = false`; while false, `order-create` refuses every caller but an operator account, so nothing a member can reach exists. No "buy" control ships in the member app. |
+
+**Decisions the operator owes at the payment step (none needed now):**
+1. Provider (Phase 0 recommended BTCPay Server self-hosted, second choice Zaprite; both findings are a year-end 2026 reading and need re-reading on the day).
+2. Pass lengths and prices.
+3. Refund wording, and whether a refund ends Pro at once or lets it run out.
+4. What an underpaid payment does (wait for top-up, refund, or grant pro-rata) and what a late payment does (grant, or queue for his decision).
+5. A pass bought while the member holds open-ended Facebook Pro: when does it start? (M3 left this open: there is no end date to start after.)
+6. Whether the "5 days left, add days now" line (built, off since M3) turns on with passes.
+
+**Where this plan differs from MKT-108 (section 4 provider check, section 6 cost, M4):**
+- MKT-108 M4 was written around one provider (crypto pass, BTCPay) and the entitlement source `crypto`. This plan is provider-neutral: the interface and a test provider only, and a new source `pass` so the record does not assert a payment method. `crypto` stays valid for rows a crypto provider would write later.
+- MKT-108 put "Orders list and late-payment queue" on the app's Admin tab. Here they live in the console only; the app's Admin tab gains nothing.
+- MKT-108 section 6 priced a server ($10–25 a month, estimate). This plan adds **no new monthly cost** until a real provider is chosen: the console is a third Pages project and edge functions on the current plan (project limits not re-checked today).
+- MKT-108 had the site's "Go Pro on the site" door open a checkout. That door stays hidden (`proCheckoutUrl` empty) until `PAYMENTS_LIVE`.
+
+## C4. What the console needs first, and the order
+
+| Order | Item | State today | Why the console needs it |
+|---|---|---|---|
+| 1 | `admin-ops` deploy (M1-g) | built, not deployed | closes the open admin function before a second operator surface exists |
+| 2 | the other M1-g function deploys (caller check in each) | built, not deployed | the console must not be the only checked door while eleven functions answer the public key |
+| 3 | OPS-12 migration (`internal_accounts`) | built, not applied | the console's operator check reads it |
+| 4 | `pro-admin` deploy | built, not deployed | PRO tab: grant, end, overview |
+| 5 | `pro-claim` deploy | built, not deployed | claims have to exist before a claims queue shows anything |
+| 6 | stage 2b migration (close the tables, Pro-only reads) | written, not applied; its pre-flight list is not all true yet | until it runs, Free / Pro is not enforced at the tables, so the console's Free and Pro counts describe a rule the server does not fully hold |
+| 7 | console migrations (`operator_log`, counts functions, `last_seen_at`), then `console-*` functions, then the console build | not written | — |
+| 8 | payments migrations and `order-*` functions, `PAYMENTS_LIVE` false | not written | — |
+
+Items 1–6 are the operator's own word, one at a time, smoke after each. The console can be **built** against sample data before any of them; it cannot be **used** before 1–5.
+
+## C5. After launch — listed, none built
+
+- Result imports in the console (today: the app's Admin tab and `npm run import:results`).
+- Tools for the non-member email list (send, segments, the daily board email). Blocked on `LIST_MAIL_LIVE` and the SES case in any event.
+- Other operator systems: Daily Workflow, reel and caption tools, site publish, engine config view, fault monitor.
+- Refunds through a provider, tax records, pass gifting, promo codes.
+
+## Open questions for Ledger
+
+1. Console sign-in: the same email-link as members (plan above), or a second factor on top?
+2. `last_seen_at`: accept one daily write per member inside `member_access`, or keep "active" on sign-in times only?
+3. Is `pass` acceptable as the entitlement source name, with `crypto` kept for later?
+4. Member list search: by email only, or also by the 8-character account id the Account screen shows?

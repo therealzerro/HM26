@@ -86,6 +86,8 @@ const EMPTY: Record<string, unknown> = { member_boards: [], member_matches: [], 
         });
         return { overflowX: document.documentElement.scrollWidth - window.innerWidth, small: [...new Set(small)].slice(0, 12), smallCount: small.length };
       }));
+      rec.text = (await page.innerText('body')).split('\n').map(t => t.trim()).filter(Boolean);   // every line on screen, for the word check
+      if (process.env.TEXT_ONLY) { log.push(rec); console.log(`✓ ${name} (text)`); await ctx.close(); return; }
       await page.screenshot({ path: path.join(out, name + '.png') });
       if (o.state === 'open') { await page.setViewportSize({ width: o.w, height: TALL[o.w] }); await page.waitForTimeout(500); await page.screenshot({ path: path.join(out, name + '_full.png') }); }
     }
@@ -96,6 +98,7 @@ const EMPTY: Record<string, unknown> = { member_boards: [], member_matches: [], 
   const want = (s: string) => !only.length || only.includes(s);
   const jobs: Parameters<typeof shoot>[0][] = [];
   for (const [w, h, dpr] of WIDTHS) for (const theme of ['dark', 'light']) {
+    if (process.env.TEXT_ONLY && (w !== 390 || theme !== 'dark')) continue;   // the words are the same at every width and theme
     // 01: the sign-in page, a visitor (no session)
     if (want('sign-in')) {
       const base1 = { n: 1, screen: 'sign-in', addr: '/sign-in', tier: 'visitor', w, h, dpr, theme, signedIn: false };

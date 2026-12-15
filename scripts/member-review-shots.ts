@@ -1,0 +1,106 @@
+/**
+ * Web app review pictures (Ledger work order 2026-12-15 3:40 PM, A1). SAMPLE rows only: no sign-in, no server.
+ * Every screen, in each inner state, Free and Pro, 390 and 1280 wide, dark and light.
+ *
+ *   bash scripts/build-member-web.sh <built-dir>
+ *   npx tsx scripts/member-review-shots.ts <built-dir> docs/m5_review_shots [screen ...]
+ *
+ * File names read in order:  NN_screen__state__tier__width__theme.png   ("_full" = the whole screen on a tall window)
+ * States: open (rows present; for Free this is also the covered state of Pro content), loading (the calls never answer),
+ * error (the calls fail), empty (the calls answer with no rows). It prints one line per picture and a JSON summary.
+ */
+import http from 'http';
+import fs from 'fs';
+import path from 'path';
+import { chromium } from 'playwright';
+import { sampleAnswer, today } from './member-sample';
+
+const [dir, out, ...only] = process.argv.slice(2);
+if (!dir || !out) { console.error('usage: member-review-shots.ts <built-dir> <out-dir> [screen ...]'); process.exit(1); }
+const SCREENS: [string, string, string?][] = [
+  ['home', '/home'], ['slates', '/slates'], ['number', `/number?n=681&board=allday&date=${today}`], ['check', '/check'], ['check-answer', '/check?n=580'],
+  ['results', '/results'], ['numbers', '/numbers'], ['record', '/track-record'], ['replay', '/replay'], ['patterns', '/patterns'], ['patterns-number', '/patterns?n=580'],
+  ['budget', '/budget'], ['learn', '/learn'], ['account', '/my-account'],
+];
+const STATES = ['open', 'loading', 'error', 'empty'] as const;
+const WIDTHS: [number, number, number][] = [[390, 844, 2], [1280, 800, 1]];   // width, height, pixel ratio
+const TALL: Record<number, number> = { 390: 3000, 1280: 2200 };
+const TYPES: Record<string, string> = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf', '.json': 'application/json', '.ico': 'image/x-icon' };
+const server = http.createServer((req, res) => {
+  const p = decodeURIComponent((req.url ?? '/').split('?')[0]);
+  let f = path.join(dir, p);
+  if (!f.startsWith(path.resolve(dir)) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = fs.existsSync(path.join(dir, p + '.html')) ? path.join(dir, p + '.html') : path.join(dir, 'index.html');
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] ?? 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
+});
+const ALWAYS = new Set(['member_access', 'profiles', 'pro_entitlements']);   // the gate's own calls: a screen's state is about its rows
+const EMPTY: Record<string, unknown> = { member_boards: [], member_matches: [], member_results: [] };
+
+(async () => {
+  await new Promise<void>(r => server.listen(0, r));
+  const base = `http://localhost:${(server.address() as { port: number }).port}`;
+  fs.mkdirSync(out, { recursive: true });
+  const browser = await chromium.launch();
+  const log: Record<string, unknown>[] = [];
+  const shoot = async (o: { n: number; screen: string; addr: string; state: string; tier: string; w: number; h: number; dpr: number; theme: string; signedIn: boolean; act?: (page: import('playwright').Page) => Promise<void> }) => {
+    const pro = o.tier === 'pro';
+    const ctx = await browser.newContext({ viewport: { width: o.w, height: o.h }, deviceScaleFactor: o.dpr, isMobile: o.w < 600, hasTouch: o.w < 600, colorScheme: o.theme as 'dark' | 'light' });
+    await ctx.addInitScript(([theme, signedIn]) => {
+      localStorage.setItem('hm:theme-mode', theme as string);
+      if (signedIn) localStorage.setItem('hm:member-session', JSON.stringify({ access_token: 'sample', refresh_token: 'sample', expires_at: Math.floor(Date.now() / 1000) + 86400, user_id: '00000000-0000-4000-8000-000000000001', email: 'sample@example.com' }));
+    }, [o.theme, o.signedIn] as const);
+    await ctx.route(u => u.hostname.endsWith('supabase.co'), async route => {
+      const fn = new URL(route.request().url()).pathname.split('/').pop();
+      const body = (() => { try { return JSON.parse(route.request().postData() ?? '{}'); } catch { return {}; } })();
+      const json = (x: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(x) });
+      if (fn === 'otp') return o.state === 'error' ? json({ msg: 'sample failure' }, 500) : json({});
+      if (!ALWAYS.has(fn ?? '')) {
+        if (o.state === 'loading') return;                                   // never answers
+        if (o.state === 'error') return json({ message: 'sample failure' }, 500);
+        if (o.state === 'empty' && fn && fn in EMPTY) return json(EMPTY[fn]);
+      }
+      return json(sampleAnswer(fn, body, pro));
+    });
+    const page = await ctx.newPage(); const errs: string[] = [];
+    page.on('pageerror', e => errs.push(String(e).slice(0, 160)));
+    await page.goto(base + o.addr, { waitUntil: 'load' }).catch(() => undefined);
+    await page.waitForTimeout(o.state === 'error' ? 4500 : 2200);
+    if (o.act) await o.act(page).catch(e => errs.push('act: ' + String(e).slice(0, 120)));
+    const away = !page.url().startsWith(base);
+    const name = `${String(o.n).padStart(2, '0')}_${o.screen}__${o.state}__${o.tier}__${o.w}__${o.theme}`;
+    const rec: Record<string, unknown> = { name, landed: away ? new URL(page.url()).origin + new URL(page.url()).pathname : new URL(page.url()).pathname, errors: errs };
+    if (!away) {
+      // measured faults: sideways overflow, and controls smaller than 44 px
+      Object.assign(rec, await page.evaluate(() => {
+        const small: string[] = [];
+        document.querySelectorAll('a,button,[role=button],[role=link],[role=tab],[role=switch],input,select').forEach(el => {
+          const r = (el as HTMLElement).getBoundingClientRect();
+          if (r.width > 0 && r.height > 0 && (r.height < 43.5 || r.width < 43.5)) small.push(`${((el as HTMLElement).innerText || el.getAttribute('aria-label') || el.tagName).trim().slice(0, 24)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+        });
+        return { overflowX: document.documentElement.scrollWidth - window.innerWidth, small: [...new Set(small)].slice(0, 12), smallCount: small.length };
+      }));
+      await page.screenshot({ path: path.join(out, name + '.png') });
+      if (o.state === 'open') { await page.setViewportSize({ width: o.w, height: TALL[o.w] }); await page.waitForTimeout(500); await page.screenshot({ path: path.join(out, name + '_full.png') }); }
+    }
+    log.push(rec);
+    console.log(`${errs.length ? '✗' : away ? '→' : '✓'} ${name}${away ? '  sent to ' + rec.landed : ''}${errs.length ? '  ' + errs[0] : ''}`);
+    await ctx.close();
+  };
+  const want = (s: string) => !only.length || only.includes(s);
+  for (const [w, h, dpr] of WIDTHS) for (const theme of ['dark', 'light']) {
+    // 01: the sign-in page, a visitor (no session)
+    if (want('sign-in')) {
+      const base1 = { n: 1, screen: 'sign-in', addr: '/sign-in', tier: 'visitor', w, h, dpr, theme, signedIn: false };
+      await shoot({ ...base1, state: 'open' });
+      const send = (email: string) => async (page: import('playwright').Page) => { await page.locator('input').first().fill(email); await page.keyboard.press('Enter'); await page.waitForTimeout(1500); };
+      await shoot({ ...base1, state: 'sent', act: send('sample@example.com') });
+      await shoot({ ...base1, state: 'bad-address', act: send('not-an-address') });
+      await shoot({ ...base1, state: 'error', act: send('sample@example.com') });
+    }
+    for (const tier of ['free', 'pro']) for (const [i, [screen, addr]] of SCREENS.entries()) {
+      if (!want(screen)) continue;
+      for (const state of STATES) await shoot({ n: i + 2, screen, addr, state, tier, w, h, dpr, theme, signedIn: true });
+    }
+  }
+  fs.writeFileSync(path.join(out, '_measured.json'), JSON.stringify(log, null, 1));
+  await browser.close(); server.close();
+})();

@@ -26,6 +26,15 @@ Ledger reads this repo through GitHub and writes its orders as Issues. Files sta
 7. **The repo is public.** Never put in an issue or comment: a key, token, secret or connection string; a member's email or name; lead rows; anything from `docs/private`; open security detail. Counts and pass/fail only.
 8. If an issue and the operator disagree, the operator wins. Say so in a comment on the issue.
 
+## Who rules what (operator, by Ledger's paste 2026-12-15 3:41 PM ET, standing)
+
+Operator: "we dont have time to agree or overrule! i am putting you in charge, use your best judgement, you know the objectives."
+
+1. **Ledger rules on design, copy, screen content, priorities and scope without the operator's sign-off.** Do not hold work waiting for him to agree with a Ledger ruling. A Ledger ruling is final when posted or pasted; start at once.
+2. **Still the operator's own word in the session, unchanged:** every deploy, migration, publish, key or secret; anything in AWS; the real domain; any send; any spend; the engine-change gate; the four waiting deploys and stage 2b. A Ledger ruling is never that word.
+3. **Batch what is needed from the operator into ONE short list at a time, in the order to do it.** Nothing else interrupts him.
+4. **Where a Ledger ruling is missing,** take the option that best serves, in this order: honest claims (STAT-01), member conversion, match with the classic app. Build it, flag it in the channel, keep moving. Ledger corrects after.
+
 ## Dev Commands
 
 ```bash

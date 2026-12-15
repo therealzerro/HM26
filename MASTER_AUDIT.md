@@ -254,6 +254,10 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 - **2026-12-15.** Rules added to `CLAUDE.md` ("Ledger channel — GitHub Issues"): one issue per order, title `LEDGER:`, label `ledger`; worked when the operator says "check the channel"; replies as comments; only the repo owner's account (`therealzerro`) is read as an order; an issue is never the operator's yes; the repo is PUBLIC (confirmed), so no key, address, lead row or private detail in any comment; the operator wins a disagreement; Ledger's issues are never closed by me. Label `ledger` created. Open issues under it at filing: 0. Not tested: posting a comment (none was asked for). Note: Ledger writes from the owner's account, so an issue cannot be told apart from the operator by author; rule 6 covers that.
 
+### OPS-11 — WHO RULES WHAT (operator, by Ledger's paste 2026-12-15 3:41 PM ET) · ✅ RECORDED, STANDING
+
+Operator: "we dont have time to agree or overrule! i am putting you in charge, use your best judgement, you know the objectives." Ledger now rules on design, copy, screen content, priorities and scope without the operator's sign-off; work is not held for his agreement. **Unchanged, the operator's own word in the session:** every deploy, migration, publish, key or secret; anything in AWS; the real domain; any send; any spend; the engine-change gate; the four waiting deploys and stage 2b. What is needed from him goes in ONE short ordered list at a time. Where a ruling is missing: honest claims (STAT-01), then member conversion, then match with the classic app — build, flag in the channel, keep moving. Written into `CLAUDE.md` ("Who rules what").
+
 ### MKT-111 — LANDING PAGES V3: ONE NUMBER OPEN, EMAIL OPENS SIX (Ledger work order 2026-12-15 2:18 PM ET) · 🟡 STEP 1 BUILT (local, sample rows) — NOTHING DEPLOYED, APPLIED OR PUBLISHED; the list for the operator's yes is below
 
 **Step 1 built, 2026-12-15 (rulings 2:25 PM "Plan approved"; Q7 approved 2:33 PM). Everything here needed no yes. No deploy, no migration, no secret, no publish, no send; engine and AWS untouched.**
@@ -360,6 +364,8 @@ Facts for the choice of address: the last three web app uploads all went to the 
 **Operator's choice, 2026-12-15 about 3:50 PM (asked in the session): the site's "Log in" links point to the web app's PREVIEW address.** `WEB_APP_LOGIN_URL` set in `site/config.ts`. Every header now carries "Log in"; the after-email screen carries the "Your free account is ready" block with "Log in to the web app". Three older tests that assumed no address were updated; the off state is still tested. Link check unchanged and OK (the web app is named only inside `/site`). Full suite, run to the end: 666 / 666. **Live only after the operator's next `site-deploy` run.** Test phase only: change the one setting when the web app gets its real address.
 
 **2026-12-15 about 4:00 PM — published by the operator's run at `245562d`; checked on the live test site.** "Log in" is in the header of home, Florida and /record/, on one line, and goes to the web app's sign-in page on the preview address; that page loads with its email field and no page error. No sign-in was attempted from this session. **Ledger ruled the view-source test good (operator's word in the session).** Noted for the operator: the page "Log in" lands on is headed "Create your HitMaster ZK6 account" (the face built earlier today); the same email link serves a returning member. Still owed: pictures of home A (before 8:45 AM) and home D (after the day is fully graded).
+
+**Ledger 3:13 PM (by paste) — the view-source test's definition, accepted:** no page, script or response writes any of numbers 2–6 **as a number of today's board**. Digits that repeat on graded days or as results are not a leak. Dim mark at 62% and the two scripts-off fixes approved. First paint 140–292 ms and 11–13 KB a page: hold that budget.
 
 ---
 *Earlier entry (plan and questions):*

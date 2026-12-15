@@ -106,7 +106,7 @@ export default function SlatesScreen() {
   const [creditsError, setCreditsError] = useState(false);
   const [savingSlate, setSavingSlate] = useState(false);
   const [slateSavedMsg, setSlateSavedMsg] = useState('');
-  const [viewMode, setViewMode] = useState<'list' | 'compact'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'compact'>('compact');
   const [regenConfirm, setRegenConfirm] = useState<{ visible: boolean; isLocked: boolean }>({ visible: false, isLocked: false });
 
   const isFree = user?.role === 'free';

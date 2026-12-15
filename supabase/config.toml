@@ -48,3 +48,9 @@ verify_jwt = false
 # link (functions/_shared/leadLink.ts); a GET changes nothing; without the secret every call is refused.
 [functions.lead-unsubscribe]
 verify_jwt = false
+
+# MKT-111: today's All-Day board for the public site. NOT DEPLOYED (needs the operator's yes, its migration and
+# SITE_MEMBER_TOKEN_SECRET). Called by a page in a browser, so no JWT: with no device token it answers with the
+# number posted 1st only, and only after the 8:45 AM release; numbers 2 to 6 need a token this server signed.
+[functions.site-board]
+verify_jwt = false

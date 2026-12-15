@@ -1,0 +1,69 @@
+// site-board — MKT-111 (Ledger 2026-12-15): today's All-Day board for the public site, read-only.
+// BUILT, NOT DEPLOYED: needs the operator's yes, its migration (2026_12_15_mkt111_site_board.sql) and
+// one secret only the operator sets (SITE_MEMBER_TOKEN_SECRET).
+//
+// THE HARD GATE. Today's numbers 2 to 6 are in no page, no script and no other public answer until
+// the day is fully graded. This function is the only door to them, and it opens only when ALL hold:
+//   - the caller sends a device token this server signed (functions/_shared/memberToken.ts), not run out;
+//   - today's All-Day board has passed its public release (8:45 AM Eastern) and is a whole, posted board
+//     (the same view the site is built from decides that: public.site_public_boards);
+//   - the caller's network is under the hourly limit.
+// With NO token it answers with the number posted 1st only, after the same release. That number is
+// public on the page already; this lets a page that was built before 8:45 show it without a new
+// publish (Ledger Q7: no timer; the visitor's own page load is the event).
+//
+//   GET, header "Authorization: Bearer <token>" (optional)
+//   200 { date, set_at, before, member, rows: [{ rank, n, e }] }     rows: 1 without a token, 6 with one
+//   401 { error: 'token' }      a token was sent and is forged or run out (the page forgets it)
+//   403 { error: 'origin' }     not one of our own pages
+//   404 { error: 'none' }       before release, or no board posted today (one answer for both)
+//   429 { error: 'limited' }
+// It writes one rate-limit row (a one-way hash of the network address) and nothing else.
+// It logs counts and states only: never a number, a token or a network address.
+
+import { originAllowed } from '../_shared/webLead.ts';
+import { bearer, memberTokenValid } from '../_shared/memberToken.ts';
+
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
+const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+const MEMBER_SECRET = Deno.env.get('SITE_MEMBER_TOKEN_SECRET') ?? '';
+const PEPPER = Deno.env.get('WEB_LEAD_PEPPER') ?? SERVICE_KEY.slice(-24);
+const ORIGINS = (Deno.env.get('WEB_LEAD_ORIGINS') ?? 'https://hitmasterzk.com,https://www.hitmasterzk.com,https://hitmasterzk.pages.dev').split(',').map(s => s.trim()).filter(Boolean);
+
+const sha = async (s: string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map(b => b.toString(16).padStart(2, '0')).join('');
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get('origin');
+  const ok = originAllowed(origin, ORIGINS);
+  const headers = {
+    ...(ok ? { 'Access-Control-Allow-Origin': origin as string, Vary: 'Origin' } : {}),
+    'Access-Control-Allow-Headers': 'authorization', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Max-Age': '86400',
+    'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex',
+  };
+  const json = (status: number, payload: unknown) => new Response(JSON.stringify(payload), { status, headers });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers });
+  if (req.method !== 'GET') return json(405, { error: 'method' });
+  if (!SUPABASE_URL || !SERVICE_KEY) return json(503, { error: 'try_again' });
+  if (!ok) return json(403, { error: 'origin' });
+
+  const token = bearer(req.headers.get('authorization'));
+  const sentSomething = !!req.headers.get('authorization');
+  const member = token ? await memberTokenValid(token, MEMBER_SECRET, Date.now()) : false;
+  // A header that is not a good token is refused outright: it never falls back to the open answer by accident.
+  if (sentSomething && !member) return json(401, { error: 'token' });
+
+  const ip = req.headers.get('cf-connecting-ip') ?? (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim();
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/site_board_today`, {
+    method: 'POST',
+    headers: { apikey: SERVICE_KEY, Authorization: 'Bearer ' + SERVICE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_net_key: ip ? await sha(`b|${PEPPER}|${ip}`) : null, p_member: member }),
+  }).catch(() => null);
+  if (!res || !res.ok) { console.error(`[site-board] database refused (${res?.status ?? 'no answer'})`); return json(500, { error: 'try_again' }); }
+  const out = await res.json().catch(() => null) as { state?: string; date?: string; set_at?: string; before?: boolean; rows?: unknown[] } | null;
+  if (out?.state === 'limited') return json(429, { error: 'limited' });
+  if (out?.state !== 'ok' || !Array.isArray(out.rows)) return json(404, { error: 'none' });
+  // Belt and braces: whatever the database sent, a caller without a token never gets more than the first.
+  const rows = member ? out.rows.slice(0, 6) : out.rows.slice(0, 1);
+  console.log(`[site-board] ${member ? 'member' : 'open'}: ${rows.length}`);
+  return json(200, { date: out.date, set_at: out.set_at, before: out.before === true, member, rows });
+});

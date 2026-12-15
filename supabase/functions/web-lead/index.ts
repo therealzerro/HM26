@@ -25,12 +25,15 @@
  * Logs: outcome and page only. Never an email, never a network address.
  */
 import { checkLead, originAllowed, LOGIN_PAGE } from '../_shared/webLead.ts';
+import { mintMemberToken, MIN_MEMBER_SECRET } from '../_shared/memberToken.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const TURNSTILE_SECRET = Deno.env.get('TURNSTILE_SECRET_KEY') ?? '';
 const PEPPER = Deno.env.get('WEB_LEAD_PEPPER') ?? SERVICE_KEY.slice(-24);
 const PROXY_SECRET = Deno.env.get('WEB_LEAD_PROXY_SECRET') ?? '';
+// MKT-111: signs the device token the site's pages keep after a sign-up. Only the operator sets it. Without it the answer carries no token.
+const MEMBER_SECRET = Deno.env.get('SITE_MEMBER_TOKEN_SECRET') ?? '';
 const ORIGINS = (Deno.env.get('WEB_LEAD_ORIGINS') ?? 'https://hitmasterzk.com,https://www.hitmasterzk.com,https://join.hitmasterzk.com,https://hitmasterzk.pages.dev,https://hitmasterzk-join.pages.dev')
   .split(',').map(s => s.trim()).filter(Boolean);
 // The 39 draw pages of the site (site/streams.ts), by page name ("florida", "tri-state"). A value not here is stored as no state.
@@ -88,5 +91,8 @@ Deno.serve(async (req: Request) => {
   if (!res.ok) { console.error(`[web-lead] ${checked.lead.source_page}: database refused (${res.status})`); return json(500, { error: 'try_again' }); }
   console.log(`[web-lead] ${checked.lead.source_page}: ${outcome}`);
   if (outcome === 'limited') return json(429, { error: 'try_again' });
-  return json(200, { ok: true }); // 'added' and 'already' answer alike
+  // 'added' and 'already' answer alike, token included (MKT-111): the token holds nothing personal and
+  // opens only today's free board, so a repeat address is not told apart from a new one.
+  // NOT DEPLOYED until the operator's yes.
+  return json(200, { ok: true, ...(MEMBER_SECRET.length >= MIN_MEMBER_SECRET ? { token: await mintMemberToken(MEMBER_SECRET, Date.now()) } : {}) });
 });

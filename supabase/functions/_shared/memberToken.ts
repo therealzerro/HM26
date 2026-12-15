@@ -1,0 +1,45 @@
+// MKT-111 (Ledger 2026-12-15) — the device token a visitor's browser keeps after giving an email.
+// PURE (Web Crypto only): the same file runs in the edge functions and in the tests.
+//
+// It holds NOTHING personal: no address, no row id. Only the moment it stops working, signed.
+//   token = m1.<expiry, seconds, base 36>.<HMAC-SHA256 over "member-v1:<expiry>">
+// It opens one thing: today's six All-Day numbers, after their public release. Deleting an address
+// does not void a token (Ledger Q6: accepted, since it holds nothing personal).
+// Signed with SITE_MEMBER_TOKEN_SECRET, a secret of its own that only the operator sets.
+
+const enc = new TextEncoder();
+const b64url = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function sign(exp: number, secret: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return b64url(await crypto.subtle.sign('HMAC', key, enc.encode(`member-v1:${exp}`)));
+}
+
+/** Ledger Q6: a device stays a member for 365 days. */
+export const MEMBER_TOKEN_DAYS = 365;
+/** A shorter secret is refused: it could be guessed. */
+export const MIN_MEMBER_SECRET = 32;
+
+export async function mintMemberToken(secret: string, nowMs: number): Promise<string> {
+  if (secret.length < MIN_MEMBER_SECRET) throw new Error('member token: no signing secret');
+  const exp = Math.floor(nowMs / 1000) + MEMBER_TOKEN_DAYS * 86400;
+  return `m1.${exp.toString(36)}.${await sign(exp, secret)}`;
+}
+
+/** True only for a token this server signed that has not run out. */
+export async function memberTokenValid(token: string | null | undefined, secret: string, nowMs: number): Promise<boolean> {
+  if (!token || token.length > 80 || secret.length < MIN_MEMBER_SECRET) return false;
+  const m = /^m1\.([0-9a-z]{1,9})\.([A-Za-z0-9_-]{43})$/.exec(token);
+  if (!m) return false;
+  const exp = parseInt(m[1], 36);
+  if (!Number.isSafeInteger(exp) || exp.toString(36) !== m[1]) return false;
+  const want = await sign(exp, secret);
+  let diff = 0; // every character is compared, so the time taken shows nothing
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ m[2].charCodeAt(i);
+  return diff === 0 && exp * 1000 > nowMs;
+}
+
+/** What the page's request carries: "Authorization: Bearer <token>". Anything else is no token. */
+export function bearer(header: string | null): string | null {
+  const m = /^Bearer ([A-Za-z0-9._-]{1,80})$/.exec(header ?? '');
+  return m ? m[1] : null;
+}

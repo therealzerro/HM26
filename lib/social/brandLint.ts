@@ -17,7 +17,7 @@
  */
 
 import { RETIRED_PRICE_RES, STALE_PRO_LINK_RES, FB_SIGNUP_URL_RE, SOCIAL_PRO_URL, PRICE_NOTICE } from '../../constants/proOffer';
-import { SEARCH_SITE_RE } from '../../constants/searchSite';
+import { valveHits } from '../../constants/searchSite';
 
 export type SocialTier = 1 | 2 | 3 | 4;
 
@@ -180,8 +180,9 @@ const SESSION_LABEL_RE = /\b(midday|evening|all-?day)\b/gi;
  * search site. Blocking on every tier; there is no carve-out.
  */
 export function lintSearchSite(text: string): LintViolation[] {
-  const m = SEARCH_SITE_RE.exec(text);
-  return m ? [{ term: m[0], rule: 'no-search-site-link', suggestion: '(remove — no Meta or YouTube string links to the search site, MKT-107 R1)', blocking: true }] : [];
+  // 2026-12-15: the valve also covers the member app; the join page is the one exception, once the operator turns it on.
+  const why = { 'no-search-site-link': '(remove — no Meta or YouTube string links to the search site, MKT-107 R1)', 'no-member-app-link': '(remove — no Meta or YouTube string links to the member app, rule of 2026-12-15)', 'join-link-not-live': '(remove — the join page is not turned on yet; the operator turns it on)' } as const;
+  return valveHits(text).map(h => ({ term: h.term, rule: h.rule, suggestion: why[h.rule], blocking: true }));
 }
 
 export function lintCaption(caption: string, tier: SocialTier, opts: LintOpts = {}): LintResult {

@@ -4,7 +4,7 @@ import { lintCaption, lintSearchSite, type SocialTier } from '../lib/social/bran
 import { lintBanks } from '../lib/social/captionBanks';
 import { lintYoutubeTitle, lintYoutubeDescription, lintInstagramCaption, lintPageText } from '../lib/social/bufferPlan';
 import { scanSearchSiteLinks, scanText } from '../scripts/check-search-site-link';
-import { SEARCH_SITE_HOST, SEARCH_SITE_ORIGIN } from '../constants/searchSite';
+import { JOIN_HOST, JOIN_LINK_LIVE, SEARCH_SITE_HOST, SEARCH_SITE_ORIGIN, valveHits } from '../constants/searchSite';
 
 const TIERS: SocialTier[] = [1, 2, 3, 4];
 const rules = (text: string, tier: SocialTier) =>
@@ -63,5 +63,29 @@ describe('the repo at rest', () => {
   });
   it('the tracked repo has no finding', () => {
     expect(scanSearchSiteLinks()).toEqual([]);
+  });
+});
+
+// RULE CHANGE 2026-12-15 (Ledger order): the valve covers the member app; the join page is the one exception, once turned on.
+describe('the valve covers the member app; the join page is the single exception', () => {
+  const r = (t: string, live?: boolean) => valveHits(t, live).map(h => h.rule);
+  it('the member app is blocked however it is addressed', () => {
+    for (const s of [`app.${SEARCH_SITE_HOST}`, `https://app.${SEARCH_SITE_HOST}/home`, 'hitmasterzk-app.pages.dev', 'https://preview.hitmasterzk-app.pages.dev/sign-in']) {
+      expect(r(`Sign in at ${s}`)).toEqual(['no-member-app-link']);
+      for (const tier of TIERS) expect(lintCaption(`Sign in at ${s}`, tier).ok).toBe(false);
+    }
+  });
+  it('our other test addresses are blocked too (site preview, join test address)', () => {
+    for (const s of ['hitmasterzk.pages.dev', 'hitmasterzk-join.pages.dev']) expect(r(`see ${s}`)).toEqual(['no-member-app-link']);
+  });
+  it('the join address is blocked until the operator turns it on, and is the only one allowed after', () => {
+    expect(JOIN_LINK_LIVE).toBe(false); // flips only on the operator's word
+    expect(r(`Get the board by email: https://${JOIN_HOST}/?src=fb_group`)).toEqual(['join-link-not-live']);
+    expect(r(`Get the board by email: https://${JOIN_HOST}/?src=fb_group`, true)).toEqual([]);
+    for (const tier of TIERS) expect(lintCaption(`https://${JOIN_HOST}`, tier).ok).toBe(false);
+  });
+  it('turning the join page on opens nothing else', () => {
+    for (const s of [SEARCH_SITE_HOST, `www.${SEARCH_SITE_HOST}`, `app.${SEARCH_SITE_HOST}`, `join.x.${SEARCH_SITE_HOST}`, `xjoin.${SEARCH_SITE_HOST}`, 'join dot hitmasterzk dot com', 'join . hitmasterzk.com']) expect(r(`see ${s}`, true).length).toBe(1);
+    expect(r(`https://${JOIN_HOST} and ${SEARCH_SITE_ORIGIN}/today/`, true)).toEqual(['no-search-site-link']);
   });
 });

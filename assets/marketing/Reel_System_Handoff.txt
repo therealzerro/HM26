@@ -1,12 +1,17 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-15 · v7.83
+Content Agent Handoff · 2026-12-15 · v7.84
 ================================================================================
 CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
+v7.84 (2026-12-15, about 3:30 PM Eastern) — EMAIL LIST PLUMBING BUILT, NOTHING LIVE (MKT-110 Part C). NO CAPTION CHANGE.
+  Unsubscribe + delete-my-address function written (not deployed). New form and privacy lines drafted behind an OFF switch.
+  The site publish will now also host the email's board picture at /img/board/allday-<date>.jpg for released boards (shown on no page).
+  The picture exists only if `npm run email:board` was run and the still committed; the reel run does not cut it.
+
 v7.83 (2026-12-15, about 2:30 PM Eastern) — WELCOME EMAIL REDRAWN TO LEDGER'S RULED DESIGN (MKT-110 Part A). NOT SENT. NO CAPTION CHANGE.
   `npm run email:board` now cuts the still UNDER the "GENERATED · ET" label (time line and tile labels kept). The email is still only a drawing: no send exists.
 

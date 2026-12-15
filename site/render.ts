@@ -11,7 +11,8 @@
  * script only shows/hides the sticky bar and plays the one grading motion.
  */
 import { MEMBER_HELP_EMAIL } from '../constants/searchSite';
-import { CONSENT_TEXT, CONSENT_VERSION, type SourcePage } from '../supabase/functions/_shared/webLead';
+import { CONSENT_TEXT, CONSENT_VERSION, LIST_MAIL_LIVE, type SourcePage } from '../supabase/functions/_shared/webLead';
+import { LEAD_COPY_NEXT } from '../constants/leadCopyNext';
 import { FIRST_DRAW_ET, SITE, withUtm, type PageType, type Scope } from './config';
 import { VERBATIM } from './lint';
 import { STREAMS, streamByCode, streamLabel, type Stream } from './streams';
@@ -131,12 +132,16 @@ const LEAD = {
   stream: 'Get {State} results and today\'s six numbers by email',
   other: "Get today's six numbers by email",
   field: 'Email address', button: 'Send them to me', consent: CONSENT_TEXT,
-  done: "You're on the list. The daily email starts soon. Until then, today's numbers are on this page every morning.",
+  done: LIST_MAIL_LIVE ? LEAD_COPY_NEXT.siteDone : "You're on the list. The daily email starts soon. Until then, today's numbers are on this page every morning.",
   bad: "That doesn't look like an email address. Check it and try again.",
   fail: 'Something went wrong. Try again in a minute.',
 } as const;
 /** The privacy paragraph for the list (MKT-109 Part 3). DRAFT until Ledger has read it; the join page carries the same one. */
-export const LEAD_PRIVACY = 'If you put your email address in the box, we keep the address, the state or province you chose or were reading (if any), which page the box was on, a short tag from the link that brought you (if it had one), the wording you agreed to, and the date and time. We keep it for one purpose: to send you the daily email once it starts. No email is sent yet. We do not sell the list or pass it to anyone. The box runs a bot check by Cloudflare when you use it, which may set a cookie of its own, and for one day we keep a scrambled form of your network address that cannot be read back, to stop repeat sign-ups. To be removed, write to {email} from the address you gave and we delete it. Every email will carry a link to unsubscribe.';
+const LEAD_PRIVACY_NOW = 'If you put your email address in the box, we keep the address, the state or province you chose or were reading (if any), which page the box was on, a short tag from the link that brought you (if it had one), the wording you agreed to, and the date and time. We keep it for one purpose: to send you the daily email once it starts. No email is sent yet. We do not sell the list or pass it to anyone. The box runs a bot check by Cloudflare when you use it, which may set a cookie of its own, and for one day we keep a scrambled form of your network address that cannot be read back, to stop repeat sign-ups. To be removed, write to {email} from the address you gave and we delete it. Every email will carry a link to unsubscribe.';
+/** MKT-110 C2 draft: the same paragraph for the day email is sent (LIST_MAIL_LIVE). */
+const LEAD_PRIVACY_NEXT = `If you put your email address in the box, we keep the address, the state or province you chose or were reading (if any), which page the box was on, a short tag from the link that brought you (if it had one), the wording you agreed to, and the date and time. ${LEAD_COPY_NEXT.why.replace('For one purpose: ', 'We keep it for one purpose: ')} ${LEAD_COPY_NEXT.delivery} The box runs a bot check by Cloudflare when you use it, which may set a cookie of its own, and for one day we keep a scrambled form of your network address that cannot be read back, to stop repeat sign-ups. ${LEAD_COPY_NEXT.remove}`;
+export const leadPrivacy = (live: boolean = LIST_MAIL_LIVE) => (live ? LEAD_PRIVACY_NEXT : LEAD_PRIVACY_NOW);
+export const LEAD_PRIVACY = leadPrivacy();
 /** Shown only while accounts are not open (the box replaces that door) AND the build was handed a bot-check key. No key = the pages stay as they were. */
 export const leadOpen = () => !SITE.siteDoors.freeAccountUrl && !!SITE.lead.siteKey;
 export function emailBox(page: SourcePage, o: { stream?: Stream; level?: 'h2' | 'h3' } = {}): string {

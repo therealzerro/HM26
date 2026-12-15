@@ -4,9 +4,24 @@
  * (__tests__/webLead.test.ts) and used by the edge function (web-lead).
  */
 
-/** The consent sentence shown under both forms. A change of wording is a new version. */
-export const CONSENT_VERSION = '2026-12-15a';
-export const CONSENT_TEXT = 'One email a day. Free. Unsubscribe any time. 18 and over.';
+/**
+ * MKT-110 C2 (Ledger 2026-12-15) — THE ONE SWITCH for "the list now gets email".
+ * OFF: both forms and both privacy texts read exactly as they did (no email is sent yet).
+ * ON:  they read the redrafted lines (constants/leadCopyNext.ts) and carry the new consent version.
+ * It turns on only on the operator's word, with the first send. Nothing here sends anything.
+ */
+export const LIST_MAIL_LIVE = false;
+
+/** Every consent sentence ever shown under the forms, by version. A change of wording is a new version; an old one is never edited or removed. */
+export const CONSENTS = {
+  '2026-12-15a': 'One email a day. Free. Unsubscribe any time. 18 and over.',
+  // DRAFT for Ledger (C2): shown only once LIST_MAIL_LIVE is on.
+  '2026-12-15b': 'We email you the latest board now, then one email a day. Free. Unsubscribe any time. 18 and over.',
+} as const;
+export type ConsentVersion = keyof typeof CONSENTS;
+/** The consent sentence shown under both forms today. */
+export const CONSENT_VERSION: ConsentVersion = LIST_MAIL_LIVE ? '2026-12-15b' : '2026-12-15a';
+export const CONSENT_TEXT: string = CONSENTS[CONSENT_VERSION];
 
 /** Where a form can sit. Anything else is refused: the table never holds a free-typed page. */
 export const SOURCE_PAGES = ['site_home', 'site_today', 'site_free', 'site_stream', 'join'] as const;
@@ -40,14 +55,18 @@ export function cleanSourcePage(raw: unknown): SourcePage | null {
 export interface LeadInput { email: string; stream: string | null; source_page: SourcePage; source_tag: string | null; consent_text_version: string }
 export type LeadCheck = { ok: true; lead: LeadInput } | { ok: false; error: 'email' | 'bad_request' };
 
-/** Everything the function accepts from a form, checked. The consent version must be the one on the page today. */
+/**
+ * Everything the function accepts from a form, checked. The consent version must be one this file knows,
+ * and the row keeps the version the page really showed: a page loaded before a wording change still
+ * sends the old one, and the function and the pages need not change in the same minute.
+ */
 export function checkLead(body: unknown, knownStreams: readonly string[]): LeadCheck {
   const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
   const source_page = cleanSourcePage(b.page);
-  if (!source_page || b.consent !== CONSENT_VERSION) return { ok: false, error: 'bad_request' };
+  if (!source_page || typeof b.consent !== 'string' || !Object.prototype.hasOwnProperty.call(CONSENTS, b.consent)) return { ok: false, error: 'bad_request' };
   const email = cleanEmail(b.email);
   if (!email) return { ok: false, error: 'email' };
-  return { ok: true, lead: { email, stream: cleanStream(b.stream, knownStreams), source_page, source_tag: cleanSourceTag(b.src), consent_text_version: CONSENT_VERSION } };
+  return { ok: true, lead: { email, stream: cleanStream(b.stream, knownStreams), source_page, source_tag: cleanSourceTag(b.src), consent_text_version: b.consent } };
 }
 
 /** Rate limits, per hour. Checked in the database, in the same transaction as the insert. */

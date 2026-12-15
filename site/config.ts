@@ -7,6 +7,9 @@
  */
 import { SEARCH_SITE_ORIGIN } from '../constants/searchSite';
 
+/** MKT-110 C3: the stable address of the email's board picture for one All-Day board date. Shown on no page. */
+export const boardStillPath = (date: string) => `/img/board/allday-${date}.jpg`;
+
 export const SITE = {
   origin: SEARCH_SITE_ORIGIN,
   name: 'HitMaster ZK6',

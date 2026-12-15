@@ -12,10 +12,10 @@
  *   - a board in the HTML whose release time has not passed (R3 / E2),
  *   - the search-site host missing from a canonical, or a duplicate path.
  */
-import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { SCOPES, SITE, assertBotSiteKey, type Scope } from './config';
+import { SCOPES, SITE, assertBotSiteKey, boardStillPath, type Scope } from './config';
 import { etClock, etDate, isReleased, loadData, readProBriefFromDatabase, releaseInstant, type ResultRow, type SiteData } from './data';
 import { lintPage, VERBATIM, type SiteFinding } from './lint';
 import { boardSetAt, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
@@ -27,6 +27,27 @@ export interface BuildOptions {
   proBrief?: { date: string; file: string };
   /** Also build one stream, one date and one number page from MADE-UP rows, marked SAMPLE. Never uploaded. */
   samples?: boolean;
+  /** Where the email's board stills are (board_allday_<date>.jpg). Default: assets/marketing/email. */
+  boardStillDir?: string;
+}
+
+/** The email's board picture is kept on the site for this many of the newest released All-Day boards. */
+export const BOARD_STILL_DAYS = 7;
+/**
+ * MKT-110 C3 (Ledger 2026-12-15) — picture hosting for the welcome email. Each publish copies the
+ * cropped reel still of the newest released All-Day boards to a stable address
+ * (`boardStillPath(date)`, site/config.ts). ONLY a date whose All-Day board is already released at
+ * build time is copied, so the picture is never on the site before the board is. No page shows or
+ * links it: nothing a visitor sees changes. A date with no still on disk is skipped (the email then
+ * draws its tile grid).
+ */
+export function boardStills(releasedAlldayDates: string[], dir: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const d of [...releasedAlldayDates].sort().slice(-BOARD_STILL_DAYS)) {
+    const f = join(dir, `board_allday_${d}.jpg`);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d) && existsSync(f)) out[boardStillPath(d).replace(/^\//, '')] = f;
+  }
+  return out;
 }
 export interface BuildResult { pages: Page[]; files: Record<string, string>; assets: Record<string, string>; findings: SiteFinding[]; data: SiteData; now: Date; /** Flags for the summary line (a board set after the first draw, or no set time at all). */ flags: string[] }
 
@@ -195,10 +216,12 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     'fonts/LICENSE-Archivo-OFL.txt': join(__dirname, 'assets/fonts/LICENSE-Archivo-OFL.txt'),
     'anchor.jpg': join(__dirname, 'assets/anchor.jpg'),
     ...(brief ? { [`img/pro-brief-${brief.date}.png`]: brief.file } : {}),
+    // `allday` holds released boards only (loadData drops the rest), so no picture gets ahead of its board.
+    ...(data.source === 'live' || opts.boardStillDir ? boardStills(allday, opts.boardStillDir ?? join(__dirname, '..', 'assets', 'marketing', 'email')) : {}),
   };
   const partial: BuildResult = { pages, files, assets, findings, data, now, flags };
   files['build.json'] = JSON.stringify({ line: summaryLine(partial), built_at: now.toISOString(), source: data.source, pages: pages.length, flags }) + '\n';
-  files['_headers'] += `\n/build.json\n  Access-Control-Allow-Origin: *\n  Cache-Control: no-store\n\n/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n`;
+  files['_headers'] += `\n/build.json\n  Access-Control-Allow-Origin: *\n  Cache-Control: no-store\n\n/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/img/board/*\n  X-Robots-Tag: noindex\n`;
   files['favicon.svg'] = FAVICON;
   files['og.svg'] = OG;
   return { pages, files, assets, findings, data, now, flags };

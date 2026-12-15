@@ -6,7 +6,8 @@
  * links the main site or the member app. Nothing here imports from /site except the list of
  * state and province names.
  */
-import { CONSENT_TEXT, CONSENT_VERSION } from '../supabase/functions/_shared/webLead';
+import { CONSENT_TEXT, CONSENT_VERSION, LIST_MAIL_LIVE } from '../supabase/functions/_shared/webLead';
+import { LEAD_COPY_NEXT } from '../constants/leadCopyNext';
 import { STREAMS } from '../site/streams';
 import { MEMBER_HELP_EMAIL } from '../constants/searchSite';
 
@@ -33,7 +34,7 @@ export const COPY = {
   consent: CONSENT_TEXT,
   below: 'A signal is one of the six combinations HitMaster posts each day. It is an entry on the record, not a prediction. HitMaster does not claim its signals are more likely to draw than any other combination.',
   footer: '18+ only. Not affiliated with or endorsed by any state or provincial gaming agency.',
-  done: "You're on the list. The daily email starts soon. Until then, the board is in the free group every morning.",
+  done: LIST_MAIL_LIVE ? LEAD_COPY_NEXT.joinDone : "You're on the list. The daily email starts soon. Until then, the board is in the free group every morning.",
   doneButton: 'Open the free group',
   // Not in the order's join copy; taken from Part 1, which gives the only error lines.
   bad: "That doesn't look like an email address. Check it and try again.",
@@ -41,17 +42,17 @@ export const COPY = {
 } as const;
 export const CONSENT = CONSENT_VERSION;
 
-/** The privacy page of this host (Part 3). DRAFT until Ledger has read the paragraph. `{email}` = the contact address. */
+/** The privacy page of this host (Part 3). DRAFT until Ledger has read the paragraph. `{email}` = the contact address. `live` = email is being sent (MKT-110 C2 drafts). */
+const WHAT: [string, string] = ['What this page collects', 'If you put your email address in the form, we keep the address, the state or province you chose (if any), which page the form was on, a short tag from the link that brought you (if it had one), the wording you agreed to, and the date and time.'];
+const BOT: [string, string] = ['The bot check', 'The form runs a bot check by Cloudflare when you use it, which may set a cookie of its own. For one day we keep a scrambled form of your network address that cannot be read back, to stop repeat sign-ups. This page sets no other cookie and carries no tracking code.'];
+export const privacyParas = (live: boolean = LIST_MAIL_LIVE): [string, string][] => live
+  ? [WHAT, ['Why', LEAD_COPY_NEXT.why], ['The email', LEAD_COPY_NEXT.delivery], BOT, ['How to be removed', LEAD_COPY_NEXT.remove]]
+  : [WHAT, ['Why', 'For one purpose: to send you the daily email once it starts. No email is sent yet. We do not sell the list or pass it to anyone.'], BOT, ['How to be removed', 'Write to {email} from the address you gave and we delete it. Every email will carry a link to unsubscribe.']];
 export const PRIVACY = {
   title: 'Privacy | HitMaster ZK6',
   h1: 'Privacy',
   contact: MEMBER_HELP_EMAIL,
-  paras: [
-    ['What this page collects', 'If you put your email address in the form, we keep the address, the state or province you chose (if any), which page the form was on, a short tag from the link that brought you (if it had one), the wording you agreed to, and the date and time.'],
-    ['Why', 'For one purpose: to send you the daily email once it starts. No email is sent yet. We do not sell the list or pass it to anyone.'],
-    ['The bot check', 'The form runs a bot check by Cloudflare when you use it, which may set a cookie of its own. For one day we keep a scrambled form of your network address that cannot be read back, to stop repeat sign-ups. This page sets no other cookie and carries no tracking code.'],
-    ['How to be removed', 'Write to {email} from the address you gave and we delete it. Every email will carry a link to unsubscribe.'],
-  ] as [string, string][],
+  paras: privacyParas(),
 } as const;
 
 export const STATES: { slug: string; name: string }[] = STREAMS

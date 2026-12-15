@@ -753,3 +753,33 @@ it('the /pro/ brief is not read from the public bucket (wrong variant; Ledger 20
   try { expect(await fetchProBrief(new Date('2026-12-14T12:00:00-05:00'), '/tmp/x')).toBeUndefined(); } finally { (global as any).fetch = real; }
   expect(called).toBe(false);
 });
+
+// MKT-110 C3 (Ledger 2026-12-15): the email's board picture is hosted by the site publish, and no page changes.
+describe('picture hosting for the welcome email', () => {
+  const { boardStills, BOARD_STILL_DAYS } = require('../site/build');
+  const { boardStillPath } = require('../site/config');
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stills-'));
+  const base = buildSite({ now: at('09:00'), fixtures });
+  const released: string[] = [...new Set(base.data.boards.filter(b => b.scope === 'allday').map(b => b.slate_date))].sort();
+  const next = new Date(Date.parse(released[released.length - 1] + 'T12:00:00Z') + 86_400_000).toISOString().slice(0, 10);
+  for (const d of [...released, next]) fs.writeFileSync(path.join(dir, `board_allday_${d}.jpg`), 'x');
+  const r = buildSite({ now: at('09:00'), fixtures, boardStillDir: dir });
+  const stills = Object.keys(r.assets).filter(k => k.startsWith('img/board/'));
+  it('copies the newest released boards to a stable address, and never a board that is not released', () => {
+    expect(boardStillPath('2026-12-15')).toBe('/img/board/allday-2026-12-15.jpg');
+    expect(stills).toEqual(released.slice(-BOARD_STILL_DAYS).map(d => `img/board/allday-${d}.jpg`));
+    expect(stills.length).toBeGreaterThan(0);
+    expect(stills).not.toContain(`img/board/allday-${next}.jpg`);
+    expect(r.assets[stills[0]]).toBe(path.join(dir, `board_allday_${released.slice(-BOARD_STILL_DAYS)[0]}.jpg`));
+  });
+  it('a date with no still on disk is skipped, not an error', () => {
+    expect(boardStills(['2026-01-01', 'not-a-date'], dir)).toEqual({});
+  });
+  it('changes no page: the HTML is the same with and without the pictures, and nothing links them', () => {
+    expect(r.pages.map(p => p.html)).toEqual(base.pages.map(p => p.html));
+    for (const p of r.pages) expect(p.html).not.toContain('/img/board/');
+    expect(Object.keys(base.assets).filter(k => k.startsWith('img/board/'))).toEqual([]); // a sample build takes none from the repo
+    expect(r.files['_headers']).toContain('/img/board/*\n  X-Robots-Tag: noindex');
+  });
+});

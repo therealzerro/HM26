@@ -1,7 +1,7 @@
 // MKT-109 (Ledger order 2026-12-15) — the rules of one sign-up to the web lead list.
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { CONSENT_TEXT, CONSENT_VERSION, LIMITS, checkLead, cleanEmail, cleanSourceTag, originAllowed } from '../supabase/functions/_shared/webLead';
+import { CONSENT_TEXT, CONSENT_VERSION, CONSENTS, LIST_MAIL_LIVE, LIMITS, checkLead, cleanEmail, cleanSourceTag, originAllowed } from '../supabase/functions/_shared/webLead';
 import { STREAMS } from '../site/streams';
 
 const root = join(__dirname, '..');
@@ -63,5 +63,38 @@ describe('the function and the table', () => {
     const { execSync } = require('child_process');
     const files = execSync("git ls-files -co --exclude-standard -- app components lib hooks scripts supabase/functions site join", { cwd: root }).toString().split('\n').filter((f: string) => /\.(ts|tsx|js|mjs)$/.test(f) && f !== 'supabase/functions/web-lead/index.ts' && f !== 'join/functions/lead.ts');
     for (const f of files) { const src = (() => { try { return readFileSync(join(root, f), 'utf8'); } catch { return ''; } })(); expect([f, /rest\/v1\/web_leads|from\('web_leads'\)|rpc\/web_lead_add/.test(src)]).toEqual([f, false]); }
+  });
+});
+
+// MKT-110 C2 (Ledger 2026-12-15): the "starts soon" lines are redrafted and wait behind one switch.
+describe('the redrafted list lines (drafts, switch off)', () => {
+  const { LEAD_COPY_NEXT } = require('../constants/leadCopyNext');
+  const { leadPrivacy } = require('../site/render');
+  const { privacyParas, COPY } = require('../join/config');
+  const { lintText } = require('../site/lint');
+  const { lintWords } = require('../join/lint');
+  const STALE = /starts soon|once it starts|No email is sent yet|will carry/i;
+  it('the switch is OFF: the pages and the consent read as they did', () => {
+    expect(LIST_MAIL_LIVE).toBe(false);
+    expect(CONSENT_VERSION).toBe('2026-12-15a');
+    expect(COPY.done).toMatch(/starts soon/);
+    expect(leadPrivacy()).toContain('No email is sent yet.');
+    expect(privacyParas().length).toBe(4);
+  });
+  it('the old consent sentence is kept word for word, and the new wording is a new version', () => {
+    expect(CONSENTS['2026-12-15a']).toBe('One email a day. Free. Unsubscribe any time. 18 and over.');
+    expect(Object.keys(CONSENTS)).toEqual(['2026-12-15a', '2026-12-15b']);
+    expect(CONSENTS['2026-12-15b']).not.toBe(CONSENTS['2026-12-15a']);
+  });
+  it('the function takes either known version and keeps the one the page showed; anything else is refused', () => {
+    const f = { email: 'a@example.com', page: 'join' };
+    for (const v of Object.keys(CONSENTS)) expect(checkLead({ ...f, consent: v }, [])).toMatchObject({ ok: true, lead: { consent_text_version: v } });
+    for (const v of ['2026-12-15c', '', 'toString', '__proto__', undefined, 7]) expect(checkLead({ ...f, consent: v }, [])).toEqual({ ok: false, error: 'bad_request' });
+  });
+  it('no draft says email has not started, and every draft passes both word lists', () => {
+    const drafts = [...Object.values(LEAD_COPY_NEXT) as string[], CONSENTS['2026-12-15b'], leadPrivacy(true), ...privacyParas(true).flat()];
+    for (const d of drafts) { expect(d).not.toMatch(STALE); expect(lintText('draft', 'copy', d)).toEqual([]); expect(lintWords('draft', d)).toEqual([]); }
+    expect(privacyParas(true).map((p: [string, string]) => p[0])).toEqual(['What this page collects', 'Why', 'The email', 'The bot check', 'How to be removed']);
+    expect(leadPrivacy(true)).toContain('Every email carries an Unsubscribe link.');
   });
 });

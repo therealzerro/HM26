@@ -12,7 +12,7 @@
  * Nothing typed here is sent anywhere or saved.
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import ChevronLeft from 'lucide-react-native/dist/esm/icons/chevron-left';
@@ -20,13 +20,12 @@ import { theme } from '@/constants/theme';
 import { useTheme, type ColorTokens } from '@/lib/theme';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { BUDGET_COPY as B } from '@/constants/memberBudgetCopy';
-import { SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
 import { LoadFailed, useMemberLoad } from '@/components/member/parts';
+import { COVER_COPY, ProCovered } from './ProCovered';
 import { boardState, getBoards, SCOPES, type Scope } from '@/lib/memberData';
 import { equalSplit, fmtMoney, parseMoney, totals } from '@/lib/budgetPlan';
 
 const L = C.step9;
-const toProPage = () => { if (typeof window !== 'undefined') window.location.replace(`${SEARCH_SITE_ORIGIN}/pro/`); else void Linking.openURL(`${SEARCH_SITE_ORIGIN}/pro/`); };
 const back = () => { if (router.canGoBack()) router.back(); else router.replace('/home' as never); };
 const asText = (cents: number) => (cents / 100).toFixed(2);
 
@@ -34,7 +33,7 @@ export default function MemberBudget() {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
   const { state, failed, reload } = useMemberLoad(async (ses, a) => {
-    if (!a.pro) { toProPage(); return null; }
+    if (!a.pro) return null;
     return { boards: await getBoards(ses, a.today_et, a.today_et) };
   }, []);
   const open = state?.data ? SCOPES.map(sc => ({ sc, st: boardState(sc, state.access.today_et, state.data!.boards, true, state.at) })).filter(x => x.st.kind === 'open') : [];
@@ -59,7 +58,9 @@ export default function MemberBudget() {
         </TouchableOpacity>
         <Text accessibilityRole="header" style={s.title}>{B.title}</Text>
       </View>
-      {state?.data ? (
+      {state && !state.access.pro ? (
+        <ScrollView><ProCovered what={COVER_COPY.budget} labels={[L.budgetLabel, '1st', '2nd', '3rd']} /></ScrollView>
+      ) : state?.data ? (
         <ScrollView contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           <Text style={s.sub}>{B.sub}</Text>
           <View style={s.card}>

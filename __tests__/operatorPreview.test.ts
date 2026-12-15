@@ -85,3 +85,27 @@ describe('M5-REVIEW: no classic-app loading phrase reaches a member screen', () 
     for (const l of loading) expect(l).not.toMatch(/oracle|conviction|\bhits?\b|candidates/i);
   });
 });
+
+describe('M5-REVIEW (Ledger 2026-12-15 3:59 PM): no screen sends a Free member out of the app', () => {
+  const dir = path.join(__dirname, '..', 'components/member');
+  it('no member screen navigates the window to the site; Pro-only screens draw the covered state', () => {
+    for (const f of fs.readdirSync(dir)) {
+      const src = fs.readFileSync(path.join(dir, f), 'utf8');
+      expect(`${f}: ${/window\.location\.replace\(`?\$\{SEARCH_SITE_ORIGIN/.test(src)}`).toBe(`${f}: false`);
+      expect(`${f}: ${/toProPage/.test(src)}`).toBe(`${f}: false`);
+    }
+    for (const f of ['MemberPatterns.tsx', 'MemberBudget.tsx']) expect(read('components/member/' + f)).toContain('<ProCovered what={COVER_COPY.');
+  });
+  it('the Pro block: price from the price file, the claim, Facebook; the site door only when it exists; blank blocks, no value', () => {
+    const src = read('components/member/ProCovered.tsx');
+    expect(src).toContain('price: `Pro is ${PRO_PRICE_DISPLAY}.`');
+    expect(src).not.toMatch(/\$\s?\d/);                                    // no typed-in price
+    expect(src).toContain('{M.claimButton}');
+    expect(src).toContain("facebook: 'Go Pro on Facebook'");
+    expect(src).toContain("export const PRO_SITE_CHECKOUT_URL: string = '';");
+    expect(src).toContain('{PRO_SITE_CHECKOUT_URL ? (');
+    expect(src).not.toMatch(/blurRadius|filter:|BlurView/);                      // covered = blank blocks, never a blurred value
+    const covered = /export function ProCovered[\s\S]*?\n}\n/.exec(src)![0];
+    expect(covered).not.toMatch(/\{(state|data|picks|rows)\b/);            // it is handed labels only: no value can reach it
+  });
+});

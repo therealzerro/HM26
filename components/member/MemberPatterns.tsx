@@ -15,7 +15,7 @@
  * `?n=123` opens it on that number, as the app's `?combo=` does.
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import ChevronLeft from 'lucide-react-native/dist/esm/icons/chevron-left';
@@ -23,20 +23,19 @@ import { theme } from '@/constants/theme';
 import { useTheme, type ColorTokens } from '@/lib/theme';
 import { Chip, ChipRow, CountBar, useAnalyticsStyles } from '@/components/analytics/analyticsShared';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
 import MemberFrequency from '@/components/member/MemberFrequency';
 import { LoadFailed, streamName, useMemberLoad } from '@/components/member/parts';
+import { COVER_COPY, ProCovered } from './ProCovered';
 import { getSession } from '@/lib/memberAuth';
 import { fmtDay, getPattern, threeDigits, type Pattern, type PatternWindow } from '@/lib/memberData';
 
 const P = C.patterns;
-const toProPage = () => { if (typeof window !== 'undefined') window.location.replace(`${SEARCH_SITE_ORIGIN}/pro/`); else void Linking.openURL(`${SEARCH_SITE_ORIGIN}/pro/`); };
 const back = () => { if (router.canGoBack()) router.back(); else router.replace('/home' as never); };
 const WINDOWS: [PatternWindow, keyof typeof C.patternWindow][] = [[30, 'd30'], [90, 'd90'], [null, 'all']];
 const shape = (digits: string) => { const [a, b, c] = digits.split('').sort(); return a === c ? P.mult.triples : a === b || b === c ? P.mult.doubles : P.mult.singles; };
 const setOf = (digits: string) => `{${digits.split('').sort().join(',')}}`;
 
-function Footprint({ first }: { first: string | null }) {
+function Footprint({ first, onNotPro }: { first: string | null; onNotPro: () => void }) {
   const { colors } = useTheme();
   const st = useAnalyticsStyles();
   const [text, setText] = useState(first ?? '');
@@ -54,7 +53,7 @@ function Footprint({ first }: { first: string | null }) {
       const s = await getSession();
       if (!s) { if (typeof window !== 'undefined') window.location.replace('/sign-in'); return; }
       const r = await getPattern(s, digits, w);
-      if (!r.allowed) { toProPage(); return; }
+      if (!r.allowed) { onNotPro(); return; }
       setRes({ digits, r });
     } catch { setFailed(true); } finally { setBusy(false); }
   };
@@ -171,7 +170,9 @@ export default function MemberPatterns() {
   const s = useMemo(() => makeS(colors), [colors]);
   const ask = useLocalSearchParams<{ n?: string }>();
   const first = typeof ask.n === 'string' ? threeDigits(ask.n) : null;
-  const { state, failed, reload } = useMemberLoad(async (_s, a) => { if (!a.pro) { toProPage(); return null; } return true; }, []);
+  const { state, failed, reload } = useMemberLoad(async (_s, a) => a.pro, []);
+  const [lost, setLost] = useState(false); // the server refused a Pro call after the screen opened
+  const covered = lost || (!!state && !state.access.pro);
   const [tab, setTab] = useState<'footprint' | 'stats'>('footprint');
 
   return (
@@ -182,7 +183,9 @@ export default function MemberPatterns() {
         </TouchableOpacity>
         <Text accessibilityRole="header" style={s.title}>{C.patternTitle}</Text>
       </View>
-      {state?.data ? (
+      {covered ? (
+        <ScrollView><ProCovered what={COVER_COPY.patterns} labels={[P.observed, P.orders, P.streams, P.appearances]} /></ScrollView>
+      ) : state?.data ? (
         <>
           <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
             <ChipRow>
@@ -190,7 +193,7 @@ export default function MemberPatterns() {
               <Chip label={P.tabFrequency} active={tab === 'stats'} onPress={() => setTab('stats')} />
             </ChipRow>
           </View>
-          {tab === 'footprint' ? <Footprint first={first} /> : <MemberFrequency onNotPro={toProPage} />}
+          {tab === 'footprint' ? <Footprint first={first} onNotPro={() => setLost(true)} /> : <MemberFrequency onNotPro={() => setLost(true)} />}
         </>
       ) : failed ? (
         <View style={{ padding: 20 }}><LoadFailed retry={() => { void reload(); }} /></View>

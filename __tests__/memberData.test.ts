@@ -196,11 +196,13 @@ describe('Pattern Explorer', () => {
     expect(body).toContain('public.member_matches(');
     expect(body).not.toMatch(/expected|ratio|draws_since|ds_raw|energy|signal_|daily_intelligence|datasets_/i);
   });
-  it('the screen carries the ruled past-draws note and sends a Free member to the Pro page', () => {
+  it('the screen carries the ruled past-draws note and covers itself for a Free member', () => {
     expect(HOME_COPY.pastNote).toBe('Counts show what was drawn. They do not show what will be drawn.');
     const src = readFileSync(join(root, 'components/member/MemberPatterns.tsx'), 'utf8');
     expect(src).toContain('C.pastNote');
-    expect(src).toMatch(/if \(!a\.pro\) \{ toProPage\(\); return null; \}/);
+    // Ledger 2026-12-15 3:59 PM: a Free member is no longer sent to the Pro page; the screen draws its covered state.
+    expect(src).toContain('const covered = lost || (!!state && !state.access.pro);');
+    expect(src).toContain('<ProCovered what={COVER_COPY.patterns}');
     expect(src.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/expected|ratio|overdue|\bdue\b|longest gap|draws since/i);
   });
 });
@@ -234,7 +236,8 @@ describe('Budget Planner (rule B5)', () => {
     const code = ['lib/budgetPlan.ts', 'components/member/MemberBudget.tsx'].map(f => readFileSync(join(root, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')).join('\n').replace(/fontWeight|window/g, '');
     for (const t of [copy, code]) expect(t).not.toMatch(/\bpays?\b|payout|\bwin(s|ner|ning)?\b|winnings|\breturns? on\b|profit|project(ed|ion)|\bodds\b|straight|\bbox\b|per match|\brank\b|weight|energy|score/i);
     expect(copy).not.toMatch(/\b(hot|cold|due|overdue|pressure|streak|trend|edge|favored|strong|weak|prime|lock|sure|best|top|optimal|winner)\b/i);
-    expect(code).toMatch(/if \(!a\.pro\) \{ toProPage\(\); return null; \}/);
+    expect(code).toContain('if (!a.pro) return null;');                     // Free: nothing is fetched; the covered state is drawn (Ledger 3:59 PM)
+    expect(code).toContain('<ProCovered what={COVER_COPY.budget}');
   });
 });
 

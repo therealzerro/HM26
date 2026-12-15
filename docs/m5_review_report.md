@@ -2,6 +2,16 @@
 
 **Sample rows only. Nothing here was deployed. No fix has been made yet except where marked RULED.**
 
+## Fixed since the first pass (pictures of these screens were retaken)
+
+| Fix | State |
+|---|---|
+| Pattern Explorer and Budget Planner: covered state inside the app for Free (Ledger 3:59 PM); no screen sends a member out of the app | built, tested, pictured (`11_patterns__*__free__*`, `13_budget__*__free__*`) |
+| Home loading line: member phrases in place of the classic app's eight | built, tested, pictured |
+| Home load-failed line: padded | built, pictured |
+
+None of this is on the preview address until the operator's `member-deploy` run.
+
 ## A1. Pictures
 
 `docs/m5_review_shots/` — 640 pictures, 23 MB, made by `scripts/member-review-shots.ts` from a local build.

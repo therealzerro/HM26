@@ -83,6 +83,17 @@ export const HOME_COPY = {
   none30: 'Not drawn in the last 30 days in any state we track.',
   // No limit line: the one-a-day limit was dropped for launch (Ledger 2026-12-14, ruling 3). The check is open to every signed-in member.
   checkFailed: 'We could not check that. Try again.',
+  // CHECK A NUMBER in the app's form (restore step 7) — DRAFT labels around the ruled lines above.
+  check: {
+    title: '🔍 Signal Check', sub: 'Look up the ZK6 signal for any three digits.', placeholder: 'e.g. 472',
+    scoreUnit: 'ZK6 score', setKey: 'set: {set}',
+    statDrawn: 'drawn in\n30 days', statLatest: 'latest\ndraw', statState: 'where',
+    sectionBoards: 'ON THE BOARDS', sectionReadings: 'THE FOUR READINGS', sectionRecord: 'FROM DRAWS ON RECORD',
+    share: '📤 Share this analysis',
+    shareText: 'ZK6 Signal Check · {digits}\n{lines}\n\nEvery combination is equally likely on every draw.\n— HitMaster ZK6',
+    shareScore: 'ZK6 score {score}',
+    back: 'Close',
+  },
   // MY NUMBERS — DRAFT
   numbersTitle: 'My numbers',
   numbersSub: 'Keep the numbers you follow. This list is saved on this device.',

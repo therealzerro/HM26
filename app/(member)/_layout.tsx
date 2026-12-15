@@ -43,7 +43,7 @@ const TABS: [string, string, ComponentType<LucideIconProps>][] = [
   ['numbers', 'Number Book', BookMarked],
   ['my-account', 'Profile', User],
 ];
-const HIDDEN = ['replay', 'check', 'learn', 'patterns', 'budget', 'track-record'];
+const HIDDEN = ['replay', 'learn', 'patterns', 'budget', 'track-record'];
 
 export default function MemberTabs() {
   const insets = useSafeAreaInsets();
@@ -68,6 +68,8 @@ export default function MemberTabs() {
       {HIDDEN.map(name => <Tabs.Screen key={name} name={name} options={{ href: null }} />)}
       {/* The number sheet covers the whole screen, as in the app: no tab bar under it. */}
       <Tabs.Screen name="number" options={{ href: null, tabBarStyle: { display: 'none' } }} />
+      {/* Check a number is the app's Signal Check sheet, which also covers the tab bar (restore step 7). */}
+      <Tabs.Screen name="check" options={{ href: null, tabBarStyle: { display: 'none' } }} />
     </Tabs>
   );
 }

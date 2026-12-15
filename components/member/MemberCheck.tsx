@@ -1,23 +1,43 @@
 /**
- * MKT-108 M5 — Check a number (the member Signal Check).
- * Wording rules B1 and B2 (Ledger 2026-12-14) and the phone review of the same day
- * (change 1): for ANY three digits it returns something real, in this order: the
- * board line(s), then (only for a number on a board this member may see) the ZK6
- * score and the four readings, then how often it was drawn in the last 30 days and
- * its latest draw, then links. No verdict, no advice, counts only, no likelihood
- * words. The server decides everything shown here.
+ * MKT-108 M5 restore step 7 — Check a number, in the form of the app's Signal Check
+ * (components/HeatCheckModal.tsx; operator ruling 2026-12-14: the web build looks and works
+ * as the app). Frame, input row, result card, stat row, reading bars and share button are
+ * copied from it. It is a full screen at its own address (/check), opened from the round
+ * button on Home and Slates, the number sheet and the Number Book.
+ *
+ * Wording rules B1 and B2 (Ledger 2026-12-14) and the phone review of the same day stand:
+ * for ANY three digits it returns something real — the board line(s); for a number on a
+ * board this member may see, the ZK6 score and the four readings; how often it was drawn in
+ * the last 30 days and its latest draw; then links. It differs from the app in the ruled ways:
+ *  1. one server call (member_signal_check, lib/memberData.ts); no table is read here;
+ *  2. no line of judgement under the score and no likelihood wording: the score is a figure;
+ *  3. no daily limit and no price line (ruling 3);
+ *  4. the long-history figures (count over the full record, draws since, last seen, pair rows)
+ *     are left out until the server function for them is approved (restore plan, function D).
  */
-import React, { useState } from 'react';
-import { Linking, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { theme } from '@/constants/theme';
+import { useTheme, heatColor, type ColorTokens } from '@/lib/theme';
+import { shareTextSafe } from '@/lib/shareText';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { MemberPage, m, INK } from '@/components/member/MemberPage';
-import { Cells, MemberNav, go, streamName } from '@/components/member/parts';
 import { SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
+import { go, streamName } from '@/components/member/parts';
 import { getSession } from '@/lib/memberAuth';
 import { fmtDay, getAccess, readingPct, signalCheck, threeDigits, SCOPES, type SignalCheck } from '@/lib/memberData';
 
+const K = C.check;
+const close = () => { if (router.canGoBack()) router.back(); else router.replace('/home' as never); };
+const setOf = (digits: string) => `{${digits.split('').sort().join(',')}}`;
+
 export default function MemberCheck() {
-  const [text, setText] = useState('');
+  const { colors } = useTheme();
+  const s = useMemo(() => makeS(colors), [colors]);
+  const insets = useSafeAreaInsets();
+  const ask = useLocalSearchParams<{ n?: string }>();
+  const [text, setText] = useState(() => threeDigits(typeof ask.n === 'string' ? ask.n : '') ?? '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [res, setRes] = useState<{ digits: string; r: SignalCheck; pro: boolean } | null>(null);
@@ -28,70 +48,196 @@ export default function MemberCheck() {
     if (!digits) { setErr(C.checkBad); return; }
     setBusy(true); setErr(null);
     try {
-      const s = await getSession();
-      if (!s) { if (typeof window !== 'undefined') window.location.replace('/sign-in'); return; }
-      const [r, access] = await Promise.all([signalCheck(s, digits), getAccess(s).catch(() => null)]);
+      const session = await getSession();
+      if (!session) { if (typeof window !== 'undefined') window.location.replace('/sign-in'); return; }
+      const [r, access] = await Promise.all([signalCheck(session, digits), getAccess(session).catch(() => null)]);
       setRes({ digits, r, pro: !!access?.pro });
     } catch { setErr(C.checkFailed); } finally { setBusy(false); }
   };
 
   const r = res?.r;
   const boards = SCOPES.filter(sc => r?.on_boards?.includes(sc));
-  return (
-    <MemberPage title={C.checkTitle}>
-      <MemberNav />
-      <Text accessibilityRole="header" style={m.h1}>{C.checkTitle}</Text>
-      <Text style={m.label} nativeID="digits-label">{C.checkLabel}</Text>
-      <TextInput value={text} onChangeText={t => setText(t.replace(/[^0-9]/g, '').slice(0, 3))} onSubmitEditing={() => { void run(); }}
-        accessibilityLabel={C.checkLabel} accessibilityLabelledBy="digits-label" keyboardType="number-pad" inputMode="numeric" maxLength={3} returnKeyType="go" autoComplete="off" autoCorrect={false} spellCheck={false} enterKeyHint="go" style={m.input} />
-      {err ? <Text accessibilityRole="alert" style={m.err}>{err}</Text> : null}
-      <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { void run(); }} style={[m.btn, busy && { opacity: 0.6 }]}>
-        <Text style={m.btnText}>{C.checkButton}</Text>
-      </TouchableOpacity>
+  const tint = r?.score != null ? heatColor(r.score, colors) : colors.textSecondary;
+  const bars: { k: keyof typeof C.readings; color: string }[] = [
+    { k: 'box', color: colors.primary }, { k: 'pburst', color: colors.gold }, { k: 'co', color: colors.orange }, { k: 'dgc', color: colors.gold },
+  ];
 
-      {r && !r.allowed ? <Text accessibilityRole="alert" style={[m.p, { marginTop: 24, fontWeight: '700' }]}>{C.checkFailed}</Text> : null}
-      {r && r.allowed && res ? (
-        <View style={m.card}>
-          <Cells digits={res.digits} />
-          {/* a. On a board open to this member: the board line(s), the score with its sentence, the four readings. */}
-          <View style={{ marginTop: 16 }}>
-            {boards.length === 0 ? <Text style={[m.p, { marginBottom: 0, fontWeight: '700' }]}>{C.notOnBoards}</Text>
-              : boards.map(sc => <Text key={sc} style={[m.p, { marginBottom: 0, fontWeight: '700' }]}>{C.onBoard.replace('{board}', C.boardName[sc])}</Text>)}
-          </View>
-          {r.score != null ? (
-            <View>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 16 }}>
-                <Text style={{ color: INK, fontSize: 18, fontWeight: '700' }}>{C.scoreLabel}</Text>
-                <Text style={{ color: INK, fontSize: 34, fontWeight: '800' }}>{r.score}</Text>
-              </View>
-              <Text style={m.small}>{C.scoreNote}</Text>
-            </View>
-          ) : null}
-          {r.readings ? (Object.keys(C.readings) as (keyof typeof C.readings)[]).map(k => (
-            <View key={k} style={m.row}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={{ color: INK, fontSize: 17 }}>{C.readings[k]}</Text>
-                <Text style={{ color: INK, fontSize: 17, fontWeight: '700' }}>{readingPct(r.readings![k])}</Text>
-              </View>
-              <Text style={[m.small, { marginTop: 2 }]}>{C.readingLines[k]}</Text>
-            </View>
-          )) : null}
-          {/* b. Always, from draws on record: counts only, with the past-draws note under them. */}
-          {typeof r.drawn_30 === 'number' ? (
-            <View style={{ marginTop: 20 }}>
-              {r.drawn_30 > 0 ? <Text style={[m.p, { marginBottom: 4 }]}>{C.drawn30.replace('{n}', String(r.drawn_30))}</Text> : <Text style={[m.p, { marginBottom: 4 }]}>{C.none30}</Text>}
-              {r.drawn_30 > 0 && r.latest ? <Text style={[m.p, { marginBottom: 4 }]}>{C.latest30.replace('{date}', fmtDay(r.latest.date)).replace('{State}', streamName(r.latest.stream)).replace('{Part}', C.partLabel[r.latest.session]).replace('{digits}', r.latest.digits)}</Text> : null}
-              <Text style={[m.small, { marginTop: 4 }]}>{C.pastNote}</Text>
-            </View>
-          ) : null}
-          {/* c. That number's page on the public site.  d. Pro only: Pattern Explorer. */}
-          <TouchableOpacity accessibilityRole="link" onPress={() => { void Linking.openURL(`${SEARCH_SITE_ORIGIN}/number/${res.digits}/`); }} style={[m.linkRow, { marginTop: 8 }]}>
-            <Text style={m.link}>{C.detailSite.replace('{number}', res.digits.split('').join('-'))}</Text>
+  const share = () => {
+    if (!res || !r) return;
+    const lines = [
+      ...(boards.length ? boards.map(sc => C.onBoard.replace('{board}', C.boardName[sc])) : [C.notOnBoards]),
+      ...(r.score != null ? [K.shareScore.replace('{score}', String(r.score))] : []),
+      ...(typeof r.drawn_30 === 'number' ? [r.drawn_30 > 0 ? C.drawn30.replace('{n}', String(r.drawn_30)) : C.none30] : []),
+    ];
+    void shareTextSafe(K.shareText.replace('{digits}', res.digits).replace('{lines}', lines.join('\n')));
+  };
+
+  return (
+    <View style={[s.screen, { paddingTop: insets.top }]}>
+      <View style={s.sheet}>
+        <View style={s.topBar}>
+          <View style={s.topBarSpacer} />
+          <View style={s.handleHitArea}><View style={s.handle} /></View>
+          <TouchableOpacity onPress={close} style={s.closeBtn} accessibilityRole="button" accessibilityLabel={K.back}>
+            <View style={s.closeBtnInner}><Text style={s.closeX}>✕</Text></View>
           </TouchableOpacity>
-          {res.pro ? <TouchableOpacity accessibilityRole="link" onPress={go('/patterns')} style={m.linkRow}><Text style={m.link}>{C.detailPattern}</Text></TouchableOpacity> : null}
         </View>
-      ) : null}
-      <Text style={m.small}>{C.foot}</Text>
-    </MemberPage>
+        <ScrollView style={s.sheetScroll} contentContainerStyle={[s.sheetScrollContent, { paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <Text accessibilityRole="header" style={s.title}>{K.title}</Text>
+          <Text style={s.sub}>{K.sub}</Text>
+
+          <View style={s.inputRow}>
+            <TextInput style={s.input} value={text} onChangeText={v => setText(v.replace(/\D/g, '').slice(0, 3))} onSubmitEditing={() => { void run(); }}
+              placeholder={K.placeholder} placeholderTextColor={colors.textTertiary} accessibilityLabel={C.checkLabel}
+              keyboardType="number-pad" inputMode="numeric" maxLength={3} returnKeyType="go" enterKeyHint="go" autoComplete="off" autoCorrect={false} spellCheck={false} autoFocus />
+            <TouchableOpacity style={[s.checkBtn, (busy || text.length !== 3) && s.checkBtnDisabled]} onPress={() => { void run(); }} disabled={busy || text.length !== 3}
+              accessibilityRole="button" accessibilityState={{ disabled: busy || text.length !== 3 }}>
+              {/* '#fff' spinner on the saturated primary fill is correct in both modes (LIGHT-01) */}
+              {busy ? <ActivityIndicator color="#fff" size="small" /> : <Text style={s.checkBtnText}>{C.checkButton}</Text>}
+            </TouchableOpacity>
+          </View>
+
+          {err ? <Text accessibilityRole="alert" style={s.errorText}>{err}</Text> : null}
+          {r && !r.allowed ? <Text accessibilityRole="alert" style={s.errorText}>{C.checkFailed}</Text> : null}
+
+          {r && r.allowed && res ? (
+            <View style={s.resultCard}>
+              {/* Header row: digits + set + score pill */}
+              <View style={s.resultHeader}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.resultCombo} accessibilityLabel={res.digits.split('').join(' ')}>{res.digits}</Text>
+                  <Text style={s.resultComboSet}>{K.setKey.replace('{set}', setOf(res.digits))}</Text>
+                </View>
+                {r.score != null ? (
+                  <View style={[s.scorePill, { borderColor: tint + '55', backgroundColor: tint + '12' }]}>
+                    <Text style={[s.scorePillNum, { color: tint }]}>{r.score}</Text>
+                    <Text style={[s.scorePillLbl, { color: tint }]}>{K.scoreUnit}</Text>
+                  </View>
+                ) : null}
+              </View>
+
+              {/* a. The board line(s): the same line for a covered board and for none (rulings item 4). */}
+              <View style={s.block}>
+                <Text style={s.blockLabel}>{K.sectionBoards}</Text>
+                {boards.length === 0 ? <Text style={s.boardLine}>{C.notOnBoards}</Text>
+                  : boards.map(sc => <Text key={sc} style={[s.boardLine, { color: colors.text }]}>{C.onBoard.replace('{board}', C.boardName[sc])}</Text>)}
+                {r.score != null ? <Text style={s.note}>{C.scoreNote}</Text> : null}
+              </View>
+
+              {/* Stat row: counts from draws on record. */}
+              {typeof r.drawn_30 === 'number' ? (
+                <View style={s.block}>
+                  <Text style={s.blockLabel}>{K.sectionRecord}</Text>
+                  <View style={s.statsRow}>
+                    <View style={s.stat}><Text style={s.statNum}>{r.drawn_30}×</Text><Text style={s.statLbl}>{K.statDrawn}</Text></View>
+                    {r.drawn_30 > 0 && r.latest ? <View style={s.stat}><Text style={s.statNum} numberOfLines={1}>{r.latest.date.slice(5)}</Text><Text style={s.statLbl}>{K.statLatest}</Text></View> : null}
+                    {r.drawn_30 > 0 && r.latest ? <View style={s.stat}><Text style={s.statNum} numberOfLines={1}>{r.latest.digits}</Text><Text style={s.statLbl} numberOfLines={2}>{streamName(r.latest.stream)}{'\n'}{C.partLabel[r.latest.session]}</Text></View> : null}
+                  </View>
+                  <Text style={s.line}>{r.drawn_30 > 0 ? C.drawn30.replace('{n}', String(r.drawn_30)) : C.none30}</Text>
+                  {r.drawn_30 > 0 && r.latest ? <Text style={s.line}>{C.latest30.replace('{date}', fmtDay(r.latest.date)).replace('{State}', streamName(r.latest.stream)).replace('{Part}', C.partLabel[r.latest.session]).replace('{digits}', r.latest.digits)}</Text> : null}
+                  <Text style={s.note}>{C.pastNote}</Text>
+                </View>
+              ) : null}
+
+              {/* The four readings, as the app draws them: name, figure, bar, and the ruled line under each. */}
+              {r.readings ? (
+                <View style={s.block}>
+                  <Text style={s.blockLabel}>{K.sectionReadings}</Text>
+                  <View style={{ gap: 10 }}>
+                    {bars.map(({ k, color }) => {
+                      const pct = readingPct(r.readings![k]);
+                      return (
+                        <View key={k}>
+                          <View style={s.barHead}><Text style={s.barName}>{C.readings[k]}</Text><Text style={s.barNum}>{pct}</Text></View>
+                          <View style={s.barTrack}><View style={{ height: 6, borderRadius: 3, backgroundColor: color, width: `${Math.min(100, pct)}%` as never }} /></View>
+                          <Text style={s.barLine}>{C.readingLines[k]}</Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : null}
+
+              <TouchableOpacity accessibilityRole="link" onPress={() => { void Linking.openURL(`${SEARCH_SITE_ORIGIN}/number/${res.digits}/`); }} style={s.linkRow}>
+                <Text style={s.link}>{C.detailSite.replace('{number}', res.digits.split('').join('-'))}</Text>
+              </TouchableOpacity>
+              {res.pro ? <TouchableOpacity accessibilityRole="link" onPress={go('/patterns')} style={s.linkRow}><Text style={s.link}>{C.detailPattern}</Text></TouchableOpacity> : null}
+
+              <TouchableOpacity style={s.shareBtn} onPress={share} accessibilityRole="button" activeOpacity={0.85}>
+                <Text style={s.shareBtnText}>{K.share}</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+          <Text style={s.foot}>{C.foot}</Text>
+        </ScrollView>
+      </View>
+    </View>
   );
 }
+
+// Styles copied from the app's Signal Check sheet (HeatCheckModal makeS); the sheet fills the screen here.
+const makeS = (colors: ColorTokens) => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  sheet: {
+    flex: 1, backgroundColor: colors.surface, width: '100%', maxWidth: 560, alignSelf: 'center',
+    borderTopLeftRadius: 20, borderTopRightRadius: 20,
+    paddingHorizontal: 20, paddingTop: 8,
+    borderTopWidth: 1, borderTopColor: colors.border,
+  },
+  sheetScroll: { flex: 1 },
+  sheetScrollContent: { paddingBottom: 8 },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, height: 44 },
+  topBarSpacer: { width: 44, height: 44 },
+  handleHitArea: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },
+  handle: { width: 56, height: 5, borderRadius: 2.5, backgroundColor: colors.textTertiary + 'AA' },
+  closeBtn: { padding: 0 },
+  closeBtnInner: {
+    width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surfaceLight,
+    borderWidth: 1, borderColor: colors.borderMed, alignItems: 'center', justifyContent: 'center',
+  },
+  closeX: { fontSize: 16, color: colors.text, fontWeight: '800' },
+  title: { fontSize: 18, fontWeight: '900', color: colors.text, marginBottom: 4 },
+  sub: { fontSize: 12, color: colors.textSecondary, marginBottom: 12 },
+  inputRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
+  input: {
+    // minWidth 0: a browser gives a text field a wide built-in width, which pushed the row past a phone screen.
+    flex: 1, minWidth: 0, height: 48, borderWidth: 1.5, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 14,
+    fontSize: 22, color: colors.text, fontFamily: theme.typography.fontFamily.monoBold, letterSpacing: 6,
+    backgroundColor: colors.background, textAlign: 'center',
+  },
+  checkBtn: { paddingHorizontal: 20, height: 48, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  checkBtnDisabled: { opacity: 0.45 },
+  // '#fff' on the saturated primary fill is correct in both modes (LIGHT-01)
+  checkBtnText: { color: '#fff', fontWeight: '800', fontSize: 14 },
+  errorText: { fontSize: 12, color: colors.error, marginBottom: 8 },
+  resultCard: { backgroundColor: colors.surfaceLight, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 14 },
+  resultHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
+  resultCombo: { fontSize: 36, color: colors.text, fontFamily: theme.typography.fontFamily.monoBold, letterSpacing: 6 },
+  resultComboSet: { fontSize: 10, color: colors.textTertiary, fontFamily: theme.typography.fontFamily.mono },
+  scorePill: { alignItems: 'center', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, borderWidth: 1.5 },
+  scorePillNum: { fontSize: 18, fontWeight: '900', fontFamily: theme.typography.fontFamily.monoBold },
+  scorePillLbl: { fontSize: 8, fontWeight: '700', letterSpacing: 0.5 },
+  block: { marginTop: 8, backgroundColor: colors.background, borderRadius: 8, padding: 10, borderWidth: 1, borderColor: colors.border },
+  blockLabel: { fontSize: 9, fontWeight: '800', color: colors.textTertiary, letterSpacing: 1, marginBottom: 6 },
+  boardLine: { fontSize: 13, fontWeight: '700', color: colors.textSecondary, lineHeight: 18 },
+  note: { fontSize: 11, color: colors.textTertiary, lineHeight: 16, marginTop: 6 },
+  line: { fontSize: 12, color: colors.textSecondary, lineHeight: 17, marginTop: 4 },
+  statsRow: { flexDirection: 'row', gap: 0 },
+  stat: { flex: 1, alignItems: 'center', paddingVertical: 6 },
+  statNum: { fontSize: 14, fontWeight: '900', color: colors.text, fontFamily: theme.typography.fontFamily.monoBold },
+  statLbl: { fontSize: 9, color: colors.textTertiary, fontWeight: '600', marginTop: 1, textAlign: 'center' },
+  barHead: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 },
+  barName: { fontSize: 11, color: colors.textSecondary, fontWeight: '700' },
+  barNum: { fontSize: 11, fontWeight: '800', color: colors.text, fontFamily: theme.typography.fontFamily.monoBold },
+  barTrack: { height: 6, backgroundColor: colors.border, borderRadius: 3 },
+  barLine: { fontSize: 10, color: colors.textTertiary, lineHeight: 14, marginTop: 3 },
+  linkRow: { minHeight: 40, justifyContent: 'center', marginTop: 6 },
+  link: { fontSize: 13, fontWeight: '700', color: colors.primary },
+  shareBtn: {
+    marginTop: 12, paddingVertical: 11, backgroundColor: colors.primary, borderRadius: 10,
+    alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.primary,
+  },
+  // '#fff' on the saturated primary fill is correct in both modes (LIGHT-01)
+  shareBtnText: { color: '#fff', fontWeight: '800', fontSize: 13, letterSpacing: 0.3 },
+  foot: { fontSize: 11, color: colors.textTertiary, lineHeight: 16, marginTop: 14, textAlign: 'center' },
+});

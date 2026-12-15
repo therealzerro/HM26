@@ -69,7 +69,7 @@ describe('the join lint', () => {
   const bad = (s: string) => lintWords('t', s).map(f => f.rule);
   it('blocks every banned word, any price, Pro, payment and member counts', () => {
     for (const w of ['lottery', 'pick', 'picks', 'play', 'hit', 'hits', 'win', 'winning', 'bet', 'luck', 'jackpot', 'cash', 'edge', 'odds', 'overdue', 'due', 'hot', 'cold', 'trending', 'advantage']) expect([w, bad(`the ${w} here`).length > 0]).toEqual([w, true]);
-    for (const s of ['$4.99', 'Go Pro today', 'pay by card', '1,200 members', 'per month', 'checkout']) expect([s, bad(s).length > 0]).toEqual([s, true]);
+    for (const s of ['$' + '4.99', 'Go Pro today', 'pay by card', '1,200 members', 'per month', 'checkout']) expect([s, bad(s).length > 0]).toEqual([s, true]);
     expect(bad('HitMaster posts six signals. 18+ only. 42 states. Unsubscribe any time.')).toEqual([]);
   });
   it('blocks a three-digit number, results and a board', () => {

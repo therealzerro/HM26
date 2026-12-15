@@ -18,9 +18,13 @@ import { sampleAnswer, today } from './member-sample';
 const [dir, out, ...only] = process.argv.slice(2);
 if (!dir || !out) { console.error('usage: member-review-shots.ts <built-dir> <out-dir> [screen ...]'); process.exit(1); }
 const SCREENS: [string, string, string?][] = [
-  ['home', '/home'], ['slates', '/slates'], ['number', `/number?n=681&board=allday&date=${today}`], ['check', '/check'], ['check-answer', '/check?n=580'],
+  ['home', '/home'], ['slates', '/slates'], ['number-none', `/number?n=681&board=allday&date=${today}`], ['check', '/check'], ['check-answer', '/check?n=580'],
   ['results', '/results'], ['numbers', '/numbers'], ['record', '/track-record'], ['replay', '/replay'], ['patterns', '/patterns'], ['patterns-number', '/patterns?n=580'],
   ['budget', '/budget'], ['learn', '/learn'], ['account', '/my-account'],
+  // inner views reached by a tap (third item: the control's words, tapped in turn); pictured in the open state only
+  ['number-intel', `/number?date=${today}&board=allday&n=2`], ['number-pairs', `/number?date=${today}&board=allday&n=2`, 'PAIRS'], ['number-action', `/number?date=${today}&board=allday&n=2`, 'ACTION'],
+  ['check-answer-shown', '/check?n=580', 'Check'], ['slates-list', '/slates', 'List'], ['slates-matches', '/slates', 'Matches'], ['slates-more', '/slates', 'More'],
+  ['patterns-frequency', '/patterns', '📊 Frequency'],
 ];
 const STATES = ['open', 'loading', 'error', 'empty'] as const;
 const WIDTHS: [number, number, number][] = [[390, 844, 2], [1280, 800, 1]];   // width, height, pixel ratio
@@ -101,9 +105,10 @@ const EMPTY: Record<string, unknown> = { member_boards: [], member_matches: [], 
       jobs.push({ ...base1, state: 'bad-address', act: send('not-an-address') });
       jobs.push({ ...base1, state: 'error', act: send('sample@example.com') });
     }
-    for (const tier of ['free', 'pro']) for (const [i, [screen, addr]] of SCREENS.entries()) {
+    for (const tier of ['free', 'pro']) for (const [i, [screen, addr, taps]] of SCREENS.entries()) {
       if (!want(screen)) continue;
-      for (const state of STATES) jobs.push({ n: i + 2, screen, addr, state, tier, w, h, dpr, theme, signedIn: true });
+      const act = taps ? async (page: import('playwright').Page) => { for (const t of taps.split(',')) { await page.getByText(t, { exact: true }).first().click({ timeout: 6000 }); await page.waitForTimeout(1200); } } : undefined;
+      for (const state of taps || screen === 'number-intel' ? (['open'] as const) : STATES) jobs.push({ n: i + 2, screen, addr, state, tier, w, h, dpr, theme, signedIn: true, act });
     }
   }
   let next = 0;

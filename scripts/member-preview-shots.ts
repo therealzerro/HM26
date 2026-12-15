@@ -66,7 +66,7 @@ const results = (from: string, to: string) => [0, -1, -2, -3, -4, -5, -6, -7, -8
       if (fn === 'member_boards') return json(boards(body.p_from, body.p_to, pro));
       if (fn === 'member_matches') return json(matches(body.p_from, body.p_to));
       if (fn === 'member_results') return json(results(body.p_from, body.p_to));
-      if (fn === 'member_signal_check') return json({ allowed: true, left: null, score: 98, readings: { box: 0.9, pburst: 0.7, co: 0.6, dgc: 0.4 }, on_boards: ['allday'], drawn_30: 13, latest: { date: day(-7), stream: 'DC', session: 'evening', digits: '681' } });
+      if (fn === 'member_signal_check') return json({ allowed: true, left: null, score: 98, readings: { box: 0.9, pburst: 0.7, co: 0.6, dgc: 0.4 }, on_boards: ['allday'], drawn_30: 13, latest: { date: day(-7), stream: 'DC', session: 'evening', digits: '681' } , long: pro ? { from: '2026-04-09', draws: 18318, drawn: 115, since: 289, last: { date: day(-5), stream: 'MS', session: 'evening', digits: '580' }, pairs: [{ pair: '05', drawn: 983, last: day(-1) }, { pair: '08', drawn: 1011, last: day(-1) }, { pair: '58', drawn: 968, last: day(-2) }] } : null});
       if (fn === 'member_pattern') return json({ allowed: pro });
       if (fn === 'pro_entitlements') return json(pro ? [{ source: 'sample', starts_at: day(-30) + 'T00:00:00Z', expires_at: null, status: 'active' }] : []);
       if (fn === 'profiles') return json([{ home_stream: 'FL' }]);

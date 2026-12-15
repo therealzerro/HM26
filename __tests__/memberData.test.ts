@@ -301,6 +301,25 @@ describe('Number detail', () => {
   });
 });
 
+describe('function D — Check a number, long history (applied 2026-12-15)', () => {
+  const sql = readFileSync(join(__dirname, '..', 'supabase/migrations/2026_12_15_mkt108_m5i_signal_check_long_history.sql'), 'utf8');
+  const body = sql.slice(sql.indexOf('CREATE OR REPLACE FUNCTION'));
+  it('is Pro only on the server, reads results and boards only, and keeps the grants', () => {
+    expect(body).toMatch(/IF public\.is_pro\(\) THEN\s+v_from := public\.member_history_from\(\);/);
+    expect(body.indexOf("RETURN json_build_object('allowed', false")).toBeLessThan(body.indexOf('FROM public.histories'));
+    expect(body.match(/FROM public\.([a-z_]+)/g)!.filter((v, i, a) => a.indexOf(v) === i).sort()).toEqual(['FROM public.histories', 'FROM public.member_boards']);
+    expect(body).not.toMatch(/datasets_box|datasets_pair|daily_intelligence|adaptive_tracking|app_config/);
+    expect(body).toContain('REVOKE ALL ON FUNCTION public.member_signal_check(text) FROM PUBLIC, anon;');
+    expect(body).toContain('GRANT EXECUTE ON FUNCTION public.member_signal_check(text) TO authenticated, service_role;');
+    expect(body).not.toMatch(/INSERT|UPDATE |DELETE /);
+  });
+  it('the screen shows it only when the server sent it', () => {
+    const src = readFileSync(join(__dirname, '..', 'components/member/MemberCheck.tsx'), 'utf8');
+    expect(src).toMatch(/\{r\.long \? \(/);
+    expect(src).not.toMatch(/res\.pro \? .*long/);
+  });
+});
+
 describe('the member screens in the build', () => {
   const root = join(__dirname, '..');
   it('no member screen or shared part reads a table directly, or uses a classic loader', () => {

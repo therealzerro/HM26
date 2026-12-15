@@ -89,6 +89,11 @@ export const HOME_COPY = {
     scoreUnit: 'ZK6 score', setKey: 'set: {set}',
     statDrawn: 'drawn in\n30 days', statLatest: 'latest\ndraw', statState: 'where',
     sectionBoards: 'ON THE BOARDS', sectionReadings: 'THE FOUR READINGS', sectionRecord: 'FROM DRAWS ON RECORD',
+    // Function D (Pro): counts over the full record. Counts and past draws only.
+    sectionLong: 'FULL RECORD · SINCE {date}', statAll: 'drawn on\nrecord', statSince: 'draws on record\nafter it', statLast: 'last seen',
+    longLine: 'Drawn {n} times in {draws} draws on record since {date}, in any order.',
+    longNone: 'Not drawn since {date} in any state we track.',
+    sectionPairs: 'ITS DIGIT PAIRS', pairLine: 'draws holding both digits', pairLast: 'latest {date}', pairNone: 'none on record',
     share: '📤 Share this analysis',
     shareText: 'ZK6 Signal Check · {digits}\n{lines}\n\nEvery combination is equally likely on every draw.\n— HitMaster ZK6',
     shareScore: 'ZK6 score {score}',

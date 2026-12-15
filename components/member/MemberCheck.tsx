@@ -12,8 +12,9 @@
  *  1. one server call (member_signal_check, lib/memberData.ts); no table is read here;
  *  2. no line of judgement under the score and no likelihood wording: the score is a figure;
  *  3. no daily limit and no price line (ruling 3);
- *  4. the long-history figures (count over the full record, draws since, last seen, pair rows)
- *     are left out until the server function for them is approved (restore plan, function D).
+ *  4. the long-history figures come from the server (function D, applied 2026-12-15) for a Pro
+ *     member only, counted from the draw results on record and not from the engine's tables;
+ *     the app's "expected every N" figure is left out.
  */
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -139,6 +140,35 @@ export default function MemberCheck() {
                 </View>
               ) : null}
 
+              {/* Function D (Pro): the full record. The server sends it to a Pro member only. */}
+              {r.long ? (
+                <View style={s.block}>
+                  <Text style={s.blockLabel}>{K.sectionLong.replace('{date}', fmtDay(r.long.from))}</Text>
+                  <View style={s.statsRow}>
+                    <View style={s.stat}><Text style={s.statNum}>{r.long.drawn}×</Text><Text style={s.statLbl}>{K.statAll}</Text></View>
+                    {r.long.since != null ? <View style={s.stat}><Text style={s.statNum}>{r.long.since}</Text><Text style={s.statLbl}>{K.statSince}</Text></View> : null}
+                    {r.long.last ? <View style={s.stat}><Text style={s.statNum} numberOfLines={1}>{r.long.last.date.slice(5)}</Text><Text style={s.statLbl}>{K.statLast}</Text></View> : null}
+                  </View>
+                  <Text style={s.line}>{r.long.drawn > 0
+                    ? K.longLine.replace('{n}', String(r.long.drawn)).replace('{draws}', r.long.draws.toLocaleString('en-US')).replace('{date}', fmtDay(r.long.from))
+                    : K.longNone.replace('{date}', fmtDay(r.long.from))}</Text>
+                  {r.long.last ? <Text style={s.line}>{C.latest30.replace('{date}', fmtDay(r.long.last.date)).replace('{State}', streamName(r.long.last.stream)).replace('{Part}', C.partLabel[r.long.last.session]).replace('{digits}', r.long.last.digits)}</Text> : null}
+                  {r.long.pairs?.length ? (
+                    <View style={{ marginTop: 10 }}>
+                      <Text style={s.blockLabel}>{K.sectionPairs}</Text>
+                      {r.long.pairs.map(pr => (
+                        <View key={pr.pair} style={s.pairRow}>
+                          <Text style={s.pairKey}>{pr.pair.split('').join(' ')}</Text>
+                          <Text style={s.pairText}>{pr.drawn > 0 ? `${pr.drawn.toLocaleString('en-US')}× · ${K.pairLine}` : K.pairNone}</Text>
+                          {pr.last ? <Text style={s.pairDate}>{K.pairLast.replace('{date}', pr.last.slice(5))}</Text> : null}
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+                  <Text style={s.note}>{C.pastNote}</Text>
+                </View>
+              ) : null}
+
               {/* The four readings, as the app draws them: name, figure, bar, and the ruled line under each. */}
               {r.readings ? (
                 <View style={s.block}>
@@ -226,6 +256,10 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   stat: { flex: 1, alignItems: 'center', paddingVertical: 6 },
   statNum: { fontSize: 14, fontWeight: '900', color: colors.text, fontFamily: theme.typography.fontFamily.monoBold },
   statLbl: { fontSize: 9, color: colors.textTertiary, fontWeight: '600', marginTop: 1, textAlign: 'center' },
+  pairRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
+  pairKey: { fontSize: 12, fontFamily: theme.typography.fontFamily.monoBold, color: colors.text, fontWeight: '700', width: 34 },
+  pairText: { flex: 1, fontSize: 11, color: colors.textSecondary },
+  pairDate: { fontSize: 10, color: colors.textTertiary, fontFamily: theme.typography.fontFamily.mono },
   barHead: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 },
   barName: { fontSize: 11, color: colors.textSecondary, fontWeight: '700' },
   barNum: { fontSize: 11, fontWeight: '800', color: colors.text, fontFamily: theme.typography.fontFamily.monoBold },

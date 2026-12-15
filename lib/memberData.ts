@@ -50,6 +50,12 @@ export interface SignalCheck {
   /** Draws of these three digits, any order, every stream, in the last 30 days (today included). Absent on an older server. */
   drawn_30?: number;
   latest?: { date: string; stream: string; session: 'midday' | 'evening'; digits: string } | null;
+  /** Function D (2026-12-15): counts over the full member record. Pro only; null for Free; absent on an older server. */
+  long?: {
+    from: string; draws: number; drawn: number; since: number | null;
+    last: { date: string; stream: string; session: 'midday' | 'evening'; digits: string } | null;
+    pairs: { pair: string; drawn: number; last: string | null }[] | null;
+  } | null;
 }
 export const signalCheck = (s: MemberSession, digits: string, d: Deps = defaultDeps()) => rpc<SignalCheck>(s, 'member_signal_check', { p_digits: digits }, d);
 

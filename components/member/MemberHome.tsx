@@ -271,7 +271,7 @@ export default function MemberHome() {
               {items.length > 0 && <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textTertiary, marginTop: 10 }}>{C.scoreNote}</Text>}
 
               {/* 2.4: one quiet line on every board a Free member sees, every day, never tied to a match. */}
-              {!pro && board?.kind === 'open' && <Text style={{ fontSize: 12, color: colors.textTertiary, marginTop: 8 }}>{PRO_COPY.where.boardAfter}</Text>}
+              {!pro && scope !== 'allday' && board?.kind === 'open' && <Text style={{ fontSize: 12, color: colors.textTertiary, marginTop: 8 }}>{PRO_COPY.where.boardAfter}</Text>}
             </View>
 
             <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textTertiary, textAlign: 'center', paddingHorizontal: theme.layout.screenInset, marginTop: 8 }}>{C.foot}</Text>

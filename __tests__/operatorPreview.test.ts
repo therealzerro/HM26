@@ -157,6 +157,31 @@ describe('P2 (Ledger 2026-12-15 4:26 PM): one Pro block, the covered states', ()
   });
 });
 
+describe('Ledger 2026-12-15 5:48 PM rulings', () => {
+  it('no member control opens the site: no member screen names the site origin or opens a site link', () => {
+    for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.tsx'))) {
+      const c = read('components/member/' + f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+      // The two legal pages (Privacy, Terms) are the only site links left, on Account. Flagged to Ledger 12/15; not ruled.
+      const uses = [...c.matchAll(/\$\{SEARCH_SITE_ORIGIN\}([^`]*)`/g)].map(m => m[1]);
+      expect(`${f}: ${uses.join(',')}`).toBe(`${f}: ${f === 'MemberAccount.tsx' ? '/privacy/,/terms/' : ''}`);
+    }
+    for (const f of ['MemberNumber.tsx', 'MemberCheck.tsx']) expect(read('components/member/' + f)).toMatch(/go\(`\/draws\?n=\$\{(res\.)?digits\}`\)/);
+    const d = read('components/member/MemberDraws.tsx');
+    expect(d).toContain("addDays(a.today_et, -29)");                               // the last 30 days
+    expect(d).toContain('<CoveredRow origin="check" line={PRO_COPY.where.check} />');
+    expect(d).not.toMatch(/fetchFromSupabase|rest\/v1/);                           // through the member function only
+  });
+  it('the Appearance line names the selected option, with no "Always"; the quiet line is on Midday and Evening only', () => {
+    expect(read('constants/memberHomeCopy.ts')).toContain("followDevice: 'Follows your device',");
+    expect(read('constants/memberHomeCopy.ts')).not.toMatch(/always: 'Always/);
+    expect(read('components/member/MemberAccount.tsx')).toContain("{mode === 'system' ? L.followDevice : L.modes[mode]}");
+    for (const f of ['MemberHome.tsx', 'MemberSlates.tsx']) {
+      const c = read('components/member/' + f);
+      for (const m of c.matchAll(/PRO_COPY\.where\.boardAfter/g)) expect(c.slice(m.index! - 260, m.index!)).toContain("scope !== 'allday'");
+    }
+  });
+});
+
 describe('P1 (Ledger 2026-12-15 4:26 PM): defects', () => {
   const code = (f: string) => read('components/member/' + f);
   it('1.3 no unfinished-work line; 1.4 no-match days; 1.12 the four labels', () => {

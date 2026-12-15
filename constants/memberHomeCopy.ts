@@ -188,7 +188,7 @@ export const HOME_COPY = {
     budgetLabel: '💰 BUDGET PLANNER', budgetBoard: 'BOARD',
     profile: 'Your Profile', id: 'ID: {id}', planFree: 'Free', planPro: '♛ Pro',
     secPlan: 'YOUR PLAN', secState: 'YOUR STATE', secHistory: 'HISTORY', secFollow: 'FOLLOWED STATES', secDisplay: 'DISPLAY', secWords: 'WORDS WE USE', secAccount: 'ACCOUNT',
-    clear: 'CLEAR', appearance: 'Appearance', followDevice: 'Follow device · currently {scheme}', always: 'Always {mode}',
+    clear: 'CLEAR', appearance: 'Appearance', followDevice: 'Follows your device',
     modes: { system: 'System', light: 'Light', dark: 'Dark' },
     rowPrivacy: 'Privacy Policy', rowTerms: 'Terms of Service', rowHelp: 'Contact Support', rowOut: 'Sign Out',
     footer: 'HITMASTER ZK6',
@@ -204,6 +204,8 @@ export const HOME_COPY = {
   detailAdd: 'Add to My numbers', detailAdded: 'Added to My numbers.', detailHave: 'Already on your list.',
   detailPattern: 'Look it up in Pattern Explorer',
   detailSite: 'See every draw of {number}',
+  // In-app list behind that control (Ledger 2026-12-15 5:48 PM). NOT RULED word for word: flagged.
+  draws: { title: 'Every draw of {number}', sub: 'last 30 days · any order · every state we track', none: 'Not drawn in the last 30 days.', one: 'Drawn once in the last 30 days.', many: 'Drawn {n} times in the last 30 days.', noNumber: 'No number to look up' },
   detailBack: 'Back to the board',
   nav: { home: 'Home', results: 'Results', replay: 'Boards', record: 'Our record', account: 'Account' },
   // TRACK RECORD

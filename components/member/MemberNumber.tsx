@@ -14,7 +14,7 @@
  *     for them is approved (restore plan, function B); the PAIRS tab names the three pairs only.
  */
 import React, { useMemo, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient as SvgGradient, Rect, Stop } from 'react-native-svg';
@@ -30,7 +30,6 @@ import { EnergyArc, SignalPill, makeD, type DTokens } from '@/components/pickVis
 import { formatHitContext } from '@/lib/hitToPickItem';
 import { shareTextSafe } from '@/lib/shareText';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
 import { LoadFailed, go, streamName, useMemberLoad } from '@/components/member/parts';
 import { getSession } from '@/lib/memberAuth';
 import { addDays, boardState, fmtDay, fmtShort, getBoards, getMatches, parseNumberAsk, signalCheck, sortMatches, type MatchRow, type SignalCheck } from '@/lib/memberData';
@@ -259,7 +258,7 @@ export default function MemberNumber() {
         <TouchableOpacity accessibilityRole="button" style={[s.actionBtn, { backgroundColor: D.glass, borderColor: D.glassBorder }]} onPress={() => { void share(); }}>
           <Share2 size={17} color={D.textSub} /><Text style={[s.actionBtnText, { color: D.textSub }]}>{S.share}</Text>
         </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="link" style={[s.actionBtn, { backgroundColor: D.glass, borderColor: D.glassBorder }]} onPress={() => { void Linking.openURL(`${SEARCH_SITE_ORIGIN}/number/${digits}/`); }}>
+        <TouchableOpacity accessibilityRole="link" style={[s.actionBtn, { backgroundColor: D.glass, borderColor: D.glassBorder }]} onPress={go(`/draws?n=${digits}`)}>
           <Text style={[s.actionBtnText, { color: D.textSub }]}>{C.detailSite.replace('{number}', digits.split('').join('-'))}</Text>
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="link" style={[s.actionBtn, { backgroundColor: D.glass, borderColor: D.glassBorder }]} onPress={go(`/patterns?n=${digits}`)}>

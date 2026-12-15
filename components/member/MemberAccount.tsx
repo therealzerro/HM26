@@ -46,7 +46,7 @@ const MODES: ThemeMode[] = ['system', 'light', 'dark'];
 const openUrl = (url: string) => () => { void Linking.openURL(url); };
 
 export default function MemberAccount() {
-  const { colors, shadows, gradients, mode, scheme, setMode } = useTheme();
+  const { colors, shadows, gradients, mode, setMode } = useTheme();
   const s = useMemo(() => makeS(colors, shadows), [colors, shadows]);
   const [session, setSession] = useState<MemberSession | null | undefined>(undefined);
   const [home, setHome] = useState<string | null | undefined>(undefined);
@@ -233,7 +233,7 @@ export default function MemberAccount() {
           <View style={[s.card, { padding: 14 }]}>
             <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text }}>{L.appearance}</Text>
             <Text style={{ fontSize: 11, color: colors.textTertiary, marginTop: 2, marginBottom: 8 }}>
-              {mode === 'system' ? L.followDevice.replace('{scheme}', scheme) : L.always.replace('{mode}', mode)}
+              {mode === 'system' ? L.followDevice : L.modes[mode]}
             </Text>
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {MODES.map(x => {

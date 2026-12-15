@@ -27,7 +27,7 @@ const SCREENS: [string, string, string?][] = [
   ['patterns-frequency', '/patterns', '📊 Frequency'],
   // P1/P2 (Ledger 4:26 PM): each board tab on Home and Slates, the Pro sheet, the all-day grid (it carries a match stamp)
   ['home-midday', '/home', '☀️ Midday'], ['home-evening', '/home', '🌙 Evening'], ['slates-midday', '/slates', '☀️ Midday'], ['slates-allday', '/slates', '◈ All Day'],
-  ['pro-sheet', '/home', 'Free · See Pro'],
+  ['pro-sheet', '/home', 'Free · See Pro'], ['draws', '/draws?n=274'],
 ];
 const STATES = ['open', 'loading', 'error', 'empty'] as const;
 const WIDTHS: [number, number, number][] = [[390, 844, 2], [1280, 800, 1]];   // width, height, pixel ratio

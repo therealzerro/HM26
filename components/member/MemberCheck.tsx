@@ -17,14 +17,13 @@
  *     the app's "expected every N" figure is left out.
  */
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@/constants/theme';
 import { useTheme, heatColor, type ColorTokens } from '@/lib/theme';
 import { shareTextSafe } from '@/lib/shareText';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
 import { go, streamName } from '@/components/member/parts';
 import { getSession } from '@/lib/memberAuth';
 import { easternClock, fmtDay, fmtShort, getAccess, readingPct, signalCheck, threeDigits, SCOPES, type SignalCheck } from '@/lib/memberData';
@@ -200,7 +199,7 @@ export default function MemberCheck() {
                 </View>
               ) : null}
 
-              <TouchableOpacity accessibilityRole="link" onPress={() => { void Linking.openURL(`${SEARCH_SITE_ORIGIN}/number/${res.digits}/`); }} style={s.linkRow}>
+              <TouchableOpacity accessibilityRole="link" onPress={go(`/draws?n=${res.digits}`)} style={s.linkRow}>
                 <Text style={s.link}>{C.detailSite.replace('{number}', res.digits.split('').join('-'))}</Text>
               </TouchableOpacity>
               <TouchableOpacity accessibilityRole="link" onPress={go(`/patterns?n=${res.digits}`)} style={s.linkRow}><Text style={s.link}>{C.detailPattern}{res.pro ? '' : ` (${C.proTag})`}</Text></TouchableOpacity>

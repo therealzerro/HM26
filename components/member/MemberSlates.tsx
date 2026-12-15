@@ -198,7 +198,7 @@ export default function MemberSlates() {
                   </View>
                 ))}
               </View>
-              {!pro && <Text style={{ fontSize: 11, color: darkColors.textTertiary, textAlign: 'center', paddingBottom: 6 }}>{PRO_COPY.where.boardAfter}</Text>}
+              {!pro && scope !== 'allday' && <Text style={{ fontSize: 11, color: darkColors.textTertiary, textAlign: 'center', paddingBottom: 6 }}>{PRO_COPY.where.boardAfter}</Text>}
             </View>
           ) : (
             <ScrollView style={s.content} contentContainerStyle={s.listContent}>
@@ -207,7 +207,7 @@ export default function MemberSlates() {
               {gate}
               {items.length > 0 && <Text style={s.disclaimer}>{C.scoreNote}</Text>}
               {/* 2.4: one quiet line on every board a Free member sees, every day, never tied to a match. */}
-              {!pro && board?.kind === 'open' && <Text style={[s.disclaimer, { marginTop: 6 }]}>{PRO_COPY.where.boardAfter}</Text>}
+              {!pro && scope !== 'allday' && board?.kind === 'open' && <Text style={[s.disclaimer, { marginTop: 6 }]}>{PRO_COPY.where.boardAfter}</Text>}
             </ScrollView>
           ))}
 

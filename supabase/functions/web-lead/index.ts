@@ -24,7 +24,7 @@
  *          WEB_LEAD_PROXY_SECRET (optional; lets the join host's own proxy pass the visitor's network on).
  * Logs: outcome and page only. Never an email, never a network address.
  */
-import { checkLead, originAllowed } from '../_shared/webLead.ts';
+import { checkLead, originAllowed, LOGIN_PAGE } from '../_shared/webLead.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -61,12 +61,20 @@ Deno.serve(async (req: Request) => {
   if (!checked.ok) return json(400, { error: checked.error === 'email' ? 'email' : 'try_again' });
 
   const ip = (viaProxy ? req.headers.get('x-lead-ip') : null) ?? req.headers.get('cf-connecting-ip') ?? (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim();
-  const token = typeof body?.token === 'string' ? body.token : '';
-  if (!token || token.length > 4096) return json(400, { error: 'try_again' });
-  const form = new URLSearchParams({ secret: TURNSTILE_SECRET, response: token });
-  if (ip) form.set('remoteip', ip);
-  const seen = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form }).then(r => r.json()).catch(() => null) as { success?: boolean } | null;
-  if (!seen?.success) { console.log(`[web-lead] ${checked.lead.source_page}: bot check refused`); return json(400, { error: 'try_again' }); }
+  // The log-in page (Ledger 12:47 PM order, B4). Its bot-check token is spent on the sign-in service, which
+  // checks it against the sign-in widget; one token cannot be checked twice. So that page's own server
+  // function calls here only AFTER the sign-in service accepted the token, and says so. This path is open
+  // to the proxy secret alone: a browser can never claim it. NOT DEPLOYED until the operator's yes.
+  const checkedUpstream = viaProxy && checked.lead.source_page === LOGIN_PAGE && req.headers.get('x-lead-checked') === 'login';
+  if (checked.lead.source_page === LOGIN_PAGE && !checkedUpstream) return json(403, { error: 'try_again' });
+  if (!checkedUpstream) {
+    const token = typeof body?.token === 'string' ? body.token : '';
+    if (!token || token.length > 4096) return json(400, { error: 'try_again' });
+    const form = new URLSearchParams({ secret: TURNSTILE_SECRET, response: token });
+    if (ip) form.set('remoteip', ip);
+    const seen = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form }).then(r => r.json()).catch(() => null) as { success?: boolean } | null;
+    if (!seen?.success) { console.log(`[web-lead] ${checked.lead.source_page}: bot check refused`); return json(400, { error: 'try_again' }); }
+  }
 
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/web_lead_add`, {
     method: 'POST',

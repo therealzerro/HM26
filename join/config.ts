@@ -6,7 +6,7 @@
  * links the main site or the member app. Nothing here imports from /site except the list of
  * state and province names.
  */
-import { CONSENT_TEXT, CONSENT_VERSION, LIST_MAIL_LIVE } from '../supabase/functions/_shared/webLead';
+import { CONSENT_TEXT, CONSENT_VERSION, LIST_MAIL_LIVE, LOGIN_CONSENT_TEXT, LOGIN_CONSENT_VERSION } from '../supabase/functions/_shared/webLead';
 import { LEAD_COPY_NEXT } from '../constants/leadCopyNext';
 import { STREAMS } from '../site/streams';
 import { MEMBER_HELP_EMAIL } from '../constants/searchSite';
@@ -18,6 +18,10 @@ export const JOIN = {
   get siteKey(): string { return process.env.JOIN_TURNSTILE_SITE_KEY ?? ''; },
   /** Same host: the page posts to its own /lead, which passes the form on to our one function (join/functions/lead.ts). */
   endpoint: '/lead',
+  /** The log-in page's own bot-check key: the SIGN-IN widget's site key (the sign-in service checks the token), never the forms' key. Empty = the page answers "Something went wrong". */
+  get loginSiteKey(): string { return process.env.JOIN_LOGIN_TURNSTILE_SITE_KEY ?? ''; },
+  /** Same host: the log-in page posts to its own /login-link (join/functions/login-link.ts). */
+  loginEndpoint: '/login-link',
   /** The one outside link, shown after submit. */
   freeGroup: 'https://www.facebook.com/groups/3851453614997541',
   budgetBytes: 40 * 1024,
@@ -42,12 +46,35 @@ export const COPY = {
 } as const;
 export const CONSENT = CONSENT_VERSION;
 
+/**
+ * The log-in page, /login/ (Ledger queued order 2026-12-15 12:47 PM, Part B2). Ledger's copy, word for word.
+ * `sub` is the canonical line (the join page's), `below` and the footer are the join page's, the two error lines are the join page's.
+ */
+export const LOGIN = {
+  title: 'HitMaster ZK6 web app: log in',
+  h1: 'The HitMaster web app',
+  sub: COPY.sub,
+  line: 'Enter your email. We send a one-time link, no password.',
+  email: 'Email address',
+  button: 'Email me a login link',
+  also: LOGIN_CONSENT_TEXT,
+  alsoVersion: LOGIN_CONSENT_VERSION,
+  after: 'Check your email. The link works once and expires in one hour.',
+  bad: COPY.bad,
+  fail: COPY.fail,
+  /** Not in the order: the share-preview sentence and the image's gold line. Drafts for Ledger. */
+  description: 'Six signals a day, posted before the draw and graded the same day. Log in with your email: a one-time link, no password.',
+  ogLine: 'Log in with your email. No password.',
+} as const;
+
 /** The privacy page of this host (Part 3). DRAFT until Ledger has read the paragraph. `{email}` = the contact address. `live` = email is being sent (MKT-110 C2 drafts). */
 const WHAT: [string, string] = ['What this page collects', 'If you put your email address in the form, we keep the address, the state or province you chose (if any), which page the form was on, a short tag from the link that brought you (if it had one), the wording you agreed to, and the date and time.'];
 const BOT: [string, string] = ['The bot check', 'The form runs a bot check by Cloudflare when you use it, which may set a cookie of its own. For one day we keep a scrambled form of your network address that cannot be read back, to stop repeat sign-ups. This page sets no other cookie and carries no tracking code.'];
+/** DRAFT for Ledger (Part B): what the log-in page keeps. */
+const LOGIN_PARA: [string, string] = ['The log-in page', 'If you use the log-in page, we send a one-time link to the address you enter and keep that address as your log-in, with the short tag from the link that brought you (if it had one). If you tick the box, the address also joins the email list described above.'];
 export const privacyParas = (live: boolean = LIST_MAIL_LIVE): [string, string][] => live
-  ? [WHAT, ['Why', LEAD_COPY_NEXT.why], ['The email', LEAD_COPY_NEXT.delivery], BOT, ['How to be removed', LEAD_COPY_NEXT.remove]]
-  : [WHAT, ['Why', 'For one purpose: to send you the daily email once it starts. No email is sent yet. We do not sell the list or pass it to anyone.'], BOT, ['How to be removed', 'Write to {email} from the address you gave and we delete it. Every email will carry a link to unsubscribe.']];
+  ? [WHAT, ['Why', LEAD_COPY_NEXT.why], ['The email', LEAD_COPY_NEXT.delivery], LOGIN_PARA, BOT, ['How to be removed', LEAD_COPY_NEXT.remove]]
+  : [WHAT, ['Why', 'For one purpose: to send you the daily email once it starts. No email is sent yet. We do not sell the list or pass it to anyone.'], BOT, ['How to be removed', 'Write to {email} from the address you gave and we delete it. Every email will carry a link to unsubscribe.']].flatMap((p, i) => (i === 2 ? [LOGIN_PARA, p] : [p])) as [string, string][];
 export const PRIVACY = {
   title: 'Privacy | HitMaster ZK6',
   h1: 'Privacy',

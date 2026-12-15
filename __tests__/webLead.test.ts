@@ -79,22 +79,22 @@ describe('the redrafted list lines (drafts, switch off)', () => {
     expect(CONSENT_VERSION).toBe('2026-12-15a');
     expect(COPY.done).toMatch(/starts soon/);
     expect(leadPrivacy()).toContain('No email is sent yet.');
-    expect(privacyParas().length).toBe(4);
+    expect(privacyParas().length).toBe(5); // + the log-in page's paragraph (Part B)
   });
   it('the old consent sentence is kept word for word, and the new wording is a new version', () => {
     expect(CONSENTS['2026-12-15a']).toBe('One email a day. Free. Unsubscribe any time. 18 and over.');
-    expect(Object.keys(CONSENTS)).toEqual(['2026-12-15a', '2026-12-15b']);
+    expect(Object.keys(CONSENTS)).toEqual(['2026-12-15a', '2026-12-15b', 'login-2026-12-15a']);
     expect(CONSENTS['2026-12-15b']).not.toBe(CONSENTS['2026-12-15a']);
   });
   it('the function takes either known version and keeps the one the page showed; anything else is refused', () => {
     const f = { email: 'a@example.com', page: 'join' };
-    for (const v of Object.keys(CONSENTS)) expect(checkLead({ ...f, consent: v }, [])).toMatchObject({ ok: true, lead: { consent_text_version: v } });
+    for (const v of ['2026-12-15a', '2026-12-15b']) expect(checkLead({ ...f, consent: v }, [])).toMatchObject({ ok: true, lead: { consent_text_version: v } });
     for (const v of ['2026-12-15c', '', 'toString', '__proto__', undefined, 7]) expect(checkLead({ ...f, consent: v }, [])).toEqual({ ok: false, error: 'bad_request' });
   });
   it('no draft says email has not started, and every draft passes both word lists', () => {
     const drafts = [...Object.values(LEAD_COPY_NEXT) as string[], CONSENTS['2026-12-15b'], leadPrivacy(true), ...privacyParas(true).flat()];
     for (const d of drafts) { expect(d).not.toMatch(STALE); expect(lintText('draft', 'copy', d)).toEqual([]); expect(lintWords('draft', d)).toEqual([]); }
-    expect(privacyParas(true).map((p: [string, string]) => p[0])).toEqual(['What this page collects', 'Why', 'The email', 'The bot check', 'How to be removed']);
+    expect(privacyParas(true).map((p: [string, string]) => p[0])).toEqual(['What this page collects', 'Why', 'The email', 'The log-in page', 'The bot check', 'How to be removed']);
     expect(leadPrivacy(true)).toContain('Every email carries an Unsubscribe link.');
   });
 });

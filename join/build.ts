@@ -7,29 +7,30 @@ import path from 'path';
 import { JOIN } from './config';
 import { assertBotSiteKey } from '../site/config';
 import { lintCode, lintPage, lintWords, type JoinFinding } from './lint';
-import { joinPage, privacyPage } from './render';
+import { joinPage, loginPage, privacyPage } from './render';
 
-export interface JoinBuild { files: Record<string, string>; assets: Record<string, string>; findings: JoinFinding[]; bytes: number }
+export interface JoinBuild { files: Record<string, string>; assets: Record<string, string>; findings: JoinFinding[]; bytes: number; loginBytes: number }
 
 export function buildJoin(o: { index?: boolean } = {}): JoinBuild {
   assertBotSiteKey('JOIN_TURNSTILE_SITE_KEY', JOIN.siteKey);
+  assertBotSiteKey('JOIN_LOGIN_TURNSTILE_SITE_KEY', JOIN.loginSiteKey);
   const index = !!o.index;
-  const files: Record<string, string> = { 'index.html': joinPage(index), 'privacy/index.html': privacyPage() };
+  const files: Record<string, string> = { 'index.html': joinPage(index), 'login/index.html': loginPage(index), 'privacy/index.html': privacyPage() };
   files['robots.txt'] = index ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n';
-  if (index && JOIN.origin) files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${JOIN.origin}/</loc></url></urlset>\n`;
+  if (index && JOIN.origin) files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${JOIN.origin}/</loc></url><url><loc>${JOIN.origin}/login/</loc></url></urlset>\n`;
   // The browser is told the same thing the lint checks: our own files, the bot check, and nothing else.
   const csp = "default-src 'none'; script-src 'unsafe-inline' https://challenges.cloudflare.com; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; frame-src https://challenges.cloudflare.com; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
   files['_headers'] = `/*\n  Content-Security-Policy: ${csp}\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n${index ? '' : '  X-Robots-Tag: noindex\n'}\nhttps://:project.pages.dev/*\n  X-Robots-Tag: noindex\n\nhttps://:version.:project.pages.dev/*\n  X-Robots-Tag: noindex\n`;
   const assets: Record<string, string> = {};
-  for (const a of ['anchor.jpg', 'og.png']) { const p = path.join(__dirname, 'assets', a); if (fs.existsSync(p)) assets[a] = p; }
+  for (const a of ['anchor.jpg', 'og.png', 'og-login.png']) { const p = path.join(__dirname, 'assets', a); if (fs.existsSync(p)) assets[a] = p; }
 
   const findings: JoinFinding[] = [];
   for (const [f, body] of Object.entries(files)) {
     if (f.endsWith('.html')) findings.push(...lintPage(f, body, { index }));
     else { findings.push(...lintCode(f, body.replace(/^\s*Content-Security-Policy:.*$/m, '').replace(/^https:\/\/:(version\.:)?project\.pages\.dev\/\*$/gm, ''))); if (f !== '_headers') findings.push(...lintWords(f, body)); }
   }
-  if (!assets['og.png']) findings.push({ file: 'og.png', rule: 'og-image-missing', term: 'run npm run join:og' });
-  return { files, assets, findings, bytes: Buffer.byteLength(files['index.html']) };
+  for (const a of ['og.png', 'og-login.png']) if (!assets[a]) findings.push({ file: a, rule: 'og-image-missing', term: 'run npm run join:og' });
+  return { files, assets, findings, bytes: Buffer.byteLength(files['index.html']), loginBytes: Buffer.byteLength(files['login/index.html']) };
 }
 
 if (require.main === module) {
@@ -44,5 +45,5 @@ if (require.main === module) {
   fs.rmSync(out, { recursive: true, force: true });
   for (const [f, body] of Object.entries(r.files)) { const p = path.join(out, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, body); }
   for (const [f, src] of Object.entries(r.assets)) fs.copyFileSync(src, path.join(out, f));
-  console.log(`JOIN BUILD: ${Object.keys(r.files).length} files + ${Object.keys(r.assets).length} assets to ${out}; page ${r.bytes} bytes (limit ${JOIN.budgetBytes}); ${process.argv.includes('--index') ? 'INDEXABLE' : 'noindex'}; bot-check key ${JOIN.siteKey ? 'set' : 'NOT set (form answers "Something went wrong")'}; lint clean`);
+  console.log(`JOIN BUILD: ${Object.keys(r.files).length} files + ${Object.keys(r.assets).length} assets to ${out}; page ${r.bytes} bytes, log-in page ${r.loginBytes} bytes (limit ${JOIN.budgetBytes} each); ${process.argv.includes('--index') ? 'INDEXABLE' : 'noindex'}; bot-check key ${JOIN.siteKey ? 'set' : 'NOT set (form answers "Something went wrong")'}; log-in key ${JOIN.loginSiteKey ? 'set' : 'NOT set'}; lint clean`);
 }

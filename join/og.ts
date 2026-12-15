@@ -1,18 +1,21 @@
-/** MKT-109 — draws the join host's share image once: npm run join:og → join/assets/og.png (1200x630). */
+/** MKT-109 — draws the join host's two share images: npm run join:og → join/assets/og.png and og-login.png (1200x630). */
 import fs from 'fs';
 import path from 'path';
 import { chromium } from 'playwright';
-import { OG_HTML } from './render';
+import { OG_HTML, OG_LOGIN_HTML } from './render';
 
 (async () => {
   const dir = path.join(__dirname, 'assets');
   const tmp = path.join(dir, '_og.html');
-  fs.writeFileSync(tmp, OG_HTML);
   const b = await chromium.launch();
-  const page = await b.newPage({ viewport: { width: 1200, height: 630 } });
-  await page.goto('file://' + tmp);
-  await page.screenshot({ path: path.join(dir, 'og.png') });
+  for (const [file, html] of [['og.png', OG_HTML], ['og-login.png', OG_LOGIN_HTML]] as const) {
+    fs.writeFileSync(tmp, html);
+    const page = await b.newPage({ viewport: { width: 1200, height: 630 } });
+    await page.goto('file://' + tmp);
+    await page.screenshot({ path: path.join(dir, file) });
+    await page.close();
+    console.log(`wrote join/assets/${file}`, fs.statSync(path.join(dir, file)).size, 'bytes');
+  }
   await b.close();
   fs.rmSync(tmp);
-  console.log('wrote join/assets/og.png', fs.statSync(path.join(dir, 'og.png')).size, 'bytes');
 })();

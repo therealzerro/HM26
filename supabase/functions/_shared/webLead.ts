@@ -17,14 +17,20 @@ export const CONSENTS = {
   '2026-12-15a': 'One email a day. Free. Unsubscribe any time. 18 and over.',
   // DRAFT for Ledger (C2): shown only once LIST_MAIL_LIVE is on.
   '2026-12-15b': 'We email you the latest board now, then one email a day. Free. Unsubscribe any time. 18 and over.',
+  // The log-in page's own box (Ledger 12:47 PM order, B4): the label of the unticked box IS the consent.
+  'login-2026-12-15a': 'Also send me the daily board email.',
 } as const;
 export type ConsentVersion = keyof typeof CONSENTS;
 /** The consent sentence shown under both forms today. */
 export const CONSENT_VERSION: ConsentVersion = LIST_MAIL_LIVE ? '2026-12-15b' : '2026-12-15a';
 export const CONSENT_TEXT: string = CONSENTS[CONSENT_VERSION];
+/** The log-in page's box. A row from that page carries this version and no other; no other page may send it. */
+export const LOGIN_CONSENT_VERSION: ConsentVersion = 'login-2026-12-15a';
+export const LOGIN_CONSENT_TEXT: string = CONSENTS[LOGIN_CONSENT_VERSION];
+export const LOGIN_PAGE = 'join_login';
 
 /** Where a form can sit. Anything else is refused: the table never holds a free-typed page. */
-export const SOURCE_PAGES = ['site_home', 'site_today', 'site_free', 'site_stream', 'join'] as const;
+export const SOURCE_PAGES = ['site_home', 'site_today', 'site_free', 'site_stream', 'join', 'join_login'] as const;
 export type SourcePage = (typeof SOURCE_PAGES)[number];
 
 /** One address, lower-cased. null = "That doesn't look like an email address." */
@@ -64,6 +70,7 @@ export function checkLead(body: unknown, knownStreams: readonly string[]): LeadC
   const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
   const source_page = cleanSourcePage(b.page);
   if (!source_page || typeof b.consent !== 'string' || !Object.prototype.hasOwnProperty.call(CONSENTS, b.consent)) return { ok: false, error: 'bad_request' };
+  if ((source_page === LOGIN_PAGE) !== (b.consent === LOGIN_CONSENT_VERSION)) return { ok: false, error: 'bad_request' };
   const email = cleanEmail(b.email);
   if (!email) return { ok: false, error: 'email' };
   return { ok: true, lead: { email, stream: cleanStream(b.stream, knownStreams), source_page, source_tag: cleanSourceTag(b.src), consent_text_version: b.consent } };

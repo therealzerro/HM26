@@ -252,6 +252,22 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ### MKT-110 — SIGN-UP EMAIL WITH THE ALL-DAY BOARD PICTURE (operator, 2026-12-15) · 🟡 EMAIL BUILT, NOT SENT, NO SEND WIRED
 
+- **LEDGER 1:48 PM ET ORDER — `lead-unsubscribe` TEST. LIVE END-TO-END NOT DONE: STOPPED, REASON BELOW. No send.** (1) `LEAD_LINK_SECRET` exists, confirmed by name in the secrets list (value not read). The live function now answers 400 "This link is not valid" where it answered 503 before, so it also sees a secret of 32 characters or more. (2) **Blocked:** a working link can only be signed with that secret, which I do not read, and the function has no way to hand out a link. So no signed link exists to test the live function with. What WAS run:
+
+  | Check | Where | Result |
+  |---|---|---|
+  | Unsigned / made-up link, GET | live | PASS, 400, refused |
+  | Unsigned link, one-click POST and delete POST | live | PASS, 400; list still 1 row, 0 unsubscribed |
+  | Any other method | live | PASS, 405 |
+  | Signed link opens the two-button page and changes nothing | real function file run locally, TEST secret, stand-in database | PASS |
+  | One-click POST exactly as the header gives it | local | PASS, that row only |
+  | Delete button removes that row and no other | local | PASS |
+  | Changed signature, another row's id, another secret, empty, junk | local | PASS, all 400, database not reached |
+  | Unsubscribe / delete on a real temporary row | live database (1:40 PM, rolled back) | PASS |
+  | Signed link against the LIVE function with the REAL secret | — | NOT TESTED (blocked) |
+  | Expired link | — | NOT APPLICABLE: links do not expire by design (an old email's Unsubscribe must keep working); only a changed secret voids them |
+
+  (4) PROPOSAL, NOT BUILT — mail scanners using up the one-time sign-in link: point the sign-in email at our own callback page carrying the link's code instead of at the service's verify address, and have that page show one button ("Continue to HitMaster") that spends the code only when tapped. A scanner opens the page and spends nothing. Cost: one extra tap for everyone; needs the operator to change the sign-in email template (his setting) and a change to the callback page.
 - **APPLIED AND DEPLOYED 2026-12-15 about 1:40 PM ET, on the operator's yes in session ("yes apply the two migrations and deploy").** Each migration applied ALONE through the management API with the operator's own CLI login and recorded in the history; `db push` not used. No key or secret set by me.
 
   | Item | Result |

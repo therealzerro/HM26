@@ -15,12 +15,12 @@
  * The grid is one screen of six, never a scroll (it is the screen people screenshot).
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Settings from 'lucide-react-native/dist/esm/icons/settings';
 import X from 'lucide-react-native/dist/esm/icons/x';
 import { theme } from '@/constants/theme';
-import { useTheme, type ColorTokens } from '@/lib/theme';
+import { darkColors, useTheme, type ColorTokens } from '@/lib/theme';
 import { useScope } from '@/hooks/useScope';
 import { scopeAccent } from '@/lib/scopeAccent';
 import { storage } from '@/lib/storage';
@@ -34,14 +34,13 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { HitCard } from '@/components/HitCard';
 import { NeonSkeleton } from '@/components/NeonSkeleton';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
+import { CoveredBoard, PlanPill, PRO_COPY } from '@/components/member/ProCovered';
 import { LoadFailed, go, streamName, useMemberLoad } from '@/components/member/parts';
-import { boardState, easternClock, getBoards, getMatches, numberPath, sortMatches, waitingLine, type Scope } from '@/lib/memberData';
+import { boardState, easternClock, fmtShort, getBoards, getMatches, numberPath, sortMatches, waitingLine, type Scope } from '@/lib/memberData';
 import { toPickItem } from '@/lib/memberBoardView';
 
 const S = C.slates;
 const SCOPE_LABELS: Record<string, string> = { midday: '☀️ Midday', evening: '🌙 Evening', allday: '◈ All Day' };
-const proPage = () => { void Linking.openURL(`${SEARCH_SITE_ORIGIN}/pro/`); };
 type Tab = 'picks' | 'hits' | 'more';
 type Sort = 'rank' | 'score' | 'box';
 type Show = 'all' | 'singles' | 'doubles';
@@ -102,7 +101,7 @@ export default function MemberSlates() {
     setSaveMsg('saving');
     try {
       const entry = {
-        id: 'slate_' + Date.now(), name: S.savedName.replace('{board}', SCOPE_LABELS[scope]).replace('{date}', today),
+        id: 'slate_' + Date.now(), name: S.savedName.replace('{board}', SCOPE_LABELS[scope]).replace('{date}', fmtShort(today)),
         scope, type: 'saved_slate', savedAt: new Date().toISOString(),
         combos: items.map(p => ({ combo: p.bestOrder ?? p.combo, energy: p.energy })), // what the board shows, in posted order
       };
@@ -115,18 +114,15 @@ export default function MemberSlates() {
     setTimeout(() => setSaveMsg(''), 2500);
   }, [saveMsg, items, scope, today]);
 
-  const gate = board && board.kind !== 'open' ? (
+  // 2.3a: a board Pro has and Free does not yet is drawn covered, inside the app; a tap opens the Pro sheet.
+  const gate = !board || board.kind === 'open' ? null : !pro && waiting === 'before' ? (
+    <CoveredBoard title={C.board[scope]} origin="board" line={scope === 'midday' ? PRO_COPY.where.boardMidday : scope === 'evening' ? PRO_COPY.where.boardEvening : C.covered.allday} />
+  ) : (
     <View style={s.proGate}>
       <Text style={s.proGateTitle}>{C.board[scope]}</Text>
-      <Text style={s.proGateDesc}>
-        {waiting === 'before' ? C.covered[scope] : waiting === 'notYet' ? (pro ? C.proNotYet : C.freeNotYet) : C.noBoard}
-        {!pro && waiting === 'before' ? ` ${C.coveredPro}` : ''}
-      </Text>
-      {!pro && waiting === 'before' && (
-        <TouchableOpacity style={s.proGateBtn} onPress={proPage} accessibilityRole="link"><Text style={s.proGateBtnText}>{C.seePro} ♛</Text></TouchableOpacity>
-      )}
+      <Text style={s.proGateDesc}>{waiting === 'notYet' ? (pro ? C.proNotYet : C.freeNotYet) : C.noBoard}</Text>
     </View>
-  ) : null;
+  );
 
   const action = (emoji: string, title: string, sub: string, onPress: () => void, o: { chevron?: boolean; tag?: string; role?: 'button' | 'link' } = {}) => (
     <TouchableOpacity style={s.bigAction} onPress={onPress} accessibilityRole={o.role ?? 'button'}>
@@ -148,9 +144,7 @@ export default function MemberSlates() {
         subtitle={<Text style={{ fontSize: 12, color: colors.textSecondary }}>{postedAt ? `Posted ${postedAt} ET` : ' '}</Text>}
         rightSlot={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={[s.tierBadge, { backgroundColor: pro ? colors.premium : colors.free }]}>
-              <Text style={s.tierText}>{pro ? 'Pro ♛' : 'Free'}</Text>
-            </View>
+            <PlanPill pro={pro} />
             {tab === 'picks' && (
               <TouchableOpacity style={s.iconBtn} onPress={() => setControlsOpen(true)} accessibilityRole="button" accessibilityLabel={S.displayLabel}>
                 <Settings size={16} color={colors.textSecondary} />
@@ -160,19 +154,20 @@ export default function MemberSlates() {
         }
       />
 
-      {tab === 'picks' && (
+      {/* 1.5: the board switch stays on all three tabs; the List / Grid switch belongs to Signals only. */}
+      {(
         <View style={s.scopeBigRowWrap}>
           <View style={{ flex: 1 }}>
             <ScopeSegment value={scope as any} onChange={setScope as any} size="tall" dense />
           </View>
-          <View style={s.viewToggle}>
+          {tab === 'picks' && <View style={s.viewToggle}>
             {(['list', 'compact'] as const).map(vm => (
               <TouchableOpacity key={vm} style={[s.viewToggleBtn, viewMode === vm && s.viewToggleBtnOn]} onPress={() => setViewMode(vm)}
                 accessibilityRole="tab" accessibilityState={{ selected: viewMode === vm }} hitSlop={{ top: 10, bottom: 10 }}>
                 <Text style={[s.viewToggleText, viewMode === vm && s.viewToggleTextOn]}>{vm === 'list' ? S.view.list : S.view.grid}</Text>
               </TouchableOpacity>
             ))}
-          </View>
+          </View>}
         </View>
       )}
 
@@ -203,6 +198,7 @@ export default function MemberSlates() {
                   </View>
                 ))}
               </View>
+              {!pro && <Text style={{ fontSize: 11, color: darkColors.textTertiary, textAlign: 'center', paddingBottom: 6 }}>{PRO_COPY.where.boardAfter}</Text>}
             </View>
           ) : (
             <ScrollView style={s.content} contentContainerStyle={s.listContent}>
@@ -210,6 +206,8 @@ export default function MemberSlates() {
               {items.length > 0 && shown.length === 0 && <View style={s.emptyCard}><Text style={s.emptyDesc}>{S.noneShown}</Text></View>}
               {gate}
               {items.length > 0 && <Text style={s.disclaimer}>{C.scoreNote}</Text>}
+              {/* 2.4: one quiet line on every board a Free member sees, every day, never tied to a match. */}
+              {!pro && board?.kind === 'open' && <Text style={[s.disclaimer, { marginTop: 6 }]}>{PRO_COPY.where.boardAfter}</Text>}
             </ScrollView>
           ))}
 
@@ -278,18 +276,8 @@ export default function MemberSlates() {
               <Text style={[s.moreGroupTitle, { marginTop: 22 }]}>{S.thisSlate}</Text>
               {action('📖', saveMsg === 'saved' ? S.saved : saveMsg === 'saving' ? S.saving : saveMsg === 'nothing' ? S.saveNothing : S.save, S.saveSub, () => { void saveSlate(); })}
               {action('📅', S.past, S.pastSub, go('/replay'), { chevron: true })}
-              {action('🔎', C.proTools.patterns, S.patternsSub, pro ? go('/patterns') : proPage, pro ? { chevron: true } : { tag: C.proTag, role: 'link' })}
+              {action('🔎', C.proTools.patterns, S.patternsSub, go('/patterns'), pro ? { chevron: true } : { tag: C.proTag })}
 
-              {!pro && (
-                <>
-                  <Text style={[s.moreGroupTitle, { marginTop: 22 }]}>{S.account}</Text>
-                  <View style={s.proGate}>
-                    <Text style={s.proGateTitle}>{C.proTag}</Text>
-                    <Text style={s.proGateDesc}>{C.freeUnder}</Text>
-                    <TouchableOpacity style={s.proGateBtn} onPress={proPage} accessibilityRole="link"><Text style={s.proGateBtnText}>{C.seePro} ♛</Text></TouchableOpacity>
-                  </View>
-                </>
-              )}
               <Text style={s.disclaimer}>{C.foot}</Text>
             </ScrollView>
           )}
@@ -335,8 +323,6 @@ export default function MemberSlates() {
 const makeS = (colors: ColorTokens) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   title: { fontSize: 22, fontWeight: '900', color: colors.text, lineHeight: 26, fontFamily: theme.typography.fontFamily.bold },
-  tierBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99 },
-  tierText: { fontSize: 11, fontWeight: '800', color: '#fff', letterSpacing: 0.5 }, // white on the saturated tier fill: intentional in both modes (LIGHT-01)
 
   tabBar: { flexDirection: 'row', backgroundColor: colors.background, paddingHorizontal: theme.layout.screenInset, paddingVertical: 8, gap: 6, borderBottomWidth: 1, borderBottomColor: colors.border },
   tabBtn: { flex: 1, paddingVertical: 9, borderRadius: 10, alignItems: 'center', backgroundColor: colors.bgElevated, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', justifyContent: 'center', gap: 6 },
@@ -374,7 +360,8 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   content: { flex: 1 },
   listContent: { paddingHorizontal: theme.layout.screenInset, paddingVertical: 14, paddingBottom: 32, gap: 8 },
 
-  gridContainer: { flex: 1, backgroundColor: colors.background },
+  // 1.6: the six poster tiles are dark by design (the screen people screenshot); in Light they sit on a dark board, so they read the same.
+  gridContainer: { flex: 1, backgroundColor: darkColors.background },
   gridArea: { flex: 1, padding: 8, gap: 6 },
   gridRow: { flex: 1, flexDirection: 'row', alignItems: 'stretch', gap: 6 },
 
@@ -392,8 +379,6 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   proGate: { borderRadius: theme.borderRadius.card, padding: 22, alignItems: 'center', borderWidth: 1.5, borderColor: colors.purple + '66', marginTop: 8, marginBottom: 8, backgroundColor: colors.purple + '12' },
   proGateTitle: { fontSize: 16, fontWeight: '800', color: colors.text, marginBottom: 6 },
   proGateDesc: { fontSize: 12, color: colors.textSecondary, textAlign: 'center', marginBottom: 14, lineHeight: 18 },
-  proGateBtn: { backgroundColor: colors.purple, paddingHorizontal: 24, paddingVertical: 11, borderRadius: 13 },
-  proGateBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 }, // white-on-purple: intentional in both modes (LIGHT-01)
 
   disclaimer: { fontSize: 11, color: colors.textTertiary, lineHeight: 18, marginTop: 10 },
 });

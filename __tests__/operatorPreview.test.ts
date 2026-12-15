@@ -6,6 +6,7 @@
 import fs from 'fs';
 import path from 'path';
 import { getOperatorPreview, setOperatorPreview, MemberDataError } from '../lib/memberData';
+import { PRO_PRICE_USD } from '../constants/proOffer';
 
 const read = (f: string) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const sql = read('supabase/migrations/2026_12_15_ops12_operator_preview.sql');
@@ -86,27 +87,99 @@ describe('M5-REVIEW: no classic-app loading phrase reaches a member screen', () 
   });
 });
 
+const dir = path.join(__dirname, '..', 'components/member');
 describe('M5-REVIEW (Ledger 2026-12-15 3:59 PM): no screen sends a Free member out of the app', () => {
-  const dir = path.join(__dirname, '..', 'components/member');
   it('no member screen navigates the window to the site; Pro-only screens draw the covered state', () => {
     for (const f of fs.readdirSync(dir)) {
       const src = fs.readFileSync(path.join(dir, f), 'utf8');
       expect(`${f}: ${/window\.location\.replace\(`?\$\{SEARCH_SITE_ORIGIN/.test(src)}`).toBe(`${f}: false`);
       expect(`${f}: ${/toProPage/.test(src)}`).toBe(`${f}: false`);
     }
-    for (const f of ['MemberPatterns.tsx', 'MemberBudget.tsx']) expect(read('components/member/' + f)).toContain('<ProCovered what={COVER_COPY.');
+    for (const f of ['MemberPatterns.tsx', 'MemberBudget.tsx']) expect(read('components/member/' + f)).toMatch(/<ProCovered origin="(patterns|budget)" what=\{COVER_COPY\./);
   });
-  it('the Pro block: price from the price file, the claim, Facebook; the site door only when it exists; blank blocks, no value', () => {
-    const src = read('components/member/ProCovered.tsx');
-    expect(src).toContain('price: `Pro is ${PRO_PRICE_DISPLAY}.`');
-    expect(src).not.toMatch(/\$\s?\d/);                                    // no typed-in price
-    expect(src).toContain('{M.claimButton}');
-    expect(src).toContain("facebook: 'Go Pro on Facebook'");
+});
+
+describe('P2 (Ledger 2026-12-15 4:26 PM): one Pro block, the covered states', () => {
+  const src = read('components/member/ProCovered.tsx');
+  const code = (f: string) => read('components/member/' + f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  it('2.1 the block: ruled lines, price from the price file, Facebook is the gold primary, the claim is a text button, the ruled foot', () => {
+    for (const l of ['All 18 numbers at 8:30 AM Eastern: Midday, Evening and All-Day', 'Pattern Explorer and the Budget Planner', 'The full record back to April 9, 2026',
+      "facebook: 'Go Pro on Facebook'", "site: 'Go Pro on the site'", "claim: 'Already subscribed? I subscribed on Facebook'", 'foot: C.scoreNote']) expect(src).toContain(l);
+    expect(src).toContain('price: PRO_PRICE_DISPLAY,');
+    expect(src).toContain('perDay: `about ${Math.round((PRO_PRICE_USD / 30) * 100)} cents a day`');
+    expect(Math.round((PRO_PRICE_USD / 30) * 100)).toBe(17);                 // "about 17 cents a day" at today's price
+    expect(src).not.toMatch(/\$\s?\d/);                                       // no typed-in price
+    const block = /export function ProBlock[\s\S]*?\n}\n/.exec(src)![0];
+    expect(block.indexOf('PRO_COPY.facebook')).toBeLessThan(block.indexOf('PRO_COPY.claim'));   // Facebook first
+    expect(block).toMatch(/s\.btnGold\]}>\s*<Text[^>]*>\{PRO_COPY\.facebook\}/);            // gold primary
+    expect(block).toMatch(/s\.textBtn[\s\S]{0,80}>\s*<Text style=\{s\.textBtnText\}>\{PRO_COPY\.claim\}/); // the claim is never the primary
     expect(src).toContain("export const PRO_SITE_CHECKOUT_URL: string = '';");
     expect(src).toContain('{PRO_SITE_CHECKOUT_URL ? (');
-    expect(src).not.toMatch(/blurRadius|filter:|BlurView/);                      // covered = blank blocks, never a blurred value
-    const covered = /export function ProCovered[\s\S]*?\n}\n/.exec(src)![0];
-    expect(covered).not.toMatch(/\{(state|data|picks|rows)\b/);            // it is handed labels only: no value can reach it
+  });
+  it('2.2 covered = blank blocks drawn from nothing; no value is handed in', () => {
+    expect(src).not.toMatch(/blurRadius|filter:|BlurView/);
+    for (const name of ['CoveredRow', 'CoveredBoard', 'ProCovered']) {
+      const fn = new RegExp(`export function ${name}[\\s\\S]*?\\n}\\n`).exec(src)![0];
+      expect(fn).not.toMatch(/\{(state|data|picks|rows|pick|digits)\b/);
+    }
+  });
+  it('2.3 the six places each use the one pattern', () => {
+    for (const f of ['MemberHome.tsx', 'MemberSlates.tsx']) { expect(code(f)).toContain('<CoveredBoard title={C.board[scope]} origin="board"'); expect(code(f)).toContain('<PlanPill pro={pro} />'); }
+    expect(code('MemberNumber.tsx')).toContain('<CoveredRow origin="pairs" line={PRO_COPY.where.pairs} />');
+    expect(code('MemberRecord.tsx')).toContain('<CoveredRow origin="record" line={PRO_COPY.where.record} />');
+    expect(code('MemberCheck.tsx')).toContain('<CoveredRow origin="check" line={PRO_COPY.where.check} />');
+    expect(code('MemberAccount.tsx')).toContain('<ProBlock origin="account" />');
+    for (const l of ["boardHead: 'Open to Pro since 8:30 AM Eastern'", "boardMidday: 'Opens to Free at 4:30 PM Eastern'", "boardEvening: 'Opens to Free at 8:30 AM tomorrow'",
+      "pairs: 'How often each pair was drawn'", "check: 'Full history since April 9, 2026'", "pillFree: 'Free · See Pro'", "pillPro: 'Pro'"]) expect(src).toContain(l);
+  });
+  it('2.1 / 2.7: no "See Pro" button and no link to the Pro page are left; the sheet opens only from a tap handler', () => {
+    for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.tsx'))) {
+      const c = code(f);
+      expect(`${f}: ${/C\.seePro|proGateBtn|\/pro\/`|\/pro\/'/.test(c)}`).toBe(`${f}: false`);
+      // open(...) of the sheet appears only inside an onPress
+      for (const m of c.matchAll(/[^.\w]open\('(board|pairs|patterns|budget|record|check|pill|account|more)'\)/g)) expect(c.slice(Math.max(0, m.index! - 40), m.index!)).toMatch(/onPress=\{\(\) =>\s*$/);
+      expect(c).not.toMatch(/setTimeout\([^)]*open\(|useEffect\([^)]*open\('/);
+    }
+    expect(code('ProCovered.tsx')).not.toMatch(/countdown|only \{?n\}? left|so close|almost|hurry|last chance/i);   // comments aside
+
+  });
+  it('2.4 the quiet line is on every open board for Free and is not tied to a match', () => {
+    for (const f of ['MemberHome.tsx', 'MemberSlates.tsx']) {
+      const c = code(f); const at = c.indexOf('PRO_COPY.where.boardAfter');
+      expect(at).toBeGreaterThan(0);
+      expect(c.slice(at - 120, at)).not.toMatch(/match|hit/i);
+    }
+  });
+  it('2.6 Check a number: Save to Number Book is the primary button after an answer', () => {
+    const c = code('MemberCheck.tsx');
+    expect(c.indexOf('{saved ?? C.sheet.save}')).toBeGreaterThan(0);
+    expect(c.indexOf('{saved ?? C.sheet.save}')).toBeLessThan(c.indexOf('{K.share}'));
+  });
+});
+
+describe('P1 (Ledger 2026-12-15 4:26 PM): defects', () => {
+  const code = (f: string) => read('components/member/' + f);
+  it('1.3 no unfinished-work line; 1.4 no-match days; 1.12 the four labels', () => {
+    expect(read('constants/memberHomeCopy.ts')).not.toMatch(/not on the web yet|pairsSoon/);
+    expect(code('MemberNumber.tsx')).not.toContain('pairsSoon');
+    expect(read('constants/memberHomeCopy.ts')).toContain("noMatch: 'No match'");
+    expect(code('MemberRecord.tsx')).toContain('{R.noMatch}');
+    for (const l of ["observed: 'Times drawn'", "orders: 'Orders it was drawn in'", "streams: 'States it was drawn in'", "appearances: 'Each draw, by date'"]) expect(read('constants/memberHomeCopy.ts')).toContain(l);
+  });
+  it('1.8 one date style: no member screen shows a raw date or cuts one with slice', () => {
+    for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.tsx'))) {
+      const c = code(f);
+      expect(`${f}: ${/\.slice\(5\)\}|>\{(g\.)?date\}<|>\{a\.date\}</.test(c)}`).toBe(`${f}: false`);
+    }
+    expect(read('lib/memberData.ts')).toContain("export const fmtShort = (date: string): string =>");
+  });
+  it('1.1 the match stamp has its own row on the number sheet; 1.5 the board switch is on every Slates tab; 1.7 the 44 px rule is installed', () => {
+    const n = code('MemberNumber.tsx');
+    expect(n.indexOf('style={s.hitStampWrap}')).toBeLessThan(n.indexOf('<View style={s.hero}>'));
+    expect(n).not.toMatch(/hitStampWrap: \{ position: 'absolute'/);
+    expect(code('MemberSlates.tsx')).not.toMatch(/\{tab === 'picks' && \(\s*<View style=\{s\.scopeBigRowWrap\}>/);
+    expect(read('lib/memberWebCss.ts')).toContain('min-width:44px;min-height:44px');
+    expect(read('app/_layout.tsx')).toContain('if (WEB_MEMBER) installMemberWebCss();');
   });
 });
 
@@ -131,15 +204,17 @@ describe('P0 (Ledger 2026-12-15 4:26 PM): speed and the stray operator file', ()
     expect(fonts).toContain("display: 'swap'");
     let total = 0;
     for (const f of fs.readdirSync(path.join(__dirname, '..', 'assets/member'))) if (f.endsWith('.woff2')) total += fs.statSync(path.join(__dirname, '..', 'assets/member', f)).size;
-    expect(total).toBeLessThan(120 * 1024);
+    expect(total).toBeLessThan(170 * 1024);
     expect(fs.statSync(path.join(__dirname, '..', 'assets/member/brand-mark.webp')).size).toBeLessThan(10 * 1024);
     expect(fs.statSync(path.join(__dirname, '..', 'assets/member/background.webp')).size).toBeLessThan(60 * 1024);
     expect(read('app/_layout.tsx')).toContain('const fontsLoaded = fontsOk || WEB_MEMBER;');
     expect(read('components/BrandMark.tsx')).toContain("WEB_MEMBER ? require('@/assets/member/brand-mark.webp') : require('@/assets/app-icon.png')");
   });
-  it('P0.3: the no-motion build is a trial flag only; the build script never sets it', () => {
-    expect(metro).toContain("process.env.MEMBER_TRIAL_NO_MOTION === '1'");
-    expect(read('scripts/build-member-web.sh')).not.toContain('MEMBER_TRIAL_NO_MOTION');
-    expect(fs.existsSync(path.join(__dirname, '..', '.github/workflows')) ? fs.readdirSync(path.join(__dirname, '..', '.github/workflows')).some(f => read('.github/workflows/' + f).includes('MEMBER_TRIAL_NO_MOTION')) : false).toBe(false);
+  it('P0.3 (approved 4:49 PM): the member web build drops the animation and gesture packages; only the member build', () => {
+    expect(metro).toContain("process.env.MEMBER_KEEP_MOTION !== '1' && /^(react-native-gesture-handler|react-native-reanimated|react-native-worklets)");
+    expect(metro.indexOf('MEMBER_KEEP_MOTION')).toBeGreaterThan(metro.indexOf("if (process.env.EXPO_PUBLIC_WEB_MEMBER !== '1') {"));   // inside the member-build branch
+    const layout = read('app/(member)/_layout.tsx');
+    expect(layout).toContain("prefers-reduced-motion: reduce");
+    expect(layout).toContain("animation: REDUCED ? 'none' : 'fade'");
   });
 });

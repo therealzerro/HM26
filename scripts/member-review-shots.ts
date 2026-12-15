@@ -25,10 +25,13 @@ const SCREENS: [string, string, string?][] = [
   ['number-intel', `/number?date=${today}&board=allday&n=2`], ['number-pairs', `/number?date=${today}&board=allday&n=2`, 'PAIRS'], ['number-action', `/number?date=${today}&board=allday&n=2`, 'ACTION'],
   ['check-answer-shown', '/check?n=580', 'Check'], ['slates-list', '/slates', 'List'], ['slates-matches', '/slates', 'Matches'], ['slates-more', '/slates', 'More'],
   ['patterns-frequency', '/patterns', '📊 Frequency'],
+  // P1/P2 (Ledger 4:26 PM): each board tab on Home and Slates, the Pro sheet, the all-day grid (it carries a match stamp)
+  ['home-midday', '/home', '☀️ Midday'], ['home-evening', '/home', '🌙 Evening'], ['slates-midday', '/slates', '☀️ Midday'], ['slates-allday', '/slates', '◈ All Day'],
+  ['pro-sheet', '/home', 'Free · See Pro'],
 ];
 const STATES = ['open', 'loading', 'error', 'empty'] as const;
 const WIDTHS: [number, number, number][] = [[390, 844, 2], [1280, 800, 1]];   // width, height, pixel ratio
-const TALL: Record<number, number> = { 390: 3000, 1280: 2200 };
+const TALL: Record<number, number> = { 390: 6000, 1280: 4000 };
 const TYPES: Record<string, string> = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf', '.json': 'application/json', '.ico': 'image/x-icon' };
 const server = http.createServer((req, res) => {
   const p = decodeURIComponent((req.url ?? '/').split('?')[0]);
@@ -48,6 +51,8 @@ const EMPTY: Record<string, unknown> = { member_boards: [], member_matches: [], 
   const shoot = async (o: { n: number; screen: string; addr: string; state: string; tier: string; w: number; h: number; dpr: number; theme: string; signedIn: boolean; act?: (page: import('playwright').Page) => Promise<void> }) => {
     const pro = o.tier === 'pro';
     const ctx = await browser.newContext({ viewport: { width: o.w, height: o.h }, deviceScaleFactor: o.dpr, isMobile: o.w < 600, hasTouch: o.w < 600, colorScheme: o.theme as 'dark' | 'light' });
+    // The pictures are taken at 10:00 AM Eastern on the sample day: after Pro's boards open, before Midday and Evening open to Free.
+    await ctx.clock.setFixedTime(new Date(today + 'T15:00:00Z'));
     await ctx.addInitScript(([theme, signedIn]) => {
       try { void localStorage; } catch { return; }                              // a blank or blocked page has no storage
       localStorage.setItem('hm:theme-mode', theme as string);
@@ -79,17 +84,32 @@ const EMPTY: Record<string, unknown> = { member_boards: [], member_matches: [], 
     if (!away) {
       // measured faults: sideways overflow, and controls smaller than 44 px
       Object.assign(rec, await page.evaluate(() => {
-        const small: string[] = [];
+        const small: string[] = []; let drawnSmall = 0;
         document.querySelectorAll('a,button,[role=button],[role=link],[role=tab],[role=switch],input,select').forEach(el => {
           const r = (el as HTMLElement).getBoundingClientRect();
-          if (r.width > 0 && r.height > 0 && (r.height < 43.5 || r.width < 43.5)) small.push(`${((el as HTMLElement).innerText || el.getAttribute('aria-label') || el.tagName).trim().slice(0, 24)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+          if (!(r.width > 0 && r.height > 0 && (r.height < 43.5 || r.width < 43.5))) return;
+          drawnSmall += 1;
+          // 1.7: the tap area may be wider than the drawn control. Probe 21 px out from the centre on each side that is short.
+          const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          const pts: [number, number][] = [];
+          if (r.height < 43.5) pts.push([cx, cy - 21], [cx, cy + 21]);
+          if (r.width < 43.5) pts.push([cx - 21, cy], [cx + 21, cy]);
+          const inView = pts.filter(([x, y]) => x >= 0 && y >= 0 && x < window.innerWidth && y < window.innerHeight);
+          const takesTap = el.tagName !== 'INPUT' && inView.length > 0 && inView.every(([x, y]) => { const hit = document.elementFromPoint(x, y); return !!hit && (hit === el || el.contains(hit)); });
+          if (!takesTap) small.push(`${((el as HTMLElement).innerText || el.getAttribute('aria-label') || el.tagName).trim().slice(0, 24)} ${Math.round(r.width)}x${Math.round(r.height)}`);
         });
-        return { overflowX: document.documentElement.scrollWidth - window.innerWidth, small: [...new Set(small)].slice(0, 12), smallCount: small.length };
+        return { overflowX: document.documentElement.scrollWidth - window.innerWidth, small: [...new Set(small)].slice(0, 12), smallCount: small.length, drawnSmall };
       }));
       rec.text = (await page.innerText('body')).split('\n').map(t => t.trim()).filter(Boolean);   // every line on screen, for the word check
       if (process.env.TEXT_ONLY) { log.push(rec); console.log(`✓ ${name} (text)`); await ctx.close(); return; }
       await page.screenshot({ path: path.join(out, name + '.png') });
-      if (o.state === 'open') { await page.setViewportSize({ width: o.w, height: TALL[o.w] }); await page.waitForTimeout(500); await page.screenshot({ path: path.join(out, name + '_full.png') }); }
+      if (o.state === 'open') {
+        // 1.10: the whole screen at the height of its content, not a fixed tall window.
+        await page.setViewportSize({ width: o.w, height: TALL[o.w] }); await page.waitForTimeout(400);
+        const bottom = await page.evaluate(tall => { let b = 0; document.querySelectorAll('body *').forEach(el => { const r = (el as HTMLElement).getBoundingClientRect(); if (r.width > 0 && r.height > 0 && r.height < tall - 200 && r.bottom < tall - 96 && ((el as HTMLElement).innerText || el.tagName === 'IMG' || el.tagName === 'svg')) b = Math.max(b, r.bottom); }); return b; }, TALL[o.w]);
+        await page.setViewportSize({ width: o.w, height: Math.max(o.h, Math.min(TALL[o.w], Math.ceil(bottom) + 110)) }); await page.waitForTimeout(400);
+        await page.screenshot({ path: path.join(out, name + '_full.png') });
+      }
     }
     log.push(rec);
     console.log(`${errs.length ? '✗' : away ? '→' : '✓'} ${name}${away ? '  sent to ' + rec.landed : ''}${errs.length ? '  ' + errs[0] : ''}`);
@@ -109,6 +129,7 @@ const EMPTY: Record<string, unknown> = { member_boards: [], member_matches: [], 
       jobs.push({ ...base1, state: 'error', act: send('sample@example.com') });
     }
     for (const tier of ['free', 'pro']) for (const [i, [screen, addr, taps]] of SCREENS.entries()) {
+      if ((tier === 'pro' && screen === 'pro-sheet') || (tier === 'free' && screen === 'patterns-frequency')) continue; // a view only the other tier has
       if (!want(screen)) continue;
       const act = taps ? async (page: import('playwright').Page) => { for (const t of taps.split(',')) { await page.getByText(t, { exact: true }).first().click({ timeout: 6000 }); await page.waitForTimeout(1200); } } : undefined;
       for (const state of taps || screen === 'number-intel' ? (['open'] as const) : STATES) jobs.push({ n: i + 2, screen, addr, state, tier, w, h, dpr, theme, signedIn: true, act });

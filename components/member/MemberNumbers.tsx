@@ -426,7 +426,7 @@ export default function MemberNumbers() {
           <Text accessibilityRole="header" style={[s.panelTitle, { color: colors.gold, flex: 1 }]}>{l.name}</Text>
         </View>
         <View style={{ flexDirection: 'row', gap: 5, flexWrap: 'wrap', marginTop: 6, marginBottom: 12 }}>
-          {l.savedAt ? <View style={s.stateTag}><Text style={s.stateTagText}>{B.saved.replace('{date}', new Date(l.savedAt).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' }))}</Text></View> : null}
+          {l.savedAt ? <View style={s.stateTag}><Text style={s.stateTagText}>{B.saved.replace('{date}', new Date(l.savedAt).toLocaleDateString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric' }))}</Text></View> : null}
         </View>
         <View style={s.lockNote}><Lock size={12} color={colors.gold} /><Text style={s.lockNoteText}>{B.lockNote}</Text></View>
         {l.combos.map((item, i) => (

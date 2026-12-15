@@ -202,7 +202,7 @@ describe('Pattern Explorer', () => {
     expect(src).toContain('C.pastNote');
     // Ledger 2026-12-15 3:59 PM: a Free member is no longer sent to the Pro page; the screen draws its covered state.
     expect(src).toContain('const covered = lost || (!!state && !state.access.pro);');
-    expect(src).toContain('<ProCovered what={COVER_COPY.patterns}');
+    expect(src).toContain('<ProCovered origin="patterns" what={COVER_COPY.patterns}');
     expect(src.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/expected|ratio|overdue|\bdue\b|longest gap|draws since/i);
   });
 });
@@ -237,7 +237,7 @@ describe('Budget Planner (rule B5)', () => {
     for (const t of [copy, code]) expect(t).not.toMatch(/\bpays?\b|payout|\bwin(s|ner|ning)?\b|winnings|\breturns? on\b|profit|project(ed|ion)|\bodds\b|straight|\bbox\b|per match|\brank\b|weight|energy|score/i);
     expect(copy).not.toMatch(/\b(hot|cold|due|overdue|pressure|streak|trend|edge|favored|strong|weak|prime|lock|sure|best|top|optimal|winner)\b/i);
     expect(code).toContain('if (!a.pro) return null;');                     // Free: nothing is fetched; the covered state is drawn (Ledger 3:59 PM)
-    expect(code).toContain('<ProCovered what={COVER_COPY.budget}');
+    expect(code).toContain('<ProCovered origin="budget" what={COVER_COPY.budget}');
   });
 });
 
@@ -263,7 +263,7 @@ describe('Account page additions (member build)', () => {
     // Restore step 9: the member build's Account is the same ruled lines and actions in the app's Profile form.
     expect(readFileSync(join(root, 'app/(member)/my-account.tsx'), 'utf8')).toMatch(/export \{ default \} from '@\/components\/member\/MemberAccount';\s*$/);
     const acct = readFileSync(join(root, 'components/member/MemberAccount.tsx'), 'utf8');
-    for (const k of ['M.free', 'M.revoked', 'M.endedFacebook', 'M.endedDated', 'M.proFacebook', 'M.proDated', 'M.stateLine', 'M.change', 'M.claimButton', 'M.claimAfter', 'M.claimAfter2', 'M.pickTitle', 'M.pickSub', 'M.save']) expect(acct).toContain(k);
+    for (const k of ['M.free', 'M.revoked', 'M.endedFacebook', 'M.endedDated', 'M.proFacebook', 'M.proDated', 'M.stateLine', 'M.change', 'M.pickTitle', 'M.pickSub', 'M.save']) expect(acct).toContain(k);
     expect(acct.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/\$\d|Seeker|Oracle|Subscribe|Restore|coming soon|Notification|streak|2,400|paywall/i);
   });
 });

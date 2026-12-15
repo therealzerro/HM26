@@ -59,7 +59,7 @@ export default function MemberBudget() {
         <Text accessibilityRole="header" style={s.title}>{B.title}</Text>
       </View>
       {state && !state.access.pro ? (
-        <ScrollView><ProCovered what={COVER_COPY.budget} labels={[L.budgetLabel, '1st', '2nd', '3rd']} /></ScrollView>
+        <ScrollView><ProCovered origin="budget" what={COVER_COPY.budget} labels={[L.budgetLabel, '1st', '2nd', '3rd']} /></ScrollView>
       ) : state?.data ? (
         <ScrollView contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           <Text style={s.sub}>{B.sub}</Text>
@@ -149,7 +149,7 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   footerLabel: { fontSize: 12, color: colors.text, fontFamily: theme.typography.fontFamily.monoBold, lineHeight: 17, fontWeight: '900' },
   footerLeft: { color: colors.textTertiary, fontWeight: '400' },
   footerNote: { fontSize: 10, color: colors.textTertiary, lineHeight: 14 },
-  splitBtn: { alignSelf: 'flex-start', borderWidth: 1.5, borderColor: colors.gold, borderRadius: theme.borderRadius.chip, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center' },
+  splitBtn: { alignSelf: 'flex-start', borderWidth: 1.5, borderColor: colors.gold, borderRadius: theme.borderRadius.chip, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center' },
   splitText: { fontSize: 12, color: colors.gold, fontWeight: '700' },
   bad: { fontSize: 12, color: colors.error, fontWeight: '700' },
   emptyMsg: { fontSize: 12, color: colors.textTertiary, paddingVertical: 4 },

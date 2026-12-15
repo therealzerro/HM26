@@ -21,15 +21,15 @@ import { useTheme, type ColorTokens } from '@/lib/theme';
 import { LoadingPhrase } from '@/components/LoadingPhrase';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { LoadFailed, useMemberLoad } from '@/components/member/parts';
-import { addDays, boardState, clampDate, getBoards, getMatches, getResults, numberPath, waitingLine } from '@/lib/memberData';
+import { addDays, boardState, clampDate, fmtShort, getBoards, getMatches, getResults, numberPath, waitingLine } from '@/lib/memberData';
 
 const P = C.replay;
 const SCOPE_ICON: Record<string, string> = { midday: '☀️', evening: '🌙', allday: '◈' };
 const SCOPE_LABEL: Record<string, string> = { midday: 'Midday', evening: 'Evening', allday: 'All Day' };
 const ORDER = ['midday', 'evening', 'allday'] as const;
-const short = (date: string) => new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
+const short = fmtShort;
 const dayLabel = (date: string, today: string) => (date === today ? C.ledger.today : date === addDays(today, -1) ? C.ledger.yesterday
-  : new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }));
+  : fmtShort(date));
 const count = (n: number) => (n === 0 ? P.zero : n === 1 ? P.one : P.many.replace('{n}', String(n)));
 
 export default function MemberReplay() {
@@ -78,7 +78,7 @@ export default function MemberReplay() {
               <View key={date} style={s.daySection}>
                 <View style={s.dayHeader}>
                   <Text style={s.dayLabel}>{dayLabel(date, today)}</Text>
-                  <Text style={s.dayDate}>{date}</Text>
+                  {date >= addDays(today, -1) ? <Text style={s.dayDate}>{fmtShort(date)}</Text> : null}
                   {dayMatches.length > 0 ? <View style={s.dayHitsBadge}><Text style={s.dayHitsText}>🎯 {count(dayMatches.length)}</Text></View> : null}
                 </View>
                 {ORDER.map(scope => {
@@ -171,7 +171,7 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   scopeMissedBadge: { fontSize: 10, fontWeight: '700', color: colors.textTertiary, fontFamily: theme.typography.fontFamily.monoBold },
 
   picksGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  pickPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.bgElevated, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, borderWidth: 1, borderColor: colors.border },
+  pickPill: { minHeight: 44, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.bgElevated, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, borderWidth: 1, borderColor: colors.border },
   pickPillBox: { backgroundColor: colors.cyan, borderColor: colors.cyan },
   pickPillStraight: { backgroundColor: colors.gold, borderColor: colors.gold },
   pickRank: { fontSize: 9, fontWeight: '900', color: colors.textTertiary, fontFamily: theme.typography.fontFamily.monoBold },

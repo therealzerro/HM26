@@ -12,6 +12,20 @@
 
 None of this is on the preview address until the operator's `member-deploy` run.
 
+## After P1 and P2 (Ledger 4:26 PM) — built, not deployed; every picture retaken
+
+| Measure | Before (A1) | Now |
+|---|---|---|
+| Views pictured | 640 pictures | 560 views, 772 pictures (content-height ones included) |
+| Page errors | 0 | 0 |
+| Sideways overflow | 0 | 0 |
+| Controls taking a tap on under 44 px | on 9 of 13 screens | 0 |
+| Raw dates on screen (2026-12-15, 12-15) | Record, Replay, Patterns, Check | 0 |
+| "See Pro" buttons and links to the Pro page | Home, Slates, number sheet | 0 |
+| Home, slow 4G, 4x: first board number readable | 11.5 s | 4.3 s (line: 4.5 s) |
+
+New views: `24_home-midday`, `25_home-evening`, `26_slates-midday`, `27_slates-allday`, `28_pro-sheet`. Pictures are taken with the clock fixed at 10:00 AM Eastern on the sample day.
+
 ## P0 — speed and the stray file (Ledger 4:26 PM), built, not deployed
 
 Slow 4G (1.6 Mbps, 150 ms), processor slowed 4x, median of 3 runs, Home, first board number readable.

@@ -13,7 +13,7 @@
  * (Budget Planner block), the "what got close" card, the match pop-up.
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MoreHorizontal from 'lucide-react-native/dist/esm/icons/ellipsis';
 import Search from 'lucide-react-native/dist/esm/icons/search';
@@ -34,13 +34,12 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { HitCard } from '@/components/HitCard';
 import { BrandMark } from '@/components/BrandMark';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
+import { CoveredBoard, PlanPill, PRO_COPY } from '@/components/member/ProCovered';
 import { LoadFailed, go, streamName, useMemberLoad } from '@/components/member/parts';
 import { addDays, boardState, easternClock, getBoards, getMatches, numberPath, waitingLine, type Scope } from '@/lib/memberData';
 import { scoreSeries, toPickItem } from '@/lib/memberBoardView';
 
 const SCOPE_LABELS: Record<string, string> = { midday: '☀️ Midday', evening: '🌙 Evening', allday: '◈ All Day' };
-const proPage = () => { void Linking.openURL(`${SEARCH_SITE_ORIGIN}/pro/`); };
 
 function useDrawCountdown(scope: string): string {
   const [text, setText] = React.useState('');
@@ -97,8 +96,8 @@ function OverflowSheet({ visible, onClose, scope, pro }: { visible: boolean; onC
           {row(C.tools.check, go('/check'))}
           {row(C.tools.record, go('/track-record'))}
           {row(C.tools.learn, go('/learn'))}
-          {row(C.proTools.patterns, pro ? go('/patterns') : proPage, pro ? undefined : C.proTag)}
-          {row(C.proTools.budget, pro ? go('/budget') : proPage, pro ? undefined : C.proTag)}
+          {row(C.proTools.patterns, go('/patterns'), pro ? undefined : C.proTag)}
+          {row(C.proTools.budget, go('/budget'), pro ? undefined : C.proTag)}
           <Text style={os.sectionTitle}>About</Text>
           <Text style={os.disclaimer}>{C.foot}</Text>
         </Pressable>
@@ -182,9 +181,7 @@ export default function MemberHome() {
           subtitle={<Text style={{ fontSize: 12, color: colors.textSecondary }}>{postedAt ? `Posted ${postedAt} ET` : ' '}</Text>}
           rightSlot={
             <>
-              <View style={[s.tierBadge, { backgroundColor: pro ? colors.premium : colors.free }]}>
-                <Text style={s.tierText}>{pro ? 'Pro ♛' : 'Free'}</Text>
-              </View>
+              <PlanPill pro={pro} />
               <TouchableOpacity onPress={() => setOverflowOpen(true)} style={s.overflowBtn} accessibilityRole="button" accessibilityLabel="More">
                 <MoreHorizontal size={20} color={colors.textSecondary} />
               </TouchableOpacity>
@@ -258,28 +255,23 @@ export default function MemberHome() {
                 return <PickCard key={`${pick.rank}-${pick.combo}`} pick={pick} onTap={r ? go(numberPath(r)) : undefined} />;
               })}
 
-              {board && board.kind !== 'open' && (
+              {board && board.kind !== 'open' && (pro || waiting !== 'before') && (
                 <View style={s.proGate}>
                   <Text style={s.proGateTitle}>{C.board[scope]}</Text>
                   <Text style={s.proGateDesc}>
-                    {waiting === 'before' ? C.covered[scope] : waiting === 'notYet' ? (pro ? C.proNotYet : C.freeNotYet) : C.noBoard}
-                    {!pro && waiting === 'before' ? ` ${C.coveredPro}` : ''}
+                    {waiting === 'notYet' ? (pro ? C.proNotYet : C.freeNotYet) : C.noBoard}
                   </Text>
-                  {!pro && waiting === 'before' && (
-                    <TouchableOpacity style={s.proGateBtn} onPress={proPage} accessibilityRole="link"><Text style={s.proGateBtnText}>{C.seePro} ♛</Text></TouchableOpacity>
-                  )}
                 </View>
+              )}
+              {/* 2.3a: a board Pro has and Free does not yet: covered, inside the app. A tap opens the Pro sheet. */}
+              {board && board.kind !== 'open' && !pro && waiting === 'before' && (
+                <CoveredBoard title={C.board[scope]} origin="board" line={scope === 'midday' ? PRO_COPY.where.boardMidday : scope === 'evening' ? PRO_COPY.where.boardEvening : C.covered.allday} />
               )}
 
               {items.length > 0 && <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textTertiary, marginTop: 10 }}>{C.scoreNote}</Text>}
 
-              {!pro && board?.kind === 'open' && (
-                <View style={s.proGate}>
-                  <Text style={s.proGateTitle}>{C.proTag}</Text>
-                  <Text style={s.proGateDesc}>{C.freeUnder}</Text>
-                  <TouchableOpacity style={s.proGateBtn} onPress={proPage} accessibilityRole="link"><Text style={s.proGateBtnText}>{C.seePro} ♛</Text></TouchableOpacity>
-                </View>
-              )}
+              {/* 2.4: one quiet line on every board a Free member sees, every day, never tied to a match. */}
+              {!pro && board?.kind === 'open' && <Text style={{ fontSize: 12, color: colors.textTertiary, marginTop: 8 }}>{PRO_COPY.where.boardAfter}</Text>}
             </View>
 
             <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textTertiary, textAlign: 'center', paddingHorizontal: theme.layout.screenInset, marginTop: 8 }}>{C.foot}</Text>
@@ -303,8 +295,6 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   // title/subtitle styles stay here because they're still consumed locally.
   title: { fontSize: 22, fontWeight: '900', color: colors.text, lineHeight: 26, fontFamily: theme.typography.fontFamily.bold },
   subtitle: { fontSize: 12, color: colors.textTertiary, marginTop: 2, fontFamily: theme.typography.fontFamily.mono },
-  tierBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99 },
-  tierText: { fontSize: 11, fontWeight: '800', color: '#fff', letterSpacing: 0.5 }, // white on saturated tier fill (free/premium/admin): intentional in both modes (LIGHT-01)
   streakBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.amber + '18', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1, borderColor: colors.amber + '55' },
   streakText: { fontSize: 10, fontWeight: '800', color: colors.amber, fontFamily: theme.typography.fontFamily.monoBold },
   streakNext: { fontSize: 9, color: colors.amber + 'AA', fontFamily: theme.typography.fontFamily.mono },
@@ -353,8 +343,6 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   proGateLocked: { fontSize: 11, fontWeight: '900', color: colors.purple, letterSpacing: 1.5, fontFamily: theme.typography.fontFamily.monoBold, marginBottom: 4 },
   proGateTitle: { fontSize: 16, fontWeight: '800', color: colors.text, marginBottom: 6 },
   proGateDesc: { fontSize: 12, color: colors.textSecondary, textAlign: 'center', marginBottom: 14, lineHeight: 18 },
-  proGateBtn: { backgroundColor: colors.purple, paddingHorizontal: 24, paddingVertical: 11, borderRadius: 13 },
-  proGateBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 }, // white-on-purple: intentional in both modes (LIGHT-01)
 
   // scrim stays dark in both modes (LIGHT-01)
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', alignItems: 'center', justifyContent: 'center', padding: 20 },

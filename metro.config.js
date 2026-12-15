@@ -48,8 +48,9 @@ if (process.env.EXPO_PUBLIC_WEB_MEMBER !== '1') {
   for (const ext of ['woff2', 'webp']) if (!config.resolver.assetExts.includes(ext)) config.resolver.assetExts.push(ext);
   const prev = config.resolver.resolveRequest;
   config.resolver.resolveRequest = (context, moduleName, platform) => {
-    // P0.3 TRIAL ONLY: measure the member bundle without the animation and gesture packages. Never set for a published build.
-    if (process.env.MEMBER_TRIAL_NO_MOTION === '1' && /^(react-native-gesture-handler|react-native-reanimated|react-native-worklets)(\/|$)/.test(moduleName)) return { type: 'sourceFile', filePath: path.resolve(__dirname, 'lib/memberNoMotion.tsx') };
+    // P0.3 (APPROVED, Ledger 2026-12-15 4:49 PM): the member WEB build carries no animation or gesture package.
+    // The phone apps and the reel rig are other builds and keep them. MEMBER_KEEP_MOTION=1 builds with them, to compare.
+    if (process.env.MEMBER_KEEP_MOTION !== '1' && /^(react-native-gesture-handler|react-native-reanimated|react-native-worklets)(\/|$)/.test(moduleName)) return { type: 'sourceFile', filePath: path.resolve(__dirname, 'lib/memberNoMotion.tsx') };
     if (moduleName === '@expo-google-fonts/inter' || moduleName === '@expo-google-fonts/jetbrains-mono') return { type: 'sourceFile', filePath: memberFonts };
     const r = (prev ?? context.resolveRequest)(context, moduleName, platform);
     if (!r || r.type !== 'sourceFile') return r;

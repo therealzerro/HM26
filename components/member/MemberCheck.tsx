@@ -27,7 +27,9 @@ import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
 import { go, streamName } from '@/components/member/parts';
 import { getSession } from '@/lib/memberAuth';
-import { fmtDay, getAccess, readingPct, signalCheck, threeDigits, SCOPES, type SignalCheck } from '@/lib/memberData';
+import { easternClock, fmtDay, fmtShort, getAccess, readingPct, signalCheck, threeDigits, SCOPES, type SignalCheck } from '@/lib/memberData';
+import { CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
+import { addNumbers, loadList, saveList } from '@/lib/myNumbers';
 
 const K = C.check;
 const close = () => { if (router.canGoBack()) router.back(); else router.replace('/home' as never); };
@@ -42,6 +44,13 @@ export default function MemberCheck() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [res, setRes] = useState<{ digits: string; r: SignalCheck; pro: boolean } | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  const save = async () => {
+    if (!res) return;
+    const ses = await getSession(); if (!ses) return;
+    const r = addNumbers(await loadList(ses.user_id), [res.digits], easternClock(Date.now()).date);
+    try { if (r.added > 0) await saveList(ses.user_id, r.list); setSaved(r.added > 0 ? C.sheet.saved : C.sheet.have); } catch { setSaved(C.saveFailed); }
+  };
 
   const run = async () => {
     if (busy) return;
@@ -52,7 +61,7 @@ export default function MemberCheck() {
       const session = await getSession();
       if (!session) { if (typeof window !== 'undefined') window.location.replace('/sign-in'); return; }
       const [r, access] = await Promise.all([signalCheck(session, digits), getAccess(session).catch(() => null)]);
-      setRes({ digits, r, pro: !!access?.pro });
+      setRes({ digits, r, pro: !!access?.pro }); setSaved(null);
     } catch { setErr(C.checkFailed); } finally { setBusy(false); }
   };
 
@@ -131,7 +140,7 @@ export default function MemberCheck() {
                   <Text style={s.blockLabel}>{K.sectionRecord}</Text>
                   <View style={s.statsRow}>
                     <View style={s.stat}><Text style={s.statNum}>{r.drawn_30}×</Text><Text style={s.statLbl}>{K.statDrawn}</Text></View>
-                    {r.drawn_30 > 0 && r.latest ? <View style={s.stat}><Text style={s.statNum} numberOfLines={1}>{r.latest.date.slice(5)}</Text><Text style={s.statLbl}>{K.statLatest}</Text></View> : null}
+                    {r.drawn_30 > 0 && r.latest ? <View style={s.stat}><Text style={s.statNum} numberOfLines={1}>{fmtShort(r.latest.date)}</Text><Text style={s.statLbl}>{K.statLatest}</Text></View> : null}
                     {r.drawn_30 > 0 && r.latest ? <View style={s.stat}><Text style={s.statNum} numberOfLines={1}>{r.latest.digits}</Text><Text style={s.statLbl} numberOfLines={2}>{streamName(r.latest.stream)}{'\n'}{C.partLabel[r.latest.session]}</Text></View> : null}
                   </View>
                   <Text style={s.line}>{r.drawn_30 > 0 ? C.drawn30.replace('{n}', String(r.drawn_30)) : C.none30}</Text>
@@ -147,7 +156,7 @@ export default function MemberCheck() {
                   <View style={s.statsRow}>
                     <View style={s.stat}><Text style={s.statNum}>{r.long.drawn}×</Text><Text style={s.statLbl}>{K.statAll}</Text></View>
                     {r.long.since != null ? <View style={s.stat}><Text style={s.statNum}>{r.long.since}</Text><Text style={s.statLbl}>{K.statSince}</Text></View> : null}
-                    {r.long.last ? <View style={s.stat}><Text style={s.statNum} numberOfLines={1}>{r.long.last.date.slice(5)}</Text><Text style={s.statLbl}>{K.statLast}</Text></View> : null}
+                    {r.long.last ? <View style={s.stat}><Text style={s.statNum} numberOfLines={1}>{fmtShort(r.long.last.date)}</Text><Text style={s.statLbl}>{K.statLast}</Text></View> : null}
                   </View>
                   <Text style={s.line}>{r.long.drawn > 0
                     ? K.longLine.replace('{n}', String(r.long.drawn)).replace('{draws}', r.long.draws.toLocaleString('en-US')).replace('{date}', fmtDay(r.long.from))
@@ -160,7 +169,7 @@ export default function MemberCheck() {
                         <View key={pr.pair} style={s.pairRow}>
                           <Text style={s.pairKey}>{pr.pair.split('').join(' ')}</Text>
                           <Text style={s.pairText}>{pr.drawn > 0 ? `${pr.drawn.toLocaleString('en-US')}× · ${K.pairLine}` : K.pairNone}</Text>
-                          {pr.last ? <Text style={s.pairDate}>{K.pairLast.replace('{date}', pr.last.slice(5))}</Text> : null}
+                          {pr.last ? <Text style={s.pairDate}>{K.pairLast.replace('{date}', fmtShort(pr.last))}</Text> : null}
                         </View>
                       ))}
                     </View>
@@ -168,6 +177,9 @@ export default function MemberCheck() {
                   <Text style={s.note}>{C.pastNote}</Text>
                 </View>
               ) : null}
+
+              {/* 2.3e: the full history is Pro's. Free sees where it goes, covered. */}
+              {!res.pro ? <View style={{ marginTop: 12 }}><CoveredRow origin="check" line={PRO_COPY.where.check} /></View> : null}
 
               {/* The four readings, as the app draws them: name, figure, bar, and the ruled line under each. */}
               {r.readings ? (
@@ -191,10 +203,14 @@ export default function MemberCheck() {
               <TouchableOpacity accessibilityRole="link" onPress={() => { void Linking.openURL(`${SEARCH_SITE_ORIGIN}/number/${res.digits}/`); }} style={s.linkRow}>
                 <Text style={s.link}>{C.detailSite.replace('{number}', res.digits.split('').join('-'))}</Text>
               </TouchableOpacity>
-              {res.pro ? <TouchableOpacity accessibilityRole="link" onPress={go(`/patterns?n=${res.digits}`)} style={s.linkRow}><Text style={s.link}>{C.detailPattern}</Text></TouchableOpacity> : null}
+              <TouchableOpacity accessibilityRole="link" onPress={go(`/patterns?n=${res.digits}`)} style={s.linkRow}><Text style={s.link}>{C.detailPattern}{res.pro ? '' : ` (${C.proTag})`}</Text></TouchableOpacity>
 
-              <TouchableOpacity style={s.shareBtn} onPress={share} accessibilityRole="button" activeOpacity={0.85}>
-                <Text style={s.shareBtnText}>{K.share}</Text>
+              {/* 2.6: after an answer the primary button saves the number; sharing is the second button. */}
+              <TouchableOpacity style={s.shareBtn} onPress={() => { void save(); }} accessibilityRole="button" activeOpacity={0.85}>
+                <Text style={s.shareBtnText}>{saved ?? C.sheet.save}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={s.secondBtn} onPress={share} accessibilityRole="button" activeOpacity={0.85}>
+                <Text style={s.secondBtnText}>{K.share}</Text>
               </TouchableOpacity>
             </View>
           ) : null}
@@ -265,10 +281,12 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   barNum: { fontSize: 11, fontWeight: '800', color: colors.text, fontFamily: theme.typography.fontFamily.monoBold },
   barTrack: { height: 6, backgroundColor: colors.border, borderRadius: 3 },
   barLine: { fontSize: 10, color: colors.textTertiary, lineHeight: 14, marginTop: 3 },
-  linkRow: { minHeight: 40, justifyContent: 'center', marginTop: 6 },
+  linkRow: { minHeight: 44, justifyContent: 'center', marginTop: 6 },
+  secondBtn: { marginTop: 8, minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border },
+  secondBtnText: { color: colors.text, fontWeight: '700', fontSize: 13 },
   link: { fontSize: 13, fontWeight: '700', color: colors.primary },
   shareBtn: {
-    marginTop: 12, paddingVertical: 11, backgroundColor: colors.primary, borderRadius: 10,
+    marginTop: 12, minHeight: 48, paddingVertical: 11, backgroundColor: colors.primary, borderRadius: 10,
     alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.primary,
   },
   // '#fff' on the saturated primary fill is correct in both modes (LIGHT-01)

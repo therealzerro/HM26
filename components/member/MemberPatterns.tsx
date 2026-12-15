@@ -27,7 +27,7 @@ import MemberFrequency from '@/components/member/MemberFrequency';
 import { LoadFailed, streamName, useMemberLoad } from '@/components/member/parts';
 import { COVER_COPY, ProCovered } from './ProCovered';
 import { getSession } from '@/lib/memberAuth';
-import { fmtDay, getPattern, threeDigits, type Pattern, type PatternWindow } from '@/lib/memberData';
+import { fmtDay, fmtShort, getPattern, threeDigits, type Pattern, type PatternWindow } from '@/lib/memberData';
 
 const P = C.patterns;
 const back = () => { if (router.canGoBack()) router.back(); else router.replace('/home' as never); };
@@ -127,7 +127,7 @@ function Footprint({ first, onNotPro }: { first: string | null; onNotPro: () => 
                   <Text style={[st.cell, { width: 96, color: colors.text }]} numberOfLines={1}>{streamName(j.stream)}</Text>
                   <Text style={[st.cell, { width: 30 }]}>×{j.n}</Text>
                   <CountBar value={j.n} max={r.streams![0].n} />
-                  <Text style={st.cellDim}>{P.last.replace('{date}', j.last.slice(5))}</Text>
+                  <Text style={st.cellDim}>{P.last.replace('{date}', fmtShort(j.last))}</Text>
                 </View>
               ))}
             </View>
@@ -138,7 +138,7 @@ function Footprint({ first, onNotPro }: { first: string | null; onNotPro: () => 
             {r.appearances!.length === 0 ? <Text style={st.cell}>{P.appearNone}</Text> : null}
             {r.appearances!.map((a, i) => (
               <View key={`${a.date}-${a.stream}-${i}`} style={st.statRow}>
-                <Text style={[st.cell, { width: 76 }]}>{a.date}</Text>
+                <Text style={[st.cell, { width: 96 }]}>{fmtShort(a.date)}</Text>
                 <Text style={[st.cell, { width: 54 }]}>{C.partLabel[a.session]}</Text>
                 <Text style={[st.cell, { flex: 1 }]} numberOfLines={1}>{streamName(a.stream)}</Text>
                 <Text style={st.mono}>{a.digits}</Text>
@@ -184,7 +184,7 @@ export default function MemberPatterns() {
         <Text accessibilityRole="header" style={s.title}>{C.patternTitle}</Text>
       </View>
       {covered ? (
-        <ScrollView><ProCovered what={COVER_COPY.patterns} labels={[P.observed, P.orders, P.streams, P.appearances]} /></ScrollView>
+        <ScrollView><ProCovered origin="patterns" what={COVER_COPY.patterns} labels={[P.observed, P.orders, P.streams, P.appearances]} /></ScrollView>
       ) : state?.data ? (
         <>
           <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>

@@ -144,6 +144,8 @@ export function clampDate(raw: string | null | undefined, from: string, today: s
   return raw < from ? from : raw > today ? today : raw;
 }
 /** "Dec 14, 2026" for an Eastern calendar date. */
+/** P1.8 (Ledger 2026-12-15 4:26 PM): the ONE short date on member screens, "Tue, Dec 15". The long one is fmtDay, "Dec 15, 2026". No 2026-12-15 form is shown. */
+export const fmtShort = (date: string): string => new Date(date.slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
 export const fmtDay = (date: string): string => new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
 /** Rows grouped by their date, newest date first; order inside a date is kept. */
 export function byDateDesc<T>(rows: readonly T[], dateOf: (r: T) => string): { date: string; rows: T[] }[] {

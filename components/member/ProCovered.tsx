@@ -1,98 +1,269 @@
 /**
- * M5-REVIEW (Ledger ruling 2026-12-15 3:59 PM): no screen sends a Free member out of the app.
- * A Pro-only screen shows its covered state INSIDE the app: the screen's real layout with blank blocks
- * in place of values (never a blurred or real value), one line on what the screen does, then the Pro block:
- * the price from the price file, "I subscribed on Facebook" (the claim), "Go Pro on Facebook", and
- * "Go Pro on the site" only when that door exists.
- * Nothing here unlocks anything: the server decides what each call returns.
+ * ONE PRO SHEET AND THE COVERED STATES (Ledger work order 2026-12-15 4:26 PM, P2; builds on the 3:59 PM ruling).
+ *
+ * A Free member meets Pro only where he reaches for something Pro has. One block, same words, every time:
+ *  - ProBlock      the block itself (2.1). Used inside the sheet and inside every covered screen.
+ *  - ProSheet      the block as a sheet. It opens ONLY on a tap (2.7): no timer, no countdown, no prompt on open.
+ *  - CoveredRow    a covered control or row: lock, "PRO", one line, blank blocks. A tap opens the sheet.
+ *  - CoveredBoard  a covered board: six blank tiles, a headline and one line. A tap opens the sheet.
+ *  - ProCovered    a covered screen: the one line, the screen's own rows with blank blocks, then the block.
+ *  - PlanPill      the header pill: "Pro", or "Free · See Pro" which opens the sheet.
+ *
+ * Blank blocks are drawn from nothing: no value is ever handed to these components, so none can be shown,
+ * blurred or dimmed. Nothing here unlocks anything: the server decides what each call returns.
+ * STAT-01: no line says or implies a covered number, a Pro board or a high score is likelier to be drawn.
  */
-import React, { useMemo, useState } from 'react';
-import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import Lock from 'lucide-react-native/dist/esm/icons/lock';
+import X from 'lucide-react-native/dist/esm/icons/x';
 import { useTheme, type ColorTokens } from '@/lib/theme';
-import { PRO_PRICE_DISPLAY, SOCIAL_PRO_URL } from '@/constants/proOffer';
+import { PRO_PRICE_DISPLAY, PRO_PRICE_USD, SOCIAL_PRO_URL } from '@/constants/proOffer';
 import { MEMBER_COPY as M } from '@/constants/memberCopy';
+import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { claimFacebook, getSession } from '@/lib/memberAuth';
 
 /** Empty = the door does not exist yet, and the button is not drawn. Set when site checkout opens (payments are off). */
 export const PRO_SITE_CHECKOUT_URL: string = '';
 
-export const COVER_COPY = {
-  tag: 'Pro',
-  patterns: 'Pattern Explorer shows how often any three digits were drawn, by state and by order.',
-  budget: 'Budget Planner splits a limit you set across the numbers on a board.',
-  price: `Pro is ${PRO_PRICE_DISPLAY}.`,
+/** Where the block was opened from (2.3 a-f, account). P4 counts by this name; nothing about the member is kept. */
+export type ProOrigin = 'board' | 'pairs' | 'patterns' | 'budget' | 'record' | 'check' | 'pill' | 'account' | 'more';
+
+export const PRO_COPY = {
+  title: 'Pro',
+  lines: [
+    'All 18 numbers at 8:30 AM Eastern: Midday, Evening and All-Day',
+    'Pattern Explorer and the Budget Planner',
+    'The full record back to April 9, 2026',
+  ],
+  // The price comes from the price file; the per-day figure is worked out from it, never typed.
+  price: PRO_PRICE_DISPLAY,
+  perDay: `about ${Math.round((PRO_PRICE_USD / 30) * 100)} cents a day`,
   facebook: 'Go Pro on Facebook',
   site: 'Go Pro on the site',
+  claim: 'Already subscribed? I subscribed on Facebook',
+  foot: C.scoreNote, // the ruled ZK6-score sentence (B1)
+  close: 'Close',
+  tag: 'PRO',
   covered: 'Covered. Pro opens this.',
+  pillPro: 'Pro',
+  pillFree: 'Free · See Pro',
+  // The one line for each covered place (2.3).
+  where: {
+    boardHead: 'Open to Pro since 8:30 AM Eastern',
+    boardMidday: 'Opens to Free at 4:30 PM Eastern',
+    boardEvening: 'Opens to Free at 8:30 AM tomorrow',
+    boardAfter: 'Open to Pro since 8:30 AM Eastern.', // 2.4: after release, every day, never tied to a match
+    pairs: 'How often each pair was drawn',
+    patterns: 'Pattern Explorer shows how often any three digits were drawn, by state and by order.',
+    budget: 'Budget Planner splits a limit you set across the numbers on a board.',
+    record: 'The full record back to April 9, 2026',
+    check: 'Full history since April 9, 2026',
+  },
 } as const;
+/** Kept for the two screens built on the 3:59 PM ruling. */
+export const COVER_COPY = { patterns: PRO_COPY.where.patterns, budget: PRO_COPY.where.budget, covered: PRO_COPY.covered } as const;
 
-const open = (url: string) => () => { void Linking.openURL(url); };
+const GOLD_INK = '#1A1200'; // text on the gold button and the gold pill, both modes
 
-/** The Pro block: used under a covered screen and beside any Pro-only control. */
-export function ProBlock() {
+// ── the sheet ────────────────────────────────────────────────────────────────────────────────────
+const SheetCtx = createContext<(origin: ProOrigin) => void>(() => {});
+/** `open(origin)` opens the Pro sheet. Call it from a tap handler only. */
+export const useProSheet = () => useContext(SheetCtx);
+
+/** P4 will count opens and taps here (one row per day per event name). Until its migration has the operator's yes, this does nothing. */
+export const proEvent = (_name: 'block_open' | 'door_facebook' | 'door_site' | 'claim', _origin: ProOrigin): void => {};
+
+export function ProSheetProvider({ children }: { children: React.ReactNode }) {
   const { colors } = useTheme();
+  const s = useMemo(() => makeS(colors), [colors]);
+  const [origin, setOrigin] = useState<ProOrigin | null>(null);
+  const open = useCallback((o: ProOrigin) => { proEvent('block_open', o); setOrigin(o); }, []);
+  const close = () => setOrigin(null);
+  return (
+    <SheetCtx.Provider value={open}>
+      {children}
+      <Modal visible={origin !== null} transparent animationType="fade" onRequestClose={close}>
+        <Pressable style={s.scrim} onPress={close} accessibilityLabel={PRO_COPY.close} />
+        <View style={s.sheetWrap} pointerEvents="box-none">
+          <View style={s.sheet} accessibilityViewIsModal>
+            <TouchableOpacity onPress={close} style={s.sheetClose} accessibilityRole="button" accessibilityLabel={PRO_COPY.close}>
+              <X size={18} color={colors.textSecondary} />
+            </TouchableOpacity>
+            <ScrollView contentContainerStyle={{ padding: 4 }}>
+              {origin ? <ProBlock origin={origin} bare /> : null}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </SheetCtx.Provider>
+  );
+}
+
+// ── the block (2.1) ──────────────────────────────────────────────────────────────────────────────
+export function ProBlock({ origin, bare }: { origin: ProOrigin; bare?: boolean }) {
+  const { colors, scheme } = useTheme();
+  const ink = scheme === 'light' ? '#FFFFFF' : GOLD_INK; // the gold is deep in Light: white reads on it
   const s = useMemo(() => makeS(colors), [colors]);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<'sent' | 'failed' | null>(null);
   const claim = async () => {
     if (busy) return;
-    setBusy(true); setSaid(null);
+    setBusy(true); setSaid(null); proEvent('claim', origin);
     try { const ses = await getSession(); if (!ses) throw new Error('no session'); await claimFacebook(ses); setSaid('sent'); } catch { setSaid('failed'); } finally { setBusy(false); }
   };
+  const door = (name: 'door_facebook' | 'door_site', url: string) => () => { proEvent(name, origin); void Linking.openURL(url); };
   return (
-    <View style={s.block}>
-      <Text style={s.tag}>{COVER_COPY.tag}</Text>
-      <Text style={s.price}>{COVER_COPY.price}</Text>
-      <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { void claim(); }} style={[s.btn, s.btnMain, busy && { opacity: 0.5 }]}>
-        <Text style={[s.btnText, { color: '#FFFFFF' }]}>{M.claimButton}</Text>
-      </TouchableOpacity>
-      {said === 'sent' ? <Text accessibilityRole="alert" style={s.note}>{M.claimAfter}</Text> : null}
-      {said === 'failed' ? <Text accessibilityRole="alert" style={[s.note, { color: colors.error }]}>{M.unruled.claimFailed}</Text> : null}
-      <TouchableOpacity accessibilityRole="link" onPress={open(SOCIAL_PRO_URL)} style={[s.btn, s.btnGhost]}>
-        <Text style={[s.btnText, { color: colors.text }]}>{COVER_COPY.facebook}</Text>
+    <View style={[s.block, bare && s.blockBare]}>
+      <Text accessibilityRole="header" style={s.title}>{PRO_COPY.title}</Text>
+      <View style={{ gap: 6 }}>
+        {PRO_COPY.lines.map(l => (
+          <View key={l} style={s.lineRow}><View style={s.dot} /><Text style={s.line}>{l}</Text></View>
+        ))}
+      </View>
+      <Text style={s.price}>{PRO_COPY.price}<Text style={s.perDay}>{'  ·  '}{PRO_COPY.perDay}</Text></Text>
+      <TouchableOpacity accessibilityRole="link" onPress={door('door_facebook', SOCIAL_PRO_URL)} style={[s.btn, s.btnGold]}>
+        <Text style={[s.btnText, { color: ink }]}>{PRO_COPY.facebook}</Text>
       </TouchableOpacity>
       {PRO_SITE_CHECKOUT_URL ? (
-        <TouchableOpacity accessibilityRole="link" onPress={open(PRO_SITE_CHECKOUT_URL)} style={[s.btn, s.btnGhost]}>
-          <Text style={[s.btnText, { color: colors.text }]}>{COVER_COPY.site}</Text>
+        <TouchableOpacity accessibilityRole="link" onPress={door('door_site', PRO_SITE_CHECKOUT_URL)} style={[s.btn, s.btnGhost]}>
+          <Text style={[s.btnText, { color: colors.text }]}>{PRO_COPY.site}</Text>
         </TouchableOpacity>
       ) : null}
+      <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { void claim(); }} style={[s.textBtn, busy && { opacity: 0.5 }]}>
+        <Text style={s.textBtnText}>{PRO_COPY.claim}</Text>
+      </TouchableOpacity>
+      {said === 'sent' ? <View accessibilityRole="alert" style={{ gap: 6 }}><Text style={s.note}>{M.claimAfter}</Text><Text style={s.note}>{M.claimAfter2}</Text></View> : null}
+      {said === 'failed' ? <Text accessibilityRole="alert" style={[s.note, { color: colors.error }]}>{M.unruled.claimFailed}</Text> : null}
+      <Text style={s.foot}>{PRO_COPY.foot}</Text>
     </View>
   );
 }
 
-/** A covered screen body: `rows` label + blank-block lines in the screen's own card, the one line, then the Pro block. */
-export function ProCovered({ what, labels }: { what: string; labels: readonly string[] }) {
+// ── covered states (2.2) ─────────────────────────────────────────────────────────────────────────
+const Blanks = ({ n = 3, s }: { n?: number; s: ReturnType<typeof makeS> }) => (
+  <View style={s.blanks}>{Array.from({ length: n }, (_, k) => <View key={k} style={s.blank} />)}</View>
+);
+const Tag = ({ s, colors }: { s: ReturnType<typeof makeS>; colors: ColorTokens }) => (
+  <View style={s.tagRow}><Lock size={11} color={colors.premium} strokeWidth={2.6} /><Text style={s.tag}>{PRO_COPY.tag}</Text></View>
+);
+
+/** A covered row or control. `label` is the row's own label when it has one (never a value). */
+export function CoveredRow({ line, origin, label }: { line: string; origin: ProOrigin; label?: string }) {
+  const { colors } = useTheme();
+  const s = useMemo(() => makeS(colors), [colors]);
+  const open = useProSheet();
+  return (
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${PRO_COPY.tag}. ${line}`} onPress={() => open(origin)} style={s.covRow}>
+      <View style={{ flex: 1, gap: 4 }}>
+        <Tag s={s} colors={colors} />
+        <Text style={s.covLine}>{label ?? line}</Text>
+        {label ? <Text style={s.covSub}>{line}</Text> : null}
+      </View>
+      <Blanks s={s} />
+    </TouchableOpacity>
+  );
+}
+
+/** A covered board: six blank tiles where the six numbers go, the headline and the one line. */
+export function CoveredBoard({ title, line, origin }: { title: string; line: string; origin: ProOrigin }) {
+  const { colors } = useTheme();
+  const s = useMemo(() => makeS(colors), [colors]);
+  const open = useProSheet();
+  return (
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${title}. ${PRO_COPY.where.boardHead}. ${line}`} onPress={() => open(origin)} style={s.board}>
+      <View style={s.boardTop}><Text style={s.boardTitle}>{title}</Text><Tag s={s} colors={colors} /></View>
+      <View style={s.tiles} accessibilityRole="image" accessibilityLabel={PRO_COPY.covered}>
+        {[0, 1, 2, 3, 4, 5].map(i => (
+          <View key={i} style={s.tile}><Blanks s={s} /><View style={s.tileBar} /></View>
+        ))}
+      </View>
+      <Text style={s.boardHead}>{PRO_COPY.where.boardHead}</Text>
+      <Text style={s.boardLine}>{line}</Text>
+    </TouchableOpacity>
+  );
+}
+
+/** A covered screen body: the one line, the screen's own row labels with blank blocks, then the block. */
+export function ProCovered({ what, labels, origin }: { what: string; labels: readonly string[]; origin: ProOrigin }) {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
   return (
-    <View style={{ padding: 16, gap: 14 }}>
+    <View style={s.page}>
       <Text style={s.what}>{what}</Text>
-      <View style={s.card} accessibilityRole="image" accessibilityLabel={COVER_COPY.covered}>
+      <View style={s.card} accessibilityRole="image" accessibilityLabel={PRO_COPY.covered}>
+        <View style={{ paddingTop: 10 }}><Tag s={s} colors={colors} /></View>
         {labels.map((l, i) => (
           <View key={l} style={[s.row, i < labels.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.border }]}>
             <Text style={s.rowLabel}>{l}</Text>
-            <View style={s.blanks}>{[0, 1, 2].map(k => <View key={k} style={s.blank} />)}</View>
+            <Blanks s={s} />
           </View>
         ))}
       </View>
-      <ProBlock />
+      <ProBlock origin={origin} />
     </View>
+  );
+}
+
+/** The plan pill, one style on every header (1.2, 2.3f). */
+export function PlanPill({ pro }: { pro: boolean }) {
+  const { colors, scheme } = useTheme();
+  const s = useMemo(() => makeS(colors), [colors]);
+  const open = useProSheet();
+  if (pro) return <View style={[s.pill, { backgroundColor: colors.premium, borderColor: colors.premium }]}><Text style={[s.pillText, { color: scheme === 'light' ? '#FFFFFF' : GOLD_INK }]}>{PRO_COPY.pillPro}</Text></View>;
+  return (
+    <TouchableOpacity accessibilityRole="button" onPress={() => open('pill')} hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }} style={[s.pill, { borderColor: colors.premium }]}>
+      <Text style={[s.pillText, { color: colors.text }]}>{PRO_COPY.pillFree}</Text>
+    </TouchableOpacity>
   );
 }
 
 const makeS = (colors: ColorTokens) => StyleSheet.create({
+  page: { padding: 16, gap: 14, width: '100%', maxWidth: 640, alignSelf: 'center' },
   what: { fontSize: 15, lineHeight: 22, color: colors.text },
   card: { borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14 },
   row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   rowLabel: { flex: 1, fontSize: 13, color: colors.textSecondary },
   blanks: { flexDirection: 'row', gap: 6 },
   blank: { width: 22, height: 26, borderRadius: 5, backgroundColor: colors.border },
-  block: { borderRadius: 14, borderWidth: 1.5, borderColor: colors.premium, backgroundColor: colors.surface, padding: 16, gap: 10 },
-  tag: { fontSize: 12, fontWeight: '900', letterSpacing: 1.5, color: colors.premium, textTransform: 'uppercase' },
-  price: { fontSize: 16, fontWeight: '800', color: colors.text },
-  btn: { minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
-  btnMain: { backgroundColor: colors.primary },
+  tagRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  tag: { fontSize: 11, fontWeight: '900', letterSpacing: 1.4, color: colors.premium },
+
+  block: { borderRadius: 14, borderWidth: 1.5, borderColor: colors.premium, backgroundColor: colors.surface, padding: 16, gap: 12 },
+  blockBare: { borderWidth: 0, backgroundColor: 'transparent', padding: 12 },
+  title: { fontSize: 22, fontWeight: '900', color: colors.premium, letterSpacing: 0.3 },
+  lineRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.premium, marginTop: 8 },
+  line: { flex: 1, fontSize: 15, lineHeight: 22, color: colors.text },
+  price: { fontSize: 18, fontWeight: '900', color: colors.text },
+  perDay: { fontSize: 14, fontWeight: '600', color: colors.textSecondary },
+  btn: { minHeight: 50, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
+  btnGold: { backgroundColor: colors.premium },
   btnGhost: { borderWidth: 1.5, borderColor: colors.border },
-  btnText: { fontSize: 15, fontWeight: '800' },
+  btnText: { fontSize: 16, fontWeight: '900' },
+  textBtn: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  textBtnText: { fontSize: 14, fontWeight: '700', color: colors.textSecondary, textDecorationLine: 'underline', textAlign: 'center' },
   note: { fontSize: 13, lineHeight: 19, color: colors.textSecondary },
+  foot: { fontSize: 12, lineHeight: 18, color: colors.textTertiary },
+
+  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(4,2,12,0.72)' },
+  sheetWrap: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
+  sheet: { width: '100%', maxWidth: 520, maxHeight: '92%', backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, borderWidth: 1.5, borderBottomWidth: 0, borderColor: colors.premium, paddingTop: 6, paddingBottom: 14 },
+  sheetClose: { position: 'absolute', top: 6, right: 6, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
+
+  covRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.premium + '66', backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 10 },
+  covLine: { fontSize: 14, fontWeight: '700', color: colors.text },
+  covSub: { fontSize: 12, color: colors.textSecondary },
+
+  board: { borderRadius: 16, borderWidth: 1.5, borderColor: colors.premium + '88', backgroundColor: colors.surface, padding: 14, gap: 10 },
+  boardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  boardTitle: { fontSize: 13, fontWeight: '900', letterSpacing: 1.2, color: colors.textSecondary, textTransform: 'uppercase' },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile: { flexBasis: '31%', flexGrow: 1, minHeight: 64, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10 },
+  tileBar: { width: '60%', height: 4, borderRadius: 2, backgroundColor: colors.border },
+  boardHead: { fontSize: 17, fontWeight: '900', color: colors.text },
+  boardLine: { fontSize: 14, color: colors.textSecondary },
+
+  pill: { minHeight: 26, paddingHorizontal: 10, borderRadius: 13, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  pillText: { fontSize: 11, fontWeight: '900', letterSpacing: 0.4 },
 });

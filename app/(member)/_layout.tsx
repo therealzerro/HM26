@@ -19,6 +19,11 @@ import User from 'lucide-react-native/dist/esm/icons/user';
 import Zap from 'lucide-react-native/dist/esm/icons/zap';
 import { theme } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
+import { ProSheetProvider } from '@/components/member/ProCovered';
+
+// P0.3 (Ledger 4:49 PM): the member web build carries no animation package. A screen change is a short fade,
+// and nothing moves for a member who asked the device for reduced motion.
+const REDUCED = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 interface LucideIconProps { size?: number; color?: string; strokeWidth?: number }
 
@@ -51,8 +56,10 @@ export default function MemberTabs() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   return (
+    <ProSheetProvider>
     <Tabs
       screenOptions={{
+        animation: REDUCED ? 'none' : 'fade',
         sceneStyle: { backgroundColor: colors.background },
         tabBarActiveTintColor: colors.cyan,
         tabBarInactiveTintColor: colors.textTertiary,
@@ -74,6 +81,7 @@ export default function MemberTabs() {
       {/* Check a number is the app's Signal Check sheet, which also covers the tab bar (restore step 7). */}
       <Tabs.Screen name="check" options={{ href: null, tabBarStyle: { display: 'none' } }} />
     </Tabs>
+    </ProSheetProvider>
   );
 }
 

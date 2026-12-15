@@ -34,7 +34,7 @@ import { HitReplay } from '@/components/HitReplay';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { ACCOUNT_EXTRA_COPY as A } from '@/constants/memberAccountCopy';
 import { LoadFailed, go, streamName, useMemberLoad } from '@/components/member/parts';
-import { addDays, clampDate, getMatches, getResults, numberPath, sortMatches, type MatchRow, type ResultRow } from '@/lib/memberData';
+import { addDays, clampDate, fmtShort, getMatches, getResults, numberPath, sortMatches, type MatchRow, type ResultRow } from '@/lib/memberData';
 import { setOf } from '@/lib/memberBoardView';
 import { loadFollowed, onlyFollowed } from '@/lib/myStates';
 import { STREAMS } from '@/site/streams';
@@ -43,9 +43,8 @@ const L = C.ledger;
 const SESSION_ICONS: Record<string, string> = { midday: '☀️', evening: '🌙' };
 const SESSION_COLOR_KEYS: Record<string, keyof ColorTokens> = { midday: 'gold', evening: 'purple' };
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
-const at = (date: string) => new Date(date + 'T12:00:00Z');
-const shortDay = (date: string) => at(date).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
-const longDay = (date: string) => at(date).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'long', day: 'numeric' });
+const shortDay = fmtShort;
+const longDay = fmtShort;
 /** What a match shows as "ours": the posted order (a straight is the draw itself). */
 const ours = (x: MatchRow) => (x.match_type === 'straight' ? x.result_digits : x.posted_order);
 type Entry = ResultRow & { hits: MatchRow[] };
@@ -219,7 +218,7 @@ export default function MemberResults() {
           <Text style={s.headerSub}>
             {d ? `${longDay(d.date)} · ${L.draws.replace('{n}', String(stats.total))}` : ' '}
             {mine ? ` · ${L.mine}` : ''}
-            {stats.hits > 0 ? <Text onPress={() => setSummaryOpen(true)} style={{ color: colors.cyan }} accessibilityRole="button"> · {stats.hits} 🎯</Text> : null}
+            {stats.hits > 0 ? <Text onPress={() => setSummaryOpen(true)} style={{ color: colors.cyan, paddingVertical: 14 }} accessibilityRole="button"> · {stats.hits} 🎯</Text> : null}
           </Text>
         }
         rightSlot={<TouchableOpacity onPress={() => setStatsOpen(true)} style={s.overflowBtn} accessibilityRole="button" accessibilityLabel="More"><MoreHorizontal size={20} color={colors.textSecondary} /></TouchableOpacity>}
@@ -398,7 +397,7 @@ const makeHs = (colors: ColorTokens) => StyleSheet.create({
   container: { backgroundColor: colors.card, borderRadius: theme.borderRadius.lg, borderWidth: 1, borderColor: colors.border, padding: 14, marginTop: 14, marginHorizontal: 12, gap: 10 },
   title: { fontSize: 12, fontWeight: '900', color: colors.text, letterSpacing: 1.5, fontFamily: theme.typography.fontFamily.monoBold, marginBottom: 4 },
   sub: { fontSize: 12, color: colors.textTertiary },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.border + '55' },
+  row: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.border + '55' },
   combo: { fontSize: 22, fontWeight: '900', color: colors.text, fontFamily: theme.typography.fontFamily.monoBold, letterSpacing: 3, minWidth: 64 },
   main: { fontSize: 12, color: colors.textSecondary },
   sub2: { fontSize: 11, color: colors.textTertiary, marginTop: 2 },
@@ -437,7 +436,7 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   // date tabs
   dateTabs: { flexShrink: 0, maxHeight: 46, backgroundColor: colors.bgElevated, borderBottomWidth: 1, borderBottomColor: colors.border },
   dateTabsContent: { paddingHorizontal: theme.layout.screenInset, paddingVertical: 6, gap: 8 },
-  dateTab: { paddingHorizontal: 16, paddingVertical: 7, borderRadius: theme.borderRadius.pill, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border, position: 'relative' },
+  dateTab: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 7, borderRadius: theme.borderRadius.pill, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border, position: 'relative' },
   dateTabActive: { backgroundColor: colors.purple + '22', borderColor: colors.purple + '88' },
   dateTabText: { fontSize: 12, fontWeight: '600', color: colors.textSecondary, fontFamily: theme.typography.fontFamily.mono },
   dateTabTextActive: { color: colors.purple, fontWeight: '700' },
@@ -461,7 +460,7 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   searchActiveText: { fontSize: 11, color: colors.cyan, fontFamily: theme.typography.fontFamily.mono, maxWidth: 80 },
   filterRow: { flex: 1, flexShrink: 0, maxHeight: 32 },
   filterRowContent: { gap: 4, alignItems: 'center' },
-  filterBtn: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 9, paddingVertical: 5, borderRadius: theme.borderRadius.pill, backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border },
+  filterBtn: { minHeight: 44, minWidth: 44, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 9, paddingVertical: 5, borderRadius: theme.borderRadius.pill, backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border },
   filterBtnActive: { backgroundColor: colors.cyan + '18', borderColor: colors.cyan + '66' },
   filterIcon: { fontSize: 11 },
   filterText: { fontSize: 10, fontWeight: '600', color: colors.textSecondary, fontFamily: theme.typography.fontFamily.mono },
@@ -495,9 +494,9 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   stateText: { fontSize: 11, fontWeight: '900', letterSpacing: 0.5 },
   gameInfo: { flex: 1 },
   gameName: { fontSize: 13, fontWeight: '700', color: colors.text, fontFamily: theme.typography.fontFamily.medium },
-  hitBadge: { marginTop: 4, backgroundColor: colors.cyan + '18', borderWidth: 1, borderColor: colors.cyan + '55', borderRadius: theme.borderRadius.pill, paddingHorizontal: 8, paddingVertical: 3 },
+  hitBadge: { minHeight: 44, justifyContent: 'center', marginTop: 4, backgroundColor: colors.cyan + '18', borderWidth: 1, borderColor: colors.cyan + '55', borderRadius: theme.borderRadius.pill, paddingHorizontal: 8, paddingVertical: 3 },
   hitBadgeText: { fontSize: 9, fontWeight: '900', color: colors.cyan, fontFamily: theme.typography.fontFamily.monoBold, letterSpacing: 0.5 },
-  shareBtn: { marginTop: 4, backgroundColor: colors.cyan + '22', borderWidth: 1, borderColor: colors.cyan + '55', borderRadius: 8, width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  shareBtn: { minHeight: 44, minWidth: 44, marginTop: 4, backgroundColor: colors.cyan + '22', borderWidth: 1, borderColor: colors.cyan + '55', borderRadius: 8, width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   shareBtnText: { fontSize: 13, fontWeight: '900', color: colors.cyan },
   // E2: chevron column — replaces BOX/PBR/DGC operator-speak signal column.
   chevronBtn: {

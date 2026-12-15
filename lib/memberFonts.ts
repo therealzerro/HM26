@@ -1,7 +1,7 @@
 /**
  * Member web build only (P0.1, Ledger 2026-12-15 4:26 PM). metro.config.js points the two font packages here
  * when EXPO_PUBLIC_WEB_MEMBER=1, so the member bundle carries the six weights in use as subset WOFF2
- * (107 KB in all, was about 1.56 MB of full .ttf files) and nothing waits for them: the page draws in the
+ * (155 KB in all, was about 1.56 MB of full .ttf files; hinting is KEPT: without it every line draws about 12% wider) and nothing waits for them: the page draws in the
  * system font and swaps. Subset: Basic Latin, Latin-1 and the few arrows and marks the member screens use
  * (see assets/member/). Licences: assets/member/LICENSE-*-OFL.txt. Every other build keeps the full fonts.
  */

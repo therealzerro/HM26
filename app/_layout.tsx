@@ -19,6 +19,9 @@ import { theme } from "@/constants/theme";
 import { ZK30ViewModeProvider } from "@/lib/zk30/viewMode";
 import { ThemeProvider, useTheme } from "@/lib/theme";
 import { WEB_MEMBER } from "@/lib/webMember";
+import { installMemberWebCss } from "@/lib/memberWebCss";
+
+if (WEB_MEMBER) installMemberWebCss(); // member web build only: 44 px tap areas, reduced motion
 import { MemberGate } from "@/components/member/MemberGate";
 import { useFonts } from "expo-font";
 import {

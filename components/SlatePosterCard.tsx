@@ -182,8 +182,8 @@ export function SlatePosterCard({ pick, onPress, redact = false }: SlatePosterCa
       {isHit && !isLocked && (() => {
         const context = redact ? '' : formatHitContext(pick);
         return (
-          <View pointerEvents="none" style={gt.hitStampWrap}>
-            <View style={[gt.hitStamp, { borderColor: stampColor, backgroundColor: stampColor + '22', shadowColor: stampColor }]}>
+          <View pointerEvents="none" style={[gt.hitStampWrap, WEB_MEMBER && gt.hitStampWrapMember]}>
+            <View style={[gt.hitStamp, WEB_MEMBER && gt.hitStampMember, { borderColor: stampColor, backgroundColor: stampColor + '22', shadowColor: stampColor }]}>
               <Text
                 // A browser cannot shrink text to fit (adjustsFontSizeToFit is native only): the long stamp gets a smaller size there.
                 style={[gt.hitStampText, { color: stampColor, textShadowColor: stampColor + 'aa' }, WEB_MEMBER && isStraightHit && { fontSize: 13, letterSpacing: 1 }]}
@@ -294,6 +294,10 @@ const makeGt = (colors: ColorTokens) => StyleSheet.create({
     top: 0, left: 0, right: 0, bottom: 0,
     alignItems: 'center', justifyContent: 'center',
   },
+  // Member web build (1.1, Ledger 2026-12-15): the stamp sits in the tile's clear band, between the set line and the
+  // reading bars. It never covers a digit, a label or a control. Every other build keeps the app's centred stamp.
+  hitStampWrapMember: { top: 84, bottom: 26 },
+  hitStampMember: { transform: [{ rotate: '-3deg' }], paddingVertical: 2 },
   hitStamp: {
     paddingHorizontal: 10, paddingVertical: 4,
     borderWidth: 2, borderRadius: 6,

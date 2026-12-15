@@ -33,9 +33,10 @@ import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
 import { LoadFailed, go, streamName, useMemberLoad } from '@/components/member/parts';
 import { getSession } from '@/lib/memberAuth';
-import { addDays, boardState, fmtDay, getBoards, getMatches, parseNumberAsk, signalCheck, sortMatches, type MatchRow, type SignalCheck } from '@/lib/memberData';
+import { addDays, boardState, fmtDay, fmtShort, getBoards, getMatches, parseNumberAsk, signalCheck, sortMatches, type MatchRow, type SignalCheck } from '@/lib/memberData';
 import { setOf, shapeOf, toPickItem } from '@/lib/memberBoardView';
 import { addNumbers, loadList, saveList } from '@/lib/myNumbers';
+import { CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
 
 const S = C.sheet;
 type Tab = 'intel' | 'pairs' | 'action';
@@ -115,6 +116,11 @@ export default function MemberNumber() {
   const place = C.posted[row.rank - 1] ?? String(row.rank);
   const tone = heatColor(pick.energy, colors); // a colour on the app's own scale; no word goes with it
   const shape = shapeOf(digits);
+  const pairFigures = state.data.drawn?.long?.pairs ?? null;
+  const figure = (pair: string): string | null => {
+    const f = pairFigures?.find(x => x.pair === pair.split('').sort().join(''));
+    return !f ? null : f.drawn > 0 ? `${f.drawn.toLocaleString('en-US')}× ${C.check.pairLine}${f.last ? ` · ${C.check.pairLast.replace('{date}', fmtShort(f.last))}` : ''}` : C.check.pairNone;
+  };
   const pairs = [[digits[0] + digits[1], S.pairRole.front], [digits[1] + digits[2], S.pairRole.back], [digits[0] + digits[2], S.pairRole.split]] as const;
   const readings = [[C.readings.box, pick.signals.BOX, D.cyan, C.readingLines.box], [C.readings.pburst, pick.signals.PBURST, D.rose, C.readingLines.pburst],
     [C.readings.co, pick.signals.CO, D.purple, C.readingLines.co], [C.readings.dgc, pick.signals.DGC ?? 0, D.gold, C.readingLines.dgc]] as const;
@@ -213,6 +219,8 @@ export default function MemberNumber() {
           <View key={role} style={[s.pairRow, i === pairs.length - 1 && { borderBottomWidth: 0 }]}>
             <Text style={s.rowPair}>{pair}</Text>
             <Text style={s.rowRole}>{role}</Text>
+            {/* Pro: the figure for this digit pair, from the full record (function D, served to Pro only). */}
+            {figure(pair) ? <Text style={s.rowFigure}>{figure(pair)}</Text> : null}
           </View>
         ))}
       </View>
@@ -220,7 +228,8 @@ export default function MemberNumber() {
         <Text style={s.drawnLabel}>{S.board}</Text>
         <Text style={[s.drawnVal, { color: D.gold }]}>{C.boardName[row.scope].toUpperCase()}</Text>
       </View>
-      <Text style={s.footnote}>{S.pairsSoon}</Text>
+      {/* 1.3 / 2.3b: Free sees the three pairs, then where the figures go, covered. No unfinished-work line is shown. */}
+      {!state.access.pro ? <View style={{ marginTop: 12 }}><CoveredRow origin="pairs" line={PRO_COPY.where.pairs} /></View> : null}
     </View>
   );
 
@@ -253,7 +262,7 @@ export default function MemberNumber() {
         <TouchableOpacity accessibilityRole="link" style={[s.actionBtn, { backgroundColor: D.glass, borderColor: D.glassBorder }]} onPress={() => { void Linking.openURL(`${SEARCH_SITE_ORIGIN}/number/${digits}/`); }}>
           <Text style={[s.actionBtnText, { color: D.textSub }]}>{C.detailSite.replace('{number}', digits.split('').join('-'))}</Text>
         </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="link" style={[s.actionBtn, { backgroundColor: D.glass, borderColor: D.glassBorder }]} onPress={state.access.pro ? go(`/patterns?n=${digits}`) : () => { void Linking.openURL(`${SEARCH_SITE_ORIGIN}/pro/`); }}>
+        <TouchableOpacity accessibilityRole="link" style={[s.actionBtn, { backgroundColor: D.glass, borderColor: D.glassBorder }]} onPress={go(`/patterns?n=${digits}`)}>
           <Text style={[s.actionBtnText, { color: D.textSub }]}>{C.detailPattern}{state.access.pro ? '' : ` (${C.proTag})`}</Text>
         </TouchableOpacity>
       </View>
@@ -287,8 +296,8 @@ export default function MemberNumber() {
         </TouchableOpacity>
       </View>
 
-      <View style={s.hero}>
-        {pick.hitType ? (() => {
+      {/* 1.1: the match stamp sits on its own row, above the number: it never covers a digit, a label or a control. */}
+      {pick.hitType ? (() => {
           const c = pick.hitType === 'straight' ? D.gold : D.success;
           const context = formatHitContext(pick);
           return (
@@ -300,7 +309,8 @@ export default function MemberNumber() {
               </View>
             </View>
           );
-        })() : null}
+      })() : null}
+      <View style={s.hero}>
         <View style={s.heroLeft}><EnergyArc value={pick.energy} size={80} /></View>
         <View style={s.heroCenter}>
           <Text style={s.heroLabel}>{S.posted.replace('{place}', place)}</Text>
@@ -363,8 +373,8 @@ const makeS = (D: DTokens) => StyleSheet.create({
   closeX: { fontSize: 15, color: D.text, fontWeight: '800' },
 
   hero: { position: 'relative', flexDirection: 'row', alignItems: 'center', backgroundColor: D.surface, borderBottomWidth: 1, borderBottomColor: D.glassBorder, paddingHorizontal: 16, paddingVertical: 14, gap: 10, overflow: 'hidden' },
-  hitStampWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
-  hitStamp: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 6, borderWidth: 2, transform: [{ rotate: '-8deg' }], shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.85, shadowRadius: 10, elevation: 6, alignItems: 'center' },
+  hitStampWrap: { alignItems: 'center', justifyContent: 'center', paddingTop: 12, paddingBottom: 2 },
+  hitStamp: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 6, borderWidth: 2, transform: [{ rotate: '-3deg' }], shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.85, shadowRadius: 10, elevation: 6, alignItems: 'center' },
   hitStampText: { fontSize: 16, fontWeight: '900', fontFamily: D.monoBold, letterSpacing: 1.3, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 6 },
   hitStampSub: { fontSize: 10, fontWeight: '900', fontFamily: D.monoBold, letterSpacing: 0.8, marginTop: 1 },
   heroLeft: { alignItems: 'center', gap: 5 },
@@ -386,7 +396,7 @@ const makeS = (D: DTokens) => StyleSheet.create({
   tsValue: { flex: 1, fontSize: 11, color: D.textSub, fontFamily: D.mono, textAlign: 'right' },
 
   bar: { flexDirection: 'row', backgroundColor: D.surface, borderBottomWidth: 1, borderBottomColor: D.glassBorder },
-  tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 13, position: 'relative' },
+  tab: { flex: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 13, position: 'relative' },
   tabActive: { backgroundColor: D.cyan + theme.alpha.faint },
   tabLabel: { fontSize: 10, fontWeight: '700', color: D.textDim, letterSpacing: 1.5 },
   tabLabelActive: { color: D.cyan },
@@ -415,7 +425,8 @@ const makeS = (D: DTokens) => StyleSheet.create({
 
   pairRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: D.glassBorder, gap: 10 },
   rowPair: { fontSize: 16, fontWeight: '900', color: D.text, fontFamily: D.monoBold, letterSpacing: 2, width: 64 },
-  rowRole: { fontSize: 10, color: D.textDim, letterSpacing: 0.5 },
+  rowRole: { fontSize: 10, color: D.textDim, letterSpacing: 0.5, width: 34 },
+  rowFigure: { flex: 1, fontSize: 12, color: D.textSub, textAlign: 'right' },
   drawnRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 10, backgroundColor: D.surface, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: D.glassBorder },
   drawnLabel: { fontSize: 10, color: D.textDim },
   drawnVal: { fontSize: 14, fontWeight: '900', fontFamily: D.monoBold },

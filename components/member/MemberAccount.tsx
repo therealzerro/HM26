@@ -27,14 +27,15 @@ import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { ACCOUNT_EXTRA_COPY as A } from '@/constants/memberAccountCopy';
 import { MEMBER_HELP_EMAIL, SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
 import { go } from '@/components/member/parts';
-import { claimFacebook, getEntitlements, getHomeStream, getSession, setHomeStream, signOut, type MemberSession } from '@/lib/memberAuth';
+import { getEntitlements, getHomeStream, getSession, setHomeStream, signOut, type MemberSession } from '@/lib/memberAuth';
 import { fmtProDate, proStatus, type EntitlementRow } from '@/lib/proStatus';
 import { getOperatorPreview, setOperatorPreview, type OperatorPreview } from '@/lib/memberData';
+import { loadFollowed, saveFollowed, toggleFollowed } from '@/lib/myStates';
+import { STREAMS } from '@/site/streams';
+import { ProBlock } from '@/components/member/ProCovered';
 
 // OPS-12: operator-only control. Not member copy: a member's server answer never turns it on.
 const PREVIEW = { label: 'Preview as:', free: 'Free', pro: 'Pro', note: 'Operator preview. The server serves this account as {tier}.' } as const;
-import { loadFollowed, saveFollowed, toggleFollowed } from '@/lib/myStates';
-import { STREAMS } from '@/site/streams';
 
 const L = C.step9;
 const CODES = STREAMS.map(x => x.code);
@@ -54,7 +55,6 @@ export default function MemberAccount() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [rows, setRows] = useState<EntitlementRow[]>([]);
-  const [claimed, setClaimed] = useState(false);
   const [followed, setFollowed] = useState<string[]>([]);
   const [word, setWord] = useState<number | null>(null);
   const [op, setOp] = useState<OperatorPreview | null>(null); // null until the server says this account is an operator
@@ -74,12 +74,6 @@ export default function MemberAccount() {
     if (!session || !choice || busy) return;
     setBusy(true); setErr(null);
     try { await setHomeStream(session, choice, CODES); setHome(choice); setPicking(false); } catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
-  };
-  const claim = async () => {
-    if (!session || busy) return;
-    setBusy(true); setErr(null);
-    try { await claimFacebook(session); setClaimed(true); try { setRows(await getEntitlements(session)); } catch { /* keep what we had */ } }
-    catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
   };
   const preview = async (toPro: boolean) => {
     if (!session || busy || !op || op.pro === toPro) return;
@@ -183,18 +177,9 @@ export default function MemberAccount() {
           <View style={isPro ? s.planActiveCard : s.planFreeCard}>
             <Text style={s.planLine}>{statusLine}</Text>
             {err ? <Text accessibilityRole="alert" style={s.err}>{err}</Text> : null}
-            {claimed ? (
-              <View accessibilityRole="alert" style={{ marginTop: 12 }}>
-                <Text style={s.planNote}>{M.claimAfter}</Text>
-                <Text style={[s.planNote, { marginTop: 6 }]}>{M.claimAfter2}</Text>
-              </View>
-            ) : null}
-            {!isPro && !claimed ? (
-              <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { void claim(); }} style={[s.upgradeBtn, busy && { opacity: 0.6 }]}>
-                <Text style={s.upgradeBtnText}>{M.claimButton}</Text>
-              </TouchableOpacity>
-            ) : null}
           </View>
+          {/* 2.5: for Free, the status line and then the one Pro block. The claim is its text button, never the primary. */}
+          {!isPro ? <View style={{ marginTop: 12 }}><ProBlock origin="account" /></View> : null}
         </View>
 
         <View style={s.section}>
@@ -202,7 +187,7 @@ export default function MemberAccount() {
           <View style={s.card}>
             <View style={[s.accountRow, { alignItems: 'flex-start' }]}>
               <Text style={[s.accountLabel, { lineHeight: 20 }]}>{M.stateLine.replace('{State}', stream.name).replace('{Game}', stream.game)}</Text>
-              <TouchableOpacity accessibilityRole="button" onPress={() => { setChoice(home ?? null); setPicking(true); }} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => { setChoice(home ?? null); setPicking(true); }} style={{ minHeight: 44, minWidth: 48, marginVertical: -12, alignItems: 'flex-end', justifyContent: 'center' }}>
                 <Text style={{ fontSize: 13, color: colors.cyan, fontWeight: '700' }}>{M.change}</Text>
               </TouchableOpacity>
             </View>
@@ -255,7 +240,7 @@ export default function MemberAccount() {
                 const on = mode === x;
                 return (
                   <TouchableOpacity key={x} onPress={() => setMode(x)} accessibilityRole="radio" accessibilityState={{ checked: on }}
-                    style={{ flex: 1, minHeight: 40, justifyContent: 'center', alignItems: 'center', borderRadius: 8, borderWidth: 1, borderColor: on ? colors.purple : colors.border, backgroundColor: on ? colors.primaryLight : colors.bgElevated }}>
+                    style={{ flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', borderRadius: 8, borderWidth: 1, borderColor: on ? colors.purple : colors.border, backgroundColor: on ? colors.primaryLight : colors.bgElevated }}>
                     <Text style={{ fontSize: 13, fontWeight: '700', color: on ? colors.purple : colors.textSecondary }}>{L.modes[x]}</Text>
                   </TouchableOpacity>
                 );
@@ -326,7 +311,7 @@ const makeS = (colors: ColorTokens, shadows: ShadowTokens) => StyleSheet.create(
   pickTitle: { fontSize: 22, fontWeight: '900', color: colors.text, fontFamily: theme.typography.fontFamily.bold, marginBottom: 6 },
   pickSub: { fontSize: 13, color: colors.textSecondary, lineHeight: 20, marginBottom: 14 },
   err: { fontSize: 12, color: colors.error, fontWeight: '700', marginTop: 10 },
-  glossHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14 },
+  glossHeader: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14 },
   glossTerm: { fontSize: 13, fontWeight: '700', color: colors.text, flex: 1 },
   glossArrow: { fontSize: 10, marginLeft: 8 },
   glossDef: { fontSize: 12, color: colors.textSecondary, lineHeight: 19, paddingHorizontal: 16, paddingBottom: 14 },

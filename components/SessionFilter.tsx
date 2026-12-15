@@ -9,6 +9,7 @@ import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { theme } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
+import { WEB_MEMBER } from '@/lib/webMember';
 
 export type SessionFilterKey = 'all' | 'midday' | 'evening';
 
@@ -44,6 +45,7 @@ export function SessionFilter({
               gap: 3,
               paddingHorizontal: 9,
               paddingVertical: 5,
+              ...(WEB_MEMBER ? { minHeight: 44, justifyContent: 'center' as const } : null), // member web: a browser has no hitSlop, so the chip is drawn at 44 px
               borderRadius: theme.borderRadius.pill,
               backgroundColor: active ? colors.cyan + theme.alpha.soft : 'transparent',
               borderWidth: 1,

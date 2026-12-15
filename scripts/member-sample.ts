@@ -26,6 +26,8 @@ const matches = (from: string, to: string) => [
 ].filter(m => m.slate_date >= from && m.slate_date <= to);
 const results = (from: string, to: string) => [0, -1, -2, -3, -4, -5, -6, -7, -8].flatMap(n => ['FL', 'NJ', 'GA', 'TX', 'NY'].flatMap((j, i) => (['midday', 'evening'] as const).map((s, k) => ({ date_et: day(n), jurisdiction: j, game: 'Pick 3', session: s, result_digits: n === 0 && j === 'NJ' && k === 0 ? '833' : n === -1 && j === 'GA' && k === 1 ? '215' : String((i * 173 + k * 419 + 274 - n * 57) % 1000).padStart(3, '0'), comboset_sorted: '' })))).filter(r => r.date_et >= from && r.date_et <= to);
 
+// The digit pairs of the number asked about (two sorted digits each), with made-up counts.
+const samplePairs = (d: string) => [...new Set([d[0] + d[1], d[1] + d[2], d[0] + d[2]].map(x => x.split('').sort().join('')))].sort().map((pair, i) => ({ pair, drawn: [983, 1011, 968][i], last: day(-1 - (i % 2)) }));
 /** The answer a signed-in member's call gets, by function or table name. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function sampleAnswer(fn: string | undefined, body: any, pro: boolean): unknown {
@@ -33,7 +35,7 @@ export function sampleAnswer(fn: string | undefined, body: any, pro: boolean): u
   if (fn === 'member_boards') return (boards(body.p_from, body.p_to, pro));
   if (fn === 'member_matches') return (matches(body.p_from, body.p_to));
   if (fn === 'member_results') return (results(body.p_from, body.p_to));
-  if (fn === 'member_signal_check') return ({ allowed: true, left: null, score: 98, readings: { box: 0.9, pburst: 0.7, co: 0.6, dgc: 0.4 }, on_boards: ['allday'], drawn_30: 13, latest: { date: day(-7), stream: 'DC', session: 'evening', digits: '681' } , long: pro ? { from: '2026-04-09', draws: 18318, drawn: 115, since: 289, last: { date: day(-5), stream: 'MS', session: 'evening', digits: '580' }, pairs: [{ pair: '05', drawn: 983, last: day(-1) }, { pair: '08', drawn: 1011, last: day(-1) }, { pair: '58', drawn: 968, last: day(-2) }] } : null});
+  if (fn === 'member_signal_check') return ({ allowed: true, left: null, score: 98, readings: { box: 0.9, pburst: 0.7, co: 0.6, dgc: 0.4 }, on_boards: ['allday'], drawn_30: 13, latest: { date: day(-7), stream: 'DC', session: 'evening', digits: '681' } , long: pro ? { from: '2026-04-09', draws: 18318, drawn: 115, since: 289, last: { date: day(-5), stream: 'MS', session: 'evening', digits: '580' }, pairs: samplePairs(String(body?.p_digits ?? '580')) } : null});
   if (fn === 'member_pattern') return (pro ? { allowed: true, from: body.p_days ? day(-(body.p_days - 1)) : '2026-04-09', to: today, draws: body.p_days === 30 ? 2137 : body.p_days === 90 ? 6402 : 18318, drawn: body.p_days === 30 ? 13 : body.p_days === 90 ? 44 : 115,
     orders: [{ digits: '580', n: 11 }, { digits: '058', n: 9 }, { digits: '805', n: 8 }, { digits: '850', n: 7 }, { digits: '508', n: 5 }, { digits: '085', n: 4 }],
     streams: [{ stream: 'FL', n: 6, last: day(-9) }, { stream: 'MS', n: 5, last: day(-5) }, { stream: 'NJ', n: 4, last: day(-21) }, { stream: 'GA', n: 3, last: day(-30) }, { stream: 'TX', n: 2, last: day(-48) }],

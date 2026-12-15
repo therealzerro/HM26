@@ -1,7 +1,7 @@
 /**
- * TRIAL ONLY (P0.3, Ledger 2026-12-15 4:26 PM: "Propose; do not remove on your own").
- * Used only when a member build is made with MEMBER_TRIAL_NO_MOTION=1, to MEASURE what the animation and
- * gesture packages cost. No published build sets that flag. It stands in for react-native-gesture-handler
+ * P0.3 (APPROVED, Ledger 2026-12-15 4:49 PM): the member WEB build only. metro.config.js maps the animation and
+ * gesture packages here, which takes about a third off the script. Every sheet, tab and screen change works by tap;
+ * lost motion is a short fade, off under reduced motion. It stands in for react-native-gesture-handler
  * (the app only uses its root view), react-native-reanimated and react-native-worklets.
  */
 import { View } from 'react-native';

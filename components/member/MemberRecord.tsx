@@ -23,7 +23,8 @@ import { NeonSkeleton } from '@/components/NeonSkeleton';
 import { LoadingPhrase } from '@/components/LoadingPhrase';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { LoadFailed, streamName, useMemberLoad } from '@/components/member/parts';
-import { addDays, byDateDesc, getMatches, numberPath, sortMatches, type MatchRow, type Scope } from '@/lib/memberData';
+import { addDays, byDateDesc, fmtDay, fmtShort, getMatches, numberPath, sortMatches, type MatchRow, type Scope } from '@/lib/memberData';
+import { CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
 
 const R = C.record;
 const SCOPE_LABEL: Record<string, string> = { midday: 'Midday', evening: 'Evening', allday: 'All Day' };
@@ -31,7 +32,7 @@ const SCOPE_ICON: Record<string, string> = { midday: '☀️', evening: '🌙', 
 const SESSION_ICON: Record<string, string> = { midday: '☀️', evening: '🌙' };
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to + 'T12:00:00Z') - Date.parse(from + 'T12:00:00Z')) / 86_400_000);
 const dayLabel = (date: string, today: string) => (date === today ? C.ledger.today : date === addDays(today, -1) ? C.ledger.yesterday
-  : new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }));
+  : fmtShort(date));
 type Period = number | 'all';
 type ScopeFilter = 'all' | Scope;
 
@@ -60,6 +61,9 @@ export default function MemberRecord() {
 
   const scoped = useMemo(() => (!d ? [] : scopeFilter === 'all' ? d.rows : d.rows.filter(x => x.scope === scopeFilter)), [d, scopeFilter]);
   const grouped = useMemo(() => byDateDesc(sortMatches(scoped), x => x.slate_date).map(g => ({ ...g, rows: [...g.rows].sort((x, y) => Number(y.match_type === 'straight') - Number(x.match_type === 'straight')) })), [scoped]);
+  // 1.4: every day of the period, newest first. Today is listed only once it has a match (it is not graded until tonight).
+  const byDay = useMemo(() => new Map(grouped.map(g => [g.date, g])), [grouped]);
+  const days = useMemo(() => { const out: string[] = []; if (!d || !today) return out; for (let x = byDay.has(today) ? today : addDays(today, -1); x >= d.since; x = addDays(x, -1)) out.push(x); return out; }, [d, today, byDay]);
   const summary = useMemo(() => {
     const straight = scoped.filter(x => x.match_type === 'straight').length;
     return { total: scoped.length, straight, box: scoped.length - straight, days: new Set(scoped.map(x => x.slate_date)).size, states: new Set(scoped.map(x => x.jurisdiction)).size };
@@ -124,11 +128,14 @@ export default function MemberRecord() {
             <Text style={s.summarySub}>{R.across.replace('{n}', String(summary.states)).replace('{period}', label)}</Text>
           </View>
 
-          {grouped.map(g => (
+          {days.map(date => { const g = byDay.get(date); return !g ? (
+            // 1.4: a day with no match is listed too, one dim line.
+            <View key={date} style={s.noMatchRow}><Text style={s.noMatchDate}>{dayLabel(date, today)}</Text><Text style={s.noMatchText}>{R.noMatch}</Text></View>
+          ) : (
             <View key={g.date} style={s.daySection}>
               <View style={s.dayHeader}>
                 <Text style={s.dayLabel}>{dayLabel(g.date, today)}</Text>
-                <Text style={s.dayDate}>{g.date}</Text>
+                {g.date >= addDays(today, -1) ? <Text style={s.dayDate}>{fmtShort(g.date)}</Text> : null}
                 <View style={s.dayBadge}><Text style={s.dayBadgeText}>{g.rows.length === 1 ? R.dayOne : R.dayMany.replace('{n}', String(g.rows.length))}</Text></View>
               </View>
               {g.rows.map((x, i) => {
@@ -154,11 +161,14 @@ export default function MemberRecord() {
                 );
               })}
             </View>
-          ))}
+          ); })}
+
+          {/* 2.3d: the rows older than the Free window are Pro's. */}
+          {a && !a.pro ? <CoveredRow origin="record" line={PRO_COPY.where.record} /> : null}
 
           <View style={s.brandFooter}>
             <Text style={s.brandWordmark}>HITMASTER <Text style={{ color: colors.cyan }}>ZK6</Text></Text>
-            <Text style={s.brandFooterMeta}>{R.foot.replace('{date}', today)}</Text>
+            <Text style={s.brandFooterMeta}>{R.foot.replace('{date}', fmtDay(today))}</Text>
             <Text style={[s.brandFooterMeta, { textAlign: 'center', marginTop: 8, lineHeight: 14 }]}>{C.recordSub}</Text>
             <Text style={[s.brandFooterMeta, { textAlign: 'center', lineHeight: 14 }]}>{a?.pro ? C.windowPro : C.windowFree}</Text>
             <Text style={[s.brandFooterMeta, { textAlign: 'center', lineHeight: 14 }]}>{C.equal}</Text>
@@ -199,6 +209,9 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   summarySub: { fontSize: 10, color: colors.textTertiary, fontFamily: theme.typography.fontFamily.mono, textAlign: 'center', marginTop: 8, letterSpacing: 0.3 },
 
   daySection: { gap: 6 },
+  noMatchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, paddingVertical: 6, opacity: 0.62 },
+  noMatchDate: { fontSize: 13, fontWeight: '700', color: colors.textSecondary },
+  noMatchText: { fontSize: 12, color: colors.textTertiary },
   dayHeader: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 4 },
   dayLabel: { fontSize: 13, fontWeight: '900', color: colors.text, fontFamily: theme.typography.fontFamily.bold },
   dayDate: { fontSize: 11, color: colors.textTertiary, fontFamily: theme.typography.fontFamily.mono },
@@ -208,7 +221,7 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   // MKT-51 Tier A controls
   controlsRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
   controlsDivider: { width: 1, height: 18, backgroundColor: colors.border, marginHorizontal: 2 },
-  pill: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 99, borderWidth: 1, borderColor: colors.border },
+  pill: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 11, paddingVertical: 4, borderRadius: 99, borderWidth: 1, borderColor: colors.border },
   pillOn: { borderColor: colors.primary, backgroundColor: colors.primary + '18' },
   pillText: { fontSize: 10, fontWeight: '700', color: colors.textSecondary },
   pillTextOn: { color: colors.primary, fontWeight: '900' },

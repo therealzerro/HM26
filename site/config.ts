@@ -87,7 +87,7 @@ export const SCOPES: Scope[] = ['allday', 'midday', 'evening'];
 export const SCOPE_LABEL: Record<Scope, string> = { allday: 'All-Day', midday: 'Midday', evening: 'Evening' };
 
 /** UTM scheme (D7): utm_source=site&utm_medium=<page type>&utm_campaign=<cta id>. */
-export type PageType = 'home' | 'today' | 'state' | 'date' | 'number' | 'record' | 'free' | 'pro' | 'how' | 'legal';
+export type PageType = 'home' | 'today' | 'state' | 'date' | 'statedate' | 'number' | 'record' | 'free' | 'pro' | 'how' | 'legal';
 export function withUtm(url: string, medium: PageType, campaign: string): string {
   const u = new URL(url);
   u.searchParams.set('utm_source', 'site');

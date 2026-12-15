@@ -15,7 +15,7 @@ import { CONSENT_TEXT, CONSENT_VERSION, LIST_MAIL_LIVE, type SourcePage } from '
 import { LEAD_COPY_NEXT } from '../constants/leadCopyNext';
 import { FIRST_DRAW_ET, SITE, withUtm, type PageType, type Scope } from './config';
 import { VERBATIM } from './lint';
-import { STREAMS, streamByCode, streamLabel, type Stream } from './streams';
+import { STREAMS, drawName, streamByCode, streamLabel, titleDraws, type Stream } from './streams';
 import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
 import { maxFor } from '../lib/resultGuard';
 import { STATS_CSS, MIN_DRAWS, NOT_ENOUGH, count, digitsTable, pairsTable } from './stats';
@@ -108,7 +108,7 @@ details.more{margin:0 0 16px}details.more summary{min-height:48px;line-height:48
 .h1row+.sub{margin-top:12px}.res td:first-child{white-space:nowrap}.nl{text-decoration:none;display:inline-block}.nl:focus-visible{outline-offset:1px}.res caption{text-align:left;padding:0 0 6px;caption-side:top}.res td,.res th{padding:6px 12px 6px 0}
 .h1row{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
 footer{border-top:1px solid var(--rule);padding:32px 16px 96px;font-size:16px;line-height:24px;color:var(--small)}
-footer nav a{display:inline-block;min-height:48px;line-height:48px;margin-right:18px}
+footer nav a{display:inline-block;min-height:48px;line-height:48px;margin-right:18px}footer nav.sts{margin-top:8px}
 .sticky{position:fixed;left:0;right:0;bottom:0;height:64px;background:var(--night);box-shadow:0 -2px 10px rgba(10,10,15,.35);display:flex;align-items:center;padding:0 16px;z-index:5}
 .sticky[hidden]{display:none}.sticky .btn{min-height:48px}
 .sample{background:var(--ink);color:var(--paper);text-align:center;font-weight:700;padding:6px}
@@ -235,6 +235,13 @@ interface LayoutIn {
   /** MKT-111: the board card's state on this page (a, b, d, e). Pages with a card get the covered-numbers bar. */
   st?: string;
 }
+/** The streams whose state page is built: the ones with a result on record. A link is never written to a page that is not there. */
+const OPEN = new WeakMap<SiteData, Stream[]>();
+function openStreams(ctx: Ctx): Stream[] {
+  let v = OPEN.get(ctx.data);
+  if (!v) { const have = new Set(ctx.data.results.map(r => r.jurisdiction)); v = STREAMS.filter(x => have.has(x.code)); OPEN.set(ctx.data, v); }
+  return v;
+}
 function layout(ctx: Ctx, p: LayoutIn): Page {
   const canonical = SITE.origin + p.path;
   const index = (p.index ?? true) && !ctx.noindex && !p.sample;
@@ -271,6 +278,7 @@ ${p.body}
 <p class="ft">${BOLT}${FOOTER.line}</p>
 <p>${esc(VERBATIM.definition)}</p>
 <nav aria-label="Site"><a href="/today/">Today</a><a href="/record/">The record</a><a href="/how-it-works/">How it works</a><a href="/free/">Free group</a><a href="/pro/">Pro</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav>
+${openStreams(ctx).length ? `<nav class="sts" aria-label="Results by state">${openStreams(ctx).map(x => `<a href="/${x.slug}/">${esc(`${x.name} ${x.game}`)}</a>`).join('')}</nav>` : ''}
 <p>${esc(VERBATIM.notAffiliated)} ${esc(VERBATIM.reference)} ${esc(VERBATIM.helpline)}</p>
 <p>${esc(VERBATIM.short)}</p>
 </div></footer>
@@ -500,7 +508,7 @@ export function homePage(ctx: Ctx, open: Stream[]): Page {
 ${proofSection(ctx)}
 ${ladder(ctx)}
 ${open.length === STREAMS.length ? `<h2>${HOME.pickerH}</h2>
-<p class="picker">${open.map(s => `<a href="/${s.slug}/">${esc(s.name)}</a>`).join(' &middot; ')}</p>
+<p class="picker">${open.map(s => `<a href="/${s.slug}/">${esc(`${s.name} ${s.game}`)}</a>`).join(' &middot; ')}</p>
 ` : ''}<h2>How it works</h2>
 <ol class="steps"><li>Every morning we post six three-digit signals.</li><li>The draws happen in 42 states and provinces.</li><li>The same day, we mark every match and keep every miss.</li></ol>
 <p><a class="lnk" href="/how-it-works/">Read the full explanation</a></p>
@@ -790,6 +798,72 @@ const STATE = {
   closeH: 'One email opens all of it',
 } as const;
 
+// ── State pages keyed to how each state's players search (Ledger 2026-12-15 5:12 PM) ──────────────────────
+const NO_ARTICLE = new Set(['OLG', 'Loto-Québec']);
+/** "the Ohio Lottery" / "OLG". Empty when the lottery's own name could not be read on its site. */
+const theLottery = (s: Stream) => (s.naming ? (NO_ARTICLE.has(s.naming.lotteryName) ? s.naming.lotteryName : `the ${s.naming.lotteryName}`) : '');
+/** The required line, naming the agency where its name was read on its own site. */
+const refLine = (s: Stream) => (s.naming ? `Results shown for reference. Always confirm with ${theLottery(s)}.`
+  : CANADA.has(s.code) ? VERBATIM.reference.replace('state lottery', 'provincial lottery') : VERBATIM.reference);
+const COUNT_WORD = ['', 'one', 'two', 'three', 'four'];
+/** Title, 60 characters or fewer: the ruled form, then the one-draw form, then the postal form. */
+export function streamTitle(s: Stream): string {
+  const d = titleDraws(s);
+  const forms = [
+    ...(d.length ? [`${s.name} ${s.game} Results: ${d[0]} & ${d[1]} Winning Numbers`] : []),
+    `${s.name} ${s.game} Results & Winning Numbers`,
+    ...(s.abbr ? [`${s.abbr} ${s.game} Results & Winning Numbers`] : []),
+  ];
+  return forms.find(t => t.length <= 60) ?? forms[forms.length - 1];
+}
+/** Meta description, 155 characters or fewer. */
+export function streamDescription(s: Stream): string {
+  const d = titleDraws(s);
+  const head = `${s.name} ${s.game} ${d.length ? `${d[0]} and ${d[1]} ` : ''}winning numbers, updated after every draw, with 30 days of results`;
+  const forms = [`${head} and statistics. Plus today's six HitMaster numbers, free.`, `${head}. Plus today's six HitMaster numbers, free.`];
+  return forms.find(t => t.length <= 155) ?? forms[forms.length - 1];
+}
+const streamDateHref = (s: Stream, d: string) => `/${s.slug}/${d}/`;
+/** Date-page title: the ruled form with the draw names where they fit, without them where they do not. */
+export function streamDateTitle(s: Stream, date: string): string {
+  const d = titleDraws(s);
+  const forms = [
+    ...(d.length ? [`${s.name} ${s.game} ${d[0]} & ${d[1]} Winning Numbers, ${fmtShortY(date)}`] : []),
+    `${s.name} ${s.game} Winning Numbers, ${fmtShortY(date)}`,
+    ...(s.abbr ? [`${s.abbr} ${s.game} Winning Numbers, ${fmtShortY(date)}`] : []),
+  ];
+  return forms.find(t => t.length <= 60) ?? forms[forms.length - 1];
+}
+/** The one sentence that says how this lottery names its draws, when that differs from the page's own grouping. */
+function drawNamesLine(s: Stream): string {
+  const n = s.naming;
+  if (!n) return '';
+  if (n.draws.length > 2) return `${theLottery(s).replace(/^t/, 'T')} holds ${COUNT_WORD[n.draws.length]} ${s.game} draws a day: ${listNames(n.draws)}. This page groups them into midday and evening.`;
+  if (s.sessions.length === 2 && (n.label?.midday !== 'Midday' || n.label?.evening !== 'Evening')) return `${s.name} calls its draws ${n.label!.midday} and ${n.label!.evening}.`;
+  return '';
+}
+
+/**
+ * One stream, one date (5:12 PM order, item 5): both draws on it, linked from the state page's results rows.
+ * It carries no board card: "winning numbers" never stands near HitMaster's own numbers.
+ */
+export function streamDatePage(ctx: Ctx, s: Stream, date: string, rows: ResultRow[], o: { sample?: boolean; prev?: string; next?: string } = {}): Page {
+  const of = (sess: 'midday' | 'evening') => rows.filter(r => r.session === sess).sort(byDraw);
+  const nav = [o.prev ? `<a href="${streamDateHref(s, o.prev)}">${fmtDate(o.prev)}</a>` : '', o.next ? `<a href="${streamDateHref(s, o.next)}">${fmtDate(o.next)}</a>` : ''].filter(Boolean).join(' &middot; ');
+  return layout(ctx, {
+    path: streamDateHref(s, date), type: 'statedate', crumbs: [[s.name, `/${s.slug}/`], [fmtDate(date), streamDateHref(s, date)]], sample: o.sample,
+    title: streamDateTitle(s, date),
+    description: `${s.name} ${s.game} winning numbers for ${fmtDate(date)}${titleDraws(s).length ? `, ${titleDraws(s).join(' and ')}` : ''}. Shown for reference.`,
+    body: `<p class="eyebrow mono">${esc(s.abbr ? `${s.abbr} ${s.game}` : `${s.name} · ${s.game}`)}</p>
+<h1>${esc(`${s.name} ${s.game} results, ${fmtDate(date)}`)}</h1>
+<table class="res"><caption class="small" data-rl>${esc(`${s.name} ${s.game} winning numbers, ${fmtDate(date)}`)}</caption><tbody>${s.sessions.map(z => `<tr><th scope="row">${esc(drawName(s, z))}</th><td>${of(z).map(r => `<a class="nl" href="/number/${r.result_digits}/">${cellRow(r)}</a>`).join('') || '<span class="small">Not on record</span>'}</td></tr>`).join('')}</tbody></table>
+${s.sessions.some(z => of(z).length > 1) ? `<p class="small">${esc(multiLine(s.name))}</p>` : ''}
+<p class="small">${esc(refLine(s))}</p>
+${nav ? `<p>${nav}</p>` : ''}
+<p><a href="/${s.slug}/">${esc(`${s.name} ${s.game} results, last 30 days`)}</a> &middot; <a href="${dateHref(date)}">Every state on ${fmtDate(date)}</a></p>`,
+  });
+}
+
 export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sample?: boolean } = {}): Page {
   const rs = results.filter(r => r.jurisdiction === s.code && s.sessions.includes(r.session))
     .sort((a, b) => (a.date_et !== b.date_et ? (a.date_et < b.date_et ? 1 : -1) : a.session !== b.session ? (a.session === 'midday' ? -1 : 1) : (a.draw_no ?? 1) - (b.draw_no ?? 1)));
@@ -803,20 +877,30 @@ export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sampl
   const of = (date: string, sess: 'midday' | 'evening') => rs.filter(r => r.date_et === date && r.session === sess);
   const dates = [...new Set(rs.map(r => r.date_et))];
   // The footer keeps the required line as written; in the page body a Canadian stream names its provincial lottery.
-  const ref = `<p class="small">${esc(CANADA.has(s.code) ? VERBATIM.reference.replace('state lottery', 'provincial lottery') : VERBATIM.reference)}</p>`;
+  const ref = `<p class="small">${esc(refLine(s))}</p>`;
+  const SN = (z: 'midday' | 'evening') => drawName(s, z);
+  const td = titleDraws(s);
+  const sdLink = (d: string) => (d >= SITE.historyStart ? `<a href="${streamDateHref(s, d)}">${fmtDay(d)}</a>` : fmtDay(d));
+  const cap = `<caption class="small" data-rl>${esc(`${s.name} ${s.game} winning numbers, by date`)}</caption>`;
+  // First paragraph: the phrase players type, once; a shared draw names every member; Canada keeps its own wording.
+  const intro = s.covers ? `${s.name} ${s.game} is one draw shared by ${state}.`
+    : s.naming?.stateLottery ? `${s.naming.stateLottery} ${s.game} results for the last 30 days${td.length && !drawNamesLine(s) ? `, ${td[0]} and ${td[1]}` : ''}.`
+    : `${s.name} ${s.game} results for the last 30 days${s.naming ? `, from ${theLottery(s)}` : ''}.`;
+  const os = openStreams(ctx); const i = os.indexOf(s);
+  const near = i < 0 || os.length < 3 ? [] : [os[(i + os.length - 1) % os.length], os[(i + 1) % os.length]];
 
   // Two result cards: the most recent date on record for each part of the day.
   const latest = s.sessions.map(sess => {
     const d = rs.find(r => r.session === sess)?.date_et;
-    return d ? `<div class="rc"><h3>${SESSION[sess]}, ${fmtDay(d)}</h3>${multi(sess) ? `<p class="small">${esc(multiLine(s.name))}</p>` : ''}<p class="res">${cells(of(d, sess))}</p></div>` : '';
+    return d ? `<div class="rc"><h3>${esc(SN(sess))}, ${fmtDay(d)}</h3>${multi(sess) ? `<p class="small">${esc(multiLine(s.name))}</p>` : ''}<p class="res">${cells(of(d, sess))}</p></div>` : '';
   }).join('');
 
   // Results: all 30 draw days are in the page; a visitor sees the latest 7, the rest and the sort open for a member (soft gate, ruling Q3).
   const d30 = dates.slice(0, 30);
   const x = (d: string) => (d30.indexOf(d) >= STATE.openDays ? ' class="x"' : '');
   const table = (ds: string[]) => (!ds.length ? '' : anyMulti
-    ? s.sessions.map(sess => `<h3>${SESSION[sess]}</h3><div class="tw"><table class="res"><thead><tr><th scope="col">Date</th><th scope="col">${multi(sess) ? 'Results' : 'Result'}</th></tr></thead><tbody>${ds.filter(d => of(d, sess).length).map(d => `<tr${x(d)}><th scope="row">${dateLink(d)}</th><td>${cells(of(d, sess))}</td></tr>`).join('')}</tbody></table></div>`).join('')
-    : `<div class="tw"><table class="res"><thead><tr><th scope="col">Date</th>${s.sessions.map(z => `<th scope="col">${SESSION[z]}</th>`).join('')}</tr></thead><tbody>${ds.map(d => `<tr${x(d)}><th scope="row">${dateLink(d)}</th>${s.sessions.map(z => `<td>${cells(of(d, z))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+    ? s.sessions.map(sess => `<h3>${esc(SN(sess))}</h3><div class="tw"><table class="res"><thead><tr><th scope="col">Date</th><th scope="col">${multi(sess) ? 'Results' : 'Result'}</th></tr></thead><tbody>${ds.filter(d => of(d, sess).length).map(d => `<tr${x(d)}><th scope="row">${sdLink(d)}</th><td>${cells(of(d, sess))}</td></tr>`).join('')}</tbody></table></div>`).join('')
+    : `<div class="tw"><table class="res">${cap}<thead><tr><th scope="col">Date</th>${s.sessions.map(z => `<th scope="col">${esc(SN(z))}</th>`).join('')}</tr></thead><tbody>${ds.map(d => `<tr${x(d)}><th scope="row">${sdLink(d)}</th>${s.sessions.map(z => `<td>${cells(of(d, z))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
   const multiNote = anyMulti ? `<p class="small">${esc(multiLine(s.name))}</p>` : '';
   const resultsHtml = d30.length
     ? `<div id="rs">${multiNote}<p class="x"><button class="sbtn" type="button" data-sort="rs" data-alt="${STATE.newest}">${STATE.oldest}</button></p>${table(d30)}</div>${d30.length > STATE.openDays ? gateRow(STATE.all30, 'rs') : ''}`
@@ -827,7 +911,7 @@ export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sampl
   const win = rs.filter(r => r.date_et > dayMinus(end, 30));
   const c = count(win);
   const enough = c.n >= MIN_DRAWS;
-  const glance = `<p>${c.n} draws on record in the last 30 days${both ? `: ${c.midday} at midday and ${c.evening} in the evening` : ''}.</p>
+  const glance = `<p>${c.n} draws on record in the last 30 days${both ? (td.length && (td[0] !== 'Midday' || td[1] !== 'Evening') ? `: ${c.midday} ${esc(td[0])} and ${c.evening} ${esc(td[1])}` : `: ${c.midday} at midday and ${c.evening} in the evening`) : ''}.</p>
 <p>${c.type[1] + c.type[2]} of them had a repeated digit.</p>
 ${gateRow(STATE.digits, 'gd')}<div id="gd" data-h hidden>${enough ? digitsTable(c, 'Digits by position, all draws, last 30 days') : `<p>${NOT_ENOUGH}</p>`}</div>
 ${gateRow(STATE.pairs, 'gp')}<div id="gp" data-h hidden>${enough ? pairsTable(win, 'Pairs drawn together, all draws, last 30 days') : `<p>${NOT_ENOUGH}</p>`}</div>
@@ -838,7 +922,7 @@ ${proRow(STATE.sets)}`;
   const dayLine = (d: string) => {
     const seen = new Set<string>();
     const hits = matchesFor(ctx.data, d, 'allday').filter(m => m.jurisdiction === s.code).sort((a, b) => a.rank - b.rank || a.session.localeCompare(b.session))
-      .map(m => `${m.posted_order} ${m.match_type === 'straight' ? STATE.exact : STATE.any}, ${SESSION[m.session]}`).filter(t => !seen.has(t) && !!seen.add(t));
+      .map(m => `${m.posted_order} ${m.match_type === 'straight' ? STATE.exact : STATE.any}, ${SN(m.session)}`).filter(t => !seen.has(t) && !!seen.add(t));
     return `<li><b>${fmtDay(d)}</b> ${hits.length ? esc(hits.join('; ')) : STATE.none}</li>`;
   };
   const record = graded.length ? `<ul class="recl">${graded.slice(0, STATE.recordDays).map(dayLine).join('')}</ul>
@@ -847,10 +931,11 @@ ${proRow(RECORD.full)}` : `<p>No graded board is on record yet.</p>`;
 
   return layout(ctx, {
     path: `/${s.slug}/`, type: 'state', crumbs: [[s.name, `/${s.slug}/`]], wide: true, sample: o.sample, st: cardState(ctx).st,
-    title: `${s.name} ${s.game} results and statistics | HitMaster ZK6`,
-    description: `${s.name} ${s.game} results, updated after every draw day, with the last 30 days of draws and digit counts.`,
-    body: `<p class="eyebrow mono">${esc(s.name)} · ${esc(s.game)}</p>
+    title: streamTitle(s),
+    description: streamDescription(s),
+    body: `<p class="eyebrow mono">${esc(s.abbr ? `${s.abbr} ${s.game}` : `${s.name} · ${s.game}`)}</p>
 <h1>${esc(h1)}</h1>
+<p>${esc(intro)}${drawNamesLine(s) ? ` ${esc(drawNamesLine(s))}` : ''}</p>
 ${info?.last_import_at ? `<p class="sub">Last updated ${esc(fmtStamp(info.last_import_at))} Eastern.</p>` : ''}
 ${info?.checked_through ? `<p>Checked against the state source through ${fmtDate(info.checked_through)}.</p>` : ''}
 ${s.code === 'OK' ? '<p>Evening draw on record. Midday draw not on record here.</p>' : ''}
@@ -858,7 +943,8 @@ ${latest ? `<div class="rcs">${latest}</div>` : '<p>No result on record yet.</p>
 ${ref}
 ${boardCard(ctx, 'site_stream', 'state', { stream: s })}
 <nav class="jump" aria-label="On this page"><a href="#results">Results</a><a href="#glance">At a glance</a><a href="#record">Our record</a><a href="#how">How to read this page</a></nav>
-<h2 id="results">${esc(s.name)} results</h2>
+<h2 id="results" data-rl>${esc(`${s.name} ${s.game} winning numbers`)}</h2>
+<p>${esc(`The numbers ${theLottery(s) ? `${theLottery(s)} drew` : 'drawn'}${td.length ? `, ${td[0]} and ${td[1]}` : ''}.`)}</p>
 ${resultsHtml}
 ${ref}
 <h2 id="glance">${esc(s.name)} at a glance</h2>
@@ -869,7 +955,8 @@ ${glance}
 ${record}
 ${leadOpen() ? `<div class="card close"><h2>${STATE.closeH}</h2><a class="btn" href="#email" data-open>${LEAD.button}</a></div>` : ''}
 <h2 id="how">How to read this page</h2>
-<ul class="list">${HOW_TO_READ.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`,
+<ul class="list">${[...HOW_TO_READ, ...(s.naming?.former ? [`${s.game} was called ${s.naming.former.name} until ${s.naming.former.until}.`] : [])].map(l => `<li>${esc(l)}</li>`).join('')}</ul>
+${near.length ? `<p class="small">Next in the list: ${near.map(n => `<a href="/${n.slug}/">${esc(`${n.name} ${n.game}`)}</a>`).join(' &middot; ')}</p>` : ''}`,
   });
 }
 

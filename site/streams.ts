@@ -13,8 +13,31 @@ export interface Stream {
   slug: string;             // /<slug>/
   name: string;             // page name
   covers?: string[];        // the jurisdictions one shared draw covers
-  game: string;
+  game: string;             // the game's name as the lottery itself spells it (see NAMING)
   sessions: ('midday' | 'evening')[];
+  /** Postal form players type ("OH Pick 3"). Absent for a shared draw. */
+  abbr?: string;
+  /** Read on the lottery's own site (Ledger 2026-12-15 5:12 PM). Absent = NOT CONFIRMED: the page then uses no name of ours in its place. */
+  naming?: Naming;
+}
+
+/**
+ * How each lottery names its own game and draws, read from the lottery's OWN site on 2026-12-15
+ * (sources and quotes: docs/mkt107_source_survey.md section 5). Never from Lottery Post or a results site.
+ *   draws      every draw the lottery holds for this game, by the lottery's own names, in order. [] = one daily draw.
+ *   label      the lottery's name for the draw held in our midday / evening part of the day, when exactly one draw
+ *              falls in it. Where more than one does (DC, GA, TX), the page keeps "Midday" / "Evening" as its own
+ *              grouping and names the lottery's draws once in a sentence.
+ *   former     an earlier name of the same game, only with a year read on the lottery's own site.
+ *   lotteryName the agency's name as it writes it.
+ *   stateLottery "{State} Lottery" as players type it, when that reads true for the agency (not for Canada or a shared draw).
+ */
+export interface Naming {
+  draws: string[];
+  label?: { midday?: string; evening?: string };
+  former?: { name: string; until: number };
+  lotteryName: string;
+  stateLottery?: string;
 }
 
 const both: Stream['sessions'] = ['midday', 'evening'];
@@ -22,9 +45,55 @@ const eve: Stream['sessions'] = ['evening'];
 const s = (code: string, name: string, game: string, sessions = both, extra: Partial<Stream> = {}): Stream =>
   ({ code, name, game, sessions, slug: name.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, ''), ...extra });
 
-export const STREAMS: Stream[] = [
+const ME = { midday: 'Midday', evening: 'Evening' };
+const DN = { midday: 'Day', evening: 'Night' };
+const DE_ = { midday: 'Day', evening: 'Evening' };
+const two = (label: { midday: string; evening: string }, lotteryName: string, stateLottery?: string, former?: Naming['former']): Naming =>
+  ({ draws: [label.midday, label.evening], label, lotteryName, stateLottery, former });
+const one = (lotteryName: string, stateLottery?: string, former?: Naming['former']): Naming => ({ draws: [], lotteryName, stateLottery, former });
+
+/** Keyed by histories.jurisdiction. A stream that is not here could not be read on its lottery's own site: FLAGGED, not guessed. */
+export const NAMING: Record<string, Naming> = {
+  AR: two(ME, 'Arkansas Scholarship Lottery', 'Arkansas Lottery'),
+  CA: two(ME, 'California Lottery', 'California Lottery'),
+  CO: two(ME, 'Colorado Lottery', 'Colorado Lottery'),
+  CT: two(DN, 'CT Lottery', 'Connecticut Lottery'),
+  DC: { draws: ['Day', 'Evening', 'Night'], lotteryName: 'DC Lottery', stateLottery: 'DC Lottery' },
+  DE: two(DN, 'Delaware Lottery', 'Delaware Lottery'),
+  FL: two(ME, 'Florida Lottery', 'Florida Lottery', { name: 'CASH 3', until: 2016 }),
+  GA: { draws: ['Midday', 'Evening', 'Night'], lotteryName: 'Georgia Lottery', stateLottery: 'Georgia Lottery' },
+  IA: two(ME, 'Iowa Lottery', 'Iowa Lottery'),
+  ID: two(DN, 'Idaho Lottery', 'Idaho Lottery'),
+  IN: two(ME, 'Hoosier Lottery', 'Indiana Lottery'),
+  KY: two(ME, 'Kentucky Lottery Corporation', 'Kentucky Lottery'),
+  LA: one('Louisiana Lottery', 'Louisiana Lottery'),
+  'ME,NH,VT': two(DE_, 'Tri-State Lotto Commission'),
+  MI: two(ME, 'Michigan Lottery', 'Michigan Lottery'),
+  MN: one('Minnesota State Lottery', 'Minnesota Lottery'),
+  MS: two(ME, 'Mississippi Lottery Corporation', 'Mississippi Lottery'),
+  NE: one('Nebraska Lottery', 'Nebraska Lottery'),
+  NJ: two(ME, 'New Jersey Lottery', 'New Jersey Lottery'),
+  NM: two(DE_, 'New Mexico Lottery', 'New Mexico Lottery'),
+  NY: two(ME, 'New York Lottery', 'New York Lottery'),
+  OH: two(ME, 'Ohio Lottery', 'Ohio Lottery'),
+  // OK: the lottery's page could not be re-read today and we hold its evening draw only: one-draw wording, agency name from the page title.
+  OK: one('Oklahoma Lottery', 'Oklahoma Lottery'),
+  ON: two(ME, 'OLG'),
+  PA: two(DE_, 'Pennsylvania Lottery', 'Pennsylvania Lottery', { name: 'The Daily Number', until: 2015 }),
+  QC: one('Loto-Québec'),
+  SC: two(ME, 'South Carolina Education Lottery', 'South Carolina Lottery'),
+  TX: { draws: ['Morning', 'Day', 'Evening', 'Night'], lotteryName: 'Texas Lottery', stateLottery: 'Texas Lottery' },
+  VA: two(DN, 'Virginia Lottery', 'Virginia Lottery'),
+  WA: one("Washington's Lottery", 'Washington Lottery', { name: 'Daily Game', until: 2020 }),
+  WI: two(ME, 'Wisconsin Lottery', 'Wisconsin Lottery'),
+  WV: one('West Virginia Lottery', 'West Virginia Lottery'),
+};
+/** Could not be read on the lottery's own site on 2026-12-15 (403, 404 or a blocked fetch). Their pages keep our stored game name and plain wording. */
+export const NAMING_NOT_CONFIRMED = ['AZ', 'IL', 'KS', 'MO', 'NC', 'TN', 'W.Canada'] as const;
+
+const RAW: Stream[] = [
   s('AR', 'Arkansas', 'Cash 3'), s('AZ', 'Arizona', 'Pick 3'), s('CA', 'California', 'Daily 3'),
-  s('CO', 'Colorado', 'Pick 3'), s('CT', 'Connecticut', 'Play 3'), s('DC', 'District of Columbia', 'DC-3'),
+  s('CO', 'Colorado', 'Pick 3'), s('CT', 'Connecticut', 'Play3'), s('DC', 'District of Columbia', 'DC 3'),
   s('DE', 'Delaware', 'Play 3'), s('FL', 'Florida', 'Pick 3'), s('GA', 'Georgia', 'Cash 3'),
   s('IA', 'Iowa', 'Pick 3'), s('ID', 'Idaho', 'Pick 3'), s('IL', 'Illinois', 'Pick 3'),
   s('IN', 'Indiana', 'Daily 3'), s('KS', 'Kansas', 'Pick 3'), s('KY', 'Kentucky', 'Pick 3'),
@@ -32,13 +101,20 @@ export const STREAMS: Stream[] = [
   s('ME,NH,VT', 'Tri-State', 'Pick 3', both, { covers: ['Maine', 'New Hampshire', 'Vermont'] }),
   s('MI', 'Michigan', 'Daily 3'), s('MN', 'Minnesota', 'Pick 3', eve), s('MO', 'Missouri', 'Pick 3'),
   s('MS', 'Mississippi', 'Cash 3'), s('NC', 'North Carolina', 'Pick 3'), s('NE', 'Nebraska', 'Pick 3', eve),
-  s('NJ', 'New Jersey', 'Pick 3'), s('NM', 'New Mexico', 'Pick 3'), s('NY', 'New York', 'Numbers'),
-  s('OH', 'Ohio', 'Pick 3'), s('OK', 'Oklahoma', 'Pick 3', eve), s('ON', 'Ontario', 'Pick 3'),
-  s('PA', 'Pennsylvania', 'Pick 3'), s('QC', 'Quebec', 'Quotidienne 3', eve), s('SC', 'South Carolina', 'Pick 3'),
+  s('NJ', 'New Jersey', 'Pick-3'), s('NM', 'New Mexico', 'Pick 3 Plus'), s('NY', 'New York', 'Numbers'),
+  s('OH', 'Ohio', 'Pick 3'), s('OK', 'Oklahoma', 'Pick 3', eve), s('ON', 'Ontario', 'PICK-3'),
+  s('PA', 'Pennsylvania', 'PICK 3'), s('QC', 'Quebec', 'Quotidienne 3', eve), s('SC', 'South Carolina', 'Pick 3'),
   s('TN', 'Tennessee', 'Cash 3'), s('TX', 'Texas', 'Pick 3'), s('VA', 'Virginia', 'Pick 3'),
   s('W.Canada', 'Western Canada', 'Pick 3', eve, { covers: ['Alberta', 'Saskatchewan', 'Manitoba'] }),
   s('WA', 'Washington', 'Pick 3', eve), s('WI', 'Wisconsin', 'Pick 3'), s('WV', 'West Virginia', 'Daily 3', eve),
 ];
+export const STREAMS: Stream[] = RAW.map(x => ({ ...x, abbr: x.covers ? undefined : x.code, naming: NAMING[x.code] }));
+
+/** The lottery's own name for the draw in this part of the day; "Daily draw" where it holds one unnamed draw a day; ours ("Midday" / "Evening") where it holds several or its names could not be read. */
+export const drawName = (st: Stream, session: 'midday' | 'evening'): string =>
+  st.naming?.label?.[session] ?? (st.naming && st.naming.draws.length === 0 && st.sessions.length === 1 ? 'Daily draw' : session === 'midday' ? 'Midday' : 'Evening');
+/** The draw names a page's title and description use: two for a two-draw game, none for one draw or for three and more. */
+export const titleDraws = (st: Stream): string[] => (st.sessions.length === 2 && st.naming?.label?.midday && st.naming.label.evening ? [st.naming.label.midday, st.naming.label.evening] : []);
 
 export const streamByCode = (code: string) => STREAMS.find(x => x.code === code);
 /** Display name for a matched jurisdiction on the record ("Tri-State (Maine, New Hampshire, Vermont)"). */

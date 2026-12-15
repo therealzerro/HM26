@@ -183,7 +183,7 @@ describe('design v2', () => {
       for (const b of p.html.matchAll(/<a class="btn"[^>]*>([^<]*)<\/a>/g)) expect(["Join the free group on Facebook", 'Open all six, free', 'Open them', 'Log in to the web app']).toContain(b[1]);
     }
     const samples = r.pages.filter(p => p.sample);
-    expect(samples.map(p => p.path)).toEqual(['/florida/', expect.stringMatching(/^\/results\//), '/number/482/']);
+    expect(samples.map(p => p.path)).toEqual(['/florida/', expect.stringMatching(/^\/results\//), '/number/482/', '/minnesota/', '/tri-state/', '/connecticut/', expect.stringMatching(/^\/florida\/\d{4}-\d\d-\d\d\/$/)]);
     for (const p of samples) { expect(p.index).toBe(false); expect(p.html).toContain('SAMPLE'); }
     expect(buildSite({ now: at('09:00'), fixtures }).pages.some(p => p.sample)).toBe(false);
   });
@@ -475,6 +475,72 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
   const page = (p: string) => built.pages.find(x => x.path === p)!.html;
   const text = (h: string) => h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
+  describe('state pages keyed to how each state searches (Ledger 2026-12-15 5:12 PM)', () => {
+    const { NAMING, NAMING_NOT_CONFIRMED, drawName } = require('../site/streams');
+    const { streamTitle, streamDescription, streamDateTitle } = require('../site/render');
+    const { lintPage } = require('../site/lint');
+    const by = (c: string) => STREAMS.find((x: { code: string }) => x.code === c);
+    it('39 streams; every one is either named from its lottery\'s own site or listed as not confirmed', () => {
+      expect(STREAMS).toHaveLength(39);
+      expect(Object.keys(NAMING).length + NAMING_NOT_CONFIRMED.length).toBe(39);
+      for (const s of STREAMS) expect(`${s.code}: ${!!s.naming !== NAMING_NOT_CONFIRMED.includes(s.code)}`).toBe(`${s.code}: true`);
+    });
+    it('Ledger\'s six checked streams', () => {
+      expect([by('CT').game, drawName(by('CT'), 'midday'), drawName(by('CT'), 'evening')]).toEqual(['Play3', 'Day', 'Night']);
+      expect([by('PA').game, drawName(by('PA'), 'midday'), drawName(by('PA'), 'evening'), by('PA').naming.former]).toEqual(['PICK 3', 'Day', 'Evening', { name: 'The Daily Number', until: 2015 }]);
+      expect([by('OH').game, drawName(by('OH'), 'midday'), drawName(by('OH'), 'evening')]).toEqual(['Pick 3', 'Midday', 'Evening']);
+      expect([by('WI').game, by('WI').naming.former]).toEqual(['Pick 3', undefined]);          // "Daily Pick 3": no year on the lottery's site
+      expect([by('MN').game, by('MN').naming.draws, by('MN').naming.former]).toEqual(['Pick 3', [], undefined]); // "Daily 3" not read on its site
+      expect([by('WA').game, by('WA').naming.draws, by('WA').naming.former]).toEqual(['Pick 3', [], { name: 'Daily Game', until: 2020 }]);
+    });
+    it('titles are 60 characters or fewer, descriptions 155 or fewer, in the ruled forms', () => {
+      for (const s of STREAMS) {
+        expect(`${s.code} ${streamTitle(s).length <= 60}`).toBe(`${s.code} true`);
+        expect(`${s.code} ${streamDescription(s).length <= 155}`).toBe(`${s.code} true`);
+        expect(`${s.code} ${streamDateTitle(s, '2026-09-30').length <= 60}`).toBe(`${s.code} true`);
+        expect(streamDescription(s)).toMatch(/winning numbers, updated after every draw, with 30 days of results.*Plus today's six HitMaster numbers, free\.$/);
+      }
+      expect(streamTitle(by('CT'))).toBe('Connecticut Play3 Results: Day & Night Winning Numbers');
+      expect(streamTitle(by('MN'))).toBe('Minnesota Pick 3 Results & Winning Numbers');
+      expect(streamDateTitle(by('CT'), '2026-12-14')).toBe('Connecticut Play3 Day & Night Winning Numbers, Dec 14, 2026');
+    });
+    it('the page says the state\'s own draw names once, names the agency in the reference line, and gives a former name only with a year', () => {
+      const pa = text(page('/pennsylvania/'));
+      expect(pa.match(/Pennsylvania calls its draws Day and Evening\./g)).toHaveLength(1);
+      expect(pa).toContain('Pennsylvania Lottery PICK 3 results for the last 30 days.');
+      expect(pa).toContain('The numbers the Pennsylvania Lottery drew, Day and Evening.');
+      expect(pa).toContain('PICK 3 was called The Daily Number until 2015.');
+      expect(pa).toContain('Results shown for reference. Always confirm with the Pennsylvania Lottery.');
+      expect(text(page('/wisconsin/'))).not.toContain('was called');
+      expect(text(page('/minnesota/'))).not.toMatch(/\bEvening,/);                                  // one unnamed daily draw
+      expect(text(page('/tri-state/'))).toContain('Tri-State Pick 3 is one draw shared by Maine, New Hampshire and Vermont.');
+      const az = text(page('/arizona/'));                                                           // not confirmed: nothing of ours stands in
+      expect(az).toContain('The numbers drawn.'); expect(az).not.toContain('Arizona Lottery'); expect(az).not.toContain('calls its draws');
+    });
+    it('"winning numbers" stands only in the title, the description, a results heading and a results caption', () => {
+      const h = page('/florida/');
+      const body = h.slice(h.indexOf('<body'));
+      const marked = body.replace(/<(h2|h3|caption)\b[^>]*\bdata-rl\b[^>]*>[\s\S]*?<\/\1>/g, '');
+      expect(body).toMatch(/winning numbers/i); expect(marked.replace(/<script[\s\S]*?<\/script>/g, '')).not.toMatch(/\bwinn/i);
+      expect(lintPage('/x/', '<title>T</title><h1>a</h1><p>Today\'s winning numbers</p>').some((f: { rule: string }) => f.rule === 'no-win')).toBe(true);
+      expect(lintPage('/x/', '<title>Ohio Pick 3 Winning Numbers</title><h1>a</h1><h2 data-rl>Ohio Pick 3 winning numbers</h2>').some((f: { rule: string }) => f.rule === 'no-win')).toBe(false);
+      expect(lintPage('/x/', '<title>T</title><h1>a</h1><h2 data-rl>Ohio winners</h2>').some((f: { rule: string }) => f.rule === 'no-win')).toBe(true);
+      expect(lintPage('/x/', '<title>Win with Ohio Winning Numbers</title><h1>a</h1>').some((f: { rule: string }) => f.rule === 'no-win')).toBe(true);
+    });
+    it('one page per stream per date, both draws on it, no board card; links only go to pages that are built', () => {
+      const sd = built.pages.filter(p => p.type === 'statedate');
+      expect(sd.length).toBeGreaterThan(39);
+      const one = sd.find(p => p.path.startsWith('/connecticut/'))!;
+      expect(one.html).toMatch(/<th scope="row">Day<\/th>[\s\S]*<th scope="row">Night<\/th>/);
+      expect(one.html).not.toContain('data-card'); expect(one.html).toContain('"BreadcrumbList"');
+      expect(one.html).not.toMatch(/"@type":"(Review|AggregateRating|Offer|Event)"/);
+      const paths = new Set(built.pages.map(p => p.path));
+      for (const p of [page('/florida/'), one.html, built.pages[0].html]) for (const m of p.matchAll(/<a href="(\/[a-z-]+\/(?:\d{4}-\d\d-\d\d\/)?)"/g)) expect(`${m[1]} ${paths.has(m[1])}`).toBe(`${m[1]} true`);
+      expect(built.pages[0].html).toContain('>Connecticut Play3</a>');
+      expect(built.findings).toEqual([]);
+    });
+  });
+
   it('counts are right: positions, draw type, sum, odd and even, by draw', () => {
     const c = count([{ date_et: 'x', session: 'midday', result_digits: '482' }, { date_et: 'x', session: 'evening', result_digits: '117' }, { date_et: 'x', session: 'evening', result_digits: '999' }]);
     expect(c.n).toBe(3);
@@ -506,8 +572,9 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
   it('v3: all 30 days of results are in the HTML; a visitor sees the latest 7; the rest and the sort open with the member row', () => {
     for (const slug of ['florida', 'texas', 'western-canada']) {
       const h = page(`/${slug}/`);
-      const sec = h.slice(h.indexOf('<h2 id="results">'), h.indexOf('<h2 id="glance">'));
-      const rows = [...sec.matchAll(/<tr( class="x")?><th scope="row"><a href="\/results\/(\d{4}-\d{2}-\d{2})\/"/g)];
+      const sec = h.slice(h.indexOf('<h2 id="results" data-rl>'), h.indexOf('<h2 id="glance">'));
+      // Ledger 12/15 5:12 PM: a results row links to that state's own page for the date.
+      const rows = [...sec.matchAll(new RegExp(`<tr( class="x")?><th scope="row"><a href="/${slug}/(\\d{4}-\\d{2}-\\d{2})/"`, 'g'))];
       expect(new Set(rows.map(m => m[2])).size).toBe(30);
       expect(new Set(rows.filter(m => !m[1]).map(m => m[2])).size).toBe(7);
       expect(sec).toContain('<div id="rs">');
@@ -518,11 +585,11 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
   });
   it('v3 order and copy: eyebrow, h1, two result cards, board card, results, at a glance, record, closing card, how to read', () => {
     const h = page('/florida/');
-    expect(h).toContain('<title>Florida Pick 3 results and statistics | HitMaster ZK6</title>');
-    expect(h).toContain('<p class="eyebrow mono">Florida · Pick 3</p>');
+    expect(h).toContain('<title>Florida Pick 3 Results: Midday &amp; Evening Winning Numbers</title>');
+    expect(h).toContain('<p class="eyebrow mono">FL Pick 3</p>');
     expect(h).toContain("<h1>Florida Pick 3 results, and today's 6 numbers</h1>");
     expect(text(h)).toContain('Last updated December 13, 2026 at 4:18 PM Eastern.');
-    const order = ['<div class="rcs"><div class="rc"><h3>Midday, ', '<div class="rc"><h3>Evening, ', '<section class="bc" data-card', '<nav class="jump"', '<h2 id="results">Florida results</h2>', '<h2 id="glance">Florida at a glance</h2>', '<h2 id="record">HitMaster on the record in Florida</h2>', '<h2>One email opens all of it</h2>', '<h2 id="how">How to read this page</h2>'].map(x => h.indexOf(x));
+    const order = ['<div class="rcs"><div class="rc"><h3>Midday, ', '<div class="rc"><h3>Evening, ', '<section class="bc" data-card', '<nav class="jump"', '<h2 id="results" data-rl>Florida Pick 3 winning numbers</h2>', '<h2 id="glance">Florida at a glance</h2>', '<h2 id="record">HitMaster on the record in Florida</h2>', '<h2>One email opens all of it</h2>', '<h2 id="how">How to read this page</h2>'].map(x => h.indexOf(x));
     expect(order.every(i => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(text(h)).toContain('Results At a glance Our record How to read this page');
@@ -592,7 +659,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     expect(text(h)).not.toMatch(/at midday and/);
     expect(text(h)).toContain('Across 30 draws, an even spread would be 3 per digit in each position.');
     expect(text(h)).toContain('Results shown for reference. Always confirm with your provincial lottery.');
-    expect(text(page('/ontario/'))).toContain('Always confirm with your provincial lottery.');
+    expect(text(page('/ontario/'))).toContain('Results shown for reference. Always confirm with OLG.');
     expect(text(page('/florida/'))).not.toContain('provincial lottery.  ');
     expect(text(page('/oklahoma/'))).toContain('Evening draw on record. Midday draw not on record here.');
   });
@@ -603,7 +670,10 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     expect(text(h)).toContain('Across 120 draws, an even spread would be 12 per digit in each position.');
     const latest = /<h3>Midday, [^<]*<\/h3>[\s\S]*?<p class="res">([\s\S]*?)<\/p>/.exec(h)![1];
     expect((latest.match(/class="sig"/g) ?? []).length).toBe(2);
-    expect(text(h)).not.toMatch(/\b(Morning|Night|Day draw|first draw|second draw)\b/);
+    // Ledger 12/15 5:12 PM: the lottery's own draw names are said once, in one sentence; no result is labelled with one.
+    expect(text(h)).toContain('The Texas Lottery holds four Pick 3 draws a day: Morning, Day, Evening and Night. This page groups them into midday and evening.');
+    expect(text(h).match(/\bMorning\b/g)).toHaveLength(1);
+    expect(text(h)).not.toMatch(/\b(Day draw|first draw|second draw)\b/);
     expect(text(page('/florida/'))).not.toContain('holds more than one draw');
   });
   it('a window with fewer than 20 draws says so; 20 is enough', () => {
@@ -672,7 +742,8 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
   });
   it('every results block carries the reference line; the word "official" never appears', () => {
     const h = page('/texas/');
-    expect(h.split('Results shown for reference. Always confirm with your state lottery.').length - 1).toBeGreaterThanOrEqual(3);
+    expect(h.split('Results shown for reference. Always confirm with the Texas Lottery.').length - 1).toBeGreaterThanOrEqual(2);
+    expect(h).toContain('Results shown for reference. Always confirm with your state lottery.');
     expect(text(h)).not.toMatch(/\bofficial/i);
   });
   // MKT-109 (Ledger order 2026-12-15) — the email box on the public site.

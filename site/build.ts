@@ -18,7 +18,7 @@ import { tmpdir } from 'node:os';
 import { SCOPES, SITE, assertBotSiteKey, boardStillPath, type Scope } from './config';
 import { etClock, etDate, isReleased, loadData, readProBriefFromDatabase, releaseInstant, type ResultRow, type SiteData } from './data';
 import { lintPage, VERBATIM, type SiteFinding } from './lint';
-import { boardSetAt, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
+import { boardSetAt, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamDatePage, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
 import { STREAMS } from './streams';
 
 export interface BuildOptions {
@@ -158,6 +158,13 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     }
     const dates = [...byDate.keys()].sort();
     dates.forEach((d, i) => pages.push(datePage(ctx, d, byDate.get(d)!, { prev: dates[i - 1], next: dates[i + 1] })));
+    // One page per stream per date (Ledger 2026-12-15 5:12 PM, item 5), linked from the state page's results rows.
+    for (const st of STREAMS) {
+      const mine = new Map<string, ResultRow[]>();
+      for (const r of since) if (r.jurisdiction === st.code && st.sessions.includes(r.session)) (mine.get(r.date_et) ?? mine.set(r.date_et, []).get(r.date_et)!).push(r);
+      const ds = [...mine.keys()].sort();
+      ds.forEach((d, i) => pages.push(streamDatePage(ctx, st, d, mine.get(d)!, { prev: ds[i - 1], next: ds[i + 1] })));
+    }
     const coverage = new Set(since.map(r => r.jurisdiction)).size;
     for (let i = 0; i < 1000; i++) {
       const nnn = String(i).padStart(3, '0');
@@ -169,6 +176,9 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     const o = { sample: true };
     if (!withRows.has('FL')) pages.push(streamPage(ctx, STREAMS.find(x => x.code === 'FL')!, rs, o));
     if (!data.results.length) pages.push(datePage(ctx, rs[0].date_et, rs, o), numberPage(ctx, '482', rs, o));
+    // 5:12 PM order: sample pages for one single-draw and one shared-draw stream, and one stream date page.
+    for (const code of ['MN', 'ME,NH,VT', 'CT']) if (!withRows.has(code)) pages.push(streamPage(ctx, STREAMS.find(x => x.code === code)!, rs.filter(r => r.jurisdiction === 'FL').map(r => ({ ...r, jurisdiction: code })), o));
+    if (!data.results.length) { const fl = STREAMS.find(x => x.code === 'FL')!; pages.push(streamDatePage(ctx, fl, rs[0].date_et, rs.filter(r => r.jurisdiction === 'FL' && r.date_et === rs[0].date_et), o)); }
   }
 
   const findings: SiteFinding[] = [];

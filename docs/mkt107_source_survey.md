@@ -205,3 +205,57 @@ Checked 2026-12-13. Sources of record: each lottery's own site and government op
 - **WI:** earliest date in the CSV/history (confirmed back to 2000-01-01 only); time zone wording; any terms-of-use page (none found).
 - **WV:** how far back results can be read without an account; state open-data portal not checked.
 
+
+---
+
+## 5. Naming survey — how each lottery names its own game and draws (Ledger order 2026-12-15 5:12 PM)
+
+Read on **2026-12-15** from each lottery's OWN site only (four read-only passes; no Lottery Post, no results site, no encyclopedia). Page text came through a page reader, so capitals and trademark signs are as it returned them. A site that refused the first request was not tried again. **A name that could not be read on the lottery's own site is marked NOT CONFIRMED and is not used on a page.** The table in `site/streams.ts` (`NAMING`, `NAMING_NOT_CONFIRMED`) is built from this section.
+
+| Stream | Game, as the lottery writes it | Its draws (times as stated) | Former name (year) | Agency name | Source page | Status | In the repo before | 
+|---|---|---|---|---|---|---|---|
+| AR | Cash 3 | Midday 12:59 PM Mon–Sat; Evening 6:59 PM daily | none found | Arkansas Scholarship Lottery | myarkansaslottery.com/games/cash-3 | CONFIRMED | same |
+| AZ | — | — | — | — | arizonalottery.com/draw-games/pick-3/ (403) | **NOT CONFIRMED** | Pick 3, midday + evening |
+| CA | Daily 3 | Midday, Evening (entry closes 1 PM and 6:30 PM; draw times not stated) | none found | California Lottery | calottery.com/draw-games/daily-3 | CONFIRMED (times not) | same |
+| CO | Pick 3 | Midday ~1:30 PM; Evening ~7:30 PM | none found | Colorado Lottery | coloradolottery.com/en/games/pick3/ | CONFIRMED | same |
+| CT | **Play3** | **Day** 1:57 PM ET; **Night** 10:29 PM ET | not confirmed (lead only: "Play3 Day / Night" since 5/11/2008) | CT Lottery (Connecticut Lottery Corporation) | ctlottery.com/Play3 | CONFIRMED | "Play 3"; Midday / Evening — **both wrong** |
+| DC | **DC 3** (hyphen only in the address) | **Day, Evening, Night**: 1:50 PM, 7:50 PM, 11:30 PM | none found | DC Lottery | dclottery.com/games/dc-3 | CONFIRMED (name-to-time by order) | "DC-3" — **wrong** |
+| DE | Play 3 (heading "PLAY 3") | **Day** 1:58 PM; **Night** 7:57 PM | Daily Numbers (introduced 1978; rename year not stated) | Delaware Lottery | delottery.com/Drawing-Games/Play-3 ; /About-Us/Timeline/List | CONFIRMED | Midday / Evening — **draw names wrong** |
+| FL | Pick 3 (body "PICK 3") | Midday 1:30 PM ET; Evening 9:45 PM ET | **CASH 3, until Aug 1, 2016** | Florida Lottery | floridalottery.com/games/draw-games/pick-3 ; /about | CONFIRMED | same |
+| GA | Cash 3 | **Midday, Evening, Night**: 12:29 PM, 6:59 PM, 11:34 PM ET | none found | Georgia Lottery (Georgia Lottery Corporation) | galottery.com/en-us/games/draw-games/cash-three.html | CONFIRMED | same (three draws held in two parts of the day) |
+| IA | Pick 3 | Midday 12:20 PM; Evening 10 PM | none found | Iowa Lottery | ialottery.com/Pages/Games-Online/Pick3.aspx | CONFIRMED | same |
+| ID | Pick 3 | **Day** ("MID-DAY" on the times page) 1:59 PM MT; **Night** 7:59 PM MT | none found | Idaho Lottery | idaholottery.com/games/draw/pick-3 | CONFIRMED | Midday / Evening — **draw names wrong** |
+| IL | — | — | — | — | illinoislottery.com/dbg/results/pick3 (403) | **NOT CONFIRMED** | Pick 3, midday + evening |
+| IN | Daily 3 | Midday ~1:20 PM ET (also stated 1:00 PM); Evening ~11:00 PM ET | none found | Hoosier Lottery | hoosierlottery.com/games/draw/daily-3/ | CONFIRMED | same |
+| KS | Pick 3 | not readable (game page shows none; history page 403) | none found | Kansas Lottery | playonkansas.com/games/draw-games/pick-3 | **NOT CONFIRMED** (draw names) | Pick 3, midday + evening |
+| KY | Pick 3 | Midday ~1:20 PM ET; Evening ~10:55 PM ET (rules, March 2024) | none found | Kentucky Lottery Corporation | kylottery.com rules PDF "PICK-3-Rules-Short-Version" | CONFIRMED (times from rules) | same |
+| LA | Pick 3 | one daily draw, 9:59 PM | none found (started Aug 31, 1992) | Louisiana Lottery | louisianalottery.com/draw-games/pick-3/ | CONFIRMED | same |
+| ME,NH,VT | Pick 3 (Vermont also: "Tri-State Pick 3") | **Day** 1:10 PM ET; **Evening** (Maine 6:50 PM; Vermont 6:55 and 6:59 PM on one page) | none found | Tri-State Lotto Commission (Maine's wording); Maine State Lottery, New Hampshire Lottery, Vermont Lottery | mainelottery.com/games/pickThreeDailyNumbers.shtml ; nhlottery.com/game/pick-three ; vtlottery.com/games/pick-3 | CONFIRMED (NH times not) | Midday / Evening — **draw names wrong** |
+| MI | Daily 3 | Midday 12:59 PM; Evening 7:29 PM | none found | Michigan Lottery | michiganlottery.com/games/daily-3 | CONFIRMED | same |
+| MN | Pick 3 | one daily draw, 6:17 PM | "Daily 3" **not readable on its site** (both pages 404); no year | Minnesota State Lottery | mnlottery.com/games/lotto/pick-3/ | CONFIRMED (former name NOT) | same |
+| MO | — | — | — | — | molottery.com/pick3/ (403) | **NOT CONFIRMED** | Pick 3, midday + evening |
+| MS | Cash 3 | Midday 2:30 PM; "Eve" 9:30 PM | none found | Mississippi Lottery Corporation | mslottery.com/games/cash-3/ | CONFIRMED | same (site shortens Evening to "Eve") |
+| NC | — | — | — | — | nclottery.com/pick3 (403) | **NOT CONFIRMED** | Pick 3, midday + evening |
+| NE | Pick 3 | one daily draw (time not stated) | none found | Nebraska Lottery | nelottery.com/lotto-detail?gamename=Pick+3 | CONFIRMED | same |
+| NJ | **Pick-3** | Midday ~12:59 PM; Evening ~10:57 PM | none found | New Jersey Lottery | njlottery.com/en-us/drawgames/pick3.html | CONFIRMED | "Pick 3" — **spelling wrong** |
+| NM | **Pick 3 Plus** | **Day** ~1:00 PM MT; **Evening** ~9:30 PM MT | "Pick 3" ended 6/26/2021 (a replacement, not stated as a rename) | New Mexico Lottery | nmlottery.com/games/pick-3-plus/ ; /games/pick-3/ | CONFIRMED | "Pick 3"; Midday / Evening — **both wrong** |
+| NY | NUMBERS (page title only; page body is script-drawn) | Midday 2:30 PM, Evening 10:30 PM (search snippet of the lottery's page; not read on the page) | none confirmed | New York Lottery | nylottery.ny.gov/draw-game?game=numbers | PARTLY | "Numbers" (kept; capitals flagged) |
+| OH | Pick 3 | Midday 12:29 PM; Evening 7:29 PM (names from snippets of its own site; times read on the page) | none found | Ohio Lottery | ohiolottery.com/winning-numbers/drawings/draw-games-schedule | PARTLY | same |
+| OK | Pick 3 | not re-read today (page served only the playslip builder). 12/13 read: ~1:10 PM and ~9:10 PM | none found | Oklahoma Lottery | oklottery.com/games/draw-games/pick-3 | PARTLY | evening rows only held |
+| ON | **PICK-3** | Midday 2 PM ET; Evening 10:30 PM ET | none found | OLG | olg.ca/en/lottery/play-pick-3/about.html | CONFIRMED | "Pick 3" — **spelling wrong** |
+| PA | **PICK 3** | **Day** 1:35 PM; **Evening** 6:59 PM | **The Daily Number, until Jan 27, 2015** | Pennsylvania Lottery | palottery.pa.gov/Draw-Games/PICK-3.aspx ; /about-pa-lottery/our-history.aspx | CONFIRMED | "Pick 3"; Midday / Evening — **both wrong** |
+| QC | Quotidienne 3 (English site keeps the French name) | one draw every evening (wagers close 10:30 PM; draw time not stated) | none found | Loto-Québec | loteries.lotoquebec.com/en/how-our-games-work | CONFIRMED | same |
+| SC | "Pick 3 Plus FIREBALL" in headings; "Pick 3" in the address and one sentence | Midday 12:59 PM Mon–Sat; Evening 6:59 PM daily | none found | South Carolina Education Lottery | sceducationlottery.com/Games/Pick3 | CONFIRMED | "Pick 3" (kept; flagged) |
+| TN | — | — | — | — | tnlottery.com/games/draw-games/cash-3 (403) | **NOT CONFIRMED** | Cash 3, midday + evening |
+| TX | Pick 3 | **Morning, Day, Evening, Night**: 10:00 AM, 12:27 PM, 6:00 PM, 10:12 PM CT, Mon–Sat | none found | Texas Lottery | texaslottery.com/export/sites/lottery/Games/Pick_3/index.html | CONFIRMED | same (four draws held in two parts of the day) |
+| VA | Pick 3 ("Pick 3 with FIREBALL" in the page title) | **Day** 1:59 PM ET; **Night** 11 PM ET | none found | Virginia Lottery | valottery.com/data/draw-games/pick3 | CONFIRMED | Midday / Evening — **draw names wrong** |
+| W.Canada | — | — | — | — | wclc.com/games/pick-3.htm (404; site now redirects to lottospot.ca, whose page was not opened) | **NOT CONFIRMED** | Pick 3, evening; Alberta, Saskatchewan, Manitoba |
+| WA | Pick 3 | one daily draw, 8 PM PT | **Daily Game, until Aug 29, 2020** (before that "Triple Choice", 1984–1987) | Washington's Lottery | walottery.com/JackpotGames/Pick3.aspx ; /PressRoom/Details.aspx?id=11993 | CONFIRMED | same |
+| WI | Pick 3 (rules: "The name of this game is DAILY PICK 3.") | Midday 1:30 PM CT; Evening 9:00 PM CT | "Daily Pick 3" — **no rename year stated** | Wisconsin Lottery | wilottery.com/games/pick-3 ; /about/about-lottery | PARTLY | same |
+| WV | Daily 3 | one daily draw, 6:59 PM ET, Mon–Sat (12/13 read) | none found | West Virginia Lottery | wvlottery.com/games/draw-games/daily-3 | PARTLY | same |
+
+**Count:** 32 streams named from their lottery's own site (25 confirmed, 7 partly); 7 not confirmed (AZ, IL, KS, MO, NC, TN, Western Canada). 12 streams differed from the repo (CT, DC, DE, ID, NJ, NM, ON, PA, VA, Tri-State on name or draw names; GA, DC, TX hold three or four draws).
+
+**Against Ledger's six:** CT, PA, OH match. WA matches, with corrections (the lottery writes "Daily Game", no "The"; year 2020). WI: the public name matches, but the lottery's current rules still call it "DAILY PICK 3" and no rename year is stated, so no former-name line is written. MN: "Daily 3" could not be read on the lottery's site, so no former-name line is written.
+
+**Still wanted, by the operator's paste or another route:** the seven streams above; NY and OH draw names read on a page; the rename years for WI, MN and DE; whether Western Canada's brand is now LottoSpot and whether the territories are in the draw.

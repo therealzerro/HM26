@@ -24,7 +24,7 @@ const BANNED: { re: RegExp; rule: string }[] = [
   { re: /\bsecrets?\b/gi, rule: 'no-secret' },
   { re: /\bformulas?\b/gi, rule: 'no-formula' },
   // Spared: the game name "Pick 3", and Ledger's final two-doors line (MKT-108 6.2), where it is a verb about paying.
-  { re: /\bpicks?\b(?!\s*3\b)(?! the way you like to pay\b)/gi, rule: 'no-pick' },
+  { re: /\bpicks?\b(?![\s-]*3\b)(?! the way you like to pay\b)/gi, rule: 'no-pick' },   // also spares "Pick-3" / "PICK-3" as New Jersey and Ontario write it
   // MKT-108 (Ledger 2026-12-14): on the web the tiers are Free and Pro. The app's old tier names never appear.
   { re: /\bSeeker\b|\bOracle\+?(?=\W|$)|\bMystic\b/g, rule: 'no-old-tier-name' },
   // R2f — the history starts April 9, 2026. Never imply more.
@@ -104,10 +104,23 @@ export function visibleText(html: string): string {
     .replace(/\s+/g, ' ').trim();
 }
 
-export function lintPage(path: string, html: string): SiteFinding[] {
+/**
+ * Ledger 2026-12-15 5:12 PM, ruling 3: "winning numbers" is allowed on the site ONLY as the name of the lottery's own
+ * drawn results, and only in these places: the page title, the meta description, a results heading and a results
+ * table caption. A results heading or caption is marked `data-rl` by the renderer. Everywhere else, and every other
+ * "win" form, stays banned by the no-win rule. A page that shows a board card may not carry the phrase in its body
+ * within the card (the card is never marked).
+ */
+const RESULTS_LABEL = /\bwinning numbers\b/gi;
+export const sparesResultsLabel = (text: string) => text.replace(RESULTS_LABEL, 'results');
+const spareMarked = (html: string) => html.replace(/<(h2|h3|caption)\b([^>]*\bdata-rl\b[^>]*)>([\s\S]*?)<\/\1>/gi, (_m, tag: string, attrs: string, inner: string) => `<${tag}${attrs}>${sparesResultsLabel(inner)}</${tag}>`);
+
+export function lintPage(path: string, html0: string): SiteFinding[] {
   const out: SiteFinding[] = [];
-  const title = /<title>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? '';
-  const desc = /<meta name="description" content="([^"]*)"/i.exec(html)?.[1] ?? '';
+  const title = sparesResultsLabel(/<title>([\s\S]*?)<\/title>/i.exec(html0)?.[1] ?? '');
+  const desc = sparesResultsLabel(/<meta name="description" content="([^"]*)"/i.exec(html0)?.[1] ?? '');
+  // og:title / og:description repeat the two above; nothing else in <head> may carry the phrase.
+  const html = spareMarked(html0).replace(/<title>[\s\S]*?<\/title>/i, m => sparesResultsLabel(m));
   const h1s = [...html.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/gi)].map(m => visibleText(m[1]));
   if (!title.trim()) out.push({ page: path, where: 'title', rule: 'title-missing', term: '' });
   if (h1s.length !== 1) out.push({ page: path, where: 'h1', rule: 'one-h1', term: String(h1s.length) });

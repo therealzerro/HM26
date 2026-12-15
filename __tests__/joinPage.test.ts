@@ -100,3 +100,15 @@ describe('the join lint', () => {
     expect(out).not.toContain('@');
   });
 });
+
+describe('build guard (C4)', () => {
+  it('a bot-check key of the wrong length stops the join build', () => {
+    const keep = process.env.JOIN_TURNSTILE_SITE_KEY;
+    try {
+      process.env.JOIN_TURNSTILE_SITE_KEY = 'x'.repeat(35);
+      expect(() => buildJoin({})).toThrow(/JOIN_TURNSTILE_SITE_KEY is 35 characters/);
+      process.env.JOIN_TURNSTILE_SITE_KEY = 'y'.repeat(24);
+      expect(() => buildJoin({})).not.toThrow();
+    } finally { if (keep === undefined) delete process.env.JOIN_TURNSTILE_SITE_KEY; else process.env.JOIN_TURNSTILE_SITE_KEY = keep; }
+  });
+});

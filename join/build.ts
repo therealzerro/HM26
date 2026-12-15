@@ -5,12 +5,14 @@
 import fs from 'fs';
 import path from 'path';
 import { JOIN } from './config';
+import { assertBotSiteKey } from '../site/config';
 import { lintCode, lintPage, lintWords, type JoinFinding } from './lint';
 import { joinPage, privacyPage } from './render';
 
 export interface JoinBuild { files: Record<string, string>; assets: Record<string, string>; findings: JoinFinding[]; bytes: number }
 
 export function buildJoin(o: { index?: boolean } = {}): JoinBuild {
+  assertBotSiteKey('JOIN_TURNSTILE_SITE_KEY', JOIN.siteKey);
   const index = !!o.index;
   const files: Record<string, string> = { 'index.html': joinPage(index), 'privacy/index.html': privacyPage() };
   files['robots.txt'] = index ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n';

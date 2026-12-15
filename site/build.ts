@@ -15,7 +15,7 @@
 import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { SCOPES, SITE, type Scope } from './config';
+import { SCOPES, SITE, assertBotSiteKey, type Scope } from './config';
 import { etClock, etDate, isReleased, loadData, readProBriefFromDatabase, releaseInstant, type ResultRow, type SiteData } from './data';
 import { lintPage, VERBATIM, type SiteFinding } from './lint';
 import { boardSetAt, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
@@ -98,6 +98,7 @@ const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><re
 const OG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="#0A0A0F"/><rect x="40" y="40" width="1120" height="550" rx="36" fill="#15132f" stroke="#2f2a66" stroke-width="4"/><text x="600" y="300" font-family="system-ui,Arial,sans-serif" font-size="96" font-weight="800" text-anchor="middle" fill="#F4F4FA">HitMaster <tspan fill="#FBBF24">ZK6</tspan></text><text x="600" y="390" font-family="system-ui,Arial,sans-serif" font-size="40" text-anchor="middle" fill="#B9B8D3">Six signals a day, graded in the open</text></svg>\n`;
 
 export function buildSite(opts: BuildOptions = {}): BuildResult {
+  assertBotSiteKey('SITE_TURNSTILE_SITE_KEY', SITE.lead.siteKey);
   const now = opts.now ?? new Date();
   const data = loadData(now, { fixtures: opts.fixtures, empty: opts.empty });
   const index = !!opts.index;

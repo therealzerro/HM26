@@ -76,3 +76,16 @@ export function withUtm(url: string, medium: PageType, campaign: string): string
   u.searchParams.set('utm_campaign', campaign);
   return u.toString();
 }
+
+/**
+ * Build guard (Ledger 12/15, C4). A bot-check SITE key is public and exactly 24 characters. On 12/15 a
+ * longer, secret-shaped value was put in the build variable and published twice. An empty key is allowed
+ * (it means "no form on the page"); any other length stops the build before a page is written.
+ * The message never repeats the value.
+ */
+export const BOT_KEY_LENGTH = 24;
+export function assertBotSiteKey(name: string, key: string): void {
+  if (key !== '' && key.length !== BOT_KEY_LENGTH) {
+    throw new Error(`${name} is ${key.length} characters; a bot-check site key is exactly ${BOT_KEY_LENGTH}. Check that the SITE key (not the secret) is in the build variable. Nothing was built.`);
+  }
+}

@@ -12,7 +12,7 @@ import { isReleased, releaseInstant } from '../site/data';
 import { lintText, VERBATIM } from '../site/lint';
 
 // MKT-109: the email box is drawn only when the build is handed a bot-check key. The suite runs with one; one test below runs without.
-process.env.SITE_TURNSTILE_SITE_KEY = 'test-site-key';
+process.env.SITE_TURNSTILE_SITE_KEY = 'test-site-key-0000000000'; // 24 characters, as a real site key is (build guard C4)
 const fixtures = join(__dirname, '..', 'site', 'fixtures', 'sample.json');
 // December: Eastern time is UTC-5.
 const at = (et: string) => new Date(`2026-12-14T${et}:00-05:00`);
@@ -661,6 +661,14 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
       expect(h).not.toMatch(/<script[^>]+src="https:\/\/challenges\.cloudflare\.com/);
       expect(h).toMatch(/inp\.addEventListener\('focus',load\)/);
       expect((h.match(/<script data-hm>/g) ?? []).length).toBe(1);
+    });
+    it('a bot-check key of the wrong length stops the build, and the message does not repeat it (C4)', () => {
+      const keep = process.env.SITE_TURNSTILE_SITE_KEY;
+      try {
+        process.env.SITE_TURNSTILE_SITE_KEY = 'x'.repeat(35);
+        expect(() => buildSite({ empty: true })).toThrow(/SITE_TURNSTILE_SITE_KEY is 35 characters; a bot-check site key is exactly 24/);
+        try { buildSite({ empty: true }); } catch (e) { expect(String(e)).not.toContain('x'.repeat(35)); }
+      } finally { process.env.SITE_TURNSTILE_SITE_KEY = keep; }
     });
     it('with no bot-check key the pages are as they were: no box, the account door still says Opening soon', () => {
       const keep = process.env.SITE_TURNSTILE_SITE_KEY; delete process.env.SITE_TURNSTILE_SITE_KEY;

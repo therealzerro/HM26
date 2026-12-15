@@ -326,6 +326,8 @@ Then step 3: real-data phone pictures and the view-source and network test.
 
 **Ledger rulings on the flags, 2026-12-15 2:57 PM (by paste), applied:** (1) both whole-line exemptions approved, no general loosening; (2) 60 KB approved — the build now reports any page over 58 KB in its summary line (`NEAR BUDGET`); (3) small line is now "No password. No card." so "Unsubscribe any time." is said once; (4) "in exact order", "Oldest first" / "Newest first", "No match" approved — the pairs-table note, the 365-day privacy sentence and the /record/ intro quoted on issue #2 for a ruling; (5) no address list on `site-board` accepted, revisit at launch; (6) when the board shown in state A is not yesterday's, the heading is "The board for {date}, graded" (test added); (7) accepted as built. Step 3 pictures to add: a state page in state C with a FREE MEMBERS row opened, and the scripts-off board card.
 
+**Correction, 2026-12-15 about 3:15 PM.** My new test file `__tests__/siteGate.test.ts` held the Pro price typed in, which the price scan forbids outside `constants/proOffer.ts`. The scan reads tracked files only, so it passed while the file was new and failed from commit `2a1341a` on (one test, three commits: `2a1341a`, `5d4c71e`, `82228f5`). I ran only part of the suite before two of those commits, and wrote "663 of 663" on issue #2 before the full run had finished. Fixed: the test takes the price from the price file; full suite 663 / 663; comment on issue #2 corrected. No page or function was affected; the publish workflow does not run that scan's test.
+
 ---
 *Earlier entry (plan and questions):*
 

@@ -9,6 +9,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PRO_PRICE_DISPLAY } from '../constants/proOffer';
 import { buildSite } from '../site/build';
 import { hardGate } from '../site/data';
 import { V3_CSS, V3_JS } from '../site/v3';
@@ -140,7 +141,7 @@ describe('copy and look', () => {
     const h = r.pages[0].html;
     const after = /<section class="after" data-after hidden>[\s\S]*?<\/section>/.exec(h)![0];
     for (const line of ["You're in. All six are open.", 'Pro · 8:30 AM Eastern', 'Two more boards were posted this morning', 'Pro members have had Midday and Evening since 8:30. Free sees them after their draws.',
-      'Opens to Free at 4:30 PM Eastern, after the midday draws.', 'Opens to Free at 8:30 AM tomorrow, after the evening draws.', 'Pro gets all 18 numbers at 8:30 AM Eastern, plus Pattern Explorer and the full record. $4.99/mo, about 17 cents a day.', 'Go Pro on Facebook']) expect(text(after)).toContain(line);
+      'Opens to Free at 4:30 PM Eastern, after the midday draws.', 'Opens to Free at 8:30 AM tomorrow, after the evening draws.', `Pro gets all 18 numbers at 8:30 AM Eastern, plus Pattern Explorer and the full record. ${PRO_PRICE_DISPLAY}, about 17 cents a day.`, 'Go Pro on Facebook']) expect(text(after)).toContain(line);
     const { RELEASE } = require('../site/config');
     expect(RELEASE.midday).toEqual({ dayOffset: 0, hour: 16, minute: 30 });
     expect(RELEASE.evening).toEqual({ dayOffset: 1, hour: 8, minute: 30 });

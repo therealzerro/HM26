@@ -253,7 +253,7 @@ export default function MemberNumber() {
         <TouchableOpacity accessibilityRole="link" style={[s.actionBtn, { backgroundColor: D.glass, borderColor: D.glassBorder }]} onPress={() => { void Linking.openURL(`${SEARCH_SITE_ORIGIN}/number/${digits}/`); }}>
           <Text style={[s.actionBtnText, { color: D.textSub }]}>{C.detailSite.replace('{number}', digits.split('').join('-'))}</Text>
         </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="link" style={[s.actionBtn, { backgroundColor: D.glass, borderColor: D.glassBorder }]} onPress={state.access.pro ? go('/patterns') : () => { void Linking.openURL(`${SEARCH_SITE_ORIGIN}/pro/`); }}>
+        <TouchableOpacity accessibilityRole="link" style={[s.actionBtn, { backgroundColor: D.glass, borderColor: D.glassBorder }]} onPress={state.access.pro ? go(`/patterns?n=${digits}`) : () => { void Linking.openURL(`${SEARCH_SITE_ORIGIN}/pro/`); }}>
           <Text style={[s.actionBtnText, { color: D.textSub }]}>{C.detailPattern}{state.access.pro ? '' : ` (${C.proTag})`}</Text>
         </TouchableOpacity>
       </View>

@@ -1,12 +1,15 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-15 · v7.80
+Content Agent Handoff · 2026-12-15 · v7.81
 ================================================================================
 CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
+v7.81 (2026-12-15, about 1 PM Eastern) — MEMBER APP ONLY: TWO SERVER FUNCTIONS + PATTERN EXPLORER. NO CAPTION CHANGE, NO REEL CHANGE.
+  Functions D (Check a number, full record) and C (Pattern Explorer frequency) are live on the server, Pro only. Restore step 8 is built locally and is not on the preview yet. Nothing here touches reels, captions, the engine or any send.
+
 v7.80 (2026-12-15, afternoon) — SIGN-UP EMAIL DRAWN, NOT SENT (MKT-110). NO CAPTION CHANGE.
   New daily file, made on request only: `npm run email:board` cuts one still of the six-number grid from the day's ui_allday_<date>.mp4 into assets/marketing/email/. It reads the finished capture; it does not capture or encode. No email is sent; no send exists.
   PARKED by the operator: Claude Code hooks, saved procedures and helper agents (.claude/ folder) — not to be built until the member app is accepted.

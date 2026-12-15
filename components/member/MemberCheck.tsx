@@ -191,7 +191,7 @@ export default function MemberCheck() {
               <TouchableOpacity accessibilityRole="link" onPress={() => { void Linking.openURL(`${SEARCH_SITE_ORIGIN}/number/${res.digits}/`); }} style={s.linkRow}>
                 <Text style={s.link}>{C.detailSite.replace('{number}', res.digits.split('').join('-'))}</Text>
               </TouchableOpacity>
-              {res.pro ? <TouchableOpacity accessibilityRole="link" onPress={go('/patterns')} style={s.linkRow}><Text style={s.link}>{C.detailPattern}</Text></TouchableOpacity> : null}
+              {res.pro ? <TouchableOpacity accessibilityRole="link" onPress={go(`/patterns?n=${res.digits}`)} style={s.linkRow}><Text style={s.link}>{C.detailPattern}</Text></TouchableOpacity> : null}
 
               <TouchableOpacity style={s.shareBtn} onPress={share} accessibilityRole="button" activeOpacity={0.85}>
                 <Text style={s.shareBtnText}>{K.share}</Text>

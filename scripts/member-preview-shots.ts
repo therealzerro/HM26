@@ -67,7 +67,21 @@ const results = (from: string, to: string) => [0, -1, -2, -3, -4, -5, -6, -7, -8
       if (fn === 'member_matches') return json(matches(body.p_from, body.p_to));
       if (fn === 'member_results') return json(results(body.p_from, body.p_to));
       if (fn === 'member_signal_check') return json({ allowed: true, left: null, score: 98, readings: { box: 0.9, pburst: 0.7, co: 0.6, dgc: 0.4 }, on_boards: ['allday'], drawn_30: 13, latest: { date: day(-7), stream: 'DC', session: 'evening', digits: '681' } , long: pro ? { from: '2026-04-09', draws: 18318, drawn: 115, since: 289, last: { date: day(-5), stream: 'MS', session: 'evening', digits: '580' }, pairs: [{ pair: '05', drawn: 983, last: day(-1) }, { pair: '08', drawn: 1011, last: day(-1) }, { pair: '58', drawn: 968, last: day(-2) }] } : null});
-      if (fn === 'member_pattern') return json({ allowed: pro });
+      if (fn === 'member_pattern') return json(pro ? { allowed: true, from: body.p_days ? day(-(body.p_days - 1)) : '2026-04-09', to: today, draws: body.p_days === 30 ? 2137 : body.p_days === 90 ? 6402 : 18318, drawn: body.p_days === 30 ? 13 : body.p_days === 90 ? 44 : 115,
+        orders: [{ digits: '580', n: 11 }, { digits: '058', n: 9 }, { digits: '805', n: 8 }, { digits: '850', n: 7 }, { digits: '508', n: 5 }, { digits: '085', n: 4 }],
+        streams: [{ stream: 'FL', n: 6, last: day(-9) }, { stream: 'MS', n: 5, last: day(-5) }, { stream: 'NJ', n: 4, last: day(-21) }, { stream: 'GA', n: 3, last: day(-30) }, { stream: 'TX', n: 2, last: day(-48) }],
+        appearances: [[-5, 'MS', 'evening', '580'], [-9, 'FL', 'midday', '058'], [-21, 'NJ', 'evening', '805'], [-30, 'GA', 'midday', '850'], [-48, 'TX', 'evening', '508']].map(([n, stream, session, digits]) => ({ date: day(n as number), stream, session, digits })),
+        board_matches: [{ date: day(-9), scope: 'allday', posted: '850', stream: 'FL', session: 'midday', digits: '058', type: 'box' }] } : { allowed: false });
+      if (fn === 'member_pattern_frequency') {
+        if (!pro) return json({ allowed: false });
+        const draws = body.p_days === 30 ? 2137 : body.p_days === 90 ? 6402 : 18318;
+        const wob = (k: string, p: number, i: number) => ({ k, n: Math.max(0, Math.round(draws * p * (1 + (((i * 37 + 11) % 41) - 20) / 55))), last: day(-((i * 7) % 23)), gap: ((i * 7) % 23) * 71 + (i % 9) });
+        const sets: unknown[] = []; let i = 0;
+        for (let a = 0; a <= 9; a++) for (let b = a; b <= 9; b++) for (let c = b; c <= 9; c++) { i++; sets.push(wob(`${a}${b}${c}`, a === c ? 0.001 : a === b || b === c ? 0.003 : 0.006, i)); }
+        const any: unknown[] = []; for (let a = 0; a <= 9; a++) for (let b = a; b <= 9; b++) any.push(wob(`${a}${b}`, a === b ? 0.028 : 0.054, a * 10 + b));
+        const pos = (off: number) => Array.from({ length: 100 }, (_, n) => wob(`${Math.floor(n / 10)}${n % 10}`, 0.01, n + off));
+        return json({ allowed: true, from: body.p_days ? day(-(body.p_days - 1)) : '2026-04-09', to: today, session: body.p_session ?? null, draws, sets, any, front: pos(3), split: pos(17), back: pos(29) });
+      }
       if (fn === 'pro_entitlements') return json(pro ? [{ source: 'sample', starts_at: day(-30) + 'T00:00:00Z', expires_at: null, status: 'active' }] : []);
       if (fn === 'profiles') return json([{ home_stream: 'FL' }]);
       return json([]);
@@ -78,7 +92,10 @@ const results = (from: string, to: string) => [0, -1, -2, -3, -4, -5, -6, -7, -8
       // "/slates@Grid" or "/slates@Matches": open the path, then tap each named control in turn.
       const [addr, taps] = p.split('@');
       await page.goto(`http://localhost:${port}${addr}`, { waitUntil: 'networkidle' }); await page.waitForTimeout(1500);
-      for (const t of (taps ?? '').split(',').filter(Boolean)) { await page.getByText(t, { exact: true }).first().click(); await page.waitForTimeout(600); }
+      // A Free member is sent off a Pro screen to the site's Pro page: then there is nothing to tap, and that page's errors are not ours.
+      const away = () => !page.url().startsWith(`http://localhost:${port}`);
+      for (const t of (taps ?? '').split(',').filter(Boolean)) { if (away()) break; await page.getByText(t, { exact: true }).first().click({ timeout: 8000 }); await page.waitForTimeout(600); }
+      if (away()) { console.log(`→ ${tier} ${p}  sent to ${new URL(page.url()).origin}${new URL(page.url()).pathname}`); await page.close(); continue; }
       const name = `${tier}${p.replace(/[/?=&@,]/g, '_')}`;
       await page.screenshot({ path: path.join(out, `${name}.png`) });
       await page.setViewportSize({ width: 390, height: 3200 }); await page.waitForTimeout(400);

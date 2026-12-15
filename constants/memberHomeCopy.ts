@@ -160,6 +160,24 @@ export const HOME_COPY = {
   patternTimes: '{n} times', patternOnce: '1 time',
   pastNote: 'Counts show what was drawn. They do not show what will be drawn.', // (ruled, site)
   patternFailed: 'We could not look that up. Try again.',
+  // PATTERN EXPLORER in the app's form (restore step 8). The app's own strings (app/pattern-explorer.tsx,
+  // components/analytics/*), except where a ruled member line takes their place, and "in window" reads
+  // "in this period" (the member word rule bans the letters w-i-n at the start of a word). UNRULED as member copy.
+  patterns: {
+    tabFootprint: '🔎 Footprint', tabFrequency: '📊 Frequency',
+    inputLabel: '3-digit pattern', placeholder: 'e.g. 146', search: 'Search',
+    observed: 'Observed', across: 'Across {n} draws in this period · {from} to {to}',
+    orders: 'Drawn orderings', streams: 'Jurisdiction footprint', last: 'last {date}',
+    appearances: 'Appearances', appearNone: 'No appearances in this period.', appearCap: 'Showing newest {shown} of {n}.',
+    empty: 'Enter any 3-digit pattern to see its full appearance history across all tracked jurisdictions.',
+    loading: 'Loading drawing history…', failed: 'Could not load drawing history. Tap to retry.',
+    sets: 'Sets', pairs: 'Pairs', allSessions: 'All sessions', session: { midday: 'midday', evening: 'evening' },
+    mult: { all: 'all', singles: 'singles', doubles: 'doubles', triples: 'triples' },
+    pairMode: { any: 'Any position', front: 'Front (1st+2nd)', split: 'Split (1st+3rd)', back: 'Back (2nd+3rd)' },
+    sort: { observed: 'Most observed', ratio: 'Ratio', gap: 'Longest gap' },
+    windowLine: '{n} draws in this period · expected = draws × per-draw probability',
+    col: { pattern: 'pattern', obs: 'obs', exp: 'exp', vs: 'vs expected', gap: 'gap (draws)' }, never: 'never',
+  },
   // NUMBER DETAIL — DRAFT, except scoreLabel / scoreNote (ruled, B1) which it reuses.
   detailPlace: 'Posted {place} on the {board}, {date}.',
   detailMissing: 'That number is not on a board you can see.',

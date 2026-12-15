@@ -68,6 +68,17 @@ export interface Pattern {
 export type PatternWindow = 30 | 90 | null;
 export const getPattern = (s: MemberSession, digits: string, days: PatternWindow, d: Deps = defaultDeps()) => rpc<Pattern>(s, 'member_pattern', { p_digits: digits, p_days: days }, d);
 
+/** Function C (2026-12-15): counts for every set and digit pair in one window. Pro only. Never-drawn patterns are absent. */
+export interface FreqCount { k: string; n: number; last: string; gap: number }
+export type FreqSession = 'midday' | 'evening' | null;
+export type PairMode = 'any' | 'front' | 'split' | 'back';
+export interface PatternFrequency {
+  allowed: boolean; from?: string; to?: string; session?: FreqSession; draws?: number;
+  sets?: FreqCount[]; any?: FreqCount[]; front?: FreqCount[]; split?: FreqCount[]; back?: FreqCount[];
+}
+export const getPatternFrequency = (s: MemberSession, days: PatternWindow, session: FreqSession, d: Deps = defaultDeps()) =>
+  rpc<PatternFrequency>(s, 'member_pattern_frequency', { p_days: days, p_session: session }, d);
+
 // ── pure ────────────────────────────────────────────────────────────────────
 /** Eastern wall clock of an instant, as minutes since that Eastern midnight, with the Eastern date. */
 export function easternClock(nowMs: number): { date: string; minutes: number } {
@@ -151,6 +162,39 @@ export function latestByPart(rows: readonly ResultRow[]): Partial<Record<'midday
 
 /** Exactly three digits, or null. Anything else is never sent to the server. */
 export const threeDigits = (raw: string): string | null => (/^[0-9]{3}$/.test(raw.trim()) ? raw.trim() : null);
+
+export type FreqMult = 'singles' | 'doubles' | 'triples';
+export type FreqSort = 'observed' | 'ratio' | 'gap';
+export interface FreqRow { key: string; observed: number; expected: number; ratio: number; last: string | null; gap: number; mult?: FreqMult }
+/**
+ * The Frequency table, as the app builds it (lib/analytics/patternStats.ts), from the server's counts:
+ * every set (220) or pair (55 unordered, or 100 ordered by position) gets a row, drawn or not.
+ * "expected" is arithmetic on the count of draws: draws × the fixed chance of that shape (6, 3 or 1
+ * in 1,000 for a set; 54 or 28 in 1,000 for a pair in any positions; 10 in 1,000 for a positional pair).
+ * A pattern not drawn in the window has gap = every draw in the window, as in the app.
+ */
+export function frequencyRows(f: PatternFrequency, mode: 'sets' | PairMode, mult: 'all' | FreqMult, sort: FreqSort): FreqRow[] {
+  const draws = f.draws ?? 0;
+  const seen = new Map((f[mode] ?? []).map(r => [r.k, r]));
+  const out: FreqRow[] = [];
+  const push = (k: string, key: string, p: number, m?: FreqMult) => {
+    const r = seen.get(k); const expected = draws * p; const observed = r?.n ?? 0;
+    out.push({ key, observed, expected, ratio: expected > 0 ? observed / expected : 0, last: r?.last ?? null, gap: r ? r.gap : draws, mult: m });
+  };
+  if (mode === 'sets') {
+    for (let a = 0; a <= 9; a++) for (let b = a; b <= 9; b++) for (let c = b; c <= 9; c++) {
+      const m: FreqMult = a === c ? 'triples' : a === b || b === c ? 'doubles' : 'singles';
+      if (mult !== 'all' && m !== mult) continue;
+      push(`${a}${b}${c}`, `${a}${b}${c}`, m === 'singles' ? 0.006 : m === 'doubles' ? 0.003 : 0.001, m);
+    }
+  } else if (mode === 'any') {
+    for (let a = 0; a <= 9; a++) for (let b = a; b <= 9; b++) push(`${a}${b}`, `${a}•${b}`, a === b ? 0.028 : 0.054);
+  } else {
+    for (let i = 0; i < 100; i++) push(`${Math.floor(i / 10)}${i % 10}`, `${Math.floor(i / 10)}•${i % 10}`, 0.01);
+  }
+  const by: Record<FreqSort, (x: FreqRow, y: FreqRow) => number> = { observed: (x, y) => y.observed - x.observed, ratio: (x, y) => y.ratio - x.ratio, gap: (x, y) => y.gap - x.gap };
+  return out.sort((x, y) => by[sort](x, y) || x.key.localeCompare(y.key));
+}
 /** A stored reading as a whole number out of 100 (readings are stored 0..1). */
 export const readingPct = (v: number): number => Math.max(0, Math.min(100, Math.round(v <= 1 ? v * 100 : v)));
 

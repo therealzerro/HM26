@@ -1,7 +1,7 @@
 /** MKT-108 M5 stage 3 — what the member home draws from what the server returned. */
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { addDays, boardState, byDateDesc, clampDate, easternClock, fmtDay, freeReleased, latestByPart, proofMatch, numberPath, parseNumberAsk, readingPct, sortMatches, threeDigits, waitingLine, type BoardRow, type MatchRow } from '../lib/memberData';
+import { addDays, boardState, byDateDesc, clampDate, easternClock, fmtDay, freeReleased, frequencyRows, getPatternFrequency, latestByPart, proofMatch, numberPath, parseNumberAsk, readingPct, sortMatches, threeDigits, waitingLine, type BoardRow, type MatchRow } from '../lib/memberData';
 import { HOME_COPY } from '../constants/memberHomeCopy';
 import { BUDGET_COPY } from '../constants/memberBudgetCopy';
 import { ACCOUNT_EXTRA_COPY } from '../constants/memberAccountCopy';
@@ -320,10 +320,61 @@ describe('function D — Check a number, long history (applied 2026-12-15)', () 
   });
 });
 
+describe('function C — Pattern Explorer, Frequency (applied 2026-12-15)', () => {
+  const root = join(__dirname, '..');
+  const sql = readFileSync(join(root, 'supabase/migrations/2026_12_15_mkt108_m5j_member_pattern_frequency.sql'), 'utf8');
+  const body = sql.slice(sql.indexOf('CREATE FUNCTION'));
+  it('the server answers Pro only, before reading anything, and reads the draw results only', () => {
+    expect(body).toMatch(/IF auth\.uid\(\) IS NULL OR NOT public\.is_pro\(\) THEN\s+RETURN json_build_object\('allowed', false\);/);
+    expect(body.indexOf('is_pro()')).toBeLessThan(body.indexOf('public.histories'));
+    expect((body.match(/FROM public\.[a-z_]+/g) ?? []).filter((v, i, a) => a.indexOf(v) === i)).toEqual(['FROM public.histories']);
+    expect(body).not.toMatch(/datasets_|daily_intelligence|adaptive_tracking|slate_snapshots|app_config|energy|signal_/i);
+    expect(body).toContain('REVOKE ALL ON FUNCTION public.member_pattern_frequency(integer, text) FROM PUBLIC, anon;');
+    expect(body).toContain('GRANT EXECUTE ON FUNCTION public.member_pattern_frequency(integer, text) TO authenticated, service_role;');
+    expect(body).not.toMatch(/INSERT|UPDATE |DELETE /);
+  });
+  it('the window is the member one: 30, 90, or the full member record', () => {
+    expect(body).toContain("WHEN p_days IN (30, 90) THEN GREATEST(v_to - p_days + 1, public.member_history_from())");
+    expect(body).toContain('ELSE public.member_history_from() END');
+  });
+  const f = { allowed: true, draws: 1000,
+    sets: [{ k: '058', n: 9, last: '2026-12-10', gap: 40 }, { k: '777', n: 2, last: '2026-12-01', gap: 300 }],
+    any: [{ k: '05', n: 60, last: '2026-12-14', gap: 0 }], front: [{ k: '50', n: 12, last: '2026-12-13', gap: 20 }] };
+  it('the table holds every pattern, drawn or not, with the app\'s arithmetic', () => {
+    const sets = frequencyRows(f, 'sets', 'all', 'observed');
+    expect(sets).toHaveLength(220);
+    expect(sets[0]).toEqual({ key: '058', observed: 9, expected: 6, ratio: 1.5, last: '2026-12-10', gap: 40, mult: 'singles' });
+    expect(sets[1]).toMatchObject({ key: '777', observed: 2, expected: 1, ratio: 2, mult: 'triples' });
+    expect(sets[2]).toEqual({ key: '000', observed: 0, expected: 1, ratio: 0, last: null, gap: 1000, mult: 'triples' });
+    expect(frequencyRows(f, 'sets', 'doubles', 'observed')).toHaveLength(90);
+    expect(frequencyRows(f, 'sets', 'triples', 'ratio')[0].key).toBe('777');
+    expect(frequencyRows(f, 'sets', 'singles', 'gap').slice(-1)[0].key).toBe('058');
+    const any = frequencyRows(f, 'any', 'all', 'observed');
+    expect(any).toHaveLength(55);
+    expect(any[0]).toMatchObject({ key: '0•5', observed: 60, expected: 54 });
+    expect(any.find(r => r.key === '7•7')!.expected).toBe(28);
+    const front = frequencyRows(f, 'front', 'all', 'observed');
+    expect(front).toHaveLength(100);
+    expect(front[0]).toMatchObject({ key: '5•0', observed: 12, expected: 10 });
+    expect(frequencyRows(f, 'back', 'all', 'observed').every(r => r.observed === 0 && r.gap === 1000)).toBe(true);
+  });
+  it('the tab asks the server, and counts nothing from a table itself', async () => {
+    const calls: { url: string; body: unknown }[] = [];
+    const d = { fetch: async (url: string, init?: { body?: unknown }) => { calls.push({ url, body: JSON.parse(String(init?.body ?? '{}')) }); return { ok: true, status: 200, json: async () => ({ allowed: false }) }; } };
+    await getPatternFrequency({ access_token: 't' } as never, 90, 'midday', { ...d, url: 'https://x.test', anonKey: 'k' } as never);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toMatch(/\/rest\/v1\/rpc\/member_pattern_frequency$/);
+    expect(calls[0].body).toEqual({ p_days: 90, p_session: 'midday' });
+    const src = readFileSync(join(root, 'components/member/MemberFrequency.tsx'), 'utf8');
+    expect(src).toContain('C.pastNote');
+    expect(src).not.toMatch(/useDrawWindow|drawWindow|patternStats/);
+  });
+});
+
 describe('the member screens in the build', () => {
   const root = join(__dirname, '..');
   it('no member screen or shared part reads a table directly, or uses a classic loader', () => {
-    for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'MemberCheck', 'MemberNumbers', 'MemberLearn', 'MemberPatterns', 'MemberBudget', 'MemberNumber', 'MemberSlates', 'parts']) {
+    for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'MemberCheck', 'MemberNumbers', 'MemberLearn', 'MemberPatterns', 'MemberFrequency', 'MemberBudget', 'MemberNumber', 'MemberSlates', 'parts']) {
       const src = readFileSync(join(root, `components/member/${f}.tsx`), 'utf8');
       expect(src).not.toMatch(/fetchFromSupabase|rest\/v1|useSnapshot|useDataIngestion|useCoverage|useAuth|lib\/supabase/);
       // Restore (operator ruling 2026-12-14): the app's own parts are used again, so the Check button and the card's

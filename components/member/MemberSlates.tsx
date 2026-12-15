@@ -54,7 +54,7 @@ export default function MemberSlates() {
   const scope = (['allday', 'midday', 'evening'] as const).includes(rawScope as Scope) ? (rawScope as Scope) : 'allday';
 
   const [tab, setTab] = useState<Tab>('picks');
-  const [viewMode, setViewMode] = useState<'list' | 'compact'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'compact'>('compact');
   const [controlsOpen, setControlsOpen] = useState(false);
   const [show, setShow] = useState<Show>('all');
   const [sort, setSort] = useState<Sort>('rank');

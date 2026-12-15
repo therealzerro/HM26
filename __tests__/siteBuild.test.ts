@@ -180,7 +180,7 @@ describe('design v2', () => {
       for (const m of p.html.matchAll(/class="sig s-(straight|box)" role="img" aria-label="([^"]*)"/g)) {
         if (/^Signal/.test(m[2])) expect(m[2]).toMatch(new RegExp(`${m[1]} match in`));
       }
-      for (const b of p.html.matchAll(/<a class="btn"[^>]*>([^<]*)<\/a>/g)) expect(["Join the free group on Facebook", 'Open all six, free', 'Open them']).toContain(b[1]);
+      for (const b of p.html.matchAll(/<a class="btn"[^>]*>([^<]*)<\/a>/g)) expect(["Join the free group on Facebook", 'Open all six, free', 'Open them', 'Log in to the web app']).toContain(b[1]);
     }
     const samples = r.pages.filter(p => p.sample);
     expect(samples.map(p => p.path)).toEqual(['/florida/', expect.stringMatching(/^\/results\//), '/number/482/']);
@@ -292,9 +292,10 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
       expect(t).not.toMatch(/\d|%|\bof\b|percent|rate|total/i);
     }
   });
-  it('names no site account while the web app has no address; carries the one field under the board card', () => {
+  it('the web app has its address (operator, 2026-12-15): "Log in" in the header, never "sign in"; carries the one field under the board card', () => {
     const h = home(at('09:00'));
-    expect(text(h)).not.toMatch(/account|sign in|log in/i);
+    expect(h).toContain(`<a class="t" href="${require('../site/config').SITE.siteDoors.freeAccountUrl}">Log in</a></header>`);
+    expect(text(h)).not.toMatch(/sign in|sign up|password\b(?!\.)/i);
     expect((h.match(/<form/g) ?? []).length).toBe(1);
     expect((h.match(/<input/g) ?? []).length).toBe(1);
     expect(h.indexOf('data-lead="site_home"')).toBeGreaterThan(h.indexOf('class="bcard"'));

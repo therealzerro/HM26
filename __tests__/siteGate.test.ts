@@ -149,7 +149,7 @@ describe('copy and look', () => {
     expect(after).not.toMatch(/\d{3}<\/b>/);
     // while list mail is off, no line promises tomorrow's email; while the web app has no address, no account block and no "Log in"
     expect(after).not.toContain("Tomorrow's board arrives by email");
-    expect(h).not.toMatch(/Log in|web app/);
+    expect(h).toContain('>Log in to the web app</a>');                      // the web app has its address since 2026-12-15 (operator); the off state is tested below
     expect(after).not.toContain('Go Pro on the site');
   });
   it('/record/: Ledger\'s intro; match and miss never rest on brightness alone (Ledger 12/15 3:06 PM)', () => {
@@ -169,12 +169,12 @@ describe('copy and look', () => {
     expect(V3_CSS).toContain('.lcons{display:none}.js .lcons{display:block}'); // no consent line where there is no field
     expect(r.pages[0].html).toContain('.leadf{display:none}.js .leadf{display:block}');
   });
-  it('the way into the account: off while the web app has no address; one setting turns on "Log in" and the account block', () => {
-    const { SITE } = require('../site/config');
-    expect(SITE.siteDoors.freeAccountUrl).toBe('');
-    expect(r.pages[0].html).not.toMatch(/Log in|web app/);
+  it('the way into the account: off when the web app has no address; one setting turns on "Log in" and the account block', () => {
     const keep = process.env.SITE_WEB_APP_URL;
     try {
+      process.env.SITE_WEB_APP_URL = '';
+      const off = buildSite({ now: at('09:10'), fixtures, samples: true });
+      expect(off.pages[0].html).not.toMatch(/Log in|web app/);
       process.env.SITE_WEB_APP_URL = 'https://webapp.example/sign-in';
       const on = buildSite({ now: at('09:10'), fixtures, samples: true });
       expect(on.findings).toEqual([]);

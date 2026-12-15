@@ -357,6 +357,8 @@ Then step 3: real-data phone pictures and the view-source and network test.
 **Operator's finding, same message: "there is no login or transition into the account login".** Cause: by Ledger's rule the site prints "Log in" and the "Your free account is ready" block only when the web app has its address, and `SITE.siteDoors.freeAccountUrl` is empty. Built now: the address is one setting (`WEB_APP_LOGIN_URL` in `site/config.ts`, or the build variable `SITE_WEB_APP_URL`), still EMPTY. A test turns it on with a stand-in address and checks "Log in" in every header and the full account block, in order, on the after-email screen. "Log in" no longer wraps on a phone. Sample picture: `_mkt111_shots/sample_after_email_with_login_*`. Full suite, run to the end: 666 / 666.
 Facts for the choice of address: the last three web app uploads all went to the PREVIEW address (current build, at `79a95d8`); the standing TEST address holds an older build; the login service accepts a return to either. Which address the site links is the operator's call — asked in the session.
 
+**Operator's choice, 2026-12-15 about 3:50 PM (asked in the session): the site's "Log in" links point to the web app's PREVIEW address.** `WEB_APP_LOGIN_URL` set in `site/config.ts`. Every header now carries "Log in"; the after-email screen carries the "Your free account is ready" block with "Log in to the web app". Three older tests that assumed no address were updated; the off state is still tested. Link check unchanged and OK (the web app is named only inside `/site`). Full suite, run to the end: 666 / 666. **Live only after the operator's next `site-deploy` run.** Test phase only: change the one setting when the web app gets its real address.
+
 ---
 *Earlier entry (plan and questions):*
 

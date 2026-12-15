@@ -10,8 +10,12 @@ import { SEARCH_SITE_ORIGIN } from '../constants/searchSite';
 /** MKT-110 C3: the stable address of the email's board picture for one All-Day board date. Shown on no page. */
 export const boardStillPath = (date: string) => `/img/board/allday-${date}.jpg`;
 
-/** The web app's log-in page for the site's "Log in" links. Empty until the operator names the address. */
-export const WEB_APP_LOGIN_URL: string = '';
+/**
+ * The web app's log-in page for the site's "Log in" links. Empty = no "Log in" anywhere.
+ * 2026-12-15, operator's choice in the session: the PREVIEW address (it holds the current web app build).
+ * Test phase only; change it here when the web app gets its real address.
+ */
+export const WEB_APP_LOGIN_URL: string = 'https://preview.hitmasterzk-app.pages.dev/sign-in';
 
 export const SITE = {
   origin: SEARCH_SITE_ORIGIN,

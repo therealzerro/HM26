@@ -39,7 +39,7 @@ export interface HitHeroItem {
   energy?: number;
 }
 
-export function HitHeroBand({ items, onItemPress }: { items: HitHeroItem[]; onItemPress?: (item: HitHeroItem) => void }) {
+export function HitHeroBand({ items, onItemPress, when = 'TODAY' }: { items: HitHeroItem[]; onItemPress?: (item: HitHeroItem) => void; /** The day named in the headline. The member Results screen passes the date for an earlier day. */ when?: string }) {
   const { colors, gradients } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
   if (items.length === 0) return null;
@@ -56,7 +56,7 @@ export function HitHeroBand({ items, onItemPress }: { items: HitHeroItem[]; onIt
         <View style={s.headerRow}>
           <Text style={s.headlineEmoji}>🎯</Text>
           <Text style={s.headline}>
-            {items.length} {items.length === 1 ? 'MATCH' : 'MATCHES'} TODAY
+            {items.length} {items.length === 1 ? 'MATCH' : 'MATCHES'} {when}
           </Text>
           {hasStraight && (
             <View style={s.straightChip}>
@@ -69,7 +69,7 @@ export function HitHeroBand({ items, onItemPress }: { items: HitHeroItem[]; onIt
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={s.tileRow}
-          accessibilityLabel={`${items.length} matches today, scroll to view`}
+          accessibilityLabel={`${items.length} matches ${when.toLowerCase()}, scroll to view`}
         >
           {items.map((it, i) => (
             <Tile

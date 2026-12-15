@@ -174,6 +174,49 @@ export const HOME_COPY = {
   replayNotGraded: "Graded after today's draws.", // a day still in progress (phone review, change 4)
   earlier: 'Earlier day', later: 'Later day',
   equal: 'Every combination is equally likely on every draw. Rank and order are how we post a board.',
+  // RESULTS, TRACK RECORD, REPLAY (M5 restore step 5) — the app's three screens. NOT RULED LINE BY LINE: written on
+  // the operator's 2026-12-15 best-judgement direction. The app's words are kept where they fit the member voice.
+  // Left out against the app: the match-rate percent and the day-streak chip on Results (rule 3 / plan 5a).
+  ledger: {
+    titleA: 'Results ', titleB: 'Ledger',
+    draws: '{n} draws', mine: 'your states',
+    today: 'Today', yesterday: 'Yesterday', earlier: '◀ Earlier', later: 'Later ▶',
+    search: 'Search state or digits…', clusters: 'Clusters',
+    section: '{PART} DRAWS', sectionCount: '— {n} results',
+    badge: '🎯 ZK6 MATCH · ', replay: 'Replay',
+    shareLine: '🎯 ZK6 MATCH · {digits} · {how} · {state} {part} · {date}',
+    shareTags: '#HitMasterZK6 #DataIntelligence', copied: 'Copied.',
+    empty: 'No draws found',
+    noCluster: 'No draws to cluster', orders: 'Orders drawn: ', clusterDraws: '{n} drawn', clusterMatch: '🎯 {n} MATCHED',
+    comingUp: '☀️  COMING UP', comingLine: "Today's boards are graded as the draws come in.",
+    nothing: '📅  NO MATCH', nothingLine: 'No match on our boards on this date.', last7: 'Matches on {n} of the last 7 days.',
+    notInRecord: 'Our boards for this date are outside the record open to you.',
+    summaryNone: '🎯 No matches yet', summaryNoneSub: 'Matches appear here as draws come in.', summary: '🎯 MATCHES · {day}',
+    statsSession: 'Session breakdown', statsMid: '☀️ Midday', statsEve: '🌙 Evening',
+    totals: 'Totals', totalDraws: 'Total draws', zk6Matches: '🎯 ZK6 matches',
+    states: 'States shown', record: 'Verified Track Record', replayAll: 'Replay · past boards',
+  },
+  record: {
+    title: 'Verified Track Record', sub: '{period} · verified signal matches, draw-by-draw',
+    last: 'last {n} days', full: 'full record', all: 'ALL', allScopes: 'All',
+    matches: 'MATCHES', straight: 'STRAIGHT', box: 'ANY ORDER', days: 'DAYS',
+    across: 'Across {n} states · {period}',
+    none: 'No verified matches {period}', noneFor: ' for {board}', noneSub: 'Matches appear here as our boards match real draws.',
+    straightTag: '⭐ STRAIGHT', boxTag: '🎯 ANY ORDER',
+    drew: 'Drew {digits} in {state} {part}',
+    dayOne: '1 match', dayMany: '{n} matches',
+    foot: 'verified daily · {date}',
+    loading: ['🧾 Pulling verified matches…', '🧾 Cross-checking against draws…', '🧾 Sorting the receipts…'],
+  },
+  replay: {
+    title: 'Replay', sub: '{period} · ZK6 signals vs actual draws',
+    period: '{from} – {to}', last7: 'Last 7 days',
+    one: '1 match', many: '{n} matches', zero: '0 matches',
+    drew: 'Drew: ', more: ' · +{n} more', noDraws: 'No draws recorded for this board yet.',
+    empty: 'No boards in these 7 days',
+    earlier: '◀ Earlier 7 days', later: 'Later 7 days ▶',
+    loading: ['⏪ Rewinding the tape…', '⏪ Pulling the boards…', '⏪ Cross-checking draws…', '⏪ Stitching matches to signals…'],
+  },
   // NUMBER SHEET (M5 restore step 4) — the app's number sheet (INTEL / PAIRS / ACTION). NOT RULED LINE BY LINE:
   // written on the operator's 2026-12-14 best-judgement direction. No heat word, no "best", no pay figure, no
   // commentary on a pair; the pair figures wait for a server function the operator has not approved yet.

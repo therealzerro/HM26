@@ -46,7 +46,7 @@ const matches = (from: string, to: string) => [
   { slate_date: today, scope: 'allday', rank: 4, posted_order: '338', jurisdiction: 'NJ', session: 'midday', result_digits: '833', match_type: 'box' },
   { slate_date: day(-1), scope: 'allday', rank: 1, posted_order: '512', jurisdiction: 'GA', session: 'evening', result_digits: '215', match_type: 'box' },
 ].filter(m => m.slate_date >= from && m.slate_date <= to);
-const results = (from: string, to: string) => ['FL', 'NJ', 'GA', 'TX', 'NY'].flatMap((j, i) => (['midday', 'evening'] as const).map((s, k) => ({ date_et: today, jurisdiction: j, game: 'Pick 3', session: s, result_digits: String((i * 173 + k * 419 + 274) % 1000).padStart(3, '0'), comboset_sorted: '' }))).filter(r => r.date_et >= from && r.date_et <= to);
+const results = (from: string, to: string) => [0, -1, -2, -3, -4, -5, -6, -7, -8].flatMap(n => ['FL', 'NJ', 'GA', 'TX', 'NY'].flatMap((j, i) => (['midday', 'evening'] as const).map((s, k) => ({ date_et: day(n), jurisdiction: j, game: 'Pick 3', session: s, result_digits: n === 0 && j === 'NJ' && k === 0 ? '833' : n === -1 && j === 'GA' && k === 1 ? '215' : String((i * 173 + k * 419 + 274 - n * 57) % 1000).padStart(3, '0'), comboset_sorted: '' })))).filter(r => r.date_et >= from && r.date_et <= to);
 
 (async () => {
   await new Promise<void>(r => server.listen(0, r));

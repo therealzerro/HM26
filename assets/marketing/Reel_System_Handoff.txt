@@ -1,12 +1,16 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-15 · v7.75
+Content Agent Handoff · 2026-12-15 · v7.76
 ================================================================================
 CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
+v7.76 (2026-12-15, afternoon) — NO CAPTION CHANGE. The valve stands.
+M5 RESTORE STEP 5 BUILT, NOT UPLOADED: member Results, Track record and Replay in the app's
+  form. No match-rate percent and no day-streak chip on Results (left out on judgement).
+  Reaches the preview only on the operator's next member-deploy run (target preview).
 v7.75 (2026-12-15, midday) — NO CAPTION CHANGE. The valve stands.
 BUG-190 FIXED IN THE REPO, NOT UPLOADED: on the preview address the screen after a sign-in
   link crashed ("Cannot destructure property 'scope'"). The fix reaches the preview only on

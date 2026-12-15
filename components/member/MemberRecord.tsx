@@ -1,38 +1,229 @@
-/** MKT-108 M5 — Track record for a member. Free: 45 days. Pro: the full record. The server applies the window and the late-board rule. */
-import React from 'react';
-import { Text, View } from 'react-native';
+/**
+ * MKT-108 M5 restore step 5 — the member Track record in the app's own form (operator ruling
+ * 2026-12-14). Layout and styles are the app screen's (app/track-record.tsx): back header, the
+ * period and board pills, the summary band, the day-by-day stream, the brand line.
+ *
+ * It differs from the app screen only in the ruled ways:
+ *  1. every read goes through member_matches (the server applies the member's period and the
+ *     late-board rule), a month at a time;
+ *  3. posted place reads 1st … 6th;
+ *  5. Free has 7 / 30 / the Free period; Pro has 7 / 30 / 90 / the full record.
+ * A tap on a match opens the number sheet (restore step 4).
+ */
+import React, { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import ChevronLeft from 'lucide-react-native/dist/esm/icons/chevron-left';
+import { theme } from '@/constants/theme';
+import { useTheme, type ColorTokens } from '@/lib/theme';
+import { scopeAccent } from '@/lib/scopeAccent';
+import { useCountUp } from '@/hooks/useCountUp';
+import { NeonSkeleton } from '@/components/NeonSkeleton';
+import { LoadingPhrase } from '@/components/LoadingPhrase';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { MemberPage, m } from '@/components/member/MemberPage';
-import { LoadFailed, MatchLine, MemberNav, useMemberLoad } from '@/components/member/parts';
-import { addDays, byDateDesc, fmtDay, getMatches, sortMatches, type MatchRow } from '@/lib/memberData';
+import { LoadFailed, streamName, useMemberLoad } from '@/components/member/parts';
+import { addDays, byDateDesc, getMatches, numberPath, sortMatches, type MatchRow, type Scope } from '@/lib/memberData';
+
+const R = C.record;
+const SCOPE_LABEL: Record<string, string> = { midday: 'Midday', evening: 'Evening', allday: 'All Day' };
+const SCOPE_ICON: Record<string, string> = { midday: '☀️', evening: '🌙', allday: '◈' };
+const SESSION_ICON: Record<string, string> = { midday: '☀️', evening: '🌙' };
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to + 'T12:00:00Z') - Date.parse(from + 'T12:00:00Z')) / 86_400_000);
+const dayLabel = (date: string, today: string) => (date === today ? C.ledger.today : date === addDays(today, -1) ? C.ledger.yesterday
+  : new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }));
+type Period = number | 'all';
+type ScopeFilter = 'all' | Scope;
 
 export default function MemberRecord() {
-  const { state, failed, reload } = useMemberLoad(async (s, a) => {
+  const { colors } = useTheme();
+  const s = useMemo(() => makeS(colors), [colors]);
+  const [period, setPeriod] = useState<Period>(30);
+  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all');
+
+  const { state, failed, reload } = useMemberLoad(async (ses, a) => {
+    const want = period === 'all' ? a.history_from : addDays(a.today_et, -(period - 1));
+    const since = want < a.history_from ? a.history_from : want;
     // A single answer is capped at 1,000 rows by the API, so ask a month at a time (about 130 matches a month today).
     const out: MatchRow[] = [];
-    for (let to = a.today_et; to >= a.history_from; to = addDays(to, -31)) {
-      const from = addDays(to, -30) < a.history_from ? a.history_from : addDays(to, -30);
-      out.push(...await getMatches(s, from, to));
-    }
-    return byDateDesc(sortMatches(out), r => r.slate_date);
-  }, []);
+    for (let to = a.today_et; to >= since; to = addDays(to, -31)) out.push(...await getMatches(ses, addDays(to, -30) < since ? since : addDays(to, -30), to));
+    return { since, period, rows: out };
+  }, [period]);
+
+  const a = state?.access;
+  const today = a?.today_et ?? '';
+  const span = a ? daysBetween(a.history_from, a.today_et) + 1 : 0;
+  const options: Period[] = !a ? [7, 30] : a.pro ? [7, 30, 90, 'all'] : [7, 30, ...(span > 30 ? [span] : [])];
+  const d = state?.data;
+  const fresh = !!d && d.period === period;
+  const label = !d ? '' : d.period === 'all' ? R.full : R.last.replace('{n}', String(Math.min(d.period, daysBetween(d.since, today) + 1)));
+
+  const scoped = useMemo(() => (!d ? [] : scopeFilter === 'all' ? d.rows : d.rows.filter(x => x.scope === scopeFilter)), [d, scopeFilter]);
+  const grouped = useMemo(() => byDateDesc(sortMatches(scoped), x => x.slate_date).map(g => ({ ...g, rows: [...g.rows].sort((x, y) => Number(y.match_type === 'straight') - Number(x.match_type === 'straight')) })), [scoped]);
+  const summary = useMemo(() => {
+    const straight = scoped.filter(x => x.match_type === 'straight').length;
+    return { total: scoped.length, straight, box: scoped.length - straight, days: new Set(scoped.map(x => x.slate_date)).size, states: new Set(scoped.map(x => x.jurisdiction)).size };
+  }, [scoped]);
+  // Days in the period that are complete, plus today once it has a match (the app's count).
+  const daysDen = !d ? 0 : Math.max(0, daysBetween(d.since, addDays(today, -1)) + 1) + (scoped.some(x => x.slate_date === today) ? 1 : 0);
+  const back = () => { if (router.canGoBack()) router.back(); else router.replace('/results' as never); };
+
   return (
-    <MemberPage title={C.recordTitle}>
-      <MemberNav />
-      <Text accessibilityRole="header" style={m.h1}>{C.recordTitle}</Text>
-      <Text style={m.p}>{C.recordSub}</Text>
-      {state ? (
-        <View>
-          <Text style={[m.small, { marginTop: 0 }]}>{state.access.pro ? C.windowPro : C.windowFree}</Text>
-          {state.data.length === 0 ? <Text style={[m.p, { marginTop: 16 }]}>{C.recordNone}</Text> : state.data.map(g => (
-            <View key={g.date}>
-              <Text accessibilityRole="header" style={m.h2}>{fmtDay(g.date)}</Text>
-              {g.rows.map((x, i) => <MatchLine key={i} x={x} />)}
+    <SafeAreaView style={s.container} edges={['top']}>
+      <View style={s.header}>
+        <TouchableOpacity onPress={back} style={s.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Back">
+          <ChevronLeft size={22} color={colors.text} />
+        </TouchableOpacity>
+        <View style={{ flex: 1 }}>
+          <Text accessibilityRole="header" style={s.title}>{R.title}</Text>
+          <Text style={s.subtitle}>{R.sub.replace('{period}', label || R.last.replace('{n}', String(period === 'all' ? span : period)))}</Text>
+        </View>
+      </View>
+
+      <View style={s.controlsRow}>
+        {options.map(w => (
+          <TouchableOpacity key={String(w)} style={[s.pill, period === w && s.pillOn]} onPress={() => setPeriod(w)} accessibilityRole="button" accessibilityState={{ selected: period === w }}>
+            <Text style={[s.pillText, period === w && s.pillTextOn]}>{w === 'all' ? R.all : `${w}D`}</Text>
+          </TouchableOpacity>
+        ))}
+        <View style={s.controlsDivider} />
+        {(['all', 'midday', 'evening', 'allday'] as const).map(sc => (
+          <TouchableOpacity key={sc} style={[s.pill, scopeFilter === sc && s.pillOn]} onPress={() => setScopeFilter(sc)} accessibilityRole="button" accessibilityState={{ selected: scopeFilter === sc }}>
+            <Text style={[s.pillText, scopeFilter === sc && s.pillTextOn]}>{sc === 'all' ? R.allScopes : `${SCOPE_ICON[sc]} ${SCOPE_LABEL[sc]}`}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {failed ? (
+        <View style={{ padding: 20 }}><LoadFailed retry={() => { void reload(); }} /></View>
+      ) : !state || !fresh ? (
+        <View style={{ flex: 1, paddingHorizontal: 16, paddingTop: 12, gap: 10 }}>
+          <NeonSkeleton variant="row" count={7} />
+          <LoadingPhrase style={{ color: colors.textSecondary, fontSize: 12, textAlign: 'center' }} phrases={[...R.loading]} />
+        </View>
+      ) : scoped.length === 0 ? (
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 }}>
+          <Text style={{ fontSize: 32, marginBottom: 10 }}>🧾</Text>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text, marginBottom: 6, textAlign: 'center' }}>
+            {R.none.replace('{period}', label)}{scopeFilter !== 'all' ? R.noneFor.replace('{board}', SCOPE_LABEL[scopeFilter]) : ''}
+          </Text>
+          <Text style={{ fontSize: 12, color: colors.textSecondary, textAlign: 'center' }}>{R.noneSub}</Text>
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
+          <View style={s.summaryCard}>
+            <View style={s.summaryRow}>
+              <SummaryStat value={summary.total} label={R.matches} color={colors.cyan} />
+              <View style={s.summaryDivider} />
+              <SummaryStat value={summary.straight} label={R.straight} color={colors.gold} />
+              <View style={s.summaryDivider} />
+              <SummaryStat value={summary.box} label={R.box} color={colors.cyan} />
+              <View style={s.summaryDivider} />
+              <SummaryStat value={summary.days} suffix={`/${daysDen}`} label={R.days} color={colors.purple} />
+            </View>
+            <Text style={s.summarySub}>{R.across.replace('{n}', String(summary.states)).replace('{period}', label)}</Text>
+          </View>
+
+          {grouped.map(g => (
+            <View key={g.date} style={s.daySection}>
+              <View style={s.dayHeader}>
+                <Text style={s.dayLabel}>{dayLabel(g.date, today)}</Text>
+                <Text style={s.dayDate}>{g.date}</Text>
+                <View style={s.dayBadge}><Text style={s.dayBadgeText}>{g.rows.length === 1 ? R.dayOne : R.dayMany.replace('{n}', String(g.rows.length))}</Text></View>
+              </View>
+              {g.rows.map((x, i) => {
+                const tint = scopeAccent(x.scope, colors);
+                const straight = x.match_type === 'straight';
+                const shown = straight ? x.result_digits : x.posted_order;
+                return (
+                  <TouchableOpacity key={i} style={[s.hitRow, { borderLeftColor: tint }]} onPress={() => router.push(numberPath(x) as never)} activeOpacity={0.85}
+                    accessibilityRole="button" accessibilityLabel={`${shown}, ${straight ? C.straight : C.box}, ${streamName(x.jurisdiction)}`}>
+                    <Text style={s.hitSessIcon}>{SESSION_ICON[x.session] ?? '◈'}</Text>
+                    <Text style={s.hitCombo}>{shown}</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.hitMain}>
+                        <Text style={[s.hitTypeLabel, { color: straight ? colors.gold : colors.cyan }]}>{straight ? R.straightTag : R.boxTag}</Text>
+                        {' · '}
+                        <Text style={[s.hitScope, { color: tint }]}>{SCOPE_LABEL[x.scope] ?? x.scope}</Text>
+                        {' '}{SCOPE_ICON[x.scope] ?? ''}
+                      </Text>
+                      <Text style={s.hitMeta}>{R.drew.replace('{digits}', x.result_digits).replace('{state}', x.jurisdiction).replace('{part}', C.session[x.session])}</Text>
+                    </View>
+                    {x.rank >= 1 && x.rank <= 6 ? <View style={s.rankChip}><Text style={s.rankChipText}>{C.posted[x.rank - 1]}</Text></View> : null}
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           ))}
-          <Text style={m.small}>{C.equal}</Text>
-        </View>
-      ) : failed ? <LoadFailed retry={() => { void reload(); }} /> : null}
-    </MemberPage>
+
+          <View style={s.brandFooter}>
+            <Text style={s.brandWordmark}>HITMASTER <Text style={{ color: colors.cyan }}>ZK6</Text></Text>
+            <Text style={s.brandFooterMeta}>{R.foot.replace('{date}', today)}</Text>
+            <Text style={[s.brandFooterMeta, { textAlign: 'center', marginTop: 8, lineHeight: 14 }]}>{C.recordSub}</Text>
+            <Text style={[s.brandFooterMeta, { textAlign: 'center', lineHeight: 14 }]}>{a?.pro ? C.windowPro : C.windowFree}</Text>
+            <Text style={[s.brandFooterMeta, { textAlign: 'center', lineHeight: 14 }]}>{C.equal}</Text>
+          </View>
+        </ScrollView>
+      )}
+    </SafeAreaView>
   );
 }
+
+function SummaryStat({ value, label, color, suffix }: { value: number; label: string; color: string; suffix?: string }) {
+  const { colors } = useTheme();
+  const s = useMemo(() => makeS(colors), [colors]);
+  const display = useCountUp(value);
+  return (
+    <View style={s.summaryStat}>
+      <Text style={[s.summaryValue, { color }]}>{display}{suffix ?? ''}</Text>
+      <Text style={s.summaryLabel}>{label}</Text>
+    </View>
+  );
+}
+
+const makeS = (colors: ColorTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
+  backBtn: { padding: 4 },
+  title: { fontSize: 22, fontWeight: '900', color: colors.text, fontFamily: theme.typography.fontFamily.bold },
+  subtitle: { fontSize: 11, color: colors.textTertiary, marginTop: 2, fontFamily: theme.typography.fontFamily.mono },
+
+  scroll: { padding: 14, paddingBottom: 40, gap: 12 },
+
+  summaryCard: { backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 14 },
+  summaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
+  summaryStat: { flex: 1, alignItems: 'center' },
+  summaryValue: { fontSize: 22, fontWeight: '900', fontFamily: theme.typography.fontFamily.monoBold, letterSpacing: -0.4 },
+  summaryLabel: { fontSize: 9, fontWeight: '900', color: colors.textTertiary, letterSpacing: 1.2, fontFamily: theme.typography.fontFamily.monoBold, marginTop: 2 },
+  summaryDivider: { width: 1, height: 28, backgroundColor: colors.border },
+  summarySub: { fontSize: 10, color: colors.textTertiary, fontFamily: theme.typography.fontFamily.mono, textAlign: 'center', marginTop: 8, letterSpacing: 0.3 },
+
+  daySection: { gap: 6 },
+  dayHeader: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 4 },
+  dayLabel: { fontSize: 13, fontWeight: '900', color: colors.text, fontFamily: theme.typography.fontFamily.bold },
+  dayDate: { fontSize: 11, color: colors.textTertiary, fontFamily: theme.typography.fontFamily.mono },
+  dayBadge: { marginLeft: 'auto', backgroundColor: colors.gold + '22', borderWidth: 1, borderColor: colors.gold + '66', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 99 },
+  dayBadgeText: { fontSize: 9, fontWeight: '900', color: colors.gold, fontFamily: theme.typography.fontFamily.monoBold },
+
+  // MKT-51 Tier A controls
+  controlsRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
+  controlsDivider: { width: 1, height: 18, backgroundColor: colors.border, marginHorizontal: 2 },
+  pill: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 99, borderWidth: 1, borderColor: colors.border },
+  pillOn: { borderColor: colors.primary, backgroundColor: colors.primary + '18' },
+  pillText: { fontSize: 10, fontWeight: '700', color: colors.textSecondary },
+  pillTextOn: { color: colors.primary, fontWeight: '900' },
+
+  hitRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 10, backgroundColor: colors.card, borderRadius: 10, borderLeftWidth: 3, borderColor: colors.border, borderWidth: 1 },
+  rankChip: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background },
+  rankChipText: { fontSize: 9, fontWeight: '900', color: colors.textTertiary, fontFamily: theme.typography.fontFamily.monoBold, letterSpacing: 0.4 },
+
+  brandFooter: { alignItems: 'center', gap: 2, marginTop: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border },
+  brandWordmark: { fontSize: 11, fontWeight: '900', color: colors.text, fontFamily: theme.typography.fontFamily.monoBold, letterSpacing: 2 },
+  brandFooterMeta: { fontSize: 9, color: colors.textTertiary, fontFamily: theme.typography.fontFamily.mono },
+  hitSessIcon: { fontSize: 16 },
+  hitCombo: { fontSize: 18, fontWeight: '900', color: colors.text, fontFamily: theme.typography.fontFamily.monoBold, letterSpacing: 3, minWidth: 60 },
+  hitMain: { fontSize: 11, color: colors.textSecondary },
+  hitTypeLabel: { fontWeight: '900', fontFamily: theme.typography.fontFamily.monoBold, letterSpacing: 0.4 },
+  hitScope: { fontWeight: '900', fontFamily: theme.typography.fontFamily.monoBold },
+  hitMeta: { fontSize: 10, color: colors.textTertiary, marginTop: 2, fontFamily: theme.typography.fontFamily.mono },
+});

@@ -13,8 +13,12 @@ import { join } from 'path';
 const ROOT = join(__dirname, '..');
 /** The grid sits still for the first seconds of the capture; 1.5s is past the fade-in and before the first number sheet. */
 export const STILL_AT_SECONDS = 1.5;
-/** Crop of the 1080x1920 capture: from the "GENERATED · ET" stamp down to the bottom of the sixth tile. The board switch above and the tab bar below are left out. */
-export const CROP = { w: 1080, h: 840, x: 0, y: 120 } as const;
+/**
+ * Crop of the 1080x1920 capture (Ledger A5, 2026-12-15): from just UNDER the "GENERATED · ET" label
+ * down to the bottom of the sixth tile. Kept: the time line and each tile's label, to match the reels.
+ * Left out: that label, the board switch above it and the tab bar below.
+ */
+export const CROP = { w: 1080, h: 794, x: 0, y: 166 } as const;
 export const stillPath = (date: string) => join('assets', 'marketing', 'email', `board_allday_${date}.jpg`);
 export const sourcePath = (date: string) => join('assets', 'marketing', 'allday_reels', `ui_allday_${date.replace(/-/g, '')}.mp4`);
 const todayET = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());

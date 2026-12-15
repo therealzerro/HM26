@@ -31,10 +31,12 @@ const types: Record<string, string> = { html: 'text/html', js: 'text/javascript'
     await page.goto('http://console.test/');
     await page.getByText('Claims queue').waitFor();
     await shot('01_pro');
-    await page.getByRole('button', { name: 'Approve' }).first().click();
+    await page.getByRole('button', { name: 'Reject' }).first().click();
     await page.getByRole('button', { name: 'Confirm' }).click();
-    await shot('02_approve_needs_reason');
-    await page.getByLabel(/Reason for/).fill('seen in the group');
+    await shot('02_reject_needs_reason');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'Approve' }).first().click();
+    await shot('02b_approve_prefilled');
     await page.getByRole('button', { name: 'Confirm' }).click();
     await page.getByText('Claims queue').waitFor();
     await page.getByLabel('Email or 8-character account id').last().fill('member4@example.com');

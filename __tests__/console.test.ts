@@ -88,6 +88,20 @@ describe('the PRO tab rules, on sample data', () => {
     const hist = await api.history(o.active[0].account);
     expect(hist.found && hist.rows[0].status).toBe('revoked');
   });
+  it('approve comes pre-filled with the ruled reason; reject, grant and end do not (Ledger 6:33 PM)', () => {
+    const app = read('console/app.ts');
+    expect(read('console/copy.ts')).toContain("approveReason: 'Facebook subscription confirmed'");
+    expect(app.match(/P\.approveReason/g)!.length).toBe(1);
+    expect(app).toMatch(/api\.decide\(c\.id, true, r\), P\.approveReason\)/);
+    expect(app).toMatch(/api\.decide\(c\.id, false, r\)\)/);
+    expect(app).toContain("if (r.i.value.trim().length < 3) { said.textContent = P.needReason; return; }");
+  });
+  it('a roll-back check file stands beside the draft migration and ends by raising', () => {
+    const c = read('supabase/tests/ops13_console_pro_check.sql');
+    expect(c.trim().endsWith("RAISE EXCEPTION 'RESULT%', out;\nEND $$;")).toBe(true);
+    expect(c).not.toMatch(/\bCOMMIT\b|u\.email|\.email\b/i);
+    for (const f of ['console_whoami', 'console_pro_overview', 'console_pro_history', 'console_pro_decide', 'console_pro_grant', 'console_pro_end', 'console_find_member']) expect(c).toContain(`public.${f}(`);
+  });
   it('sample accounts are invented: example.com only', () => { expect(read('console/sample.ts').match(/@[a-z0-9.-]+\.[a-z]+/g)).toEqual(['@example.com']); });
 });
 

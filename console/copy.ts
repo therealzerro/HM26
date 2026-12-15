@@ -15,6 +15,7 @@ export const COPY = {
     totals: 'Pro now', leftOut: 'Left out of every count: {n} operator and test accounts, and preview rows.',
     source: { facebook: 'Facebook', pass: 'Pass', admin: 'By hand', crypto: 'Crypto', iap: 'Store' } as Record<string, string>,
     claims: 'Claims queue', noClaims: 'No open claims.', approve: 'Approve', reject: 'Reject',
+    approveReason: 'Facebook subscription confirmed',   // Ledger 2026-12-15 6:33 PM: pre-filled, editable, one tap to accept, still logged
     grant: 'Grant by hand', account: 'Email or 8-character account id', days: 'Days', reason: 'Reason', grantBtn: 'Grant Pro',
     active: 'Active Pro', noActive: 'No active Pro.', end: 'End', openEnded: 'open-ended', linked: 'on the roster', notLinked: 'not on the roster',
     history: 'Entitlement history', find: 'Find', notFound: 'No single account matches.', proNow: 'Pro now', freeNow: 'Free now', internal: 'operator or test account',

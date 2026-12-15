@@ -27,8 +27,9 @@ const table = (head: string[], rows: Kid[][], empty: string) => rows.length === 
   h('tbody', null, ...rows.map(r => h('tr', null, ...r.map((c, i) => h('td', head[i] ? { 'data-label': head[i] } : null, c)))))));
 
 /** Every write asks for a reason first, in the page (no browser prompt), and says what it is about to do. */
-function askReason(what: string, run: (reason: string) => Promise<unknown>, after: () => void): HTMLElement {
+function askReason(what: string, run: (reason: string) => Promise<unknown>, after: () => void, prefill = ''): HTMLElement {
   const r = field(P.reasonFor.replace('{what}', what), { type: 'text', maxlength: '200', autocomplete: 'off' });
+  r.i.value = prefill;
   const said = h('p', { class: 'said', role: 'status' });
   const box = h('form', { class: 'reason' }, r.el);
   const go = h('button', { type: 'submit', class: 'primary' }, P.confirm);
@@ -39,7 +40,8 @@ function askReason(what: string, run: (reason: string) => Promise<unknown>, afte
     go.disabled = true;
     try { await run(r.i.value); after(); } catch (e) { said.textContent = e instanceof Refused ? e.message : 'Try again.'; go.disabled = false; }
   });
-  setTimeout(() => r.i.focus(), 0);
+  // A pre-filled reason (approve): the focus is on Confirm, so one tap accepts it; the text stays editable.
+  setTimeout(() => (prefill ? go : r.i).focus(), 0);
   return box;
 }
 
@@ -48,7 +50,7 @@ async function proTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void):
   try { o = await api.overview(); } catch (e) { if (e instanceof Refused && (e.status === 401 || e.status === 403)) onClosed(); else host.replaceChildren(h('p', { class: 'said' }, 'Could not load. Try again.')); return; }
   const again = () => { void proTab(api, host, onClosed); };
   const slot = h('div', null);
-  const ask = (what: string, run: (r: string) => Promise<unknown>) => { slot.replaceChildren(askReason(what, run, again)); slot.scrollIntoView({ block: 'nearest' }); };
+  const ask = (what: string, run: (r: string) => Promise<unknown>, prefill = '') => { slot.replaceChildren(askReason(what, run, again, prefill)); slot.scrollIntoView({ block: 'nearest' }); };
 
   const totals = h('section', null, h('h2', null, P.totals),
     h('p', { class: 'totals' }, ...Object.entries(o.by_source).map(([s, n]) => h('span', null, h('b', null, String(n)), ' ' + (P.source[s] ?? s)))),
@@ -57,7 +59,7 @@ async function proTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void):
 
   const claims = h('section', null, h('h2', null, P.claims), table([P.col.asked, P.col.member, P.col.id, ''],
     o.claims.map(c => [when(c.created_at), c.email, c.account, h('div', { class: 'row' },
-      button(P.approve, () => ask(`${P.approve} · ${c.account}`, r => api.decide(c.id, true, r)), 'primary'),
+      button(P.approve, () => ask(`${P.approve} · ${c.account}`, r => api.decide(c.id, true, r), P.approveReason), 'primary'),
       button(P.reject, () => ask(`${P.reject} · ${c.account}`, r => api.decide(c.id, false, r))))]), P.noClaims));
 
   const acct = field(P.account, { type: 'text', autocomplete: 'off', required: '' });

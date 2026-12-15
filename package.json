@@ -40,6 +40,8 @@
     "join:build": "tsx join/build.ts",
     "join:og": "tsx join/og.ts",
     "leads:summary": "tsx scripts/leads-summary.ts",
+    "email:board": "tsx scripts/email-board-still.ts",
+    "email:preview": "tsx scripts/email-preview.ts",
     "verify:stream": "tsx scripts/verify-stream.ts",
     "site:sample": "tsx site/build.ts --fixtures",
     "sync:edge-shared": "cp -f lib/engineCore.ts supabase/functions/_shared/engineCore.ts && cp -f lib/dateUtils.ts supabase/functions/_shared/dateUtils.ts && echo 'OK supabase/functions/_shared/ synced from lib/'",

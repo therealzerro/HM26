@@ -250,6 +250,21 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### MKT-110 — SIGN-UP EMAIL WITH THE ALL-DAY BOARD PICTURE (operator, 2026-12-15) · 🟡 EMAIL BUILT, NOT SENT, NO SEND WIRED
+
+**Operator's words 12/15:** when a person enters an email to get today's board free, the email "SHOULD be a screen capture of the allday board, same as reel", with the free ask (create free account / free Facebook group) and a light Pro ask (create Pro account / Facebook Pro group).
+
+- **Board picture — BUILT.** `npm run email:board [-- --date YYYY-MM-DD]` (`scripts/email-board-still.ts`) cuts one still from the day's own reel capture (`assets/marketing/allday_reels/ui_allday_<date>.mp4`, the file the All-Day reel is made from) at 1.5s, cropped to the stamp and the six tiles (1080x840) → `assets/marketing/email/board_allday_<date>.jpg` (~62 KB). No new capture, no encode. Today's file is committed. The picture shows what the reel shows, including the word ENERGY under each tile.
+- **Email — BUILT, PURE.** `lib/leadEmail.ts` `renderLeadEmail()` returns subject, HTML and plain text: header, the picture (alt text lists the six numbers; links to today's page), set time, one line on grading, the free block (one gold button: free Facebook group; "Create a free account" only once that door has an address), one light Pro line with the price from `constants/proOffer.ts` and the official Facebook link ("Go Pro on the site" only once checkout has an address), the definition, why-you-got-this + unsubscribe, 18+ line, postal address. A door that is not open is left out, never shown as coming. One picture, no script, no tracker. **It refuses to build without an https unsubscribe link and a postal address.** Copy is DRAFT (site voice, MKT-108 R-4; passes `site/lint.ts`) — Ledger to read.
+- **Preview — `npm run email:preview -- --date … --numbers … --set "8:23 AM"`** writes `_mkt110_shots/email.html`, `.txt` and phone/desktop pictures. Sends nothing; unsubscribe and address are marked SAMPLE.
+- **NOT BUILT, and why (each is a stop, not a choice):** (1) **the send.** SES is in the sandbox and the production-access case is pending and hands-off (12/15 ruling): it can deliver only to the operator's verified address. (2) **Unsubscribe and delete-my-address** — required before the first send (MKT-109 Part 3); scoped, not built. (3) **Postal address** for the footer — the operator's to give. (4) **A public address for the picture** — an email can only show a hosted image; proposed: the site publish copies the day's still to the site. Not wired. (5) **Timing rule** — the still exists only after the daily reel run; a sign-up before that has no picture of today. Needs a ruling: send at once with the latest board and its date, or hold the first email until today's board is out. (6) Ledger's MKT-109 line "NO email is sent to this list" still stands until the operator and Ledger lift it.
+- **Verified:** jest `leadEmail` 8/8; tsc clean; `check:search-site` OK; price scan OK; pictures looked at (phone 390px, desktop). **Not tested:** any real mail client (Gmail, Apple Mail, Outlook), dark-mode rendering, a real send.
+
+### PARKED 2026-12-15 (Ledger, operator's word) — CLAUDE CODE HOOKS, SAVED PROCEDURES AND HELPER AGENTS (`.claude/` folder) · ⏸ PARKED, NOTHING BUILT
+
+Not to be built. Parked by the operator until the member app is accepted. No hook, no saved procedure, no helper agent, nothing under `.claude/`. The credentials rule in CLAUDE.md (a refused login is a stop) stands as written. Do not re-propose before the member app is accepted.
+
+
 ### MKT-109 — EMAIL BOX ON THE PUBLIC SITE, THE JOIN PAGE, ONE LEAD LIST (Ledger order, operator rulings 2026-12-15; replaces Ledger's earlier email-box and join-page message) · 🟡 IN BUILD · nothing attached to the real domain · no migration applied · no email sent
 
 **Rulings (operator, 12/15, by Ledger):** (1) an email box on the public site; (2) a join page at `join.hitmasterzk.com`, no separate domain; (3) nothing attaches to the real domain until he accepts design and functions — both are built on test addresses.

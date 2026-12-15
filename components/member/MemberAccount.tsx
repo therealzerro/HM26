@@ -29,6 +29,10 @@ import { MEMBER_HELP_EMAIL, SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
 import { go } from '@/components/member/parts';
 import { claimFacebook, getEntitlements, getHomeStream, getSession, setHomeStream, signOut, type MemberSession } from '@/lib/memberAuth';
 import { fmtProDate, proStatus, type EntitlementRow } from '@/lib/proStatus';
+import { getOperatorPreview, setOperatorPreview, type OperatorPreview } from '@/lib/memberData';
+
+// OPS-12: operator-only control. Not member copy: a member's server answer never turns it on.
+const PREVIEW = { label: 'Preview as:', free: 'Free', pro: 'Pro', note: 'Operator preview. The server serves this account as {tier}.' } as const;
 import { loadFollowed, saveFollowed, toggleFollowed } from '@/lib/myStates';
 import { STREAMS } from '@/site/streams';
 
@@ -53,6 +57,7 @@ export default function MemberAccount() {
   const [claimed, setClaimed] = useState(false);
   const [followed, setFollowed] = useState<string[]>([]);
   const [word, setWord] = useState<number | null>(null);
+  const [op, setOp] = useState<OperatorPreview | null>(null); // null until the server says this account is an operator
 
   const load = useCallback(async () => {
     const ses = await getSession();
@@ -61,6 +66,7 @@ export default function MemberAccount() {
     try { setHome(await getHomeStream(ses)); } catch (e: any) { setHome(null); setErr(String(e?.message ?? e)); }
     try { setRows(await getEntitlements(ses)); } catch { setRows([]); } // unreadable = shown as Free; the server still decides
     try { setFollowed(await loadFollowed(ses.user_id, CODES)); } catch { /* none followed */ }
+    try { const o = await getOperatorPreview(ses); setOp(o?.operator === true ? o : null); } catch { setOp(null); } // any failure = no control
   }, []);
   useEffect(() => { void load(); }, [load]);
 
@@ -73,6 +79,12 @@ export default function MemberAccount() {
     if (!session || busy) return;
     setBusy(true); setErr(null);
     try { await claimFacebook(session); setClaimed(true); try { setRows(await getEntitlements(session)); } catch { /* keep what we had */ } }
+    catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
+  };
+  const preview = async (toPro: boolean) => {
+    if (!session || busy || !op || op.pro === toPro) return;
+    setBusy(true); setErr(null);
+    try { const o = await setOperatorPreview(session, toPro); setOp(o?.operator === true ? o : null); try { setRows(await getEntitlements(session)); } catch { /* keep what we had */ } }
     catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
   };
   const out = async () => { await signOut(); router.replace('/sign-in?out=1' as never); };
@@ -111,9 +123,10 @@ export default function MemberAccount() {
   }
 
   const pro = proStatus(rows, Date.now());
-  const isPro = pro.kind === 'pro';
+  const isPro = op ? op.pro === true : pro.kind === 'pro'; // an operator account is what the server serves it as
   const statusLine =
-    pro.kind === 'free' ? M.free
+    op ? PREVIEW.note.replace('{tier}', op.pro ? PREVIEW.pro : PREVIEW.free)
+    : pro.kind === 'free' ? M.free
     : pro.kind === 'revoked' ? M.revoked
     : pro.kind === 'ended' ? (pro.source === 'facebook' ? M.endedFacebook : M.endedDated.replace('{date}', fmtProDate(pro.at)))
     : pro.source === 'facebook' || !pro.until ? M.proFacebook
@@ -152,6 +165,20 @@ export default function MemberAccount() {
         </LinearGradient>
 
         <View style={s.section}>
+          {op ? (
+            <View accessibilityRole="radiogroup" accessibilityLabel={PREVIEW.label} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, marginBottom: 16 }]}>
+              <Text style={{ flex: 1, fontSize: 14, fontWeight: '800', color: colors.text }}>{PREVIEW.label}</Text>
+              {([[false, PREVIEW.free], [true, PREVIEW.pro]] as const).map(([toPro, label]) => {
+                const on = (op.pro === true) === toPro;
+                return (
+                  <TouchableOpacity key={label} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: busy }} disabled={busy} onPress={() => { void preview(toPro); }}
+                    style={{ minHeight: 44, minWidth: 72, alignItems: 'center', justifyContent: 'center', borderRadius: 10, borderWidth: 1.5, borderColor: on ? colors.cyan : colors.border, backgroundColor: on ? colors.cyan + '22' : 'transparent' }}>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: on ? colors.cyan : colors.textSecondary }}>{label}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          ) : null}
           <Text style={s.sectionLabel}>{L.secPlan}</Text>
           <View style={isPro ? s.planActiveCard : s.planFreeCard}>
             <Text style={s.planLine}>{statusLine}</Text>

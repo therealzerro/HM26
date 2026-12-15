@@ -45,6 +45,7 @@ const EMPTY: Record<string, unknown> = { member_boards: [], member_matches: [], 
     const pro = o.tier === 'pro';
     const ctx = await browser.newContext({ viewport: { width: o.w, height: o.h }, deviceScaleFactor: o.dpr, isMobile: o.w < 600, hasTouch: o.w < 600, colorScheme: o.theme as 'dark' | 'light' });
     await ctx.addInitScript(([theme, signedIn]) => {
+      try { void localStorage; } catch { return; }                              // a blank or blocked page has no storage
       localStorage.setItem('hm:theme-mode', theme as string);
       if (signedIn) localStorage.setItem('hm:member-session', JSON.stringify({ access_token: 'sample', refresh_token: 'sample', expires_at: Math.floor(Date.now() / 1000) + 86400, user_id: '00000000-0000-4000-8000-000000000001', email: 'sample@example.com' }));
     }, [o.theme, o.signedIn] as const);
@@ -60,14 +61,17 @@ const EMPTY: Record<string, unknown> = { member_boards: [], member_matches: [], 
       }
       return json(sampleAnswer(fn, body, pro));
     });
+    // Nothing leaves this machine: a link out of the app (a Free member sent to the site's Pro page) is stopped and written down.
+    let sentTo = '';
+    await ctx.route(u => u.hostname !== 'localhost' && !u.hostname.endsWith('supabase.co'), route => { if (route.request().isNavigationRequest() && !sentTo) sentTo = route.request().url(); return route.abort(); });
     const page = await ctx.newPage(); const errs: string[] = [];
     page.on('pageerror', e => errs.push(String(e).slice(0, 160)));
     await page.goto(base + o.addr, { waitUntil: 'load' }).catch(() => undefined);
     await page.waitForTimeout(o.state === 'error' ? 4500 : 2200);
     if (o.act) await o.act(page).catch(e => errs.push('act: ' + String(e).slice(0, 120)));
-    const away = !page.url().startsWith(base);
+    const away = !!sentTo || !page.url().startsWith(base);
     const name = `${String(o.n).padStart(2, '0')}_${o.screen}__${o.state}__${o.tier}__${o.w}__${o.theme}`;
-    const rec: Record<string, unknown> = { name, landed: away ? new URL(page.url()).origin + new URL(page.url()).pathname : new URL(page.url()).pathname, errors: errs };
+    const rec: Record<string, unknown> = { name, landed: away ? (sentTo || page.url()) : new URL(page.url()).pathname, errors: errs };
     if (!away) {
       // measured faults: sideways overflow, and controls smaller than 44 px
       Object.assign(rec, await page.evaluate(() => {
@@ -86,21 +90,25 @@ const EMPTY: Record<string, unknown> = { member_boards: [], member_matches: [], 
     await ctx.close();
   };
   const want = (s: string) => !only.length || only.includes(s);
+  const jobs: Parameters<typeof shoot>[0][] = [];
   for (const [w, h, dpr] of WIDTHS) for (const theme of ['dark', 'light']) {
     // 01: the sign-in page, a visitor (no session)
     if (want('sign-in')) {
       const base1 = { n: 1, screen: 'sign-in', addr: '/sign-in', tier: 'visitor', w, h, dpr, theme, signedIn: false };
-      await shoot({ ...base1, state: 'open' });
+      jobs.push({ ...base1, state: 'open' });
       const send = (email: string) => async (page: import('playwright').Page) => { await page.locator('input').first().fill(email); await page.keyboard.press('Enter'); await page.waitForTimeout(1500); };
-      await shoot({ ...base1, state: 'sent', act: send('sample@example.com') });
-      await shoot({ ...base1, state: 'bad-address', act: send('not-an-address') });
-      await shoot({ ...base1, state: 'error', act: send('sample@example.com') });
+      jobs.push({ ...base1, state: 'sent', act: send('sample@example.com') });
+      jobs.push({ ...base1, state: 'bad-address', act: send('not-an-address') });
+      jobs.push({ ...base1, state: 'error', act: send('sample@example.com') });
     }
     for (const tier of ['free', 'pro']) for (const [i, [screen, addr]] of SCREENS.entries()) {
       if (!want(screen)) continue;
-      for (const state of STATES) await shoot({ n: i + 2, screen, addr, state, tier, w, h, dpr, theme, signedIn: true });
+      for (const state of STATES) jobs.push({ n: i + 2, screen, addr, state, tier, w, h, dpr, theme, signedIn: true });
     }
   }
+  let next = 0;
+  await Promise.all(Array.from({ length: Number(process.env.WORKERS ?? 3) }, async () => { while (next < jobs.length) await shoot(jobs[next++]); }));
+  log.sort((a, b) => String(a.name).localeCompare(String(b.name)));
   fs.writeFileSync(path.join(out, '_measured.json'), JSON.stringify(log, null, 1));
   await browser.close(); server.close();
 })();

@@ -254,6 +254,26 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 - **2026-12-15.** Rules added to `CLAUDE.md` ("Ledger channel — GitHub Issues"): one issue per order, title `LEDGER:`, label `ledger`; worked when the operator says "check the channel"; replies as comments; only the repo owner's account (`therealzerro`) is read as an order; an issue is never the operator's yes; the repo is PUBLIC (confirmed), so no key, address, lead row or private detail in any comment; the operator wins a disagreement; Ledger's issues are never closed by me. Label `ledger` created. Open issues under it at filing: 0. Not tested: posting a comment (none was asked for). Note: Ledger writes from the owner's account, so an issue cannot be told apart from the operator by author; rule 6 covers that.
 
+### OPS-12 — OPERATOR FREE / PRO SWITCH (Ledger work order 2026-12-15 3:40 PM, part B) · 🟡 BUILT, NOT APPLIED — one migration and the operator's own account id wait on his yes
+
+**Shape (B2).** A stored list, `public.internal_accounts (user_id, kind 'operator' | 'test', note, added_at)`: account ids only, no email, no name; row security on, no policy, no grant to a browser role. The operator adds his own account id by SQL. Nothing in the bundle or typed in a browser decides who is an operator.
+**What the server serves (B1).** `is_pro(uuid)` (same signature and grants) now answers, for an account listed as operator, by the preview row alone — so "Free" is Free even if that account also holds a real Pro grant — and for everyone else never counts a preview row. Every member function already asks `is_pro()`, so boards, results, record, Pattern Explorer and `member_access` all follow.
+**The switch (B3, B4).** `operator_preview_set(p_pro)`: refused with 42501 unless the caller's own account id is listed as operator; ends any active preview row; for Pro writes a `pro_entitlements` row with source `operator_preview` (new allowed source), created_by `operator-preview`, ending by itself after 30 days. `operator_preview_state()`: a member gets `{"operator": false}` and nothing else. Counts: `member_signup_sources_summary` and `pro_admin_overview` leave out internal accounts and preview rows.
+**Account screen (B5).** "Preview as: Free | Pro" (two radio buttons, 44 px), drawn only when the server answered `operator: true`; any failure or other answer leaves it off. The plan pill and status line of an operator account follow what the server serves. The old triple tap stays gone (test).
+
+| Check | Result |
+|---|---|
+| Client sends only the session and the choice; two server calls | pass |
+| A refused switch (403) surfaces as a refusal | pass |
+| Control renders only from the server's `operator === true`; three places set it, all from a server answer | pass |
+| No address, no stored flag, no triple tap in member code | pass |
+| Migration: list closed to browsers, ids only; `is_pro` rule; refusal; marked self-ending row; counts leave internal accounts out | pass (text of the migration) |
+| Full suite, run to the end | 674 / 674 |
+| Database behaviour (member refused, operator Free despite a real grant, Pro, back to Free, one active row after two switches, stray preview row on a member does nothing, test account refused, overview count) | **NOT RUN** — `supabase/tests/ops12_operator_preview_check.sql` runs after the apply and rolls itself back |
+
+**Needs the operator's yes:** (1) apply `2026_12_15_ops12_operator_preview.sql` alone; (2) he names which signed-in account is his (I add the id to the list by SQL, or he does); (3) his `member-deploy` run for the Account control.
+**Flags for Ledger:** the control's words ("Preview as:", "Free", "Pro", "Operator preview. The server serves this account as Free.") are operator-only and not in the member strings list. The preview row ends after 30 days by itself (the table requires an end date for every source but Facebook); say if another length is wanted. The label is present in the member bundle but inert (B4 allows either).
+
 ### OPS-11 — WHO RULES WHAT (operator, by Ledger's paste 2026-12-15 3:41 PM ET) · ✅ RECORDED, STANDING
 
 Operator: "we dont have time to agree or overrule! i am putting you in charge, use your best judgement, you know the objectives." Ledger now rules on design, copy, screen content, priorities and scope without the operator's sign-off; work is not held for his agreement. **Unchanged, the operator's own word in the session:** every deploy, migration, publish, key or secret; anything in AWS; the real domain; any send; any spend; the engine-change gate; the four waiting deploys and stage 2b. What is needed from him goes in ONE short ordered list at a time. Where a ruling is missing: honest claims (STAT-01), then member conversion, then match with the classic app — build, flag in the channel, keep moving. Written into `CLAUDE.md` ("Who rules what").

@@ -39,6 +39,14 @@ async function rpc<T>(s: MemberSession, fn: string, args: Record<string, unknown
   return (await res.json()) as T;
 }
 export const getAccess = (s: MemberSession, d: Deps = defaultDeps()) => rpc<MemberAccess | null>(s, 'member_access', {}, d);
+/**
+ * OPS-12 — the operator's Free / Pro preview. The SERVER decides who is an operator (a stored list of
+ * account ids) and what that account is served; a member gets { operator: false } and a refused switch.
+ * Nothing here unlocks anything: every screen still asks member_access.
+ */
+export interface OperatorPreview { operator: boolean; pro?: boolean }
+export const getOperatorPreview = (s: MemberSession, d: Deps = defaultDeps()) => rpc<OperatorPreview>(s, 'operator_preview_state', {}, d);
+export const setOperatorPreview = (s: MemberSession, pro: boolean, d: Deps = defaultDeps()) => rpc<OperatorPreview>(s, 'operator_preview_set', { p_pro: pro }, d);
 export const getBoards = (s: MemberSession, from: string, to: string, d: Deps = defaultDeps()) => rpc<BoardRow[]>(s, 'member_boards', { p_from: from, p_to: to }, d);
 export interface ResultRow { date_et: string; jurisdiction: string; game: string | null; session: 'midday' | 'evening'; result_digits: string; comboset_sorted: string }
 export const getResults = (s: MemberSession, from: string, to: string, stream: string | null = null, d: Deps = defaultDeps()) => rpc<ResultRow[]>(s, 'member_results', { p_from: from, p_to: to, p_stream: stream }, d);

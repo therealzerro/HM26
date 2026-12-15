@@ -1,6 +1,6 @@
 // site-board — MKT-111 (Ledger 2026-12-15): today's All-Day board for the public site, read-only.
-// BUILT, NOT DEPLOYED: needs the operator's yes, its migration (2026_12_15_mkt111_site_board.sql) and
-// one secret only the operator sets (SITE_MEMBER_TOKEN_SECRET).
+// DEPLOYED v1 2026-12-15 on the operator's yes. Needs its migration (2026_12_15_mkt111_site_board.sql, applied) and
+// one secret only the operator sets (SITE_MEMBER_TOKEN_SECRET, set by him).
 //
 // THE HARD GATE. Today's numbers 2 to 6 are in no page, no script and no other public answer until
 // the day is fully graded. This function is the only door to them, and it opens only when ALL hold:

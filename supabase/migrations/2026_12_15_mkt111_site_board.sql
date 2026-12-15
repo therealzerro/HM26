@@ -1,6 +1,7 @@
 -- MKT-111 (Ledger 2026-12-15) — landing pages v3: ENERGY on the site's board view, and the one
 -- read-only function behind the new site-board edge function.
--- STATUS: DRAFT — NOT APPLIED. Needs the operator's yes. Apply this file alone; never with "db push".
+-- STATUS: APPLIED 2026-12-15 about 3:00 PM Eastern on the operator's yes ("go ahead with 2-4"), this file alone, by the
+-- management API; history row 20261215195931 mkt111_site_board. Never with "db push".
 --
 -- READ-ONLY, ADDITIVE. No engine file, no engine table and no engine row is touched: the view only
 -- reads a value the engine already stored with each posted number (adaptive_tracking.energy_score).

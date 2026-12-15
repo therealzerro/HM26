@@ -307,6 +307,23 @@ Pictures (sample rows, not committed): `_mkt111_shots/sample_home_A|B|C|D_*`, `s
 4. Publish the site to the test address (his `site-deploy` run).
 Then step 3: real-data phone pictures and the view-source and network test.
 
+**Applied and deployed 2026-12-15 about 3:00 PM Eastern, on the operator's word in the session ("1. done, go ahead with 2-4").**
+
+| Step | Result |
+|---|---|
+| 1. `SITE_MEMBER_TOKEN_SECRET` | present, confirmed by name only (never read) |
+| 2. Migration `2026_12_15_mkt111_site_board.sql`, alone, by file | **APPLIED**; history `20261215195931 mkt111_site_board` |
+| — view `site_public_boards` | 6 columns, `energy` present; readers unchanged (service role, `site_build`); today's All-Day board: 6 rows, 6 with ENERGY |
+| — `site_board_today()` | public key: no; signed-in user: no; service role: yes |
+| — rolled-back test | visitor: 1 row (posted 1st); member: 6 rows; `before` true; 2 limit rows written then rolled back; 0 left behind |
+| 3. `site-board` | **DEPLOYED v1**, active |
+| 3. `web-lead` | **REDEPLOYED**, active, now version 8 (it was 5 at 1:40 PM; I made one deploy) |
+| — outside probe, no token | 200, 1 row, rank 1 only, fields `rank n e` + `date set_at before member`, `no-store` |
+| — outside probe, forged token / junk header | 401 / 401 |
+| — outside probe, wrong method | 405 |
+| — valid-token answer on the live function | **NOT TESTED**: a real token comes only from a real sign-up through the bot check |
+| 4. Publish to the test address | **NOT DONE**: starting `site-deploy` from this session was refused (403, the codespace login cannot start workflows). Stopped there per the credentials rule; no other key was tried. It is the operator's run. |
+
 ---
 *Earlier entry (plan and questions):*
 

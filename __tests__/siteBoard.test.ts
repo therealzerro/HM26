@@ -143,9 +143,9 @@ describe('the files around it', () => {
     expect(code).toContain('/rest/v1/rpc/site_board_today');
     expect(code).not.toMatch(/rest\/v1\/(adaptive_tracking|slate_snapshots|site_public_boards)/);
   });
-  it('the migration: marked not applied, read-only, service role only, release and late-board rules kept', () => {
+  it('the migration: read-only, service role only, release and late-board rules kept', () => {
     const body = sql.replace(/^\s*--.*$/gm, '');
-    expect(sql).toContain('STATUS: DRAFT — NOT APPLIED');
+    expect(sql).toContain('STATUS: APPLIED 2026-12-15');
     expect(body).not.toMatch(/\b(update|delete from|alter table|drop|truncate)\b/i);
     expect((body.match(/insert into/gi) ?? []).length).toBe(1);                // the one rate-limit row
     expect(body).toContain('insert into web_lead_attempts (bucket) values (p_net_key);');

@@ -93,6 +93,6 @@ Deno.serve(async (req: Request) => {
   if (outcome === 'limited') return json(429, { error: 'try_again' });
   // 'added' and 'already' answer alike, token included (MKT-111): the token holds nothing personal and
   // opens only today's free board, so a repeat address is not told apart from a new one.
-  // NOT DEPLOYED until the operator's yes.
+  // Deployed 2026-12-15 on the operator's yes.
   return json(200, { ok: true, ...(MEMBER_SECRET.length >= MIN_MEMBER_SECRET ? { token: await mintMemberToken(MEMBER_SECRET, Date.now()) } : {}) });
 });

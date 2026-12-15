@@ -324,6 +324,8 @@ Then step 3: real-data phone pictures and the view-source and network test.
 | — valid-token answer on the live function | **NOT TESTED**: a real token comes only from a real sign-up through the bot check |
 | 4. Publish to the test address | **NOT DONE**: starting `site-deploy` from this session was refused (403, the codespace login cannot start workflows). Stopped there per the credentials rule; no other key was tried. It is the operator's run. |
 
+**Ledger rulings on the flags, 2026-12-15 2:57 PM (by paste), applied:** (1) both whole-line exemptions approved, no general loosening; (2) 60 KB approved — the build now reports any page over 58 KB in its summary line (`NEAR BUDGET`); (3) small line is now "No password. No card." so "Unsubscribe any time." is said once; (4) "in exact order", "Oldest first" / "Newest first", "No match" approved — the pairs-table note, the 365-day privacy sentence and the /record/ intro quoted on issue #2 for a ruling; (5) no address list on `site-board` accepted, revisit at launch; (6) when the board shown in state A is not yesterday's, the heading is "The board for {date}, graded" (test added); (7) accepted as built. Step 3 pictures to add: a state page in state C with a FREE MEMBERS row opened, and the scripts-off board card.
+
 ---
 *Earlier entry (plan and questions):*
 

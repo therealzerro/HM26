@@ -133,7 +133,7 @@ const JS = `document.documentElement.classList.add('js');(function(){var d=docum
 const LEAD = {
   // MKT-111 (Ledger 2026-12-15): the field under the board card. Words are Ledger's.
   field: 'Email address', button: 'Open all six, free', consent: CONSENT_TEXT,
-  small: 'No password. No card. Unsubscribe any time.',
+  small: 'No password. No card.', // Ledger 12/15 2:57 PM: the consent line already says "Unsubscribe any time."; say it once
   door: 'or join the free group on Facebook',
   noScript: ['Turn on JavaScript to open all six, or ', 'join the free group on Facebook', '.'],
   done: LIST_MAIL_LIVE ? LEAD_COPY_NEXT.siteDone : "You're on the list. The daily email starts soon. Until then, today's numbers are on this page every morning.",
@@ -368,7 +368,7 @@ export function boardCard(ctx: Ctx, page: SourcePage, type: PageType, o: { strea
   const m1 = o.stream ? CARD.memberBefore(o.stream.name) : CARD.setBefore;
   const stampText = shown && set ? (shown.final ? CARD.graded : set.before ? l1 : l0).replace('{t}', set.clock) : '';
   const old = k.st === 'a' || k.st === 'e';
-  const label = k.last && k.last.date === dayBefore(ctx.today) ? CARD.yesterday : k.last ? `The ${fmtShort(k.last.date)} board, graded` : '';
+  const label = k.last && k.last.date === dayBefore(ctx.today) ? CARD.yesterday : k.last ? `The board for ${fmtShort(k.last.date)}, graded` : ''; // Ledger 2:57 PM: never "Yesterday's" unless it is
   return `<section class="bc" data-card data-st="${k.st}" data-rel="${releaseInstant(ctx.today, 'allday').getTime()}" data-ep="${esc(SITE.lead.boardEndpoint)}" data-l1="${esc(l1)}" data-l0="${esc(l0)}" data-m1="${esc(m1)}" data-m0="${esc(CARD.set)}">
 <div class="bcard">${cardHead(shown, set, ctx.today)}
 ${old ? `<p class="bn" data-old>${k.st === 'a' ? CARD.notYet : CARD.notPosted}</p>` : ''}${k.st === 'a' && shown ? `<p class="by mono" data-old>${esc(label)}</p>` : ''}
@@ -474,7 +474,7 @@ function proofSection(ctx: Ctx): string {
   const l = cardState(ctx).last;
   if (!l) return '';
   const misses = 6 - l.rows.filter(r => best(l.matches, r.rank)).length;
-  const head = l.date === dayBefore(ctx.today) ? HOME.proofH : `The ${fmtShort(l.date)} board, graded`;
+  const head = l.date === dayBefore(ctx.today) ? HOME.proofH : `The board for ${fmtShort(l.date)}, graded`;
   return `<section class="proofs"><h2>${esc(head)}</h2>
 <div class="bcard">${cardHead(l, boardSetAt(l.rows, ctx.data.cutoffs), ctx.today)}${tiles(l)}</div>
 ${proofLine(ctx, l.date)}

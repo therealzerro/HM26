@@ -189,6 +189,8 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     // Design 4.1: HTML + CSS + JS under 60 KB per page before fonts.
     // Stream pages: 110 KB (statistics ruling D1).
     // Stream pages v2 (Ledger 2026-12-14): 45 KB before fonts. Every other page: 60 KB.
+    // Ledger 12/15 2:57 PM: 60 KB is the limit; any page over 58 KB is reported in the summary line.
+    if (Buffer.byteLength(p.html) > 58 * 1024 && Buffer.byteLength(p.html) <= 60 * 1024) flags.push(`NEAR BUDGET: ${p.path} is ${(Buffer.byteLength(p.html) / 1024).toFixed(1)} KB`);
     const budget = 60 * 1024; // MKT-111: one budget, 60 KB a page (state pages were held to 45 before v3)
     if (Buffer.byteLength(p.html) > budget) findings.push({ page: p.path, where: 'html', rule: 'page-over-60kb', term: String(Buffer.byteLength(p.html)) });
     // No secret, key or connection string may reach a built file (L).

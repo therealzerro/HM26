@@ -224,7 +224,7 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
   it('carries the h1, sub, board card, stamp, field and gold button, in that order', () => {
     const h = home(at('09:00'));
     expect(h).toContain("<title>Today's 6 Pick 3 numbers, free before the draw | HitMaster ZK6</title>".replace("'", '&#39;').replace('&#39;', "'"));
-    const order = ["<h1>Today's 6 Pick 3 numbers. Free, before the draw.</h1>", 'One is open. Your email opens the other five, today and every morning.', 'class="bcard"', 'class="stamp"', '>Email address</label>', '>Open all six, free</button>', 'or join the free group on Facebook', 'No password. No card. Unsubscribe any time.', '<main']
+    const order = ["<h1>Today's 6 Pick 3 numbers. Free, before the draw.</h1>", 'One is open. Your email opens the other five, today and every morning.', 'class="bcard"', 'class="stamp"', '>Email address</label>', '>Open all six, free</button>', 'or join the free group on Facebook', 'No password. No card.', '<main']
       .map(x => h.indexOf(x));
     expect(order.every(i => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
@@ -254,6 +254,14 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
     expect(card).toContain('<div class="tiles" data-tiles></div>');
     expect(card).not.toMatch(/<b>\d{3}<\/b>/);
     expect(h).not.toContain('data-board="allday:2026-12-14"');
+  });
+  it('state A with an older board names its date, never "Yesterday\'s" (Ledger 12/15 2:57 PM); "Unsubscribe any time." is said once', () => {
+    const f = variant('gap', raw => { raw.days = raw.days.map((d: any) => d.slate_date === '2026-12-13' ? { ...d, graded_final: false } : d); });
+    const h = home(at('08:00'), f);
+    expect(h).toContain('The board for Dec 12, graded');
+    expect(h).not.toContain("Yesterday's board, graded");
+    expect(h).toContain('data-board="allday:2026-12-12"');
+    expect(text(home(at('09:00'))).split('Unsubscribe any time.').length - 1).toBe(1);
   });
   it('graded (state D): all six open to everyone with their marks; the stamp says graded after the draws', () => {
     const f = variant('graded', raw => { raw.days = raw.days.map((d: any) => d.slate_date === '2026-12-14' ? { ...d, graded_final: true } : d);
@@ -676,7 +684,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
         expect([path, (h.match(/<form/g) ?? []).length, (h.match(/data-lead="/g) ?? []).length]).toEqual([path, 1, 1]);
         expect(h).toContain(`data-lead="${id}"`);
         const t = text(h);
-        for (const line of ['Email address', 'Open all six, free', 'One email a day. Free. Unsubscribe any time. 18 and over. No password. No card. Unsubscribe any time.', 'or join the free group on Facebook',
+        for (const line of ['Email address', 'Open all six, free', 'One email a day. Free. Unsubscribe any time. 18 and over. No password. No card.', 'or join the free group on Facebook',
 
           "You're on the list. The daily email starts soon. Until then, today's numbers are on this page every morning."]) expect(t).toContain(line);
         expect(h).toContain("That doesn't look like an email address. Check it and try again.".replace("'", '&#39;').replace('&#39;', "'"));

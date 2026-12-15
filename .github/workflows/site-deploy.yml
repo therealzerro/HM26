@@ -10,7 +10,7 @@
 # uploaded and the last good site stays up.
 #
 # Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and SITE_DB_URL (the
-# read-only `site_build` login). Without SITE_DB_URL the pages are built with
+# read-only `site_build` login). Variables: SITE_INDEX, SITE_TURNSTILE_SITE_KEY (MKT-109, optional). Without SITE_DB_URL the pages are built with
 # no board, match or result rows at all — sample rows are never uploaded.
 name: site-deploy
 
@@ -61,6 +61,9 @@ jobs:
           SITE_DB_URL: ${{ secrets.SITE_DB_URL }}
           SITE_CF_ANALYTICS_TOKEN: ${{ secrets.SITE_CF_ANALYTICS_TOKEN }}
           SITE_INDEX: ${{ vars.SITE_INDEX }}
+          # MKT-109: the email box's public bot-check key. A repository VARIABLE (not a secret, never in code).
+          # Unset = no email box; the pages build exactly as before. Set it only after TURNSTILE_SECRET_KEY is on the web-lead function.
+          SITE_TURNSTILE_SITE_KEY: ${{ vars.SITE_TURNSTILE_SITE_KEY }}
         run: |
           set -o pipefail
           if [ -n "$SITE_DB_URL" ]; then

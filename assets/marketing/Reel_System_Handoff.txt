@@ -7,7 +7,7 @@ CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
-v7.79 (2026-12-15, evening) — JOIN PAGE AND EMAIL BOX BUILT LOCALLY (MKT-109). NO CAPTION CHANGE, NOTHING LIVE.
+v7.79 (2026-12-15, about 11 AM Eastern) — JOIN PAGE AND EMAIL BOX BUILT LOCALLY (MKT-109). NO CAPTION CHANGE, NOTHING LIVE.
   The join page exists only as local files; it has no address yet. JOIN_LINK_LIVE is still OFF: no caption, comment, reel or ad may carry the join address until the operator turns it on. The valve of v7.78 stands unchanged.
 
 v7.78 (2026-12-15, afternoon) — THE VALVE CHANGED (Ledger order, operator rulings 12/15). NO CAPTION CHANGE.

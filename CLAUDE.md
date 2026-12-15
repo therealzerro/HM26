@@ -8,6 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **`MASTER_AUDIT.md` is the single source of truth** for all bugs, fixes, and architectural debt. Update it whenever you fix or discover an issue.
 - **ZK6 engine must be fully stable before any work on ZK30.** The `engines/zk30.ts` file is an early-stage parallel build; leave it alone until ZK6 is verified.
 - **Never trust MASTER_AUDIT.md claims as facts** — verify by reading the actual code before acting.
+- **Credentials: a refused login is a stop (Ledger, 2026-12-15, standing).** When a login, token or key is refused (expired, invalid, no permission), stop and report it. Do not try any other stored token or key (`.env.backtest`, `.env`, another profile, another tool) to get the same action done. The operator runs `supabase login` himself; never ask for, read or echo a token. Never set, change or create a key or secret — those are the operator's.
 
 ## Dev Commands
 

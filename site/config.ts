@@ -39,6 +39,15 @@ export const SITE = {
    */
   briefBase: 'https://tgagarhwqbdcwoqhpapi.supabase.co/storage/v1/object/public/marketing-reels/briefs',
   siteDoors: { freeAccountUrl: '' as string, proCheckoutUrl: '' as string },
+  /**
+   * THE EMAIL BOX (MKT-109, Ledger order 2026-12-15). It stands where "Create a free account —
+   * Opening soon" stood, until accounts open (freeAccountUrl set). The form posts to our one
+   * function; the bot check loads only when the visitor touches the field.
+   * siteKey comes from the build's environment (SITE_TURNSTILE_SITE_KEY). EMPTY = NO BOX: the
+   * pages keep "Create a free account — Opening soon" exactly as before. So nothing changes on
+   * any published page until the function is live and the operator hands the build a key.
+   */
+  lead: { endpoint: 'https://tgagarhwqbdcwoqhpapi.supabase.co/functions/v1/web-lead', get siteKey(): string { return process.env.SITE_TURNSTILE_SITE_KEY ?? ''; } },
 } as const;
 
 /** Release clock — the TypeScript mirror of public.site_board_released() (R3). */

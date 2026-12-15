@@ -169,7 +169,8 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     const budget = (p.type === 'state' ? 45 : 60) * 1024;
     if (Buffer.byteLength(p.html) > budget) findings.push({ page: p.path, where: 'html', rule: p.type === 'state' ? 'page-over-45kb' : 'page-over-60kb', term: String(Buffer.byteLength(p.html)) });
     // No secret, key or connection string may reach a built file (L).
-    if (/postgres(ql)?:\/\/|service_role|eyJhbGciOi|supabase\.co/i.test(p.html)) findings.push({ page: p.path, where: 'html', rule: 'no-secret-in-output', term: '' });
+    // The email box's own endpoint (MKT-109) is the one address of ours a page may carry: it is a public form target, not a key.
+    if (/postgres(ql)?:\/\/|service_role|eyJhbGciOi|supabase\.co/i.test(p.html.split(SITE.lead.endpoint).join(''))) findings.push({ page: p.path, where: 'html', rule: 'no-secret-in-output', term: '' });
   }
   for (const id of ['definition'] as const) {
     if (!pages[0].html.includes(VERBATIM[id])) findings.push({ page: '/', where: 'body', rule: `verbatim-${id}-missing`, term: '' });

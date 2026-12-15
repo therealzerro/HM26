@@ -10,6 +10,8 @@
  * Every page reads and every link works with scripts off. The one inline
  * script only shows/hides the sticky bar and plays the one grading motion.
  */
+import { MEMBER_HELP_EMAIL } from '../constants/searchSite';
+import { CONSENT_TEXT, CONSENT_VERSION, type SourcePage } from '../supabase/functions/_shared/webLead';
 import { FIRST_DRAW_ET, SITE, withUtm, type PageType, type Scope } from './config';
 import { VERBATIM } from './lint';
 import { STREAMS, streamByCode, streamLabel, type Stream } from './streams';
@@ -82,6 +84,7 @@ p{margin:0 0 16px}.small{font-size:16px;line-height:24px;color:var(--small)}.nig
 .proof{display:block;text-align:center;margin:14px 0 0;color:var(--paper);font-weight:700;font-size:16px;line-height:22px}.night{padding-top:16px}
 .brief{margin:16px 0 0}.brief img{display:block;width:100%;height:auto;border-radius:14px}.brief figcaption{margin-top:8px}.doors{margin-bottom:28px}.doors .btn{margin-top:12px}.btn.door{background:var(--paper);border:2px solid var(--ink)}.btn.soon{flex-direction:column;opacity:.6;cursor:default;border-style:dashed}.btn.soon small{font-weight:400;font-size:14px;line-height:18px}
 .notice{border:2px solid var(--paper);border-radius:16px;padding:12px 16px;margin:0 0 8px}
+.lead{border:2px solid var(--ink);border-radius:16px;padding:20px 16px;margin:24px 0}.lead h2,.lead h3{font-size:20px;line-height:26px;margin:0 0 12px}.leadf{display:none}.js .leadf{display:block}.leadf[hidden],.js .leadf[hidden]{display:none}.leadf label{display:block;font-weight:700;margin:0 0 6px}.leadf input{display:block;width:100%;box-sizing:border-box;min-height:52px;padding:8px 14px;border:2px solid var(--ink);border-radius:12px;font:inherit;color:var(--ink);background:#fff;margin:0 0 12px}.leadf [data-ts]:not(:empty){margin:0 0 12px}.leadf button{width:100%;border:0;cursor:pointer;font:inherit;font-weight:700}.leadf button[disabled]{opacity:.6}.lead-msg{font-weight:700;margin:12px 0 0}.lead-done{font-weight:700;margin:12px 0 0}.night .lead{border-color:var(--paper);margin:16px 0 0}.night .lead-msg,.night .lead-done,.night .leadf label{color:var(--paper)}
 .card{border:2px solid var(--ink);border-radius:16px;padding:24px;margin:32px 0}.card p:first-child{margin-bottom:16px}
 .strip{display:flex;flex-wrap:wrap;gap:8px 14px;margin:12px 0 16px}.day{display:inline-flex;gap:3px}
 .tile{width:14px;height:22px;border-radius:4px;background:var(--ink);opacity:.2}.tile.m{opacity:1;background:var(--ink)}.tile.st{opacity:1;background:var(--gold);border:1.5px solid var(--ink)}
@@ -120,6 +123,38 @@ footer nav a{display:inline-block;min-height:48px;line-height:48px;margin-right:
 /** The only script: sticky bar show/hide and the one grading motion (4.2). */
 const JS = `document.documentElement.classList.add('js');(function(){var d=document,s=d.querySelector('.sticky'),h=d.querySelector('[data-hero-btn]'),f=d.querySelector('footer'),hv=!!h,fv=false;function u(){if(s)s.hidden=hv||fv}if(!('IntersectionObserver'in window)){d.querySelectorAll('.board.graded').forEach(function(b){b.classList.add('in')});return}if(s&&f){if(h)new IntersectionObserver(function(e){hv=e[0].isIntersecting;u()}).observe(h);new IntersectionObserver(function(e){fv=e[0].isIntersecting;u()}).observe(f)}var o=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');o.unobserve(e.target)}})},{threshold:.4});d.querySelectorAll('.board.graded').forEach(function(b){o.observe(b)})})();`;
 
+// ── The email box (MKT-109, Ledger order 2026-12-15) ───────────────────────────
+// It stands where "Create a free account — Opening soon" stood, until accounts open.
+// One box a page. Copy is Ledger's, word for word. The bot check (Cloudflare Turnstile) is the
+// only outside script and loads when the visitor first touches the field, never with the page.
+const LEAD = {
+  stream: 'Get {State} results and today\'s six numbers by email',
+  other: "Get today's six numbers by email",
+  field: 'Email address', button: 'Send them to me', consent: CONSENT_TEXT,
+  done: "You're on the list. The daily email starts soon. Until then, today's numbers are on this page every morning.",
+  bad: "That doesn't look like an email address. Check it and try again.",
+  fail: 'Something went wrong. Try again in a minute.',
+} as const;
+/** The privacy paragraph for the list (MKT-109 Part 3). DRAFT until Ledger has read it; the join page carries the same one. */
+export const LEAD_PRIVACY = 'If you put your email address in the box, we keep the address, the state or province you chose or were reading (if any), which page the box was on, a short tag from the link that brought you (if it had one), the wording you agreed to, and the date and time. We keep it for one purpose: to send you the daily email once it starts. No email is sent yet. We do not sell the list or pass it to anyone. The box runs a bot check by Cloudflare when you use it, which may set a cookie of its own, and for one day we keep a scrambled form of your network address that cannot be read back, to stop repeat sign-ups. To be removed, write to {email} from the address you gave and we delete it. Every email will carry a link to unsubscribe.';
+/** Shown only while accounts are not open (the box replaces that door) AND the build was handed a bot-check key. No key = the pages stay as they were. */
+export const leadOpen = () => !SITE.siteDoors.freeAccountUrl && !!SITE.lead.siteKey;
+export function emailBox(page: SourcePage, o: { stream?: Stream; level?: 'h2' | 'h3' } = {}): string {
+  if (!leadOpen()) return '';
+  const h = o.level ?? 'h2';
+  return `<section class="lead" id="email"><${h}>${esc(o.stream ? LEAD.stream.replace('{State}', o.stream.name) : LEAD.other)}</${h}>
+<form class="leadf" data-lead="${page}"${o.stream ? ` data-stream="${esc(o.stream.slug)}"` : ''} data-consent="${CONSENT_VERSION}" data-ep="${esc(SITE.lead.endpoint)}" data-key="${esc(SITE.lead.siteKey)}" data-bad="${esc(LEAD.bad)}" data-fail="${esc(LEAD.fail)}" novalidate>
+<label for="lead-e">${LEAD.field}</label>
+<input id="lead-e" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
+<div data-ts></div>
+<button class="btn" type="submit">${LEAD.button}</button>
+<p class="lead-msg" role="alert" hidden></p>
+</form>
+<p class="note small">${esc(LEAD.consent)}</p>
+<p class="lead-done" role="status" tabindex="-1" hidden>${esc(LEAD.done)}</p></section>`;
+}
+const LEAD_JS = String.raw`(function(){var d=document,f=d.querySelector('form[data-lead]');if(!f||!window.fetch)return;var g=function(n){return f.getAttribute(n)||''},ep=g('data-ep'),key=g('data-key'),box=f.querySelector('[data-ts]'),msg=f.querySelector('.lead-msg'),done=f.parentNode.querySelector('.lead-done'),btn=f.querySelector('button'),inp=f.querySelector('input'),tok='',wid=null,want=false,q='';try{q=new URLSearchParams(location.search).get('src')||''}catch(e){}var src=/^[A-Za-z0-9_]{1,24}$/.test(q)?q:'';function say(t){msg.textContent=t;msg.hidden=!t}function load(){if(!key||window.hmTs)return;window.hmTs=function(){wid=window.turnstile.render(box,{sitekey:key,callback:function(t){tok=t;if(want){want=false;send()}},'expired-callback':function(){tok=''},'error-callback':function(){tok='';if(want){want=false;btn.disabled=false;say(g('data-fail'))}}})};var s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=hmTs&render=explicit';s.async=true;s.onerror=function(){if(want){want=false;btn.disabled=false;say(g('data-fail'))}};d.head.appendChild(s)}function send(){btn.disabled=true;fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:inp.value.trim(),page:g('data-lead'),stream:g('data-stream')||null,src:src||null,consent:g('data-consent'),token:tok})}).then(function(r){return r.json()}).then(function(j){btn.disabled=false;if(j&&j.ok){f.hidden=true;done.hidden=false;done.focus()}else{say(j&&j.error==='email'?g('data-bad'):g('data-fail'));tok='';if(window.turnstile&&wid!==null)window.turnstile.reset(wid)}}).catch(function(){btn.disabled=false;say(g('data-fail'))})}inp.addEventListener('focus',load);f.addEventListener('submit',function(e){e.preventDefault();say('');if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(inp.value.trim())){say(g('data-bad'));return}if(!ep||!key){say(g('data-fail'));return}if(tok){send()}else{want=true;btn.disabled=true;load()}})})();`;
+
 // ── Links and asks ──────────────────────────────────────────────────────────
 function freeUrl(ctx: Ctx, type: PageType, id: string): string {
   return withUtm(ctx.data.config.social_free_group_url || SITE.freeGroupFallback, type, id);
@@ -141,9 +176,10 @@ function siteDoor(label: string, url: string, cls: string): string {
 }
 export function freeDoors(ctx: Ctx, type: PageType, level: 'h1' | 'h2' = 'h2'): string {
   return `<section class="doors"><${level}>${esc(DOORS.free.heading)}</${level}>
-${siteDoor(DOORS.free.a, SITE.siteDoors.freeAccountUrl, 'door')}
+${leadOpen() ? '' : siteDoor(DOORS.free.a, SITE.siteDoors.freeAccountUrl, 'door')}
 <a class="btn" data-hero-btn href="${esc(freeUrl(ctx, type, 'doors'))}" rel="noopener">${DOORS.free.b}</a>
-<p class="note small">${DOORS.free.note}</p></section>`;
+<p class="note small">${DOORS.free.note}</p></section>
+${emailBox(type === 'free' ? 'site_free' : 'site_home')}`;
 }
 export function proDoors(ctx: Ctx, level: 'h1' | 'h2' = 'h2'): string {
   const price = ctx.data.config.pro_price_display;
@@ -232,7 +268,7 @@ ${p.body}
 <p>${esc(VERBATIM.short)}</p>
 </div></footer>
 ${sticky}
-<script data-hm>${JS}</script>
+<script data-hm>${JS}${p.body.includes('data-lead=') || (p.hero ?? '').includes('data-lead=') ? LEAD_JS : ''}</script>
 ${beacon}</body></html>
 `;
   return { path: p.path, html, type: p.type, index, sample: p.sample };
@@ -355,7 +391,8 @@ function firstScreen(ctx: Ctx): string {
 ${mid}
 <div data-hero-btn>${s ? stamp(s, ctx.data.cutoffs) : ''}
 ${gold}
-${proofLine(ctx)}</div></div>`;
+${proofLine(ctx)}</div>
+${emailBox('site_home')}</div>`;
 }
 
 export function homePage(ctx: Ctx, open: Stream[]): Page {
@@ -403,6 +440,7 @@ ${s ? gradingRows(s) : ''}
 ${help}
 <h2>Want it every morning?</h2>
 ${button(ctx, 'today', 'inline')}
+${emailBox('site_today')}
 <p class="center" style="margin-top:24px">Tomorrow's board is published here at ${COPY.release} Eastern.</p>
 ${price ? `<p>Pro members get every board for every session before the draw, for ${esc(price)}.</p>` : ''}
 <p><a href="/pro/">See what Pro includes</a></p>`,
@@ -596,7 +634,9 @@ export function privacyPage(ctx: Ctx): Page {
     path: '/privacy/', type: 'legal', index: false, sticky: false, crumbs: [['Privacy', '/privacy/']],
     title: 'Privacy | HitMaster ZK6', description: 'What this site collects and what it does not.',
     body: `<h1>Privacy</h1>${DRAFT}<h2>What this site collects</h2><p>Pages on this site set no cookies. Visits are counted with Cloudflare Web Analytics, which records page views without cookies and without building a profile of a visitor.</p>
-<h2>Links to other sites</h2><p>The free group and Pro are on Facebook. Facebook's own privacy policy applies there.</p>`,
+${leadOpen() ? `<h2>The daily email list</h2>
+<p>${esc(LEAD_PRIVACY.replace('{email}', MEMBER_HELP_EMAIL))}</p>
+` : ''}<h2>Links to other sites</h2><p>The free group and Pro are on Facebook. Facebook's own privacy policy applies there.</p>`,
   });
 }
 export function termsPage(ctx: Ctx): Page {
@@ -653,13 +693,13 @@ function todayCard(ctx: Ctx, s: Stream): string {
   const mid = today
     ? `${board(today.rows, today.matches, today.final, { hero: true, three: true })}\n${stamp(today, ctx.data.cutoffs)}`
     : `<p class="notice">${ctx.alldayDue ? 'No board was posted today.' : `Today's numbers post at ${COPY.release} Eastern.`}</p>`;
-  const account = SITE.siteDoors.freeAccountUrl
-    ? `<a href="${esc(SITE.siteDoors.freeAccountUrl)}">${DOORS.free.a}</a>`
-    : `${DOORS.free.a} <span class="soon-t">${DOORS.soon}</span>`;
+  // While accounts are not open the email box under this card stands in for the account line (MKT-109).
+  const account = SITE.siteDoors.freeAccountUrl ? `<a href="${esc(SITE.siteDoors.freeAccountUrl)}">${DOORS.free.a}</a>` : COPY.note;
   return `<section class="card tcard"><h2>Today's 6 Pick 3 numbers, posted before the ${esc(s.name)} draw</h2>
 ${mid}
 <a class="btn" data-hero-btn href="${esc(freeUrl(ctx, 'state', 'card'))}" rel="noopener">${HOME.button}</a>
-<p class="note small">${account}</p></section>`;
+<p class="note small">${account}</p></section>
+${emailBox('site_stream', { stream: s })}`;
 }
 
 export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sample?: boolean } = {}): Page {
@@ -708,7 +748,7 @@ ${digitsTable(c, 'Digits by position, all draws, last 30 days')}`;
   const freeLine = `90 days and the full record back to ${fmtDate(since)}.${both ? ' Midday and evening separately.' : ''} Sums. Odd and even.`;
   const proLine = `All 18 numbers at 8:30 AM Eastern, Midday and Evening boards included. Free gets six.${price ? ` ${price}.` : ''}`;
   const soon = (label: string, url: string) => (url ? `<a href="${esc(url)}">${label}</a>` : `<span>${label} <span class="soon-t">${DOORS.soon}</span></span>`);
-  const teaser = `<div class="tease"><div><h3>Free account</h3><p>${esc(freeLine)}</p><p class="small">${soon(DOORS.free.a, SITE.siteDoors.freeAccountUrl)}</p></div>
+  const teaser = `<div class="tease"><div><h3>Free account</h3><p>${esc(freeLine)}</p><p class="small">${leadOpen() ? '<a href="#email">Get the numbers by email</a>' : soon(DOORS.free.a, SITE.siteDoors.freeAccountUrl)}</p></div>
 <div><h3>Pro</h3><p>${esc(proLine)}</p><p class="small">${proLink ? `<a href="${esc(withUtm(proLink, 'state', 'teaser'))}" rel="noopener">Go Pro on Facebook</a> · ` : ''}${soon('Go Pro on the site', SITE.siteDoors.proCheckoutUrl)}</p></div></div>`;
 
   const ms = ctx.data.matches.filter(m => m.jurisdiction === s.code && m.scope === 'allday').sort((a, b) => (a.slate_date < b.slate_date ? 1 : a.slate_date > b.slate_date ? -1 : a.rank - b.rank));

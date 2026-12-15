@@ -11,6 +11,8 @@ import { boardsIn, buildSite, summaryLine } from '../site/build';
 import { isReleased, releaseInstant } from '../site/data';
 import { lintText, VERBATIM } from '../site/lint';
 
+// MKT-109: the email box is drawn only when the build is handed a bot-check key. The suite runs with one; one test below runs without.
+process.env.SITE_TURNSTILE_SITE_KEY = 'test-site-key';
 const fixtures = join(__dirname, '..', 'site', 'fixtures', 'sample.json');
 // December: Eastern time is UTC-5.
 const at = (et: string) => new Date(`2026-12-14T${et}:00-05:00`);
@@ -114,7 +116,8 @@ describe('pages', () => {
       // One own inline script (sticky bar + the grading motion) and the JSON-LD block; nothing else.
       expect(p.html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '').match(/<script[^>]*>/g)).toEqual(['<script data-hm>']);
       expect(p.html).not.toMatch(/<script[^>]+src=/);
-      expect(p.html).not.toMatch(/supabase|postgres|eyJhbGciOi/i);
+      // MKT-109: the email box's form target is the one address of ours a page may carry (no key travels with it).
+      expect(p.html.split('https://tgagarhwqbdcwoqhpapi.supabase.co/functions/v1/web-lead').join('')).not.toMatch(/supabase|postgres|eyJhbGciOi/i);
     }
     expect(live.pages[0].html).toContain('utm_source=site&amp;utm_medium=home&amp;utm_campaign=hero');
   });
@@ -264,10 +267,14 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
       expect(t).not.toMatch(/\d|%|\bof\b|percent|rate|total/i);
     }
   });
-  it('names no site account and no email form on the home page', () => {
+  // Superseded 2026-12-15 (MKT-109, Ledger order): the home page now carries the email box under the gold button.
+  it('names no site account; carries the one email box under the gold button', () => {
     const h = home(at('09:00'));
-    expect(text(h)).not.toMatch(/account|sign in|log in|email/i);
-    expect(h).not.toMatch(/<form|<input/);
+    expect(text(h)).not.toMatch(/account|sign in|log in/i);
+    expect((h.match(/<form/g) ?? []).length).toBe(1);
+    expect((h.match(/<input/g) ?? []).length).toBe(1);
+    expect(h.indexOf('data-lead="site_home"')).toBeGreaterThan(h.indexOf('utm_campaign=hero')); // under the gold button
+    expect(h.indexOf('data-lead="site_home"')).toBeLessThan(h.indexOf('<main'));
     expect(h).not.toContain('Opening soon');
   });
   it('Pro block: price from config, Facebook door, link to the Pro page; no state picker until the stream pages exist', () => {
@@ -288,7 +295,9 @@ describe('two doors (MKT-108 6.1 / 6.2)', () => {
   it('free: both doors, Facebook live, the site door not a link while accounts are frozen', () => {
     const h = page('/free/');
     expect(h).toContain("<h1>Get tomorrow&#39;s numbers free</h1>".replace('&#39;', "'"));
-    expect(h).toMatch(/<span class="btn door soon" role="link" aria-disabled="true">Create a free account<small>Opening soon<\/small><\/span>/);
+    // MKT-109: until accounts open, the email box stands where "Create a free account — Opening soon" stood.
+    expect(h).not.toContain('Create a free account');
+    expect(h).toContain('data-lead="site_free"');
     expect(h).toMatch(/<a class="btn" data-hero-btn href="https:\/\/www\.facebook\.com\/groups\/[^"]*utm_campaign=doors" rel="noopener">Join the free group on Facebook<\/a>/);
     expect(h).toContain('Same six numbers either way, posted before the draw.');
     expect(h).not.toMatch(/<a [^>]*>Create a free account/);
@@ -502,7 +511,11 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     expect(card).toContain('b3');
     expect(text(card)).toContain("Get tomorrow's numbers free");
     expect(card).toMatch(/class="btn" data-hero-btn href="https:\/\/[^"]*facebook\.com\/[^"]*utm_campaign=card/);
-    expect(text(card)).toContain('Create a free account Opening soon');
+    expect(text(card)).not.toContain('Opening soon'); // MKT-109: the email box under the card stands in for the account line
+    const fl = page('/florida/');
+    expect(fl.indexOf('data-lead="site_stream" data-stream="florida"')).toBeGreaterThan(fl.indexOf('<section class="card tcard">'));
+    expect(fl.indexOf('data-lead="site_stream"')).toBeLessThan(fl.indexOf('<nav class="jump"'));
+    expect(fl).toContain('<h2>Get Florida results and today&#39;s six numbers by email</h2>'.replace('&#39;', "'"));
     const early = buildSite({ now: at('08:00'), fixtures: withResults(40, ['FL']) }).pages.find(x => x.path === '/florida/')!.html;
     const c2 = early.slice(early.indexOf('<section class="card tcard">'), early.indexOf('<nav class="jump"'));
     expect(text(c2)).toContain("Today's numbers post at 8:45 AM Eastern.");
@@ -512,7 +525,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     const h = page('/florida/');
     const t = text(h.slice(h.indexOf('<h2>More Florida statistics</h2>'), h.indexOf('<h2 id="record">')));
     expect(t).toContain('90 days and the full record back to April 9, 2026. Midday and evening separately. Sums. Odd and even.');
-    expect(t).toContain('Create a free account Opening soon');
+    expect(t).toContain('Get the numbers by email'); // MKT-109: a link to the email box on the same page, until accounts open
     expect(t).toMatch(/All 18 numbers at 8:30 AM Eastern, Midday and Evening boards included\. Free gets six\. \S+\./);
     expect(t).not.toContain('Pattern Explorer'); // per-state Pattern Explorer and pair tables are not built until M5
     expect(t).toContain('Go Pro on Facebook');
@@ -618,6 +631,51 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     const h = page('/texas/');
     expect(h.split('Results shown for reference. Always confirm with your state lottery.').length - 1).toBeGreaterThanOrEqual(3);
     expect(text(h)).not.toMatch(/\bofficial/i);
+  });
+  // MKT-109 (Ledger order 2026-12-15) — the email box on the public site.
+  describe('the email box (MKT-109)', () => {
+    const rr = buildSite({ now: at('09:00'), fixtures: withResults(40, ['FL']) });
+    const pg = (path: string) => rr.pages.find(x => x.path === path)!.html;
+    it("is on home, /today/, /free/ and a state page, once each, with Ledger's words", () => {
+      for (const [path, id] of [['/', 'site_home'], ['/today/', 'site_today'], ['/free/', 'site_free'], ['/florida/', 'site_stream']] as const) {
+        const h = pg(path);
+        expect([path, (h.match(/<form/g) ?? []).length, (h.match(/data-lead="/g) ?? []).length]).toEqual([path, 1, 1]);
+        expect(h).toContain(`data-lead="${id}"`);
+        const t = text(h);
+        expect(t).toContain(path === '/florida/' ? "Get Florida results and today's six numbers by email" : "Get today's six numbers by email");
+        for (const line of ['Email address', 'Send them to me', 'One email a day. Free. Unsubscribe any time. 18 and over.',
+          "You're on the list. The daily email starts soon. Until then, today's numbers are on this page every morning."]) expect(t).toContain(line);
+        expect(h).toContain("That doesn't look like an email address. Check it and try again.".replace("'", '&#39;').replace('&#39;', "'"));
+        expect(h).toContain('Something went wrong. Try again in a minute.');
+        expect(h).not.toContain('Opening soon</small>');
+      }
+    });
+    it('is on no other page, and those pages carry no form script', () => {
+      for (const p of rr.pages.filter(x => !['/', '/today/', '/free/'].includes(x.path) && x.type !== 'state')) {
+        expect([p.path, /<form|data-lead=/.test(p.html)]).toEqual([p.path, false]);
+        expect([p.path, p.html.includes('challenges.cloudflare.com')]).toEqual([p.path, false]);
+      }
+    });
+    it('loads nothing from outside with the page: the bot check is fetched only when the field is touched', () => {
+      const h = pg('/');
+      expect(h).not.toMatch(/<script[^>]+src="https:\/\/challenges\.cloudflare\.com/);
+      expect(h).toMatch(/inp\.addEventListener\('focus',load\)/);
+      expect((h.match(/<script data-hm>/g) ?? []).length).toBe(1);
+    });
+    it('with no bot-check key the pages are as they were: no box, the account door still says Opening soon', () => {
+      const keep = process.env.SITE_TURNSTILE_SITE_KEY; delete process.env.SITE_TURNSTILE_SITE_KEY;
+      try {
+        const off = buildSite({ now: at('09:00'), fixtures: withResults(40, ['FL']) });
+        expect(off.findings).toEqual([]);
+        for (const p of off.pages) expect([p.path, /<form|data-lead=|challenges\.cloudflare|supabase\.co/.test(p.html)]).toEqual([p.path, false]);
+        expect(off.pages.find(x => x.path === '/free/')!.html).toMatch(/Create a free account<small>Opening soon<\/small>/);
+        expect(text(off.pages.find(x => x.path === '/florida/')!.html)).toContain('Create a free account Opening soon');
+        expect(text(off.pages.find(x => x.path === '/privacy/')!.html)).not.toContain('daily email list');
+      } finally { process.env.SITE_TURNSTILE_SITE_KEY = keep; }
+    });
+    it('the ?src= tag is letters, digits and underscore, 24 at most, or it is dropped', () => {
+      expect(pg('/')).toContain("/^[A-Za-z0-9_]{1,24}$/.test(q)?q:''");
+    });
   });
 });
 

@@ -1,0 +1,59 @@
+/**
+ * MKT-109 (Ledger order, operator rulings 2026-12-15) — THE JOIN PAGE.
+ * Its own host and its own Pages project. It is the ONE address a Meta or YouTube surface may
+ * link to (once the operator turns it on: JOIN_LINK_LIVE in constants/searchSite.ts), so it
+ * carries a stricter word list than anything else we publish (join/lint.ts) and never names or
+ * links the main site or the member app. Nothing here imports from /site except the list of
+ * state and province names.
+ */
+import { CONSENT_TEXT, CONSENT_VERSION } from '../supabase/functions/_shared/webLead';
+import { STREAMS } from '../site/streams';
+import { MEMBER_HELP_EMAIL } from '../constants/searchSite';
+
+export const JOIN = {
+  /** Empty until the host is attached on the operator's word. Then exactly the join host: it is used for og:image and the canonical only. */
+  get origin(): string { return process.env.JOIN_ORIGIN ?? ''; },
+  /** Cloudflare Turnstile site key for this host, from the build's environment. Empty = the form answers "Something went wrong". */
+  get siteKey(): string { return process.env.JOIN_TURNSTILE_SITE_KEY ?? ''; },
+  /** Same host: the page posts to its own /lead, which passes the form on to our one function (join/functions/lead.ts). */
+  endpoint: '/lead',
+  /** The one outside link, shown after submit. */
+  freeGroup: 'https://www.facebook.com/groups/3851453614997541',
+  budgetBytes: 40 * 1024,
+} as const;
+
+/** Ledger's copy, word for word (order of 2026-12-15, Part 2). */
+export const COPY = {
+  title: 'HitMaster ZK6: get the board by email',
+  h1: 'Get the board by email.',
+  sub: 'Six signals a day. Posted before the draw. Graded the same day across 42 states and provinces. Every match and every miss on the record.',
+  email: 'Email address',
+  state: 'Your state or province (optional)',
+  button: 'Send me the board',
+  consent: CONSENT_TEXT,
+  below: 'A signal is one of the six combinations HitMaster posts each day. It is an entry on the record, not a prediction. HitMaster does not claim its signals are more likely to draw than any other combination.',
+  footer: '18+ only. Not affiliated with or endorsed by any state or provincial gaming agency.',
+  done: "You're on the list. The daily email starts soon. Until then, the board is in the free group every morning.",
+  doneButton: 'Open the free group',
+  // Not in the order's join copy; taken from Part 1, which gives the only error lines.
+  bad: "That doesn't look like an email address. Check it and try again.",
+  fail: 'Something went wrong. Try again in a minute.',
+} as const;
+export const CONSENT = CONSENT_VERSION;
+
+/** The privacy page of this host (Part 3). DRAFT until Ledger has read the paragraph. `{email}` = the contact address. */
+export const PRIVACY = {
+  title: 'Privacy | HitMaster ZK6',
+  h1: 'Privacy',
+  contact: MEMBER_HELP_EMAIL,
+  paras: [
+    ['What this page collects', 'If you put your email address in the form, we keep the address, the state or province you chose (if any), which page the form was on, a short tag from the link that brought you (if it had one), the wording you agreed to, and the date and time.'],
+    ['Why', 'For one purpose: to send you the daily email once it starts. No email is sent yet. We do not sell the list or pass it to anyone.'],
+    ['The bot check', 'The form runs a bot check by Cloudflare when you use it, which may set a cookie of its own. For one day we keep a scrambled form of your network address that cannot be read back, to stop repeat sign-ups. This page sets no other cookie and carries no tracking code.'],
+    ['How to be removed', 'Write to {email} from the address you gave and we delete it. Every email will carry a link to unsubscribe.'],
+  ] as [string, string][],
+} as const;
+
+export const STATES: { slug: string; name: string }[] = STREAMS
+  .map(s => ({ slug: s.slug, name: s.covers ? `${s.name} (${s.covers.join(', ')})` : s.name }))
+  .sort((a, b) => a.name.localeCompare(b.name));

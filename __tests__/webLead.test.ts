@@ -61,7 +61,7 @@ describe('the function and the table', () => {
   });
   it('nothing else in the repo writes or reads the table', () => {
     const { execSync } = require('child_process');
-    const files = execSync("git ls-files -co --exclude-standard -- app components lib hooks scripts supabase/functions site join", { cwd: root }).toString().split('\n').filter((f: string) => /\.(ts|tsx|js|mjs)$/.test(f) && f !== 'supabase/functions/web-lead/index.ts');
+    const files = execSync("git ls-files -co --exclude-standard -- app components lib hooks scripts supabase/functions site join", { cwd: root }).toString().split('\n').filter((f: string) => /\.(ts|tsx|js|mjs)$/.test(f) && f !== 'supabase/functions/web-lead/index.ts' && f !== 'join/functions/lead.ts');
     for (const f of files) { const src = (() => { try { return readFileSync(join(root, f), 'utf8'); } catch { return ''; } })(); expect([f, /rest\/v1\/web_leads|from\('web_leads'\)|rpc\/web_lead_add/.test(src)]).toEqual([f, false]); }
   });
 });

@@ -1,0 +1,46 @@
+/**
+ * MKT-109 — builds the join host into join/dist. `npm run join:build` (noindex) · `--index` only on the operator's launch word.
+ * Nothing is written unless every file passes join/lint.ts. This script publishes nothing.
+ */
+import fs from 'fs';
+import path from 'path';
+import { JOIN } from './config';
+import { lintCode, lintPage, lintWords, type JoinFinding } from './lint';
+import { joinPage, privacyPage } from './render';
+
+export interface JoinBuild { files: Record<string, string>; assets: Record<string, string>; findings: JoinFinding[]; bytes: number }
+
+export function buildJoin(o: { index?: boolean } = {}): JoinBuild {
+  const index = !!o.index;
+  const files: Record<string, string> = { 'index.html': joinPage(index), 'privacy/index.html': privacyPage() };
+  files['robots.txt'] = index ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n';
+  if (index && JOIN.origin) files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${JOIN.origin}/</loc></url></urlset>\n`;
+  // The browser is told the same thing the lint checks: our own files, the bot check, and nothing else.
+  const csp = "default-src 'none'; script-src 'unsafe-inline' https://challenges.cloudflare.com; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; frame-src https://challenges.cloudflare.com; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
+  files['_headers'] = `/*\n  Content-Security-Policy: ${csp}\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n${index ? '' : '  X-Robots-Tag: noindex\n'}\nhttps://:project.pages.dev/*\n  X-Robots-Tag: noindex\n\nhttps://:version.:project.pages.dev/*\n  X-Robots-Tag: noindex\n`;
+  const assets: Record<string, string> = {};
+  for (const a of ['anchor.jpg', 'og.png']) { const p = path.join(__dirname, 'assets', a); if (fs.existsSync(p)) assets[a] = p; }
+
+  const findings: JoinFinding[] = [];
+  for (const [f, body] of Object.entries(files)) {
+    if (f.endsWith('.html')) findings.push(...lintPage(f, body, { index }));
+    else { findings.push(...lintCode(f, body.replace(/^\s*Content-Security-Policy:.*$/m, '').replace(/^https:\/\/:(version\.:)?project\.pages\.dev\/\*$/gm, ''))); if (f !== '_headers') findings.push(...lintWords(f, body)); }
+  }
+  if (!assets['og.png']) findings.push({ file: 'og.png', rule: 'og-image-missing', term: 'run npm run join:og' });
+  return { files, assets, findings, bytes: Buffer.byteLength(files['index.html']) };
+}
+
+if (require.main === module) {
+  const r = buildJoin({ index: process.argv.includes('--index') });
+  const out = path.join(__dirname, 'dist');
+  if (r.findings.length) {
+    console.error(`JOIN BUILD: lint FAILED (${r.findings.length})`);
+    for (const f of r.findings) console.error(`  BLOCKED ${f.file} [${f.rule}] ${f.term}`);
+    console.error('Nothing was written.');
+    process.exit(1);
+  }
+  fs.rmSync(out, { recursive: true, force: true });
+  for (const [f, body] of Object.entries(r.files)) { const p = path.join(out, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, body); }
+  for (const [f, src] of Object.entries(r.assets)) fs.copyFileSync(src, path.join(out, f));
+  console.log(`JOIN BUILD: ${Object.keys(r.files).length} files + ${Object.keys(r.assets).length} assets to ${out}; page ${r.bytes} bytes (limit ${JOIN.budgetBytes}); ${process.argv.includes('--index') ? 'INDEXABLE' : 'noindex'}; bot-check key ${JOIN.siteKey ? 'set' : 'NOT set (form answers "Something went wrong")'}; lint clean`);
+}

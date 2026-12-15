@@ -1,0 +1,67 @@
+// MKT-109 (Ledger order 2026-12-15) — the rules of one sign-up to the web lead list.
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { CONSENT_TEXT, CONSENT_VERSION, LIMITS, checkLead, cleanEmail, cleanSourceTag, originAllowed } from '../supabase/functions/_shared/webLead';
+import { STREAMS } from '../site/streams';
+
+const root = join(__dirname, '..');
+const fn = readFileSync(join(root, 'supabase/functions/web-lead/index.ts'), 'utf8');
+const sql = readFileSync(join(root, 'supabase/migrations/2026_12_15_mkt109_web_leads.sql'), 'utf8');
+const slugs = STREAMS.map(s => s.slug);
+
+describe('one sign-up', () => {
+  it('accepts a plain address, lower-cases it, refuses the rest', () => {
+    expect(cleanEmail('  Sam.Reader+hm@Example.COM ')).toBe('sam.reader+hm@example.com');
+    for (const bad of [null, 5, '', 'a@b', 'no-at.example.com', 'two@@example.com', 'a b@example.com', 'a@exa mple.com', 'a@example', 'a@.com', 'a@example..com', 'a..b@example.com', '<x>@example.com', 'a@example.c0m', 'x'.repeat(250) + '@example.com']) expect(cleanEmail(bad)).toBeNull();
+  });
+  it('?src= keeps letters, digits and underscore, 24 at most; anything else is dropped', () => {
+    for (const ok of ['fb_group', 'fb_page', 'yt', 'lp_ad', 'newsletter', 'A1_b2', 'x'.repeat(24)]) expect(cleanSourceTag(ok)).toBe(ok);
+    for (const bad of ['', 'fb-group', 'fb group', 'x'.repeat(25), '<script>', 'a.b', 'é', null, 7]) expect(cleanSourceTag(bad)).toBeNull();
+  });
+  it('a form is accepted only from a known page and with the consent sentence shown today', () => {
+    const ok = { email: 'a@example.com', page: 'join', consent: CONSENT_VERSION, stream: 'florida', src: 'fb_group' };
+    expect(checkLead(ok, slugs)).toEqual({ ok: true, lead: { email: 'a@example.com', stream: 'florida', source_page: 'join', source_tag: 'fb_group', consent_text_version: CONSENT_VERSION } });
+    expect(checkLead({ ...ok, stream: 'atlantis', src: 'bad tag' }, slugs)).toEqual({ ok: true, lead: { email: 'a@example.com', stream: null, source_page: 'join', source_tag: null, consent_text_version: CONSENT_VERSION } });
+    expect(checkLead({ ...ok, page: 'elsewhere' }, slugs)).toEqual({ ok: false, error: 'bad_request' });
+    expect(checkLead({ ...ok, consent: 'old' }, slugs)).toEqual({ ok: false, error: 'bad_request' });
+    expect(checkLead({ ...ok, email: 'nope' }, slugs)).toEqual({ ok: false, error: 'email' });
+    expect(checkLead(null, slugs)).toEqual({ ok: false, error: 'bad_request' });
+    expect(CONSENT_TEXT).toBe('One email a day. Free. Unsubscribe any time. 18 and over.');
+  });
+  it('only a listed origin may call from a browser; no wildcard', () => {
+    expect(originAllowed('https://a.example', ['https://a.example'])).toBe(true);
+    for (const o of [null, '', 'https://a.example.evil.test', 'http://a.example']) expect(originAllowed(o, ['https://a.example'])).toBe(false);
+    expect(fn).not.toMatch(/Allow-Origin': '\*'/);
+  });
+});
+
+describe('the function and the table', () => {
+  it("the function's state list is the site's", () => {
+    expect(/LEAD_STREAMS = '([^']+)'/.exec(fn)![1].split(',')).toEqual(slugs);
+  });
+  it('the function checks the bot check before the database, sends no email, and never logs an address', () => {
+    expect(fn.indexOf('turnstile/v0/siteverify')).toBeGreaterThan(0);
+    expect(fn.indexOf('turnstile/v0/siteverify')).toBeLessThan(fn.indexOf('rpc/web_lead_add'));
+    expect(fn).toMatch(/!TURNSTILE_SECRET\) return json\(503/); // no secret set = every call refused
+    const code = fn.split('\n').filter(l => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
+    expect(code).not.toMatch(/sendEmail|smtp|resend|mailgun|amazonaws|\/auth\/v1\/otp/i);
+    expect(code.match(/fetch\(/g)).toHaveLength(2); // Cloudflare's bot check and our own database, nothing else
+    for (const line of fn.split('\n').filter(l => /console\./.test(l))) expect(line).not.toMatch(/email|\bip\b/);
+    expect(fn).toMatch(/return json\(200, \{ ok: true \}\); \/\/ 'added' and 'already' answer alike/);
+  });
+  it('the table is closed to the public key and to members; one function writes it; limits match', () => {
+    expect(sql).toMatch(/revoke all on public\.web_leads, public\.web_lead_attempts from public, anon, authenticated;/);
+    expect(sql).toMatch(/enable row level security;[\s\S]*enable row level security;/);
+    expect(sql).not.toMatch(/create policy/i);
+    expect(sql).toMatch(/revoke all on function public\.web_lead_add\([^)]*\) from public, anon, authenticated;/);
+    expect(sql).toMatch(/revoke all on function public\.web_leads_summary\(int\) from public, anon, authenticated;/);
+    expect(sql).toContain(`if n_addr >= ${LIMITS.perAddressPerHour} or n_net >= ${LIMITS.perNetworkPerHour} then return 'limited'`);
+    expect(sql.match(/insert into web_leads/g)).toHaveLength(1);
+    for (const col of ['email', 'stream', 'source_page', 'source_tag', 'consent_text_version', 'created_at', 'confirmed_at', 'unsubscribed_at']) expect(sql).toMatch(new RegExp(`\\n  ${col}\\s`));
+  });
+  it('nothing else in the repo writes or reads the table', () => {
+    const { execSync } = require('child_process');
+    const files = execSync("git ls-files -co --exclude-standard -- app components lib hooks scripts supabase/functions site join", { cwd: root }).toString().split('\n').filter((f: string) => /\.(ts|tsx|js|mjs)$/.test(f) && f !== 'supabase/functions/web-lead/index.ts');
+    for (const f of files) { const src = (() => { try { return readFileSync(join(root, f), 'utf8'); } catch { return ''; } })(); expect([f, /rest\/v1\/web_leads|from\('web_leads'\)|rpc\/web_lead_add/.test(src)]).toEqual([f, false]); }
+  });
+});

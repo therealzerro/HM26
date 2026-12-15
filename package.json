@@ -38,6 +38,7 @@
     "check:search-site": "tsx scripts/check-search-site-link.ts",
     "site:build": "tsx site/build.ts",
     "join:build": "tsx join/build.ts",
+    "console:build": "tsx console/build.ts",
     "join:og": "tsx join/og.ts",
     "leads:summary": "tsx scripts/leads-summary.ts",
     "email:board": "tsx scripts/email-board-still.ts",

@@ -73,7 +73,18 @@ Items 1–6 are the operator's own word, one at a time, smoke after each. The co
 - Other operator systems: Daily Workflow, reel and caption tools, site publish, engine config view, fault monitor.
 - Refunds through a provider, tax records, pass gifting, promo codes.
 
-## Open questions for Ledger
+## Ledger's answers (2026-12-15 3:59 PM) and what is built
+
+1. Sign-in: email link **plus an authenticator-app code**, required in version 1; the session is 12 hours. Built in `supabase/functions/_shared/consoleGate.ts` (checked on every call) and `console/live.ts`.
+2. `last_seen_at`: accepted (one daily write per member). Not built yet: MEMBERS tab.
+3. `pass` is the entitlement source name; `crypto` stays for later. In the database since OPS-12.
+4. Search by email and by the 8-character account id. Built: `console_find_member`.
+
+**PRO tab — built as files, on sample data (2026-12-15). Nothing applied, deployed or published.**
+`console/` (page, words, sample data, live door, build script; `npm run console:build -- --sample`), `supabase/functions/console-pro/`, `supabase/migrations/2026_12_15_ops13_console_pro.sql` (draft), `__tests__/console.test.ts`, pictures in `docs/ops13_console_shots/`.
+Not run against anything live: the sign-in door, the function, the migration. Before the console can be used: this migration, the `console-pro` deploy with `CONSOLE_ORIGIN` set to the console's address, authenticator codes switched on in the project's sign-in settings, the console's return address added to the allowed list, and a Pages project. All the operator's word.
+
+## Open questions for Ledger (answered above)
 
 1. Console sign-in: the same email-link as members (plan above), or a second factor on top?
 2. `last_seen_at`: accept one daily write per member inside `member_access`, or keep "active" on sign-in times only?

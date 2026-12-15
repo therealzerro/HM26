@@ -1,0 +1,51 @@
+/** OPS-13 — pictures of the SAMPLE console build. Usage: tsx scripts/console-shots.ts <out-dir>. Serves console/dist from memory; no network. */
+import { chromium } from 'playwright';
+import { mkdirSync, readFileSync } from 'fs';
+import { join } from 'path';
+
+const out = process.argv[2]; if (!out) { console.error('usage: console-shots.ts <out-dir>'); process.exit(1); }
+const dist = join(__dirname, '..', 'console', 'dist');
+const types: Record<string, string> = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
+(async () => {
+  mkdirSync(out, { recursive: true });
+  const b = await chromium.launch();
+  const report: Record<string, unknown>[] = [];
+  for (const [w, hgt] of [[1280, 900], [390, 844]] as const) {
+    const ctx = await b.newContext({ viewport: { width: w, height: hgt }, deviceScaleFactor: w === 390 ? 2 : 1 });
+    await ctx.clock.setFixedTime(new Date('2026-12-15T15:00:00Z'));
+    const page = await ctx.newPage();
+    const errors: string[] = []; const outside: string[] = [];
+    page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    await page.route('**/*', r => {
+      const u = new URL(r.request().url());
+      if (u.host !== 'console.test') { outside.push(u.host); return r.abort(); }
+      const f = u.pathname === '/' ? 'index.html' : u.pathname.slice(1);
+      try { return r.fulfill({ body: readFileSync(join(dist, f)), contentType: types[f.split('.').pop()!] ?? 'text/plain', headers: { 'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'" } }); } catch { return r.fulfill({ status: 404, body: '' }); }
+    });
+    const shot = async (name: string) => {
+      await page.screenshot({ path: join(out, `${name}__${w}.png`), fullPage: true });
+      const m = await page.evaluate(() => ({ overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        small: [...document.querySelectorAll('button,input')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.height < 44 || r.width < 44); }).length }));
+      report.push({ name, w, ...m });
+    };
+    await page.goto('http://console.test/');
+    await page.getByText('Claims queue').waitFor();
+    await shot('01_pro');
+    await page.getByRole('button', { name: 'Approve' }).first().click();
+    await page.getByRole('button', { name: 'Confirm' }).click();
+    await shot('02_approve_needs_reason');
+    await page.getByLabel(/Reason for/).fill('seen in the group');
+    await page.getByRole('button', { name: 'Confirm' }).click();
+    await page.getByText('Claims queue').waitFor();
+    await page.getByLabel('Email or 8-character account id').last().fill('member4@example.com');
+    await page.getByRole('button', { name: 'Find' }).click();
+    await page.getByText('Free now').or(page.getByText('Pro now').last()).first().waitFor();
+    await shot('03_after_approve_and_history');
+    await page.getByRole('tab', { name: 'MEMBERS' }).click();
+    await shot('04_members_not_built');
+    report.push({ w, errors, outside });
+    await ctx.close();
+  }
+  await b.close();
+  console.log(JSON.stringify(report));
+})();

@@ -1,12 +1,15 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-15 · v7.76
+Content Agent Handoff · 2026-12-15 · v7.77
 ================================================================================
 CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
+v7.77 (2026-12-15, afternoon) — NO CAPTION CHANGE. The valve stands.
+M5 RESTORE STEP 6 BUILT, NOT UPLOADED: member Number Book in the app's form (named lists,
+  saved slates, 30-day draw activity). Lists stay on the member's device.
 v7.76 (2026-12-15, afternoon) — NO CAPTION CHANGE. The valve stands.
 M5 RESTORE STEP 5 BUILT, NOT UPLOADED: member Results, Track record and Replay in the app's
   form. No match-rate percent and no day-streak chip on Results (left out on judgement).

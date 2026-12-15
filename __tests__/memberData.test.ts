@@ -8,6 +8,7 @@ import { ACCOUNT_EXTRA_COPY } from '../constants/memberAccountCopy';
 import { onlyFollowed, parseFollowed, toggleFollowed } from '../lib/myStates';
 import { equalSplit, fmtMoney, parseMoney, totals } from '../lib/budgetPlan';
 import { MAX_NUMBERS, addNumbers, drawsFor, parseList, removeNumber } from '../lib/myNumbers';
+import { activityOf, parseLists } from '../lib/numberBook';
 
 const at = (et: string) => Date.parse(`2026-12-14T${et}:00-05:00`);
 const six = (scope: any, date = '2026-12-14'): BoardRow[] => [1, 2, 3, 4, 5, 6].map(rank => ({ slate_date: date, scope, rank, posted_order: `12${rank}`, combo_set: `{1,2,${rank}}`, board_set_at: `${date}T12:00:00Z` }));
@@ -153,9 +154,19 @@ describe('My numbers', () => {
     const r = drawsFor('127', [h('2026-12-10', 'midday', '712'), h('2026-12-12', 'evening', '127'), h('2026-12-12', 'midday', '128'), h('2026-12-13', 'midday', '271')]);
     expect(r.map(x => [x.row.date_et, x.exact])).toEqual([['2026-12-13', false], ['2026-12-12', true], ['2026-12-10', false]]);
   });
+  it('named lists: only well-formed lists and numbers survive, and activity counts draws in any order', () => {
+    const lists = parseLists(JSON.stringify([{ id: 'a', name: ' NY ', scope: 'evening', states: ['NY', 'ZZ'], combos: [{ combo: '127', starred: true, score: 88 }, { combo: '127' }, { combo: '9' }] }, { id: 'a', name: 'dup' }, { id: 'b', name: '' }, null, { id: 'c', name: 'x', scope: 'weird' }]), ['NY', 'FL']);
+    expect(lists).toEqual([{ id: 'a', name: 'NY', scope: 'evening', states: ['NY'], combos: [{ combo: '127', note: '', starred: true, score: 88 }] }, { id: 'c', name: 'x', scope: 'allday', states: [], combos: [] }]);
+    expect(parseLists('nope', [])).toEqual([]);
+    const h = (date_et: string, session: any, d: string) => ({ date_et, jurisdiction: 'FL', game: null, session, result_digits: d, comboset_sorted: '' });
+    const act = activityOf(['127', '305'], [h('2026-12-10', 'midday', '712'), h('2026-12-12', 'evening', '127'), h('2026-12-12', 'midday', '271'), h('2026-12-13', 'midday', '128')]);
+    expect(act.get('127')!.count).toBe(3); expect(act.get('127')!.last!.session).toBe('evening'); expect(act.get('305')).toEqual({ count: 0, last: null });
+  });
   it('"Add today\'s board" offers only boards the server served this member', () => {
     const src = readFileSync(join(root, 'components/member/MemberNumbers.tsx'), 'utf8');
-    expect(src).toMatch(/boardState\(sc, state\.access\.today_et, state\.data\.boards[\s\S]{0,120}st\.kind !== 'open' \? null/);
+    // Restore step 6: the button is "From Slate" on a list; it stops unless the server served that board today.
+    expect(src).toMatch(/boardState\(sc, state\.access\.today_et, state\.data\.boards[\s\S]{0,120}if \(st\.kind !== 'open'\) \{ note\(B\.slateNone.{0,60}return; \}/);
+    expect(readFileSync(join(root, 'lib/numberBook.ts'), 'utf8')).not.toMatch(/rest\/v1|fetch\(/);
     expect(readFileSync(join(root, 'lib/myNumbers.ts'), 'utf8')).not.toMatch(/rest\/v1|fetch\(/);
   });
 });

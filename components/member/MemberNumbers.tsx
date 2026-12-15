@@ -1,95 +1,524 @@
 /**
- * MKT-108 M5 — My numbers (the member Number Book).
- * The member's own list, kept on their device. "Add today's … board" offers ONLY
- * boards the server served this member (Free: the All-Day board once released;
- * Pro: all three), so it can never hand over a number the member may not see.
- * Past draws shown are plain results from the member's own state, last 7 days.
+ * MKT-108 M5 restore step 6 — the member Number Book in the app's own form (operator ruling
+ * 2026-12-14). Layout and styles are the app screen's (app/(tabs)/book.tsx): the welcome card,
+ * MY LISTS, SAVED SLATES, the list page (Add, From Slate, star, remove, 30-day activity), the
+ * saved-slate record, the three small dialogs.
+ *
+ * It differs from the app screen only in the ruled ways:
+ *  1. reads go through the server's member_* functions; lists stay on the member's device
+ *     (lib/numberBook.ts, lib/myNumbers.ts); nothing is written to the server;
+ *  2. no "what's next" card and no tier line;
+ *  3. a draw of a saved number reads DRAWN (a match is a board's); the chip is the ZK6 score;
+ *  5. "From Slate" offers ONLY a board the server served this member today.
+ * The member's earlier single list ("My numbers", which the number sheet's Save button fills)
+ * is the first list of the book.
  */
-import React, { useEffect, useState } from 'react';
-import { Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import BookOpen from 'lucide-react-native/dist/esm/icons/book-open';
+import ChevronLeft from 'lucide-react-native/dist/esm/icons/chevron-left';
+import ChevronRight from 'lucide-react-native/dist/esm/icons/chevron-right';
+import GraduationCap from 'lucide-react-native/dist/esm/icons/graduation-cap';
+import Lock from 'lucide-react-native/dist/esm/icons/lock';
+import MapPin from 'lucide-react-native/dist/esm/icons/map-pin';
+import Plus from 'lucide-react-native/dist/esm/icons/plus';
+import Search from 'lucide-react-native/dist/esm/icons/search';
+import StarIcon from 'lucide-react-native/dist/esm/icons/star';
+import Target from 'lucide-react-native/dist/esm/icons/target';
+import Trash2 from 'lucide-react-native/dist/esm/icons/trash-2';
+import Zap from 'lucide-react-native/dist/esm/icons/zap';
+import { theme } from '@/constants/theme';
+import { useTheme, type ColorTokens, type ShadowTokens } from '@/lib/theme';
+import { storage } from '@/lib/storage';
+import { confirmAsync } from '@/lib/confirm';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { SectionTitle } from '@/components/SectionTitle';
+import { ScopeSegment } from '@/components/ScopeSegment';
+import { scopeAccent } from '@/lib/scopeAccent';
+import { heatTier } from '@/lib/theme/heat';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { MemberPage, m, INK } from '@/components/member/MemberPage';
-import { Cells, LoadFailed, MemberNav, useMemberLoad } from '@/components/member/parts';
-import { getHomeStream, getSession } from '@/lib/memberAuth';
-import { addDays, boardState, fmtDay, getBoards, getResults, threeDigits, SCOPES } from '@/lib/memberData';
-import { MAX_NOTE, MAX_NUMBERS, addNumbers, drawsFor, loadList, removeNumber, saveList, type MyNumber } from '@/lib/myNumbers';
+import { LoadFailed, go, useMemberLoad } from '@/components/member/parts';
+import { getSession } from '@/lib/memberAuth';
+import { addDays, boardState, getBoards, getResults, zk6Score, type ResultRow, type Scope } from '@/lib/memberData';
+import { setOf } from '@/lib/memberBoardView';
+import { MAX_NUMBERS, loadList, saveList, type MyNumber } from '@/lib/myNumbers';
+import { MAX_LISTS, MAX_NAME, MAX_PER_LIST, activityOf, loadLists, saveLists, type BookList, type BookNumber } from '@/lib/numberBook';
+import { loadFollowed, onlyFollowed } from '@/lib/myStates';
 import { STREAMS } from '@/site/streams';
 
-export default function MemberNumbers() {
-  const { state, failed, reload } = useMemberLoad(async (s, a) => {
-    const [boards, home] = await Promise.all([getBoards(s, a.today_et, a.today_et), getHomeStream(s).catch(() => null)]);
-    const stream = STREAMS.find(x => x.code === home) ?? null;
-    const results = stream ? await getResults(s, addDays(a.today_et, -7), a.today_et, stream.code) : [];
-    return { boards, stream, results, userId: s.user_id };
-  }, []);
-  const [list, setList] = useState<MyNumber[] | null>(null);
-  const [digits, setDigits] = useState(''); const [note, setNote] = useState('');
-  const [msg, setMsg] = useState<string | null>(null);
-  const userId = state?.data.userId;
-  useEffect(() => { if (userId) void loadList(userId).then(setList); }, [userId]);
+const B = C.book;
+// The per-icon type has no `fill`; the icon itself takes it (the app's star is filled the same way).
+const Star = StarIcon as unknown as React.ComponentType<{ size?: number; color?: string; fill?: string }>;
+const CODES = STREAMS.map(x => x.code);
+const SCOPE_LABEL: Record<string, string> = { midday: 'Midday', evening: 'Evening', allday: 'All Day' };
+const MINE = 'mine';
+type View_ = { id: string; name: string; scope: Scope; states: string[]; combos: BookNumber[]; kind: 'mine' | 'custom' | 'saved'; savedAt?: string };
+// One read of the last 30 days of results per visit to the site, not per visit to this screen.
+let cached: { day: string; rows: ResultRow[] } | null = null;
 
-  const commit = async (next: MyNumber[], added: number | null) => {
-    try {
-      const s = await getSession(); if (!s) return;
-      await saveList(s.user_id, next); setList(next);
-      setMsg(added === null ? null : added > 0 ? C.addedSome.replace('{n}', String(added)) : C.addedNone);
-    } catch { setMsg(C.saveFailed); }
-  };
-  const add = (ds: string[], n = '') => {
-    if (!list || !state) return;
-    if (list.length >= MAX_NUMBERS) { setMsg(C.full); return; }
-    const r = addNumbers(list, ds, state.access.today_et, n);
-    void commit(r.list, r.added);
-  };
-  const addOne = () => { const d = threeDigits(digits); if (!d) { setMsg(C.checkBad); return; } add([d], note.trim()); setDigits(''); setNote(''); };
-
+function StateChips({ selected, onToggle }: { selected: string[]; onToggle: (code: string) => void }) {
+  const { colors } = useTheme();
   return (
-    <MemberPage title={C.numbersTitle}>
-      <MemberNav />
-      <Text accessibilityRole="header" style={m.h1}>{C.numbersTitle}</Text>
-      <Text style={m.p}>{C.numbersSub}</Text>
-      {state && list ? (
-        <View>
-          <Text style={m.label} nativeID="add-digits">{C.addLabel}</Text>
-          <TextInput value={digits} onChangeText={t => setDigits(t.replace(/[^0-9]/g, '').slice(0, 3))} onSubmitEditing={addOne} accessibilityLabel={C.addLabel} accessibilityLabelledBy="add-digits" keyboardType="number-pad" inputMode="numeric" maxLength={3} autoComplete="off" autoCorrect={false} spellCheck={false} style={m.input} />
-          <Text style={m.label} nativeID="add-note">{C.noteLabel}</Text>
-          <TextInput value={note} onChangeText={t => setNote(t.slice(0, MAX_NOTE))} onSubmitEditing={addOne} accessibilityLabel={C.noteLabel} accessibilityLabelledBy="add-note" maxLength={MAX_NOTE} style={m.input} />
-          <TouchableOpacity accessibilityRole="button" onPress={addOne} style={m.btn}><Text style={m.btnText}>{C.addButton}</Text></TouchableOpacity>
-          {SCOPES.map(sc => {
-            const st = boardState(sc, state.access.today_et, state.data.boards, state.access.pro, state.at);
-            return st.kind !== 'open' ? null : (
-              <TouchableOpacity key={sc} accessibilityRole="button" onPress={() => add(st.picks.map(p => p.posted_order))} style={[m.btn, m.btnPlain, { marginTop: 10 }]}>
-                <Text style={m.btnText}>{C.addBoard.replace('{board}', C.boardName[sc])}</Text>
-              </TouchableOpacity>
-            );
-          })}
-          {msg ? <Text accessibilityRole="alert" style={[m.p, { marginTop: 12, marginBottom: 0, fontWeight: '700' }]}>{msg}</Text> : null}
-
-          <View style={{ marginTop: 20 }}>
-            {list.length === 0 ? <Text style={m.p}>{C.numbersEmpty}</Text> : list.map(x => {
-              const draws = state.data.stream ? drawsFor(x.digits, state.data.results) : [];
-              return (
-                <View key={x.digits} style={[m.row, { paddingVertical: 10 }]}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <Cells digits={x.digits} />
-                    <Text style={{ color: INK, fontSize: 16, flex: 1 }}>{x.note}</Text>
-                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={C.removeLabel.replace('{number}', x.digits)} onPress={() => { void commit(removeNumber(list, x.digits), null); }} style={{ minHeight: 44, justifyContent: 'center' }}>
-                      <Text style={[m.link, { fontSize: 16 }]}>{C.remove}</Text>
-                    </TouchableOpacity>
-                  </View>
-                  {draws.map((d, i) => (
-                    <Text key={i} style={{ color: INK, fontSize: 15, lineHeight: 22, marginTop: 4 }}>
-                      {(d.exact ? C.drewExact : C.drewAny).replace('{State}', state.data.stream!.name).replace('{Part}', C.partLabel[d.row.session]).replace('{date}', fmtDay(d.row.date_et))}
-                    </Text>
-                  ))}
-                </View>
-              );
-            })}
-          </View>
-          {state.data.stream && list.length > 0 ? <Text style={m.small}>{C.drewWindow.replace('{State}', state.data.stream.name)}</Text> : null}
-          <Text style={m.small}>{C.foot}</Text>
-        </View>
-      ) : failed ? <LoadFailed retry={() => { void reload(); }} /> : null}
-    </MemberPage>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
+      {CODES.map(code => {
+        const on = selected.includes(code);
+        return (
+          <TouchableOpacity key={code} onPress={() => onToggle(code)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={code}
+            style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 99, borderWidth: 1, borderColor: on ? colors.primary + theme.alpha.border : colors.border, backgroundColor: on ? colors.primaryLight : 'transparent' }}>
+            <Text style={{ fontSize: 11, fontWeight: on ? '800' : '600', color: on ? colors.primary : colors.textSecondary }}>{code}</Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
   );
 }
+
+function Dialog({ title, sub, onClose, children, ok, okOn, onOk }: { title: string; sub?: string; onClose: () => void; children: React.ReactNode; ok: string; okOn: boolean; onOk: () => void }) {
+  const { colors, shadows } = useTheme();
+  const m = useMemo(() => makeM(colors, shadows), [colors, shadows]);
+  return (
+    <Modal transparent animationType="fade" onRequestClose={onClose}>
+      <TouchableOpacity style={m.backdrop} activeOpacity={1} onPress={onClose}>
+        <TouchableOpacity activeOpacity={1} style={m.card} onPress={() => {}}>
+          <Text style={m.title}>{title}</Text>
+          {sub ? <Text style={{ fontSize: 11, color: colors.textTertiary, marginBottom: 12 }}>{sub}</Text> : null}
+          <ScrollView style={{ maxHeight: 420 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+            <TouchableOpacity style={[m.btn, { backgroundColor: colors.primary, opacity: okOn ? 1 : 0.5 }]} disabled={!okOn} onPress={onOk} accessibilityRole="button">
+              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>{ok}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[m.btn, { backgroundColor: colors.surfaceLight, borderWidth: 1, borderColor: colors.border }]} onPress={onClose} accessibilityRole="button">
+              <Text style={{ color: colors.textSecondary, fontWeight: '600', fontSize: 13 }}>{B.cancel}</Text>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </TouchableOpacity>
+    </Modal>
+  );
+}
+
+function CreateListModal({ onClose, onCreate }: { onClose: () => void; onCreate: (name: string, scope: Scope, states: string[]) => void }) {
+  const { colors, shadows } = useTheme();
+  const m = useMemo(() => makeM(colors, shadows), [colors, shadows]);
+  const [name, setName] = useState('');
+  const [scope, setScope] = useState<Scope>('allday');
+  const [states, setStates] = useState<string[]>([]);
+  const [showStates, setShowStates] = useState(false);
+  return (
+    <Dialog title={B.createTitle} onClose={onClose} ok={B.create} okOn={!!name.trim()} onOk={() => onCreate(name.trim(), scope, states)}>
+      <TextInput style={[m.input, name ? { borderColor: colors.primary } : {}]} value={name} onChangeText={t => setName(t.slice(0, MAX_NAME))} placeholder={B.namePh} placeholderTextColor={colors.textTertiary} accessibilityLabel={B.createTitle} />
+      <ScopeSegment value={scope} onChange={setScope as never} size="compact" style={{ marginBottom: 12 }} />
+      <TouchableOpacity style={m.statesRow} onPress={() => setShowStates(v => !v)} accessibilityRole="button">
+        <MapPin size={14} color={colors.textSecondary} />
+        <Text style={{ flex: 1, fontSize: 12, color: colors.textSecondary, fontWeight: '600' }}>{states.length === 0 ? B.statesAll : B.statesSome.replace('{list}', states.join(', '))}</Text>
+        <View style={{ transform: [{ rotate: showStates ? '90deg' : '0deg' }] }}><ChevronRight size={14} color={colors.textTertiary} /></View>
+      </TouchableOpacity>
+      {showStates ? <View style={{ marginBottom: 12 }}><StateChips selected={states} onToggle={c => setStates(p => (p.includes(c) ? p.filter(x => x !== c) : [...p, c]))} /></View> : null}
+    </Dialog>
+  );
+}
+
+function EditStatesModal({ initial, onClose, onSave }: { initial: string[]; onClose: () => void; onSave: (states: string[]) => void }) {
+  const [states, setStates] = useState<string[]>(initial);
+  return (
+    <Dialog title={B.statesTitle} sub={B.statesSub} onClose={onClose} ok={B.save} okOn onOk={() => onSave(states)}>
+      <StateChips selected={states} onToggle={c => setStates(p => (p.includes(c) ? p.filter(x => x !== c) : [...p, c]))} />
+    </Dialog>
+  );
+}
+
+function AddNumberModal({ onClose, onAdd }: { onClose: () => void; onAdd: (combo: string, note: string) => void }) {
+  const { colors, shadows } = useTheme();
+  const m = useMemo(() => makeM(colors, shadows), [colors, shadows]);
+  const [combo, setCombo] = useState('');
+  const [note, setNote] = useState('');
+  const valid = /^\d{3}$/.test(combo);
+  return (
+    <Dialog title={B.addTitle} onClose={onClose} ok={B.addNumber} okOn={valid} onOk={() => onAdd(combo, note.trim())}>
+      <TextInput style={[m.comboInput, valid ? { borderColor: colors.primary } : {}]} value={combo} onChangeText={t => setCombo(t.replace(/\D/g, '').slice(0, 3))} placeholder={B.digitsPh} placeholderTextColor={colors.textTertiary}
+        keyboardType="number-pad" inputMode="numeric" maxLength={3} autoComplete="off" accessibilityLabel={B.digitsPh} autoFocus />
+      <TextInput style={[m.input, { marginBottom: 14 }]} value={note} onChangeText={t => setNote(t.slice(0, 60))} placeholder={B.notePh} placeholderTextColor={colors.textTertiary} accessibilityLabel={B.notePh} />
+    </Dialog>
+  );
+}
+
+const makeM = (colors: ColorTokens, shadows: ShadowTokens) => StyleSheet.create({
+  // scrim stays dark in both modes (LIGHT-01) — indigo-tinted full-screen modal backdrop
+  backdrop: { flex: 1, backgroundColor: '#1E1B4B77', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  card: { width: '100%', maxWidth: 380, backgroundColor: colors.surface, borderRadius: theme.borderRadius.xl, borderWidth: 1, borderColor: colors.border, padding: 22, ...shadows.medium },
+  title: { fontSize: 16, fontWeight: '800', color: colors.text, marginBottom: 14 },
+  input: { width: '100%', padding: 10, borderRadius: 9, borderWidth: 1.5, borderColor: colors.border, fontSize: 13, color: colors.text, backgroundColor: colors.surface, marginBottom: 10 },
+  comboInput: { width: '100%', padding: 12, borderRadius: 9, borderWidth: 1.5, borderColor: colors.border, fontSize: 28, fontWeight: '900', color: colors.text, backgroundColor: colors.surface, marginBottom: 10, fontFamily: theme.typography.fontFamily.monoBold, letterSpacing: 6, textAlign: 'center' },
+  statesRow: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 9, borderWidth: 1, borderColor: colors.border, marginBottom: 10 },
+  btn: { flex: 1, paddingVertical: 10, borderRadius: theme.borderRadius.lg, alignItems: 'center' },
+});
+
+export default function MemberNumbers() {
+  const { colors, shadows } = useTheme();
+  const s = useMemo(() => makeS(colors, shadows), [colors, shadows]);
+  const { state, failed, reload } = useMemberLoad(async (ses, a) => {
+    const [boards, followed, mine, lists, savedRaw] = await Promise.all([
+      getBoards(ses, a.today_et, a.today_et), loadFollowed(ses.user_id, CODES), loadList(ses.user_id), loadLists(ses.user_id, CODES), storage.getItem('saved_slates').catch(() => null),
+    ]);
+    let saved: View_[] = [];
+    try {
+      saved = (JSON.parse(savedRaw ?? '[]') as any[]).filter(l => l && l.type === 'saved_slate' && typeof l.id === 'string' && Array.isArray(l.combos)).map(l => ({
+        id: l.id, name: String(l.name ?? ''), scope: (['midday', 'evening'].includes(l.scope) ? l.scope : 'allday') as Scope, states: [], kind: 'saved' as const, savedAt: typeof l.savedAt === 'string' ? l.savedAt : undefined,
+        combos: (l.combos as any[]).filter(c => c && /^\d{3}$/.test(String(c.combo))).map(c => ({ combo: String(c.combo), note: '', starred: false })),
+      }));
+    } catch { saved = []; }
+    return { boards, followed, mine, lists, saved };
+  }, []);
+
+  const [mine, setMine] = useState<MyNumber[] | null>(null);
+  const [lists, setLists] = useState<BookList[] | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [showAdd, setShowAdd] = useState(false);
+  const [showStates, setShowStates] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [results, setResults] = useState<ResultRow[] | null>(null);
+  useEffect(() => { if (state) { setMine(state.data.mine); setLists(state.data.lists); } }, [state]);
+  const note = (t: string) => { setMsg(t); setTimeout(() => setMsg(''), 3000); };
+
+  const today = state?.access.today_et ?? '';
+  const views = useMemo<View_[]>(() => [
+    { id: MINE, name: C.numbersTitle, scope: 'allday', states: [], kind: 'mine', combos: (mine ?? []).map(x => ({ combo: x.digits, note: x.note, starred: x.starred === true })) },
+    ...(lists ?? []).map(l => ({ ...l, kind: 'custom' as const })),
+  ], [mine, lists]);
+  const saved = state?.data.saved ?? [];
+  const active = [...views, ...saved].find(l => l.id === activeId) ?? null;
+  const all = useMemo(() => views.flatMap(l => l.combos.map(c => c.combo)), [views]);
+
+  // The 30-day activity: draws of the saved numbers among results (in the member's followed states when set).
+  useEffect(() => {
+    if (!state || all.length === 0 || results) return;
+    if (cached && cached.day === today) { setResults(cached.rows); return; }
+    let off = false;
+    void (async () => {
+      try {
+        const ses = await getSession(); if (!ses) return;
+        // The API caps one answer at 1,000 rows: ten days at a time.
+        const parts = await Promise.all([0, 10, 20].map(n => getResults(ses, addDays(today, -(n + 9)), addDays(today, -n))));
+        cached = { day: today, rows: parts.flat() };
+        if (!off) setResults(cached.rows);
+      } catch { /* the book works without the activity lines */ }
+    })();
+    return () => { off = true; };
+  }, [state, all.length, results, today]);
+  const activity = useMemo(() => activityOf(all, state && results ? onlyFollowed(results, state.data.followed) : []), [all, results, state]);
+  const drawn = (c: string) => activity.get(c)?.count ?? 0;
+  const listDrawn = (l: View_) => l.combos.reduce((n, c) => n + drawn(c.combo), 0);
+  const when = (d: string) => { const n = Math.round((Date.parse(today) - Date.parse(d)) / 86_400_000); return n <= 0 ? B.today : n === 1 ? B.yesterday : B.ago.replace('{n}', String(n)); };
+
+  const write = useCallback(async (nextMine: MyNumber[] | null, nextLists: BookList[] | null) => {
+    try {
+      const ses = await getSession(); if (!ses) return;
+      if (nextMine) { await saveList(ses.user_id, nextMine); setMine(nextMine); }
+      if (nextLists) { await saveLists(ses.user_id, nextLists); setLists(nextLists); }
+    } catch { note(C.saveFailed); }
+  }, []);
+  /** Replace the numbers of the list on screen (My numbers or a named list). */
+  const setCombos = (l: View_, combos: BookNumber[]) => {
+    if (l.kind === 'mine') {
+      const had = new Map((mine ?? []).map(x => [x.digits, x]));
+      void write(combos.slice(0, MAX_NUMBERS).map(c => ({ digits: c.combo, note: c.note, added: had.get(c.combo)?.added ?? today, ...(c.starred ? { starred: true as const } : {}) })), null);
+    } else if (l.kind === 'custom') void write(null, (lists ?? []).map(x => (x.id === l.id ? { ...x, combos: combos.slice(0, MAX_PER_LIST) } : x)));
+  };
+  const create = (name: string, scope: Scope, states: string[], combos: BookNumber[] = []) => {
+    if ((lists ?? []).length >= MAX_LISTS) { setShowCreate(false); note(B.listsFull); return; }
+    const l: BookList = { id: String(Date.now()), name, scope, states, combos };
+    void write(null, [...(lists ?? []), l]); setActiveId(l.id); setShowCreate(false);
+  };
+  const remove = async (id: string) => {
+    if (!(await confirmAsync(B.deleteTitle, B.deleteSub, { confirmLabel: B.delete, destructive: true }))) return;
+    void write(null, (lists ?? []).filter(x => x.id !== id)); setActiveId(a => (a === id ? null : a));
+  };
+  const addOne = (combo: string, text: string) => {
+    if (!active) return;
+    if (!active.combos.some(c => c.combo === combo)) setCombos(active, [...active.combos, { combo, note: text, starred: false }]);
+    setShowAdd(false);
+  };
+  // "From Slate" offers only a board the server served this member today (Free: once released; Pro: all three).
+  const fromSlate = () => {
+    if (!active || !state) return;
+    const sc = active.scope;
+    const st = boardState(sc, state.access.today_et, state.data.boards, state.access.pro, state.at);
+    if (st.kind !== 'open') { note(B.slateNone.replace('{board}', C.tabs[sc])); return; }
+    const have = new Set(active.combos.map(c => c.combo));
+    const add = st.picks.filter(p => !have.has(p.posted_order)).map(p => ({ combo: p.posted_order, note: B.slateNote.replace('{place}', C.posted[p.rank - 1]), starred: false, ...(zk6Score(p) == null ? {} : { score: zk6Score(p)! }) }));
+    if (add.length === 0) { note(B.slateHave); return; }
+    setCombos(active, [...active.combos, ...add]); note(B.slateAdded.replace('{n}', String(add.length)));
+  };
+
+  const ordered = useMemo(() => (!active ? [] : [...active.combos].sort((x, y) => drawn(y.combo) - drawn(x.combo))), [active, activity]); // eslint-disable-line react-hooks/exhaustive-deps
+  const empty = (mine ?? []).length === 0 && (lists ?? []).length === 0 && saved.length === 0;
+  const nLists = views.filter(l => l.kind === 'custom' || l.combos.length > 0).length;
+  const totalDrawn = views.reduce((n, l) => n + listDrawn(l), 0);
+
+  const index = () => (
+    <>
+      <ScreenHeader
+        title={B.title}
+        subtitle={empty ? B.sub : `${(nLists === 1 ? B.subOne : B.subLists.replace('{l}', String(nLists))).replace('{n}', String(all.length))}${totalDrawn > 0 ? B.subDrawn.replace('{d}', String(totalDrawn)) : ''}`}
+        rightSlot={empty ? undefined : (
+          <TouchableOpacity style={s.headerBtn} onPress={() => setShowCreate(true)} accessibilityRole="button" accessibilityLabel={B.createTitle}>
+            <Plus size={14} color={colors.primary} />
+            <Text style={s.headerBtnText}>{B.new}</Text>
+          </TouchableOpacity>
+        )}
+      />
+      <ScrollView contentContainerStyle={s.indexContent}>
+        {msg ? <Text accessibilityRole="alert" style={[s.listCardMeta, { color: colors.primary, marginBottom: 8 }]}>{msg}</Text> : null}
+        {empty ? (
+          <View style={s.welcomeHero}>
+            <View style={s.welcomeIcon}><BookOpen size={34} color={colors.primary} /></View>
+            <Text style={s.welcomeTitle}>{B.welcome}</Text>
+            <Text style={s.welcomeDesc}>{B.welcomeSub}</Text>
+            <TouchableOpacity style={s.createBtn} onPress={() => setShowCreate(true)} accessibilityRole="button"><Text style={s.createBtnText}>{B.first}</Text></TouchableOpacity>
+            <TouchableOpacity style={s.sampleBtn} accessibilityRole="button"
+              onPress={() => create(B.sampleName, 'midday', [], ['248', '069', '357'].map((combo, i) => ({ combo, note: B.sampleNote, starred: i === 0 })))}>
+              <Text style={s.sampleBtnText}>{B.sample}</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <View>
+            <SectionTitle style={{ marginBottom: 8 }}>{B.myLists}</SectionTitle>
+            {views.map(l => {
+              const n = listDrawn(l);
+              return (
+                <TouchableOpacity key={l.id} style={s.listCard} onPress={() => setActiveId(l.id)} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={l.name}>
+                  <View style={[s.listAccent, { backgroundColor: scopeAccent(l.scope, colors) }]} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={s.listCardName} numberOfLines={1}>{l.name}</Text>
+                    <Text style={s.listCardMeta} numberOfLines={1}>
+                      {l.combos.length === 1 ? B.countOne : B.count.replace('{n}', String(l.combos.length))} · {SCOPE_LABEL[l.scope]}
+                      {l.states.length > 0 ? ` · ${l.states.slice(0, 3).join(', ')}${l.states.length > 3 ? '…' : ''}` : ''}
+                    </Text>
+                  </View>
+                  {n > 0 ? <View style={s.matchPill}><Target size={10} color={colors.gold} /><Text style={s.matchPillText}>{n}</Text></View> : null}
+                  {l.kind === 'custom' ? (
+                    <TouchableOpacity onPress={() => { void remove(l.id); }} style={s.iconBtn} accessibilityRole="button" accessibilityLabel={`${B.delete} ${l.name}`}><Trash2 size={15} color={colors.textTertiary} /></TouchableOpacity>
+                  ) : null}
+                  <ChevronRight size={16} color={colors.textTertiary} />
+                </TouchableOpacity>
+              );
+            })}
+            {saved.length > 0 ? (
+              <>
+                <SectionTitle tone="gold" style={{ marginTop: 14, marginBottom: 8 }}>{B.savedSlates}</SectionTitle>
+                {saved.map(l => (
+                  <TouchableOpacity key={l.id} style={[s.listCard, s.savedCard]} onPress={() => setActiveId(l.id)} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={l.name}>
+                    <Star size={15} color={colors.gold} fill={colors.gold} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={[s.listCardName, { color: colors.gold }]} numberOfLines={1}>{l.name}</Text>
+                      <Text style={s.listCardMeta}>{B.savedMeta.replace('{n}', String(l.combos.length))}</Text>
+                    </View>
+                    <ChevronRight size={16} color={colors.textTertiary} />
+                  </TouchableOpacity>
+                ))}
+              </>
+            ) : null}
+          </View>
+        )}
+        <TouchableOpacity style={s.learnCard} onPress={go('/learn')} accessibilityRole="link" accessibilityLabel={B.learn} activeOpacity={0.8}>
+          <View style={s.learnIcon}><GraduationCap size={17} color={colors.gold} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={s.learnTitle}>{B.learn}</Text>
+            <Text style={s.listCardMeta}>{B.learnSub}</Text>
+          </View>
+          <ChevronRight size={16} color={colors.textTertiary} />
+        </TouchableOpacity>
+        <Text style={[s.listCardMeta, { marginTop: 14, lineHeight: 16 }]}>{C.numbersSub} {C.pastNote}</Text>
+      </ScrollView>
+    </>
+  );
+
+  const detail = (l: View_) => {
+    const accent = scopeAccent(l.scope, colors);
+    const n = listDrawn(l);
+    const k = l.combos.filter(c => drawn(c.combo) > 0).length;
+    const last = l.combos.map(c => activity.get(c.combo)?.last).filter((r): r is ResultRow => !!r).sort((x, y) => (x.date_et < y.date_et ? 1 : -1))[0];
+    return (
+      <>
+        <View style={s.detailHeader}>
+          <TouchableOpacity style={s.backBtn} onPress={() => setActiveId(null)} accessibilityRole="button" accessibilityLabel={B.back}>
+            <ChevronLeft size={18} color={colors.textSecondary} />
+            <Text style={s.backText}>{B.back}</Text>
+          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <TouchableOpacity style={s.addBtn} onPress={() => setShowAdd(true)} accessibilityRole="button"><Plus size={13} color="#fff" /><Text style={s.addBtnText}>{B.add}</Text></TouchableOpacity>
+            <TouchableOpacity style={s.slateBtn} onPress={fromSlate} accessibilityRole="button"><Zap size={13} color={colors.teal} /><Text style={[s.addBtnText, { color: colors.teal }]}>{B.fromSlate}</Text></TouchableOpacity>
+          </View>
+        </View>
+        <ScrollView contentContainerStyle={s.panelContent}>
+          <Text accessibilityRole="header" style={s.panelTitle}>{l.name}</Text>
+          <View style={{ flexDirection: 'row', gap: 5, flexWrap: 'wrap', marginTop: 6, marginBottom: 14, alignItems: 'center' }}>
+            <View style={[s.scopeTag, { borderColor: accent + theme.alpha.tint, backgroundColor: accent + theme.alpha.soft }]}><Text style={[s.scopeTagText, { color: accent }]}>{SCOPE_LABEL[l.scope]}</Text></View>
+            <TouchableOpacity style={s.stateTag} disabled={l.kind !== 'custom'} onPress={() => setShowStates(true)} accessibilityRole="button" accessibilityLabel={B.statesTitle}>
+              <MapPin size={10} color={colors.textTertiary} />
+              <Text style={s.stateTagText}>{l.states.length === 0 ? B.allStates : l.states.join(' · ')}</Text>
+            </TouchableOpacity>
+          </View>
+          {msg ? <Text accessibilityRole="alert" style={[s.comboNote, { color: colors.primary, marginBottom: 10 }]}>{msg}</Text> : null}
+          {n > 0 ? (
+            <View style={s.activityCard}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}><Target size={15} color={colors.gold} /><Text style={s.activityTitle}>{B.activity}</Text></View>
+              <Text style={s.activityLine}>
+                {n === 1 ? B.activityOne : B.activityLine.replace('{n}', String(n)).replace('{k}', String(k))}
+                {last ? B.last.replace('{state}', last.jurisdiction).replace('{part}', C.session[last.session]).replace('{when}', when(last.date_et)) : ''}
+              </Text>
+              <Text style={[s.comboNote, { marginTop: 4 }]}>{C.pastNote}</Text>
+            </View>
+          ) : null}
+          {l.combos.length === 0 ? (
+            <View style={{ alignItems: 'center', padding: 32, gap: 8 }}>
+              <BookOpen size={34} color={colors.textTertiary} />
+              <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>{B.emptyTitle}</Text>
+              <Text style={{ fontSize: 12, color: colors.textSecondary, textAlign: 'center' }}>{B.emptySub}</Text>
+              <TouchableOpacity style={s.addBtnOutline} onPress={() => setShowAdd(true)} accessibilityRole="button"><Text style={s.addBtnOutlineText}>{B.emptyAdd}</Text></TouchableOpacity>
+            </View>
+          ) : ordered.map(item => {
+            const a = activity.get(item.combo);
+            const tier = typeof item.score === 'number' ? heatTier(item.score, colors) : null;
+            return (
+              <View key={item.combo} style={[s.comboRow, (a?.count ?? 0) > 0 && s.comboRowHit]}>
+                <TouchableOpacity onPress={() => setCombos(l, l.combos.map(c => (c.combo === item.combo ? { ...c, starred: !c.starred } : c)))} style={s.iconBtn} accessibilityRole="button" accessibilityLabel={item.starred ? 'Unstar' : 'Star'}>
+                  <Star size={17} color={item.starred ? colors.gold : colors.textTertiary} fill={item.starred ? colors.gold : 'transparent'} />
+                </TouchableOpacity>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Text style={s.comboNum}>{item.combo}</Text>
+                    <Text style={s.comboSet}>{setOf(item.combo)}</Text>
+                    {tier ? <View style={[s.energyChip, { borderColor: tier.color + theme.alpha.border, backgroundColor: tier.color + theme.alpha.faint }]}><Text style={[s.energyChipText, { color: tier.color }]}>{Math.round(item.score!)}</Text></View> : null}
+                  </View>
+                  {a && a.count > 0 && a.last ? (
+                    <TouchableOpacity onPress={go('/patterns')} accessibilityRole="link">
+                      <Text style={s.matchLine} numberOfLines={1}>
+                        {a.count === 1 ? B.drawnOne : B.drawnMany.replace('{n}', String(a.count))} · {a.last.jurisdiction} {C.session[a.last.session]} {when(a.last.date_et)}
+                        <Text style={{ color: colors.primary }}>{B.history}</Text>
+                      </Text>
+                    </TouchableOpacity>
+                  ) : <Text style={s.comboNote} numberOfLines={1}>{item.note || B.noNote}</Text>}
+                </View>
+                <TouchableOpacity onPress={go('/check')} style={s.iconBtn} accessibilityRole="link" accessibilityLabel={C.sheet.check}><Search size={17} color={colors.primary} /></TouchableOpacity>
+                <TouchableOpacity onPress={() => setCombos(l, l.combos.filter(c => c.combo !== item.combo))} style={s.iconBtn} accessibilityRole="button" accessibilityLabel={C.removeLabel.replace('{number}', item.combo)}><Trash2 size={16} color={colors.textTertiary} /></TouchableOpacity>
+              </View>
+            );
+          })}
+        </ScrollView>
+      </>
+    );
+  };
+
+  const savedSlate = (l: View_) => (
+    <>
+      <View style={s.detailHeader}>
+        <TouchableOpacity style={s.backBtn} onPress={() => setActiveId(null)} accessibilityRole="button" accessibilityLabel={B.back}>
+          <ChevronLeft size={18} color={colors.textSecondary} />
+          <Text style={s.backText}>{B.back}</Text>
+        </TouchableOpacity>
+      </View>
+      <ScrollView contentContainerStyle={s.panelContent}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Star size={18} color={colors.gold} fill={colors.gold} />
+          <Text accessibilityRole="header" style={[s.panelTitle, { color: colors.gold, flex: 1 }]}>{l.name}</Text>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 5, flexWrap: 'wrap', marginTop: 6, marginBottom: 12 }}>
+          {l.savedAt ? <View style={s.stateTag}><Text style={s.stateTagText}>{B.saved.replace('{date}', new Date(l.savedAt).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' }))}</Text></View> : null}
+        </View>
+        <View style={s.lockNote}><Lock size={12} color={colors.gold} /><Text style={s.lockNoteText}>{B.lockNote}</Text></View>
+        {l.combos.map((item, i) => (
+          <View key={item.combo} style={[s.comboRow, { borderColor: colors.gold + theme.alpha.tint }]}>
+            <Text style={[s.comboNote, { width: 28 }]}>{C.posted[i] ?? ''}</Text>
+            <Text style={s.comboNum}>{item.combo}</Text>
+            <Text style={s.comboSet}>{setOf(item.combo)}</Text>
+          </View>
+        ))}
+      </ScrollView>
+    </>
+  );
+
+  return (
+    <SafeAreaView style={s.container} edges={['top', 'left', 'right']}>
+      {failed ? <View style={{ padding: 20 }}><LoadFailed retry={() => { void reload(); }} /></View>
+        : !state || !mine || !lists ? <ScreenHeader title={B.title} subtitle={B.sub} />
+        : !active ? index() : active.kind === 'saved' ? savedSlate(active) : detail(active)}
+      {showCreate ? <CreateListModal onClose={() => setShowCreate(false)} onCreate={create} /> : null}
+      {showAdd ? <AddNumberModal onClose={() => setShowAdd(false)} onAdd={addOne} /> : null}
+      {showStates && active && active.kind === 'custom' ? (
+        <EditStatesModal initial={active.states} onClose={() => setShowStates(false)} onSave={states => { void write(null, (lists ?? []).map(x => (x.id === active.id ? { ...x, states } : x))); setShowStates(false); }} />
+      ) : null}
+    </SafeAreaView>
+  );
+}
+
+const makeS = (colors: ColorTokens, shadows: ShadowTokens) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+
+  // Index
+  indexContent: { padding: theme.layout.screenInset, paddingBottom: 32 },
+  headerBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: colors.primary + theme.alpha.border, backgroundColor: colors.primaryLight },
+  headerBtnText: { fontSize: 12, fontWeight: '700', color: colors.primary },
+  listCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: theme.borderRadius.lg, borderWidth: 1, borderColor: colors.border, padding: 14, marginBottom: 8, ...shadows.glow },
+  listAccent: { width: 4, alignSelf: 'stretch', borderRadius: 2 },
+  listCardName: { fontSize: 14, fontWeight: '700', color: colors.text },
+  listCardMeta: { fontSize: 11, color: colors.textTertiary, marginTop: 2 },
+  savedCard: { borderColor: colors.gold + theme.alpha.tint },
+  matchPill: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 99, backgroundColor: colors.gold + theme.alpha.soft, borderWidth: 1, borderColor: colors.gold + theme.alpha.tint },
+  matchPillText: { fontSize: 10, fontWeight: '800', color: colors.gold, fontFamily: theme.typography.fontFamily.monoBold },
+  learnCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.goldLight, borderRadius: theme.borderRadius.lg, borderWidth: 1, borderColor: colors.gold + theme.alpha.tint, padding: 14, marginTop: 14, marginBottom: 8 },
+  learnIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.gold + theme.alpha.soft },
+  learnTitle: { fontSize: 13, fontWeight: '700', color: colors.gold },
+  nextCard: { backgroundColor: colors.surface, borderRadius: theme.borderRadius.lg, borderWidth: 1, borderColor: colors.border, padding: 14, marginTop: 8 },
+  nextCardTitle: { fontSize: 12, fontWeight: '800', color: colors.text, flex: 1 },
+  nextCardLine: { fontSize: 11, lineHeight: 18 },
+  plusBadge: { backgroundColor: colors.primaryLight, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 99 },
+  plusBadgeText: { fontSize: 8, fontWeight: '800', color: colors.primary },
+  proLine: { fontSize: 11, color: colors.textTertiary, textAlign: 'center', marginTop: 14 },
+
+  // Welcome
+  welcomeHero: { alignItems: 'center', paddingVertical: 24, marginBottom: 8 },
+  welcomeIcon: { width: 72, height: 72, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primaryLight, marginBottom: 14 },
+  welcomeTitle: { fontSize: 20, fontWeight: '900', color: colors.text, marginBottom: 8 },
+  welcomeDesc: { fontSize: 13, color: colors.textSecondary, textAlign: 'center', maxWidth: 300, lineHeight: 20, marginBottom: 16 },
+  createBtn: { backgroundColor: colors.cosmic, paddingHorizontal: 22, paddingVertical: 12, borderRadius: 11 },
+  createBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 }, // white-on-cosmic: intentional in both modes (LIGHT-01)
+  sampleBtn: { marginTop: 10, paddingHorizontal: 16, paddingVertical: 8 },
+  sampleBtnText: { color: colors.textSecondary, fontWeight: '600', fontSize: 12 },
+
+  // Detail
+  detailHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: theme.layout.screenInset, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },
+  backBtn: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: 6, paddingRight: 10 },
+  backText: { fontSize: 13, fontWeight: '600', color: colors.textSecondary },
+  panelContent: { padding: theme.layout.screenInset, paddingBottom: 32 },
+  panelTitle: { fontSize: 20, fontWeight: '900', color: colors.text },
+  scopeTag: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 99, borderWidth: 1 },
+  scopeTagText: { fontSize: 10, fontWeight: '800' },
+  stateTag: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.surfaceLight, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 99, borderWidth: 1, borderColor: colors.border },
+  stateTagText: { fontSize: 10, color: colors.textTertiary, fontWeight: '600' },
+  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.primary, paddingHorizontal: 12, paddingVertical: 8, borderRadius: theme.borderRadius.md },
+  addBtnText: { color: '#fff', fontWeight: '700', fontSize: 12 }, // white-on-primary: intentional in both modes (LIGHT-01)
+  slateBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.teal + theme.alpha.soft, borderColor: colors.teal + theme.alpha.border, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8, borderRadius: theme.borderRadius.md },
+
+  activityCard: { backgroundColor: colors.goldLight, borderRadius: theme.borderRadius.md, borderWidth: 1, borderColor: colors.gold + theme.alpha.tint, padding: 12, marginBottom: 12 },
+  activityTitle: { fontSize: 10, fontWeight: '800', color: colors.gold, letterSpacing: 1.5, fontFamily: theme.typography.fontFamily.monoBold },
+  activityLine: { fontSize: 12, color: colors.text, fontWeight: '600' },
+
+  comboRow: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surface, borderRadius: theme.borderRadius.lg, borderWidth: 1, borderColor: colors.border, paddingVertical: 10, paddingHorizontal: 8, marginBottom: 8, ...shadows.glow },
+  comboRowHit: { borderColor: colors.gold + theme.alpha.border, backgroundColor: colors.gold + theme.alpha.faint },
+  comboNum: { fontSize: 22, fontWeight: '900', color: colors.text, letterSpacing: 3, fontFamily: theme.typography.fontFamily.monoBold },
+  comboSet: { fontSize: 10, color: colors.textTertiary, fontFamily: theme.typography.fontFamily.mono },
+  comboNote: { fontSize: 11, color: colors.textSecondary, marginTop: 2 },
+  matchLine: { fontSize: 10, fontWeight: '800', color: colors.gold, fontFamily: theme.typography.fontFamily.monoBold, marginTop: 3 },
+  energyChip: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 7, borderWidth: 1 },
+  energyChipText: { fontSize: 9, fontWeight: '800', fontFamily: theme.typography.fontFamily.monoBold },
+  iconBtn: { padding: 9, alignItems: 'center', justifyContent: 'center' },
+
+  addBtnOutline: { borderWidth: 1.5, borderColor: colors.primary, paddingHorizontal: 16, paddingVertical: 8, borderRadius: theme.borderRadius.lg },
+  addBtnOutlineText: { color: colors.primary, fontWeight: '700', fontSize: 13 },
+
+  lockNote: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.goldLight, borderRadius: theme.borderRadius.md, padding: 10, marginBottom: 14, borderWidth: 1, borderColor: colors.gold + theme.alpha.tint },
+  lockNoteText: { fontSize: 11, color: colors.gold, fontWeight: '600', flex: 1 },
+});

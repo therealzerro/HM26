@@ -217,6 +217,39 @@ export const HOME_COPY = {
     earlier: '◀ Earlier 7 days', later: 'Later 7 days ▶',
     loading: ['⏪ Rewinding the tape…', '⏪ Pulling the boards…', '⏪ Cross-checking draws…', '⏪ Stitching matches to signals…'],
   },
+  // NUMBER BOOK (M5 restore step 6) — the app's Number Book. NOT RULED LINE BY LINE (operator's 2026-12-15
+  // best-judgement direction). A draw of a saved number reads DRAWN, not MATCH: a match is a board's.
+  // Left out against the app: the "what's next" card and its tier line (rule 2).
+  book: {
+    title: 'Number Book', sub: 'Your personal number collection',
+    subLists: '{l} lists · {n} numbers', subOne: '1 list · {n} numbers', subDrawn: ' · {d} drawn (30d)',
+    new: 'New',
+    welcome: 'Your Number Book',
+    welcomeSub: 'Save the numbers you follow, sort them by board and state, and see when they are drawn.',
+    first: 'Create Your First List', sample: 'Or try a sample list →',
+    sampleName: 'Sample list', sampleNote: 'sample',
+    myLists: 'MY LISTS', savedSlates: 'SAVED SLATES',
+    count: '{n} numbers', countOne: '1 number',
+    savedMeta: '{n} signals · saved slate',
+    learn: 'Learn Center', learnSub: 'How to read a board',
+    back: 'My Book', add: 'Add', fromSlate: 'From Slate',
+    allStates: 'All states',
+    activity: '30-DAY ACTIVITY', activityLine: 'Drawn {n} times across {k} of your numbers', activityOne: 'Drawn once',
+    last: ' · latest: {state} {part} {when}',
+    today: 'today', yesterday: 'yesterday', ago: '{n}d ago',
+    emptyTitle: 'No numbers saved yet', emptySub: 'Add the numbers you want to follow.', emptyAdd: 'Add your first number',
+    drawnOne: 'DRAWN', drawnMany: '{n}× DRAWN', history: '  Full history →',
+    noNote: 'No note',
+    saved: 'Saved {date}', lockNote: 'Saved slate record. These signals are fixed and cannot be changed.',
+    createTitle: 'Create New List', namePh: 'List name (e.g. NY Evening)', statesAll: 'States: all (tap to choose)', statesSome: 'States: {list}',
+    create: 'Create List', cancel: 'Cancel', save: 'Save',
+    statesTitle: 'List States', statesSub: 'Tag this list to the states you follow. Leave empty for all states.',
+    addTitle: 'Add Number', digitsPh: '3 digits', notePh: 'Note (optional)', addNumber: 'Add Number',
+    deleteTitle: 'Delete list?', deleteSub: 'This cannot be undone.', delete: 'Delete',
+    slateNote: 'ZK6 {place}',
+    slateNone: 'No {board} board is open to you today.', slateHave: "All of today's signals are already in this list.", slateAdded: 'Added {n}.',
+    listsFull: 'Your Number Book is full. Delete a list to add another.',
+  },
   // NUMBER SHEET (M5 restore step 4) — the app's number sheet (INTEL / PAIRS / ACTION). NOT RULED LINE BY LINE:
   // written on the operator's 2026-12-14 best-judgement direction. No heat word, no "best", no pay figure, no
   // commentary on a pair; the pair figures wait for a server function the operator has not approved yet.

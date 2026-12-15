@@ -8,7 +8,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ResultRow } from './memberData';
 
-export interface MyNumber { digits: string; note: string; added: string }
+export interface MyNumber { digits: string; note: string; added: string; /** Number Book star (restore step 6); kept only when set. */ starred?: true }
 export const MAX_NUMBERS = 200;
 export const MAX_NOTE = 60;
 const key = (userId: string) => `hm:my-numbers:${userId}`;
@@ -23,7 +23,7 @@ export function parseList(raw: string | null): MyNumber[] {
   for (const x of v as any[]) {
     if (!x || typeof x.digits !== 'string' || !DIGITS.test(x.digits) || seen.has(x.digits)) continue;
     seen.add(x.digits);
-    out.push({ digits: x.digits, note: typeof x.note === 'string' ? x.note.slice(0, MAX_NOTE) : '', added: typeof x.added === 'string' ? x.added : '' });
+    out.push({ digits: x.digits, note: typeof x.note === 'string' ? x.note.slice(0, MAX_NOTE) : '', added: typeof x.added === 'string' ? x.added : '', ...(x.starred === true ? { starred: true as const } : {}) });
     if (out.length >= MAX_NUMBERS) break;
   }
   return out;

@@ -109,3 +109,37 @@ describe('M5-REVIEW (Ledger 2026-12-15 3:59 PM): no screen sends a Free member o
     expect(covered).not.toMatch(/\{(state|data|picks|rows)\b/);            // it is handed labels only: no value can reach it
   });
 });
+
+describe('P0 (Ledger 2026-12-15 4:26 PM): speed and the stray operator file', () => {
+  const metro = read('metro.config.js');
+  it('P0.4: the member build stands in for the operator client and stops on any other operator file', () => {
+    expect(metro).toContain("if (r.filePath === operatorClient) return { type: 'sourceFile', filePath: noOperator };");
+    expect(metro).toContain('MEMBER BUILD STOPPED: operator file');
+    for (const f of ['lib/supabase.ts', 'lib/edgeFnAuth.ts', 'lib/adminOps.ts', 'lib/proAdmin.ts', 'lib/sitePublish.ts', 'lib/reelRun.ts', 'lib/hitDetection.ts']) expect(metro).toContain(`'${f}'`);
+    const stand = read('components/member/NoOperator.ts').replace(/\/\*[\s\S]*?\*\//, '');
+    expect(stand).not.toMatch(/functions\/v1|X-Admin|@hm26|fetch\(|AsyncStorage/);   // names no function, header or storage key
+    const scan = read('scripts/build-member-web.sh');
+    for (const m of ['admin_ops_key', 'functions/v1/admin-ops', 'functions/v1/subscriber-admin', 'functions/v1/pro-admin']) expect(scan).toContain(`"${m}"`);
+  });
+  it('P0.4: the shared number card reads no record table in the member build', () => {
+    expect(metro).toContain("if (r.filePath === bandRates) return { type: 'sourceFile', filePath: noBandRates };");
+    expect(read('components/member/NoBandRates.ts').replace(/\/\*[\s\S]*?\*\//, '')).not.toMatch(/fetch|rest\/v1|useQuery/);
+  });
+  it('P0.1: member fonts are six subset WOFF2 files, never waited for; the logo and background are small files', () => {
+    const fonts = read('lib/memberFonts.ts');
+    expect((fonts.match(/\.woff2'\)/g) ?? []).length).toBe(6);
+    expect(fonts).toContain("display: 'swap'");
+    let total = 0;
+    for (const f of fs.readdirSync(path.join(__dirname, '..', 'assets/member'))) if (f.endsWith('.woff2')) total += fs.statSync(path.join(__dirname, '..', 'assets/member', f)).size;
+    expect(total).toBeLessThan(120 * 1024);
+    expect(fs.statSync(path.join(__dirname, '..', 'assets/member/brand-mark.webp')).size).toBeLessThan(10 * 1024);
+    expect(fs.statSync(path.join(__dirname, '..', 'assets/member/background.webp')).size).toBeLessThan(60 * 1024);
+    expect(read('app/_layout.tsx')).toContain('const fontsLoaded = fontsOk || WEB_MEMBER;');
+    expect(read('components/BrandMark.tsx')).toContain("WEB_MEMBER ? require('@/assets/member/brand-mark.webp') : require('@/assets/app-icon.png')");
+  });
+  it('P0.3: the no-motion build is a trial flag only; the build script never sets it', () => {
+    expect(metro).toContain("process.env.MEMBER_TRIAL_NO_MOTION === '1'");
+    expect(read('scripts/build-member-web.sh')).not.toContain('MEMBER_TRIAL_NO_MOTION');
+    expect(fs.existsSync(path.join(__dirname, '..', '.github/workflows')) ? fs.readdirSync(path.join(__dirname, '..', '.github/workflows')).some(f => read('.github/workflows/' + f).includes('MEMBER_TRIAL_NO_MOTION')) : false).toBe(false);
+  });
+});

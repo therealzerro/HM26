@@ -73,7 +73,7 @@ function RootLayoutNav() {
       {isLight && (
         <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
           <Image
-            source={require('@/assets/background_2.png')}
+            source={WEB_MEMBER ? require('@/assets/member/background.webp') : require('@/assets/background_2.png')} // member web: 40 KB, not 2.6 MB
             style={[StyleSheet.absoluteFillObject, { opacity: 0.2 }]}
             resizeMode="cover"
           />
@@ -159,7 +159,8 @@ function AppContent() {
 
   // Member web build only (Ledger 2026-12-14): no capture script checks that the real fonts loaded,
   // so every other build keeps the old gate and a failed font still stops a capture, never films it.
-  const fontsLoaded = fontsOk || (WEB_MEMBER && !!fontsFailed);
+  // P0.1 (2026-12-15): the member web build does not wait for fonts at all. It draws in the system font and swaps.
+  const fontsLoaded = fontsOk || WEB_MEMBER; void fontsFailed;
 
   useEffect(() => {
     let mounted = true;

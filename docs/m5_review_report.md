@@ -12,6 +12,20 @@
 
 None of this is on the preview address until the operator's `member-deploy` run.
 
+## P0 — speed and the stray file (Ledger 4:26 PM), built, not deployed
+
+Slow 4G (1.6 Mbps, 150 ms), processor slowed 4x, median of 3 runs, Home, first board number readable.
+
+| Step | Readable at | Downloaded before it | Script (brotli) |
+|---|---|---|---|
+| Before | 11.5 s | 2,208 KB | 476 KB |
+| P0.1 fonts as subset WOFF2, small logo and background | 5.6 s | 752 KB | 476 KB |
+| P0.4 operator file and direct table read out | 5.3 s | 750 KB | 474 KB |
+| **Target** | **under 4.0 s — missed by 1.3 s** | | |
+| P0.3 trial only: no animation or gesture packages | 4.4 s | 590 KB | 328 KB |
+
+What is left is the single script file. P0.3 is a proposal: it is not in any build.
+
 ## A1. Pictures
 
 `docs/m5_review_shots/` — 640 pictures, 23 MB, made by `scripts/member-review-shots.ts` from a local build.

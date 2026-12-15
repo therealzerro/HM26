@@ -1,5 +1,6 @@
 import React from 'react';
 import { Image, ImageStyle, StyleProp } from 'react-native';
+import { WEB_MEMBER } from '@/lib/webMember';
 
 /**
  * HitMaster brand mark — wraps the icon asset for consistent in-app
@@ -26,7 +27,8 @@ interface Props {
   style?: StyleProp<ImageStyle>;
 }
 
-const SOURCE = require('@/assets/app-icon.png');
+// P0.1: the member web build draws this at 32 or 88 px; it gets a 176 px, 5 KB file, not the 5.1 MB app icon.
+const SOURCE = WEB_MEMBER ? require('@/assets/member/brand-mark.webp') : require('@/assets/app-icon.png');
 
 export function BrandMark({ size = 'sm', style }: Props) {
   const px = PX[size];

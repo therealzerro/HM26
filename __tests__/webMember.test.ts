@@ -50,7 +50,7 @@ describe('what never ships in the member build', () => {
     for (const f of ['hooks/useScope.tsx', 'components/Toast.tsx']) expect(readFileSync(join(root, f), 'utf8')).not.toMatch(/fetchFromSupabase|rest\/v1|lib\/supabase|memberData/);
     expect(layout).toContain('const app = WEB_MEMBER ? null : ('); // no classic data provider mounts in the member build
     // the reel rig films other builds: there a failed font must still hold the loading frame
-    expect(layout).toContain('const fontsLoaded = fontsOk || (WEB_MEMBER && !!fontsFailed);');
+    expect(layout).toContain('const fontsLoaded = fontsOk || WEB_MEMBER;');
     const gate = readFileSync(join(root, 'components/member/MemberGate.tsx'), 'utf8');
     expect(gate).not.toMatch(/SnapshotProvider|fetchFromSupabase/);
   });

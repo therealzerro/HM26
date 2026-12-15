@@ -174,6 +174,36 @@ export const HOME_COPY = {
   replayNotGraded: "Graded after today's draws.", // a day still in progress (phone review, change 4)
   earlier: 'Earlier day', later: 'Later day',
   equal: 'Every combination is equally likely on every draw. Rank and order are how we post a board.',
+  // NUMBER SHEET (M5 restore step 4) — the app's number sheet (INTEL / PAIRS / ACTION). NOT RULED LINE BY LINE:
+  // written on the operator's 2026-12-14 best-judgement direction. No heat word, no "best", no pay figure, no
+  // commentary on a pair; the pair figures wait for a server function the operator has not approved yet.
+  sheet: {
+    title: 'POSTED {place}  ·  ZK6',
+    posted: '⚡ POSTED {place}',
+    anyOrder: 'ANY ORDER',
+    postedAt: 'Posted',
+    tabs: { intel: 'INTEL', pairs: 'PAIRS', action: 'ACTION' },
+    scoreBand: 'ZK6 SCORE',
+    readings: 'THE FOUR READINGS',
+    drawn: 'DRAWN  ·  LAST 30 DAYS',
+    trail: 'MATCHED ON OUR BOARDS  ·  LAST 30 DAYS',
+    trailNone: 'No match on our boards in this period.',
+    trailMeta: '{n} matches in {k} states', trailMetaOne: '1 match in 1 state', trailExact: '{e} in exact order',
+    thatDay: 'MATCHES THAT DAY',
+    pairsTitle: 'POSITION PAIRS',
+    pairsSub: 'The three digit pairs of this number, by position.',
+    pairRole: { front: 'front', back: 'back', split: 'split' },
+    pairsSoon: 'The figures for each pair are not on the web yet.',
+    board: 'Board',
+    straight: 'STRAIGHT', straightNote: 'Exact order only', asPosted: 'AS POSTED',
+    box: 'ANY ORDER', boxNote: { singles: 'Three different digits', doubles: 'Two digits the same', triples: 'Three digits the same' },
+    save: 'Save to Number Book', saved: 'Saved to Number Book ✓', have: 'Already in your Number Book.',
+    check: 'Check a number',
+    share: 'Share This Signal', copied: 'Copied.',
+    shareHead: '━━━━━ HITMASTER ZK6 ━━━━━',
+    shareTags: '#HitMasterZK6 #DataIntelligence',
+    close: 'Close',
+  },
   // SLATES (M5 restore step 3) — the app's Slates screen. NOT RULED LINE BY LINE: written on the operator's
   // 2026-12-14 direction to build on best judgement. The app's own words are kept where they fit the member
   // voice; "energy", "#1" and the regeneration / trial / price lines are replaced or left out (rules 2 and 3).

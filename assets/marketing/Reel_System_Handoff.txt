@@ -1,12 +1,18 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-15 · v7.74
+Content Agent Handoff · 2026-12-15 · v7.75
 ================================================================================
 CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
+v7.75 (2026-12-15, midday) — NO CAPTION CHANGE. The valve stands.
+BUG-190 FIXED IN THE REPO, NOT UPLOADED: on the preview address the screen after a sign-in
+  link crashed ("Cannot destructure property 'scope'"). The fix reaches the preview only on
+  the operator's next member-deploy run (target preview). Until then a new sign-in fails there.
+M5 RESTORE STEP 4 BUILT, NOT UPLOADED: the number sheet (INTEL / PAIRS / ACTION). Pair
+  figures and pay figures are left out (function B and plan 5b need the operator's word).
 v7.74 (2026-12-15) — NO CAPTION CHANGE. The valve stands.
 *** SES PRODUCTION-ACCESS CASE IS REOPENED AND PENDING. LEAVE IT ALONE (operator ruling
   12/15, via Ledger): no new request, no reply in the case, no change to anything in AWS.

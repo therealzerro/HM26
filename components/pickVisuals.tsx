@@ -10,6 +10,7 @@ import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Stop } from 'react-native-svg';
 import { theme } from '@/constants/theme';
 import { heatColor, useTheme, type ColorTokens } from '@/lib/theme';
+import { WEB_MEMBER } from '@/lib/webMember'; // member web build: the arc's caption is the ruled score name
 
 export type DTokens = {
   bg: string; surface: string; glass: string; glassBorder: string; borderMed: string;
@@ -95,7 +96,7 @@ export function EnergyArc({ value, size = 80, animate = true, palette }: { value
       <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontSize: 20, fontWeight: '900', color: accent, fontFamily: D.monoBold, lineHeight: 22 }}>{value}</Text>
-          <Text style={{ fontSize: 9, color: D.textDim, fontWeight: '700', letterSpacing: 0.5 }}>ENERGY</Text>
+          <Text style={{ fontSize: 9, color: D.textDim, fontWeight: '700', letterSpacing: 0.5 }}>{WEB_MEMBER ? 'ZK6' : 'ENERGY'}</Text>
         </View>
       </View>
     </Animated.View>

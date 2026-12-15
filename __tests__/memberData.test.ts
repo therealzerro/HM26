@@ -282,8 +282,10 @@ describe('Number detail', () => {
   });
   it('carries no score word, verdict, pay figure or pair commentary (rules B1 to B5)', () => {
     const src = readFileSync(join(root, 'components/member/MemberNumber.tsx'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(src).not.toMatch(/ON FIRE|BLAZING|\bHOT\b|WARM|COOL|verdict|\bbest\b|Pays|payout|\$\d|pair|leads|quiet|percentile/i);
-    const copy = Object.entries(HOME_COPY).filter(([k]) => k.startsWith('detail')).map(([, v]) => v).join(' | ');
+    // Restore step 4 (operator ruling 2026-12-14): the app's PAIRS tab is back, so the word itself is allowed;
+    // what stays out is any figure or comment on a pair until its server function is approved.
+    expect(src).not.toMatch(/ON FIRE|BLAZING|\bHOT\b|WARM|COOL|verdict|\bbest\b|Pays|payout|\$\d|leads|quiet|percentile|fetchPairScores|pairUtils/i);
+    const copy = Object.entries(HOME_COPY).filter(([k]) => k.startsWith('detail')).map(([, v]) => v).join(' | ') + ' | ' + JSON.stringify(HOME_COPY.sheet);
     expect(copy).not.toMatch(/\b(energy|hot|cold|due|overdue|pressure|streak|trend|odds|edge|favored|strong|weak|prime|lock|sure|best|top|optimal|winner|pays?)\b/i);
   });
 });
@@ -291,7 +293,7 @@ describe('Number detail', () => {
 describe('the member screens in the build', () => {
   const root = join(__dirname, '..');
   it('no member screen or shared part reads a table directly, or uses a classic loader', () => {
-    for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'MemberCheck', 'MemberNumbers', 'MemberLearn', 'MemberPatterns', 'MemberBudget', 'MemberNumber', 'parts']) {
+    for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'MemberCheck', 'MemberNumbers', 'MemberLearn', 'MemberPatterns', 'MemberBudget', 'MemberNumber', 'MemberSlates', 'parts']) {
       const src = readFileSync(join(root, `components/member/${f}.tsx`), 'utf8');
       expect(src).not.toMatch(/fetchFromSupabase|rest\/v1|useSnapshot|useDataIngestion|useCoverage|useAuth|lib\/supabase/);
       // Restore (operator ruling 2026-12-14): the app's own parts are used again, so the Check button and the card's

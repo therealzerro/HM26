@@ -44,8 +44,10 @@ describe('what never ships in the member build', () => {
     const auth = readFileSync(join(root, 'hooks/useAuth.tsx'), 'utf8');
     expect(auth).toMatch(/if \(WEB_MEMBER\) return; \/\/ the device never sets a role/);
     const layout = readFileSync(join(root, 'app/_layout.tsx'), 'utf8');
-    // Restore step 2 (2026-12-14): the toast and scope providers mount INSIDE the wall; both keep device state only.
-    expect(layout).toContain('{WEB_MEMBER ? <MemberGate><ToastProvider><ScopeProvider><Stack screenOptions={{ headerShown: false }} /></ScopeProvider></ToastProvider></MemberGate> : app}');
+    // BUG-190 (2026-12-15): the toast and scope providers mount ABOVE the wall, so the screen a sign-in link moves on to
+    // always has them; both keep device state only and read no board, record or result. Nothing else may sit above it.
+    expect(layout).toContain('{WEB_MEMBER ? <ToastProvider><ScopeProvider><MemberGate><Stack screenOptions={{ headerShown: false }} /></MemberGate></ScopeProvider></ToastProvider> : app}');
+    for (const f of ['hooks/useScope.tsx', 'components/Toast.tsx']) expect(readFileSync(join(root, f), 'utf8')).not.toMatch(/fetchFromSupabase|rest\/v1|lib\/supabase|memberData/);
     expect(layout).toContain('const app = WEB_MEMBER ? null : ('); // no classic data provider mounts in the member build
     // the reel rig films other builds: there a failed font must still hold the loading frame
     expect(layout).toContain('const fontsLoaded = fontsOk || (WEB_MEMBER && !!fontsFailed);');

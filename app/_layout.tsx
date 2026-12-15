@@ -225,7 +225,11 @@ function AppContent() {
     <ErrorBoundary>
       <ThemeProvider>
         {/* Member web build: the wall, then the member screens only. None of the classic data providers mount; the toast and scope providers keep device state only. */}
-        {WEB_MEMBER ? <MemberGate><ToastProvider><ScopeProvider><Stack screenOptions={{ headerShown: false }} /></ScopeProvider></ToastProvider></MemberGate> : app}
+        {/* BUG-190: the board switch and the toast sit ABOVE the gate. The gate draws the sign-in pages through its own
+            outlet; when the sign-in link lands and moves on to Home, Home was drawn through that outlet before the gate
+            swapped to the signed-in tree, with no board switch above it ("Cannot destructure property 'scope'").
+            Neither of the two loads any board, record or result, so the wall is unchanged. */}
+        {WEB_MEMBER ? <ToastProvider><ScopeProvider><MemberGate><Stack screenOptions={{ headerShown: false }} /></MemberGate></ScopeProvider></ToastProvider> : app}
       </ThemeProvider>
     </ErrorBoundary>
   );

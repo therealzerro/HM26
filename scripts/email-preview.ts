@@ -24,11 +24,12 @@ const nextDay = (d: string) => new Date(Date.parse(d + 'T12:00:00Z') + 86_400_00
   mkdirSync(out, { recursive: true }); copyFileSync(stillPath(date), join(out, 'board.jpg'));
   const PIC = 'https://sample.invalid/board.jpg';
   const base: LeadEmailInput = {
-    date, today: date, numbers, setAt: arg('--set') || undefined, setBeforeDraws: true, imageUrl: PIC,
+    date, today: date, numbers, setAt: arg('--set') || undefined, setBeforeDraws: true, energies: [95, 93, 97, 91, 90, 88], // sample ENERGY values for the picture only
     webAppUrl: `https://app.${SEARCH_SITE_HOST}/sign-in`, freeGroupUrl: SITE.freeGroupFallback, proSiteUrl: SITE.siteDoors.proCheckoutUrl, proFacebookUrl: DEFAULT_PRO_FACEBOOK_URL,
     gradedUrl: SITE.origin + '/today/', unsubscribeUrl: 'https://sample.invalid/unsubscribe', postalAddress: 'SAMPLE — postal address goes here',
   };
-  const kinds: [string, LeadEmailInput][] = [['today', base], ['older', { ...base, today: nextDay(date) }], ['nopic', { ...base, imageUrl: undefined }]];
+  // MKT-111: today's board is open, so it goes out as the tile grid (reel look, ENERGY line). A picture is for a fully graded day only.
+  const kinds: [string, LeadEmailInput][] = [['today', base], ['older', { ...base, today: nextDay(date), imageUrl: PIC, graded: true }], ['nopic', { ...base, today: nextDay(date) }]];
   const b = await chromium.launch();
   for (const [kind, input] of kinds) {
     const mail = renderLeadEmail(input);

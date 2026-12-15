@@ -47,7 +47,10 @@ describe('the function and the table', () => {
     expect(code).not.toMatch(/sendEmail|smtp|resend|mailgun|amazonaws|\/auth\/v1\/otp/i);
     expect(code.match(/fetch\(/g)).toHaveLength(2); // Cloudflare's bot check and our own database, nothing else
     for (const line of fn.split('\n').filter(l => /console\./.test(l))) expect(line).not.toMatch(/email|\bip\b/);
-    expect(fn).toMatch(/return json\(200, \{ ok: true \}\); \/\/ 'added' and 'already' answer alike/);
+    // MKT-111: one success answer for a new and a repeat address alike; it now also carries the device token when the operator has set its secret.
+    expect((fn.match(/return json\(200,/g) ?? []).length).toBe(1);
+    expect(fn).toContain("// 'added' and 'already' answer alike, token included (MKT-111)");
+    expect(fn).toContain('return json(200, { ok: true, ...(MEMBER_SECRET.length >= MIN_MEMBER_SECRET ? { token: await mintMemberToken(MEMBER_SECRET, Date.now()) } : {}) });');
   });
   it('the table is closed to the public key and to members; one function writes it; limits match', () => {
     expect(sql).toMatch(/revoke all on public\.web_leads, public\.web_lead_attempts from public, anon, authenticated;/);

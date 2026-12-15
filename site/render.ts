@@ -18,7 +18,9 @@ import { VERBATIM } from './lint';
 import { STREAMS, streamByCode, streamLabel, type Stream } from './streams';
 import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
 import { maxFor } from '../lib/resultGuard';
-import { STATS_CSS, MIN_DRAWS, NOT_ENOUGH, count, digitsTable } from './stats';
+import { STATS_CSS, MIN_DRAWS, NOT_ENOUGH, count, digitsTable, pairsTable } from './stats';
+import { BOLT, LOCK, SYMBOLS, V3_CSS, V3_JS } from './v3';
+import { releaseInstant } from './data';
 
 export interface Page { path: string; html: string; type: PageType; index: boolean; sample?: boolean }
 export interface Ctx {
@@ -119,7 +121,7 @@ footer nav a{display:inline-block;min-height:48px;line-height:48px;margin-right:
 @media (min-width:900px){body{font-size:19px;line-height:30px}h1{font-size:52px;line-height:56px}h2{font-size:32px;line-height:38px;margin-top:72px}h3{font-size:22px;line-height:28px}
 .hero .sig b{width:64px;height:76px;font-size:56px}.hero.b3 .sig b{width:48px;height:60px;font-size:38px}.b3 .lab{font-size:14px;line-height:18px}.board.b3{gap:20px 32px}.first h1{font-size:40px;line-height:44px}.first .sub{font-size:18px;line-height:28px}.sig b{font-size:30px}.board{gap:32px 40px}.night{padding:48px 24px 72px}.sticky{display:none}}
 @media (min-width:400px) and (max-width:899px){.hero .sig b{width:52px;height:68px;font-size:40px}.hero.b3 .sig b{width:32px;height:40px;font-size:23px}}
-`.trim().replace(/\n/g, '');
+`.trim().replace(/\n/g, '') + V3_CSS;
 
 /** The only script: sticky bar show/hide and the one grading motion (4.2). */
 const JS = `document.documentElement.classList.add('js');(function(){var d=document,s=d.querySelector('.sticky'),h=d.querySelector('[data-hero-btn]'),f=d.querySelector('footer'),hv=!!h,fv=false;function u(){if(s)s.hidden=hv||fv}if(!('IntersectionObserver'in window)){d.querySelectorAll('.board.graded').forEach(function(b){b.classList.add('in')});return}if(s&&f){if(h)new IntersectionObserver(function(e){hv=e[0].isIntersecting;u()}).observe(h);new IntersectionObserver(function(e){fv=e[0].isIntersecting;u()}).observe(f)}var o=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');o.unobserve(e.target)}})},{threshold:.4});d.querySelectorAll('.board.graded').forEach(function(b){o.observe(b)})})();`;
@@ -129,9 +131,11 @@ const JS = `document.documentElement.classList.add('js');(function(){var d=docum
 // One box a page. Copy is Ledger's, word for word. The bot check (Cloudflare Turnstile) is the
 // only outside script and loads when the visitor first touches the field, never with the page.
 const LEAD = {
-  stream: 'Get {State} results and today\'s six numbers by email',
-  other: "Get today's six numbers by email",
-  field: 'Email address', button: 'Send them to me', consent: CONSENT_TEXT,
+  // MKT-111 (Ledger 2026-12-15): the field under the board card. Words are Ledger's.
+  field: 'Email address', button: 'Open all six, free', consent: CONSENT_TEXT,
+  small: 'No password. No card. Unsubscribe any time.',
+  door: 'or join the free group on Facebook',
+  noScript: ['Turn on JavaScript to open all six, or ', 'join the free group on Facebook', '.'],
   done: LIST_MAIL_LIVE ? LEAD_COPY_NEXT.siteDone : "You're on the list. The daily email starts soon. Until then, today's numbers are on this page every morning.",
   bad: "That doesn't look like an email address. Check it and try again.",
   fail: 'Something went wrong. Try again in a minute.',
@@ -143,22 +147,25 @@ const LEAD_PRIVACY_NEXT = `If you put your email address in the box, we keep the
 export const leadPrivacy = (live: boolean = LIST_MAIL_LIVE) => (live ? LEAD_PRIVACY_NEXT : LEAD_PRIVACY_NOW);
 export const LEAD_PRIVACY = leadPrivacy();
 /** Shown only while accounts are not open (the box replaces that door) AND the build was handed a bot-check key. No key = the pages stay as they were. */
-export const leadOpen = () => !SITE.siteDoors.freeAccountUrl && !!SITE.lead.siteKey;
-export function emailBox(page: SourcePage, o: { stream?: Stream; level?: 'h2' | 'h3' } = {}): string {
-  if (!leadOpen()) return '';
-  const h = o.level ?? 'h2';
-  return `<section class="lead" id="email"><${h}>${esc(o.stream ? LEAD.stream.replace('{State}', o.stream.name) : LEAD.other)}</${h}>
+export const leadOpen = () => !!SITE.lead.siteKey;
+/** The field and its button (one a page). Scripts off: the one ruled line stands in its place (Q1). */
+export function emailBox(ctx: Ctx, page: SourcePage, type: PageType, o: { stream?: Stream } = {}): string {
+  const fb = esc(freeUrl(ctx, type, 'door2'));
+  if (!leadOpen()) return `<a class="btn" data-hero-btn href="${esc(freeUrl(ctx, type, 'hero'))}" rel="noopener">${COPY.button}</a>\n<p class="note small">${COPY.note}</p>`;
+  return `<div class="lead v3" id="email">
 <form class="leadf" data-lead="${page}"${o.stream ? ` data-stream="${esc(o.stream.slug)}"` : ''} data-consent="${CONSENT_VERSION}" data-ep="${esc(SITE.lead.endpoint)}" data-key="${esc(SITE.lead.siteKey)}" data-bad="${esc(LEAD.bad)}" data-fail="${esc(LEAD.fail)}" novalidate>
 <label for="lead-e">${LEAD.field}</label>
 <input id="lead-e" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
 <div data-ts></div>
-<button class="btn" type="submit">${LEAD.button}</button>
+<button class="btn" data-hero-btn type="submit">${LEAD.button}</button>
 <p class="lead-msg" role="alert" hidden></p>
+<p class="door2 small"><a href="${fb}" rel="noopener">${LEAD.door}</a></p>
 </form>
-<p class="note small">${esc(LEAD.consent)}</p>
-<p class="lead-done" role="status" tabindex="-1" hidden>${esc(LEAD.done)}</p></section>`;
+<noscript><p class="ns">${LEAD.noScript[0]}<a href="${fb}" rel="noopener">${LEAD.noScript[1]}</a>${LEAD.noScript[2]}</p></noscript>
+<p class="note small lcons">${esc(LEAD.consent)} ${LEAD.small}</p>
+<p class="lead-done" role="status" tabindex="-1" hidden>${esc(LEAD.done)}</p></div>`;
 }
-const LEAD_JS = String.raw`(function(){var d=document,f=d.querySelector('form[data-lead]');if(!f||!window.fetch)return;var g=function(n){return f.getAttribute(n)||''},ep=g('data-ep'),key=g('data-key'),box=f.querySelector('[data-ts]'),msg=f.querySelector('.lead-msg'),done=f.parentNode.querySelector('.lead-done'),btn=f.querySelector('button'),inp=f.querySelector('input'),tok='',wid=null,want=false,q='';try{q=new URLSearchParams(location.search).get('src')||''}catch(e){}var src=/^[A-Za-z0-9_]{1,24}$/.test(q)?q:'';function say(t){msg.textContent=t;msg.hidden=!t}function load(){if(!key||window.hmTs)return;window.hmTs=function(){wid=window.turnstile.render(box,{sitekey:key,callback:function(t){tok=t;if(want){want=false;send()}},'expired-callback':function(){tok=''},'error-callback':function(){tok='';if(want){want=false;btn.disabled=false;say(g('data-fail'))}}})};var s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=hmTs&render=explicit';s.async=true;s.onerror=function(){if(want){want=false;btn.disabled=false;say(g('data-fail'))}};d.head.appendChild(s)}function send(){btn.disabled=true;fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:inp.value.trim(),page:g('data-lead'),stream:g('data-stream')||null,src:src||null,consent:g('data-consent'),token:tok})}).then(function(r){return r.json()}).then(function(j){btn.disabled=false;if(j&&j.ok){f.hidden=true;done.hidden=false;done.focus()}else{say(j&&j.error==='email'?g('data-bad'):g('data-fail'));tok='';if(window.turnstile&&wid!==null)window.turnstile.reset(wid)}}).catch(function(){btn.disabled=false;say(g('data-fail'))})}inp.addEventListener('focus',load);f.addEventListener('submit',function(e){e.preventDefault();say('');if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(inp.value.trim())){say(g('data-bad'));return}if(!ep||!key){say(g('data-fail'));return}if(tok){send()}else{want=true;btn.disabled=true;load()}})})();`;
+const LEAD_JS = String.raw`(function(){var d=document,f=d.querySelector('form[data-lead]');if(!f||!window.fetch)return;var g=function(n){return f.getAttribute(n)||''},ep=g('data-ep'),key=g('data-key'),box=f.querySelector('[data-ts]'),msg=f.querySelector('.lead-msg'),done=f.parentNode.querySelector('.lead-done'),btn=f.querySelector('button'),inp=f.querySelector('input'),tok='',wid=null,want=false,q='';try{q=new URLSearchParams(location.search).get('src')||''}catch(e){}var src=/^[A-Za-z0-9_]{1,24}$/.test(q)?q:'';function say(t){msg.textContent=t;msg.hidden=!t}function load(){if(!key||window.hmTs)return;window.hmTs=function(){wid=window.turnstile.render(box,{sitekey:key,callback:function(t){tok=t;if(want){want=false;send()}},'expired-callback':function(){tok=''},'error-callback':function(){tok='';if(want){want=false;btn.disabled=false;say(g('data-fail'))}}})};var s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=hmTs&render=explicit';s.async=true;s.onerror=function(){if(want){want=false;btn.disabled=false;say(g('data-fail'))}};d.head.appendChild(s)}function send(){btn.disabled=true;fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:inp.value.trim(),page:g('data-lead'),stream:g('data-stream')||null,src:src||null,consent:g('data-consent'),token:tok})}).then(function(r){return r.json()}).then(function(j){btn.disabled=false;if(j&&j.ok){f.hidden=true;var sh=function(){done.hidden=false;done.focus()};if(j.token&&window.hmIn){window.hmDone=sh;window.hmIn(j.token,g('data-stream'))}else sh()}else{say(j&&j.error==='email'?g('data-bad'):g('data-fail'));tok='';if(window.turnstile&&wid!==null)window.turnstile.reset(wid)}}).catch(function(){btn.disabled=false;say(g('data-fail'))})}inp.addEventListener('focus',load);f.addEventListener('submit',function(e){e.preventDefault();say('');if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(inp.value.trim())){say(g('data-bad'));return}if(!ep||!key){say(g('data-fail'));return}if(tok){send()}else{want=true;btn.disabled=true;load()}})})();`;
 
 // ── Links and asks ──────────────────────────────────────────────────────────
 function freeUrl(ctx: Ctx, type: PageType, id: string): string {
@@ -181,10 +188,8 @@ function siteDoor(label: string, url: string, cls: string): string {
 }
 export function freeDoors(ctx: Ctx, type: PageType, level: 'h1' | 'h2' = 'h2'): string {
   return `<section class="doors"><${level}>${esc(DOORS.free.heading)}</${level}>
-${leadOpen() ? '' : siteDoor(DOORS.free.a, SITE.siteDoors.freeAccountUrl, 'door')}
-<a class="btn" data-hero-btn href="${esc(freeUrl(ctx, type, 'doors'))}" rel="noopener">${DOORS.free.b}</a>
-<p class="note small">${DOORS.free.note}</p></section>
-${emailBox(type === 'free' ? 'site_free' : 'site_home')}`;
+${boardCard(ctx, type === 'free' ? 'site_free' : 'site_home', type)}
+<p class="note small">${DOORS.free.note}</p></section>`;
 }
 export function proDoors(ctx: Ctx, level: 'h1' | 'h2' = 'h2'): string {
   const price = ctx.data.config.pro_price_display;
@@ -218,26 +223,17 @@ const best = (ms: MatchRow[], rank: number) => { const r = ms.filter(m => m.rank
 const matchName = (m: MatchRow) => `Signal ${spaced(m.posted_order)}, ${m.match_type} match in ${streamLabel(m.jurisdiction)} ${m.session}`;
 const labelOf = (m: MatchRow) => (m.match_type === 'straight' ? COPY.straight : COPY.box);
 
-/** A board of six signals. `graded` shows the marks; `showMiss` dims misses (record only). */
-function board(rows: BoardRow[], matches: MatchRow[], graded: boolean, o: { hero?: boolean; showMiss?: boolean; labels?: boolean; three?: boolean } = {}): string {
-  if (!rows.length) return '';
-  const { slate_date, scope } = rows[0];
-  let i = 0;
-  const picks = rows.map(r => {
-    const m = graded ? best(matches, r.rank) : undefined;
-    const mark: Mark = m ? (m.match_type === 'straight' ? 'straight' : 'box') : graded && o.showMiss ? 'miss' : 'plain';
-    const name = `Signal ${spaced(r.posted_order)}${m ? `, ${m.match_type} match in ${streamLabel(m.jurisdiction)} ${m.session}` : graded ? ', no match' : ''}`;
-    const lab = o.labels === false ? '' : `<span class="lab">${m ? labelOf(m) : ''}</span>`;
-    return `<div class="pick${m ? ' m' : ''}"${m ? ` style="--i:${i++}"` : ''}>${signal(r.posted_order, mark, name)}${lab}</div>`;
-  }).join('');
-  // data-board is what the release guard and the release-time test read (R3 / E2).
-  return `<div class="board${o.hero ? ' hero' : ''}${o.three ? ' b3' : ''}${graded ? ' graded' : ''}" data-board="${scope}:${slate_date}">${picks}</div>`;
-}
+// MKT-111 header, footer band and covered-numbers bar. Words are Ledger's.
+const HEADER = { since: 'On the record since Apr 9, 2026', login: 'Log in' } as const;
+const FOOTER = { line: 'Six signals a day. Posted before the draw.' } as const;
+const STICKY = { line: "5 of today's 6 are covered", button: 'Open them' } as const;
 
 // ── Layout (2.1, 2.10) ──────────────────────────────────────────────────────
 interface LayoutIn {
   path: string; type: PageType; title: string; description: string; crumbs?: [string, string][];
   hero?: string; body: string; index?: boolean; sticky?: boolean; stickyLabel?: string; wide?: boolean; sample?: boolean;
+  /** MKT-111: the board card's state on this page (a, b, d, e). Pages with a card get the covered-numbers bar. */
+  st?: string;
 }
 function layout(ctx: Ctx, p: LayoutIn): Page {
   const canonical = SITE.origin + p.path;
@@ -249,9 +245,13 @@ function layout(ctx: Ctx, p: LayoutIn): Page {
   ];
   const beacon = ctx.analyticsToken
     ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(ctx.analyticsToken)}"}'></script>` : '';
-  const sticky = p.sticky === false ? '' : `<div class="sticky" hidden><a class="btn" href="${esc(freeUrl(ctx, p.type, 'sticky'))}" rel="noopener">${p.stickyLabel ?? COPY.button}</a></div>`;
+  const card = !!p.st && leadOpen();
+  const sticky = p.sticky === false ? '' : card
+    ? `<div class="sticky cov" hidden><span class="sl">${BOLT}${STICKY.line}</span><a class="btn" href="#email" data-open>${STICKY.button}</a></div>`
+    : `<div class="sticky" hidden><a class="btn" href="${esc(freeUrl(ctx, p.type, 'sticky'))}" rel="noopener">${p.stickyLabel ?? COPY.button}</a></div>`;
+  const all = (p.hero ?? '') + p.body;
   const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en"${p.st ? ` data-st="${p.st}"` : ''}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(p.title)}</title>
 <meta name="description" content="${esc(p.description)}">
@@ -260,20 +260,22 @@ ${index ? '' : '<meta name="robots" content="noindex">\n'}<meta property="og:typ
 <meta property="og:title" content="${esc(p.title)}"><meta property="og:description" content="${esc(p.description)}">
 <meta property="og:url" content="${esc(canonical)}"><meta property="og:image" content="${SITE.origin}/og.svg">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-${p.hero ? '<link rel="preload" href="/fonts/atkinson-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/archivo-expanded-700-digits.woff2" as="font" type="font/woff2" crossorigin>\n' : ''}<style>${CSS}</style>
+${p.hero ? '<link rel="preload" href="/fonts/atkinson-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/jetbrains-mono-700-subset.woff2" as="font" type="font/woff2" crossorigin>\n' : ''}<style>${CSS}</style>
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head><body>
-${p.sample ? '<div class="sample">SAMPLE — made-up rows, not a real page</div>\n' : ''}<header class="top"><a href="/"><img src="/anchor.jpg" alt="" width="40" height="40">HitMaster ZK6</a><a class="t" href="/today/">Today</a></header>
+${p.sample ? '<div class="sample">SAMPLE — made-up rows, not a real page</div>\n' : ''}${SYMBOLS}<header class="top"><a href="/"><img src="/anchor.jpg" alt="" width="40" height="40"><span class="w">HitMaster ZK6<small class="mono">${HEADER.since}</small></span></a>${SITE.siteDoors.freeAccountUrl ? `<a class="t" href="${esc(SITE.siteDoors.freeAccountUrl)}">${HEADER.login}</a>` : ''}</header>
 ${p.hero ? `<div class="night"><div class="wrap">${p.hero}</div></div>\n` : ''}<main class="paper"><div class="${p.wide ? 'wide' : 'wrap'}">
 ${p.body}
 </div></main>
 <footer><div class="wrap">
+<p class="ft">${BOLT}${FOOTER.line}</p>
+<p>${esc(VERBATIM.definition)}</p>
 <nav aria-label="Site"><a href="/today/">Today</a><a href="/record/">The record</a><a href="/how-it-works/">How it works</a><a href="/free/">Free group</a><a href="/pro/">Pro</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav>
 <p>${esc(VERBATIM.notAffiliated)} ${esc(VERBATIM.reference)} ${esc(VERBATIM.helpline)}</p>
 <p>${esc(VERBATIM.short)}</p>
 </div></footer>
 ${sticky}
-<script data-hm>${JS}${p.body.includes('data-lead=') || (p.hero ?? '').includes('data-lead=') ? LEAD_JS : ''}</script>
+<script data-hm>${JS}${all.includes('data-card') || all.includes('data-gate') ? V3_JS : ''}${all.includes('data-lead=') ? LEAD_JS : ''}</script>
 ${beacon}</body></html>
 `;
   return { path: p.path, html, type: p.type, index, sample: p.sample };
@@ -281,13 +283,6 @@ ${beacon}</body></html>
 
 // ── The hero board and its four states (3.3) ────────────────────────────────
 interface Shown { date: string; isToday: boolean; final: boolean; rows: BoardRow[]; matches: MatchRow[] }
-function shownBoard(ctx: Ctx): Shown | null {
-  const dates = boardDates(ctx.data, 'allday');
-  const date = dates.includes(ctx.today) ? ctx.today : dates.filter(d => d < ctx.today).pop();
-  if (!date) return null;
-  const final = isFinal(ctx.data, date, 'allday');
-  return { date, isToday: date === ctx.today, final, rows: rowsFor(ctx.data, date, 'allday'), matches: final ? matchesFor(ctx.data, date, 'allday') : [] };
-}
 /**
  * The stamp (Ledger correction to R7): the board's OWN creation time, from the
  * stored slate. It never changes between builds. "before the day's draws" is
@@ -316,19 +311,108 @@ export function boardSetAt(rows: BoardRow[], cutoffs?: { cutoff_et: string; no_s
   // A board set on another day says so; a bare clock time would read as that morning.
   return { clock: etDay === rows[0].slate_date ? clock : `${fmtDate(etDay)}, ${clock}`, before };
 }
-function stamp(s: Shown, cutoffs?: SiteData['cutoffs']): string {
-  const set = boardSetAt(s.rows, cutoffs);
-  if (!set) return '';
-  const tail = s.final ? ' Eastern. Graded after the draws.' : set.before ? ' Eastern, before the day\'s draws.' : ' Eastern.';
-  return `<p class="stamp">Board set ${esc(set.clock)}${tail}</p>`;
+// ── The board card (MKT-111, Ledger 2026-12-15): one number open, email opens six ──
+// States: a = not posted yet today (yesterday's graded board stands in); b = posted, one open, five covered;
+// c = a member's device, all six (painted by the page script from site-board, never built into a page);
+// d = the day is fully graded, all six open to everyone with their marks; e = no board was posted today.
+// The open number is the one POSTED 1ST. It is never called top, best or first choice.
+const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'] as const;
+const CARD = {
+  title: 'All-Day board',
+  notYet: `Today's board posts at ${COPY.release} Eastern.`,
+  notPosted: 'No board was posted today.',
+  yesterday: "Yesterday's board, graded",
+  covered: 'Free members', noMatch: 'No match',
+  setBefore: "Set {t} Eastern, before the day's draws.",
+  set: 'Set {t} Eastern.',
+  graded: 'Set {t} Eastern. Graded after the draws.',
+  stateBefore: (state: string) => `Set before today's ${state} draws. One is open; your email opens the other five.`,
+  stateSet: 'Set {t} Eastern. One is open; your email opens the other five.',
+  memberBefore: (state: string) => `Set before today's ${state} draws.`,
+} as const;
+function openTile(r: BoardRow, m: MatchRow | undefined, graded: boolean): string {
+  const name = `Number posted ${ORD[r.rank - 1]}: ${spaced(r.posted_order)}${m ? `, ${m.match_type} match in ${streamLabel(m.jurisdiction)} ${m.session}` : graded ? ', no match' : ''}`;
+  const cls = m ? (m.match_type === 'straight' ? ' st' : ' bx') : graded ? ' ms' : '';
+  const under = graded ? (m ? labelOf(m) : CARD.noMatch) : r.energy ? `Energy ${Math.round(r.energy)}` : '';
+  return `<div class="tl${cls}" role="img" aria-label="${esc(name)}"><i>#${r.rank}</i><b>${esc(r.posted_order)}</b><u>${under}</u></div>`;
 }
-function heroBoard(ctx: Ctx, type: PageType): string {
-  const s = shownBoard(ctx);
-  if (!s) return `<p class="notice">Today's board is published here at ${COPY.release} Eastern.</p>\n${button(ctx, type, 'hero', true)}`;
-  const notice = s.isToday ? '' : `<p class="notice">Today's board is published here at ${COPY.release} Eastern. This is yesterday's board.</p>\n`;
-  return `${notice}${board(s.rows, s.matches, s.final, { hero: true })}
-${stamp(s, ctx.data.cutoffs)}
-${button(ctx, type, 'hero', true)}`;
+/** A covered tile: three blank blocks, the lock and its label. No digit, blurred or otherwise, is in it. */
+const coveredTile = (n: number) => `<div class="tl cv"><span class="vh">Number posted ${ORD[n - 1]}, covered.</span><i>#${n}</i><b><s></s><s></s><s></s></b><u>${LOCK}${CARD.covered}</u></div>`;
+function tiles(s: Shown): string {
+  // Belt and braces: the loader already dropped rows 2 to 6 of an ungraded board (site/data.ts hardGate).
+  const open = s.final ? s.rows : s.rows.filter(r => r.rank === 1);
+  return `<div class="tiles" data-tiles data-board="allday:${s.date}">${[1, 2, 3, 4, 5, 6].map(n => {
+    const r = open.find(x => x.rank === n);
+    return r ? openTile(r, s.final ? best(s.matches, n) : undefined, s.final) : coveredTile(n);
+  }).join('')}</div>`;
+}
+const cardHead = (s: Shown | null, set: SetAt | null, today: string) =>
+  `<p class="bh"><span>${CARD.title}</span><b data-bt>${esc(`${set ? `${set.clock} · ` : ''}${fmtShort(s ? s.date : today)}`)}</b></p>`;
+interface CardState { st: 'a' | 'b' | 'd' | 'e'; today: Shown | null; last: Shown | null }
+function shownOn(ctx: Ctx, date: string): Shown {
+  const final = isFinal(ctx.data, date, 'allday');
+  return { date, isToday: date === ctx.today, final, rows: rowsFor(ctx.data, date, 'allday'), matches: final ? matchesFor(ctx.data, date, 'allday') : [] };
+}
+export function cardState(ctx: Ctx): CardState {
+  const dates = boardDates(ctx.data, 'allday');
+  const lastDate = dates.filter(d => d < ctx.today && isFinal(ctx.data, d, 'allday')).pop();
+  const last = lastDate ? shownOn(ctx, lastDate) : null;
+  if (dates.includes(ctx.today)) { const today = shownOn(ctx, ctx.today); return { st: today.final ? 'd' : 'b', today, last }; }
+  return { st: ctx.alldayDue ? 'e' : 'a', today: null, last };
+}
+export function boardCard(ctx: Ctx, page: SourcePage, type: PageType, o: { stream?: Stream } = {}): string {
+  const k = cardState(ctx);
+  const shown = k.today ?? (k.st === 'a' ? k.last : null);
+  const set = shown ? boardSetAt(shown.rows, ctx.data.cutoffs) : null;
+  const l1 = o.stream ? CARD.stateBefore(o.stream.name) : CARD.setBefore, l0 = o.stream ? CARD.stateSet : CARD.set;
+  const m1 = o.stream ? CARD.memberBefore(o.stream.name) : CARD.setBefore;
+  const stampText = shown && set ? (shown.final ? CARD.graded : set.before ? l1 : l0).replace('{t}', set.clock) : '';
+  const old = k.st === 'a' || k.st === 'e';
+  const label = k.last && k.last.date === dayBefore(ctx.today) ? CARD.yesterday : k.last ? `The ${fmtShort(k.last.date)} board, graded` : '';
+  return `<section class="bc" data-card data-st="${k.st}" data-rel="${releaseInstant(ctx.today, 'allday').getTime()}" data-ep="${esc(SITE.lead.boardEndpoint)}" data-l1="${esc(l1)}" data-l0="${esc(l0)}" data-m1="${esc(m1)}" data-m0="${esc(CARD.set)}">
+<div class="bcard">${cardHead(shown, set, ctx.today)}
+${old ? `<p class="bn" data-old>${k.st === 'a' ? CARD.notYet : CARD.notPosted}</p>` : ''}${k.st === 'a' && shown ? `<p class="by mono" data-old>${esc(label)}</p>` : ''}
+${shown ? tiles(shown) : '<div class="tiles" data-tiles></div>'}${old ? `<template>${coveredTile(2)}</template>` : ''}</div>
+<p class="stamp" data-stamp${stampText ? '' : ' hidden'}>${esc(stampText)}</p>
+${emailBox(ctx, page, type, o)}</section>`;
+}
+const gateRow = (label: string, id: string) => `<button class="grow" type="button" data-gate aria-expanded="false" aria-controls="${id}"><span>${esc(label)}</span><span class="tag">${LOCK}Free members</span></button>`;
+const proRow = (label: string) => `<a class="grow" href="/pro/"><span>${esc(label)}</span><span class="tag p">${LOCK}Pro</span></a>`;
+
+// What the email opens, in place (state c). Words are Ledger's. Shown by the page script only when today's six are open on this device.
+const AFTER = {
+  in: "You're in. All six are open.", tomorrow: "Tomorrow's board arrives by email at 8:45 AM Eastern.",
+  pickH: 'One more tap: pick your state', pickP: 'We show its results and statistics first, every time you come back.', save: 'Save my state',
+  accountEyebrow: 'Your free account is ready', accountH: 'The whole record lives in the web app',
+  accountItems: ['The 45-day record: every match and every miss', 'Save numbers and check any number'],
+  accountButton: 'Log in to the web app', accountNote: 'Use this email. We send a one-time link, no password.',
+  proEyebrow: 'Pro · 8:30 AM Eastern', proH: 'Two more boards were posted this morning',
+  proP: 'Pro members have had Midday and Evening since 8:30. Free sees them after their draws.',
+  midday: 'Opens to Free at 4:30 PM Eastern, after the midday draws.', evening: 'Opens to Free at 8:30 AM tomorrow, after the evening draws.',
+  proLine: (price: string) => `Pro gets all 18 numbers at 8:30 AM Eastern, plus Pattern Explorer and the full record.${price ? ` ${price}${/4\.99/.test(price) ? ', about 17 cents a day' : ''}.` : ''}`,
+  proSite: 'Go Pro on the site', proFacebook: 'Go Pro on Facebook', proGraded: "See yesterday's three Pro boards, graded",
+} as const;
+const sixBlank = `<div class="six">${'<s></s>'.repeat(6)}</div><u>${LOCK}Pro</u>`;
+function afterBlock(ctx: Ctx, type: PageType, open: Stream[]): string {
+  if (!leadOpen()) return '';
+  const price = ctx.data.config.pro_price_display ?? '';
+  const fb = ctx.data.config.social_pro_url;
+  const site = SITE.siteDoors.proCheckoutUrl, app = SITE.siteDoors.freeAccountUrl;
+  const doors = [site ? `<a class="lnk" href="${esc(site)}">${AFTER.proSite}</a>` : '', fb ? `<a class="lnk" href="${esc(withUtm(fb, type, 'after'))}" rel="noopener">${AFTER.proFacebook}</a>` : ''].filter(Boolean).join(' &middot; ');
+  const briefIsYesterday = ctx.proBrief?.date === dayBefore(ctx.today);
+  return `<section class="after" data-after hidden>
+<div class="gband" data-just hidden><h2>${AFTER.in}</h2>${LIST_MAIL_LIVE ? `<p>${AFTER.tomorrow}</p>` : ''}</div>
+${open.length ? `<p><a class="mine" data-mystate hidden></a></p>
+<div data-pick><h2>${AFTER.pickH}</h2><p>${AFTER.pickP}</p>
+<select data-states aria-label="Your state or province">${open.map(x => `<option value="${esc(x.slug)}">${esc(x.name)}</option>`).join('')}</select>
+<button class="btn" type="button" data-save>${AFTER.save}</button></div>` : ''}
+${app ? `<div><p class="eyebrow mono">${AFTER.accountEyebrow}</p><h2>${AFTER.accountH}</h2><ul class="list">${AFTER.accountItems.map(x => `<li>${x}</li>`).join('')}</ul>
+<a class="btn" href="${esc(app)}">${AFTER.accountButton}</a><p class="note small">${AFTER.accountNote}</p></div>` : ''}
+<div class="pb"><p class="eb mono">${AFTER.proEyebrow}</p><h2>${AFTER.proH}</h2><p>${AFTER.proP}</p>
+<div class="pcov">${sixBlank}<p>${AFTER.midday}</p></div>
+<div class="pcov">${sixBlank}<p>${AFTER.evening}</p></div>
+<p>${esc(AFTER.proLine(price))}</p>
+${doors ? `<p>${doors}</p>` : ''}${briefIsYesterday ? `<p><a class="lnk" href="/pro/">${AFTER.proGraded}</a></p>` : ''}</div></section>`;
 }
 function gradingRows(s: Shown): string {
   // Copy exists for today's board only (states C and D); yesterday's board in state A shows its marks alone.
@@ -342,22 +426,23 @@ ${lines.length ? `<table><tbody>${lines.join('')}</tbody></table>` : `<p>No matc
 const help = `<p class="small"><strong>${COPY.straight}:</strong> ${COPY.straightExplain} &nbsp; <strong>${COPY.box}:</strong> ${COPY.boxExplain}</p>`;
 
 // ── Home (2.2, 3.2) ─────────────────────────────────────────────────────────
-function weekStrip(ctx: Ctx): string {
-  const days = boardDates(ctx.data, 'allday').filter(d => d < ctx.today && isFinal(ctx.data, d, 'allday')).slice(-7);
-  if (!days.length) return '';
-  return `<div class="strip">${days.map(d => {
-    const ms = matchesFor(ctx.data, d, 'allday');
-    const rows = rowsFor(ctx.data, d, 'allday');
-    const n = rows.filter(r => best(ms, r.rank)).length;
-    return `<span class="day" data-board="allday:${d}" role="img" aria-label="${fmtDay(d)}: ${n ? `${n} of 6 signals matched` : 'no match'}">${rows.map(r => { const m = best(ms, r.rank); return `<span class="tile${m ? (m.match_type === 'straight' ? ' st' : ' m') : ''}"></span>`; }).join('')}</span>`;
-  }).join('')}</div>`;
-}
 const HOME = {
   h1: "Today's 6 Pick 3 numbers. Free, before the draw.",
-  sub: 'Posted every morning at 8:45 Eastern. Checked the same day against Pick 3 and Cash 3 draws in 42 states and provinces. Every match and every miss stays on the record.',
+  sub: 'One is open. Your email opens the other five, today and every morning.',
   button: "Get tomorrow's numbers free",
+  proofH: "Yesterday's board, graded", recordLink: 'See the last 7 days on the record',
+  pickerH: 'Results and numbers for your state',
   noClaim: 'HitMaster does not claim its numbers are more likely to draw than any other combination. Every combination is equally likely on every draw.',
 } as const;
+const LADDER = {
+  h2: 'What your email opens',
+  visitor: 'One number. Yesterday\'s graded board. Seven days of results.',
+  freeTag: 'No card',
+  free: ['All 6 numbers every morning at 8:45 Eastern', 'Your state first, with its full statistics', 'The 45-day record: every match and every miss', 'Save numbers and check any number'],
+  pro: ['All 18 numbers at 8:30 AM: Midday, Evening and All-Day', 'Pattern Explorer and the Budget Planner', 'The full record back to April 9, 2026'],
+  proLink: 'See what Pro got yesterday', proLinkOther: 'See what Pro includes',
+} as const;
+const MISSES = ['', 'One did not match.', 'Two did not match.', 'Three did not match.', 'Four did not match.', 'Five did not match.', 'None of the six matched.'] as const;
 const fmtShort = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
 const dayBefore = (d: string) => new Date(Date.parse(d + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
 
@@ -365,8 +450,8 @@ const dayBefore = (d: string) => new Date(Date.parse(d + 'T12:00:00Z') - 8640000
  * The proof line (first screen, item 6): ONE match from the most recent fully
  * graded All-Day board. A straight match is preferred. Never a count or a rate.
  */
-export function proofLine(ctx: Ctx): string {
-  const day = boardDates(ctx.data, 'allday').filter(d => d <= ctx.today && isFinal(ctx.data, d, 'allday')).pop();
+export function proofLine(ctx: Ctx, of?: string): string {
+  const day = of ?? boardDates(ctx.data, 'allday').filter(d => d <= ctx.today && isFinal(ctx.data, d, 'allday')).pop();
   if (!day) return '';
   const yesterday = day === dayBefore(ctx.today);
   const ms = matchesFor(ctx.data, day, 'allday').slice().sort((a, b) =>
@@ -378,74 +463,65 @@ export function proofLine(ctx: Ctx): string {
   return `<a class="proof" href="/record/">${esc(text)}</a>`;
 }
 
-/** The first screen (docs/mkt107_first_screen.md): h1, sub, board, stamp, gold button, proof line. */
+/** The first screen, v3: h1, sub, the board card with its field and gold button. */
 function firstScreen(ctx: Ctx): string {
-  const s = shownBoard(ctx);
-  const gold = `<a class="btn" href="${esc(freeUrl(ctx, 'home', 'hero'))}" rel="noopener">${HOME.button}</a>
-<p class="note small">${COPY.note}</p>`;
-  let mid = '';
-  if (s && s.isToday) mid = board(s.rows, s.matches, s.final, { hero: true, three: true });
-  else {
-    // No board of today: before 8:45 it is simply not out yet; after, the run was missed. Never a made-up board.
-    const line = ctx.alldayDue ? 'No board was posted today.' : `Today's numbers post at ${COPY.release} Eastern.`;
-    const head = s ? (!ctx.alldayDue && s.date === dayBefore(ctx.today) ? "Yesterday's board" : fmtDate(s.date)) : '';
-    mid = `<p class="notice">${line}</p>${s ? `\n<h2>${esc(head)}</h2>\n${board(s.rows, s.matches, s.final, { hero: true, three: true })}` : ''}`;
-  }
   return `<div class="first"><h1>${esc(HOME.h1)}</h1>
 <p class="sub">${esc(HOME.sub)}</p>
-${mid}
-<div data-hero-btn>${s ? stamp(s, ctx.data.cutoffs) : ''}
-${gold}
-${proofLine(ctx)}</div>
-${emailBox('site_home')}</div>`;
+${boardCard(ctx, 'site_home', 'home')}</div>`;
+}
+/** The proof: the last fully graded board, the one ruled proof line, and the plain count of that day's misses. */
+function proofSection(ctx: Ctx): string {
+  const l = cardState(ctx).last;
+  if (!l) return '';
+  const misses = 6 - l.rows.filter(r => best(l.matches, r.rank)).length;
+  const head = l.date === dayBefore(ctx.today) ? HOME.proofH : `The ${fmtShort(l.date)} board, graded`;
+  return `<section class="proofs"><h2>${esc(head)}</h2>
+<div class="bcard">${cardHead(l, boardSetAt(l.rows, ctx.data.cutoffs), ctx.today)}${tiles(l)}</div>
+${proofLine(ctx, l.date)}
+${MISSES[misses] ? `<p>${MISSES[misses]}</p>` : ''}
+<p><a class="lnk" href="/record/">${HOME.recordLink}</a></p></section>`;
+}
+function ladder(ctx: Ctx): string {
+  const price = ctx.data.config.pro_price_display;
+  const proLink = ctx.proBrief?.date === dayBefore(ctx.today) ? LADDER.proLink : LADDER.proLinkOther;
+  return `<h2>${LADDER.h2}</h2>
+<div class="lad"><div><h3 class="mono">Visitor</h3><p>${esc(LADDER.visitor)}</p></div>
+<div class="fm"><h3><span class="mono">Free member</span><span>${LADDER.freeTag}</span></h3><ul>${LADDER.free.map(x => `<li>${x}</li>`).join('')}</ul>${leadOpen() ? `<a class="btn" href="#email" data-open>${LEAD.button}</a>` : ''}</div>
+<div><h3><span class="mono">Pro</span>${price ? `<span>${esc(price)}</span>` : ''}</h3><ul>${LADDER.pro.map(x => `<li>${x}</li>`).join('')}</ul><a class="lnk" href="/pro/">${proLink}</a></div></div>`;
 }
 
 export function homePage(ctx: Ctx, open: Stream[]): Page {
-  const price = ctx.data.config.pro_price_display;
-  const proUrl = ctx.data.config.social_pro_url;
   return layout(ctx, {
-    path: '/', type: 'home', stickyLabel: HOME.button,
+    path: '/', type: 'home', st: cardState(ctx).st,
     title: "Today's 6 Pick 3 numbers, free before the draw | HitMaster ZK6",
     description: 'Six Pick 3 numbers posted every morning before the draw, then graded the same day against draws in 42 states and provinces. Every match and every miss stays on the record.',
     hero: firstScreen(ctx),
-    body: `${open.length === STREAMS.length ? `<h2>Find your state</h2>
-<p>${open.map(s => `<a href="/${s.slug}/">${esc(s.name)}</a>`).join(' &middot; ')}</p>
-` : ''}${proUrl ? `<div class="card"><p>Pro gets all 18 numbers at 8:30 AM Eastern: Midday, Evening and All-Day. Free gets six.${price ? ` ${esc(price)}.` : ''}</p>
-<a class="btn pro" href="${esc(withUtm(proUrl, 'home', 'pro'))}" rel="noopener">Go Pro on Facebook</a>
-<p class="note"><a href="/pro/">See what Pro includes</a></p></div>
-` : ''}<h2>Check our record</h2>
-<p>Bright is a match. Dim is a miss. We keep both.</p>
-${weekStrip(ctx)}
-<p><a href="/record/">See all 30 days</a></p>
-<h2>How it works</h2>
+    body: `${afterBlock(ctx, 'home', open)}
+${proofSection(ctx)}
+${ladder(ctx)}
+${open.length === STREAMS.length ? `<h2>${HOME.pickerH}</h2>
+<p class="picker">${open.map(s => `<a href="/${s.slug}/">${esc(s.name)}</a>`).join(' &middot; ')}</p>
+` : ''}<h2>How it works</h2>
 <ol class="steps"><li>Every morning we post six three-digit signals.</li><li>The draws happen in 42 states and provinces.</li><li>The same day, we mark every match and keep every miss.</li></ol>
-<p><a href="/how-it-works/">Read the full explanation</a></p>
-<h2>What a signal is</h2>
-<p>${esc(VERBATIM.definition)}</p>
-<p>${esc(HOME.noClaim)}</p>
-<h2>Get the board every morning</h2>
-<p>The free group on Facebook gets the six signals each morning and the graded board the next day.</p>
-${button(ctx, 'home', 'footer')}`,
+<p><a class="lnk" href="/how-it-works/">Read the full explanation</a></p>
+<p>${esc(HOME.noClaim)}</p>`,
   });
 }
 
 // ── Today (2.3, 3.3) ────────────────────────────────────────────────────────
-export function todayPage(ctx: Ctx): Page {
-  const s = shownBoard(ctx);
+export function todayPage(ctx: Ctx, open: Stream[] = []): Page {
+  const k = cardState(ctx);
   const price = ctx.data.config.pro_price_display;
   return layout(ctx, {
-    path: '/today/', type: 'today', crumbs: [['Today', '/today/']],
+    path: '/today/', type: 'today', crumbs: [['Today', '/today/']], st: k.st,
     title: `Today's six signals, ${fmtDate(ctx.today)} | HitMaster ZK6`,
     description: 'Today\'s six signals, posted before the draw. Come back after the draws to see each one graded against results in 42 states and provinces.',
     hero: `<h1>Today's six signals</h1>
-<p class="sub">${fmtDate(s ? s.date : ctx.today)}</p>
-${heroBoard(ctx, 'today')}`,
-    body: `${s && s.isToday && !s.final ? `<p>These six cover all of today's draws. We grade them after the draws and mark the matches on this page.</p>` : ''}
-${s ? gradingRows(s) : ''}
+<p class="sub">${fmtDate(ctx.today)}</p>
+${boardCard(ctx, 'site_today', 'today')}`,
+    body: `${afterBlock(ctx, 'today', open)}
+${k.today ? gradingRows(k.today) : ''}
 ${help}
-<h2>Want it every morning?</h2>
-${button(ctx, 'today', 'inline')}
-${emailBox('site_today')}
 <p class="center" style="margin-top:24px">Tomorrow's board is published here at ${COPY.release} Eastern.</p>
 ${price ? `<p>Pro members get every board for every session before the draw, for ${esc(price)}.</p>` : ''}
 <p><a href="/pro/">See what Pro includes</a></p>`,
@@ -455,6 +531,8 @@ ${price ? `<p>Pro members get every board for every session before the draw, for
 // ── The record (2.4, 3.4) ───────────────────────────────────────────────────
 /** Late-board rule (Ledger 2026-12-14, B2b / B4). Only /record/ says either line. */
 const RECORD = {
+  openDays: 7,
+  all: 'All 45 days, matches and misses', full: 'The full record since April 9, 2026',
   noBoard: 'No board was posted this day.',
   late: (clock: string) => `Board set ${clock} Eastern, after some draws had closed. Matches from those draws are not counted.`,
 } as const;
@@ -463,26 +541,37 @@ export function recordPage(ctx: Ctx): Page {
   // Every day from the first board shown to the last: a day with no posted board says so (late-board rule, B2b).
   const span: string[] = [];
   for (let d = posted[0]; d && d <= posted[posted.length - 1]; d = new Date(Date.parse(d + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10)) span.push(d);
-  const days = span.slice(-30).reverse();
-  const lines = days.map(d => {
+  const days = span.slice(-45).reverse();
+  const lateOf = (d: string) => { const set = boardSetAt(rowsFor(ctx.data, d, 'allday'), ctx.data.cutoffs); return set && !set.before ? RECORD.late(set.clock) : ''; };
+  const lines = days.slice(0, RECORD.openDays).map(d => {
     const rows = rowsFor(ctx.data, d, 'allday');
     if (!posted.includes(d)) return `<tr><th scope="row">${dateLink(d)}</th><td>${RECORD.noBoard}</td></tr>`;
-    const set = boardSetAt(rows, ctx.data.cutoffs);
-    const late = set && !set.before ? `<p class="small late">${esc(RECORD.late(set.clock))}</p>` : '';
+    const late = lateOf(d) ? `<p class="small late">${esc(lateOf(d))}</p>` : '';
     return `<tr><th scope="row">${dateLink(d)}</th><td data-board="allday:${d}">${rows.map(r => {
     const m = best(matchesFor(ctx.data, d, 'allday'), r.rank);
     const name = `Signal ${spaced(r.posted_order)}${m ? `, ${m.match_type} match in ${streamLabel(m.jurisdiction)} ${m.session}` : ', no match'}`;
     return `<span class="pick">${signal(r.posted_order, m ? (m.match_type === 'straight' ? 'straight' : 'box') : 'miss', name)}${m ? `<span class="lab">${labelOf(m)}</span>` : ''}</span>`;
   }).join('')}${late}</td></tr>`;
   }).join('');
+  // Days 8 to 45: in the page, covered until the device is a member (a SOFT gate; every one of these days is fully graded).
+  const rest = days.slice(RECORD.openDays).map(d => {
+    if (!posted.includes(d)) return `<div class="cday"><b>${fmtDay(d)}</b><span>${RECORD.noBoard}</span></div>`;
+    const ms = matchesFor(ctx.data, d, 'allday');
+    return `<div class="cday" data-board="allday:${d}"><b>${fmtDay(d)}</b>${rowsFor(ctx.data, d, 'allday').map(r => {
+      const m = best(ms, r.rank);
+      return `<span${m ? '' : ' class="n"'}>${esc(r.posted_order)}${m ? `<em>${labelOf(m)}</em>` : ''}</span>`;
+    }).join('')}${lateOf(d) ? `<span class="small">${esc(lateOf(d))}</span>` : ''}</div>`;
+  }).join('');
   return layout(ctx, {
     path: '/record/', type: 'record', crumbs: [['The record', '/record/']], wide: true,
     title: 'The record: every match and every miss | HitMaster ZK6',
-    description: 'The last 30 days of HitMaster boards, graded against the draws in 42 states and provinces. Matches and misses are both shown.',
+    description: 'HitMaster boards graded against the draws in 42 states and provinces. The last 7 days are open; matches and misses are both shown.',
     body: `<h1>The record</h1>
-<p>The last 30 days, one line per board. Bright is a match. Dim is a miss. Nothing is removed.</p>
+<p>The last 7 days, one line per board. Bright is a match. Dim is a miss. Nothing is removed.</p>
 ${help}
 ${lines ? `<div class="rec"><table><thead><tr><th scope="col">Date</th><th scope="col">The six signals</th></tr></thead><tbody>${lines}</tbody></table></div>` : ''}
+${rest ? `${gateRow(RECORD.all, 'rec45')}<div id="rec45" data-h hidden>${rest}</div>` : ''}
+${proRow(RECORD.full)}
 <p>${esc(VERBATIM.fairness)}</p>
 <div class="wrap" style="margin-left:0">${askCard(ctx, 'record', 'We post the next board tomorrow morning.')}</div>`,
   });
@@ -514,16 +603,17 @@ ${button(ctx, 'how', 'footer')}`,
   });
 }
 
-export function freePage(ctx: Ctx): Page {
+export function freePage(ctx: Ctx, open: Stream[] = []): Page {
   return layout(ctx, {
-    path: '/free/', type: 'free', crumbs: [['Free group', '/free/']],
-    title: 'The free HitMaster board, every morning on Facebook',
-    description: 'Join the free HitMaster ZK6 group on Facebook. Six signals every morning before the draw, and the graded board the next day.',
+    path: '/free/', type: 'free', crumbs: [['Free group', '/free/']], st: cardState(ctx).st,
+    title: 'The free HitMaster board, every morning',
+    description: 'Six signals every morning before the draw, free by email or in the HitMaster ZK6 group on Facebook, and the graded board the next day.',
     body: `${freeDoors(ctx, 'free', 'h1')}
+${afterBlock(ctx, 'free', open)}
 <h2>What you get, free</h2>
 <ul class="list"><li>The day's six signals, each morning before the draws.</li><li>Yesterday's board, graded, with every match and every miss.</li><li>The midday and evening boards once they are released.</li><li>People who follow the draws in 42 states and provinces.</li></ul>
 <h2>What it costs</h2>
-<p>Nothing. You can leave the group whenever you like.</p>
+<p>Nothing. You can leave whenever you like.</p>
 <h2>What it is not</h2>
 <p>${esc(VERBATIM.definition)}</p>
 ${button(ctx, 'free', 'footer')}`,
@@ -632,6 +722,8 @@ ${proDoorPair(ctx, 'cost')}` : ''}
   });
 }
 
+/** MKT-111, ruling Q6: one plain sentence about the 365-day marker. DRAFT until Ledger has read it. */
+export const MEMBER_MARKER = 'After you give your email, your browser keeps a marker for 365 days so the six numbers stay open on that device; the marker holds no email address and nothing about you, and removing your address from our list does not clear it from your device.';
 // Privacy and terms: no Ledger copy yet. Template drafts, noindex.
 const DRAFT = '<p class="card"><strong>Template draft.</strong> This page is a draft awaiting review and is not legal advice.</p>';
 export function privacyPage(ctx: Ctx): Page {
@@ -641,6 +733,7 @@ export function privacyPage(ctx: Ctx): Page {
     body: `<h1>Privacy</h1>${DRAFT}<h2>What this site collects</h2><p>Pages on this site set no cookies. Visits are counted with Cloudflare Web Analytics, which records page views without cookies and without building a profile of a visitor.</p>
 ${leadOpen() ? `<h2>The daily email list</h2>
 <p>${esc(LEAD_PRIVACY.replace('{email}', MEMBER_HELP_EMAIL))}</p>
+<p>${esc(MEMBER_MARKER)}</p>
 ` : ''}<h2>Links to other sites</h2><p>The free group and Pro are on Facebook. Facebook's own privacy policy applies there.</p>`,
   });
 }
@@ -688,30 +781,20 @@ const HOW_TO_READ = [
   'Midday and evening are the two parts of the day a state draws in. Some states draw more than once in each.',
   'Counts show what was drawn. They do not show what will be drawn.',
 ] as const;
-/** Per-stream Pattern Explorer and pair tables are built at M5. Until then the Pro row lists only what a member gets today. */
-const MEMBER_STATS_BUILT = false;
-
-/** Today's numbers card (v2 item 3): the All-Day board after its release, else the one line. Never an older board. */
-function todayCard(ctx: Ctx, s: Stream): string {
-  const shown = shownBoard(ctx);
-  const today = shown && shown.isToday ? shown : null;
-  const mid = today
-    ? `${board(today.rows, today.matches, today.final, { hero: true, three: true })}\n${stamp(today, ctx.data.cutoffs)}`
-    : `<p class="notice">${ctx.alldayDue ? 'No board was posted today.' : `Today's numbers post at ${COPY.release} Eastern.`}</p>`;
-  // While accounts are not open the email box under this card stands in for the account line (MKT-109).
-  const account = SITE.siteDoors.freeAccountUrl ? `<a href="${esc(SITE.siteDoors.freeAccountUrl)}">${DOORS.free.a}</a>` : COPY.note;
-  return `<section class="card tcard"><h2>Today's 6 Pick 3 numbers, posted before the ${esc(s.name)} draw</h2>
-${mid}
-<a class="btn" data-hero-btn href="${esc(freeUrl(ctx, 'state', 'card'))}" rel="noopener">${HOME.button}</a>
-<p class="note small">${account}</p></section>
-${emailBox('site_stream', { stream: s })}`;
-}
+/** State page v3 (MKT-111). Row names and the closing card are Ledger's; "in exact order", the sort labels and "No match" lines follow the ruled forms. */
+const STATE = {
+  openDays: 7, recordDays: 3,
+  all30: 'All 30 days, sortable', oldest: 'Oldest first', newest: 'Newest first',
+  digits: 'Digit counts by position', pairs: 'Pairs drawn together', sets: 'All 220 sets, with counts',
+  none: 'No match', any: 'in any order', exact: 'in exact order',
+  closeH: 'One email opens all of it',
+} as const;
 
 export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sample?: boolean } = {}): Page {
   const rs = results.filter(r => r.jurisdiction === s.code && s.sessions.includes(r.session))
     .sort((a, b) => (a.date_et !== b.date_et ? (a.date_et < b.date_et ? 1 : -1) : a.session !== b.session ? (a.session === 'midday' ? -1 : 1) : (a.draw_no ?? 1) - (b.draw_no ?? 1)));
   const state = s.covers ? s.covers.slice(0, -1).join(', ') + ' and ' + s.covers[s.covers.length - 1] : s.name;
-  const h1 = s.covers ? `${state} ${s.game} results and statistics (${s.name})` : `${s.name} ${s.game} results and statistics`;
+  const h1 = s.covers ? `${state} ${s.game} results, and today's 6 numbers (${s.name})` : `${s.name} ${s.game} results, and today's 6 numbers`;
   const both = s.sessions.length === 2;
   const multi = (sess: 'midday' | 'evening') => maxFor(s.code, sess) > 1;
   const anyMulti = s.sessions.some(multi);
@@ -722,66 +805,69 @@ export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sampl
   // The footer keeps the required line as written; in the page body a Canadian stream names its provincial lottery.
   const ref = `<p class="small">${esc(CANADA.has(s.code) ? VERBATIM.reference.replace('state lottery', 'provincial lottery') : VERBATIM.reference)}</p>`;
 
-  // Latest results: the most recent date on record for each part of the day.
+  // Two result cards: the most recent date on record for each part of the day.
   const latest = s.sessions.map(sess => {
     const d = rs.find(r => r.session === sess)?.date_et;
-    return d ? `<h3>${SESSION[sess]}, ${fmtDay(d)}</h3>${multi(sess) ? `<p class="small">${esc(multiLine(s.name))}</p>` : ''}<p class="res">${cells(of(d, sess))}</p>` : '';
+    return d ? `<div class="rc"><h3>${SESSION[sess]}, ${fmtDay(d)}</h3>${multi(sess) ? `<p class="small">${esc(multiLine(s.name))}</p>` : ''}<p class="res">${cells(of(d, sess))}</p></div>` : '';
   }).join('');
 
-  // Results: the last 7 draw days, then the rest of the 30 inside <details> (all 30 stay in the HTML).
-  const table = (ds: string[]) => (!ds.length ? '' : anyMulti
-    ? s.sessions.map(sess => `<h3>${SESSION[sess]}</h3><div class="tw"><table class="res"><thead><tr><th scope="col">Date</th><th scope="col">${multi(sess) ? 'Results' : 'Result'}</th></tr></thead><tbody>${ds.filter(d => of(d, sess).length).map(d => `<tr><th scope="row">${dateLink(d)}</th><td>${cells(of(d, sess))}</td></tr>`).join('')}</tbody></table></div>`).join('')
-    : `<div class="tw"><table class="res"><thead><tr><th scope="col">Date</th>${s.sessions.map(x => `<th scope="col">${SESSION[x]}</th>`).join('')}</tr></thead><tbody>${ds.map(d => `<tr><th scope="row">${dateLink(d)}</th>${s.sessions.map(x => `<td>${cells(of(d, x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+  // Results: all 30 draw days are in the page; a visitor sees the latest 7, the rest and the sort open for a member (soft gate, ruling Q3).
   const d30 = dates.slice(0, 30);
+  const x = (d: string) => (d30.indexOf(d) >= STATE.openDays ? ' class="x"' : '');
+  const table = (ds: string[]) => (!ds.length ? '' : anyMulti
+    ? s.sessions.map(sess => `<h3>${SESSION[sess]}</h3><div class="tw"><table class="res"><thead><tr><th scope="col">Date</th><th scope="col">${multi(sess) ? 'Results' : 'Result'}</th></tr></thead><tbody>${ds.filter(d => of(d, sess).length).map(d => `<tr${x(d)}><th scope="row">${dateLink(d)}</th><td>${cells(of(d, sess))}</td></tr>`).join('')}</tbody></table></div>`).join('')
+    : `<div class="tw"><table class="res"><thead><tr><th scope="col">Date</th>${s.sessions.map(z => `<th scope="col">${SESSION[z]}</th>`).join('')}</tr></thead><tbody>${ds.map(d => `<tr${x(d)}><th scope="row">${dateLink(d)}</th>${s.sessions.map(z => `<td>${cells(of(d, z))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
   const multiNote = anyMulti ? `<p class="small">${esc(multiLine(s.name))}</p>` : '';
   const resultsHtml = d30.length
-    ? `${multiNote}${table(d30.slice(0, 7))}${d30.length > 7 ? `<details class="more"><summary>Show all 30 days</summary>${table(d30.slice(7))}</details>` : ''}`
+    ? `<div id="rs">${multiNote}<p class="x"><button class="sbtn" type="button" data-sort="rs" data-alt="${STATE.newest}">${STATE.oldest}</button></p>${table(d30)}</div>${d30.length > STATE.openDays ? gateRow(STATE.all30, 'rs') : ''}`
     : '<p>No result on record yet.</p>';
 
   // At a glance: the last 30 days, ending on the stream's latest draw day. Draws are counted, never days.
-  const first = rs.length ? rs[rs.length - 1].date_et : SITE.historyStart;
-  const since = first < SITE.historyStart ? first : SITE.historyStart;
   const end = rs.length ? rs[0].date_et : ctx.today;
-  const c = count(rs.filter(r => r.date_et > dayMinus(end, 30)));
-  const glance = c.n < MIN_DRAWS ? `<p>${NOT_ENOUGH}</p>` : `<p>${both ? `${c.n} draws in the last 30 days: ${c.midday} at midday and ${c.evening} in the evening.` : `${c.n} draws in the last 30 days.`}</p>
-<p>${c.type[0]} had three different digits, ${c.type[1]} had two the same and ${c.type[2]} had all three the same.</p>
-${digitsTable(c, 'Digits by position, all draws, last 30 days')}`;
+  const win = rs.filter(r => r.date_et > dayMinus(end, 30));
+  const c = count(win);
+  const enough = c.n >= MIN_DRAWS;
+  const glance = `<p>${c.n} draws on record in the last 30 days${both ? `: ${c.midday} at midday and ${c.evening} in the evening` : ''}.</p>
+<p>${c.type[1] + c.type[2]} of them had a repeated digit.</p>
+${gateRow(STATE.digits, 'gd')}<div id="gd" data-h hidden>${enough ? digitsTable(c, 'Digits by position, all draws, last 30 days') : `<p>${NOT_ENOUGH}</p>`}</div>
+${gateRow(STATE.pairs, 'gp')}<div id="gp" data-h hidden>${enough ? pairsTable(win, 'Pairs drawn together, all draws, last 30 days') : `<p>${NOT_ENOUGH}</p>`}</div>
+${proRow(STATE.sets)}`;
 
-  // Teaser: what sits behind the two doors. Only what is built is listed.
-  const price = ctx.data.config.pro_price_display;
-  const proLink = ctx.data.config.social_pro_url;
-  const freeLine = `90 days and the full record back to ${fmtDate(since)}.${both ? ' Midday and evening separately.' : ''} Sums. Odd and even.`;
-  const proLine = `All 18 numbers at 8:30 AM Eastern, Midday and Evening boards included. Free gets six.${price ? ` ${price}.` : ''}`;
-  const soon = (label: string, url: string) => (url ? `<a href="${esc(url)}">${label}</a>` : `<span>${label} <span class="soon-t">${DOORS.soon}</span></span>`);
-  const teaser = `<div class="tease"><div><h3>Free account</h3><p>${esc(freeLine)}</p><p class="small">${leadOpen() ? '<a href="#email">Get the numbers by email</a>' : soon(DOORS.free.a, SITE.siteDoors.freeAccountUrl)}</p></div>
-<div><h3>Pro</h3><p>${esc(proLine)}</p><p class="small">${proLink ? `<a href="${esc(withUtm(proLink, 'state', 'teaser'))}" rel="noopener">Go Pro on Facebook</a> · ` : ''}${soon('Go Pro on the site', SITE.siteDoors.proCheckoutUrl)}</p></div></div>`;
+  // The record in this state: one line a day. The last 3 fully graded days are open; the rest of the 45 open for a member (soft gate).
+  const graded = boardDates(ctx.data, 'allday').filter(d => isFinal(ctx.data, d, 'allday')).reverse().slice(0, 45);
+  const dayLine = (d: string) => {
+    const seen = new Set<string>();
+    const hits = matchesFor(ctx.data, d, 'allday').filter(m => m.jurisdiction === s.code).sort((a, b) => a.rank - b.rank || a.session.localeCompare(b.session))
+      .map(m => `${m.posted_order} ${m.match_type === 'straight' ? STATE.exact : STATE.any}, ${SESSION[m.session]}`).filter(t => !seen.has(t) && !!seen.add(t));
+    return `<li><b>${fmtDay(d)}</b> ${hits.length ? esc(hits.join('; ')) : STATE.none}</li>`;
+  };
+  const record = graded.length ? `<ul class="recl">${graded.slice(0, STATE.recordDays).map(dayLine).join('')}</ul>
+${graded.length > STATE.recordDays ? `${gateRow(RECORD.all, 'r45')}<ul class="recl" id="r45" data-h hidden>${graded.slice(STATE.recordDays).map(dayLine).join('')}</ul>` : ''}
+${proRow(RECORD.full)}` : `<p>No graded board is on record yet.</p>`;
 
-  const ms = ctx.data.matches.filter(m => m.jurisdiction === s.code && m.scope === 'allday').sort((a, b) => (a.slate_date < b.slate_date ? 1 : a.slate_date > b.slate_date ? -1 : a.rank - b.rank));
   return layout(ctx, {
-    path: `/${s.slug}/`, type: 'state', crumbs: [[s.name, `/${s.slug}/`]], wide: true, sample: o.sample,
+    path: `/${s.slug}/`, type: 'state', crumbs: [[s.name, `/${s.slug}/`]], wide: true, sample: o.sample, st: cardState(ctx).st,
     title: `${s.name} ${s.game} results and statistics | HitMaster ZK6`,
     description: `${s.name} ${s.game} results, updated after every draw day, with the last 30 days of draws and digit counts.`,
-    body: `<h1>${esc(h1)}</h1>
+    body: `<p class="eyebrow mono">${esc(s.name)} · ${esc(s.game)}</p>
+<h1>${esc(h1)}</h1>
 ${info?.last_import_at ? `<p class="sub">Last updated ${esc(fmtStamp(info.last_import_at))} Eastern.</p>` : ''}
 ${info?.checked_through ? `<p>Checked against the state source through ${fmtDate(info.checked_through)}.</p>` : ''}
 ${s.code === 'OK' ? '<p>Evening draw on record. Midday draw not on record here.</p>' : ''}
-<h2>Latest results</h2>
-${latest || '<p>No result on record yet.</p>'}
+${latest ? `<div class="rcs">${latest}</div>` : '<p>No result on record yet.</p>'}
 ${ref}
-${todayCard(ctx, s)}
+${boardCard(ctx, 'site_stream', 'state', { stream: s })}
 <nav class="jump" aria-label="On this page"><a href="#results">Results</a><a href="#glance">At a glance</a><a href="#record">Our record</a><a href="#how">How to read this page</a></nav>
-<h2 id="results">Results</h2>
+<h2 id="results">${esc(s.name)} results</h2>
 ${resultsHtml}
 ${ref}
-<h2 id="glance">At a glance</h2>
+<h2 id="glance">${esc(s.name)} at a glance</h2>
 <p class="small">Last 30 days, through ${esc(fmtShortY(end))}.</p>
 <p>These are counts of past draws. ${esc(VERBATIM.fairness)}</p>
 ${glance}
-<h2>More ${esc(s.name)} statistics</h2>
-${teaser}
-<h2 id="record">On the record in ${esc(s.name)}</h2>
-<p>Each date in the last 45 days that one of our six signals matched a ${esc(s.name)} draw.</p>
-${ms.length ? `<table class="res"><tbody>${ms.map(m => `<tr><td>${fmtDay(m.slate_date)}</td><td>${signal(m.posted_order, m.match_type === 'straight' ? 'straight' : 'box', matchName(m))}</td><td>${labelOf(m)}, ${m.session}</td></tr>`).join('')}</tbody></table>` : `<p>No signal has matched a ${esc(s.name)} draw in the last 45 days.</p>`}
+<h2 id="record">HitMaster on the record in ${esc(s.name)}</h2>
+${record}
+${leadOpen() ? `<div class="card close"><h2>${STATE.closeH}</h2><a class="btn" href="#email" data-open>${LEAD.button}</a></div>` : ''}
 <h2 id="how">How to read this page</h2>
 <ul class="list">${HOW_TO_READ.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`,
   });

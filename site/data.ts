@@ -14,7 +14,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RELEASE, SITE, type Scope } from './config';
 
-export interface BoardRow { slate_date: string; scope: Scope; rank: number; posted_order: string; /** When the board was set (the stored slate's creation time). Absent until the view carries it. */ board_set_at?: string | null }
+export interface BoardRow { slate_date: string; scope: Scope; rank: number; posted_order: string; /** When the board was set (the stored slate's creation time). Absent until the view carries it. */ board_set_at?: string | null; /** ENERGY, the value the reels print under a number (MKT-111). Absent until the view carries it. */ energy?: number | null }
 export interface MatchRow { slate_date: string; scope: Scope; rank: number; posted_order: string; jurisdiction: string; session: 'midday' | 'evening'; match_type: 'straight' | 'box' }
 export interface DayRow { slate_date: string; scope: Scope; midday_rows: number; evening_rows: number; graded_final: boolean }
 export interface ResultRow { jurisdiction: string; game: string; date_et: string; session: 'midday' | 'evening'; result_digits: string; comboset_sorted: string; /** verified against a second source */ checked: boolean; /** order within one stream, date and session; stable, NOT the order the draws were held */ draw_no: number }
@@ -111,13 +111,25 @@ export function applyLateRule<T extends Pick<SiteData, 'boards' | 'matches' | 'd
   return { ...d, boards, matches, days };
 }
 
+/**
+ * THE HARD GATE (MKT-111, Ledger 2026-12-15). Until a board's day is fully graded, only the number
+ * posted 1st leaves this file: rows 2 to 6 of that board, and any match they made, are dropped HERE,
+ * before a single page is drawn. No page, script or published file can then carry them, because the
+ * build never holds them. A member's device gets them from the site-board function, never from a page.
+ */
+export function hardGate<T extends Pick<SiteData, 'boards' | 'matches' | 'days'>>(d: T): T {
+  const graded = new Set(d.days.filter(x => x.graded_final).map(x => `${x.slate_date}|${x.scope}`));
+  const open = (r: { slate_date: string; scope: Scope; rank: number }) => r.rank === 1 || graded.has(`${r.slate_date}|${r.scope}`);
+  return { ...d, boards: d.boards.filter(open), matches: d.matches.filter(open) };
+}
+
 function fromFixtures(now: Date, file: string): SiteData {
   const raw = JSON.parse(readFileSync(file, 'utf8')) as Omit<SiteData, 'source'>;
   const boards = raw.boards.filter(b => b.slate_date >= SITE.historyStart && isReleased(b.slate_date, b.scope, now));
   const matches = raw.matches.filter(m => isReleased(m.slate_date, m.scope, now));
   const keys = new Set(boards.map(b => `${b.slate_date}|${b.scope}`));
   const days = raw.days.filter(d => keys.has(`${d.slate_date}|${d.scope}`));
-  return applyLateRule({ boards, matches, days, results: raw.results ?? [], streams: raw.streams ?? [], cutoffs: raw.cutoffs, config: raw.config, source: 'fixtures' as const });
+  return hardGate(applyLateRule({ boards, matches, days, results: raw.results ?? [], streams: raw.streams ?? [], cutoffs: raw.cutoffs, config: raw.config, source: 'fixtures' as const }));
 }
 
 function fromDatabase(url: string): SiteData {
@@ -137,7 +149,7 @@ function fromDatabase(url: string): SiteData {
   const j = JSON.parse(out);
   const config: Record<string, string> = {};
   for (const [k, v] of Object.entries(j.config ?? {})) config[k] = cleanCfg(v);
-  return applyLateRule({ boards: j.boards, matches: j.matches, days: j.days, results: j.results, streams: j.streams, cutoffs: j.cutoffs, config, source: 'live' as const });
+  return hardGate(applyLateRule({ boards: j.boards, matches: j.matches, days: j.days, results: j.results, streams: j.streams, cutoffs: j.cutoffs, config, source: 'live' as const }));
 }
 
 /**

@@ -10,7 +10,7 @@ import { CROP, sourcePath, stillPath } from '../scripts/email-board-still';
 
 const root = join(__dirname, '..');
 const base: LeadEmailInput = {
-  date: '2026-12-15', today: '2026-12-15', numbers: ['681', '094', '640', '034', '843', '854'], setAt: '8:23 AM', setBeforeDraws: true, imageUrl: 'https://img.example/board.jpg',
+  date: '2026-12-15', today: '2026-12-15', numbers: ['681', '094', '640', '034', '843', '854'], setAt: '8:23 AM', setBeforeDraws: true, graded: true, imageUrl: 'https://img.example/board.jpg',
   webAppUrl: `https://app.${SEARCH_SITE_HOST}/sign-in`, freeGroupUrl: 'https://www.facebook.com/groups/3851453614997541', proFacebookUrl: SOCIAL_PRO_URL, gradedUrl: 'https://site.example/today/',
   unsubscribeUrl: 'https://site.example/u/abc', postalAddress: '100 Sample Street, Sample City, ST 00000',
 };
@@ -53,6 +53,19 @@ describe('the welcome email (Ledger 12:47 PM order, Part A)', () => {
     expect(m.html).toContain('<a href="https://site.example/today/?src=email"><img');
     expect(m.text).toContain('681   094   640   034   843   854');
   });
+  // MKT-111 (Ledger 2026-12-15): no picture of an open board; the grid carries the reel look and the ENERGY line.
+  it('a picture is refused unless the day is fully graded; an open board goes out as the tile grid in the reel look', () => {
+    expect(() => renderLeadEmail({ ...base, graded: false })).toThrow(/only for a fully graded board/);
+    expect(() => renderLeadEmail({ ...base, graded: undefined })).toThrow(/only for a fully graded board/);
+    const g = renderLeadEmail({ ...base, graded: false, imageUrl: undefined, energies: [95, 93, 97, 91, 90, 88] });
+    expect(g.hasPicture).toBe(false);
+    expect(g.html).not.toContain('<img');
+    expect((g.html.match(/background:#14102B;border:1px solid #5B2333/g) ?? []).length).toBe(6);
+    expect((g.html.match(/color:#FF5A4F/g) ?? []).length).toBe(6);
+    expect([...g.html.matchAll(/>ENERGY (\d+)<\/div>/g)].map(m => +m[1])).toEqual([95, 93, 97, 91, 90, 88]);
+    expect(renderLeadEmail({ ...base, imageUrl: undefined }).html).not.toContain('ENERGY');   // no values given: no line
+    expect(() => renderLeadEmail({ ...base, imageUrl: undefined, energies: [1, 2, 3] })).toThrow(/six values/);
+  });
   it('A6: with no hosted picture the six-tile grid is drawn, in posted order, and the alt text stays', () => {
     const g = renderLeadEmail({ ...base, imageUrl: undefined });
     expect(g.hasPicture).toBe(false);
@@ -61,7 +74,7 @@ describe('the welcome email (Ledger 12:47 PM order, Part A)', () => {
     const order = base.numbers.map(n => g.html.indexOf(`>${n}</div>`));
     expect(order.every(x => x > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    for (const p of EMAIL_COPY.posted) expect(g.html).toContain(`>${p}</div>`);
+    for (const p of EMAIL_COPY.posted) expect(g.html).toContain(` &middot; ${p}</span></div>`);
     expect(renderLeadEmail({ ...base, imageUrl: '' }).hasPicture).toBe(false);
   });
   it('A7: two doors, the web app first and gold, the free group second and outlined', () => {

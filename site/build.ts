@@ -41,9 +41,10 @@ export const BOARD_STILL_DAYS = 7;
  * links it: nothing a visitor sees changes. A date with no still on disk is skipped (the email then
  * draws its tile grid).
  */
-export function boardStills(releasedAlldayDates: string[], dir: string): Record<string, string> {
+/** MKT-111: only a FULLY GRADED day's picture is hosted. A picture of an open board would show all six at a public address. */
+export function boardStills(gradedAlldayDates: string[], dir: string): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const d of [...releasedAlldayDates].sort().slice(-BOARD_STILL_DAYS)) {
+  for (const d of [...gradedAlldayDates].sort().slice(-BOARD_STILL_DAYS)) {
     const f = join(dir, `board_allday_${d}.jpg`);
     if (/^\d{4}-\d{2}-\d{2}$/.test(d) && existsSync(f)) out[boardStillPath(d).replace(/^\//, '')] = f;
   }
@@ -143,7 +144,7 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
   // MKT-107 A2 (12/13): every stream with a row on record has its page, rebuilt on every import.
   const withRows = new Set(data.results.map(r => r.jurisdiction));
   const open = STREAMS.filter(x => withRows.has(x.code));
-  const pages = [homePage(ctx, open), todayPage(ctx), recordPage(ctx), howPage(ctx), freePage(ctx), proPage(ctx), privacyPage(ctx), termsPage(ctx), notFoundPage(ctx)];
+  const pages = [homePage(ctx, open), todayPage(ctx, open), recordPage(ctx), howPage(ctx), freePage(ctx, open), proPage(ctx), privacyPage(ctx), termsPage(ctx), notFoundPage(ctx)];
   for (const st of open) pages.push(streamPage(ctx, st, data.results));
   // Date pages from the history start, and all 1,000 number pages (A2). Built only when results are on record.
   if (data.results.length) {
@@ -188,11 +189,15 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     // Design 4.1: HTML + CSS + JS under 60 KB per page before fonts.
     // Stream pages: 110 KB (statistics ruling D1).
     // Stream pages v2 (Ledger 2026-12-14): 45 KB before fonts. Every other page: 60 KB.
-    const budget = (p.type === 'state' ? 45 : 60) * 1024;
-    if (Buffer.byteLength(p.html) > budget) findings.push({ page: p.path, where: 'html', rule: p.type === 'state' ? 'page-over-45kb' : 'page-over-60kb', term: String(Buffer.byteLength(p.html)) });
+    const budget = 60 * 1024; // MKT-111: one budget, 60 KB a page (state pages were held to 45 before v3)
+    if (Buffer.byteLength(p.html) > budget) findings.push({ page: p.path, where: 'html', rule: 'page-over-60kb', term: String(Buffer.byteLength(p.html)) });
     // No secret, key or connection string may reach a built file (L).
     // The email box's own endpoint (MKT-109) is the one address of ours a page may carry: it is a public form target, not a key.
-    if (/postgres(ql)?:\/\/|service_role|eyJhbGciOi|supabase\.co/i.test(p.html.split(SITE.lead.endpoint).join(''))) findings.push({ page: p.path, where: 'html', rule: 'no-secret-in-output', term: '' });
+    if (/postgres(ql)?:\/\/|service_role|eyJhbGciOi|supabase\.co/i.test(p.html.split(SITE.lead.endpoint).join('').split(SITE.lead.boardEndpoint).join(''))) findings.push({ page: p.path, where: 'html', rule: 'no-secret-in-output', term: '' });
+  }
+  // MKT-111 hard gate, checked once more on what the pages were drawn from: an ungraded board never holds a row past the 1st.
+  for (const b of data.boards) {
+    if (b.rank > 1 && !data.days.some(x => x.slate_date === b.slate_date && x.scope === b.scope && x.graded_final)) findings.push({ page: '*', where: 'board', rule: 'ungraded-board-past-first', term: `${b.scope}:${b.slate_date}` });
   }
   for (const id of ['definition'] as const) {
     if (!pages[0].html.includes(VERBATIM[id])) findings.push({ page: '/', where: 'body', rule: `verbatim-${id}-missing`, term: '' });
@@ -214,10 +219,12 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     'fonts/archivo-expanded-700-digits.woff2': join(__dirname, 'assets/fonts/archivo-expanded-700-digits.woff2'),
     'fonts/LICENSE-AtkinsonHyperlegible-OFL.txt': join(__dirname, 'assets/fonts/LICENSE-AtkinsonHyperlegible-OFL.txt'),
     'fonts/LICENSE-Archivo-OFL.txt': join(__dirname, 'assets/fonts/LICENSE-Archivo-OFL.txt'),
+    'fonts/jetbrains-mono-700-subset.woff2': join(__dirname, 'assets/fonts/jetbrains-mono-700-subset.woff2'),
+    'fonts/LICENSE-JetBrainsMono-OFL.txt': join(__dirname, 'assets/fonts/LICENSE-JetBrainsMono-OFL.txt'),
     'anchor.jpg': join(__dirname, 'assets/anchor.jpg'),
     ...(brief ? { [`img/pro-brief-${brief.date}.png`]: brief.file } : {}),
     // `allday` holds released boards only (loadData drops the rest), so no picture gets ahead of its board.
-    ...(data.source === 'live' || opts.boardStillDir ? boardStills(allday, opts.boardStillDir ?? join(__dirname, '..', 'assets', 'marketing', 'email')) : {}),
+    ...(data.source === 'live' || opts.boardStillDir ? boardStills(allday.filter(d => data.days.some(x => x.slate_date === d && x.scope === 'allday' && x.graded_final)), opts.boardStillDir ?? join(__dirname, '..', 'assets', 'marketing', 'email')) : {}),
   };
   const partial: BuildResult = { pages, files, assets, findings, data, now, flags };
   files['build.json'] = JSON.stringify({ line: summaryLine(partial), built_at: now.toISOString(), source: data.source, pages: pages.length, flags }) + '\n';

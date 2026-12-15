@@ -1,12 +1,19 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-15 · v7.86
+Content Agent Handoff · 2026-12-15 · v7.87
 ================================================================================
 CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
+v7.87 (2026-12-15, about 3:30 PM Eastern) — MKT-111 LANDING PAGES V3, STEP 1 BUILT LOCALLY. NO CAPTION CHANGE. NOTHING LIVE.
+  The search site's pages now show ONE number (the one posted 1st) and cover the other five until the visitor gives an email;
+  a fully graded day opens all six to everyone. Today's numbers 2-6 are dropped when the build loads its rows, so no page can
+  carry them. Nothing is deployed, applied or published: the secret, one migration, two function deploys and the test-address
+  publish wait on the operator's yes. The welcome email's picture is now for a fully graded day only; an open board goes out
+  as the text tile grid. Captions, reels and the link rule (no Meta- or YouTube-bound string names the site) are unchanged.
+
 v7.86 (2026-12-15, about 1:45 PM Eastern) — SERVER PIECES FOR THE EMAIL LIST APPLIED (operator's yes). NO CAPTION CHANGE. NOTHING SENDS.
   Unsubscribe function is deployed but answers "Something went wrong" until the operator sets its secret. Both slates screens (member web, phone app) now open in Grid.
 

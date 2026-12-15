@@ -26,8 +26,16 @@ export interface LeadEmailInput {
   today: string;
   /** The six posted numbers, in posted order. */
   numbers: string[];
-  /** Full https address of the hosted board picture for THIS date. Leave out when none is hosted: the tile grid is drawn. */
+  /**
+   * Full https address of the hosted board picture for THIS date. Leave out when none is hosted: the tile grid is drawn.
+   * MKT-111 (Ledger 2026-12-15): a picture is hosted only once its day is FULLY GRADED, so it is refused here unless
+   * `graded` is true. An open board always goes out as the text tile grid; no picture of it sits at a public address.
+   */
   imageUrl?: string;
+  /** True only when the board's day is fully graded. Required for a picture. */
+  graded?: boolean;
+  /** ENERGY for each of the six, in posted order (the value the reels print under a number). Left out: no ENERGY line. */
+  energies?: number[];
   /** When the board was set, as shown on it, e.g. "8:23 AM". */
   setAt?: string;
   /** True only when the board passed the late-board test (set before the day's first draw closed). */
@@ -95,6 +103,8 @@ export function renderLeadEmail(i: LeadEmailInput): LeadEmail {
   if (i.numbers.length !== 6 || i.numbers.some(n => !/^\d{3}$/.test(n))) throw new Error('lead email: the board is six three-digit numbers — a day with no posted board is never sent as a board');
   for (const [k, u] of [['freeGroupUrl', i.freeGroupUrl], ['gradedUrl', i.gradedUrl]] as const) if (!https(u)) throw new Error(`lead email: ${k} is not an https address`);
   if (i.imageUrl !== undefined && i.imageUrl !== '' && !https(i.imageUrl)) throw new Error('lead email: imageUrl is not an https address');
+  if (https(i.imageUrl) && i.graded !== true) throw new Error('lead email: a picture is only for a fully graded board — an open board is sent as the tile grid');
+  if (i.energies !== undefined && (i.energies.length !== 6 || i.energies.some(e => !Number.isFinite(e) || e < 0 || e > 999))) throw new Error('lead email: energies is six values, in posted order');
   const C = EMAIL_COPY;
   const isToday = i.date === i.today;
   const hasPicture = https(i.imageUrl);
@@ -113,11 +123,12 @@ export function renderLeadEmail(i: LeadEmailInput): LeadEmail {
   const proLinks = [L.proSite ? [C.proSite, L.proSite] : null, L.proFb ? [C.proFacebook, L.proFb] : null].filter(Boolean) as [string, string][];
   const proLine = C.pro.replace('{price}', PRO_PRICE_DISPLAY);
   const appNote = C.webAppNote.replace('{host}', SEARCH_SITE_HOST);
-  const INK = '#15132E', NIGHT = '#1E1B4B', PAPER = '#F7F6FC', GOLD = '#FBBF24', LINK = '#6D28D9', SMALL = '#4A4863', TILE = '#0F0C24';
+  const INK = '#15132E', NIGHT = '#1E1B4B', PAPER = '#F7F6FC', GOLD = '#FBBF24', LINK = '#6D28D9', SMALL = '#4A4863';
   const font = "font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
   const mono = "font-family:'SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace";
-  const tile = (n: string, k: number) => `<td width="50%" style="padding:5px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="background:${TILE};border:1px solid #3B2F6B;border-radius:12px;padding:10px 4px 14px;">
-<div style="${font};font-size:12px;line-height:16px;color:#A8A3C7;">${C.posted[k]}</div><div style="${mono};font-size:34px;line-height:40px;font-weight:700;letter-spacing:8px;color:#FFFFFF;padding-left:8px;">${esc(n)}</div></td></tr></table></td>`;
+  // MKT-111: the grid is styled to the reel look — dark tile, red digits, the ENERGY line.
+  const tile = (n: string, k: number) => `<td width="50%" style="padding:5px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="background:#14102B;border:1px solid #5B2333;border-radius:14px;padding:8px 4px 10px;">
+<div style="${mono};font-size:12px;line-height:16px;font-weight:700;color:#A78BFA;">#${k + 1}<span style="${font};font-weight:400;color:#A8A3C7;"> &middot; ${C.posted[k]}</span></div><div style="${mono};font-size:34px;line-height:40px;font-weight:700;letter-spacing:8px;color:#FF5A4F;padding-left:8px;">${esc(n)}</div>${i.energies ? `<div style="${mono};font-size:11px;line-height:16px;font-weight:700;letter-spacing:1px;color:#FF7A70;">ENERGY ${Math.round(i.energies[k])}</div>` : ''}</td></tr></table></td>`;
   const grid = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" aria-label="${esc(alt)}" style="background:#0A0A0F;"><tr><td style="padding:7px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 ${[0, 2, 4].map(r => `<tr>${tile(i.numbers[r], r)}${tile(i.numbers[r + 1], r + 1)}</tr>`).join('\n')}
 </table></td></tr></table>`;

@@ -50,7 +50,7 @@ export const SITE = {
    * pages keep "Create a free account — Opening soon" exactly as before. So nothing changes on
    * any published page until the function is live and the operator hands the build a key.
    */
-  lead: { endpoint: 'https://tgagarhwqbdcwoqhpapi.supabase.co/functions/v1/web-lead', get siteKey(): string { return process.env.SITE_TURNSTILE_SITE_KEY ?? ''; } },
+  lead: { endpoint: 'https://tgagarhwqbdcwoqhpapi.supabase.co/functions/v1/web-lead', /** MKT-111: where a page asks for today's board (number 1 for anyone after release; all six for a member's device). */ boardEndpoint: 'https://tgagarhwqbdcwoqhpapi.supabase.co/functions/v1/site-board', get siteKey(): string { return process.env.SITE_TURNSTILE_SITE_KEY ?? ''; } },
 } as const;
 
 /** Release clock — the TypeScript mirror of public.site_board_released() (R3). */

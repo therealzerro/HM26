@@ -50,6 +50,27 @@ export function digitsTable(c: Counts, cap: string): string {
   return wrap(cap, ['Digit', 'First', 'Second', 'Third'], body) +
     `<p class="small">Across ${c.n} draws, an even spread would be ${tenth(c.n)} per digit in each position.</p>`;
 }
+/**
+ * MKT-111 (ruling Q5): pairs drawn together. pair[a][b] (a <= b) = draws that held both digits; for
+ * a === b, draws that held that digit at least twice. Digits 0 to 9 in order on both sides: counts only.
+ */
+export function pairCounts(rows: Draw[]): number[][] {
+  const out = Array.from({ length: 10 }, () => Array(10).fill(0) as number[]);
+  for (const r of rows) {
+    const d = r.result_digits.split('').map(Number);
+    if (d.length !== 3 || d.some(x => !Number.isInteger(x))) continue;
+    const seen = new Set<string>();
+    for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) { const a = Math.min(d[i], d[j]), b = Math.max(d[i], d[j]); seen.add(`${a}${b}`); }
+    for (const k of seen) out[+k[0]][+k[1]]++;
+  }
+  return out;
+}
+export function pairsTable(rows: Draw[], cap: string): string {
+  const c = pairCounts(rows);
+  const body = c.map((row, a) => `<tr><th scope="row">${a}</th>${row.map((n, b) => `<td>${b < a ? '' : n}</td>`).join('')}</tr>`).join('');
+  return wrap(cap, ['', ...Array.from({ length: 10 }, (_, i) => String(i))], body) +
+    '<p class="small">Each number is how many draws held both digits: the row digit and the column digit. A digit paired with itself counts draws that held it twice or more.</p>';
+}
 const shareRows = (labels: string[], ks: number[], n: number) => labels.map((l, i) => `<tr><th scope="row">${l}</th><td>${ks[i]}</td><td>${pct(ks[i], n)}</td></tr>`).join('');
 const typeTable = (c: Counts, cap: string) => wrap(cap, ['Draw type', 'Draws', 'Share'], shareRows(['All three digits different', 'Two the same', 'All three the same'], c.type, c.n));
 const sumTable = (c: Counts, cap: string) => wrap(cap, ['Sum', 'Draws'], c.sum.map((k, s) => `<tr><th scope="row">${s}</th><td>${k}</td></tr>`).join(''));

@@ -15,7 +15,7 @@
 //   GET, header "Authorization: Bearer <token>" (optional)
 //   200 { date, set_at, before, member, rows: [{ rank, n, e }] }     rows: 1 without a token, 6 with one
 //   401 { error: 'token' }      a token was sent and is forged or run out (the page forgets it)
-//   403 { error: 'origin' }     not one of our own pages
+//   403 { error: 'origin' }     only when WEB_LEAD_ORIGINS is set and the page is not on that list
 //   404 { error: 'none' }       before release, or no board posted today (one answer for both)
 //   429 { error: 'limited' }
 // It writes one rate-limit row (a one-way hash of the network address) and nothing else.
@@ -28,15 +28,19 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const MEMBER_SECRET = Deno.env.get('SITE_MEMBER_TOKEN_SECRET') ?? '';
 const PEPPER = Deno.env.get('WEB_LEAD_PEPPER') ?? SERVICE_KEY.slice(-24);
-const ORIGINS = (Deno.env.get('WEB_LEAD_ORIGINS') ?? 'https://hitmasterzk.com,https://www.hitmasterzk.com,https://hitmasterzk.pages.dev').split(',').map(s => s.trim()).filter(Boolean);
+// Which pages may ask. This file names no address of ours (the link check, MKT-107-R1, stays as it is): when the
+// operator has set WEB_LEAD_ORIGINS, only those pages may ask; when it is not set, any page may. That is safe because
+// the origin was never the gate: the token is. A page elsewhere has no token of ours (a browser keeps it for our pages
+// only), so the most it can read is the number posted 1st, which is public, and the hourly limit still counts it.
+const ORIGINS = (Deno.env.get('WEB_LEAD_ORIGINS') ?? '').split(',').map(s => s.trim()).filter(Boolean);
 
 const sha = async (s: string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map(b => b.toString(16).padStart(2, '0')).join('');
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get('origin');
-  const ok = originAllowed(origin, ORIGINS);
+  const ok = ORIGINS.length === 0 || originAllowed(origin, ORIGINS);
   const headers = {
-    ...(ok ? { 'Access-Control-Allow-Origin': origin as string, Vary: 'Origin' } : {}),
+    ...(ORIGINS.length === 0 ? { 'Access-Control-Allow-Origin': '*' } : ok ? { 'Access-Control-Allow-Origin': origin as string, Vary: 'Origin' } : {}),
     'Access-Control-Allow-Headers': 'authorization', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Max-Age': '86400',
     'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex',
   };

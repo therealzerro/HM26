@@ -106,14 +106,20 @@ describe('site-board, the real file against a stand-in database', () => {
     expect(r.status).toBe(429);
     expect(JSON.stringify(await r.json())).not.toMatch(/\d{3}/);
   });
-  it('only our own pages may ask; the network address goes to the database only as a hash', async () => {
-    expect((await call({ origin: 'https://elsewhere.example' })).status).toBe(403);
-    expect((await call({ origin: null })).status).toBe(403);
+  it('names no address of ours; the network address goes to the database only as a hash', async () => {
+    expect(fnSrc).not.toMatch(/hitmasterzk|pages\.dev/);
     expect((await call({ method: 'POST' })).status).toBe(405);
     expect(db.calls.length).toBe(0);
-    await call();
+    // with no list set, a page elsewhere gets what any visitor gets: the number posted 1st, never more (it has no token of ours)
+    const r = await call({ origin: 'https://elsewhere.example' });
+    expect(r.headers.get('access-control-allow-origin')).toBe('*');
+    expect((await r.json()).rows.length).toBe(1);
     expect(db.calls[0].p_net_key).toMatch(/^[0-9a-f]{64}$/);
     expect(JSON.stringify(db.calls[0])).not.toContain('203.0.113.9');
+  });
+  it('when the operator sets the list of pages, a page off the list is refused', () => {
+    expect(fnSrc).toContain("const ok = ORIGINS.length === 0 || originAllowed(origin, ORIGINS);");
+    expect(fnSrc).toContain("if (!ok) return json(403, { error: 'origin' });");
   });
   it('logs states and counts only', async () => {
     const log = jest.spyOn(console, 'log').mockImplementation(() => {});

@@ -254,7 +254,63 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 - **2026-12-15.** Rules added to `CLAUDE.md` ("Ledger channel — GitHub Issues"): one issue per order, title `LEDGER:`, label `ledger`; worked when the operator says "check the channel"; replies as comments; only the repo owner's account (`therealzerro`) is read as an order; an issue is never the operator's yes; the repo is PUBLIC (confirmed), so no key, address, lead row or private detail in any comment; the operator wins a disagreement; Ledger's issues are never closed by me. Label `ledger` created. Open issues under it at filing: 0. Not tested: posting a comment (none was asked for). Note: Ledger writes from the owner's account, so an issue cannot be told apart from the operator by author; rule 6 covers that.
 
-### MKT-111 — LANDING PAGES V3: ONE NUMBER OPEN, EMAIL OPENS SIX (Ledger work order 2026-12-15 2:18 PM ET) · 🟡 PLAN AND QUESTIONS SENT, NOTHING BUILT
+### MKT-111 — LANDING PAGES V3: ONE NUMBER OPEN, EMAIL OPENS SIX (Ledger work order 2026-12-15 2:18 PM ET) · 🟡 STEP 1 BUILT (local, sample rows) — NOTHING DEPLOYED, APPLIED OR PUBLISHED; the list for the operator's yes is below
+
+**Step 1 built, 2026-12-15 (rulings 2:25 PM "Plan approved"; Q7 approved 2:33 PM). Everything here needed no yes. No deploy, no migration, no secret, no publish, no send; engine and AWS untouched.**
+
+*The hard gate (today's numbers 2–6 never in a page, script or public answer until the day is fully graded)*
+- `site/data.ts` `hardGate()`: applied where rows are loaded (live and sample). An ungraded board keeps the row posted 1st only; rows 2–6 **and any match they made** are dropped before a page is drawn. The build then cannot write them. `site/build.ts` re-checks the loaded rows and fails the build (`ungraded-board-past-first`) if one is ever present.
+- The renderer also draws only the 1st row of an ungraded board (second lock).
+- Picture hosting (MKT-110 C3) changed: `boardStills()` now copies **fully graded days only**. A released-but-open board's picture is never hosted. `lib/leadEmail.ts` refuses a picture unless `graded: true`; an open board goes out as the text tile grid, restyled to the reel look (dark tile, red digits, ENERGY line when values are given).
+- Server side (written, tested, **not deployed**): `supabase/functions/_shared/memberToken.ts` (token = end date + signature, 365 days, no address, no id; `SITE_MEMBER_TOKEN_SECRET`), `supabase/functions/site-board/index.ts` (no token → the number posted 1st, its ENERGY and the set time, only after the 8:45 release; valid token → all six; forged / run-out → 401, never a fallback; before release or no posted board → 404; hourly limit 120 per network; names no site address, so the link check is unchanged), `web-lead` answers a new and a repeat address alike with `{ok, token}` when the secret exists. Draft migration `2026_12_15_mkt111_site_board.sql` (**NOT APPLIED**): `energy` column on `site_public_boards` + `site_board_today()`, service role only; reads only, no engine object touched.
+
+*Board card states* — A not posted yet (the 8:45 line + yesterday's graded board + field); B posted (tile 1 open, five covered: three blank blocks, lock named "Locked", "FREE MEMBERS", no digit of any kind); C member's device (page script asks `site-board` with the stored token and paints all six in place, no reload); D fully graded (all six open to everyone with STRAIGHT MATCH / BOX MATCH / NO MATCH in words); E no board posted today (says so, no board in the card). Late-board rule kept: a board set after the first cutoff prints no "before" line, in the page or in anything the script may print.
+- **Q7 finding.** The Daily Workflow, grading, every results import and the morning hand-off each ask for a site publish. But a publish that runs before 8:45 AM Eastern cannot carry today's board (the release clock drops it), and the All-Day board was set before 8:45 on 6 of the last 8 days (set times 12/08–12/15: 13:21, 13:25, 06:35, 07:07, 05:18, 08:53, 01:26, 08:23 ET). So state A can sit past 8:45 today. Fix as approved (no timer): a state-A page opened after 8:45 asks `site-board` and shows the number posted 1st in place, with the stamp. A failed call or scripts off leaves state A's line; no error is shown.
+- Scripts off (Q1): the page reads; the card shows tile 1 and the one line "Turn on JavaScript to open all six, or join the free group on Facebook." No second path.
+
+*Look* — card #0A0A0F r18; header "ALL-DAY BOARD" + "{time} · {MON D}" in #A78BFA; tile #14102B / #5B2333 r14, "#n", digits #FF5A4F with glow, "ENERGY n" #FF7A70; covered tile per the order; JetBrains Mono v2.304 from the official release, subset to digits, A–Z, space, `# : · / . , '` = **2,456 bytes**, OFL file beside it (`site/assets/fonts/`); every header: avatar with purple ring, wordmark, "On the record since Apr 9, 2026" ("Log in" only when the web app has its address — it has none, so it is absent); footer band #0A0A0F with the bolt, the line, the definition paragraph and legal. Sticky bar on phones in state B only.
+
+*Copy* — home, ladder ("No card", no "$0"), state picker, after-the-email block, state page: Ledger's words. Web-app block and "Log in" are built but off (no web app address in `SITE.siteDoors.freeAccountUrl`); "Go Pro on the site" off (no checkout address); "Tomorrow's board arrives by email…" off while `LIST_MAIL_LIVE` is false; "See what Pro got yesterday" only when yesterday's brief is on /pro/ (else "See what Pro includes").
+
+*Soft gates (in the HTML, covered until the device is a member)* — state pages: all 30 result days in the page, 7 shown, the rest and the sort behind "All 30 days, sortable"; "Digit counts by position" and "Pairs drawn together" (new, built at the site build from results, last 30 days, digits 0–9 in order on both sides, counts only); record: last 3 graded days open, "All 45 days, matches and misses" behind the row. /record/: last 7 days in full, days 8–45 as compact lines behind the row. PRO rows link to /pro/. A visitor tapping a member row is sent to the email field.
+
+*Checks*
+| Check | Result |
+|---|---|
+| Full jest | **662 / 662**, 46 suites |
+| Five planted numbers 2–6, searched in every published file in 5 written forms, at 9:10 AM, 12:00, 4:40 PM, 11:58 PM | **0 found** |
+| `site-board` real file vs stand-in database: no token / leaky database / valid / forged / run-out / pre-release / limit | 15 pass |
+| States A, B, C, D, E render; late board; not-posted day | pass (tests + pictures) |
+| Site lint (word rules) on every page, 39 state pages | 0 findings |
+| Contrast AA, 24 text pairs | all ≥ 4.5 : 1 |
+| Lock icon has a name; tap targets ≥ 44 px (measured in a phone-size browser, home / Florida / record) | pass, 0 under 44 |
+| Size (sample rows): home 40.2 KB (12.0 KB compressed), Florida 48.5 KB (12.6), largest state page 56.4 KB; budget 60 KB | pass |
+| Time to readable (local, phone-size, no throttle): first paint 92–144 ms; requests with the page: 4 (page, two fonts, avatar), 0 from outside | — real-network figure owed at step 3 |
+| `check:search-site`, `check:posted-order`, lint | OK |
+
+Pictures (sample rows, not committed): `_mkt111_shots/sample_home_A|B|C|D_*`, `sample_after_email_*`, `sample_florida_visitor_*`, `sample_florida_member_open_*`, `sample_home_A_opened_after_845_*`, `sample_home_scripts_off_*`.
+
+*Flags for Ledger*
+1. **Two rule exceptions, whole-line only** (`site/lint.ts` `RULED_LINES`): "The 45-day record: every match and every miss" (trips the no-rolling-count rule) and "One more tap: pick your state" (trips the "pick" rule). Both are Ledger's words; the words stay barred everywhere else.
+2. State page budget raised 45 → 60 KB (the order's one budget). Texas is the largest at 56 KB on sample rows.
+3. The consent line in force already ends "Unsubscribe any time."; with the ordered small line after it the phrase prints twice.
+4. My words, not Ledger's: "in exact order" (straight line on the state record), "Oldest first" / "Newest first", "No match" under a graded tile, the pairs-table note, the privacy sentence about the 365-day marker (DRAFT), /record/ intro "The last 7 days…".
+5. `site-board` has no built-in list of our addresses (the link check forbids naming the site outside `/site`; the valve is unchanged). If `WEB_LEAD_ORIGINS` is set it is enforced; it is not set today, so any page may ask and gets only what a visitor gets. The token is the gate, not the origin.
+6. A graded-yesterday board is what state A shows; if yesterday is not fully graded yet, the last fully graded day is shown under its date.
+7. After a sign-up on a state page the device remembers that state. The "state first" on home is a link at the top of the member block; no page reorders itself.
+8. Not built (not web-site work, per Q5): nothing in the web app changed.
+
+**Needs the operator's yes (one list, order matters):**
+1. Operator creates and sets `SITE_MEMBER_TOKEN_SECRET` himself (32+ characters).
+2. Apply migration `2026_12_15_mkt111_site_board.sql` (alone, by file).
+3. Deploy `site-board` (new) and redeploy `web-lead`.
+4. Publish the site to the test address (his `site-deploy` run).
+Then step 3: real-data phone pictures and the view-source and network test.
+
+---
+*Earlier entry (plan and questions):*
+
+#### (superseded heading) MKT-111 — LANDING PAGES V3: ONE NUMBER OPEN, EMAIL OPENS SIX (Ledger work order 2026-12-15 2:18 PM ET) · 🟡 PLAN AND QUESTIONS SENT, NOTHING BUILT
 
 - **2026-12-15 — filed; plan and questions returned to Ledger first, as ordered. No code, no deploy, no migration, no key.** Facts read before planning (read-only): (1) the two "Opens to Free" lines in the order are TRUE against the live release clock — Midday 4:30 PM Eastern the same day, Evening 8:30 AM the next day (`site/config.ts` `RELEASE` and `public.site_board_released`). (2) The public key cannot read any `site_public_*` view today, so the gate does not already leak through the database. (3) **Leak to close first:** MKT-110 C3 (built 12/15, not yet published) would host the cropped still of all six at `/img/board/allday-<date>.jpg` as soon as the board is released; under this order that address must hold a day only once it is fully graded. (4) The site's board view carries no ENERGY value; showing "ENERGY {n}" needs a view change (a migration). (5) The bot check needs scripts, so the order's "scripts off: the field posts and the reply page shows the six" cannot pass it as built. (6) Day counts in the order disagree (7 / latest + 4 / 4). (7) Web app today: Free has boards, results, the 45-day record, Check a number, saved numbers and a home state; Pro has Pattern Explorer (220 sets with counts, pairs) and the record since April 9. Not in the web app: digit counts by position, a Free view of pairs, and any statistic limited to one state. Questions are in the session reply of this date.
 

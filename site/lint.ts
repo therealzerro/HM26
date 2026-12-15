@@ -60,10 +60,19 @@ export const VERBATIM = {
   short: 'A signal is a combination we post before the draw and grade in the open. We do not claim it is more likely to draw than any other.',
 } as const;
 
+/**
+ * MKT-111 (Ledger 2026-12-15): two lines of Ledger's word-for-word copy that a general rule would stop.
+ * Each is spared as the WHOLE line only; the words stay barred everywhere else.
+ *  - "45-day record" names how far back a free member can read, not a count of matches (R-A is about counts).
+ *  - "pick your state" is the verb, about choosing a state.
+ */
+export const RULED_LINES = ['The 45-day record: every match and every miss', 'One more tap: pick your state'] as const;
+
 export function lintText(page: string, where: string, raw: string, opts: { headline?: boolean } = {}): SiteFinding[] {
   const out: SiteFinding[] = [];
   let text = raw;
   for (const v of Object.values(VERBATIM)) text = text.split(v).join(' ');
+  for (const v of RULED_LINES) text = text.split(v).join(' ');
   const scan = (list: { re: RegExp; rule: string }[]) => {
     for (const { re, rule } of list) {
       re.lastIndex = 0;

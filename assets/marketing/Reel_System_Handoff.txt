@@ -1,12 +1,18 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-15 · v7.72
+Content Agent Handoff · 2026-12-15 · v7.73
 ================================================================================
 CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
+v7.73 (2026-12-15, late morning) — NO CAPTION CHANGE. The valve stands.
+SES SENDING AGAIN (verified in Supabase's trail). Preview sign-in fixed by the operator
+  (return address + Site URL in Supabase); he signed in on the preview address.
+M5 RESTORE STEP 3 BUILT, NOT UPLOADED: the member Slates screen is now the app's
+  (components/member/MemberSlates.tsx; list, 2x3 grid, Matches, More). Steps 2 and 3
+  reach the preview address only on the operator's member-deploy run. Steps 4-9 not built.
 v7.72 (2026-12-15, morning) — NO CAPTION CHANGE. The valve stands.
 AMAZON SES REPORTED RESTORED by the operator 12/15 ~9:45 AM ET. Not verified from
   this machine (no AWS or Supabase-log sign-in here). Proof owed: one sign-in email

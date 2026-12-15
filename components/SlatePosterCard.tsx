@@ -15,13 +15,19 @@
    ============================================================================ */
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Lock } from 'lucide-react-native';
+// One file per icon: the package's main entry would add every icon to the member script.
+import Lock from 'lucide-react-native/dist/esm/icons/lock';
 import { theme } from '@/constants/theme';
 import { darkColors, heatColor, heatLabel, type ColorTokens } from '@/lib/theme';
 import { scopeAccent } from '@/lib/scopeAccent';
 import { PickItem } from './PickCard';
 import { RedactedDigitRow } from './pickVisuals';
 import { formatHitContext } from '@/lib/hitToPickItem';
+import { WEB_MEMBER } from '@/lib/webMember';
+
+// Member web build (MKT-108 M5, rule 3): the tile keeps its form; the likelihood words are replaced
+// with the ruled ones ("1st … 6th", "ZK6" and the score as a figure).
+const M_ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
 
 // DESIGN-03 F10: gold reads from the (mode-locked) palette, not a hex twin.
 const REDACT_LOCK_GOLD = darkColors.gold;
@@ -93,14 +99,14 @@ export function SlatePosterCard({ pick, onPress, redact = false }: SlatePosterCa
           const sa = pick.snapshotScope ? scopeAccent(pick.snapshotScope, colors) : tc;
           return (
             <View style={[gt.rankChip, { borderColor: sa + '66', backgroundColor: sa + '14' }]}>
-              <Text style={[gt.rankNum, { color: sa }]}>#{pick.rank}</Text>
+              <Text style={[gt.rankNum, { color: sa }]}>{WEB_MEMBER ? (M_ORD[pick.rank - 1] ?? pick.rank) : `#${pick.rank}`}</Text>
             </View>
           );
         })()}
         <View style={{ flex: 1 }} />
         <View style={[gt.tempBadge, { borderColor: tc, shadowColor: tc }]}>
-          <Text style={[gt.tempLabel, { color: tc }]}>{tLabel}</Text>
-          <Text style={[gt.tempNum,   { color: tc }]}>{pick.energy}°</Text>
+          <Text style={[gt.tempLabel, { color: tc }]}>{WEB_MEMBER ? 'ZK6' : tLabel}</Text>
+          <Text style={[gt.tempNum,   { color: tc }]}>{WEB_MEMBER ? pick.energy : `${pick.energy}°`}</Text>
         </View>
       </View>
 
@@ -179,7 +185,8 @@ export function SlatePosterCard({ pick, onPress, redact = false }: SlatePosterCa
           <View pointerEvents="none" style={gt.hitStampWrap}>
             <View style={[gt.hitStamp, { borderColor: stampColor, backgroundColor: stampColor + '22', shadowColor: stampColor }]}>
               <Text
-                style={[gt.hitStampText, { color: stampColor, textShadowColor: stampColor + 'aa' }]}
+                // A browser cannot shrink text to fit (adjustsFontSizeToFit is native only): the long stamp gets a smaller size there.
+                style={[gt.hitStampText, { color: stampColor, textShadowColor: stampColor + 'aa' }, WEB_MEMBER && isStraightHit && { fontSize: 13, letterSpacing: 1 }]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.5}

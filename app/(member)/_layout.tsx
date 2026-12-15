@@ -38,12 +38,12 @@ function TabIcon({ Icon, label, focused }: { Icon: ComponentType<LucideIconProps
 
 const TABS: [string, string, ComponentType<LucideIconProps>][] = [
   ['home', 'Home', Crown],
-  ['replay', 'Slates', Zap],
+  ['slates', 'Slates', Zap],
   ['results', 'Results', ClipboardList],
   ['numbers', 'Number Book', BookMarked],
   ['my-account', 'Profile', User],
 ];
-const HIDDEN = ['check', 'learn', 'number', 'patterns', 'budget', 'track-record'];
+const HIDDEN = ['replay', 'check', 'learn', 'number', 'patterns', 'budget', 'track-record'];
 
 export default function MemberTabs() {
   const insets = useSafeAreaInsets();

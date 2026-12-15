@@ -36,9 +36,11 @@ interface Props {
   /** `compact` for tight rows (Home header); `tall` for screenshot-prominent surfaces (Home coffee, Slate). */
   size?: 'compact' | 'tall';
   style?: ViewStyle;
+  /** Web only, for a narrow row: a smaller label. Native shrinks the label by itself (adjustsFontSizeToFit); a browser cannot. */
+  dense?: boolean;
 }
 
-export function ScopeSegment({ value, onChange, size = 'tall', style }: Props) {
+export function ScopeSegment({ value, onChange, size = 'tall', style, dense }: Props) {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
   const isCompact = size === 'compact';
@@ -68,6 +70,7 @@ export function ScopeSegment({ value, onChange, size = 'tall', style }: Props) {
                 isCompact ? s.textCompact : s.textTall,
                 { color: active ? accent : colors.textSecondary },
                 active && { fontWeight: '900' },
+                dense && { fontSize: 10.5, letterSpacing: 0 },
               ]}
               numberOfLines={1}
               adjustsFontSizeToFit

@@ -174,4 +174,29 @@ export const HOME_COPY = {
   replayNotGraded: "Graded after today's draws.", // a day still in progress (phone review, change 4)
   earlier: 'Earlier day', later: 'Later day',
   equal: 'Every combination is equally likely on every draw. Rank and order are how we post a board.',
+  // SLATES (M5 restore step 3) — the app's Slates screen. NOT RULED LINE BY LINE: written on the operator's
+  // 2026-12-14 direction to build on best judgement. The app's own words are kept where they fit the member
+  // voice; "energy", "#1" and the regeneration / trial / price lines are replaced or left out (rules 2 and 3).
+  slates: {
+    tabs: { picks: 'Signals', hits: 'Matches', more: 'More' },
+    view: { list: 'List', grid: 'Grid' },
+    display: 'Slate display', displayLabel: 'Slate display controls',
+    show: 'Show', showOpts: { all: 'All', singles: 'Singles', doubles: 'Doubles' },
+    sortBy: 'Sort by', sortOpts: { rank: 'Posted order', score: 'ZK6 score', box: 'Set history' },
+    noneShown: 'No number on this board fits that filter.',
+    ticker: 'Live draw ticker',
+    todays: "Today's matches",
+    noneYet: 'No matches yet today', noneYetSub: 'Check back after the next draw.',
+    feed: 'Match feed · every board today',
+    feedNone: 'No matches on any board yet', feedNoneSub: 'Matches from every board and state we track appear here.',
+    straightTag: '⭐ STRAIGHT MATCH', matchTag: '🎯 MATCH',
+    checkSub: 'Look up any three digits.',
+    thisSlate: 'THIS SLATE',
+    save: 'Save current slate', saving: 'Saving…', saved: '✓ Saved', saveSub: "Keep today's six on this device.",
+    savedName: 'ZK6 Signals · {board} · {date}',
+    saveNothing: 'No board is open to save.',
+    past: 'Past boards', pastSub: 'Earlier boards and the draws they matched.',
+    patternsSub: "Any three digits' draw history.",
+    account: 'ACCOUNT',
+  },
 } as const;

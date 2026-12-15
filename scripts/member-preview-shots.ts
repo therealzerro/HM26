@@ -6,6 +6,7 @@
  *
  *   bash scripts/build-member-web.sh ~/hm-preview
  *   npx tsx scripts/member-preview-shots.ts ~/hm-preview <out-dir> [path ...]
+ *   A path may name controls to tap after it opens: /slates@Grid   /slates@Matches
  */
 import http from 'http';
 import fs from 'fs';
@@ -14,7 +15,7 @@ import { chromium, devices } from 'playwright';
 
 const [dir, out, ...asked] = process.argv.slice(2);
 if (!dir || !out) { console.error('usage: member-preview-shots.ts <built-dir> <out-dir> [path ...]'); process.exit(1); }
-const PATHS = asked.length ? asked : ['/home', '/replay', '/results', '/numbers', '/my-account', '/check', '/track-record', '/learn'];
+const PATHS = asked.length ? asked : ['/home', '/slates', '/replay', '/results', '/numbers', '/my-account', '/check', '/track-record', '/learn'];
 const TYPES: Record<string, string> = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf', '.json': 'application/json', '.ico': 'image/x-icon', '.svg': 'image/svg+xml' };
 const server = http.createServer((req, res) => {
   const p = decodeURIComponent((req.url ?? '/').split('?')[0]);
@@ -74,8 +75,11 @@ const results = (from: string, to: string) => ['FL', 'NJ', 'GA', 'TX', 'NY'].fla
     for (const p of PATHS) {
       const page = await ctx.newPage(); const errs: string[] = [];
       page.on('pageerror', e => errs.push(String(e)));
-      await page.goto(`http://localhost:${port}${p}`, { waitUntil: 'networkidle' }); await page.waitForTimeout(1500);
-      const name = `${tier}${p.replace(/[/?=&]/g, '_')}`;
+      // "/slates@Grid" or "/slates@Matches": open the path, then tap each named control in turn.
+      const [addr, taps] = p.split('@');
+      await page.goto(`http://localhost:${port}${addr}`, { waitUntil: 'networkidle' }); await page.waitForTimeout(1500);
+      for (const t of (taps ?? '').split(',').filter(Boolean)) { await page.getByText(t, { exact: true }).first().click(); await page.waitForTimeout(600); }
+      const name = `${tier}${p.replace(/[/?=&@,]/g, '_')}`;
       await page.screenshot({ path: path.join(out, `${name}.png`) });
       await page.setViewportSize({ width: 390, height: 3200 }); await page.waitForTimeout(400);
       await page.screenshot({ path: path.join(out, `${name}_full.png`) });

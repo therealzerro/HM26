@@ -1,7 +1,7 @@
 /** MKT-108 M5 — the member web build: which addresses are open, where sign-in returns to, what never ships. */
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { isPublicPath, safeNext, signInAddress, MEMBER_BUILD_EXCLUDED_ROUTES, MEMBER_BUILD_STUBBED, MEMBER_ONLY_ROUTES, PUBLIC_PATHS } from '../lib/webMember';
+import { isPublicPath, safeNext, signInAddress, signInMode, MEMBER_BUILD_EXCLUDED_ROUTES, MEMBER_BUILD_STUBBED, MEMBER_ONLY_ROUTES, PUBLIC_PATHS } from '../lib/webMember';
 
 describe('the sign-in wall', () => {
   it('only sign-in and the link landing page are open', () => {
@@ -53,5 +53,39 @@ describe('what never ships in the member build', () => {
     expect(layout).toContain('const fontsLoaded = fontsOk || (WEB_MEMBER && !!fontsFailed);');
     const gate = readFileSync(join(root, 'components/member/MemberGate.tsx'), 'utf8');
     expect(gate).not.toMatch(/SnapshotProvider|fetchFromSupabase/);
+  });
+});
+
+// Operator order 2026-12-15: "there is no sign-up on the member page, only SIGN IN … repair this path".
+describe('create account or sign in', () => {
+  const { MEMBER_COPY: C } = require('../constants/memberCopy');
+  const page = require('fs').readFileSync(require('path').join(__dirname, '..', 'app/sign-in.tsx'), 'utf8');
+  it('a browser that has never signed in here sees "Create your account"; a member sees "Sign in"', () => {
+    expect(signInMode({})).toBe('create');
+    expect(signInMode({ seen: true })).toBe('signin');
+    expect(signInMode({ out: '1' })).toBe('signin');
+    expect(signInMode({ mode: 'create', seen: true, out: '1' })).toBe('create');
+    expect(signInMode({ mode: 'signin' })).toBe('signin');
+    expect(signInMode({ mode: 'anything' })).toBe('create');
+  });
+  it('the page says what is happening and always offers the other way', () => {
+    expect(C.createTitle).toBe('Create your HitMaster ZK6 account');
+    expect(C.createButton).toBe('Create my account');
+    for (const k of ['createTitle', 'createSub', 'createWhat', 'createButton', 'haveAccount', 'newHere', 'createSentBody']) expect(page).toContain(`C.${k}`);
+    expect(page).toContain("setMode(creating ? 'signin' : 'create')");
+  });
+  it('the sign-in words ruled on 12/14 are untouched', () => {
+    expect(C.signInTitle).toBe('Sign in to HitMaster ZK6');
+    expect(C.signInSub).toBe("Enter your email and we'll send you a sign-in link. No password.");
+    expect(C.sendButton).toBe('Email me a sign-in link');
+    expect(C.sentBody).toBe('We sent a sign-in link to {email}. It works once and expires in one hour.');
+  });
+  it('the new words promise only what the account does today: the web app, free, no password', () => {
+    const words = ['createTitle', 'createSub', 'createWhat', 'createButton', 'haveAccount', 'haveAccountLead', 'newHere', 'newHereLead', 'createSentBody'].map(k => C[k]).join(' ');
+    expect(words).not.toMatch(/\bwin|guarantee|system|secret|formula|prediction|mobile|phone app|\$|Pro\b/i);
+    expect(C.createWhat).toBe('Your account opens the HitMaster ZK6 web app.');
+  });
+  it('one request serves both faces: the page still makes a single kind of call', () => {
+    expect((page.match(/requestSignInLink\(/g) ?? []).length).toBe(1);
   });
 });

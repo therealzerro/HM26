@@ -1,5 +1,9 @@
 /**
- * MKT-108 M2 — sign in (web only). Email in, link out. No password.
+ * MKT-108 M2 — create an account or sign in (web only). Email in, link out. No password.
+ * ONE request serves both: the link makes the account on first use and signs a member in after that.
+ * Operator order 2026-12-15: the page said only "Sign in", so a new visitor saw no way to join. It now
+ * has two faces of the same form (lib/webMember.ts signInMode): "Create your account" for a browser that
+ * has never signed in here, "Sign in" for one that has, and one plain button to switch between them.
  * The link returns to /auth-callback on this same address.
  * Copy is ruled (constants/memberCopy.ts): no other text on this page.
  * Bot check (lib/botCheck.ts): adds no wording of ours; a refused check reads as the ruled "couldn't send" line.
@@ -11,12 +15,16 @@ import { MEMBER_COPY as C } from '@/constants/memberCopy';
 import { MemberPage, m } from '@/components/member/SignInPage';
 import { cleanEmail, MemberAuthError, requestSignInLink, validEmail } from '@/lib/memberAuth';
 import { BOT_CHECK_ELEMENT_ID, botCheckToken, loadBotCheck } from '@/lib/botCheck';
-import { WEB_MEMBER, rememberNext } from '@/lib/webMember';
+import { WEB_MEMBER, rememberNext, seenBefore, signInMode, type SignInMode } from '@/lib/webMember';
 
 export default function SignIn() {
-  const { out, next } = useLocalSearchParams<{ out?: string; next?: string }>();
+  const { out, next, mode: asked } = useLocalSearchParams<{ out?: string; next?: string; mode?: string }>();
   // M5: the address the visitor asked for, kept on this browser only (same host, checked in rememberNext).
   useEffect(() => { if (WEB_MEMBER && typeof next === 'string') rememberNext(next); }, [next]);
+  // The first draw (and the static file) is always "Create"; a returning browser flips to "Sign in" as the page wakes.
+  const [mode, setMode] = useState<SignInMode>('create');
+  useEffect(() => { setMode(signInMode({ mode: typeof asked === 'string' ? asked : null, out: typeof out === 'string' ? out : null, seen: seenBefore() })); }, [asked, out]);
+  const creating = mode === 'create';
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
@@ -37,11 +45,11 @@ export default function SignIn() {
   };
 
   return (
-    <MemberPage title={C.signInTitle}>
+    <MemberPage title={creating ? C.createTitle : C.signInTitle}>
       {sent ? (
         <View>
           <Text accessibilityRole="header" style={m.h1}>{C.sentTitle}</Text>
-          <Text style={m.p}>{C.sentBody.replace('{email}', sent)}</Text>
+          <Text style={m.p}>{(creating ? C.createSentBody : C.sentBody).replace('{email}', sent)}</Text>
           <Text style={m.p}>{C.sentHelp}</Text>
           {err ? <Text accessibilityRole="alert" style={m.err}>{err}</Text> : null}
           {/* The bot check draws itself here, right above the button, only if Cloudflare needs the visitor to act. */}
@@ -56,8 +64,9 @@ export default function SignIn() {
       ) : (
         <View>
           {out ? <Text accessibilityRole="alert" style={[m.p, { marginTop: 16, marginBottom: 0, fontWeight: '700' }]}>{C.signedOut}</Text> : null}
-          <Text accessibilityRole="header" style={m.h1}>{C.signInTitle}</Text>
-          <Text style={m.p}>{C.signInSub}</Text>
+          <Text accessibilityRole="header" style={m.h1}>{creating ? C.createTitle : C.signInTitle}</Text>
+          <Text style={m.p}>{creating ? C.createSub : C.signInSub}</Text>
+          {creating ? <Text style={[m.p, { fontWeight: '700' }]}>{C.createWhat}</Text> : null}
           <Text style={m.label} nativeID="email-label">{C.emailLabel}</Text>
           <TextInput
             value={email} onChangeText={setEmail} onSubmitEditing={() => { void send(email); }}
@@ -70,9 +79,16 @@ export default function SignIn() {
           {/* The bot check draws itself here, right above the button, only if Cloudflare needs the visitor to act. */}
           <View nativeID={BOT_CHECK_ELEMENT_ID} style={{ marginTop: 12 }} />
           <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { void send(email); }} style={[m.btn, busy && { opacity: 0.6 }]}>
-            <Text style={m.btnText}>{C.sendButton}</Text>
+            <Text style={m.btnText}>{creating ? C.createButton : C.sendButton}</Text>
           </TouchableOpacity>
           <Text style={m.small}>{C.finePrint}</Text>
+          {/* The other face of the same form. It only changes the words: either way the email link does the right thing. */}
+          <View style={{ marginTop: 28, paddingTop: 20, borderTopWidth: 1, borderTopColor: 'rgba(21,19,46,.15)' }}>
+            <Text style={[m.p, { marginBottom: 0 }]}>{creating ? C.haveAccountLead : C.newHereLead}</Text>
+            <TouchableOpacity accessibilityRole="button" onPress={() => { setMode(creating ? 'signin' : 'create'); setErr(null); }} style={[m.btn, m.btnPlain, { marginTop: 10 }]}>
+              <Text style={m.btnText}>{creating ? C.haveAccount : C.newHere}</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       )}
     </MemberPage>

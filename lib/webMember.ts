@@ -65,3 +65,18 @@ export function rememberNext(raw: string | null | undefined): void {
 export function takeNext(): string | null {
   try { const n = safeNext(window.localStorage.getItem(AFTER_KEY)); window.localStorage.removeItem(AFTER_KEY); return n; } catch { return null; }
 }
+
+// ── Create account or sign in (operator order 2026-12-15) ───────────────────────
+// One request does both: the email link makes the account on first use and signs a member in after
+// that. The page used to say only "Sign in", so a new visitor saw no way to join. It now opens on
+// "Create your account" for a browser that has never signed in here, and on "Sign in" for one that has.
+export type SignInMode = 'create' | 'signin';
+const SEEN_KEY = 'hm_member_seen';
+/** Which face the page opens on. An explicit ?mode= wins; a browser that just signed out or has signed in before is a member. */
+export function signInMode(o: { mode?: string | null; out?: string | null; seen?: boolean }): SignInMode {
+  if (o.mode === 'create' || o.mode === 'signin') return o.mode;
+  return o.out || o.seen ? 'signin' : 'create';
+}
+/** Called when a link lands and the session is saved. Holds no address and no id: one mark, on this browser only. */
+export function markSeen(): void { try { window.localStorage.setItem(SEEN_KEY, '1'); } catch { /* private mode: the page opens on Create */ } }
+export function seenBefore(): boolean { try { return window.localStorage.getItem(SEEN_KEY) === '1'; } catch { return false; } }

@@ -9,7 +9,7 @@ import { router } from 'expo-router';
 import { MEMBER_COPY as C } from '@/constants/memberCopy';
 import { MemberPage, m } from '@/components/member/SignInPage';
 import { saveSession, sessionFromUrl } from '@/lib/memberAuth';
-import { MEMBER_HOME, WEB_MEMBER, takeNext } from '@/lib/webMember';
+import { MEMBER_HOME, WEB_MEMBER, markSeen, takeNext } from '@/lib/webMember';
 
 export default function AuthCallback() {
   const [failed, setFailed] = useState(false);
@@ -24,6 +24,7 @@ export default function AuthCallback() {
         window.history.replaceState(null, '', window.location.pathname);
         if (!s) { if (live) setFailed(true); return; }
         await saveSession(s);
+        markSeen(); // this browser has an account now: the sign-in page opens on "Sign in" next time
         // M5: in the member build, back to the address the visitor asked for, else home.
         if (live) router.replace((WEB_MEMBER ? takeNext() ?? MEMBER_HOME : '/my-account') as never);
       } catch {

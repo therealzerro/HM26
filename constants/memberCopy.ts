@@ -17,6 +17,18 @@ export const MEMBER_COPY = {
   badAddress: "That doesn't look like an email address. Check it and try again.",
   tooMany: 'Too many requests. Wait a minute and try again.',
   sendFailed: "We couldn't send the link. Try again in a minute.",
+  // CREATE ACCOUNT — OPERATOR ORDER 2026-12-15 ("there is no sign-up on the member page, only SIGN IN … repair
+  // this path"). His order overrides the 12/14 "stay exactly as ruled" line for the sign-in page only. The words
+  // below are drafted to his order and are NOT yet read by Ledger. The SIGN IN lines above are unchanged.
+  createTitle: 'Create your HitMaster ZK6 account',
+  createSub: "It's free. Enter your email and we'll send you a link. Tap it and your account is ready. No password.",
+  createWhat: 'Your account opens the HitMaster ZK6 web app.',
+  createButton: 'Create my account',
+  haveAccount: 'I already have an account',
+  haveAccountLead: 'Been here before?',
+  newHere: 'Create a free account',
+  newHereLead: 'New to HitMaster ZK6?',
+  createSentBody: "We sent a link to {email}. Tap it and you're in. It works once and expires in one hour.",
   // LINK SENT
   sentTitle: 'Check your email',
   sentBody: 'We sent a sign-in link to {email}. It works once and expires in one hour.',

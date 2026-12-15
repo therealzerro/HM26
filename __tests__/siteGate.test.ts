@@ -169,6 +169,22 @@ describe('copy and look', () => {
     expect(V3_CSS).toContain('.lcons{display:none}.js .lcons{display:block}'); // no consent line where there is no field
     expect(r.pages[0].html).toContain('.leadf{display:none}.js .leadf{display:block}');
   });
+  it('the way into the account: off while the web app has no address; one setting turns on "Log in" and the account block', () => {
+    const { SITE } = require('../site/config');
+    expect(SITE.siteDoors.freeAccountUrl).toBe('');
+    expect(r.pages[0].html).not.toMatch(/Log in|web app/);
+    const keep = process.env.SITE_WEB_APP_URL;
+    try {
+      process.env.SITE_WEB_APP_URL = 'https://webapp.example/sign-in';
+      const on = buildSite({ now: at('09:10'), fixtures, samples: true });
+      expect(on.findings).toEqual([]);
+      for (const p of on.pages) expect(p.html).toContain('<a class="t" href="https://webapp.example/sign-in">Log in</a></header>');
+      const after = /<section class="after" data-after hidden>[\s\S]*?<\/section>/.exec(on.pages[0].html)![0];
+      for (const line of ['Your free account is ready', '<h2>The whole record lives in the web app</h2>', 'The 45-day record: every match and every miss', 'Save numbers and check any number',
+        '<a class="btn" href="https://webapp.example/sign-in">Log in to the web app</a>', 'Use this email. We send a one-time link, no password.']) expect(after).toContain(line);
+      expect(after.indexOf('Your free account is ready')).toBeLessThan(after.indexOf('Two more boards were posted this morning'));
+    } finally { if (keep === undefined) delete process.env.SITE_WEB_APP_URL; else process.env.SITE_WEB_APP_URL = keep; }
+  });
   it('header and footer band on every page', () => {
     for (const p of r.pages) {
       expect(p.html).toContain('<span class="w">HitMaster ZK6<small class="mono">On the record since Apr 9, 2026</small></span>');

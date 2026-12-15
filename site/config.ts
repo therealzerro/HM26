@@ -10,6 +10,9 @@ import { SEARCH_SITE_ORIGIN } from '../constants/searchSite';
 /** MKT-110 C3: the stable address of the email's board picture for one All-Day board date. Shown on no page. */
 export const boardStillPath = (date: string) => `/img/board/allday-${date}.jpg`;
 
+/** The web app's log-in page for the site's "Log in" links. Empty until the operator names the address. */
+export const WEB_APP_LOGIN_URL: string = '';
+
 export const SITE = {
   origin: SEARCH_SITE_ORIGIN,
   name: 'HitMaster ZK6',
@@ -41,7 +44,16 @@ export const SITE = {
    * Read at BUILD time only; the page serves its own copy, never this address.
    */
   briefBase: 'https://tgagarhwqbdcwoqhpapi.supabase.co/storage/v1/object/public/marketing-reels/briefs',
-  siteDoors: { freeAccountUrl: '' as string, proCheckoutUrl: '' as string },
+  siteDoors: {
+    /**
+     * The web app's log-in page. EMPTY = the site shows no "Log in" and no "Your free account is ready" block
+     * (Ledger, MKT-111: only when the web app has its address). One setting turns both on:
+     * WEB_APP_LOGIN_URL below, or the build variable SITE_WEB_APP_URL for a single build. Which address goes
+     * here is the operator's call; it stays empty until he names it.
+     */
+    get freeAccountUrl(): string { return process.env.SITE_WEB_APP_URL ?? WEB_APP_LOGIN_URL; },
+    proCheckoutUrl: '' as string,
+  },
   /**
    * THE EMAIL BOX (MKT-109, Ledger order 2026-12-15). It stands where "Create a free account —
    * Opening soon" stood, until accounts open (freeAccountUrl set). The form posts to our one

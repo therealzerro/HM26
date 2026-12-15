@@ -20,7 +20,7 @@ export const V3_CSS = `
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .top{height:auto;min-height:60px;padding:6px 16px}.top img{border:2px solid var(--violet)}
 .top .w{display:flex;flex-direction:column;line-height:22px}.top .w small{color:#C4B5FD;font-size:11px}
-.top .t{min-height:48px;font-weight:700}
+.top .t{min-height:48px;font-weight:700;white-space:nowrap;flex:none}
 .bc{margin:12px 0 0}.bcard{background:var(--deep);border-radius:18px;padding:14px 12px 12px}
 main .bc{margin:24px 0}
 .bh{margin:0 0 10px;text-align:center;color:#A78BFA;font-family:"JBM",ui-monospace,Menlo,Consolas,monospace;font-weight:700;text-transform:uppercase}

@@ -359,6 +359,8 @@ Facts for the choice of address: the last three web app uploads all went to the 
 
 **Operator's choice, 2026-12-15 about 3:50 PM (asked in the session): the site's "Log in" links point to the web app's PREVIEW address.** `WEB_APP_LOGIN_URL` set in `site/config.ts`. Every header now carries "Log in"; the after-email screen carries the "Your free account is ready" block with "Log in to the web app". Three older tests that assumed no address were updated; the off state is still tested. Link check unchanged and OK (the web app is named only inside `/site`). Full suite, run to the end: 666 / 666. **Live only after the operator's next `site-deploy` run.** Test phase only: change the one setting when the web app gets its real address.
 
+**2026-12-15 about 4:00 PM — published by the operator's run at `245562d`; checked on the live test site.** "Log in" is in the header of home, Florida and /record/, on one line, and goes to the web app's sign-in page on the preview address; that page loads with its email field and no page error. No sign-in was attempted from this session. **Ledger ruled the view-source test good (operator's word in the session).** Noted for the operator: the page "Log in" lands on is headed "Create your HitMaster ZK6 account" (the face built earlier today); the same email link serves a returning member. Still owed: pictures of home A (before 8:45 AM) and home D (after the day is fully graded).
+
 ---
 *Earlier entry (plan and questions):*
 

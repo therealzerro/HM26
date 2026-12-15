@@ -152,6 +152,23 @@ describe('copy and look', () => {
     expect(h).not.toMatch(/Log in|web app/);
     expect(after).not.toContain('Go Pro on the site');
   });
+  it('/record/: Ledger\'s intro; match and miss never rest on brightness alone (Ledger 12/15 3:06 PM)', () => {
+    const h = r.pages.find(p => p.path === '/record/')!.html;
+    expect(h).toContain('<p>The last 7 days, one line per board. Bright is a match. Dim is a miss. Nothing is removed. Free members see all 45 days.</p>');
+    expect(h).toContain('.s-miss b{opacity:.62}');                       // the dim state meets AA (pair checked below)
+    // open days: every mark has a name that says match or no match; a match also prints its label in words
+    const marks = [...h.matchAll(/<span class="sig s-(straight|box|miss)" role="img" aria-label="([^"]*)">/g)];
+    expect(marks.length).toBeGreaterThanOrEqual(30); expect(marks.length % 6).toBe(0); // six marks a posted day; a day with no posted board has none
+    for (const m of marks) expect(m[2]).toMatch(m[1] === 'miss' ? /, no match$/ : new RegExp(`, ${m[1]} match in `));
+    expect((h.match(/<span class="lab">(STRAIGHT MATCH|BOX MATCH)<\/span>/g) ?? []).length).toBe(marks.filter(m => m[1] !== 'miss').length);
+    // member lines (days 8 to 45): a match prints its label beside the number; a miss is the number alone, dimmed within AA
+    for (const m of h.matchAll(/<span( class="n")?>(\d{3})(<em>(STRAIGHT MATCH|BOX MATCH)<\/em>)?<\/span>/g)) expect(!!m[1]).toBe(!m[3]);
+  });
+  it('scripts off (ruling Q1): the card shows tile 1 and the one line only; its link is readable on the dark band', () => {
+    expect(V3_CSS).toContain('.night .ns a{color:var(--paper)}');        // the default link colour fails AA on the night band
+    expect(V3_CSS).toContain('.lcons{display:none}.js .lcons{display:block}'); // no consent line where there is no field
+    expect(r.pages[0].html).toContain('.leadf{display:none}.js .leadf{display:block}');
+  });
   it('header and footer band on every page', () => {
     for (const p of r.pages) {
       expect(p.html).toContain('<span class="w">HitMaster ZK6<small class="mono">On the record since Apr 9, 2026</small></span>');
@@ -174,7 +191,8 @@ describe('copy and look', () => {
       ['covered label', 'FBBF24', '14102B'], ['straight match', 'FBBF24', '14102B'], ['box match label', '67E8F9', '14102B'], ['no-match digits', 'A9A4C8', '14102B'],
       ['card notice', 'F7F6FC', '0A0A0F'], ['hero text', 'F7F6FC', '1E1B4B'], ['header line', 'C4B5FD', '1E1B4B'], ['footer text', 'F7F6FC', '0A0A0F'], ['footer link', 'C4B5FD', '0A0A0F'],
       ['gold button', '15132E', 'FBBF24'], ['member tag', 'FBBF24', '15132E'], ['pro tag', 'C4B5FD', '0A0A0F'], ['body text', '15132E', 'F7F6FC'], ['link', '6D28D9', 'F7F6FC'], ['row on white', '15132E', 'FFFFFF'],
-      ['record miss (62%)', mix('15132E', 'F7F6FC', 0.62), 'F7F6FC'], ['small text (80%)', mix('15132E', 'F7F6FC', 0.8), 'F7F6FC'], ['pro block text', 'F7F6FC', '14102B'], ['eyebrow', '6D28D9', 'F7F6FC'], ['pro eyebrow', 'A78BFA', '0A0A0F'],
+      ['record miss (62%)', mix('15132E', 'F7F6FC', 0.62), 'F7F6FC'],
+      ['record dim mark, open days (62% on its white cell)', mix('15132E', mix('FFFFFF', 'F7F6FC', 0.62), 0.62), mix('FFFFFF', 'F7F6FC', 0.62)], ['small text (80%)', mix('15132E', 'F7F6FC', 0.8), 'F7F6FC'], ['pro block text', 'F7F6FC', '14102B'], ['eyebrow', '6D28D9', 'F7F6FC'], ['pro eyebrow', 'A78BFA', '0A0A0F'],
     ];
     for (const [name, fg, bg] of pairs) expect([name, ratio(fg, bg) >= 4.5]).toEqual([name, true]);
   });

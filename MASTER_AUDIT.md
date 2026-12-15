@@ -328,6 +328,30 @@ Then step 3: real-data phone pictures and the view-source and network test.
 
 **Correction, 2026-12-15 about 3:15 PM.** My new test file `__tests__/siteGate.test.ts` held the Pro price typed in, which the price scan forbids outside `constants/proOffer.ts`. The scan reads tracked files only, so it passed while the file was new and failed from commit `2a1341a` on (one test, three commits: `2a1341a`, `5d4c71e`, `82228f5`). I ran only part of the suite before two of those commits, and wrote "663 of 663" on issue #2 before the full run had finished. Fixed: the test takes the price from the price file; full suite 663 / 663; comment on issue #2 corrected. No page or function was affected; the publish workflow does not run that scan's test.
 
+**Step 3, first pass — 2026-12-15 about 3:30 PM Eastern. Test site published by the operator's run 49635015268 at `79a95d8` (1,298 pages, live rows, lint clean, 0 flags).**
+
+*View-source and network test on the test address (today's board not graded; today's six read from the database, never printed)*
+| Check | Result |
+|---|---|
+| Pages fetched: home, today, free, record, pro, how, privacy, terms, 39 state pages, build.json, sitemap, robots | all 200 except `/results/<today>/` (404: no page for a day with no results in yet) |
+| Board cards found | 42, every one in state B, every one with exactly one open tile (the number posted 1st) and five covered tiles |
+| Any of today's numbers 2–6 written as a board number of today (tile, mark, name) | **0** |
+| `site_public_matches` rows for today in what the build reads, past the 1st | 0 |
+| `site-board`, no token | 200, 1 row, equals the page's open number, holds none of 2–6 |
+| `site-board`, forged token | 401, holds none of 2–6 |
+| `web-lead` GET | 405, holds none of 2–6 |
+| Outside requests when a page loads | 0 (bot check loads only when the field is touched) |
+| `site-board` valid-token answer | **NOT TESTED YET** — needs the operator's one real sign-up from his phone (list still 1 row, newest 12:02 PM) |
+
+**One thing the literal test cannot say, for Ledger.** "View-source holds none of numbers 2–6" is not true as a search for digits, and cannot be: a number repeats across days. One of today's covered numbers sat on 12 earlier, fully graded boards in the last 45 days, and three state pages (Arkansas, New Mexico, North Carolina) print it on a record line dated Nov 4 or Nov 24, where it matched that day. Result cells hold the same digits 9 times as draws. None of these says anything about today. What holds, and what the test checks: no page writes any of 2–6 as a number of today's board.
+
+*Real-data pictures taken* (`_mkt111_shots/real_*`, not committed): home B, Florida visitor, /today/ B, /record/, home with scripts off, the board card with scripts off. Real network, phone size: first paint 140–292 ms; page transfer 11.3–13.0 KB compressed.
+*Pictures owed:* home A (only before 8:45 AM), home D (only after today is fully graded), home C + after-email + a state page in C with a FREE MEMBERS row opened (all three need the first real token).
+
+*Found in the pictures and fixed (needs the next publish):* with scripts off the one line's link was link-purple on the night band (fails AA) → now Paper; the consent line showed with no field → hidden with scripts off.
+
+**Ledger 3:06 PM (by paste), applied:** pairs note and 365-day sentence approved as written; /record/ intro now ends "Free members see all 45 days."; match and miss do not rest on brightness alone — every mark keeps its name (", no match" / ", box match in …"), a match prints its label in words, and the dim mark went from 38% to 62% so it meets AA (pair added to the contrast test). New standing rule saved: **no count is written until the run has finished.** Full suite, run to the end: 665 / 665.
+
 ---
 *Earlier entry (plan and questions):*
 

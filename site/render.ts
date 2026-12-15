@@ -74,7 +74,7 @@ p{margin:0 0 16px}.small{font-size:16px;line-height:24px;color:var(--small)}.nig
 .s-straight b{background:var(--gold);border-color:var(--gold)}
 .s-straight::after{content:"";position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M10 2 5 10h3l-1 6 6-8h-3z' fill='%23FBBF24'/%3E%3C/svg%3E") center/18px no-repeat}
 .s-box{outline:3px solid var(--cyanp);outline-offset:3px}.night .s-box{outline-color:var(--cyan)}
-.s-miss b{opacity:.38}
+.s-miss b{opacity:.62}
 .lab{font-size:16px;line-height:20px;font-weight:700;min-height:20px;letter-spacing:.02em}
 .stamp{margin:24px auto 24px;max-width:340px;text-align:center}.stamp::before{content:"";display:block;width:96px;height:2px;background:var(--violet);margin:0 auto 12px}
 .center{text-align:center}
@@ -567,7 +567,7 @@ export function recordPage(ctx: Ctx): Page {
     title: 'The record: every match and every miss | HitMaster ZK6',
     description: 'HitMaster boards graded against the draws in 42 states and provinces. The last 7 days are open; matches and misses are both shown.',
     body: `<h1>The record</h1>
-<p>The last 7 days, one line per board. Bright is a match. Dim is a miss. Nothing is removed.</p>
+<p>The last 7 days, one line per board. Bright is a match. Dim is a miss. Nothing is removed. Free members see all 45 days.</p>
 ${help}
 ${lines ? `<div class="rec"><table><thead><tr><th scope="col">Date</th><th scope="col">The six signals</th></tr></thead><tbody>${lines}</tbody></table></div>` : ''}
 ${rest ? `${gateRow(RECORD.all, 'rec45')}<div id="rec45" data-h hidden>${rest}</div>` : ''}

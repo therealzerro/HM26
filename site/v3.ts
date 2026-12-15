@@ -43,7 +43,7 @@ main .bc{margin:24px 0}
 .door2{text-align:center;margin:0}.door2 a{display:inline-block;min-height:44px;line-height:44px}.night .door2 a{color:var(--paper)}
 .member .lead.v3 .leadf,.member .lead.v3 .lcons,.member .lead.v3 .door2{display:none}
 .proofs{margin:0 0 8px}.proofs .proof{color:var(--link);text-align:left;margin:12px 0 0}.proofs .bcard{margin:12px 0 0}
-[data-st=a] .proofs .bcard{display:none}.ns{font-weight:700;margin:0 0 8px}
+[data-st=a] .proofs .bcard{display:none}.ns{font-weight:700;margin:12px 0 0;text-align:center}.night .ns a{color:var(--paper)}.lcons{display:none}.js .lcons{display:block}
 .lad{display:grid;gap:12px;margin:0 0 24px}.lad>div{border:2px solid var(--ink);border-radius:16px;padding:16px 18px;background:#fff}
 .lad h3{margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;line-height:20px;letter-spacing:.1em}
 .lad h3 span{letter-spacing:0;font-size:16px}.lad ul{margin:0 0 12px;padding-left:20px}.lad li{margin:0 0 6px}.lad p{margin:0}

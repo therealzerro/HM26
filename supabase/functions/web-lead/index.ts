@@ -64,7 +64,7 @@ Deno.serve(async (req: Request) => {
   // The log-in page (Ledger 12:47 PM order, B4). Its bot-check token is spent on the sign-in service, which
   // checks it against the sign-in widget; one token cannot be checked twice. So that page's own server
   // function calls here only AFTER the sign-in service accepted the token, and says so. This path is open
-  // to the proxy secret alone: a browser can never claim it. NOT DEPLOYED until the operator's yes.
+  // to the proxy secret alone: a browser can never claim it. Deployed 2026-12-15 (v5) on the operator's yes.
   const checkedUpstream = viaProxy && checked.lead.source_page === LOGIN_PAGE && req.headers.get('x-lead-checked') === 'login';
   if (checked.lead.source_page === LOGIN_PAGE && !checkedUpstream) return json(403, { error: 'try_again' });
   if (!checkedUpstream) {

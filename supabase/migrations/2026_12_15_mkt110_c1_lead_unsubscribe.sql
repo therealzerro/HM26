@@ -1,5 +1,6 @@
 -- MKT-110 Part C1 (Ledger 2026-12-15) — unsubscribe and delete-my-address for the email list.
--- STATUS: DRAFT — NOT APPLIED. Needs the operator's yes. Apply this file alone; never with "db push".
+-- STATUS: APPLIED 2026-12-15 1:40 PM ET on the operator's yes, alone, through the management API;
+-- recorded in the migration history as 20261215184051 mkt110_c1_lead_unsubscribe. Never re-run with "db push".
 --
 -- ADDITIVE ONLY: two new functions. No table, column, policy or grant on a table changes.
 -- web_leads already has unsubscribed_at (2026_12_15_mkt109_web_leads.sql).

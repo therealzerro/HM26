@@ -112,8 +112,8 @@ describe('B3/B4/B5: the page\'s own server function', () => {
 
 describe('B5: the migration draft', () => {
   const body = sql.replace(/^\s*--.*$/gm, '');
-  it('is marked not applied and says which shape was chosen', () => {
-    expect(sql).toContain('STATUS: DRAFT — NOT APPLIED');
+  it('is marked applied and says which shape was chosen', () => {
+    expect(sql).toContain('STATUS: APPLIED 2026-12-15');
     expect(sql).toContain('SHAPE CHOSEN: its own small table, filled by a trigger');
   });
   it('the table is closed to the public key and to members; the tag is cleaned the same way', () => {

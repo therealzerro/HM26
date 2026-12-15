@@ -73,7 +73,7 @@ describe('the page', () => {
   });
 });
 
-describe('the function file (built, not deployed)', () => {
+describe('the function file', () => {
   it('a GET changes nothing: the database is reached only after the method is known to be POST', () => {
     const get = code.indexOf("if (req.method === 'GET') return page(200, unsubPage('ask'");
     expect(get).toBeGreaterThan(0);
@@ -97,8 +97,8 @@ describe('the function file (built, not deployed)', () => {
 
 describe('the migration draft', () => {
   const body = sql.replace(/^\s*--.*$/gm, '');
-  it('is marked not applied, adds two functions and touches nothing else', () => {
-    expect(sql).toContain('STATUS: DRAFT — NOT APPLIED');
+  it('is marked applied, adds two functions and touches nothing else', () => {
+    expect(sql).toContain('STATUS: APPLIED 2026-12-15');
     expect((body.match(/create or replace function/g) ?? []).length).toBe(2);
     expect(body).not.toMatch(/create table|alter table|drop |create policy|grant .* on (public\.)?web_lead(s|_attempts)\b/i);
   });

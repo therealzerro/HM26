@@ -1,5 +1,6 @@
 -- Ledger queued order 2026-12-15 12:47 PM, Part B4 + B5 — the log-in page on the join host.
--- STATUS: DRAFT — NOT APPLIED. Needs the operator's yes. Apply this file alone; never with "db push".
+-- STATUS: APPLIED 2026-12-15 1:41 PM ET on the operator's yes, alone, through the management API;
+-- recorded in the migration history as 20261215184114 mkt110_b5_login_source. Never re-run with "db push".
 --
 -- 1. web_leads may hold a row from the log-in page's box (source_page 'join_login'). The one check
 --    constraint is replaced by the same list plus that value. No row changes.

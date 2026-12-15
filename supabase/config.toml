@@ -43,8 +43,8 @@ verify_jwt = true
 [functions.web-lead]
 verify_jwt = false
 
-# MKT-110 C1: unsubscribe and delete-my-address for the email list. NOT DEPLOYED (needs the operator's yes,
-# its migration and LEAD_LINK_SECRET). Opened from an email, so no JWT: its gate is the signed per-row
+# MKT-110 C1: unsubscribe and delete-my-address for the email list. Deployed 2026-12-15; refuses every call
+# until the operator sets LEAD_LINK_SECRET. Opened from an email, so no JWT: its gate is the signed per-row
 # link (functions/_shared/leadLink.ts); a GET changes nothing; without the secret every call is refused.
 [functions.lead-unsubscribe]
 verify_jwt = false

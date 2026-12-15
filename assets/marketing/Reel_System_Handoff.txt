@@ -1,12 +1,15 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-15 · v7.85
+Content Agent Handoff · 2026-12-15 · v7.86
 ================================================================================
 CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
+v7.86 (2026-12-15, about 1:45 PM Eastern) — SERVER PIECES FOR THE EMAIL LIST APPLIED (operator's yes). NO CAPTION CHANGE. NOTHING SENDS.
+  Unsubscribe function is deployed but answers "Something went wrong" until the operator sets its secret. Both slates screens (member web, phone app) now open in Grid.
+
 v7.85 (2026-12-15, late afternoon Eastern) — LOG-IN PAGE BUILT ON THE JOIN HOST, NOT LIVE (Ledger 12:47 order, Part B). NO CAPTION CHANGE.
   A Facebook line exists in code ("See the HitMaster Web App. Log in now." + the join host's /login/ link) but it is OFF:
   it appears nowhere until the operator turns on the join link switch. Do not type it into any post or caption by hand.

@@ -1,6 +1,7 @@
 // lead-unsubscribe — MKT-110 Part C1 (Ledger 2026-12-15): unsubscribe and delete-my-address for the
-// email list (web_leads). BUILT, NOT DEPLOYED. It needs the operator's yes, its migration
-// (2026_12_15_mkt110_c1_lead_unsubscribe.sql) and one secret only the operator sets (LEAD_LINK_SECRET).
+// email list (web_leads). DEPLOYED 2026-12-15 (v1) on the operator's yes, with its migration
+// (2026_12_15_mkt110_c1_lead_unsubscribe.sql). It refuses every call until the one secret only the
+// operator sets (LEAD_LINK_SECRET, 32 characters or more) exists.
 //
 //   GET  ?t=<token>   shows one small page with two buttons. A GET CHANGES NOTHING: mail scanners and
 //                     link previews open links, and must not be able to unsubscribe anyone.

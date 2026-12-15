@@ -106,7 +106,7 @@ export function useMemberLoad<T>(fetcher: (s: MemberSession, access: MemberAcces
 
 export function LoadFailed({ retry }: { retry: () => void }) {
   return (
-    <View>
+    <View style={{ paddingHorizontal: 16 }}>
       <Text accessibilityRole="alert" style={[m.p, { marginTop: 24 }]}>{C.loadFailed}</Text>
       <TouchableOpacity accessibilityRole="button" onPress={retry} style={m.btn}><Text style={m.btnText}>{C.retry}</Text></TouchableOpacity>
     </View>

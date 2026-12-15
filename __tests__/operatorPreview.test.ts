@@ -74,3 +74,14 @@ describe('migration (draft): the list, the rule, the refusal, the counts', () =>
     expect(sql).toContain("AND e.source <> 'operator_preview'\n                          AND NOT EXISTS (SELECT 1 FROM public.internal_accounts a WHERE a.user_id = e.user_id)");
   });
 });
+
+describe('M5-REVIEW: no classic-app loading phrase reaches a member screen', () => {
+  it('every LoadingPhrase in member code names its own phrases', () => {
+    const dir = path.join(__dirname, '..', 'components/member');
+    for (const f of fs.readdirSync(dir)) for (const m of fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/<LoadingPhrase[^>]*>/g)) expect(`${f}: ${m[0]}`).toContain('phrases=');
+    const copy = read('constants/memberHomeCopy.ts');
+    const loading = [...copy.matchAll(/^\s*loading: (\[[^\n]*\]|'[^\n]*'),/gm)].map(m => m[1]);
+    expect(loading.length).toBeGreaterThanOrEqual(4);
+    for (const l of loading) expect(l).not.toMatch(/oracle|conviction|\bhits?\b|candidates/i);
+  });
+});

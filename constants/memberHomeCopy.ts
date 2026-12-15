@@ -45,6 +45,9 @@ export const HOME_COPY = {
   foot: 'Every combination is equally likely on every draw. A board is what we post, not a prediction.',
   // not in Ledger's list: shown only when the screen cannot load
   loadFailed: 'We could not load your boards. Try again.',
+  // M5-REVIEW (2026-12-15): Home showed the classic app's loading phrases ("oracle", "conviction", "hits"), never ruled
+  // for members. These two are plain and claim nothing. UNRULED: flagged to Ledger.
+  loading: ['⚡ Loading today\'s board…', '⚡ Checking today\'s draws…'],
   retry: 'Try again',
 
   // ── INNER SCREENS — DRAFT ──

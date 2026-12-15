@@ -194,7 +194,7 @@ export default function MemberHome() {
           <ScopeSegment value={scope as any} onChange={setScope as any} size="compact" />
         </ScreenHeader>
 
-        {!state ? (failed ? <LoadFailed retry={() => { void reload(); }} /> : <View style={s.loadingCard}><LoadingPhrase style={s.loadingText} /></View>) : (
+        {!state ? (failed ? <LoadFailed retry={() => { void reload(); }} /> : <View style={s.loadingCard}><LoadingPhrase style={s.loadingText} phrases={[...C.loading]} /></View>) : (
           <>
             {/* ── Unified hero: average score · matches today · next draw ── */}
             <View style={s.heroStat}>

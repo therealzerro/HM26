@@ -18,11 +18,13 @@ import Crown from 'lucide-react-native/dist/esm/icons/crown';
 import User from 'lucide-react-native/dist/esm/icons/user';
 import Zap from 'lucide-react-native/dist/esm/icons/zap';
 import { theme } from '@/constants/theme';
-import { darkColors as colors } from '@/lib/theme/palettes';
+import { useTheme } from '@/lib/theme';
 
 interface LucideIconProps { size?: number; color?: string; strokeWidth?: number }
 
 function TabIcon({ Icon, label, focused }: { Icon: ComponentType<LucideIconProps>; label: string; focused: boolean }) {
+  // The bar follows the Appearance switch on the Account screen (restore step 9), as the app's does.
+  const { colors } = useTheme();
   return (
     <View
       style={[styles.iconWrap, focused && {
@@ -47,6 +49,7 @@ const HIDDEN = ['replay', 'learn', 'patterns', 'budget', 'track-record'];
 
 export default function MemberTabs() {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   return (
     <Tabs
       screenOptions={{

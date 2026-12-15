@@ -1,12 +1,15 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-15 · v7.81
+Content Agent Handoff · 2026-12-15 · v7.82
 ================================================================================
 CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
+v7.82 (2026-12-15, about 2 PM Eastern) — MEMBER APP ONLY: ALL NINE RESTORE STEPS BUILT LOCALLY. NO CAPTION CHANGE, NO REEL CHANGE.
+  Step 9 (Learn, Budget Planner, Account) is built; the preview upload is the operator's to run. Ledger's 12:47 PM queued order: Part D answered in the audit; Parts A, C, B not started. Nothing sends. The valve and JOIN_LINK_LIVE are unchanged (OFF).
+
 v7.81 (2026-12-15, about 1 PM Eastern) — MEMBER APP ONLY: TWO SERVER FUNCTIONS + PATTERN EXPLORER. NO CAPTION CHANGE, NO REEL CHANGE.
   Functions D (Check a number, full record) and C (Pattern Explorer frequency) are live on the server, Pro only. Restore step 8 is built locally and is not on the preview yet. Nothing here touches reels, captions, the engine or any send.
 

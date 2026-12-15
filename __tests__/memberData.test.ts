@@ -257,7 +257,11 @@ describe('Account page additions (member build)', () => {
     expect(readFileSync(join(root, 'app/my-account.tsx'), 'utf8')).toMatch(/export \{ default \} from '@\/components\/member\/MyAccount';\s*$/);
     const page = readFileSync(join(root, 'components/member/MyAccount.tsx'), 'utf8');
     expect(page).not.toMatch(/AccountExtras|memberAccountCopy|MemberNav/);
-    expect(readFileSync(join(root, 'app/(member)/my-account.tsx'), 'utf8')).toContain('<MyAccount top={<MemberNav />} extras={<AccountExtras />} />');
+    // Restore step 9: the member build's Account is the same ruled lines and actions in the app's Profile form.
+    expect(readFileSync(join(root, 'app/(member)/my-account.tsx'), 'utf8')).toMatch(/export \{ default \} from '@\/components\/member\/MemberAccount';\s*$/);
+    const acct = readFileSync(join(root, 'components/member/MemberAccount.tsx'), 'utf8');
+    for (const k of ['M.free', 'M.revoked', 'M.endedFacebook', 'M.endedDated', 'M.proFacebook', 'M.proDated', 'M.stateLine', 'M.change', 'M.claimButton', 'M.claimAfter', 'M.claimAfter2', 'M.pickTitle', 'M.pickSub', 'M.save']) expect(acct).toContain(k);
+    expect(acct.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/\$\d|Seeker|Oracle|Subscribe|Restore|coming soon|Notification|streak|2,400|paywall/i);
   });
 });
 
@@ -374,7 +378,7 @@ describe('function C — Pattern Explorer, Frequency (applied 2026-12-15)', () =
 describe('the member screens in the build', () => {
   const root = join(__dirname, '..');
   it('no member screen or shared part reads a table directly, or uses a classic loader', () => {
-    for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'MemberCheck', 'MemberNumbers', 'MemberLearn', 'MemberPatterns', 'MemberFrequency', 'MemberBudget', 'MemberNumber', 'MemberSlates', 'parts']) {
+    for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'MemberCheck', 'MemberNumbers', 'MemberLearn', 'MemberPatterns', 'MemberFrequency', 'MemberBudget', 'MemberAccount', 'MemberNumber', 'MemberSlates', 'parts']) {
       const src = readFileSync(join(root, `components/member/${f}.tsx`), 'utf8');
       expect(src).not.toMatch(/fetchFromSupabase|rest\/v1|useSnapshot|useDataIngestion|useCoverage|useAuth|lib\/supabase/);
       // Restore (operator ruling 2026-12-14): the app's own parts are used again, so the Check button and the card's

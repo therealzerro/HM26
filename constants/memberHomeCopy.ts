@@ -178,6 +178,18 @@ export const HOME_COPY = {
     windowLine: '{n} draws in this period · expected = draws × per-draw probability',
     col: { pattern: 'pattern', obs: 'obs', exp: 'exp', vs: 'vs expected', gap: 'gap (draws)' }, never: 'never',
   },
+  // STEP 9 — Learn, Budget Planner and Account in the app's form. Labels only; every sentence shown on those
+  // screens is ruled text that already exists (learn, BUDGET_COPY, MEMBER_COPY, ACCOUNT_EXTRA_COPY). UNRULED labels.
+  step9: {
+    learnHeader: 'Learn Center', allTopics: 'All Topics',
+    budgetLabel: '💰 BUDGET PLANNER', budgetBoard: 'BOARD',
+    profile: 'Your Profile', id: 'ID: {id}', planFree: 'Free', planPro: '♛ Pro',
+    secPlan: 'YOUR PLAN', secState: 'YOUR STATE', secHistory: 'HISTORY', secFollow: 'FOLLOWED STATES', secDisplay: 'DISPLAY', secWords: 'WORDS WE USE', secAccount: 'ACCOUNT',
+    clear: 'CLEAR', appearance: 'Appearance', followDevice: 'Follow device · currently {scheme}', always: 'Always {mode}',
+    modes: { system: 'System', light: 'Light', dark: 'Dark' },
+    rowPrivacy: 'Privacy Policy', rowTerms: 'Terms of Service', rowHelp: 'Contact Support', rowOut: 'Sign Out',
+    footer: 'HITMASTER ZK6',
+  },
   // NUMBER DETAIL — DRAFT, except scoreLabel / scoreNote (ruled, B1) which it reuses.
   detailPlace: 'Posted {place} on the {board}, {date}.',
   detailMissing: 'That number is not on a board you can see.',

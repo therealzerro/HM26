@@ -1,5 +1,5 @@
 -- LAUNCH-1 section 6 (Ledger 12/16 12:04 AM): the Pro roster. Email match first, claim link second.
--- STATUS: DRAFT, not applied. Needs M3 (Pro functions), OPS-12, OPS-13 and OPS-13b, all applied.
+-- STATUS: APPLIED 2026-12-16 on the operator's yes; the check passed. Needs M3 (Pro functions), OPS-12, OPS-13 and OPS-13b.
 --
 --   member_roster_pro()     runs inside member_access(), which every open of the app calls. An account whose confirmed email is an
 --                           active roster row gets Pro from Facebook: no claim, no approval. A grant the operator ended by hand

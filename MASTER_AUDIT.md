@@ -319,7 +319,7 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Owed:** real pictures of the site home before 8:45 AM ET and after the last draw is graded.
 - **Ledger 12/16 1:44 PM:** the deploy sitting and stage 2b wait until after launch; the Admin app change stays uncommitted until then. WEB-2 section 3 (ticker) replaced; WEB-2 stays queued behind the real domain.
 
-### DOMAIN-01 — THE REAL DOMAIN (operator's word 12/16, Ledger 1:50 PM ET) — STEPS 1 TO 9 OF 13 DONE (2026-12-16)
+### DOMAIN-01 — THE REAL DOMAIN (operator's word 12/16, Ledger 1:50 PM ET) — ALL THREE ADDRESSES LIVE (2026-12-16)
 
 - **Rule:** each real address is added beside the old one; nothing old is removed until the new one is proven. The plan is on issue #3.
 - **Live:** `app.hitmasterzk.com` (web app, 2:08 PM ET) and `join.hitmasterzk.com` (join page, 2:23 PM ET), both serving `2aaa726`, both noindex. A custom domain serves a project's "test" upload, not "preview".
@@ -327,7 +327,10 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Checked:** the return list takes the real address with and without a claim key and refuses others; the wrong join secret gets 403; the sign-up was saved (count only); the main mail records are the same before and after, the 3 Amazon records (under `auth.`) are present.
 - **Found and closed:** Cloudflare added its visitor-counting script to the web app pages once the domain was attached. It sent the page address only, never a token or claim key. Ledger turned it off; confirmed in a browser.
 - **Step 10, this commit:** the site's "Log in" goes to `https://app.hitmasterzk.com/sign-in`. The same setting names the one host that may read the site's video list. Two join tests now allow the page its own address; `check-member-host.ts` waits for today's sign-in heading.
-- **Left:** `site-deploy` and attaching `hitmasterzk.com` (10); the sign-in service's site address (11); the roster migration with its check, then `pro-claim` and `console-pro`, the operator's yes given for after the domain (12); `npm run launch:check` (13). Then the `www` redirect (Ledger) and, on a separate word, search indexing.
+- **Steps 10 and 11:** `hitmasterzk.com` live 2:39 PM ET on `56effee`, 14 pages clean on a phone profile, every "Log in" link found goes to the web app, noindex. The sign-in service's site address is the web app; a link with a refused return address falls back to it (tested with a made-up link, no email).
+- **Step 12, on the operator's yes:** `2026_12_16_launch1_roster.sql` applied. Before: the live `member_access` and the two console functions matched the bodies the file was written against. After: all 9 functions match the file by fingerprint; the check passed on every value and left nothing behind. `pro-claim` v1 and `console-pro` v2 deployed from a clean checkout; both refuse no token, the public key and a forged token (401).
+- **Cloudflare adds its own `robots.txt` rules** on the real addresses: search stays open, AI crawlers and AI assistants are blocked. No effect while noindex. Ledger's ruling wanted before indexing.
+- **Left:** the operator publishes the console and uploads the roster; the `www` redirect (Ledger, go given 12/16); the switches on his word the evening of 12/17; search indexing on a separate word.
 - **Not touched:** mail records, Amazon records, the console. `FB_SITE_LINK_LIVE` and `JOIN_LINK_LIVE` stay off until the operator's word on the evening of 12/17.
 - **Accepted by Ledger 1:50 PM as written:** the Slates lines before 8:30 AM and the privacy sentence. The script and fonts are cut before WEB-2 sections 2 and 3, plan first.
 

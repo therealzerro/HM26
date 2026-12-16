@@ -1,5 +1,5 @@
 /**
- * console-pro — Supabase Edge Function (OPS-13, operator console, every tab). WRITTEN, NOT DEPLOYED.
+ * console-pro — Supabase Edge Function (OPS-13, operator console, every tab). Deployed; v2 2026-12-16.
  *
  * Every call, in this order, and nothing is read from the database before step 3 passes:
  *   1. the caller's own session token is checked with the auth server (the public key alone is refused);

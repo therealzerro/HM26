@@ -31,7 +31,8 @@ const readRare = async (): Promise<TripleDays | null> => {
   return rare.catch(() => { rare = null; return null; });
 };
 
-function useTriple({ pro, today, boards, at, showsSix = true }: TripleAsk): { mine: Triple[]; free: TripleFacts | null } {
+/** Exported for the Home ticker (WEB-2 section 3): Pro's numbers, or Free's covered count. */
+export function useTriple({ pro, today, boards, at, showsSix = true }: TripleAsk): { mine: Triple[]; free: TripleFacts | null } {
   const [n, setN] = useState(0);
   const [days, setDays] = useState<TripleDays | null>(null);
   useEffect(() => {

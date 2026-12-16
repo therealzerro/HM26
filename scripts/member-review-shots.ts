@@ -60,7 +60,7 @@ const EMPTY: Record<string, unknown> = { member_boards: [], member_matches: [], 
   const log: Record<string, unknown>[] = [];
   const shoot = async (o: { n: number; screen: string; addr: string; state: string; tier: string; w: number; h: number; dpr: number; theme: string; signedIn: boolean; act?: (page: import('playwright').Page) => Promise<void> }) => {
     const pro = o.tier === 'pro';
-    const ctx = await browser.newContext({ viewport: { width: o.w, height: o.h }, deviceScaleFactor: o.dpr, isMobile: o.w < 600, hasTouch: o.w < 600, colorScheme: o.theme as 'dark' | 'light' });
+    const ctx = await browser.newContext({ viewport: { width: o.w, height: o.h }, deviceScaleFactor: o.dpr, isMobile: o.w < 600, hasTouch: o.w < 600, colorScheme: o.theme as 'dark' | 'light', ...(process.env.SHOT_REDUCED ? { reducedMotion: 'reduce' as const } : {}) });   // SHOT_REDUCED=1: as a device set to reduce motion
     // The pictures are taken at 10:00 AM Eastern on the sample day: after Pro's boards open, before Midday and Evening open to Free.
     await ctx.clock.setFixedTime(SHOT_AT ?? new Date(today + 'T15:00:00Z'));
     await ctx.addInitScript(([theme, signedIn]) => {

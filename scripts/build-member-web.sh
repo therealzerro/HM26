@@ -38,4 +38,8 @@ BUNDLE="$(ls "$OUT"/_expo/static/js/web/entry-*.js | head -1)"
 for MARK in "Daily Workflow" "Publish site" "Correct a result" "Minimum Pro day" "admin_ops_key" "functions/v1/admin-ops" "functions/v1/subscriber-admin" "functions/v1/pro-admin" "functions/v1/reel-run" "functions/v1/site-publish"; do
   if grep -q "$MARK" "$BUNDLE"; then echo "✗ operator screen text in the member bundle: $MARK" >&2; exit 1; fi
 done
-echo "✓ member build in $OUT ($(du -h "$BUNDLE" | cut -f1) script), noindex header written, no operator screen found"
+# WEB-2 section 3 (h): made-up rows live only in the picture tools (scripts/member-sample.ts). Stop if any reached the app.
+for MARK in "SAMPLE_TRIPLE" '"681","274","905","338","160","729"'; do
+  if grep -rqF "$MARK" "$OUT/_expo/static/js"; then echo "✗ sample rows in the member build: $MARK" >&2; exit 1; fi
+done
+echo "✓ member build in $OUT ($(du -h "$BUNDLE" | cut -f1) script), noindex header written, no operator screen and no sample row found"

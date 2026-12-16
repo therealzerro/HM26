@@ -27,7 +27,7 @@ import { HeatCheckFAB } from '@/components/HeatCheckFAB';
 import { LoadingPhrase } from '@/components/LoadingPhrase';
 import { CosmicBackground } from '@/components/CosmicBackground';
 import { EnergySparkline } from '@/components/EnergySparkline';
-import { TripleBanner } from '@/components/member/Triple';
+import { TripleBanner, useTriple } from '@/components/member/Triple';
 import { triplesOf } from '@/lib/memberTriple';
 import { ScopeSegment } from '@/components/ScopeSegment';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -43,7 +43,10 @@ import { FollowRows, SocialIconRow, VideoCard } from '@/components/member/Social
 import { VIDEO_COPY } from '@/constants/social';
 import { AnchorCrop } from '@/components/member/Brand';
 import { LoadFailed, go, useMemberLoad } from '@/components/member/parts';
-import { addDays, boardState, easternClock, getBoards, getMatches, numberPath, waitingLine, type Scope } from '@/lib/memberData';
+import { addDays, boardState, easternClock, getBoards, getMatches, getResults, numberPath, waitingLine, type ResultRow, type Scope } from '@/lib/memberData';
+import { getHomeStream, getSession } from '@/lib/memberAuth';
+import { tickerLines } from '@/lib/memberTicker';
+import { Ticker } from '@/components/member/Ticker';
 import { scoreSeries, toPickItem } from '@/lib/memberBoardView';
 import { dismissHomeLine, gradedSince, isInstalled, isPhone, recordVisit, showFirstLine, showHomeLine } from '@/lib/memberVisits';
 
@@ -152,6 +155,23 @@ export default function MemberHome() {
   // M5-R2 3a: every board's matches, Free and Pro alike, once the draw is graded. Straight first, then box, then by state.
   const dayMatches = useMemo(() => stripOrder(matches), [matches]);
   const series = useMemo(() => (state ? scoreSeries(state.data.boards, scope) : []), [state, scope]);
+  const tri = useTriple({ pro: !!state?.access.pro, today: state?.access.today_et ?? '', boards: state?.data.boards ?? [], at: state?.at ?? 0 });
+  // WEB-2 section 3: the ticker's own small read (yesterday's results, the member's state), after Home has drawn.
+  const [extra, setExtra] = useState<{ results: ResultRow[]; home: string | null } | null>(null);
+  useEffect(() => {
+    if (!state) return;
+    let live = true;
+    void (async () => {
+      try {
+        const ses = await getSession(); if (!ses) return;
+        const y = addDays(state.access.today_et, -1);
+        const [results, home] = await Promise.all([getResults(ses, y, y).catch(() => [] as ResultRow[]), getHomeStream(ses).catch(() => null)]);
+        if (live) setExtra({ results, home });
+      } catch { /* the ticker runs on what Home holds */ }
+    })();
+    return () => { live = false; };
+  }, [state?.access.today_et]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const ticker = useMemo(() => (state ? tickerLines({ pro: !!state.access.pro, today: state.access.today_et, now: state.at, matches: state.data.matches, boards: state.data.boards, times, home: extra?.home ?? null, results: extra?.results ?? [], triples: tri.mine.map(t => t.digits), triplesCovered: tri.free?.n ?? 0, written: state.access.boards_today }) : []), [state, times, extra, tri]);
 
   const avgScore = items.length ? Math.round(items.reduce((a, x) => a + x.energy, 0) / items.length) : 0;
   const strong = items.filter(p => p.energy >= 70).length;
@@ -194,7 +214,8 @@ export default function MemberHome() {
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={C.visit.dismiss} onPress={() => { setLineGone(true); if (state) void dismissHomeLine(state.data.user); }} style={s.homeLineX}><X size={18} color={colors.textSecondary} /></TouchableOpacity>
               </View>
             ) : null}
-            {/* WEB-2 section 3: the ticker goes here. */}
+            {/* WEB-2 section 3: the ticker, real rows only; hidden under three lines. */}
+            <Ticker lines={ticker} inset={theme.layout.screenInset} />
 
             {/* WEB-2 section 2 (Ledger 12/16 1:36 PM), Home in this order: matches (today's graded, then yesterday's graded board), the Triple banner,
                 the six signal cards, the 30-day score chart, the video, and for Free the Pro offer. */}

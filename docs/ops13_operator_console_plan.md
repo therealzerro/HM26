@@ -100,6 +100,7 @@ All five are the operator's own word or hand. PAYMENTS is not on it: its migrati
 | # | Item | Whose hand |
 |---|---|---|
 | 1 | Apply two drafts in order, running the check file after each: `2026_12_15_ops13_console_pro.sql`, then `2026_12_16_ops13b_console_members_list_log.sql`. Before the second, compare the live `member_access()` with the m5f file. | his yes, then me |
+| 1b | Apply `2026_12_16_p4_member_events.sql` (the tap counter and the funnel) after the two above, then its check file. It can wait: the MEMBERS tab opens without it. | his yes, then me |
 | 2 | Make a third Pages project and choose its address. | him |
 | 3 | Deploy `console-pro` with `CONSOLE_ORIGIN` set to that address. | his yes, then me; he sets the value |
 | 4 | Sign-in settings: switch on authenticator-app codes. | him |

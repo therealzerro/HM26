@@ -13,7 +13,7 @@ One line each, with the line number in `MASTER_AUDIT.md`. Rules are in full in s
 - 2026-12-16 · line 303 · PHONE-R1 — one Results and one Track record for both apps (operator, 2026-12-16) — BUILT, NOT RELEASED
 - 2026-12-16 · line 313 · PART 1 OWED ITEMS (Ledger 12/16 9:53 AM) — CLOSED EXCEPT TWO PICTURES (2026-12-16)
 - 2026-12-16 · line 322 · SITE-FIX-1 — RESULTS TABLE, BOTTOM BAR, JOIN PAGE AFTER SIGN-UP (Ledger 12/16 2:57 PM ET) — BUILT, not published (2026-12-16)
-- 2026-12-16 · line 331 · OPS-18 — THE OPERATOR DOOR (step 4.3; Ledger 12/16 9:53 AM, Part 2 item 2; operator asked for it 12/16) — BUILT, migration NOT applied, not deployed (2026-12-16)
+- 2026-12-16 · line 331 · OPS-18 — THE OPERATOR DOOR (step 4.3; Ledger 12/16 9:53 AM, Part 2 item 2; operator asked for it 12/16) — MIGRATION APPLIED, waits on a web app publish (2026-12-16)
 - 2026-12-16 · line 338 · DOMAIN-01 — THE REAL DOMAIN (operator's word 12/16, Ledger 1:50 PM ET) — ALL THREE ADDRESSES LIVE (2026-12-16)
 - 2026-12-16 · line 353 · OPS-15 A — OPERATOR INVENTORY AND PROOF (2026-12-16) — REPORT, NOTHING CHANGED
 - 2026-12-16 · line 359 · LAUNCH-1 sections 5 and 6 — THE FACEBOOK DOOR AND THE PRO ROSTER (2026-12-16) — BUILT, NOT DEPLOYED, NOT APPLIED

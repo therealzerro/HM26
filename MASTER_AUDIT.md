@@ -328,11 +328,11 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Join page after sign-up:** "You're on the list. Today's board is open now." then "Log in free" (own /login/) and "Open the free group". The site's own after-sign-up line made the same email promise; it now reads "You're on the list. Today's numbers are on this page every morning." (flagged).
 - **Tests:** the suite checks that a draw's tiles and date share one cell; `npm run check:results-table` measures it in a browser at 320, 390 and 430 px, on the built site or a live address. Pictures (made-up draws on the right-hand side): `docs/site_fix_1/`.
 
-### OPS-18 — THE OPERATOR DOOR (step 4.3; Ledger 12/16 9:53 AM, Part 2 item 2; operator asked for it 12/16) — BUILT, migration NOT applied, not deployed (2026-12-16)
+### OPS-18 — THE OPERATOR DOOR (step 4.3; Ledger 12/16 9:53 AM, Part 2 item 2; operator asked for it 12/16) — MIGRATION APPLIED, waits on a web app publish (2026-12-16)
 
 - **Account, operator only:** one row, "Operator console", under the Free / Pro switch; opens the console in a new tab, where its own sign-in stays. No address yet = "Console not set up yet". Members see neither.
 - **The address is not in the bundle, the repo or this file.** It is stored on the operator's own row of `internal_accounts` and goes out only in that account's answer from `operator_preview_state()`. The app opens it only if it is a plain https address.
-- **Owed:** the operator's yes for `2026_12_16_operator_door.sql`, its check (`supabase/tests/operator_door_check.sql`) and storing the address; then a web app publish.
+- **`2026_12_16_operator_door.sql` APPLIED 2026-12-16 4:10 PM ET on the operator's yes** (history row `20261216201031`; the stored function equals the file). Check passed on every value: the operator gets the address, a member gets nothing new, signed out cannot call it, a bad address is refused. The address is stored on the operator's row. **Owed:** a web app publish.
 - **Roster upload 12/16:** the operator's file went in through the older Admin import, not the console. New subscribers are on the roster, so they match at sign-in. That path does not take off people who left, starts no 7-day period and leaves no upload record: the same file is owed once more through the console's ROSTER tab.
 
 ### DOMAIN-01 — THE REAL DOMAIN (operator's word 12/16, Ledger 1:50 PM ET) — ALL THREE ADDRESSES LIVE (2026-12-16)

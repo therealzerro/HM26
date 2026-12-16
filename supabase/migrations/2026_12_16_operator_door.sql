@@ -1,5 +1,5 @@
 -- Step 4.3 (Ledger 12/16 9:53 AM, Part 2 item 2): the operator's door to the console.
--- STATUS: DRAFT, not applied. Needs OPS-12 (operator_preview_state), applied.
+-- STATUS: APPLIED 2026-12-16 4:10 PM ET on the operator's yes (history row 20261216201031). Check passed on every value; nothing left behind.
 --
 -- The console's address is stored on the operator's own row of internal_accounts, which no browser role can read, and
 -- goes out in one place: the operator's own answer from operator_preview_state(). Every other account still gets

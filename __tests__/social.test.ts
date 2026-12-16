@@ -83,10 +83,10 @@ describe('the accounts and the player', () => {
     expect(YOUTUBE_SUBSCRIBE_URL).toContain(YOUTUBE_CHANNEL_ID);
     expect(playerUrl('aaaaaaaaaa1')).toBe('https://www.youtube-nocookie.com/embed/aaaaaaaaaa1?rel=0&playsinline=1&autoplay=1');
   });
-  it('app placements: Home, Learn, Account, Record and the empty Pro slot, nowhere else', () => {
+  it('app placements: Home (and its More menu), Learn, Account, Record, Results (WEB-2 section 1) and the empty Pro slot, nowhere else', () => {
     expect(PRO_SHEET_VIDEO_ID).toBeNull();
     const uses = fs.readdirSync(path.join(__dirname, '..', 'components/member')).filter(f => f !== 'Social.tsx' && /from '@\/components\/member\/Social'/.test(read('components/member/' + f)));
-    expect(uses.sort()).toEqual(['MemberAccount.tsx', 'MemberHome.tsx', 'MemberLearn.tsx', 'MemberRecord.tsx', 'ProCovered.tsx']);
+    expect(uses.sort()).toEqual(['MemberAccount.tsx', 'MemberHome.tsx', 'MemberLearn.tsx', 'MemberRecord.tsx', 'MemberResultsAll.tsx', 'ProCovered.tsx']);
     const src = read('components/member/Social.tsx');
     expect(src).toContain('if (playing && Platform.OS');   // the frame exists only after a tap
     expect(src).toMatch(/window\.open\(url, '_blank', 'noopener'\)/);

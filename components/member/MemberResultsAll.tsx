@@ -9,6 +9,8 @@ import { Modal, Pressable, ScrollView, Text, TouchableOpacity, View } from 'reac
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import Check from 'lucide-react-native/dist/esm/icons/check';
+import SlidersHorizontal from 'lucide-react-native/dist/esm/icons/sliders-horizontal';
+import { VideoCard } from '@/components/member/Social';
 import { useTheme } from '@/lib/theme';
 import { RESULTS_COPY as R } from '@/constants/memberResultsCopy';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
@@ -41,6 +43,8 @@ export default function MemberResultsAll() {
   const [scope, setScope] = useState<Scope>('allday');
   const [picking, setPicking] = useState<string | null>(null);   // the month open in the date control
   const [clusters, setClusters] = useState(false);
+  const [filtering, setFiltering] = useState(false);
+  const active = chips.length + (matchedOnly ? 1 : 0);
   const { trace, tap, clear } = useTrace();
   const { prefs, set } = usePrefs();
   const touch = useRef<number | null>(null);
@@ -105,69 +109,21 @@ export default function MemberResultsAll() {
                 <Text style={{ fontSize: 14, fontWeight: '800', color: colors.cyan }}>{R.byState}</Text>
               </TouchableOpacity>
             </View>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${R.pickDay}: ${longDate(d.date)}`} onPress={() => setPicking(monthOf(d.date))}
-              style={{ minHeight: 56, borderRadius: 12, borderWidth: 1, borderColor: colors.cyan + '66', backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 6, justifyContent: 'center' }}>
-              <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 0.6, color: colors.cyan }}>{R.pickDay}</Text>
-              <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>{longDate(d.date)}</Text>
-            </TouchableOpacity>
-            <TripleDayLine date={d.date} triples={triples} />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-              {check(R.checks.us, prefs.us, () => set({ us: !prefs.us }))}
-              {check(R.checks.canada, prefs.canada, () => set({ canada: !prefs.canada }))}
-              {check(R.checks.dashes, prefs.dashes, () => set({ dashes: !prefs.dashes }))}
-              {check(R.checks.compact, prefs.compact, () => set({ compact: !prefs.compact }))}
-            </View>
-            <MatchLegend />
-            <SortSwitch sorted={prefs.sorted} onChange={v => set({ sorted: v })} />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {(['doubles', 'triples', 'multi'] as Chip[]).map(k => {
-                const on = chips.includes(k);
-                return (
-                  <View key={k} style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 18, borderWidth: 1, borderColor: on ? colors.purple : colors.border, backgroundColor: on ? colors.purple + '33' : 'transparent' }}>
-                    <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setChips(x => (on ? x.filter(y => y !== k) : [...x, k]))} style={{ minHeight: 44, paddingLeft: 12, paddingRight: 6, justifyContent: 'center' }}>
-                      <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>{R.chips[k]}</Text>
-                    </TouchableOpacity>
-                    {k === 'multi'
-                      ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${R.clustersH}: ${counts[k]}`} onPress={() => setClusters(true)} style={{ minHeight: 44, minWidth: 44, paddingRight: 12, paddingLeft: 4, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 13, fontWeight: '900', color: colors.cyan, textDecorationLine: 'underline' }}>{counts[k]}</Text></TouchableOpacity>
-                      : <Text style={{ paddingRight: 12, paddingLeft: 4, fontSize: 13, fontWeight: '900', color: colors.textSecondary }}>{counts[k]}</Text>}
-                  </View>
-                );
-              })}
-              <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: matchedOnly }} accessibilityLabel={`${R.chipMatches}: ${nMatched}`} onPress={() => setMatchedOnly(x => !x)}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: matchedOnly ? colors.purple : colors.border, backgroundColor: matchedOnly ? colors.purple + '33' : 'transparent' }}>
-                <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>{R.chipMatches}</Text>
-                <Text style={{ fontSize: 13, fontWeight: '900', color: colors.textSecondary }}>{nMatched}</Text>
+            {/* WEB-2 section 1: the day and one Filter button on one line at 390, so the table starts on the first screen. */}
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'stretch' }}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${R.pickDay}: ${longDate(d.date)}`} onPress={() => setPicking(monthOf(d.date))}
+                style={{ flex: 1, minHeight: 52, borderRadius: 12, borderWidth: 1, borderColor: colors.cyan + '66', backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 6, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 0.6, color: colors.cyan }}>{R.pickDay}</Text>
+                <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>{longDate(d.date)}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={active ? `${R.filter}, ${active} on` : R.filter} onPress={() => setFiltering(true)}
+                style={{ minHeight: 52, minWidth: 96, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: active ? colors.purple : colors.cyan + '66', backgroundColor: active ? colors.purple + '22' : colors.surface, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                <SlidersHorizontal size={18} color={active ? colors.purple : colors.cyan} />
+                <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>{R.filter}</Text>
+                {active ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: colors.purple, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 11, fontWeight: '900', color: '#fff' }}>{active}</Text></View> : null}
               </TouchableOpacity>
             </View>
-            {anyBoard ? (
-              <View style={{ gap: 8 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                  <Text style={{ fontSize: 12, fontWeight: '900', letterSpacing: 1.2, color: colors.textSecondary }}>{(d.date === a.today_et ? R.board : R.boardOf.replace('{day}', fmtDay(d.date))).toUpperCase()}</Text>
-                  {boardStates.filter(([, st]) => st.kind !== 'none').map(([sc]) => (
-                    <TouchableOpacity key={sc} accessibilityRole="radio" accessibilityState={{ checked: sc === scope }} onPress={() => setScope(sc)} style={{ minHeight: 44, paddingHorizontal: 12, borderRadius: 22, borderWidth: 1, borderColor: sc === scope ? colors.cyan : colors.border, justifyContent: 'center' }}>
-                      <Text style={{ fontSize: 12, fontWeight: '800', color: sc === scope ? colors.cyan : colors.textSecondary }}>{C.board[sc]}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-                {strip?.kind === 'open' ? (
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                    {strip.picks.map(p => {
-                      const m = bestOf(d.matches.filter(x => x.scope === scope && x.rank === p.rank)), look = m ? matchLook(m.match_type, colors, scheme) : null;
-                      const triple = !!triples?.some(t => t.digits === p.posted_order);
-                      return (
-                        <TouchableOpacity key={p.rank} {...tagged(m?.match_type)} accessibilityRole="link" accessibilityLabel={`${C.posted[p.rank - 1]}: ${p.posted_order.split('').join(' ')}${look ? `, ${look.stamp}` : ''}${triple ? `, ${TRIPLE_COPY.past.day}` : ''}`} onPress={to(numberPath(p))}
-                          style={{ flexGrow: 1, flexBasis: '14%', minWidth: 52, minHeight: 44, borderRadius: 9, borderWidth: triple ? 2.5 : 1, borderColor: triple ? colors.orange : look ? look.fill : colors.purple + '88', backgroundColor: look ? look.fill : colors.purple + '22', alignItems: 'center', justifyContent: 'center' }}>
-                          <Text style={{ fontSize: 16, fontFamily: MONO, color: look ? look.ink : colors.text }}>{shown(p.posted_order, false, prefs.dashes)}</Text>
-                          {m && look ? <MatchMark type={m.match_type} size={11} color={look.ink} /> : null}
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-                ) : strip?.kind === 'covered' ? (
-                  <View style={{ maxWidth: 360 }}><CoveredBoard finds={coveredFinds(d.matches, scope, d.date)} title={C.board[scope]} origin="board" line={scope === 'midday' ? PRO_COPY.where.boardMidday : scope === 'evening' ? PRO_COPY.where.boardEvening : C.covered.allday} /></View>
-                ) : null}
-              </View>
-            ) : null}
+            <TripleDayLine date={d.date} triples={triples} />
             {prog.m > 0 && prog.n >= prog.m ? (
               <View style={{ alignSelf: 'flex-start', marginVertical: 8, marginLeft: 4, transform: [{ rotate: '-2deg' }], borderWidth: 2, borderColor: colors.gold, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}>
                 <Text style={{ fontSize: 12, fontWeight: '900', letterSpacing: 1.2, color: colors.gold }}>{R.graded.replace('{day}', fmtDay(d.date).replace(/, \d{4}$/, '')).toUpperCase()}</Text>
@@ -198,11 +154,44 @@ export default function MemberResultsAll() {
                 {cell(r, 'evening')}
               </View>
             ))}
+            <View style={{ gap: 10, paddingTop: 14 }}>
+              <MatchLegend />
+              {anyBoard ? (
+                <View style={{ gap: 8 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '900', letterSpacing: 1.2, color: colors.textSecondary }}>{(d.date === a.today_et ? R.board : R.boardOf.replace('{day}', fmtDay(d.date))).toUpperCase()}</Text>
+                    {boardStates.filter(([, st]) => st.kind !== 'none').map(([sc]) => (
+                      <TouchableOpacity key={sc} accessibilityRole="radio" accessibilityState={{ checked: sc === scope }} onPress={() => setScope(sc)} style={{ minHeight: 44, paddingHorizontal: 12, borderRadius: 22, borderWidth: 1, borderColor: sc === scope ? colors.cyan : colors.border, justifyContent: 'center' }}>
+                        <Text style={{ fontSize: 12, fontWeight: '800', color: sc === scope ? colors.cyan : colors.textSecondary }}>{C.board[sc]}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                  {strip?.kind === 'open' ? (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                      {strip.picks.map(p => {
+                        const m = bestOf(d.matches.filter(x => x.scope === scope && x.rank === p.rank)), look = m ? matchLook(m.match_type, colors, scheme) : null;
+                        const triple = !!triples?.some(t => t.digits === p.posted_order);
+                        return (
+                          <TouchableOpacity key={p.rank} {...tagged(m?.match_type)} accessibilityRole="link" accessibilityLabel={`${C.posted[p.rank - 1]}: ${p.posted_order.split('').join(' ')}${look ? `, ${look.stamp}` : ''}${triple ? `, ${TRIPLE_COPY.past.day}` : ''}`} onPress={to(numberPath(p))}
+                            style={{ flexGrow: 1, flexBasis: '14%', minWidth: 52, minHeight: 44, borderRadius: 9, borderWidth: triple ? 2.5 : 1, borderColor: triple ? colors.orange : look ? look.fill : colors.purple + '88', backgroundColor: look ? look.fill : colors.purple + '22', alignItems: 'center', justifyContent: 'center' }}>
+                            <Text style={{ fontSize: 16, fontFamily: MONO, color: look ? look.ink : colors.text }}>{shown(p.posted_order, false, prefs.dashes)}</Text>
+                            {m && look ? <MatchMark type={m.match_type} size={11} color={look.ink} /> : null}
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  ) : strip?.kind === 'covered' ? (
+                    <View style={{ maxWidth: 360 }}><CoveredBoard finds={coveredFinds(d.matches, scope, d.date)} title={C.board[scope]} origin="board" line={scope === 'midday' ? PRO_COPY.where.boardMidday : scope === 'evening' ? PRO_COPY.where.boardEvening : C.covered.allday} /></View>
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
             <View style={{ gap: 6, paddingTop: 16 }}>
               <Text accessibilityRole="header" aria-level={2} style={{ fontSize: 12, fontWeight: '900', letterSpacing: 1.4, color: colors.textSecondary }}>{R.matchesH.toUpperCase()}</Text>
               {d.matches.length === 0 ? <MatchStrip rows={[]} pro={a.pro} none={none} /> : d.matches.map((m, i) => <MatchCard key={i} m={m} pro={a.pro} />)}
               <Foot note={R.tableNote} />
             </View>
+            <VideoCard />
           </View>
         </ScrollView>
       ) : failed ? <View style={{ padding: 20 }}><LoadFailed retry={() => { void reload(); }} /></View> : <View style={{ padding: 40 }}><BoltLoader /></View>}
@@ -234,6 +223,48 @@ export default function MemberResultsAll() {
               <TouchableOpacity accessibilityRole="button" onPress={() => setPicking(null)} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 14, fontWeight: '800', color: colors.textSecondary }}>{R.close}</Text></TouchableOpacity>
             </Pressable>
           ) : null}
+        </Pressable>
+      </Modal>
+
+      {/* WEB-2 section 1: every filter and display choice, in one sheet. */}
+      <Modal transparent visible={filtering} animationType="slide" onRequestClose={() => setFiltering(false)}>
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' }} onPress={() => setFiltering(false)}>
+          <Pressable onPress={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 720, maxHeight: '85%', alignSelf: 'center', borderTopLeftRadius: 18, borderTopRightRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: 16, gap: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text accessibilityRole="header" style={{ fontSize: 16, fontWeight: '900', color: colors.text }}>{R.filter}</Text>
+              <TouchableOpacity accessibilityRole="button" onPress={() => setFiltering(false)} style={{ minHeight: 44, minWidth: 44, alignItems: 'flex-end', justifyContent: 'center' }}><Text style={{ fontSize: 14, fontWeight: '800', color: colors.cyan }}>{R.done}</Text></TouchableOpacity>
+            </View>
+            <ScrollView contentContainerStyle={{ gap: 14 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {(['doubles', 'triples', 'multi'] as Chip[]).map(k => {
+                  const on = chips.includes(k);
+                  return (
+                    <View key={k} style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 18, borderWidth: 1, borderColor: on ? colors.purple : colors.border, backgroundColor: on ? colors.purple + '33' : 'transparent' }}>
+                      <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setChips(x => (on ? x.filter(y => y !== k) : [...x, k]))} style={{ minHeight: 44, paddingLeft: 12, paddingRight: 6, justifyContent: 'center' }}>
+                        <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>{R.chips[k]}</Text>
+                      </TouchableOpacity>
+                      {k === 'multi'
+                        ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${R.clustersH}: ${counts[k]}`} onPress={() => setClusters(true)} style={{ minHeight: 44, minWidth: 44, paddingRight: 12, paddingLeft: 4, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 13, fontWeight: '900', color: colors.cyan, textDecorationLine: 'underline' }}>{counts[k]}</Text></TouchableOpacity>
+                        : <Text style={{ paddingRight: 12, paddingLeft: 4, fontSize: 13, fontWeight: '900', color: colors.textSecondary }}>{counts[k]}</Text>}
+                    </View>
+                  );
+                })}
+                <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: matchedOnly }} accessibilityLabel={`${R.chipMatches}: ${nMatched}`} onPress={() => setMatchedOnly(x => !x)}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: matchedOnly ? colors.purple : colors.border, backgroundColor: matchedOnly ? colors.purple + '33' : 'transparent' }}>
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>{R.chipMatches}</Text>
+                  <Text style={{ fontSize: 13, fontWeight: '900', color: colors.textSecondary }}>{nMatched}</Text>
+                </TouchableOpacity>
+              </View>
+              <SortSwitch sorted={prefs.sorted} onChange={v => set({ sorted: v })} />
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                {check(R.checks.us, prefs.us, () => set({ us: !prefs.us }))}
+                {check(R.checks.canada, prefs.canada, () => set({ canada: !prefs.canada }))}
+                {check(R.checks.dashes, prefs.dashes, () => set({ dashes: !prefs.dashes }))}
+                {check(R.checks.compact, prefs.compact, () => set({ compact: !prefs.compact }))}
+              </View>
+              {active ? <TouchableOpacity accessibilityRole="button" onPress={() => { setChips([]); setMatchedOnly(false); }} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ fontSize: 14, fontWeight: '800', color: colors.cyan }}>{R.clearFilters}</Text></TouchableOpacity> : null}
+            </ScrollView>
+          </Pressable>
         </Pressable>
       </Modal>
 

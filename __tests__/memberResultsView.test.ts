@@ -120,6 +120,7 @@ describe('the words and the rules for all of C', () => {
     expect(RESULTS_COPY.progress).toBe('In progress: {n} of {m} draws in.'); expect(RESULTS_COPY.graded).toBe('Graded {day}');
     expect(RESULTS_COPY.chips).toEqual({ doubles: 'Doubles', triples: 'Triples', multi: 'Drawn in 2+ states' });
     expect(RESULTS_COPY.checks).toEqual({ us: 'United States', canada: 'Canada', dashes: 'Separate numbers with dashes', compact: 'Compact table' });
+    expect([RESULTS_COPY.filter, RESULTS_COPY.done, RESULTS_COPY.clearFilters]).toEqual(['Filter', 'Done', 'Clear filters']);   // WEB-2 section 1: one Filter button
   });
   it('describe, never rank: no ranking word, no R-B word, no sums, prizes, odds or timers; no partial-match wording', () => {
     expect(words).not.toMatch(/\bmost\b|\bleast\b|\btop\b|hot|cold|overdue|\bdue\b|trend|edge|\bsum\b|prize|payout|odds|countdown|one away|near miss|likely|will be drawn next|predict/i);

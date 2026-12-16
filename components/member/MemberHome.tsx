@@ -41,7 +41,8 @@ import { MatchMark, MatchStrip } from '@/components/member/Match';
 import { useBoardTimes } from '@/components/member/boardTimes';
 import { SawYesterday } from '@/components/member/ProSaw';
 import { coveredFinds, drawOf, matchLook, postedClock, stripOrder } from '@/lib/memberMatch';
-import { SocialIconRow, VideoCard } from '@/components/member/Social';
+import { FollowRows, SocialIconRow, VideoCard } from '@/components/member/Social';
+import { VIDEO_COPY } from '@/constants/social';
 import { AnchorCrop } from '@/components/member/Brand';
 import { LoadFailed, go, useMemberLoad } from '@/components/member/parts';
 import { addDays, boardState, easternClock, getBoards, getMatches, numberPath, waitingLine, type Scope } from '@/lib/memberData';
@@ -94,7 +95,8 @@ function OverflowSheet({ visible, onClose, scope, pro }: { visible: boolean; onC
   return (
     <Modal transparent visible={visible} animationType="slide" onRequestClose={onClose}>
       <Pressable style={os.backdrop} onPress={onClose}>
-        <Pressable style={os.sheet} onPress={e => e.stopPropagation()}>
+        <Pressable style={[os.sheet, { maxHeight: '90%' }]} onPress={e => e.stopPropagation()}>
+          <ScrollView contentContainerStyle={{ gap: 12 }} showsVerticalScrollIndicator={false}>
           <View style={os.handle} />
           <View style={os.headerRow}>
             <Text style={os.heading}>More</Text>
@@ -107,8 +109,12 @@ function OverflowSheet({ visible, onClose, scope, pro }: { visible: boolean; onC
           {row(C.tools.learn, go('/learn'))}
           {row(C.proTools.patterns, go('/patterns'), pro ? undefined : C.proTag)}
           {row(C.proTools.budget, go('/budget'), pro ? undefined : C.proTag)}
+          {/* WEB-2 section 1: our accounts live here and on Profile, not on Slates. */}
+          <Text style={os.sectionTitle}>{VIDEO_COPY.follow.toUpperCase()}</Text>
+          <View style={{ borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, paddingHorizontal: 12 }}><FollowRows pro={pro} /></View>
           <Text style={os.sectionTitle}>About</Text>
           <Text style={os.disclaimer}>{C.foot}</Text>
+          </ScrollView>
         </Pressable>
       </Pressable>
     </Modal>

@@ -21,18 +21,19 @@ const SCREENS: [string, string, string?][] = [
   ['home', '/home'], ['slates', '/slates'], ['number-none', `/number?n=681&board=allday&date=${today}`], ['check', '/check'], ['check-answer', '/check?n=580'],
   ['results', '/results'], ['numbers', '/numbers'], ['record', '/track-record'], ['replay', '/replay'], ['patterns', '/patterns'], ['patterns-number', '/patterns?n=580'],
   ['budget', '/budget'], ['learn', '/learn'], ['account', '/my-account'],
-  // inner views reached by a tap (third item: the control's words, tapped in turn); pictured in the open state only
+  // inner views reached by a tap (third item: the control's words, tapped in turn); pictured in the open state only.
+  // WEB-2 section 1: the all-states filters and display choices are in the Filter sheet, so those taps open it first.
   ['number-intel', `/number?date=${today}&board=allday&n=2`], ['number-pairs', `/number?date=${today}&board=allday&n=2`, 'PAIRS'], ['number-action', `/number?date=${today}&board=allday&n=2`, 'ACTION'],
   ['check-answer-shown', '/check?n=580', 'Check'], ['slates-list', '/slates', 'List'], ['slates-matches', '/slates', 'Matches'], ['slates-more', '/slates', 'More'],
   ['patterns-frequency', '/patterns', '📊 Frequency'],
   // P1/P2 (Ledger 4:26 PM): each board tab on Home and Slates, the Pro sheet, the all-day grid (it carries a match stamp)
   ['home-midday', '/home', '☀️ Midday'], ['home-evening', '/home', '🌙 Evening'], ['slates-midday', '/slates', '☀️ Midday'], ['slates-allday', '/slates', '◈ All Day'],
-  ['pro-sheet', '/home', 'Free · See Pro'], ['draws', '/draws?n=274'],
+  ['pro-sheet', '/home', 'Free · See Pro'], ['home-more', '/home', '@More'],   // '@' = a control named only by its label (WEB-2 section 1: the More menu) ['draws', '/draws?n=274'],
   // M5-R (Ledger 7:39 PM, part C): the Results tab. 'results' above is R1.
   ['results-state', '/results/florida'], ['results-state-multi', '/results/texas'], ['results-past', '/results/florida/past/' + today.slice(0, 7)], ['results-calendar', '/results/florida/calendar/' + today.slice(0, 7)],
   ['results-all', '/results/all'], ['results-all-day', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10)],
-  ['results-all-trace', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), '2-1-5'], ['results-all-sorted', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Sorted'], ['results-all-doubles', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Doubles'], ['results-all-triples', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Triples'], ['results-all-multi', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Drawn in 2+ states'],
-  ['results-all-compact', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Compact table'], ['results-all-strip-midday', '/results/all', 'Midday board'], ['results-all-datepick', '/results/all', 'Choose a day'], ['results-state-trace', '/results/florida', '833'],
+  ['results-all-trace', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), '2-1-5'], ['results-all-sorted', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Filter,Sorted,Done'], ['results-all-doubles', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Filter,Doubles,Done'], ['results-all-triples', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Filter,Triples,Done'], ['results-all-multi', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Filter,Drawn in 2+ states,Done'],
+  ['results-all-compact', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Filter,Compact table,Done'], ['results-all-strip-midday', '/results/all', 'Midday board'], ['results-all-datepick', '/results/all', 'Choose a day'], ['results-state-trace', '/results/florida', '833'],
 ];
 const STATES = ['open', 'loading', 'error', 'empty'] as const;
 const WIDTHS: [number, number, number][] = [[390, 844, 2], [1280, 800, 1]];   // width, height, pixel ratio
@@ -136,7 +137,7 @@ const EMPTY: Record<string, unknown> = { member_boards: [], member_matches: [], 
     for (const tier of ['free', 'pro']) for (const [i, [screen, addr, taps]] of SCREENS.entries()) {
       if ((tier === 'pro' && screen === 'pro-sheet') || (tier === 'free' && screen === 'patterns-frequency')) continue; // a view only the other tier has
       if (!want(screen)) continue;
-      const act = taps ? async (page: import('playwright').Page) => { for (const t of taps.split(',')) { await page.getByText(t, { exact: true }).first().click({ timeout: 6000 }); await page.waitForTimeout(1200); } } : undefined;
+      const act = taps ? async (page: import('playwright').Page) => { for (const t of taps.split(',')) { await (t.startsWith('@') ? page.getByLabel(t.slice(1), { exact: true }) : page.getByText(t, { exact: true })).first().click({ timeout: 6000 }); await page.waitForTimeout(1200); } } : undefined;
       for (const state of taps || screen === 'number-intel' ? (['open'] as const) : STATES) jobs.push({ n: i + 2, screen, addr, state, tier, w, h, dpr, theme, signedIn: true, act });
     }
   }

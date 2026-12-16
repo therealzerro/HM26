@@ -43,4 +43,5 @@ export const RESULTS_COPY = {
   matchesWait: 'No match on the draws graded. More draws today.',   // Ledger 12/16; the day is not over
   tableNote: 'This table shows what was drawn. It does not show what will be drawn.',
   pickDay: 'Choose a day',                                             // MINE
+  filter: 'Filter', done: 'Done', clearFilters: 'Clear filters',          // WEB-2 section 1 (Ledger 12/16 1:36 PM: one "Filter" button)
 } as const;

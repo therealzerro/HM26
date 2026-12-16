@@ -341,6 +341,16 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 - **Live check 4:20 PM ET:** site, join and web app all serve `b125937`; `check:results-table` on the live site 33 of 33; the bar opens the web app's sign-in; both join pages carry their bot-check keys; all three still noindex.
 
+### WEB-2 SECTION 1 — RESULTS: ONE FILTER LINE, TABLE ON THE FIRST SCREEN, VIDEO BELOW, ACCOUNTS IN MORE (Ledger order 12/16 1:36 PM) — ON main (2026-12-16), not published
+
+- **Results, all states** (`components/member/MemberResultsAll.tsx`; the web app's Results tab and the phone app's, one screen): the day control and ONE "Filter" button share a line at 390. The button shows how many filters are on. The Filter sheet holds Doubles, Triples, Drawn in 2+ states, Matches, As drawn / Sorted, United States, Canada, dashes, Compact table, and "Clear filters". At 390 the table header now sits at 245 px, with the match strip still above it. The board strip and the colour legend moved below the table, above the Matches list.
+- **Video:** the existing card ("Watch the latest video." / "Subscribe on YouTube", tap to play, nothing loaded before the tap) is under the table. It hides itself when the list is missing or the newest entry is over 14 days old. The list is served to the app's real address only; a local build cannot read it, so the local picture was taken with the same list handed to the test browser.
+- **Accounts:** the four follow rows (YouTube, Facebook, Instagram, Free group; Pro room for Pro) are in the Home "More" menu, which now scrolls, and stay on Profile. Slates carried none, so nothing was removed there.
+- **Operator door** on Profile: already built (step 4.3).
+- **Words (mine, plain):** "Filter", "Done", "Clear filters".
+- **Checks:** `__tests__/web2Results.test.ts` (placement rules), copy test; review pictures Free/Pro 390/1280 dark/light with sample rows; no overflow; the small-control list shows only items that were small before (Home header, compact table). Pictures in `docs/web2_s1/`. `scripts/member-review-shots.ts` taps open the Filter sheet first; `@Label` taps a control named only by its label.
+- **Live:** at the operator's next `member-deploy`.
+
 ### WELCOME-2 HEADLINE FIX (Ledger 12/16 4:52 PM, ruling 1) — ON main (2026-12-16)
 
 - Home headline was "Six numbers a day for every Pick 3 state." Not true: Maryland and some other Pick 3 games are not followed. Now "Six numbers a day for Pick 3 in 42 states and provinces." The count comes from the same live figure as the line below it (`PLACES`), so the two cannot drift apart. The phrase appeared nowhere else in the site, join page or app.

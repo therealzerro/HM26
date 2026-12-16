@@ -158,8 +158,8 @@ describe('design v2', () => {
     require('fs').writeFileSync(ungraded, JSON.stringify(raw));
     const r = buildSite({ now: lateDay, fixtures: ungraded });
     // Once graded, the same late board carries the graded tail and still no "before" claim.
-    expect(stampOf(buildSite({ now: lateDay, fixtures }).pages.find(x => x.path === '/today/')!.html)).toBe('Set 2:05 PM Eastern. Graded after the draws.');
-    expect(stampOf(r.pages.find(x => x.path === '/today/')!.html)).toBe('Set 2:05 PM Eastern.');
+    expect(stampOf(buildSite({ now: lateDay, fixtures }).pages.find(x => x.path === '/today/')!.html)).toBe('Graded after the draws.');
+    expect(r.pages.find(x => x.path === '/today/')!.html.split('data-card')[1].split('</section>')[0]).not.toContain('2:05 PM');   // no time is said of a late board
     expect(r.flags).toEqual(['LATE BOARD: 2026-12-10 set 2:05 PM ET, not before the first draw']);
     expect(summaryLine(r)).toContain('LATE BOARD: 2026-12-10');
     expect(buildSite({ now: at('09:00'), fixtures }).flags).toEqual([]);
@@ -353,7 +353,7 @@ describe('two doors (MKT-108 6.1 / 6.2)', () => {
     expect(t).toContain('Evening board Free Covered until 8:30 AM the next day Pro Open at 8:30 AM');
     expect(t).toContain('It does not change how likely any combination is to draw. Every combination is equally likely on every draw.');
     expect(t).toContain('No ranking makes any combination more likely.');
-    expect(t).toContain('A board set after a draw has closed is not counted for that draw.');
+    expect(t).not.toContain('is not counted for that draw');   // untrue since 2026-12-16: late boards count
     expect(h).toContain('<a href="/record/">See the record</a>');
     expect(t).toContain('On the site: a prepaid pass, paid once. It does not renew by itself. Opening soon');
     expect(h).toContain('<a href="/free/">New here? Start with the free group.</a>');
@@ -415,10 +415,12 @@ describe('Pro Brief on /pro/ (released days only)', () => {
     expect(r.findings).toEqual([]);
   });
   it('an older released brief is dated, not called yesterday\'s', () => {
-    const h = pro({ now: at('09:00'), proBrief: { date: '2026-12-10', file: png } });
-    expect(h).toContain('The Pro Brief for December 10, 2026. Members had these boards before the draws.');
+    const h = pro({ now: at('09:00'), proBrief: { date: '2026-12-09', file: png } });
+    expect(h).toContain('The Pro Brief for December 9, 2026. Members had these boards before the draws.');
     expect(h).not.toContain("Yesterday's Pro Brief");
-    expect(h).toContain('<h2>What members got on Dec 10</h2>');
+    expect(h).toContain('<h2>What members got on Dec 9</h2>');
+    // Dec 10's boards were set 2:05 PM in the sample: the page may not say members had them before the draws.
+    expect(pro({ now: at('09:00'), proBrief: { date: '2026-12-10', file: png } })).not.toContain('What members got on');
   });
   it('a brief seven days old still shows; one more than seven days old hides the block', () => {
     expect(pro({ now: at('09:00'), proBrief: { date: '2026-12-07', file: png } })).toContain('<h2>What members got on Dec 7</h2>');
@@ -944,7 +946,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
   });
 });
 
-describe('late-board rule (Ledger 2026-12-16, 1b)', () => {
+describe('late boards: counted, never timed (Ledger 2026-12-16, 10:35 AM)', () => {
   const fs = require('fs'); const os = require('os'); const path = require('path');
   const { applyLateRule, cutoffFor } = require('../site/data');
   const raw = JSON.parse(fs.readFileSync(fixtures, 'utf8'));
@@ -970,34 +972,34 @@ describe('late-board rule (Ledger 2026-12-16, 1b)', () => {
   const rowOf = (d: string) => new RegExp(`<tr><th scope="row">(?:(?!</tr>).)*${d}(?:(?!</tr>).)*</tr>`, 's').exec(record)?.[0] ?? '';
 
   it('the fixture has what the test needs', () => { expect(LATE).toBeTruthy(); expect(BACK).toBeTruthy(); expect(built.findings).toEqual([]); });
-  const AFTER = 'Board set 2:00 PM Eastern';
   const run = () => applyLateRule({ boards: raw.boards, matches: raw.matches, days: raw.days, cutoffs: raw.cutoffs });
-  it('1b: a board set between draws keeps every mark; only the matches from draws it came after are labelled', () => {
-    const row = rowOf(LATE);
-    expect(row).toContain(`data-board="allday:${LATE}"`); expect(row).toContain('Board set 2:00 PM Eastern.');
-    expect(row).toMatch(/match in [^"]* midday"/);
-    const ms = run().matches.filter((m: any) => m.scope === 'allday' && m.slate_date === LATE);
-    expect(ms.length).toBe(allday(LATE).length);
-    for (const m of ms) expect(m.after_draw).toBe(m.session === 'midday');
-    // the state's own line: the same label on the same matches
-    const day = new Date(LATE + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
-    let seen = 0;
-    for (const p of built.pages.filter(x => x.type === 'state')) for (const li of p.html.match(/<li><b>.*?<\/li>/gs) ?? [])
-      if (li.includes(`<b>${day}</b>`)) for (const part of li.split('; ')) { if (/, Midday/.test(part)) { seen++; expect(part).toContain(AFTER); } if (/, Evening/.test(part)) expect(part).not.toContain('Board set'); }
-    expect(seen).toBeGreaterThan(0);
+  const { onTime, proofLine, cardState } = require('../site/render');
+  it('a late board keeps every mark, and no page says when it was set', () => {
+    expect(rowOf(LATE)).toMatch(/match in [^"]* midday"/); expect(rowOf(BACK)).toContain(`data-board="allday:${BACK}"`);
+    expect(all).not.toMatch(/Board set |set after the draw|class="small late"/i); expect(rowOf(LATE)).not.toContain('2:00 PM');
+    expect(run().matches.filter((m: any) => m.scope === 'allday' && m.slate_date === LATE).length).toBe(allday(LATE).length);
+    for (const m of run().matches.filter((x: any) => x.scope === 'allday' && x.slate_date === LATE)) expect(m.after_draw).toBe(m.session === 'midday');
+    expect([...new Set(run().boards.filter((b: any) => b.after_draw).map((b: any) => `${b.slate_date}|${b.scope}`))]).toEqual([`${BACK}|allday`]);
   });
-  it('a board written the next day says when it was set; no on-time board is flagged', () => {
-    expect(rowOf(BACK)).toContain('Board set '); expect(all).not.toMatch(/set after the draw/i);
-    const late = new Set(run().boards.filter((b: any) => b.after_draw).map((b: any) => `${b.slate_date}|${b.scope}`));
-    expect([...late]).toEqual([`${BACK}|allday`]);
-    for (const m of run().matches) if (m.after_draw) expect([LATE, BACK]).toContain(m.slate_date);
-  });
-  it('the database\'s answer wins over the one worked out here; a labelled match is never the featured one', () => {
-    const said = applyLateRule({ boards: raw.boards.map((b: any) => ({ ...b, after_draw: false })), matches: raw.matches.map((m: any) => ({ ...m, after_draw: false })), days: [], cutoffs: raw.cutoffs });
-    expect([...said.boards, ...said.matches].some((x: any) => x.after_draw)).toBe(false);
-    const { proofLine } = require('../site/render');
+  it('the graded board on the welcome is the nearest on-time day, and the proof line never features a late match', () => {
+    const rows = (d: string) => built.data.boards.filter((b: any) => b.scope === 'allday' && b.slate_date === d);
+    expect([onTime(rows(LATE), raw.cutoffs), onTime(rows(BACK), raw.cutoffs)]).toEqual([false, false]);
+    for (const d of [LATE, BACK]) { const last = cardState({ data: built.data, today: next(d) }).last; if (last) expect(last.date < LATE).toBe(true); }
     expect(proofLine({ data: built.data, today: '2026-12-14' }, BACK)).not.toMatch(/ drew /);
     expect(proofLine({ data: built.data, today: '2026-12-14' }, LATE)).not.toMatch(/ Midday\./);
+  });
+  it('a late board of today shows no time on its card, and the page script prints none either', () => {
+    const boards = raw.boards.filter((b: any) => b.scope === 'allday' && b.slate_date === LATE);
+    const card = require('../site/render').boardCard({ data: { ...built.data, boards, days: [] }, today: LATE, alldayDue: true }, 'site_home', 'home');
+    expect(card).toContain('data-st="b"'); expect(card).toContain('data-m0=""'); expect(card).not.toMatch(/2:00 PM|data-l0="[^"]*\{t\}/);
+    const { V3_JS } = require('../site/v3'); expect(V3_JS).toContain("(j.before?tm+' · ':'')+dy"); expect(V3_JS).toContain('s.hidden=!s.textContent');
+  });
+  it('How we grade says it once, in plain words', () => {
+    expect(built.pages.find(p => p.path === '/how-we-grade/')!.html).toContain('Some past boards were completed after their draws. They are graded the same way and count in the totals.');
+  });
+  it('the database\'s answer wins over the one worked out here', () => {
+    const said = applyLateRule({ boards: raw.boards.map((b: any) => ({ ...b, after_draw: false })), matches: raw.matches.map((m: any) => ({ ...m, after_draw: false })), days: [], cutoffs: raw.cutoffs });
+    expect([...said.boards, ...said.matches].some((x: any) => x.after_draw)).toBe(false);
   });
   it('only /record/ says a day had no board; a stream with no cutoff on file shows no match; multi-draw uses the latest cutoff', () => {
     for (const p of built.pages.filter(x => x.path !== '/record/')) expect(p.html).not.toMatch(/No board was posted this day/);

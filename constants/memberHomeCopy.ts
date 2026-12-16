@@ -60,12 +60,13 @@ export const HOME_COPY = {
   // LAUNCH-1 section 4 and M5-R2 section 3c, word for word. Lines marked MINE were not given and are flagged.
   saw: {
     title: 'Yesterday, as Pro saw it', titleDay: '{day}, as Pro saw it',          // titleDay MINE: the same card for another day
-    proSaw: '{board} board. Pro saw it at 8:30 AM.', proSet: '{board} board. Set {time}.',   // proSet MINE: a board stored later than 8:30 AM
+    proSaw: '{board} board. Pro saw it at 8:30 AM.',   // only of a board stored by 8:30 AM; any other is named alone
     noMatch: 'No match', notGraded: 'Not graded yet', covered: 'Covered',          // MINE
-    week: 'The last 7 days', none: 'No board was posted this day.', open: 'Open the board',   // MINE
+    week: 'The last 7 days', recent: 'Seven recent days', none: 'No board was posted this day.', open: 'Open the board',   // MINE
     loading: 'Loading the board', failed: 'This board could not be loaded. Try again.',       // MINE
-    record: { head: 'Boards posted since April 9, 2026: {n}', straight: 'Straight matches', box: 'Any-order matches', none: 'No-match signals',
-      through: 'Through {date}.', line: 'Matching numbers come up at about the rate chance gives. Every result is shown either way.' },
+    record: { head: 'Boards graded since April 9, 2026: {n}', straight: 'Straight matches', box: 'Any-order matches', none: 'No-match signals',
+      // `built`: Ledger's line read "No board is built with..."; three could have been, and they are not counted.
+      through: 'Through {date}.', built: "No board counted here is built with its own draw's result.", line: 'Matching numbers come up at about the rate chance gives. Every result is shown either way.' },
   },
 
   // The last posted boards, kept on Slates until today's are written (operator, 2026-12-16). All MINE, flagged to Ledger.

@@ -2,8 +2,10 @@
  * LAUNCH-1 section 4 — "As Pro saw it": a WHOLE graded board, every tile stamped, a tile with no match the same size as one
  * with a match. Never a matches-only list, never a match total, never money (R-A, STAT-01).
  *  - SawBoard   one board in the Pro Brief frame, its matches written out, and when Pro and Free could see it.
- *  - SawWeek    the last seven finished days, one row per day, all three boards, all stamps.
+ *  - SawWeek    seven finished days, newest first, one row per day, all three boards, all stamps.
  *  - SawDay     loads one day's board (the sheet a Pro board's match opens, M5-R2 3c).
+ * ON-TIME BOARDS ONLY (Ledger 2026-12-16, 10:35 AM): "Pro saw it" is said of no board that came after a draw it covers. When the
+ * day asked for had one, the nearest earlier day stands in, under its own date. If the times cannot be read, no card is drawn.
  *  - RecordBlock  4d. Built, not drawn: RECORD_BLOCK_ON stays false until Ledger has ruled its wording.
  * A board still covered for this member shows its matched numbers and blank tiles: the server sends nothing else of it.
  */
@@ -13,11 +15,11 @@ import { theme } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { AnchorFrame, BoltLoader } from '@/components/member/Brand';
-import { useBoardTimes } from '@/components/member/boardTimes';
+import { readBoardTimes } from '@/components/member/boardTimes';
 import { Chip, MatchMark, MatchPill, StampArt, tagged, useLook } from '@/components/member/Match';
 import { getSession } from '@/lib/memberAuth';
-import { addDays, fmtDay, fmtShort, freeReleased, getAccess, getBoards, getMatches, getRecordCounts, getResults, type BoardRow, type MatchRow, type RecordCounts, type ResultRow, type Scope } from '@/lib/memberData';
-import { drawOf, gradedOn, lateSet, sawLine, sawTiles, sevenBefore, stripOrder, type SawTile } from '@/lib/memberMatch';
+import { addDays, fmtDay, fmtShort, freeReleased, getAccess, getBoards, getMatches, getRecordCounts, getResults, type BoardRow, type BoardTime, type MatchRow, type RecordCounts, type ResultRow, type Scope } from '@/lib/memberData';
+import { drawOf, gradedOn, sawDays, sawLine, sawTiles, stripOrder, type SawTile } from '@/lib/memberMatch';
 
 const MONO = theme.typography.fontFamily.monoBold;
 const ORDER: readonly Scope[] = ['midday', 'evening', 'allday'];
@@ -104,12 +106,12 @@ function Mini({ t }: { t: SawTile }) {
     </View>
   );
 }
-export function SawWeek({ days, rows, now }: { days: readonly string[]; rows: SawRows; now: number }) {
+export function SawWeek({ days, today, rows, now }: { days: readonly string[]; today: string; rows: SawRows; now: number }) {
   const { colors } = useTheme();
-  const times = useBoardTimes();
+  const run = days.length === 7 && days.every((d, i) => d === addDays(today, -1 - i));   // "The last 7 days" only when they are
   return (
     <View style={{ gap: 10 }}>
-      <Text accessibilityRole="header" aria-level={2} style={{ fontSize: 15, fontWeight: '900', color: colors.text }}>{C.saw.week}</Text>
+      <Text accessibilityRole="header" aria-level={2} style={{ fontSize: 15, fontWeight: '900', color: colors.text }}>{run ? C.saw.week : C.saw.recent}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4 }}>
         {(['straight', 'box'] as const).map(t => <Key key={t} type={t} />)}
         <Text style={{ fontSize: 11, color: colors.textSecondary }}>–  {C.saw.noMatch}</Text>
@@ -122,14 +124,13 @@ export function SawWeek({ days, rows, now }: { days: readonly string[]; rows: Sa
             const graded = gradedOn(scope, date, rows.results);
             return (
               <View key={scope} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Text style={{ width: 54, fontSize: 11, color: colors.textSecondary }}>{C.boardName[scope]}{lateSet({ slate_date: date, scope }, times) ? ' *' : ''}</Text>
+                <Text style={{ width: 54, fontSize: 11, color: colors.textSecondary }}>{C.boardName[scope]}</Text>
                 {open && !graded ? <Text style={{ flex: 1, fontSize: 12, lineHeight: 34, color: colors.textTertiary }}>{C.saw.notGraded}</Text>
                   : !open && !tiles.some(t => t.digits) && freeReleased(scope, date, now) ? <Text style={{ flex: 1, fontSize: 12, lineHeight: 34, color: colors.textTertiary }}>{C.saw.none}</Text>
                     : tiles.map((t, i) => <Mini key={i} t={t} />)}
               </View>
             );
           })}
-          {ORDER.map(scope => { const l = lateSet({ slate_date: date, scope }, times); return l ? <Text key={scope} style={{ fontSize: 11, color: colors.textSecondary }}>{`* ${C.boardName[scope]}: ${l}`}</Text> : null; })}
         </View>
       ))}
     </View>
@@ -141,19 +142,19 @@ function Key({ type }: { type: MatchRow['match_type'] }) {
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Chip type={type} size={9} /><Text style={{ fontSize: 11, color: colors.textSecondary }}>{look.stamp}</Text></View>;
 }
 
-/** Loads what a sheet shows, on the tap that opened it. Nothing is read before that. */
-function useSaw(from: (today: string, history: string) => [string, string]) {
-  const [s, setS] = useState<{ rows: SawRows; today: string; history: string; pro: boolean; now: number } | 'failed' | null>(null);
+/** Loads what a sheet shows, on the tap that opened it. Nothing is read before that. `pick` = the days it shows, newest first. */
+function useSaw(pick: (today: string, history: string, times: readonly BoardTime[]) => string[]) {
+  const [s, setS] = useState<{ rows: SawRows; days: string[]; today: string; pro: boolean; now: number } | 'failed' | null>(null);
   const [n, setN] = useState(0);
   useEffect(() => {
     let live = true;
     void (async () => {
       try {
         const ses = await getSession(); if (!ses) throw new Error('no session');
-        const a = await getAccess(ses); if (!a) throw new Error('no access');
-        const [lo, hi] = from(a.today_et, a.history_from);
-        const [boards, matches, results] = await Promise.all([getBoards(ses, lo, hi), getMatches(ses, lo, hi), getResults(ses, lo, hi)]);
-        if (live) setS({ rows: { boards, matches, results }, today: a.today_et, history: a.history_from, pro: a.pro, now: Date.now() });
+        const [a, times] = await Promise.all([getAccess(ses), readBoardTimes()]); if (!a) throw new Error('no access');
+        const days = pick(a.today_et, a.history_from, times), hi = days[0], lo = days[days.length - 1];
+        const [boards, matches, results] = hi ? await Promise.all([getBoards(ses, lo, hi), getMatches(ses, lo, hi), getResults(ses, lo, hi)]) : [[], [], []];
+        if (live) setS({ rows: { boards, matches, results }, days, today: a.today_et, pro: a.pro, now: Date.now() });
       } catch { if (live) setS('failed'); }
     })();
     return () => { live = false; };
@@ -167,31 +168,39 @@ function Waiting({ s, retry }: { s: 'failed' | null; retry: () => void }) {
     ? <TouchableOpacity accessibilityRole="button" onPress={retry} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ fontSize: 14, color: colors.textSecondary }}>{C.saw.failed}</Text></TouchableOpacity>
     : <View style={{ padding: 24 }}><BoltLoader label={C.saw.loading} /></View>;
 }
-/** 3c: one board of one day. */
+/** 3c: one board of one day, or of the nearest earlier day it was on time. */
 export function SawDay({ date, scope, onSeePro }: { date: string; scope: Scope; onSeePro: () => void }) {
-  const { s, retry } = useSaw(() => [date, date]);
+  const { colors } = useTheme();
+  const { s, retry } = useSaw((_, history, times) => sawDays([scope], date, history, times));
   if (!s || s === 'failed') return <Waiting s={s} retry={retry} />;
-  return <SawCard date={date} today={s.today} scopes={[scope]} rows={s.rows} now={s.now} onSeePro={s.pro ? undefined : onSeePro} />;
+  if (!s.days.length) return <Text style={{ padding: 16, fontSize: 14, color: colors.textSecondary }}>{C.saw.none}</Text>;
+  return <SawCard date={s.days[0]} today={s.today} scopes={[scope]} rows={s.rows} now={s.now} onSeePro={s.pro ? undefined : onSeePro} />;
 }
 /** 4c: yesterday's two Pro boards, then the seven days. Sits on top of the Pro sheet. */
 export function SawInSheet() {
-  const { s, retry } = useSaw((today, history) => { const d = sevenBefore(today, history); return [d[d.length - 1] ?? today, d[0] ?? today]; });
+  const { s, retry } = useSaw((today, history, times) => sawDays(ORDER, addDays(today, -1), history, times, 7));
   if (!s || s === 'failed') return <Waiting s={s} retry={retry} />;
-  const days = sevenBefore(s.today, s.history);
+  const days = s.days;
   if (!days.length) return null;
-  return <View style={{ gap: 16 }}><SawCard date={days[0]} today={s.today} scopes={['midday', 'evening']} rows={s.rows} now={s.now} /><SawWeek days={days} rows={s.rows} now={s.now} /></View>;
+  return <View style={{ gap: 16 }}><SawCard date={days[0]} today={s.today} scopes={['midday', 'evening']} rows={s.rows} now={s.now} /><SawWeek days={days} today={s.today} rows={s.rows} now={s.now} /></View>;
 }
-/** 4b: Home, Free. The boards and matches are the ones Home already holds; whether the day is graded is one small read after it. */
-export function SawYesterday({ today, boards, matches, now, onSeePro }: { today: string; boards: readonly BoardRow[]; matches: readonly MatchRow[]; now: number; onSeePro: () => void }) {
-  const date = addDays(today, -1);
-  const [results, setResults] = useState<ResultRow[] | null>(null);
+/** 4b: Home, Free. Yesterday's boards and matches are the ones Home already holds; an earlier day, when yesterday's were late, is read here. */
+export function SawYesterday({ today, history, boards, matches, now, onSeePro }: { today: string; history: string; boards: readonly BoardRow[]; matches: readonly MatchRow[]; now: number; onSeePro: () => void }) {
+  const [d, setD] = useState<{ date: string; results: ResultRow[]; own?: Pick<SawRows, 'boards' | 'matches'> } | null>(null);
   useEffect(() => {
     let live = true;
-    void (async () => { try { const ses = await getSession(); if (ses) { const r = await getResults(ses, date, date); if (live) setResults(r); } } catch { /* the card stays away */ } })();
+    void (async () => {
+      try {
+        const ses = await getSession(); if (!ses) return;
+        const yesterday = addDays(today, -1), date = sawDays(['midday', 'evening'], yesterday, history, await readBoardTimes())[0]; if (!date) return;
+        const [results, b, m] = await Promise.all([getResults(ses, date, date), date === yesterday ? null : getBoards(ses, date, date), date === yesterday ? null : getMatches(ses, date, date)]);
+        if (live) setD({ date, results, ...(b && m ? { own: { boards: b, matches: m } } : {}) });
+      } catch { /* the card stays away */ }
+    })();
     return () => { live = false; };
-  }, [date]);
-  if (!results) return null;
-  return <SawCard date={date} today={today} scopes={['midday', 'evening']} rows={{ boards, matches, results }} now={now} onSeePro={onSeePro} />;
+  }, [today, history]);
+  if (!d) return null;
+  return <SawCard date={d.date} today={today} scopes={['midday', 'evening']} rows={{ boards: d.own?.boards ?? boards, matches: d.own?.matches ?? matches, results: d.results }} now={now} onSeePro={onSeePro} />;
 }
 
 /** 4d: below the offer, never the headline. Three numbers, one size. */
@@ -209,6 +218,7 @@ export function RecordBlock() {
           <View key={label} style={{ flex: 1, gap: 2 }}><Text style={{ fontSize: 18, fontWeight: '900', color: colors.text, fontFamily: MONO }}>{n(v)}</Text><Text style={{ fontSize: 12, lineHeight: 16, color: colors.textSecondary }}>{label}</Text></View>
         ))}
       </View>
+      <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textSecondary }}>{K.built}</Text>
       <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textSecondary }}>{K.line}</Text>
     </View>
   );

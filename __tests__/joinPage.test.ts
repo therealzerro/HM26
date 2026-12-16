@@ -24,7 +24,7 @@ describe('the join page', () => {
     expect(html).toContain('<title>HitMaster ZK6: get the board by email</title>');
     expect(html).toContain('<h1>Get the board by email.</h1>');
     for (const line of [
-      'Six signals a day. Posted before the draw. Graded the same day across 42 states and provinces. Every match and every miss on the record.',
+      'Six signals a day. Graded the same day across 42 states and provinces. Every match and every miss on the record.',
       'Email address', 'Your state or province (optional)', 'Send me the board',
       'One email a day. Free. Unsubscribe any time. 18 and over.',
       'A signal is one of the six combinations HitMaster posts each day. It is an entry on the record, not a prediction. HitMaster does not claim its signals are more likely to draw than any other combination.',

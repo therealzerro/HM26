@@ -9,7 +9,7 @@
  * Every write goes through ONE database function that also writes the operator_log row, in one transaction.
  *
  * Actions: whoami · overview · history { q } · decide { claim, approve, reason } · grant { account, days, reason }
- *          · end { entitlement, reason } · members { q, page } · funnel { days } · links · list · log { before } · orders
+ *          · end { entitlement, reason } · members { q, page } · funnel { days } · links · boards · list · log { before } · orders
  *          · order_create { account, pass } (refused while the catalog is empty) · order_adjust { order, what, reason }
  * Logs: account id and action only. Never an email.
  */
@@ -49,6 +49,7 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
   members: b => (typeof b.q === 'string' && Number.isInteger(b.page) ? ['console_members', { p_q: b.q, p_page: b.page }] : null),
   funnel: b => (Number.isInteger(b.days) ? ['console_funnel', { p_days: b.days }] : null),
   links: () => ['console_links', {}],
+  boards: () => ['console_boards', {}],
   list: () => ['console_list', {}],
   log: b => (b.before === null || Number.isInteger(b.before) ? ['console_log', { p_before: b.before }] : null),
   orders: () => ['console_orders', {}],
@@ -91,7 +92,7 @@ Deno.serve(async (req: Request) => {
   if (!res.ok) {
     const said = (() => { try { return JSON.parse(text) as { code?: string; message?: string }; } catch { return {}; } })();
     // The funnel and the link count are later migrations: until each is applied the MEMBERS tab still opens, and says it is not counted yet.
-    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links')) return json(200, null);
+    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards')) return json(200, null);
     if (said.code === '42501') { console.warn(`[console-pro] ${user.id}: not an operator (${body!.action})`); return json(403, { error: 'closed' }); }
     console.error(`[console-pro] ${user.id}: ${body!.action} refused (${res.status})`);
     // P0001 = a rule the function states in plain words ("A reason is required."): safe to show the operator.

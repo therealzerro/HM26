@@ -52,7 +52,7 @@ const HEADLINE_COUNT = /\b\d+\s+(of\s+\d+\s+)?(match(es|ed)?|signals?\s+(matched
  */
 export const VERBATIM = {
   claim:
-    'Six signals a day. Posted before the draw. Graded the same day across 42 states and provinces. Every match and every miss on the record.',
+    'Six signals a day. Graded the same day across 42 states and provinces. Every match and every miss on the record.',
   definition:
     'A signal is one of the six combinations HitMaster posts each day. It is a pick on the record, not a prediction. HitMaster does not claim its signals are more likely to draw than any other combination.',
   reference: 'Results shown for reference. Always confirm with your state lottery.',

@@ -26,7 +26,7 @@
 // the screen's own counts, by order, and the window (≥ 2026-08-12) is well
 // past the 2026-06-11 era floor the screen clamps to.
 import { shiftDate } from './reel-captions';
-import { fetchLate, lateKey } from './reel-late';
+import { fetchBare, lateKey } from './reel-late';
 
 type SbGet = <T = any>(path: string) => Promise<T>;
 
@@ -71,11 +71,11 @@ export function trackRecordQueryPath(since: string, until?: string): string {
 }
 
 /** The screen's dedupe + summary over already-fetched rows (pure). */
-export function summarize(rows: TrackRecordRow[], since: string, until: string, late: ReadonlySet<string> = new Set()): TrackRecordSummary {
+export function summarize(rows: TrackRecordRow[], since: string, until: string, bare: ReadonlySet<string> = new Set()): TrackRecordSummary {
   const seen = new Set<string>();
   const merged: TrackRecordRow[] = [];
   for (const m of rows) {
-    if (!m.matched_state || late.has(lateKey(m.slate_date, m.scope, m.matched_state, m.matched_session))) continue;   // the board came after this draw: in no total
+    if (!m.matched_state || bare.has(lateKey(m.slate_date, m.scope))) continue;   // it could have been built with its own result: in no total
     if (!scopeMatchesSession(m.scope, m.matched_session ?? '')) continue;
     const k = `${m.slate_date}|${m.scope}|${m.combo}|${m.matched_state}`;
     if (seen.has(k)) continue;
@@ -95,8 +95,8 @@ export function summarize(rows: TrackRecordRow[], since: string, until: string, 
 
 /** Fetch + summarize for an explicit inclusive window. */
 export async function fetchTrackRecordSummary(sbGet: SbGet, since: string, until: string): Promise<TrackRecordSummary> {
-  const [rows, late] = await Promise.all([sbGet<TrackRecordRow[]>(trackRecordQueryPath(since, until)), fetchLate(sbGet, since, until)]);
-  return summarize(Array.isArray(rows) ? rows : [], since, until, late);
+  const [rows, bare] = await Promise.all([sbGet<TrackRecordRow[]>(trackRecordQueryPath(since, until)), fetchBare(sbGet, since, until)]);
+  return summarize(Array.isArray(rows) ? rows : [], since, until, bare);
 }
 
 /** The reel's window: `windowDays` complete days ending `until` (D−1). */

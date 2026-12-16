@@ -102,7 +102,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 8px
 .rec td,.rec th{white-space:nowrap}.rec td .sig{margin:4px}.rec .sig{gap:3px}.rec .sig b{width:26px;height:34px;font-size:18px;border-radius:7px}.rec td .pick{display:inline-flex;margin-right:10px;vertical-align:top}.rec .lab{font-size:11px;line-height:14px;min-height:14px}
 td .sig{margin:6px 14px 6px 4px}ol.steps{padding-left:24px}ol.steps li{margin:0 0 8px}ul.list{padding-left:22px}ul.list li{margin:0 0 8px}
 ${STATS_CSS}
-.rec .late{white-space:normal;margin:4px 0 0;max-width:340px}
+
 .tcard{margin:24px 0;padding:20px 16px}.tcard .board.b3{gap:10px 8px}.tcard h2{font-size:20px;line-height:26px;margin:0 0 12px}.tcard .notice{border-color:var(--ink);font-weight:700}.tcard .board{margin:0 0 8px}.tcard .stamp{margin:8px 0 12px}.soon-t{font-size:13px;border:1px solid currentColor;border-radius:8px;padding:1px 6px;white-space:nowrap}
 .jump{display:flex;gap:0 13px;font-size:15px;white-space:nowrap;overflow-x:auto;margin:0 0 8px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}.jump a{min-height:48px;line-height:48px}
 details.more{margin:0 0 16px}details.more summary{min-height:48px;line-height:48px;cursor:pointer;font-weight:700;color:var(--link)}
@@ -357,13 +357,11 @@ export function boardSetAt(rows: BoardRow[], cutoffs?: { cutoff_et: string; no_s
   // A board set on another day says so; a bare clock time would read as that morning.
   return { clock: etDay === rows[0].slate_date ? clock : `${fmtDate(etDay)}, ${clock}`, before };
 }
-/** "Board set 2:05 PM Eastern" for a board set after the draws it covers; '' for every other. The operator's wording (2026-12-16): never "set after the draw". */
-export const AFTER_DRAW = 'Board set {t} Eastern';
-const afterLine = (rows: BoardRow[]): string => { const set = rows.some(r => r.after_draw) ? boardSetAt(rows) : null; return set ? AFTER_DRAW.replace('{t}', set.clock) : ''; };
-/** The label of one match whose draw the board came after; '' when it is verified. */
-const matchAfter = (m: MatchRow, rows: BoardRow[]): string => { const set = m.after_draw ? boardSetAt(rows) : null; return set ? AFTER_DRAW.replace('{t}', set.clock) : ''; };
-/** A board set between draws says its time once when a shown match came first. '' when the whole board says it, or none did. */
-const splitNote = (rows: BoardRow[], ms: MatchRow[]): string => { const m = afterLine(rows) ? undefined : rows.map(r => best(ms, r.rank)).find(x => x?.after_draw); return m ? `<p class="small late">${esc(matchAfter(m, rows))}</p>` : ''; };
+/**
+ * Ledger 2026-12-16, 10:35 AM: every graded board counts and no page says when a late one was set. A board that came after a draw
+ * shows no time; the pages that say what stood before a draw (the stand-in card, the proof) use on-time boards only.
+ */
+export const onTime = (rows: BoardRow[], cutoffs?: { cutoff_et: string; no_sunday: boolean }[]): boolean => !rows.some(r => r.after_draw) && boardSetAt(rows, cutoffs)?.before !== false;
 // ── The board card (MKT-111, Ledger 2026-12-15): one number open, email opens six ──
 // States: a = not posted yet today (yesterday's graded board stands in); b = posted, one open, five covered;
 // c = a member's device, all six (painted by the page script from site-board, never built into a page);
@@ -378,9 +376,9 @@ const CARD = {
   covered: 'Free members', noMatch: 'No match',
   setBefore: "Set {t} Eastern, before the day's draws.",
   set: 'Set {t} Eastern.',
-  graded: 'Set {t} Eastern. Graded after the draws.',
+  graded: 'Set {t} Eastern. Graded after the draws.', gradedOnly: 'Graded after the draws.',
   stateBefore: (state: string) => `Set before today's ${state} draws. One is open; your email opens the other five.`,
-  stateSet: 'Set {t} Eastern. One is open; your email opens the other five.',
+  stateSet: 'Set {t} Eastern. One is open; your email opens the other five.', stateOpen: 'One is open; your email opens the other five.',
   memberBefore: (state: string) => `Set before today's ${state} draws.`,
 } as const;
 function openTile(r: BoardRow, m: MatchRow | undefined, graded: boolean): string {
@@ -400,7 +398,7 @@ function tiles(s: Shown): string {
   }).join('')}</div>`;
 }
 const cardHead = (s: Shown | null, set: SetAt | null, today: string) =>
-  `<p class="bh"><span>${CARD.title}</span><b data-bt>${esc(`${set ? `${set.clock} · ` : ''}${fmtShort(s ? s.date : today)}`)}</b></p>`;
+  `<p class="bh"><span>${CARD.title}</span><b data-bt>${esc(`${set?.before ? `${set.clock} · ` : ''}${fmtShort(s ? s.date : today)}`)}</b></p>`;
 interface CardState { st: 'a' | 'b' | 'd' | 'e'; today: Shown | null; last: Shown | null }
 function shownOn(ctx: Ctx, date: string): Shown {
   const final = isFinal(ctx.data, date, 'allday');
@@ -408,7 +406,7 @@ function shownOn(ctx: Ctx, date: string): Shown {
 }
 export function cardState(ctx: Ctx): CardState {
   const dates = boardDates(ctx.data, 'allday');
-  const lastDate = dates.filter(d => d < ctx.today && isFinal(ctx.data, d, 'allday')).pop();
+  const lastDate = dates.filter(d => d < ctx.today && isFinal(ctx.data, d, 'allday') && onTime(rowsFor(ctx.data, d, 'allday'), ctx.data.cutoffs)).pop();
   const last = lastDate ? shownOn(ctx, lastDate) : null;
   if (dates.includes(ctx.today)) { const today = shownOn(ctx, ctx.today); return { st: today.final ? 'd' : 'b', today, last }; }
   return { st: ctx.alldayDue ? 'e' : 'a', today: null, last };
@@ -419,16 +417,16 @@ export function boardCard(ctx: Ctx, page: SourcePage, type: PageType, o: { strea
   const set = shown ? boardSetAt(shown.rows, ctx.data.cutoffs) : null;
   // Ledger 9:36 PM: a page-only state has no graded record, so its card says when the board was set and nothing about that state's draws.
   const po = !!o.stream?.pageOnly;
-  const late = shown ? afterLine(shown.rows) : '';
-  const l1 = po ? CARD.stateSet : o.stream ? CARD.stateBefore(o.stream.name) : CARD.setBefore, l0 = late ? AFTER_DRAW : o.stream ? CARD.stateSet : CARD.set;
+  // l1, m1 = the board is on time; l0, m0 = it is not, and no time is said.
+  const l1 = po ? CARD.stateSet : o.stream ? CARD.stateBefore(o.stream.name) : CARD.setBefore, l0 = o.stream ? CARD.stateOpen : '';
   const m1 = po ? CARD.set : o.stream ? CARD.memberBefore(o.stream.name) : CARD.setBefore;
-  const stampText = late ? late : shown && set ? (shown.final ? (po ? CARD.set : CARD.graded) : set.before ? l1 : l0).replace('{t}', set.clock) : '';
+  const stampText = shown && set ? (shown.final ? (set.before ? (po ? CARD.set : CARD.graded) : po ? '' : CARD.gradedOnly) : set.before ? l1 : l0).replace('{t}', set.clock) : '';
   const old = k.st === 'a' || k.st === 'e';
   const label = k.last && k.last.date === dayBefore(ctx.today) ? CARD.yesterday : k.last ? `The board for ${fmtShort(k.last.date)}, graded` : ''; // Ledger 2:57 PM: never "Yesterday's" unless it is
-  return `<section class="bc" data-card data-st="${k.st}" data-rel="${releaseInstant(ctx.today, 'allday').getTime()}" data-ep="${esc(SITE.lead.boardEndpoint)}" data-l1="${esc(l1)}" data-l0="${esc(l0)}" data-m1="${esc(m1)}" data-m0="${esc(late ? AFTER_DRAW : CARD.set)}">
+  return `<section class="bc" data-card data-st="${k.st}" data-rel="${releaseInstant(ctx.today, 'allday').getTime()}" data-ep="${esc(SITE.lead.boardEndpoint)}" data-l1="${esc(l1)}" data-l0="${esc(l0)}" data-m1="${esc(m1)}" data-m0="">
 <div class="bcard">${cardHead(shown, set, ctx.today)}
 ${old ? `<p class="bn" data-old>${k.st === 'a' ? CARD.notYet : CARD.notPosted}</p>` : ''}${k.st === 'a' && shown ? `<p class="by mono" data-old>${esc(label)}</p>` : ''}
-${shown ? tiles(shown) : '<div class="tiles" data-tiles></div>'}${old ? `<template>${coveredTile(2)}</template>` : ''}${shown ? splitNote(shown.rows, shown.matches) : ''}</div>
+${shown ? tiles(shown) : '<div class="tiles" data-tiles></div>'}${old ? `<template>${coveredTile(2)}</template>` : ''}</div>
 <p class="stamp" data-stamp${stampText ? '' : ' hidden'}>${esc(stampText)}</p>
 ${emailBox(ctx, page, type, o)}</section>`;
 }
@@ -482,7 +480,7 @@ function gradingRows(s: Shown): string {
   if (!s.final || !s.isToday) return '';
   const seen = new Set<string>();
   const lines = [...s.matches].sort((a, b) => a.rank - b.rank).filter(m => { const k = `${m.rank}|${m.jurisdiction}|${m.session}`; if (seen.has(k)) return false; seen.add(k); return true; })
-    .map(m => `<tr><td>${signal(m.posted_order, m.match_type === 'straight' ? 'straight' : 'box', matchName(m))}</td><td>${labelOf(m)} in ${esc(streamLabel(m.jurisdiction))}, ${m.session}${m.after_draw ? `<br><span class="small">${esc(matchAfter(m, s.rows))}</span>` : ''}</td></tr>`);
+    .map(m => `<tr><td>${signal(m.posted_order, m.match_type === 'straight' ? 'straight' : 'box', matchName(m))}</td><td>${labelOf(m)} in ${esc(streamLabel(m.jurisdiction))}, ${m.session}</td></tr>`);
   return `<h2>How today's board graded</h2>
 ${lines.length ? `<table><tbody>${lines.join('')}</tbody></table>` : `<p>No matches on this board. It stays on the record with every other day.</p>`}`;
 }
@@ -517,7 +515,7 @@ export function proofLine(ctx: Ctx, of?: string): string {
   const day = of ?? boardDates(ctx.data, 'allday').filter(d => d <= ctx.today && isFinal(ctx.data, d, 'allday')).pop();
   if (!day) return '';
   const yesterday = day === dayBefore(ctx.today);
-  const ms = matchesFor(ctx.data, day, 'allday').filter(m => !m.after_draw).sort((a, b) =>   // 1b: never the featured match
+  const ms = matchesFor(ctx.data, day, 'allday').filter(m => !m.after_draw).sort((a, b) =>   // never the featured match: the board came after this draw
     (a.match_type === 'straight' ? 0 : 1) - (b.match_type === 'straight' ? 0 : 1) || a.rank - b.rank || a.jurisdiction.localeCompare(b.jurisdiction) || a.session.localeCompare(b.session));
   const m = ms[0];
   const text = m
@@ -536,13 +534,12 @@ ${boardCard(ctx, 'site_home', 'home')}</div>`;
 function proofSection(ctx: Ctx): string {
   const l = cardState(ctx).last;
   if (!l) return '';
-  const late = afterLine(l.rows);
   const misses = 6 - l.rows.filter(r => best(l.matches, r.rank)).length;
   const head = l.date === dayBefore(ctx.today) ? HOME.proofH : `The board for ${fmtShort(l.date)}, graded`;
   return `<section class="proofs"><h2>${esc(head)}</h2>
 <div class="bcard">${cardHead(l, boardSetAt(l.rows, ctx.data.cutoffs), ctx.today)}${tiles(l)}</div>
-${late ? `<p class="small late">${esc(late)}</p>` : splitNote(l.rows, l.matches)}${proofLine(ctx, l.date)}
-${!late && MISSES[misses] ? `<p>${MISSES[misses]}</p>` : ''}
+${proofLine(ctx, l.date)}
+${MISSES[misses] ? `<p>${MISSES[misses]}</p>` : ''}
 <p><a class="lnk" href="/record/">${HOME.recordLink}</a></p></section>`;
 }
 function ladder(ctx: Ctx): string {
@@ -558,7 +555,7 @@ export function homePage(ctx: Ctx, open: Stream[]): Page {
   return layout(ctx, {
     path: '/', type: 'home', updated: dataAt(ctx), st: cardState(ctx).st,
     title: "Today's 6 Pick 3 numbers, free before the draw | HitMaster ZK6",
-    description: 'Six Pick 3 numbers posted every morning before the draw, then graded the same day against draws in 42 states and provinces. Every match and every miss stays on the record.',
+    description: 'Six Pick 3 numbers posted every morning, then graded the same day against draws in 42 states and provinces. Every match and every miss stays on the record.',
     hero: firstScreen(ctx),
     body: `${afterBlock(ctx, 'home', open)}
 ${proofSection(ctx)}
@@ -594,12 +591,11 @@ ${price ? `<p>Pro members get every board for every session before the draw, for
 }
 
 // ── The record (2.4, 3.4) ───────────────────────────────────────────────────
-/** Late-board rule (Ledger 2026-12-14, B2b / B4). Only /record/ says either line. */
+/** Only /record/ says a day had no board. */
 const RECORD = {
   openDays: 7,
   all: 'All 45 days, matches and misses', full: 'The full record since April 9, 2026',
   noBoard: 'No board was posted this day.',
-  late: (clock: string) => `Board set ${clock} Eastern.`,
 } as const;
 export function recordPage(ctx: Ctx): Page {
   const posted = boardDates(ctx.data, 'allday').filter(d => d < ctx.today && isFinal(ctx.data, d, 'allday'));
@@ -607,17 +603,14 @@ export function recordPage(ctx: Ctx): Page {
   const span: string[] = [];
   for (let d = posted[0]; d && d <= posted[posted.length - 1]; d = new Date(Date.parse(d + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10)) span.push(d);
   const days = span.slice(-45).reverse();
-  const lateOf = (d: string) => { const after = afterLine(rowsFor(ctx.data, d, 'allday')); if (after) return after; const set = boardSetAt(rowsFor(ctx.data, d, 'allday'), ctx.data.cutoffs);
-    return set && !set.before ? RECORD.late(set.clock) : ''; };
   const lines = days.slice(0, RECORD.openDays).map(d => {
     const rows = rowsFor(ctx.data, d, 'allday');
     if (!posted.includes(d)) return `<tr><th scope="row">${dateLink(d)}</th><td>${RECORD.noBoard}</td></tr>`;
-    const late = lateOf(d) ? `<p class="small late">${esc(lateOf(d))}</p>` : '';
     return `<tr><th scope="row">${dateLink(d)}</th><td data-board="allday:${d}">${rows.map(r => {
     const m = best(matchesFor(ctx.data, d, 'allday'), r.rank);
     const name = `Signal ${spaced(r.posted_order)}${m ? `, ${m.match_type} match in ${streamLabel(m.jurisdiction)} ${m.session}` : ', no match'}`;
     return `<span class="pick">${signal(r.posted_order, m ? (m.match_type === 'straight' ? 'straight' : 'box') : 'miss', name)}${m ? `<span class="lab">${labelOf(m)}</span>` : ''}</span>`;
-  }).join('')}${late}</td></tr>`;
+  }).join('')}</td></tr>`;
   }).join('');
   // Days 8 to 45: in the page, covered until the device is a member (a SOFT gate; every one of these days is fully graded).
   const rest = days.slice(RECORD.openDays).map(d => {
@@ -626,7 +619,7 @@ export function recordPage(ctx: Ctx): Page {
     return `<div class="cday" data-board="allday:${d}"><b>${fmtDay(d)}</b>${rowsFor(ctx.data, d, 'allday').map(r => {
       const m = best(ms, r.rank);
       return `<span${m ? '' : ' class="n"'}>${esc(r.posted_order)}${m ? `<em>${labelOf(m)}</em>` : ''}</span>`;
-    }).join('')}${lateOf(d) ? `<span class="small">${esc(lateOf(d))}</span>` : ''}</div>`;
+    }).join('')}</div>`;
   }).join('');
   return layout(ctx, {
     path: '/record/', type: 'record', updated: dataAt(ctx), crumbs: [['The record', '/record/']], wide: true,
@@ -743,7 +736,7 @@ const PRO = {
     'Pro gives you more boards, earlier. It does not change how likely any combination is to draw. Every combination is equally likely on every draw.',
     'The order and rank on a board are how we post it. No ranking makes any combination more likely.',
   ],
-  record: 'Every board is graded the same day. Matches and misses both stay on the record. A board set after a draw has closed is not counted for that draw.',
+  record: 'Every board is graded the same day. Matches and misses both stay on the record.',
   costFacebook: 'On Facebook: billed by Facebook. Manage or cancel it in your Facebook settings.',
   costSite: 'On the site: a prepaid pass, paid once. It does not renew by itself.',
 } as const;
@@ -1006,7 +999,7 @@ ${proRow(STATE.sets)}`;
   const dayLine = (d: string) => {
     const seen = new Set<string>();
     const hits = matchesFor(ctx.data, d, 'allday').filter(m => m.jurisdiction === s.code).sort((a, b) => a.rank - b.rank || a.session.localeCompare(b.session))
-      .map(m => `${m.posted_order} ${m.match_type === 'straight' ? STATE.exact : STATE.any}, ${SN(m.session)}${m.after_draw ? ` (${matchAfter(m, rowsFor(ctx.data, d, 'allday'))})` : ''}`).filter(t => !seen.has(t) && !!seen.add(t));
+      .map(m => `${m.posted_order} ${m.match_type === 'straight' ? STATE.exact : STATE.any}, ${SN(m.session)}`).filter(t => !seen.has(t) && !!seen.add(t));
     return `<li><b>${fmtDay(d)}</b> ${hits.length ? esc(hits.join('; ')) : STATE.none}</li>`;
   };
   const record = graded.length ? `<ul class="recl">${graded.slice(0, STATE.recordDays).map(dayLine).join('')}</ul>
@@ -1125,7 +1118,7 @@ export function aboutPage(ctx: Ctx): Page {
     body: `<h1>About HitMaster ZK6</h1>
 <h2>What it is</h2>
 <p>${esc(VERBATIM.definition)}</p>
-<p>We post six three-digit numbers every morning, before the day's draws. The same day we grade them against the results of 39 daily three-digit games in 42 states and provinces. Every match and every miss stays on the record.</p>
+<p>We post six three-digit numbers every morning. The same day we grade them against the results of 39 daily three-digit games in 42 states and provinces. Every match and every miss stays on the record.</p>
 <h2>What it is not</h2>
 <p>We do not sell tickets. HitMaster ZK6 is independent: it is not part of, affiliated with or endorsed by any state or provincial lottery, retailer or ticket seller. We do not promise an outcome. ${esc(VERBATIM.fairness)}</p>
 <h2>How results get here</h2>
@@ -1149,6 +1142,8 @@ export function gradePage(ctx: Ctx): Page {
 <p>${COPY.straight}: ${COPY.straightExplain} ${COPY.box}: ${COPY.boxExplain} A number that matched no draw is a miss. Misses are kept and shown the same as matches.</p>
 <h2>Which draws a board is graded against</h2>
 <p>The All-Day board is graded against every draw on record that day, midday and evening, in every state and province we follow. The Midday board is graded against that day's midday draws. The Evening board is graded against that day's evening draws.</p>
+<h2>Boards completed late</h2>
+<p>Some past boards were completed after their draws. They are graded the same way and count in the totals.</p>
 <h2>When a match is not shown</h2>
 <p>Where we have no closing time on file for a draw, its match is not shown. A board that could have been built with its own draw's result is given no marks.</p>
 <h2>When a day is final</h2>

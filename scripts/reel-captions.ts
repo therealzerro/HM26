@@ -1,5 +1,5 @@
 import { PRO_ROOM_CAPTION_LINE } from './pro-room-config';
-import { fetchLate, lateKey } from './reel-late';
+import { fetchBare, fetchLate, lateKey } from './reel-late';
 import type { CaptionFacts, StraightEvent } from '../lib/social/captionAssembler';
 import { PRO_PRICE_DISPLAY } from '../constants/proOffer';
 /**
@@ -78,7 +78,8 @@ export function shiftDate(iso: string, days: number): string {
 
 export async function fetchReceiptsData(date: string, sbGet: SbGet): Promise<ReceiptsData> {
   const from30 = shiftDate(date, -29);
-  const late = await fetchLate(sbGet, from30, date);
+  // Every graded board counts; `late` only keeps a match out of the FACTS, which say what stood before a draw.
+  const [late, bare] = await Promise.all([fetchLate(sbGet, from30, date), fetchBare(sbGet, from30, date)]);
   const slates = await sbGet<SlateRow[]>(
     `/rest/v1/slate_snapshots?select=scope,slate_date,top_k_straights_json&slate_date=gte.${from30}&slate_date=lte.${date}` +
     `&deleted_at=is.null&or=(mode.is.null,mode.neq.zk30)&order=slate_date.asc,id.asc&limit=400`,
@@ -111,7 +112,7 @@ export async function fetchReceiptsData(date: string, sbGet: SbGet): Promise<Rec
   for (const s of slates) {
     const draws = histByDate.get(s.slate_date) ?? [];
     for (const p of parsePicks(s.top_k_straights_json)) {
-      const matched = draws.filter(h => h.comboset_sorted === p.comboSet && sessionMatches(s.scope, h.session) && !late.has(lateKey(s.slate_date, s.scope, h.jurisdiction, h.session)));
+      const matched = draws.filter(h => h.comboset_sorted === p.comboSet && sessionMatches(s.scope, h.session) && !bare.has(lateKey(s.slate_date, s.scope)));
       if (matched.length > 0) verified30d++;
       if (s.slate_date !== date) continue;
       totalSignals++;
@@ -900,7 +901,8 @@ const CAPTION_REGISTRY = {
   // after the NULL result. The "{days} of {of} days matched" family is
   // RETIRED: no aggregate match count is ever a hook, headline or selling
   // line (R-A), and no line implies the six are likelier to draw (R-B). What
-  // stands (R-C): posted before the draw · graded the same day · 42 states &
+  // 2026-12-16 (operator): "posted before the draw" is off this family: the thirty days may hold a board completed late.
+  // stands (R-C): graded the same day · 42 states &
   // provinces · every match and every miss on the record · same six for
   // everyone. Template 1 is the agent's line verbatim; the rest vary it
   // under the same rule. No figures, no range — the strip carries the record.
@@ -911,15 +913,15 @@ const CAPTION_REGISTRY = {
     offset: 3,
     realNumbers: false,
     recordStats: true,
-    fallback: () => `Thirty days on the record. Six signals, posted before the draw, graded the same day across 42 states and provinces. Every match and every miss is on the strip. The full record is free: {free_group_url}`,
+    fallback: () => `Thirty days on the record. Six signals a day, graded the same day across 42 states and provinces. Every match and every miss is on the strip. The full record is free: {free_group_url}`,
     templates: tagged(linkFirst([
-      () => `30 days on the record. Six signals, posted before the draw, graded the same day across 42 states and provinces. Every match and every miss is on the strip. The full record is free: {free_group_url}`,
-      () => `Six signals a day. Posted before the draw. Graded the same day across 42 states and provinces. Every match and every miss on the record. Read it free: {free_group_url}`,
-      () => `The last thirty days, one strip. Gold is a day with a match; dim is a miss, and the misses stay. Six signals, posted before the draw, graded the same day. The full record is free: {free_group_url}`,
-      () => `We post six signals before the draw and grade them the same day, across 42 states and provinces. Nothing edited after. This is the last thirty days of that record, misses included: {free_group_url}`,
+      () => `30 days on the record. Six signals a day, graded the same day across 42 states and provinces. Every match and every miss is on the strip. The full record is free: {free_group_url}`,
+      () => `Six signals a day. Graded the same day across 42 states and provinces. Every match and every miss on the record. Read it free: {free_group_url}`,
+      () => `The last thirty days, one strip. Gold is a day with a match; dim is a miss, and the misses stay. Six signals a day, graded the same day. The full record is free: {free_group_url}`,
+      () => `We post six signals a day and grade them the same day, across 42 states and provinces. This is the last thirty days of that record, misses included: {free_group_url}`,
       () => `A record is only worth reading if the misses are on it. Thirty days, six signals a day, graded the same day across 42 states and provinces — every match and every miss on the strip. Free to read: {free_group_url}`,
-      () => `Same six for everyone. Posted before the draw, graded the same day, 42 states and provinces. Thirty days of it in one strip, the dim days left exactly where they fell. The full record is free: {free_group_url}`,
-      () => `Posted first. Graded the same day. Thirty days on the record across 42 states and provinces, every match and every miss on the strip. That order is the whole method: {free_group_url}`,
+      () => `Same six for everyone. Graded the same day, 42 states and provinces. Thirty days of it in one strip, the dim days left exactly where they fell. The full record is free: {free_group_url}`,
+      () => `Graded the same day. Thirty days on the record across 42 states and provinces, every match and every miss on the strip: {free_group_url}`,
       () => `Thirty days, six signals each, graded the same day across 42 states and provinces. The strip shows what happened — matches and misses alike. Grade us yourself, free: {free_group_url}`,
     ])),
   },

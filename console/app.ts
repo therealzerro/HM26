@@ -108,8 +108,8 @@ async function load<T>(get: () => Promise<T>, host: HTMLElement, onClosed: () =>
 async function membersTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void, q = '', page = 0): Promise<void> {
   const M = C.members;
   const first = q === '' && page === 0;
-  const got = await load(() => Promise.all([api.members(q, page), first ? api.funnel(30) : null, first ? api.links() : null]), host, onClosed); if (!got) return;
-  const [m, u, k] = got;
+  const got = await load(() => Promise.all([api.members(q, page), first ? api.funnel(30) : null, first ? api.links() : null, first ? api.boards() : null]), host, onClosed); if (!got) return;
+  const [m, u, k, b] = got;
   const f = field(M.q, { type: 'search', autocomplete: 'off' }); f.i.value = q;
   const form = h('form', { class: 'find' }, f.el, h('button', { type: 'submit' }, M.search));
   form.addEventListener('submit', ev => { ev.preventDefault(); void membersTab(api, host, onClosed, f.i.value.trim(), 0); });
@@ -125,6 +125,11 @@ async function membersTab(api: ConsoleApi, host: HTMLElement, onClosed: () => vo
       h('h2', null, M.byOrigin), table([M.originCol.where, M.originCol.opens, M.originCol.facebook, M.originCol.site, M.originCol.claims],
         u.by_origin.map(o => [M.origin[o.origin] ?? o.origin, String(o.opens), String(o.facebook), String(o.site), String(o.claims)]), C.list.none))
       : h('section', null, h('p', { class: 'fine' }, M.funnelOff)))) || '',
+    (first && (b ? h('section', null, h('h2', null, M.boards), table([M.boardsCol.kind, M.boardsCol.n], (['on_time', 'after_some', 'after_all'] as const).map(x => [M.boardsRow[x], b[x].toLocaleString('en-US')]), ''),
+      h('p', { class: 'fine' }, M.boardsMatches.replace('{a}', String(b.matches_on_time)).replace('{b}', String(b.straight_on_time)).replace('{c}', String(b.matches_late)).replace('{d}', String(b.straight_late))),
+      h('p', { class: 'fine' }, M.boardsNote.replace('{from}', b.from).replace('{through}', b.through).replace('{n}', String(b.left_out))),
+      h('h2', null, M.boardsDay), table([M.boardsCol.day, M.boardsCol.on, M.boardsCol.late, M.boardsCol.mOn, M.boardsCol.mLate], b.by_day.map(x => [x.key, String(x.on_time), String(x.late), String(x.matches_on_time), String(x.matches_late)]), C.list.none))
+      : h('section', null, h('p', { class: 'fine' }, M.boardsOff)))) || '',
     h('section', null, h('h2', null, M.find), form),
     h('section', null, h('h2', null, M.list), h('p', { class: 'fine' }, M.found.replace('{n}', String(m.found))),
       table([M.col.email, M.col.id, M.col.tier, M.col.joined, M.col.seen, M.col.stream, M.col.tag],

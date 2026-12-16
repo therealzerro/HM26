@@ -32,8 +32,9 @@ import { EnergyArc, SignalPill, makeD, type DTokens } from '@/components/pickVis
 import { formatHitContext } from '@/lib/hitToPickItem';
 import { shareTextSafe } from '@/lib/shareText';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { SetAfter, tagged } from '@/components/member/Match';
-import { MATCH_WORDS, matchLook } from '@/lib/memberMatch';
+import { tagged } from '@/components/member/Match';
+import { useBoardTimes } from '@/components/member/boardTimes';
+import { MATCH_WORDS, matchLook, postedClock } from '@/lib/memberMatch';
 import { LoadFailed, go, streamName, useMemberLoad } from '@/components/member/parts';
 import { getSession } from '@/lib/memberAuth';
 import { addDays, boardState, fmtDay, fmtShort, getBoards, getMatches, parseNumberAsk, signalCheck, sortMatches, type MatchRow, type SignalCheck } from '@/lib/memberData';
@@ -93,8 +94,9 @@ export default function MemberNumber() {
     return { pick, day, month, graded: ask.date < a.today_et || day.length > 0, drawn };
   }, [q.date, q.board, q.n]);
 
+  const times = useBoardTimes();
   const row = state?.data.pick ?? null;
-  const pick = useMemo(() => (row && state ? toPickItem(row, state.data.day) : null), [row, state]);
+  const pick = useMemo(() => (row && state ? toPickItem(row, state.data.day, null) : null), [row, state]);
   const trail = useMemo(() => (row && state ? trailOf(state.data.month, setOf(row.posted_order)) : []), [row, state]);
 
   if (!state || !row || !pick || !ask) {
@@ -129,6 +131,7 @@ export default function MemberNumber() {
   const pairs = [[digits[0] + digits[1], S.pairRole.front], [digits[1] + digits[2], S.pairRole.back], [digits[0] + digits[2], S.pairRole.split]] as const;
   const readings = [[C.readings.box, pick.signals.BOX, D.cyan, C.readingLines.box], [C.readings.pburst, pick.signals.PBURST, D.rose, C.readingLines.pburst],
     [C.readings.co, pick.signals.CO, D.purple, C.readingLines.co], [C.readings.dgc, pick.signals.DGC ?? 0, D.gold, C.readingLines.dgc]] as const;
+  const timed = postedClock(row, times) !== null;   // no set time on a board that came after a draw it covers
   const postedAt = new Date(row.board_set_at).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
   const totals = { n: trail.reduce((a, x) => a + x.count, 0), e: trail.reduce((a, x) => a + x.exact, 0) };
   const drawn = state.data.drawn;
@@ -338,12 +341,11 @@ export default function MemberNumber() {
         </View>
       </View>
 
-      <View style={s.tsStrip}>
+      {timed ? <View style={s.tsStrip}>
         <Clock size={11} color={D.textDim} />
         <Text style={s.tsLabel}>{S.postedAt}</Text>
         <Text style={s.tsValue}>{postedAt} ET</Text>
-        <SetAfter date={row.slate_date} scope={row.scope} size={11} />
-      </View>
+      </View> : null}
 
       <View style={s.bar}>
         {TABS.map(t => (

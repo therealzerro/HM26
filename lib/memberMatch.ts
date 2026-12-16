@@ -52,44 +52,41 @@ export function coveredFinds(rows: readonly MatchRow[], scope: Scope, date: stri
 // ── "As Pro saw it" (LAUNCH-1 section 4) ──────────────────────────────────────
 const clock = (h: number, m: number) => `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 export const PRO_OPENS = '8:30 AM';
-/**
- * The line under a board: "Posted to Pro 8:30 AM. Opened to Free 4:30 PM." A board written after 8:30 says its own time, so the
- * line is never untrue; a board not open to Free yet reads "Opens to Free".
- */
-/** "Dec 9, 1:21 PM", Eastern. */
-export const setLabel = (setAt: string) => new Date(setAt).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-/**
- * The line under a Pro board's match. `times` null = not known yet, so no time is claimed. A board that is not in the list was
- * stored by 8:30 AM.
- */
-export function proBoardLine(m: Placed, times: readonly BoardTime[] | null, words: { board: string; onTime: string; set: string }): string {
-  if (!times) return words.board;
-  const t = times.find(x => x.slate_date === m.slate_date && x.scope === m.scope);
-  return t ? words.set.replace('{time}', setLabel(t.board_set_at)) : words.onTime;
+// ── When a board was set (Ledger 2026-12-16, 10:35 AM). Every graded board counts in every total; a board that came after a draw it
+//    covers shows no set time and no label on any member screen, and "As Pro saw it" is drawn from on-time boards only. The server
+//    decides (board_after_draw, through member_board_times); these only read its answer. ──
+export interface Placed { slate_date: string; scope: Scope }
+/** Set before every draw it covers. Null = not known yet, so nothing is claimed. A board not in the list was stored by 8:30 AM. */
+export function onTime(b: Placed, times: readonly BoardTime[] | null): boolean | null {
+  if (!times) return null;
+  const t = times.find(x => x.slate_date === b.slate_date && x.scope === b.scope);
+  if (!t) return true;
+  // A server from before after_draw existed says after_results: the same boards, less the few set between a draw and its import.
+  if (t.after_draw === undefined) return !(t.after_results || easternClock(Date.parse(t.board_set_at)).date > t.slate_date);
+  return !t.after_draw && !t.late_draws?.length;
 }
-// ── Boards set after a draw (Ledger 2026-12-16, 1b). The server decides (board_after_draw); these only read its answer. ──
-/** A server from before after_draw existed says after_results: the same boards, less the few set between a draw and its import. */
-const isAfterDraw = (t: BoardTime): boolean => t.after_draw ?? (t.after_results || easternClock(Date.parse(t.board_set_at)).date > t.slate_date);
-/** A board, or a match from it when it names its draw. */
-export interface Placed { slate_date: string; scope: Scope; jurisdiction?: string; session?: string }
-const isLate = (m: Placed, t: BoardTime): boolean => (m.jurisdiction && m.session && t.late_draws ? t.late_draws.includes(`${m.jurisdiction}|${m.session}`) : isAfterDraw(t));
-/** Operator, 2026-12-16: no "set after the draw" wording on any member screen. The line says when the board was set, nothing else. */
-export const afterLabel = (setAt: string): string => `Board set ${setLabel(setAt)}`;
-/** "Board set Dec 9, 1:21 PM" for a board set after every draw it covers, and for a match whose draw the board came
- *  after. Null for everything verified. A board set between draws is split draw by draw. */
-export function lateSet(m: Placed, times: readonly BoardTime[] | null): string | null {
-  const t = times?.find(x => x.slate_date === m.slate_date && x.scope === m.scope);
-  return t && isLate(m, t) ? afterLabel(t.board_set_at) : null;
+/** "8:12 AM" for a board known to be on time, else null: the screen then prints no time. */
+export function postedClock(b: Placed & { board_set_at: string }, times: readonly BoardTime[] | null): string | null {
+  const at = easternClock(Date.parse(b.board_set_at)), early = at.date < b.slate_date || (at.date === b.slate_date && at.minutes <= 8 * 60 + 30);
+  return early || onTime(b, times) ? clock(Math.floor(at.minutes / 60), at.minutes % 60) : null;
 }
-/** The rows a verified total may count. */
-export const verifiedRows = <T extends Placed>(rows: readonly T[], times: readonly BoardTime[] | null): T[] => rows.filter(m => !lateSet(m, times));
+/** The line under a Pro board's match. "Pro saw it at 8:30 AM" only of a board stored by then; the board's name alone otherwise. */
+export const proBoardLine = (m: Placed, times: readonly BoardTime[] | null, words: { board: string; onTime: string }): string =>
+  times && !times.some(x => x.slate_date === m.slate_date && x.scope === m.scope) ? words.onTime : words.board;
 
+const SAW_BACK = 30;
+/** The newest `count` days up to `last`, not before `floor`, on which every one of these boards was on time (30 days back at most). */
+export function sawDays(scopes: readonly Scope[], last: string, floor: string, times: readonly BoardTime[], count = 1): string[] {
+  const out: string[] = [];
+  for (let n = 0; n < SAW_BACK && out.length < count; n++) { const d = addDays(last, -n); if (d < floor) break; if (scopes.every(scope => onTime({ slate_date: d, scope }, times))) out.push(d); }
+  return out;
+}
+
+/** The line under a board: "Posted to Pro 8:30 AM. Opened to Free 4:30 PM." On-time boards only. One written after 8:30 says its own time, so the line is never untrue; one not open to Free yet reads "Opens to Free". */
 export function sawLine(scope: Scope, date: string, setAt: string | null, nowMs: number): string {
   const r = RELEASE[scope];
   let pro = PRO_OPENS;
-  // Stored on a later day: its own date's 8:30 AM never happened for it.
-  if (setAt && easternClock(Date.parse(setAt)).date > date) return `Board set ${setLabel(setAt)}.`;
-  if (setAt) { const s = easternClock(Date.parse(setAt)); if (s.date > date || (s.date === date && s.minutes > 8 * 60 + 30)) pro = clock(Math.floor(s.minutes / 60), s.minutes % 60); }
+  if (setAt) { const s = easternClock(Date.parse(setAt)); if (s.date === date && s.minutes > 8 * 60 + 30) pro = clock(Math.floor(s.minutes / 60), s.minutes % 60); }
   const free = `${clock(r.hour, r.minute)}${r.dayOffset ? ' the next day' : ''}`;
   return `Posted to Pro ${pro}. ${freeReleased(scope, date, nowMs) ? 'Opened' : 'Opens'} to Free ${free}.`;
 }
@@ -122,5 +119,3 @@ export function slateDay(today: string, boards: readonly Pick<BoardRow, 'slate_d
   const last = boards.reduce<string>((m, b) => (b.slate_date < today && b.slate_date > m ? b.slate_date : m), '');
   return last ? { date: last, held: true } : { date: today, held: false };
 }
-/** The last seven finished days, newest first, inside the member's window. */
-export const sevenBefore = (today: string, from: string): string[] => [1, 2, 3, 4, 5, 6, 7].map(n => addDays(today, -n)).filter(d => d >= from);

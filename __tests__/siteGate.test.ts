@@ -94,8 +94,8 @@ describe('the hard gate at the build', () => {
     const late = variant('late', raw => { for (const b of raw.boards) if (b.slate_date === TODAY && b.scope === 'allday') b.board_set_at = `${TODAY}T19:05:00+00:00`; });
     const r = buildSite({ now: at('15:00'), fixtures: late, samples: true });
     const home = r.pages[0].html, fl = r.pages.find(p => p.path === '/florida/')!.html;
-    expect(home).toContain('<p class="stamp" data-stamp>Set 2:05 PM Eastern.</p>');
-    expect(fl).toContain('<p class="stamp" data-stamp>Set 2:05 PM Eastern. One is open; your email opens the other five.</p>');
+    expect(home).toContain('<p class="stamp" data-stamp hidden></p>'); for (const h of [home, fl]) expect(h.split('data-card')[1].split('</section>')[0]).not.toContain('2:05 PM');   // no time is said of a late board (Ledger 2026-12-16)
+    expect(fl).toContain('<p class="stamp" data-stamp>One is open; your email opens the other five.</p>');
     // the lines the page script chooses between when it paints an answer from site-board: data-*0 (late) never says "before"
     for (const h of [home, fl]) for (const m of h.matchAll(/data-[lm]0="([^"]*)"/g)) expect(m[1]).not.toMatch(/before/i);
     expect(fl).toMatch(/data-l1="Set before today(&#39;|')s Florida draws\. One is open; your email opens the other five\."/);

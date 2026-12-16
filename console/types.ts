@@ -12,6 +12,9 @@ export interface FunnelOrigin { origin: string; opens: number; facebook: number;
 export interface Funnel { days: number; leads: number; accounts: number; active: number; block_opens: number; door_taps: number; claims: number; numbers_saved: number; states_picked: number; by_origin: FunnelOrigin[] }
 /** LAUNCH-1 2e: sign-in links sent, against the provider's daily number. */
 export interface Links { cap: number; today: number; last_24h: number; by_day: Count[] }
+/** The on-time and late split (Ledger 2026-12-16): the operator's only. */
+export interface BoardDay { key: string; on_time: number; late: number; matches_on_time: number; matches_late: number }
+export interface Boards { from: string; through: string; on_time: number; after_some: number; after_all: number; left_out: number; matches_on_time: number; matches_late: number; straight_on_time: number; straight_late: number; by_day: BoardDay[] }
 export interface Leads { total: number; on_list: number; unsubscribed: number; members: number; by_day: Count[]; by_stream: Count[]; by_page: Count[]; by_tag: Count[] }
 export interface LogRow { id: number; at: string; by: string; action: string; account: string | null; reason: string | null; meta: Record<string, unknown> }
 export interface OrderRow { id: string; account: string; email: string; pass: string; days: number; cents: number; currency: string; state: string; provider: string; created_at: string; paid_at: string | null; internal: boolean }
@@ -32,6 +35,8 @@ export interface ConsoleApi {
   funnel(days: number): Promise<Funnel | null>;
   /** LAUNCH-1 2e. Null until its migration is applied. */
   links(): Promise<Links | null>;
+  /** Null until its migration is applied. */
+  boards(): Promise<Boards | null>;
   list(): Promise<Leads>;
   log(before: number | null): Promise<LogRow[]>;
   orders(): Promise<Orders>;

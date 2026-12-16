@@ -83,9 +83,9 @@ export function cutoffFor(cutoffs: CutoffRow[], stream: string, session: 'midday
 }
 
 /**
- * LATE-BOARD RULE (Ledger 2026-12-16, 1b and 1e; replaces the 2026-12-14 rule, which left these boards out). A match
- * is verified when the board was set before that draw's bet cutoff (cutoffFor, the 2026-12-14 test). Any other shows with its
- * mark and the line "Board set {time}" and is in no verified total; so does a board that came after every draw it covers.
+ * LATE BOARDS (Ledger 2026-12-16, 10:35 AM). Every graded board and match is shown and counts. after_draw says the board came after
+ * that draw's bet cutoff (cutoffFor, the 2026-12-14 test); it is never printed. It only keeps such a board out of the places that
+ * say what stood before a draw (site/render.ts onTime).
  * The database decides (public.board_before_draw, by the columns after_draw). Only where they are absent (the sample file, a
  * database without them yet) is the same test run here.
  * A match with no cutoff on file for its stream is not shown.

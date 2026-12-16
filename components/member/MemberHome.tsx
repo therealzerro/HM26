@@ -38,7 +38,7 @@ import { BoardsRow, CheckButton, useGutter, useWide, wideCol } from '@/component
 import { MatchMark, MatchStrip } from '@/components/member/Match';
 import { useBoardTimes } from '@/components/member/boardTimes';
 import { SawYesterday } from '@/components/member/ProSaw';
-import { coveredFinds, drawOf, lateSet, matchLook, stripOrder, verifiedRows } from '@/lib/memberMatch';
+import { coveredFinds, drawOf, matchLook, postedClock, stripOrder } from '@/lib/memberMatch';
 import { SocialIconRow, VideoCard } from '@/components/member/Social';
 import { AnchorCrop } from '@/components/member/Brand';
 import { LoadFailed, go, useMemberLoad } from '@/components/member/parts';
@@ -166,8 +166,9 @@ export default function MemberHome() {
   const visits = state?.data.visits ?? null;
   const graded = state && visits ? gradedSince(state.data.boards, visits.prev, state.access.today_et, addDays(state.access.today_et, -29)) : null;
   const pro = !!state?.access.pro;
+  const times = useBoardTimes();
   const board = useMemo(() => (state ? boardState(scope, today, state.data.boards, pro, state.at) : null), [state, scope, today, pro]);
-  const items = useMemo((): PickItem[] => (board?.kind === 'open' && state ? board.picks.map(r => toPickItem(r, state.data.matches)) : []), [board, state]);
+  const items = useMemo((): PickItem[] => (board?.kind === 'open' && state ? board.picks.map(r => toPickItem(r, state.data.matches, times)) : []), [board, state, times]);
   const rowOf = (rank: number) => (board?.kind === 'open' ? board.picks.find(r => r.rank === rank) : undefined);
   const matches = useMemo(() => (state ? state.data.matches.filter(x => x.slate_date === today) : []), [state, today]);
   // M5-R2 3a: every board's matches, Free and Pro alike, once the draw is graded. Straight first, then box, then by state.
@@ -177,11 +178,9 @@ export default function MemberHome() {
   const avgScore = items.length ? Math.round(items.reduce((a, x) => a + x.energy, 0) / items.length) : 0;
   const strong = items.filter(p => p.energy >= 70).length;
   const nextDrawIn = useDrawCountdown(scope);
-  const times = useBoardTimes(), late = lateSet({ slate_date: today, scope }, times);
-  const counted = verifiedRows(matches, times).length;   // 1b: a board set after its draw is in no total
-  const matchCount = useCountUp(counted);
+  const matchCount = useCountUp(matches.length);
   const first = dayMatches[0], look = first ? matchLook(first.match_type, colors, scheme) : null;
-  const postedAt = board?.kind === 'open' ? new Date(board.picks[0].board_set_at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) : null;
+  const postedAt = board?.kind === 'open' ? postedClock(board.picks[0], times) : null;
   const waiting = board && board.kind !== 'open' ? waitingLine(board, state?.access.boards_today?.[scope]) : null;
 
   return (
@@ -196,7 +195,7 @@ export default function MemberHome() {
               <Text style={s.title}>Today&apos;s <Text style={{ color: colors.cyan }}>Signals</Text> ⚡</Text>
             </View>
           }
-          subtitle={<Text style={{ fontSize: 12, color: colors.textSecondary }}>{postedAt ? late ?? `Posted ${postedAt} ET` : ' '}</Text>}
+          subtitle={<Text style={{ fontSize: 12, color: colors.textSecondary }}>{postedAt ? `Posted ${postedAt} ET` : ' '}</Text>}
           rightSlot={
             <>
               {wide ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><CheckButton /><PlanPill pro={pro} /></View> : <PlanPill pro={pro} />}
@@ -231,7 +230,7 @@ export default function MemberHome() {
               <View style={s.heroDivider} />
               <View style={s.heroCol}>
                 <Text style={[s.heroColNum, { color: colors.cyan }]} maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit>{matchCount}</Text>
-                <Text style={s.heroColLabel}>{counted === 1 ? 'MATCH TODAY' : 'MATCHES TODAY'}</Text>
+                <Text style={s.heroColLabel}>{matches.length === 1 ? 'MATCH TODAY' : 'MATCHES TODAY'}</Text>
                 <Text style={s.heroColMeta}>verified against the draw results</Text>
               </View>
               {nextDrawIn ? (
@@ -303,7 +302,7 @@ export default function MemberHome() {
               {!pro && scope !== 'allday' && board?.kind === 'open' && <Text style={{ fontSize: 12, color: colors.textTertiary, marginTop: 8 }}>{PRO_COPY.where.boardAfter}</Text>}
 
               {/* LAUNCH-1 4b: yesterday's two Pro boards, whole, every tile stamped. Free only, below today's board. */}
-              {!pro ? <View style={{ marginTop: 18 }}><SawYesterday today={today} boards={state.data.boards} matches={state.data.matches} now={state.at} onSeePro={() => openPro('board')} /></View> : null}
+              {!pro ? <View style={{ marginTop: 18 }}><SawYesterday today={today} history={state.access.history_from} boards={state.data.boards} matches={state.data.matches} now={state.at} onSeePro={() => openPro('board')} /></View> : null}
 
               {/* MKT-114 P3 (no board yet today, Free and Pro) and P2 (Free, after the board). */}
               {waiting === 'notYet' || !pro ? <VideoCard /> : null}

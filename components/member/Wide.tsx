@@ -10,8 +10,9 @@ import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { useTheme, type ColorTokens } from '@/lib/theme';
 import { SlatePosterCard } from '@/components/SlatePosterCard';
 import { PickCard, type PickItem } from '@/components/PickCard';
-import { MatchPill, MatchTiles, SetAfter } from '@/components/member/Match';
-import { MATCH_WORDS, bestOf, coveredFinds, drawOf } from '@/lib/memberMatch';
+import { useBoardTimes } from '@/components/member/boardTimes';
+import { MatchPill, MatchTiles } from '@/components/member/Match';
+import { MATCH_WORDS, bestOf, coveredFinds, drawOf, postedClock } from '@/lib/memberMatch';
 import { CoveredBoard, PRO_COPY } from '@/components/member/ProCovered';
 import { go } from '@/components/member/parts';
 import { boardState, numberPath, waitingLine, type BoardRow, type MatchRow, type MemberAccess, type Scope } from '@/lib/memberData';
@@ -36,6 +37,7 @@ export function CheckButton() {
 export function BoardsRow({ access, boards, matches, at, view, date, graded = () => false, pick = x => x }: { /** the day drawn; today when absent (Slates keeps the last posted day until today's is written) */ date?: string; graded?: (s: Scope) => boolean; access: MemberAccess; boards: readonly BoardRow[]; matches: readonly MatchRow[]; at: number; view: 'rows' | 'grid' | 'list'; pick?: (items: PickItem[]) => PickItem[] }) {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
+  const times = useBoardTimes();
   const today = date ?? access.today_et, held = today !== access.today_et, pro = access.pro;
   const column = (scope: Scope) => {
     const st = boardState(scope, today, boards, pro, at);
@@ -44,12 +46,12 @@ export function BoardsRow({ access, boards, matches, at, view, date, graded = ()
       if (!pro && wait === 'before') return <CoveredBoard finds={coveredFinds(matches, scope, today)} title={C.board[scope]} origin="board" line={scope === 'midday' ? PRO_COPY.where.boardMidday : scope === 'evening' ? (held ? C.held.eveningLine : PRO_COPY.where.boardEvening) : C.covered.allday} />;
       return <View style={s.board}><Text accessibilityRole="header" style={s.title}>{C.board[scope]}</Text><Text style={s.none}>{wait === 'notYet' ? (pro ? C.proNotYet : C.freeNotYet) : held ? C.none : C.noBoard}</Text></View>;
     }
-    const items = pick(st.picks.map(r => toPickItem(r, [...matches])));
+    const items = pick(st.picks.map(r => toPickItem(r, [...matches], times)));
     const open = (rank: number) => { const r = st.picks.find(x => x.rank === rank); return r ? go(numberPath(r)) : undefined; };
-    const posted = new Date(st.picks[0].board_set_at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
+    const posted = postedClock(st.picks[0], times);
     return (
       <View style={view === 'list' ? { gap: 10 } : s.board}>
-        <View style={s.head}><Text accessibilityRole="header" style={s.title}>{C.board[scope]}</Text><View style={{ flexShrink: 1 }}><Text style={s.posted}>{`Posted ${posted} ET`}</Text><SetAfter date={today} scope={scope} matches={matches.filter(x => x.scope === scope && x.slate_date === today)} /></View></View>
+        <View style={s.head}><Text accessibilityRole="header" style={s.title}>{C.board[scope]}</Text><View style={{ flexShrink: 1 }}>{posted ? <Text style={s.posted}>{`Posted ${posted} ET`}</Text> : null}</View></View>
         {view === 'rows' ? items.map(x => {
           const m = bestOf(matches.filter(y => y.slate_date === today && y.scope === scope && y.rank === x.rank));
           return (

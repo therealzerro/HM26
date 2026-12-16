@@ -60,17 +60,17 @@ export const getResults = (s: MemberSession, from: string, to: string, stream: s
 export const getMatches = (s: MemberSession, from: string, to: string, d: Deps = defaultDeps()) => rpc<MatchRow[]>(s, 'member_matches', { p_from: from, p_to: to }, d);
 
 /**
- * Boards that were NOT stored by 8:30 AM Eastern on their own date, with the time they were. One set before its draws is
- * verified; one set after a draw is labelled and counted apart (after_draw). The time is printed so no line says "8:30 AM" of a board that was not there yet.
+ * Boards that were NOT stored by 8:30 AM Eastern on their own date, with the time they were. They count like any other board
+ * (Ledger 2026-12-16, 10:35 AM). Read only so that no line says "Pro saw it at 8:30 AM" of a board that was not there yet.
  */
 export interface BoardTime { slate_date: string; scope: Scope; board_set_at: string; after_results: boolean;
-  /** Set after every draw it covers: shown and marked, labelled, in no verified total (Ledger 2026-12-16, 1b). */ after_draw?: boolean;
-  /** The draws it came after, as stream|session: a match from one of them is labelled and in no verified total. */ late_draws?: string[] | null;
+  /** Set after every draw it covers. */ after_draw?: boolean;
+  /** The draws it came after, as stream|session. */ late_draws?: string[] | null;
   /** Could have read its own result (1c): the server sends none of its matches. */ no_marks?: boolean }
 export const getBoardTimes = (s: MemberSession, d: Deps = defaultDeps()) => rpc<BoardTime[]>(s, 'member_board_times', {}, d);
 
 /** LAUNCH-1 4d: counts over every posted board since April 9, 2026, through the last day whose draws are surely in. The same answer for Free and Pro. */
-export interface RecordCounts { from: string; through: string; boards: number; straight: number; any_order: number; no_match: number; /** boards set after a draw, counted apart */ set_after?: number }
+export interface RecordCounts { from: string; through: string; boards: number; straight: number; any_order: number; no_match: number }
 export const getRecordCounts = (s: MemberSession, d: Deps = defaultDeps()) => rpc<RecordCounts | null>(s, 'member_record_counts', {}, d);
 
 export interface SignalCheck {

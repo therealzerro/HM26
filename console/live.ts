@@ -71,6 +71,7 @@ export function liveApi(s: () => Session | null): ConsoleApi {
     members: (q, page) => call('members', { q, page }),
     funnel: days => call('funnel', { days }),
     links: () => call('links'),
+    boards: () => call('boards'),
     list: () => call('list'),
     log: before => call('log', { before }),
     orders: () => call('orders'),

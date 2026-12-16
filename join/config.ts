@@ -32,7 +32,7 @@ export const JOIN = {
 export const COPY = {
   title: 'HitMaster ZK6: get the board by email',
   h1: 'Get the board by email.',
-  sub: 'Six signals a day. Posted before the draw. Graded the same day across 42 states and provinces. Every match and every miss on the record.',
+  sub: 'Six signals a day. Graded the same day across 42 states and provinces. Every match and every miss on the record.',
   email: 'Email address',
   state: 'Your state or province (optional)',
   button: 'Send me the board',

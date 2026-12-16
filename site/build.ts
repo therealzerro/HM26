@@ -18,7 +18,7 @@ import { tmpdir } from 'node:os';
 import { SCOPES, SITE, assertBotSiteKey, boardStillPath, type PageType, type Scope } from './config';
 import { etClock, etDate, isReleased, loadData, readProBriefFromDatabase, releaseInstant, type ResultRow, type SiteData } from './data';
 import { lintPage, VERBATIM, type SiteFinding } from './lint';
-import { SOCIAL_SPRITE, boardSetAt, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamMonthPage, resultsIndexPage, gamePage, aboutPage, gradePage, GAME_PAGES, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
+import { SOCIAL_SPRITE, boardSetAt, onTime, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamMonthPage, resultsIndexPage, gamePage, aboutPage, gradePage, GAME_PAGES, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
 import { PAGE_ONLY, STREAMS } from './streams';
 import { VIDEO_LIST_PATH, videoCoverPath } from '../constants/social';
 import { fetchVideos, latestJson, type SiteVideo } from './videos';
@@ -140,7 +140,9 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
   }
   // A brief is shown only when all three of its day's boards are released at build time (checked again here).
   // ...and only while it is at most BRIEF_MAX_AGE_DAYS old: an older brief hides the block (Ledger 2026-12-14).
-  const brief = opts.proBrief && briefDays(now, BRIEF_MAX_AGE_DAYS).includes(opts.proBrief.date) ? opts.proBrief : undefined;
+  const brief = opts.proBrief && briefDays(now, BRIEF_MAX_AGE_DAYS).includes(opts.proBrief.date)
+    // ...and only of a day whose three boards were all on time: the page says members had them before the draws.
+    && (['midday', 'evening', 'allday'] as const).every(s => onTime(data.boards.filter(x => x.scope === s && x.slate_date === opts.proBrief!.date), data.cutoffs)) ? opts.proBrief : undefined;
   const ctx: Ctx = { data, today, publishedClock: etClock(now), noindex: !index, analyticsToken: opts.analyticsToken,
     alldayDue: releaseInstant(today, 'allday').getTime() <= now.getTime(),
     proBrief: brief ? { date: brief.date, src: `/img/pro-brief-${brief.date}.png` } : undefined };

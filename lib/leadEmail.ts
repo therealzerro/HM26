@@ -112,6 +112,7 @@ export function renderLeadEmail(i: LeadEmailInput): LeadEmail {
   const subject = (isToday ? C.subjectToday : C.subjectOlder).replace('{date}', date);
   const h1 = isToday ? C.h1Today : C.h1Older.replace('{date}', date);
   const body = isToday ? C.bodyToday : C.bodyOlder;
+  const preheader = i.setBeforeDraws === true ? C.preheader : C.dateLine.replace('{date}', date);   // "before the draw" only when it was
   const alt = (isToday ? C.altToday : C.altOlder).replace('{date}', date).replace('{numbers}', i.numbers.join(', '));
   const setLine = i.setAt && i.setBeforeDraws === true ? C.setLine.replace('{time}', i.setAt) : null;
   const L = {
@@ -138,7 +139,7 @@ ${[0, 2, 4].map(r => `<tr>${tile(i.numbers[r], r)}${tile(i.numbers[r + 1], r + 1
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(subject)}</title></head>
 <body style="margin:0;padding:0;background:${PAPER};">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(C.preheader)}</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAPER};"><tr><td align="center" style="padding:0 12px 24px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
 <tr><td style="padding:20px 4px 12px;${font};font-size:17px;font-weight:700;color:${INK};">HitMaster ZK6</td></tr>
@@ -179,7 +180,7 @@ ${esc(proLine)} ${proLinks.map(([l, u]) => `<a href="${esc(u)}" style="color:${L
     ...(proLinks.length ? [proLine, ...proLinks.map(([l, u]) => `${l}: ${u}`), ''] : []),
     C.definition, '', C.why, `${C.unsubscribe}: ${L.unsub}`, C.legal, `HitMaster ZK6 · ${i.postalAddress.trim()}`,
   ].join('\n');
-  return { subject, preheader: C.preheader, html, text, isToday, hasPicture };
+  return { subject, preheader, html, text, isToday, hasPicture };
 }
 
 /** The default Pro door on Facebook (the official subscribe link, constants/proOffer.ts). */

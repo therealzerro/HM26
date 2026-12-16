@@ -4,20 +4,22 @@
  */
 import type { PickItem } from '@/components/PickCard';
 import { STREAMS } from '../site/streams';
-import { zk6Score, type BoardRow, type MatchRow, type Scope } from './memberData';
+import { zk6Score, type BoardRow, type BoardTime, type MatchRow, type Scope } from './memberData';
+import { postedClock } from './memberMatch';
 
 const streamName = (code: string) => STREAMS.find(s => s.code === code)?.name ?? code;
 export const setOf = (digits: string): string => '{' + digits.split('').sort().join(',') + '}';
 export const shapeOf = (digits: string): 'singles' | 'doubles' | 'triples' => { const n = new Set(digits.split('')).size; return n === 3 ? 'singles' : n === 2 ? 'doubles' : 'triples'; };
 
 /** One board number, in the shape the app's card draws. A match of its day is stamped on it (exact order first, then stream). */
-export function toPickItem(r: BoardRow, matches: readonly MatchRow[]): PickItem {
+/** `times`: the card prints "Posted 7:50 AM" only of a board known to be on time (Ledger 2026-12-16, 10:35 AM). */
+export function toPickItem(r: BoardRow, matches: readonly MatchRow[], times: readonly BoardTime[] | null): PickItem {
   const hit = matches.filter(x => x.slate_date === r.slate_date && x.scope === r.scope && x.rank === r.rank)
     .sort((a, b) => (a.match_type === 'straight' ? 0 : 1) - (b.match_type === 'straight' ? 0 : 1) || a.jurisdiction.localeCompare(b.jurisdiction) || a.session.localeCompare(b.session))[0];
   return {
     rank: r.rank, combo: r.posted_order, bestOrder: r.posted_order, comboSet: setOf(r.posted_order), energy: zk6Score(r) ?? 0,
     signals: { BOX: Number(r.signal_box ?? 0), PBURST: Number(r.signal_pburst ?? 0), CO: Number(r.signal_co ?? 0), DGC: Number(r.signal_burst ?? 0) },
-    multiplicity: shapeOf(r.posted_order), locked: false, generatedAt: r.board_set_at, snapshotScope: r.scope,
+    multiplicity: shapeOf(r.posted_order), locked: false, generatedAt: postedClock(r, times) ? r.board_set_at : undefined, snapshotScope: r.scope,
     hitType: hit?.match_type, hitState: hit ? streamName(hit.jurisdiction) : undefined, hitSession: hit?.session, hitResult: hit?.result_digits, hitDate: hit ? r.slate_date : undefined,
   };
 }

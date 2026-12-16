@@ -94,6 +94,8 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
       return { days, leads: 41, accounts: 23, active: 38, block_opens: sum('opens'), door_taps: sum('facebook'), claims: sum('claims'), numbers_saved: 57, states_picked: 21, by_origin };
     },
     links: async () => ({ cap: 300, today: 34, last_24h: 41, by_day: [34, 29, 18, 22, 11, 9, 4].map((n, i) => ({ key: iso(-i, now).slice(0, 10), n })) }),
+    boards: async () => ({ from: '2026-04-09', through: iso(-1, now).slice(0, 10), on_time: 494, after_some: 14, after_all: 92, left_out: 3, matches_on_time: 851, matches_late: 175, straight_on_time: 142, straight_late: 30,
+      by_day: [0, 0, 1, 0, 3, 0, 0].map((late, i) => ({ key: iso(-1 - i, now).slice(0, 10), on_time: 3 - late, late, matches_on_time: (3 - late) * 2, matches_late: late })) }),
     list: async () => {
       const n = Array.from({ length: 41 }, (_, i) => i);
       return { total: 41, on_list: 38, unsubscribed: 3, members: 12, by_day: byDay(n.map(i => iso(-i * 0.6, now))), by_stream: count(n.map(i => ['florida', 'texas', 'georgia', null][i % 4]), 'none given'), by_page: count(n.map(i => ['site_home', 'join', 'site_stream'][i % 3]), ''), by_tag: count(n.map(i => TAGS[i % 4]), 'no tag') };

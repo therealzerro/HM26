@@ -4,8 +4,8 @@
  *  - a board is a date and scope with exactly six places, each with one posted order;
  *  - a match is a result of that date with the same three digits; exact order = straight, else box; worked out from the
  *    result itself, never from a stored flag (BUG-162);
- *  - a board set after a draw it covers is told by the server (board_after_draw, the one rule): labelled, counted apart; a
- *    `no_marks` board gives no match;
+ *  - a board set after a draw it covers is told by the server (board_after_draw, the one rule). It counts like any
+ *    other; only a `no_marks` board gives no match;
  *  - Free meets a board at its release time; before that only its matched numbers, without their place.
  */
 import { STREAMS } from '@/site/streams';

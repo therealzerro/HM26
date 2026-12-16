@@ -14,6 +14,8 @@
  * Not here yet: the number sheet (restore step 4) — a tap opens the number's page, as on Home.
  * The grid is one screen of six, never a scroll (it is the screen people screenshot).
  */
+import { TripleSlim } from '@/components/member/Triple';
+import { triplesOf } from '@/lib/memberTriple';
 import { EmptyAnchor } from '@/components/member/Brand';
 import BookmarkPlus from 'lucide-react-native/dist/esm/icons/bookmark-plus';
 import CalendarDays from 'lucide-react-native/dist/esm/icons/calendar-days';
@@ -98,6 +100,7 @@ export default function MemberSlates() {
   const times = useBoardTimes();
   const board = useMemo(() => (state ? boardState(scope, today, state.data.boards, pro, state.at) : null), [state, scope, today, pro]);
   const items = useMemo((): PickItem[] => (board?.kind === 'open' && state ? board.picks.map(r => toPickItem(r, state.data.matches, times)) : []), [board, state, times]);
+  const tripled = useMemo(() => new Set(state ? triplesOf(today, state.data.boards).map(t => t.digits) : []), [state, today]);
   const arrange = useCallback((from: PickItem[]) => {
     let p = [...from];
     if (show !== 'all') p = p.filter(x => x.multiplicity === show);
@@ -218,6 +221,7 @@ export default function MemberSlates() {
               {!pro ? <TouchableOpacity accessibilityRole="button" onPress={() => openPro('board')} style={{ minHeight: 44, borderRadius: 12, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: colors.premium }}><Text style={{ fontSize: 14, fontWeight: '900', color: scheme === 'light' ? '#FFFFFF' : '#1A1200' }}>{C.seePro}</Text></TouchableOpacity> : null}
             </View>
           ) : null}
+          {!held && tab === 'picks' ? <View style={band}><TripleSlim pro={pro} today={today} boards={state.data.boards} at={state.at} inset={wide ? 0 : 8} /></View> : null}
           {/* ──────────────── TAB: SIGNALS ──────────────── */}
           {three && (
             <ScrollView style={s.content} contentContainerStyle={[s.listContent, wideCol]}>
@@ -231,7 +235,7 @@ export default function MemberSlates() {
               <View style={s.gridArea}>
                 {[0, 1, 2].map(row => (
                   <View key={row} style={s.gridRow}>
-                    {shown.slice(row * 2, row * 2 + 2).map(pick => <SlatePosterCard key={`grid-${pick.rank}`} pick={pick} noMatch={graded(scope)} onPress={open(pick.rank)} />)}
+                    {shown.slice(row * 2, row * 2 + 2).map(pick => <SlatePosterCard key={`grid-${pick.rank}`} pick={pick} triple={tripled.has(pick.bestOrder ?? '')} noMatch={graded(scope)} onPress={open(pick.rank)} />)}
                     {shown.slice(row * 2, row * 2 + 2).length < 2 && <View style={{ flex: 1 }} />}
                   </View>
                 ))}
@@ -240,7 +244,7 @@ export default function MemberSlates() {
             </View>
           ) : (
             <ScrollView style={s.content} contentContainerStyle={s.listContent}>
-              {shown.map(pick => <PickCard key={`${pick.rank}-${pick.combo}`} pick={pick} noMatch={graded(scope)} onTap={open(pick.rank)} />)}
+              {shown.map(pick => <PickCard key={`${pick.rank}-${pick.combo}`} pick={pick} triple={tripled.has(pick.bestOrder ?? '')} noMatch={graded(scope)} onTap={open(pick.rank)} />)}
               {items.length > 0 && shown.length === 0 && <View style={s.emptyCard}><Text style={s.emptyDesc}>{S.noneShown}</Text></View>}
               {gate}
               {items.length > 0 && <Text style={s.disclaimer}>{C.scoreNote}</Text>}

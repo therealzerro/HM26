@@ -62,6 +62,7 @@ import { fetchFromSupabase } from '@/lib/supabase';
 import { storage } from '@/lib/storage';
 import { getTodayET } from '@/lib/dateUtils';
 import { RegenConfirmationModal } from '@/components/RegenConfirmationModal';
+import { PhoneTriple, usePhoneTriple } from '@/components/PhoneTriple';
 import { ScopeSegment } from '@/components/ScopeSegment';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { HitCard } from '@/components/HitCard';
@@ -311,6 +312,8 @@ export default function HomeScreen() {
 
   const currentTier = user?.role === 'admin' ? 'PLUS' : user?.role === 'premium' ? 'PRO' : 'FREE';
   const isFree = currentTier === 'FREE';
+  // Not read in the plain (coffee) view: the reels film that one, and they draw their own ember.
+  const triple = usePhoneTriple(!isFree, !coffeeMode, snapshot?.updated_at_et);
 
   // streak + onboarding init (enhancements §3.1: + monthly freeze + milestone toasts)
   useEffect(() => {
@@ -820,6 +823,8 @@ export default function HomeScreen() {
         {/* §3.3 — daily recap card (after 8 PM ET when hits exist) */}
         <DailyRecapCard />
 
+        <PhoneTriple read={triple} inset={theme.layout.screenInset} />
+
         {/* ── Unified hero: avg energy · hit rate · next draw (enhancements §1.3) ── */}
         <View style={s.heroStat}>
           <View style={s.heroCol}>
@@ -941,7 +946,7 @@ export default function HomeScreen() {
                   <LockedPicksSummary lockedPicks={locked} onUnlock={() => router.push('/paywall')} onWatchAd={handleAdTap} />
                 )}
                 {unlocked.map(pick => (
-                  <PickCard key={`${pick.rank}-${pick.combo}`} pick={pick} onTap={() => setDetail(pick)} onUnlock={() => router.push('/paywall')} />
+                  <PickCard key={`${pick.rank}-${pick.combo}`} pick={pick} triple={!!triple?.digits.has(pick.bestOrder ?? '')} onTap={() => setDetail(pick)} onUnlock={() => router.push('/paywall')} />
                 ))}
               </>
             );

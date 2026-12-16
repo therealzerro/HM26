@@ -13,6 +13,10 @@
  *  4. the per-pair figures and the lines about them are left out until the server function
  *     for them is approved (restore plan, function B); the PAIRS tab names the three pairs only.
  */
+import { TripleMark } from '@/components/TripleMark';
+import { TripleArt } from '@/components/member/TripleArt';
+import { TRIPLE_COPY } from '@/constants/tripleCopy';
+import { triplesOf, type Triple } from '@/lib/memberTriple';
 import { useStampPress } from '@/components/member/Brand';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
@@ -78,7 +82,7 @@ export default function MemberNumber() {
   const [msg, setMsg] = useState('');
 
   const { state, failed, reload } = useMemberLoad(async (ses, a) => {
-    const none = { pick: null, day: [] as MatchRow[], month: [] as MatchRow[], graded: false, drawn: null as SignalCheck | null };
+    const none = { triple: null as Triple | null, pick: null, day: [] as MatchRow[], month: [] as MatchRow[], graded: false, drawn: null as SignalCheck | null };
     if (!ask || ask.date > a.today_et || ask.date < a.history_from) return none;
     const boards = await getBoards(ses, ask.date, ask.date);
     const st = boardState(ask.scope, ask.date, boards, a.pro, Date.now());
@@ -91,7 +95,7 @@ export default function MemberNumber() {
       signalCheck(ses, pick.posted_order).catch(() => null), // the 30-day draw count: left out if it cannot be read
     ]);
     const day = sortMatches(dayRows).filter(x => x.scope === ask.scope && x.rank === ask.rank);
-    return { pick, day, month, graded: ask.date < a.today_et || day.length > 0, drawn };
+    return { triple: triplesOf(ask.date, boards).find(t => t.digits === pick.posted_order) ?? null, pick, day, month, graded: ask.date < a.today_et || day.length > 0, drawn };
   }, [q.date, q.board, q.n]);
 
   const times = useBoardTimes();
@@ -341,6 +345,13 @@ export default function MemberNumber() {
         </View>
       </View>
 
+      {state.data.triple ? (
+        <View style={{ margin: 12, marginBottom: 4, borderRadius: 14, borderWidth: 1.5, borderColor: colors.orange, padding: 12, gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><TripleMark size={17} color={colors.orange} /><Text accessibilityRole="header" style={{ flex: 1, fontSize: 13, fontWeight: '900', letterSpacing: 1.3, color: colors.orange }}>{TRIPLE_COPY.title}</Text></View>
+          <Text style={{ fontSize: 13, color: D.textSub }}>{TRIPLE_COPY.number}</Text>
+          <TripleArt t={state.data.triple} />
+        </View>
+      ) : null}
       {timed ? <View style={s.tsStrip}>
         <Clock size={11} color={D.textDim} />
         <Text style={s.tsLabel}>{S.postedAt}</Text>

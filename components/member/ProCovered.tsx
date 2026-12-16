@@ -29,6 +29,9 @@ import { localSource } from '@/lib/memberSource';
 import { countEvent, type ProEvent, type ProOrigin } from '@/lib/memberCount';
 import type { MatchRow, Scope } from '@/lib/memberData';
 import { MatchTiles } from '@/components/member/Match';
+import { TripleTop } from '@/components/member/TripleArt';
+import { TRIPLE_COPY } from '@/constants/tripleCopy';
+import type { TripleFacts } from '@/lib/memberTriple';
 import { RECORD_BLOCK_ON, RecordBlock, SawDay, SawInSheet } from '@/components/member/ProSaw';
 
 /** Empty = the door does not exist yet, and the button is not drawn. Set when site checkout opens (payments are off). */
@@ -73,7 +76,7 @@ export const COVER_COPY = { patterns: PRO_COPY.where.patterns, budget: PRO_COPY.
 const GOLD_INK = '#1A1200'; // text on the gold button and the gold pill, both modes
 
 // ── the sheet ────────────────────────────────────────────────────────────────────────────────────
-const SheetCtx = createContext<(origin: ProOrigin) => void>(() => {});
+const SheetCtx = createContext<(origin: ProOrigin, triple?: TripleFacts) => void>(() => {});
 /** `open(origin)` opens the Pro sheet. Call it from a tap handler only. */
 export const useProSheet = () => useContext(SheetCtx);
 const SawCtx = createContext<(date: string, scope: Scope) => void>(() => {});
@@ -88,7 +91,8 @@ export function ProSheetProvider({ children }: { children: React.ReactNode }) {
   const s = useMemo(() => makeS(colors), [colors]);
   const [origin, setOrigin] = useState<ProOrigin | null>(null);
   const [saw, setSaw] = useState<{ date: string; scope: Scope } | null>(null);
-  const open = useCallback((o: ProOrigin) => { proEvent('block_open', o); setSaw(null); setOrigin(o); }, []);
+  const [triple, setTriple] = useState<TripleFacts | null>(null);   // a count, never a number
+  const open = useCallback((o: ProOrigin, t?: TripleFacts) => { proEvent('block_open', o); setSaw(null); setTriple(o === 'triple' && t ? t : null); setOrigin(o); }, []);
   const openSaw = useCallback((date: string, scope: Scope) => setSaw({ date, scope }), []);
   const close = () => { setOrigin(null); setSaw(null); };
   return (
@@ -103,7 +107,8 @@ export function ProSheetProvider({ children }: { children: React.ReactNode }) {
             </TouchableOpacity>
             {/* 4c: the graded card, then the seven days, then the offer, then (once its wording is ruled) the record block. */}
             <ScrollView contentContainerStyle={{ padding: 4, paddingTop: 40 }}>
-              {origin ? <><View style={{ paddingHorizontal: 12, paddingBottom: 8 }}><SawInSheet /></View><ProBlock origin={origin} bare />{RECORD_BLOCK_ON ? <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}><RecordBlock /></View> : null}</>
+              {origin && triple ? <><TripleTop facts={triple} /><ProBlock origin={origin} bare short /><View style={{ paddingHorizontal: 12, paddingBottom: 12 }}><SawInSheet /></View></>
+                : origin ? <><View style={{ paddingHorizontal: 12, paddingBottom: 8 }}><SawInSheet /></View><ProBlock origin={origin} bare />{RECORD_BLOCK_ON ? <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}><RecordBlock /></View> : null}</>
                 : saw ? <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}><SawDay key={`${saw.date}-${saw.scope}`} date={saw.date} scope={saw.scope} onSeePro={() => open('board')} /></View> : null}
             </ScrollView>
           </View>
@@ -114,7 +119,8 @@ export function ProSheetProvider({ children }: { children: React.ReactNode }) {
 }
 
 // ── the block (2.1) ──────────────────────────────────────────────────────────────────────────────
-export function ProBlock({ origin, bare }: { origin: ProOrigin; bare?: boolean }) {
+/** `short`: the triple's own lines stand above it, so the price and the button come straight away. */
+export function ProBlock({ origin, bare, short }: { origin: ProOrigin; bare?: boolean; short?: boolean }) {
   const { colors, scheme } = useTheme();
   const ink = scheme === 'light' ? '#FFFFFF' : GOLD_INK; // the gold is deep in Light: white reads on it
   const s = useMemo(() => makeS(colors), [colors]);
@@ -130,14 +136,14 @@ export function ProBlock({ origin, bare }: { origin: ProOrigin; bare?: boolean }
   const door = (name: 'door_facebook' | 'door_site', url: string) => () => { proEvent(name, origin); void Linking.openURL(url); };
   return (
     <View style={[s.block, bare && s.blockBare]}>
-      <Text accessibilityRole="header" style={s.title}>{PRO_COPY.title}</Text>
-      <View style={{ gap: 6 }}>
+      {short ? null : <Text accessibilityRole="header" style={s.title}>{PRO_COPY.title}</Text>}
+      {short ? null : <View style={{ gap: 6 }}>
         {PRO_COPY.lines.map(l => (
           <View key={l} style={s.lineRow}><View style={s.dot} /><Text style={s.line}>{l}</Text></View>
         ))}
-      </View>
+      </View>}
       {/* MKT-114 P5: a slot that stays empty until Ledger names a video. It never takes one from the feed. */}
-      {PRO_SHEET_VIDEO_ID ? <View style={{ width: 200, alignSelf: 'center' }}><VideoPlayer id={PRO_SHEET_VIDEO_ID} /></View> : null}
+      {PRO_SHEET_VIDEO_ID && !short ? <View style={{ width: 200, alignSelf: 'center' }}><VideoPlayer id={PRO_SHEET_VIDEO_ID} /></View> : null}
       <Text style={s.price}>{PRO_COPY.price}<Text style={s.perDay}>{'  ·  '}{PRO_COPY.perDay}</Text></Text>
       <TouchableOpacity accessibilityRole="link" onPress={door('door_facebook', SOCIAL_PRO_URL)} style={[s.btn, s.btnGold]}>
         <Text style={[s.btnText, { color: ink }]}>{PRO_COPY.facebook}</Text>
@@ -152,6 +158,7 @@ export function ProBlock({ origin, bare }: { origin: ProOrigin; bare?: boolean }
       </TouchableOpacity>}
       {said === 'sent' ? <View accessibilityRole="alert" style={{ gap: 6 }}><Text style={s.note}>{M.claimAfter}</Text><Text style={s.note}>{M.claimAfter2}</Text></View> : null}
       {said === 'failed' ? <Text accessibilityRole="alert" style={[s.note, { color: colors.error }]}>{M.unruled.claimFailed}</Text> : null}
+      {short ? <Text style={s.note}>{TRIPLE_COPY.sheet.also}</Text> : null}
       <Text style={s.foot}>{PRO_COPY.foot}</Text>
     </View>
   );

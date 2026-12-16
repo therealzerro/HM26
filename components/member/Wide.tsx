@@ -3,6 +3,9 @@
  * the Check button in the header where it covers nothing. Under 1024 px nothing here is drawn.
  * Draws only what the server returned; a board Free may not see yet is the same covered board as on a phone.
  */
+import { TripleMark } from '@/components/TripleMark';
+import { TRIPLE_COPY } from '@/constants/tripleCopy';
+import { triplesOf } from '@/lib/memberTriple';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { theme } from '@/constants/theme';
@@ -39,6 +42,7 @@ export function BoardsRow({ access, boards, matches, at, view, date, graded = ()
   const s = useMemo(() => makeS(colors), [colors]);
   const times = useBoardTimes();
   const today = date ?? access.today_et, held = today !== access.today_et, pro = access.pro;
+  const tripled = new Set(triplesOf(today, boards).map(t => t.digits));
   const column = (scope: Scope) => {
     const st = boardState(scope, today, boards, pro, at);
     if (st.kind !== 'open') {
@@ -58,13 +62,14 @@ export function BoardsRow({ access, boards, matches, at, view, date, graded = ()
             <TouchableOpacity key={x.rank} accessibilityRole="link" accessibilityLabel={`${C.posted[x.rank - 1]}: ${(x.bestOrder ?? x.combo).split('').join(' ')}${m ? `, ${MATCH_WORDS[m.match_type].stamp}, ${drawOf(m)}` : ''}`} onPress={open(x.rank)} style={s.row}>
               <Text style={s.place}>{C.posted[x.rank - 1]}</Text>
               {m ? <MatchTiles digits={x.bestOrder ?? x.combo} type={m.match_type} w={22} h={32} size={19} /> : <Text style={s.digits}>{x.bestOrder ?? x.combo}</Text>}
+              {tripled.has(x.bestOrder ?? '') ? <View accessible accessibilityLabel={TRIPLE_COPY.title}><TripleMark size={17} color={colors.orange} /></View> : null}
               <View style={s.match}>{m ? <><MatchPill type={m.match_type} size={9} /><Text numberOfLines={1} style={{ fontSize: 11, color: colors.text }}>{drawOf(m)}</Text></> : null}</View>
               <Text style={s.score}>{`ZK6 ${Math.round(x.energy)}`}</Text>
             </TouchableOpacity>
           );
         }) : view === 'grid' ? [0, 1, 2].map(r => (
-          <View key={r} style={s.gridRow}>{items.slice(r * 2, r * 2 + 2).map(x => <SlatePosterCard key={x.rank} pick={x} noMatch={graded(scope)} onPress={open(x.rank)} />)}{items.slice(r * 2, r * 2 + 2).length === 1 ? <View style={{ flex: 1 }} /> : null}</View>
-        )) : items.map(x => <PickCard key={x.rank} pick={x} noMatch={graded(scope)} onTap={open(x.rank)} />)}
+          <View key={r} style={s.gridRow}>{items.slice(r * 2, r * 2 + 2).map(x => <SlatePosterCard key={x.rank} pick={x} triple={tripled.has(x.bestOrder ?? '')} noMatch={graded(scope)} onPress={open(x.rank)} />)}{items.slice(r * 2, r * 2 + 2).length === 1 ? <View style={{ flex: 1 }} /> : null}</View>
+        )) : items.map(x => <PickCard key={x.rank} pick={x} triple={tripled.has(x.bestOrder ?? '')} noMatch={graded(scope)} onTap={open(x.rank)} />)}
         {!pro && scope !== 'allday' ? <Text style={s.after}>{PRO_COPY.where.boardAfter}</Text> : null}
       </View>
     );

@@ -11,6 +11,7 @@ import { storage } from '@/lib/storage';
 import { getTodayET } from '@/lib/dateUtils';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useEnergyBandHitRates, bandFor } from '@/hooks/useEnergyBandHitRates';
+import { TripleMark } from './TripleMark';
 import { PickExplainerModal } from './PickExplainerModal';
 import { WEB_MEMBER } from '@/lib/webMember';
 
@@ -137,9 +138,11 @@ interface PickCardProps {
   onUnlock?: () => void;
   /** Member web build only: a graded past board; this number matched nothing. */
   noMatch?: boolean;
+  /** This exact order is on all three of the day's boards: ember edge and line. Absent = the card as it always was. */
+  triple?: boolean;
 }
 
-export function PickCard({ pick, onTap, onUnlock, noMatch }: PickCardProps) {
+export function PickCard({ pick, onTap, onUnlock, noMatch, triple }: PickCardProps) {
   const { colors, shadows, scheme } = useTheme();
   const s = useMemo(() => makeS(colors, shadows), [colors, shadows]);
   const SIGNAL_COLORS = useMemo(() => signalColors(colors), [colors]);
@@ -281,6 +284,7 @@ export function PickCard({ pick, onTap, onUnlock, noMatch }: PickCardProps) {
         isHit && { borderColor: hitColor, borderWidth: 1.5, shadowColor: hitColor, shadowOpacity: hitAnim as unknown as number, shadowRadius: 14, elevation: 10 },
         !isHit && isHot && { borderColor: heat.color, borderWidth: 1.5 },
         !isHit && isHot && { shadowColor: heat.color, shadowOpacity: glowAnim as unknown as number, shadowRadius: 12, elevation: 8 },
+        !isHit && triple && { borderColor: colors.orange, borderWidth: 1.5 },
       ]}
     >
       <TouchableOpacity
@@ -302,6 +306,7 @@ export function PickCard({ pick, onTap, onUnlock, noMatch }: PickCardProps) {
           </View>
         )}
         {noMatch && !isHit ? <View style={[s.hitBanner, { borderColor: colors.border }]}><Text style={[s.hitBannerText, { color: colors.textSecondary }]}>NO MATCH</Text></View> : null}
+        {triple ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 8 }}><TripleMark size={16} color={colors.orange} /><Text style={{ fontSize: 12, fontWeight: '900', letterSpacing: 1.2, color: colors.orange }}>TRIPLE BOARD SIGNAL</Text></View> : null}
         {/* ── HOT STREAK banner ── */}
         {isHotStreak && !isHit && !noMatch && (
           <View style={s.hotStreakBanner}>

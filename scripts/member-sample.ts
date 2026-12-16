@@ -10,13 +10,17 @@ export const today = et(new Date());
 export const day = (n: number) => new Date(Date.parse(today + 'T12:00:00Z') + n * 86_400_000).toISOString().slice(0, 10);
 const SAMPLE = ['681', '274', '905', '338', '160', '729'];
 const rnd = (seed: number) => { const x = Math.sin(seed * 9301 + 49297) * 233280; return x - Math.floor(x); };
+// SAMPLE_TRIPLE=1 (or 2): that many of today's numbers are on all three boards, and one of yesterday's.
+const TRIPLES = Number(process.env.SAMPLE_TRIPLE ?? 0);
+const TRIPLE_AT = [{ allday: 2, midday: 4, evening: 1 }, { allday: 5, midday: 1, evening: 6 }] as const;
+const tripled = (i: number, scope: 'allday' | 'midday' | 'evening', rank: number) => { const t = TRIPLE_AT.slice(0, i === 0 ? TRIPLES : i === -1 && TRIPLES ? 1 : 0).findIndex(x => x[scope] === rank); return t < 0 ? null : (i === 0 ? ['573', '046'] : ['318'])[t]; };
 function boards(from: string, to: string, pro: boolean) {
   const rows: unknown[] = [];
   for (let i = -44; i <= 0; i++) {
     const d = day(i); if (d < from || d > to) continue;
     for (const [si, scope] of (['allday', 'midday', 'evening'] as const).entries()) {
       if (!pro && i === 0 && scope !== 'allday') continue;
-      SAMPLE.forEach((n, k) => rows.push({ slate_date: d, scope, rank: k + 1, posted_order: i === 0 ? String((Number(n) + si * 111) % 1000).padStart(3, '0') : String(Math.floor(rnd(i * 31 + si * 7 + k) * 1000)).padStart(3, '0'), combo_set: n, board_set_at: `${d}T12:5${k}:00Z`,
+      SAMPLE.forEach((n, k) => rows.push({ slate_date: d, scope, rank: k + 1, posted_order: tripled(i, scope, k + 1) ?? (i === 0 ? String((Number(n) + si * 111) % 1000).padStart(3, '0') : String(Math.floor(rnd(i * 31 + si * 7 + k) * 1000)).padStart(3, '0')), combo_set: (tripled(i, scope, k + 1) ?? n).split('').sort().join(''), board_set_at: `${d}T12:5${k}:00Z`,
         energy_score: Math.round(98 - k * 7 - rnd(i + k) * 6), signal_box: 0.9 - k * 0.09, signal_pburst: 0.75 - k * 0.07, signal_co: 0.6 + (k % 2) * 0.2, signal_burst: 0.4 + k * 0.05 }));
     }
   }
@@ -96,6 +100,8 @@ function sampleAnswer0(fn: string | undefined, body: any, pro: boolean): unknown
     return ({ allowed: true, from: body.p_days ? day(-(body.p_days - 1)) : '2026-04-09', to: today, session: body.p_session ?? null, draws, sets, any, front: pos(3), split: pos(17), back: pos(29) });
   }
   if (fn === 'pro_entitlements') return (pro ? [{ source: 'sample', starts_at: day(-30) + 'T00:00:00Z', expires_at: null, status: 'active' }] : []);
+  if (fn === 'member_triple') return pro ? { n: TRIPLES, rows: TRIPLE_AT.slice(0, TRIPLES).map((places, i) => ({ digits: ['573', '046'][i], places })) } : { n: TRIPLES };
+  if (fn === 'triple_board_days') return { days: 17, of: 197, from: '2026-04-09', through: day(-1) };
   if (fn === 'profiles') return ([{ home_stream: 'FL' }]);
   return ([]);
 }

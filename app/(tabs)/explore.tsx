@@ -53,6 +53,7 @@ import { scopeAccent } from '@/lib/scopeAccent';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getTodayET } from '@/lib/dateUtils';
 import { RegenConfirmationModal } from '@/components/RegenConfirmationModal';
+import { PhoneTriple, usePhoneTriple } from '@/components/PhoneTriple';
 import { ScopeSegment } from '@/components/ScopeSegment';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { HitCard } from '@/components/HitCard';
@@ -112,6 +113,7 @@ export default function SlatesScreen() {
   const isFree = user?.role === 'free';
   const isAdmin = user?.role === 'admin';
   const isPro = user?.role === 'premium';
+  const triple = usePhoneTriple(!!user && !isFree, true, snapshot?.updated_at_et);
   const PRO_DAILY_CREDITS = 3;
   const creditsRemaining = Math.max(0, PRO_DAILY_CREDITS - creditsUsed);
 
@@ -438,11 +440,12 @@ export default function SlatesScreen() {
             // share of available container height (flex:1); the tile
             // content is dense enough to fit even on iPhone SE.
             <View style={s.gridContainer}>
+              <PhoneTriple read={triple} slim inset={8} />
               <View style={s.gridArea}>
                 {[0, 1, 2].map(row => (
                   <View key={row} style={s.gridRow}>
                     {filtered.slice(row * 2, row * 2 + 2).map(pick => (
-                      <SlatePosterCard key={`grid-${pick.rank}`} pick={pick} onPress={() => pick.locked ? router.push('/paywall') : setDetail(pick)} />
+                      <SlatePosterCard key={`grid-${pick.rank}`} pick={pick} triple={!!triple?.digits.has(pick.bestOrder ?? '')} onPress={() => pick.locked ? router.push('/paywall') : setDetail(pick)} />
                     ))}
                     {filtered.slice(row * 2, row * 2 + 2).length < 2 && <View style={{ flex: 1 }} />}
                   </View>
@@ -464,6 +467,7 @@ export default function SlatesScreen() {
                 };
                 return (
                   <>
+                    <PhoneTriple read={triple} slim />
                     {locked.length > 0 && (
                       <LockedPicksSummary lockedPicks={locked} onUnlock={() => router.push('/paywall')} onWatchAd={handleAdTap} />
                     )}
@@ -475,6 +479,7 @@ export default function SlatesScreen() {
                       >
                         <PickCard
                           pick={pick}
+                          triple={!!triple?.digits.has(pick.bestOrder ?? '')}
                           onTap={() => setDetail(pick)}
                           onUnlock={() => router.push('/paywall')}
                         />

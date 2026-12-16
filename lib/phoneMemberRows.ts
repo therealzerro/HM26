@@ -10,6 +10,7 @@
  */
 import { STREAMS } from '@/site/streams';
 import { addDays, easternClock, freeReleased } from './memberClock';
+import { triplesOf, type Triple } from './memberTriple';
 import type { BoardRow, BoardTime, MatchRow, ResultRow, Scope } from './memberData';
 
 export const RECORD_FROM = '2026-04-09';
@@ -48,6 +49,13 @@ export function wholeBoards(rows: readonly TrackRow[]): BoardRow[] {
 }
 const open = (b: { scope: Scope; slate_date: string }, pro: boolean, now: number) => pro || freeReleased(b.scope, b.slate_date, now);
 export const openBoards = (rows: readonly TrackRow[], pro: boolean, now: number): BoardRow[] => wholeBoards(rows).filter(b => open(b, pro, now));
+
+/** The server's member_triple, worked out here: Free gets how many, and only once the All-Day board is open to Free. Never a number or a place. */
+export function tripleAnswer(rows: readonly TrackRow[], pro: boolean, today: string, now: number): { n: number | null; rows?: Triple[] } {
+  if (!pro && !freeReleased('allday', today, now)) return { n: null };
+  const t = triplesOf(today, wholeBoards(rows));
+  return pro ? { n: t.length, rows: t } : { n: t.length };
+}
 
 const key3 = (d: string) => d.split('').sort().join('');
 export function matchesFrom(rows: readonly TrackRow[], draws: readonly DrawRow[], pro: boolean, now: number, late: readonly LateBoard[] = []): MatchRow[] {

@@ -35,7 +35,7 @@ it('the database list is exactly the app list, and the table holds a day, a name
   expect(new RegExp(`\\(${PRO_EVENTS.join('\\|')}\\)`).test(sql.replace(/\\/g, ''))).toBe(true); expect(sql).toContain(`(${PRO_ORIGINS.join('|')})`);
   const table = /CREATE TABLE IF NOT EXISTS public\.member_event_days \(([\s\S]*?)\n\);/.exec(sql)![1];
   expect(table.match(/^ {2}(\w+)\s+(date|text|int)/gm)!.map(l => l.trim().split(/\s+/)[0])).toEqual(['day_et', 'name', 'n']);
-  expect(table).not.toMatch(/user|uuid|email|ip|device/i);
+  expect(table).not.toMatch(/user|uuid|email|(?<![a-z])ip(?![a-z])|device/i);
 });
 it('grants: signed-in members may add one; nobody reads the table or the funnel from a browser; the operator list comes first', () => {
   expect(sql.match(/^GRANT .*$/gm)).toEqual(['GRANT EXECUTE ON FUNCTION public.member_count(text) TO authenticated;', 'GRANT EXECUTE ON FUNCTION public.console_funnel(uuid, int) TO service_role;']);

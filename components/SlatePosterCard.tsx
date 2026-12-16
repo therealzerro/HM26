@@ -21,6 +21,7 @@ import { theme } from '@/constants/theme';
 import { darkColors, heatColor, heatLabel, type ColorTokens } from '@/lib/theme';
 import { scopeAccent } from '@/lib/scopeAccent';
 import { PickItem } from './PickCard';
+import { TripleMark } from './TripleMark';
 import { RedactedDigitRow } from './pickVisuals';
 import { formatHitContext } from '@/lib/hitToPickItem';
 import { WEB_MEMBER } from '@/lib/webMember';
@@ -50,9 +51,11 @@ interface SlatePosterCardProps {
   redact?: boolean;
   /** Member web build only: a graded past board; this number matched nothing. */
   noMatch?: boolean;
+  /** This exact order is on all three of the day's boards: ember edge and mark. Absent = the card as it always was. */
+  triple?: boolean;
 }
 
-export function SlatePosterCard({ pick, onPress, redact = false, noMatch = false }: SlatePosterCardProps) {
+export function SlatePosterCard({ pick, onPress, redact = false, noMatch = false, triple = false }: SlatePosterCardProps) {
   const stampPress = useStampPress();   // member web build only: {} everywhere else
   // LIGHT-01 mode lock: dark palette regardless of the phone's theme.
   const colors = darkColors;
@@ -81,8 +84,9 @@ export function SlatePosterCard({ pick, onPress, redact = false, noMatch = false
   // Redaction overrides hit/normal border styling. When redacted, the card
   // edge picks up a cyan "premium gated" glow so the viewer reads it as
   // intentionally hidden rather than broken.
-  const borderC = redact ? colors.cyan : (isHit ? stampColor : tc + '66');
-  const shadowC = redact ? colors.cyan : (isHit ? stampColor : tc);
+  const ember = triple && !redact && !isLocked;
+  const borderC = redact ? colors.cyan : (isHit ? stampColor : ember ? colors.orange : tc + '66');
+  const shadowC = redact ? colors.cyan : (isHit ? stampColor : ember ? colors.orange : tc);
 
   return (
     <TouchableOpacity
@@ -107,6 +111,7 @@ export function SlatePosterCard({ pick, onPress, redact = false, noMatch = false
             </View>
           );
         })()}
+        {ember ? <View accessible accessibilityLabel="Triple Board Signal"><TripleMark size={15} color={colors.orange} /></View> : null}
         <View style={{ flex: 1 }} />
         <View style={[gt.tempBadge, { borderColor: tc, shadowColor: tc }]}>
           <Text style={[gt.tempLabel, { color: tc }]}>{WEB_MEMBER ? 'ZK6' : tLabel}</Text>

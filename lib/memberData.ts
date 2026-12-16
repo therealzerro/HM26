@@ -69,6 +69,11 @@ export interface BoardTime { slate_date: string; scope: Scope; board_set_at: str
   /** Could have read its own result (1c): the server sends none of its matches. */ no_marks?: boolean }
 export const getBoardTimes = (s: MemberSession, d: Deps = defaultDeps()) => rpc<BoardTime[]>(s, 'member_board_times', {}, d);
 
+/** Today's Triple Board Signal. Free: { n }, and n is null until the All-Day board is open to Free. Pro also gets the rows. */
+export const getTriple = (s: MemberSession, d: Deps = defaultDeps()) => rpc<unknown>(s, 'member_triple', {}, d);
+/** Days with a triple, of days with three whole boards, through yesterday. The same public count for everyone. */
+export const getTripleDays = (s: MemberSession, d: Deps = defaultDeps()) => rpc<unknown>(s, 'triple_board_days', {}, d);
+
 /** LAUNCH-1 4d: counts over every posted board since April 9, 2026, through the last day whose draws are surely in. The same answer for Free and Pro. */
 export interface RecordCounts { from: string; through: string; boards: number; straight: number; any_order: number; no_match: number }
 export const getRecordCounts = (s: MemberSession, d: Deps = defaultDeps()) => rpc<RecordCounts | null>(s, 'member_record_counts', {}, d);

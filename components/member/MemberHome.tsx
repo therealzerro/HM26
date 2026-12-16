@@ -29,6 +29,8 @@ import { HeatCheckFAB } from '@/components/HeatCheckFAB';
 import { LoadingPhrase } from '@/components/LoadingPhrase';
 import { CosmicBackground } from '@/components/CosmicBackground';
 import { EnergySparkline } from '@/components/EnergySparkline';
+import { TripleCard } from '@/components/member/Triple';
+import { triplesOf } from '@/lib/memberTriple';
 import { ScopeSegment } from '@/components/ScopeSegment';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { BrandMark } from '@/components/BrandMark';
@@ -169,6 +171,7 @@ export default function MemberHome() {
   const times = useBoardTimes();
   const board = useMemo(() => (state ? boardState(scope, today, state.data.boards, pro, state.at) : null), [state, scope, today, pro]);
   const items = useMemo((): PickItem[] => (board?.kind === 'open' && state ? board.picks.map(r => toPickItem(r, state.data.matches, times)) : []), [board, state, times]);
+  const tripled = useMemo(() => new Set(state ? triplesOf(today, state.data.boards).map(t => t.digits) : []), [state, today]);
   const rowOf = (rank: number) => (board?.kind === 'open' ? board.picks.find(r => r.rank === rank) : undefined);
   const matches = useMemo(() => (state ? state.data.matches.filter(x => x.slate_date === today) : []), [state, today]);
   // M5-R2 3a: every board's matches, Free and Pro alike, once the draw is graded. Straight first, then box, then by state.
@@ -219,6 +222,7 @@ export default function MemberHome() {
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={C.visit.dismiss} onPress={() => { setLineGone(true); if (state) void dismissHomeLine(state.data.user); }} style={s.homeLineX}><X size={18} color={colors.textSecondary} /></TouchableOpacity>
               </View>
             ) : null}
+            <TripleCard pro={pro} today={today} boards={state.data.boards} at={state.at} inset={theme.layout.screenInset} />
             {/* ── Unified hero: average score · matches today · next draw ── */}
             <View style={s.heroStat}>
               <View style={s.heroCol}>
@@ -276,7 +280,7 @@ export default function MemberHome() {
 
               {wide && state ? <BoardsRow access={state.access} boards={state.data.boards} matches={matches} at={state.at} view="rows" /> : items.map(pick => {
                 const r = rowOf(pick.rank);
-                return <PickCard key={`${pick.rank}-${pick.combo}`} pick={pick} onTap={r ? go(numberPath(r)) : undefined} />;
+                return <PickCard key={`${pick.rank}-${pick.combo}`} pick={pick} triple={tripled.has(pick.bestOrder ?? '')} onTap={r ? go(numberPath(r)) : undefined} />;
               })}
 
               {/* P5.1: the first day only. */}

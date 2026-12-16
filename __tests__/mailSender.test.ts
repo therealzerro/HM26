@@ -2,7 +2,7 @@
 import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { LIST_DAY_CAP, MAIL_DAY_CAP, MAIL_HOST, REPLY_TO, SENDER_NAME, SIGN_IN_RESERVE, SIGN_IN_SENDER, SIGN_IN_SENDER_FALLBACK, isMailSender } from '@/constants/mail';
+import { LIST_DAY_CAP, LIST_MAIL_HOST, MAIL_DAY_CAP, MAIL_HOST, REPLY_TO, SENDER_NAME, SIGN_IN_RESERVE, SIGN_IN_SENDER, SIGN_IN_SENDER_FALLBACK, isListSender } from '@/constants/mail';
 
 const root = path.join(__dirname, '..');
 const read = (f: string) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -12,14 +12,15 @@ it('the ruled values', () => {
   expect(SIGN_IN_SENDER_FALLBACK).toBe('signin@auth.hitmasterzk.com');
   expect([MAIL_DAY_CAP, SIGN_IN_RESERVE, LIST_DAY_CAP]).toEqual([300, 100, 200]);
 });
-it('a list sender must sit on the mail subdomain', () => {
-  expect(isMailSender(`board@${MAIL_HOST}`)).toBe(true);
-  for (const a of [SIGN_IN_SENDER_FALLBACK, REPLY_TO, 'board@mail.hitmasterzk.com.example.com', 'x@y@mail.hitmasterzk.com', '@mail.hitmasterzk.com', '']) expect(isMailSender(a)).toBe(false);
+it('a list sender sits on the list subdomain, never on the sign-in one', () => {
+  expect(isListSender(`board@${LIST_MAIL_HOST}`)).toBe(true);
+  expect([LIST_MAIL_HOST, MAIL_HOST]).toEqual(['news.hitmasterzk.com', 'mail.hitmasterzk.com']);
+  for (const a of [SIGN_IN_SENDER, SIGN_IN_SENDER_FALLBACK, REPLY_TO, 'board@news.hitmasterzk.com.example.com', 'x@y@news.hitmasterzk.com', '@news.hitmasterzk.com', '']) expect(isListSender(a)).toBe(false);
 });
 it('no code file spells a sender: the constants file is the only place', () => {
   const files = execFileSync('git', ['ls-files', '*.ts', '*.tsx', '*.js', '*.mjs'], { cwd: root, maxBuffer: 1 << 26 }).toString().split('\n')
     .filter(f => f && !f.startsWith('__tests__/') && !f.startsWith('HITMASTER5-main/') && fs.existsSync(path.join(root, f)));
-  const bad = files.filter(f => f !== 'constants/mail.ts' && /signin@|(?:auth|mail)\.(?:hitmasterzk|\$\{SEARCH_SITE_HOST\})/.test(read(f)));
+  const bad = files.filter(f => f !== 'constants/mail.ts' && /signin@|(?:auth|mail|news)\.(?:hitmasterzk|\$\{SEARCH_SITE_HOST\})/.test(read(f)));
   expect(bad).toEqual([]);
 });
 it('the sign-in template carries the link as the service writes it, once, with no picture and no other link', () => {

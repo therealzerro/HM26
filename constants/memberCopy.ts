@@ -15,7 +15,7 @@ export const MEMBER_COPY = {
   sendButton: 'Email me a sign-in link',
   finePrint: '18 and over. We email you only to sign you in and about your own orders.',
   badAddress: "That doesn't look like an email address. Check it and try again.",
-  tooMany: 'Too many requests. Wait a minute and try again.',
+  tooMany: "We can't send another link right now. Check your inbox for one already sent, or try again in an hour.",
   sendFailed: "We couldn't send the link. Try again in a minute.",
   // CREATE ACCOUNT — OPERATOR ORDER 2026-12-15 ("there is no sign-up on the member page, only SIGN IN … repair
   // this path"). His order overrides the 12/14 "stay exactly as ruled" line for the sign-in page only. The words

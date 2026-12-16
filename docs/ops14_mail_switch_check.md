@@ -2,6 +2,10 @@
 
 Files only. The operator makes every change below by hand. Nothing here is done by Claude Code, and nobody writes to either provider's support.
 
+**State, as reported by Ledger 12/15 9:36 PM (not read by Claude Code):** the operator moved the mail settings at 9:18 PM. Two sign-in tests passed, one to a never-verified address. The provider's link and open tracking is ON and the link still works through it; the operator has ruled it stays on. The provider's block on unknown sending addresses is off for sending keys, because Supabase's address changes.
+
+So test 2 below no longer stops the launch: a rewritten link is expected. **Open risk, the operator's decision:** sign-in links are held in the provider's log.
+
 **What the settings must hold** (Supabase, Authentication, custom mail settings):
 sender `signin@mail.hitmasterzk.com`, name `HitMaster ZK6`. Host, port, user and sending key: from the provider's own page, typed there and nowhere else. The same values live in `constants/mail.ts` (never the key).
 
@@ -39,23 +43,19 @@ Put the Amazon host, port, user, password and sender `signin@auth.hitmasterzk.co
 
 ## The hourly limit
 
-Supabase's default with custom mail is 30 an hour for the whole project. It is an hourly limit only: nothing there enforces 300 a day.
-
-**Proposed at launch: 50 an hour.**
-
-- 300 a day is used up only after six hours at full flow, so one busy hour cannot spend the day.
-- 30 is too tight for one post in a busy group. 100 could spend the day in three hours.
-- Change it in Supabase under Authentication, Rate Limits.
+**Set to 100 an hour by the operator (recorded 12/15).** It is an hourly limit only: nothing there enforces the provider's 300 a day, so three full hours can spend a day.
 
 What a member sees:
 
-| What ran out | On the page today |
+| What ran out | On the page |
 |---|---|
-| The hourly limit, or a second request within a minute | "Too many requests. Wait a minute and try again." For the hourly limit a minute is not enough, and both arrive as the same error, so the page cannot tell them apart. |
+| The hourly limit, or a second request within a minute (both arrive as the same error) | "We can't send another link right now. Check your inbox for one already sent, or try again in an hour." (accepted 12/15) |
 | The 300 a day, if the provider refuses | "We couldn't send the link. Try again in a minute." |
 | The 300 a day, if the provider accepts and holds it | "Check your email", and nothing comes. **Not confirmed which of the two it does.** |
 
-Suggested wording for both limit cases, for Ledger: "We can't send another link right now. Check your inbox for one already sent, or try again in an hour."
+## List mail has its own subdomain
+
+Sign-in mail stays on `mail.hitmasterzk.com`. The daily board and every MAIL-1 email go out from `news.hitmasterzk.com` only. **Gate: that subdomain is set up and authenticated before any list send.** It is not set up today.
 
 ## When to leave this provider
 

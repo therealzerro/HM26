@@ -78,19 +78,17 @@ function OutLink({ url, children }: { url: string; children: string }) {
 }
 
 /** P2 (Home, Free, after the board) and P3 (Home, no board yet today). The newest entry; nothing when it is stale. */
-export function VideoCard({ place }: { place: 'board' | 'waiting' }) {
+export function VideoCard() {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
   const [ref, list] = useVideos();
   const v = list[0] && !isStale(list[0], Date.now()) ? list[0] : null;
-  const etDay = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
-  const isToday = !!v && etDay(Date.parse(v.published)) === etDay(Date.now());
   return (
     <View ref={ref} style={v ? s.card : s.marker}>
       {v ? (
         <>
-          <Text accessibilityRole="header" style={s.title}>{place === 'waiting' ? V.waiting : isToday ? V.today : V.latest}</Text>
-          {place === 'board' && !isToday ? <Text style={s.sub}>{V.posted.replace('{day}', postedDay(v.published))}</Text> : null}
+          <Text accessibilityRole="header" style={s.title}>{V.latest}</Text>
+          <Text style={s.sub}>{V.posted.replace('{day}', postedDay(v.published))}</Text>
           <View style={s.one}><VideoPlayer id={v.id} day={postedDay(v.published)} /></View>
           <OutLink url={YOUTUBE_SUBSCRIBE_URL}>{V.subscribe}</OutLink>
         </>

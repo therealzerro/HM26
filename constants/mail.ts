@@ -7,8 +7,13 @@
  */
 import { MEMBER_HELP_EMAIL, SEARCH_SITE_HOST } from './searchSite';
 
-/** The one subdomain our mail is sent from (authenticated at the mail provider 2026-12-15). */
+/** Sign-in mail only (authenticated at the mail provider 2026-12-15). */
 export const MAIL_HOST = `mail.${SEARCH_SITE_HOST}`;
+/**
+ * List mail only: the daily board and every MAIL-1 email (Ledger 2026-12-15 9:36 PM), so a complaint about list mail never
+ * touches sign-in delivery. NOT SET UP YET: it must be authenticated at the provider before any list email is sent.
+ */
+export const LIST_MAIL_HOST = `news.${SEARCH_SITE_HOST}`;
 export const SENDER_NAME = 'HitMaster ZK6';
 export const SIGN_IN_SENDER = `signin@${MAIL_HOST}`;
 /** Where a reply goes, on every email we build. */
@@ -22,5 +27,5 @@ export const MAIL_DAY_CAP = 300;
 export const SIGN_IN_RESERVE = 100;
 /** The most list emails in one day. Past this the run stops and reports; nothing is queued to the next day. */
 export const LIST_DAY_CAP = MAIL_DAY_CAP - SIGN_IN_RESERVE;
-/** A list email's sender must sit on MAIL_HOST. */
-export const isMailSender = (address: string): boolean => /^[a-z0-9._-]+@[a-z0-9.-]+$/.test(address) && address.endsWith(`@${MAIL_HOST}`);
+/** A list email's sender must sit on LIST_MAIL_HOST, never on the sign-in one. */
+export const isListSender = (address: string): boolean => /^[a-z0-9._-]+@[a-z0-9.-]+$/.test(address) && address.endsWith(`@${LIST_MAIL_HOST}`);

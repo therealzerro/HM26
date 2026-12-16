@@ -277,7 +277,7 @@ export default function MemberHome() {
               {!pro && scope !== 'allday' && board?.kind === 'open' && <Text style={{ fontSize: 12, color: colors.textTertiary, marginTop: 8 }}>{PRO_COPY.where.boardAfter}</Text>}
 
               {/* MKT-114 P3 (no board yet today, Free and Pro) and P2 (Free, after the board). */}
-              {waiting === 'notYet' ? <VideoCard key="waiting" place="waiting" /> : !pro ? <VideoCard key="board" place="board" /> : null}
+              {waiting === 'notYet' || !pro ? <VideoCard /> : null}
             </View>
 
             <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textTertiary, textAlign: 'center', paddingHorizontal: theme.layout.screenInset, marginTop: 8 }}>{C.foot}</Text>

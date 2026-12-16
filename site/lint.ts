@@ -44,6 +44,10 @@ const BRAND_ONLY: { re: RegExp; rule: string }[] = [
 /** R-A (I2): no aggregate match count as a title, H1 or selling line. */
 const HEADLINE_COUNT = /\b\d+\s+(of\s+\d+\s+)?(match(es|ed)?|signals?\s+(matched|verified)|verified)\b/i;
 
+/** Ledger 2026-12-15 9:36 PM: a number that is part of a date (12/12, Dec 12) is not a count. Everything else about the rule stands.
+ *  A slash form over 6 or 18 is never read as a date: those are our board sizes, so "6/6 verified" is a count. */
+const DATES = /\b(?:0?[1-9]|1[0-2])\/(?!0?6\b|18\b)(?:0?[1-9]|[12]\d|3[01])(?:\/\d{2,4})?(?![\d/])|\b(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:,\s*\d{4})?\b|\b\d{4}-\d\d-\d\d\b/gi;
+
 /**
  * Whitelisted blocks, by id (I4). Their text is removed before the scan, and
  * the build separately asserts each one is present VERBATIM where required.
@@ -91,7 +95,7 @@ export function lintText(page: string, where: string, raw: string, opts: { headl
     if (m) out.push({ page, where, rule: u.rule, term: m[0] });
   }
   for (const v of lintProOffer(text)) out.push({ page, where, rule: v.rule, term: v.term });
-  if (opts.headline && HEADLINE_COUNT.test(text)) out.push({ page, where, rule: 'no-aggregate-count-headline', term: text.slice(0, 80) });
+  if (opts.headline && HEADLINE_COUNT.test(text.replace(DATES, ' '))) out.push({ page, where, rule: 'no-aggregate-count-headline', term: text.slice(0, 80) });
   return out;
 }
 

@@ -50,7 +50,7 @@ describe('asking for a sign-in link', () => {
     expect(cleanEmail(' A@B.Co ')).toBe('a@b.co');
   });
   it('speaks plainly on failure and never repeats the server text', async () => {
-    await expect(requestSignInLink('a@b.co', 'x', deps(() => ({ status: 429, body: { msg: 'email rate limit exceeded' } })).d)).rejects.toThrow('Too many requests. Wait a minute and try again.');
+    await expect(requestSignInLink('a@b.co', 'x', deps(() => ({ status: 429, body: { msg: 'email rate limit exceeded' } })).d)).rejects.toThrow("We can't send another link right now. Check your inbox for one already sent, or try again in an hour.");
     await expect(requestSignInLink('a@b.co', 'x', deps(() => ({ status: 500, body: { msg: 'smtp: 535 auth failed' } })).d)).rejects.toThrow("We couldn't send the link. Try again in a minute.");
     await expect(requestSignInLink('a@b.co', 'x', deps(() => new Error('net')).d)).rejects.toThrow("We couldn't send the link. Try again in a minute.");
   });

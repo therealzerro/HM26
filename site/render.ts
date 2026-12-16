@@ -405,9 +405,11 @@ export function boardCard(ctx: Ctx, page: SourcePage, type: PageType, o: { strea
   const k = cardState(ctx);
   const shown = k.today ?? (k.st === 'a' ? k.last : null);
   const set = shown ? boardSetAt(shown.rows, ctx.data.cutoffs) : null;
-  const l1 = o.stream ? CARD.stateBefore(o.stream.name) : CARD.setBefore, l0 = o.stream ? CARD.stateSet : CARD.set;
-  const m1 = o.stream ? CARD.memberBefore(o.stream.name) : CARD.setBefore;
-  const stampText = shown && set ? (shown.final ? CARD.graded : set.before ? l1 : l0).replace('{t}', set.clock) : '';
+  // Ledger 9:36 PM: a page-only state has no graded record, so its card says when the board was set and nothing about that state's draws.
+  const po = !!o.stream?.pageOnly;
+  const l1 = po ? CARD.stateSet : o.stream ? CARD.stateBefore(o.stream.name) : CARD.setBefore, l0 = o.stream ? CARD.stateSet : CARD.set;
+  const m1 = po ? CARD.set : o.stream ? CARD.memberBefore(o.stream.name) : CARD.setBefore;
+  const stampText = shown && set ? (shown.final ? (po ? CARD.set : CARD.graded) : set.before ? l1 : l0).replace('{t}', set.clock) : '';
   const old = k.st === 'a' || k.st === 'e';
   const label = k.last && k.last.date === dayBefore(ctx.today) ? CARD.yesterday : k.last ? `The board for ${fmtShort(k.last.date)}, graded` : ''; // Ledger 2:57 PM: never "Yesterday's" unless it is
   return `<section class="bc" data-card data-st="${k.st}" data-rel="${releaseInstant(ctx.today, 'allday').getTime()}" data-ep="${esc(SITE.lead.boardEndpoint)}" data-l1="${esc(l1)}" data-l0="${esc(l0)}" data-m1="${esc(m1)}" data-m0="${esc(CARD.set)}">

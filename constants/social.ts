@@ -56,7 +56,7 @@ export const playerUrl = (id: string) => `https://www.youtube-nocookie.com/embed
 export const PRO_SHEET_VIDEO_ID: string | null = null;
 
 export const VIDEO_COPY = {
-  latest: 'Watch the latest board.', today: "Watch today's board.", waiting: 'While you wait: the last board on video.',
+  latest: 'Watch the latest video.',   // Ledger 9:36 PM: neutral everywhere, the newest video is not always a board
   posted: 'Posted {day}.', postedShort: 'Posted {day}. Under a minute.',
   videos: 'Videos', seeAll: 'See all on YouTube', subscribe: 'Subscribe on YouTube', play: 'Play the video posted {day}',
   follow: 'Follow HitMaster',

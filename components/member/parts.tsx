@@ -2,6 +2,7 @@
 import { AnchorCrop } from '@/components/member/Brand';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
+import { appPath } from '@/lib/memberSource';
 import { router } from 'expo-router';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { m, INK } from '@/components/member/MemberPage';
@@ -10,7 +11,7 @@ import { boardState, getAccess, numberPath, MemberDataError, type BoardRow, type
 import { STREAMS } from '@/site/streams';
 
 export const streamName = (code: string) => STREAMS.find(s => s.code === code)?.name ?? code;
-export const go = (path: string) => () => router.push(path as never);
+export const go = (path: string) => () => router.push(appPath(path) as never);
 
 export function Cells({ digits }: { digits: string }) {
   return (

@@ -4,6 +4,7 @@
  * writes no account, address or device beside the count (supabase/migrations/2026_12_16_p4_member_events.sql).
  * Until that migration is applied the first call is refused, and nothing more is sent for that visit.
  */
+import { localSource } from './memberSource';
 import { defaultDeps, getSession, type Deps } from './memberAuth';
 
 /** Where the Pro block was opened from (2.3 a-f, account, and Slates "More"). */
@@ -18,7 +19,7 @@ let off = false;
 export const resetCounting = (): void => { off = false; };
 /** Never waited for, never shown, never able to stop the tap it counts. */
 export async function countEvent(name: EventName, d: Deps = defaultDeps()): Promise<void> {
-  if (off) return;
+  if (off || localSource()) return;   // the phone app counts nothing here
   try {
     const s = await getSession(d); if (!s) return;
     const r = await d.fetch(`${d.url}/rest/v1/rpc/member_count`, {

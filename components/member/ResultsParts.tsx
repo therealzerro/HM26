@@ -9,11 +9,12 @@ import { theme } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
 import { RESULTS_COPY as R } from '@/constants/memberResultsCopy';
 import type { MatchRow } from '@/lib/memberData';
+import { appPath, appWords } from '@/lib/memberSource';
 import { matchLook } from '@/lib/memberMatch';
 import { MatchMark, tagged, useOpenMatch } from '@/components/member/Match';
 import { DEFAULT_PREFS, loadPrefs, monthWeeks, savePrefs, shown, traced, type ResultsPrefs } from '@/lib/memberResultsView';
 
-export const to = (path: string) => () => router.push(path as never);
+export const to = (path: string) => () => router.push(appPath(path) as never);
 export const MONO = theme.typography.fontFamily.monoBold;
 
 /** T1: the number the member tapped, and the match it carried, if any. */
@@ -103,7 +104,7 @@ export function Foot({ note }: { note?: string }) {
   return (
     <View style={{ gap: 6, marginTop: 8 }}>
       {note ? <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textSecondary }}>{note}</Text> : null}
-      <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textTertiary }}>{R.foot}</Text>
+      <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textTertiary }}>{appWords(R.foot, R.phone.foot)}</Text>
     </View>
   );
 }

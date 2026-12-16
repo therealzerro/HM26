@@ -26,7 +26,7 @@ describe('what never ships in the member build', () => {
   const covered = (f: string) => MEMBER_BUILD_EXCLUDED_ROUTES.some(x => (x.endsWith('/') ? f.startsWith(x) : f === x));
   it('every operator route and every classic screen is left out, and the bundler blocks the same list', () => {
     for (const f of ['app/(tabs)/admin.tsx', 'app/(tabs)/admin-imports.tsx', 'app/(tabs)/intelligence.tsx', 'app/(tabs)/coverage.tsx', 'app/(tabs)/zk30.tsx', 'app/brief-capture.tsx', 'app/admin-image-export.tsx', 'app/zk30-import.tsx', 'app/paywall.tsx', 'app/coming-soon.tsx',
-      'app/(tabs)/index.tsx', 'app/(tabs)/account.tsx', 'app/(tabs)/explore.tsx', 'app/(tabs)/results.tsx', 'app/(tabs)/book.tsx', 'app/(tabs)/learn.tsx', 'app/track-record.tsx', 'app/replay.tsx', 'app/pattern-explorer.tsx']) {
+      'app/(tabs)/index.tsx', 'app/(tabs)/account.tsx', 'app/(tabs)/explore.tsx', 'app/(tabs)/results/index.tsx', 'app/(tabs)/book.tsx', 'app/(tabs)/learn.tsx', 'app/track-record.tsx', 'app/replay.tsx', 'app/pattern-explorer.tsx']) {
       expect(covered(f)).toBe(true);
       expect(() => readFileSync(join(root, f))).not.toThrow(); // a renamed route would slip past the block
     }

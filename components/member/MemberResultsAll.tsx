@@ -23,6 +23,7 @@ import { addDays, boardState, clampDate, fmtDay, getBoards, getMatches, getResul
 import {
   allStatesTable, chipCounts, digitsKey, fitsChip, longDate, matchOf, matchedCount, monthLabel, monthOf, multiKeys, nextMonth, onlyMatched, openFrom, prevMonth, progress, shown, traceCount, type Chip,
 } from '@/lib/memberResultsView';
+import { appWords } from '@/lib/memberSource';
 import { STREAMS } from '@/site/streams';
 
 const SCOPE_ORDER: Scope[] = ['allday', 'midday', 'evening'];
@@ -90,7 +91,7 @@ export default function MemberResultsAll() {
         <ScrollView stickyHeaderIndices={[1]} contentContainerStyle={{ paddingBottom: 130 }}>
           <View style={{ width: '100%', maxWidth: 960, alignSelf: 'center', paddingHorizontal: 12, paddingTop: 10, gap: 10 }}>
             <Crumb items={[[R.crumb, '/results'], [R.crumbAll, null]]} />
-            <Text accessibilityRole="header" style={{ fontSize: 22, lineHeight: 28, fontWeight: '900', color: colors.text }}>{R.allH}</Text>
+            <Text accessibilityRole="header" style={{ fontSize: 22, lineHeight: 28, fontWeight: '900', color: colors.text }}>{appWords(R.allH, R.phone.allH)}</Text>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${R.pickDay}: ${longDate(d.date)}`} onPress={() => setPicking(monthOf(d.date))}
               style={{ minHeight: 56, borderRadius: 12, borderWidth: 1, borderColor: colors.cyan + '66', backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 6, justifyContent: 'center' }}>
               <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 0.6, color: colors.cyan }}>{R.pickDay}</Text>
@@ -162,7 +163,7 @@ export default function MemberResultsAll() {
 
           <View style={{ backgroundColor: colors.background }}>
             <View style={{ width: '100%', maxWidth: 960, alignSelf: 'center', flexDirection: 'row', borderBottomWidth: 1.5, borderBottomColor: colors.purple + '66', paddingHorizontal: 12, minHeight: 36, alignItems: 'center', marginTop: 8 }}>
-              <Text style={{ flex: 1.25, fontSize: 11, fontWeight: '900', letterSpacing: 1, color: colors.textSecondary }}>{R.cols.lottery.toUpperCase()}</Text>
+              <Text style={{ flex: 1.25, fontSize: 11, fontWeight: '900', letterSpacing: 1, color: colors.textSecondary }}>{appWords(R.cols.lottery, R.phone.lottery).toUpperCase()}</Text>
               <Text style={{ flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '900', letterSpacing: 1, color: colors.gold }}>{R.cols.midday.toUpperCase()}</Text>
               <Text style={{ flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '900', letterSpacing: 1, color: colors.purple }}>{R.cols.evening.toUpperCase()}</Text>
             </View>

@@ -299,6 +299,16 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Checks:** full suite 48 suites, 720/720 (8 new P3 tests). posted-order, pro-offer, search-site, brand-voice scans OK. Review pictures retaken: see the report on issue #3.
 - **Not done here:** nothing deployed; preview still shows `f2955a0` until the operator's member-deploy run.
 
+### PHONE-R1 — one Results and one Track record for both apps (operator, 2026-12-16) — BUILT, NOT RELEASED
+- **Order:** "the verified track record in the web app is not synced with the app … i want the mobile app results page to be redesigned closely following the web app's, our daily reels need to extremely closely match the web app". This is the operator's word for these subscriber screens.
+- **How:** the phone app draws the web app's own screens (`components/member/MemberResultsTab`, `MemberRecord`, `MemberNumber`, `MemberDraws`). They ask `lib/memberData.ts`; `lib/memberSource.ts` lets the phone app answer from its own reads (`lib/phoneMember.ts`, rules in `lib/phoneMemberRows.ts`, the same rules as the member SQL). Plan = the phone app's own role; Free gets the same covered boards, 45 days and Pro sheet. The member web build holds none of it (test).
+- **Replaced:** `app/(tabs)/results.tsx` (1,202 lines) and the old `app/track-record.tsx`. Gone with them: the followed-states filter on Results (the first followed state opens as the member's state), the streak chip, the share button on a match, the stats sheet, inline replay.
+- **Matches are worked out from the results**, not from stored hit flags (BUG-162 class). Live check 2026-11-17→12-16: 139 matches, 22 straight, 29/29 days on the phone app, Free and Pro; the same as a separate recount with late boards in.
+- **The web app shows the same figures only after the M5-R2 migration is applied**; until then it leaves out 12/08 (135 / 21).
+- **Words:** the phone app prints no game name and no "lottery" (`appWords`, `appGame`; `scripts/phone-shots.ts` fails on one).
+- **Verify reel** (`scripts/render-verification-reel.ts`): films the new record screen; reads marks (`data-tr-day`, `data-tr-row`, `data-tr-number`) instead of guessing from text. **Found while building: digits are now one tile each, so the public cut's three-digit mask would have let them through. Tiles are masked and the audit fails closed if it finds no marks or any digit left.** Both cuts rendered locally for 12/15, exit 0, nothing published. `verify_midday` not run (needs a same-day board).
+- Pictures: `docs/phone_results_shots/`.
+
 ### M5-R2 + LAUNCH-1 section 4 — match colours, the graded board, and Slates after midnight (2026-12-16) — BUILT, NOT DEPLOYED
 - **One rule for a match** (`lib/memberMatch.ts` `matchLook`, pieces in `components/member/Match.tsx`): straight = `colors.gold` filled + star, box = `colors.success` filled + target (the classic tokens, `SlatePosterCard.tsx`). Every member screen asks it. Text on both fills passes AA in both themes (test).
 - **A hidden fault fixed:** a drawn number held by two boards took the FIRST match found, so an any-order match could hide an exact-order one. `matchOf` now returns the best.

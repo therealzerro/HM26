@@ -5,6 +5,8 @@
  */
 export const RESULTS_COPY = {
   title: 'Pick 3 Results',
+  // The same lines in the phone app, which keeps the app's own voice (no game name, no "lottery"). MINE.
+  phone: { title: 'Results', allH: 'Results: All States', lottery: 'State', foot: 'Results are entered by hand from published results.' },
   chooseState: 'Choose your state',
   allOf: 'All {State} results',
   quick: { all: 'All states', search: 'Search a number', past: 'Past results', matches: 'Matches' },

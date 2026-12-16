@@ -6,7 +6,7 @@
  * No list, an empty list or a stale newest entry = no card. Links out are plain links that open a new tab.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, Linking, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
 import {
@@ -15,7 +15,7 @@ import {
 } from '@/constants/social';
 import { useTheme, type ColorTokens } from '@/lib/theme';
 
-const openOut = (url: string) => () => { if (Platform.OS === 'web') window.open(url, '_blank', 'noopener'); };
+const openOut = (url: string) => () => { if (Platform.OS === 'web') window.open(url, '_blank', 'noopener'); else void Linking.openURL(url); };
 
 let asked: Promise<VideoEntry[]> | null = null;
 const loadVideos = (): Promise<VideoEntry[]> => (asked ??= fetch(SEARCH_SITE_ORIGIN + VIDEO_LIST_PATH, { credentials: 'omit', referrerPolicy: 'no-referrer' })

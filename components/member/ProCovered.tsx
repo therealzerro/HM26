@@ -25,6 +25,7 @@ import { PRO_PRICE_DISPLAY, PRO_PRICE_USD, SOCIAL_PRO_URL } from '@/constants/pr
 import { MEMBER_COPY as M } from '@/constants/memberCopy';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { claimFacebook, getSession } from '@/lib/memberAuth';
+import { localSource } from '@/lib/memberSource';
 import { countEvent, type ProEvent, type ProOrigin } from '@/lib/memberCount';
 import type { MatchRow, Scope } from '@/lib/memberData';
 import { MatchTiles } from '@/components/member/Match';
@@ -146,9 +147,9 @@ export function ProBlock({ origin, bare }: { origin: ProOrigin; bare?: boolean }
           <Text style={[s.btnText, { color: colors.text }]}>{PRO_COPY.site}</Text>
         </TouchableOpacity>
       ) : null}
-      <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { void claim(); }} style={[s.textBtn, busy && { opacity: 0.5 }]}>
+      {localSource() ? null : <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { void claim(); }} style={[s.textBtn, busy && { opacity: 0.5 }]}>
         <Text style={s.textBtnText}>{PRO_COPY.claim}</Text>
-      </TouchableOpacity>
+      </TouchableOpacity>}
       {said === 'sent' ? <View accessibilityRole="alert" style={{ gap: 6 }}><Text style={s.note}>{M.claimAfter}</Text><Text style={s.note}>{M.claimAfter2}</Text></View> : null}
       {said === 'failed' ? <Text accessibilityRole="alert" style={[s.note, { color: colors.error }]}>{M.unruled.claimFailed}</Text> : null}
       <Text style={s.foot}>{PRO_COPY.foot}</Text>

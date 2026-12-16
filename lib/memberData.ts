@@ -7,6 +7,7 @@
  * The helpers below the fetchers are pure and only describe what came back.
  */
 import { defaultDeps, type Deps, type MemberSession } from './memberAuth';
+import { localSource } from './memberSource';
 import { RELEASE } from '../site/config';
 
 export type Scope = 'allday' | 'midday' | 'evening';
@@ -36,6 +37,7 @@ export interface MemberAccess {
 export class MemberDataError extends Error { constructor(public status: number) { super(`member data ${status}`); } }
 
 async function rpc<T>(s: MemberSession, fn: string, args: Record<string, unknown>, d: Deps): Promise<T> {
+  const local = localSource(); if (local) return (await local.answer(fn, args)) as T;   // the phone app
   const res = await d.fetch(`${d.url}/rest/v1/rpc/${fn}`, {
     method: 'POST', headers: { apikey: d.anonKey, Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args),
   });

@@ -25,6 +25,7 @@ import Link2 from 'lucide-react-native/dist/esm/icons/link-2';
 import Share2 from 'lucide-react-native/dist/esm/icons/share-2';
 import Target from 'lucide-react-native/dist/esm/icons/target';
 import Zap from 'lucide-react-native/dist/esm/icons/zap';
+import { appPath } from '@/lib/memberSource';
 import { theme } from '@/constants/theme';
 import { useTheme, heatColor } from '@/lib/theme';
 import { EnergyArc, SignalPill, makeD, type DTokens } from '@/components/pickVisuals';
@@ -44,7 +45,7 @@ import { CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
 const S = C.sheet;
 type Tab = 'intel' | 'pairs' | 'action';
 const TABS: { key: Tab; Icon: typeof Zap }[] = [{ key: 'intel', Icon: Zap }, { key: 'pairs', Icon: Link2 }, { key: 'action', Icon: Target }];
-const close = () => { if (router.canGoBack()) router.back(); else router.replace('/slates' as never); };
+const close = () => { if (router.canGoBack()) router.back(); else router.replace(appPath('/slates') as never); };
 
 /** Matches of one set on our boards, by state: how many, how many in exact order, newest date. One per (day, state). */
 function trailOf(rows: readonly MatchRow[], set: string) {

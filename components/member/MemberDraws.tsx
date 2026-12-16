@@ -11,6 +11,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import ChevronLeft from 'lucide-react-native/dist/esm/icons/chevron-left';
+import { appPath } from '@/lib/memberSource';
 import { theme } from '@/constants/theme';
 import { useTheme, type ColorTokens } from '@/lib/theme';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
@@ -37,7 +38,7 @@ export default function MemberDraws() {
     return { rows: all.filter(r => setOf(r.result_digits) === key).sort((x, y) => y.date_et.localeCompare(x.date_et) || x.jurisdiction.localeCompare(y.jurisdiction) || y.session.localeCompare(x.session)) };
   }, [digits]);
 
-  const back = () => { if (router.canGoBack()) router.back(); else router.replace('/home' as never); };
+  const back = () => { if (router.canGoBack()) router.back(); else router.replace(appPath('/home') as never); };
   const rows = state?.data.rows ?? [];
   const shown = digits ? digits.split('').join('-') : '';
 

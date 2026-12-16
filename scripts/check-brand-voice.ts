@@ -47,7 +47,7 @@ const IN_SCOPE: string[] = [
   'app.config.ts',
   'app/(tabs)/index.tsx',
   'app/(tabs)/explore.tsx',
-  'app/(tabs)/results.tsx',
+  'app/(tabs)/results/index.tsx',
   'app/(tabs)/book.tsx',
   'app/(tabs)/learn.tsx',
   'app/(tabs)/account.tsx',

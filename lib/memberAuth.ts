@@ -8,6 +8,7 @@
  *
  * Every network and storage call goes through `deps`, so the logic is testable.
  */
+import { localSource } from './memberSource';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { MEMBER_COPY as C } from '../constants/memberCopy';
@@ -91,6 +92,7 @@ export async function clearSession(d: Deps = defaultDeps()): Promise<void> { awa
 
 /** The stored session, refreshed when it is within a minute of ending. Null = signed out. */
 export async function getSession(d: Deps = defaultDeps()): Promise<MemberSession | null> {
+  const local = localSource(); if (local) return local.session;   // the phone app has no member login
   let s: MemberSession | null = null;
   try { s = JSON.parse((await d.storage.getItem(KEY)) ?? 'null'); } catch { s = null; }
   if (!s?.access_token || !s.refresh_token) return null;
@@ -124,6 +126,7 @@ const own = (s: MemberSession, d: Deps) => ({ apikey: d.anonKey, Authorization: 
 
 /** The chosen stream code, or null when none is chosen yet. */
 export async function getHomeStream(s: MemberSession, d: Deps = defaultDeps()): Promise<string | null> {
+  const local = localSource(); if (local) return local.home();
   const res = await d.fetch(`${d.url}/rest/v1/profiles?user_id=eq.${s.user_id}&select=home_stream`, { headers: own(s, d) });
   if (!res.ok) throw new MemberAuthError(C.unruled.loadFailed);
   const rows = (await res.json()) as { home_stream: string | null }[];
@@ -133,6 +136,7 @@ export async function getHomeStream(s: MemberSession, d: Deps = defaultDeps()): 
 /** Save the chosen stream: update the member's row, or create it on first login. */
 export async function setHomeStream(s: MemberSession, code: string, known: readonly string[], d: Deps = defaultDeps()): Promise<void> {
   if (!known.includes(code)) throw new MemberAuthError(C.unruled.saveFailed);
+  const local = localSource(); if (local) return local.setHome(code);
   const fail = () => new MemberAuthError(C.unruled.saveFailed);
   const upd = await d.fetch(`${d.url}/rest/v1/profiles?user_id=eq.${s.user_id}`, {
     method: 'PATCH', headers: { ...own(s, d), Prefer: 'return=representation' },

@@ -26,10 +26,12 @@ import {
   drawBlocks, lastSeven, latestDate, longDate, matchOf, matchesOf, monthEnd, monthLabel, monthOf, monthStart, nextMonth, noteRecent, loadRecent, openFrom, partLabel,
   prevMonth, stateLinks, stateTitle, streamBySlug, traceCount, traced, validMonth,
 } from '@/lib/memberResultsView';
+import { appGame, appWords } from '@/lib/memberSource';
 import { nextDraw } from '@/site/drawTimes';
 import { STREAMS, type Stream } from '@/site/streams';
 
 type Part = 'midday' | 'evening';
+const heading = (line: string, stream: Stream) => { const t = line.replace('{State}', stateTitle(stream)).replace('{Game}', appGame(stream.game)); return appWords(t, t); };
 const WIDE = 1000;
 const page = (colors: ColorTokens) => ({ flex: 1, backgroundColor: colors.background } as const);
 const col = { width: '100%', maxWidth: 960, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 130, gap: 14 } as const;
@@ -58,7 +60,7 @@ function Block({ stream, date, part, label, numbers, matches, ym, pro }: { pro: 
   const { colors } = useTheme();
   return (
     <View style={{ borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: 14, gap: 8 }}>
-      <Text style={{ fontSize: 15, fontWeight: '900', color: colors.text }}>{stream.game} {label}</Text>
+      <Text style={{ fontSize: 15, fontWeight: '900', color: colors.text }}>{`${appGame(stream.game)} ${label}`.trim()}</Text>
       <Text style={{ fontSize: 12, color: colors.textSecondary }}>{longDate(date)}</Text>
       {numbers.length === 0 ? <Text style={{ fontSize: 14, color: colors.textTertiary }}>{R.notIn}</Text> : numbers.map((n, i) => {
         const ms = matchesOf(matches, stream.code, date, part, n);
@@ -140,7 +142,7 @@ function Root() {
   return (
     <SafeAreaView style={page(colors)} edges={['top']}>
       <ScrollView contentContainerStyle={col}>
-        <H1>{R.title}</H1>
+        <H1>{appWords(R.title, R.phone.title)}</H1>
         {mine ? (
           <View style={{ gap: 10 }}>
             {mineDate ? drawBlocks(mine, rows.filter(r => r.jurisdiction === mine.code), mineDate).map(b => <Block key={b.part} stream={mine} date={mineDate} part={b.part} label={b.label} numbers={b.numbers} matches={found} pro={pro} ym={monthOf(mineDate)} />) : null}
@@ -202,7 +204,7 @@ function State({ stream }: { stream: Stream }) {
     <SafeAreaView style={page(colors)} edges={['top']}>
       <ScrollView contentContainerStyle={col}>
         <Crumb items={[[R.crumb, '/results'], [stateTitle(stream), null]]} />
-        <H1>{R.stateH.replace('{State}', stateTitle(stream)).replace('{Game}', stream.game)}</H1>
+        <H1>{heading(R.stateH, stream)}</H1>
         {home === stream.code ? <Text style={{ fontSize: 12, fontWeight: '800', color: colors.gold }}>{R.mine}</Text>
           : home !== undefined ? <TextLink label={R.makeMine} onPress={() => { void makeMine(); }} /> : null}
         {d ? (
@@ -268,7 +270,7 @@ function Past({ stream, ym }: { stream: Stream; ym?: string }) {
     <SafeAreaView style={page(colors)} edges={['top']}>
       <ScrollView contentContainerStyle={col}>
         <Crumb items={[[R.crumb, '/results'], [stateTitle(stream), `/results/${stream.slug}`], [R.links.past, null]]} />
-        <H1>{R.pastH.replace('{State}', stateTitle(stream)).replace('{Game}', stream.game)}</H1>
+        <H1>{heading(R.pastH, stream)}</H1>
         {d ? (
           <>
             <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>{monthLabel(d.month)}</Text>
@@ -340,7 +342,7 @@ function Calendar({ stream, ym }: { stream: Stream; ym?: string }) {
     <SafeAreaView style={page(colors)} edges={['top']}>
       <ScrollView contentContainerStyle={[col, { paddingHorizontal: 10 }]}>
         <Crumb items={[[R.crumb, '/results'], [stateTitle(stream), `/results/${stream.slug}`], [R.links.calendar, null]]} />
-        <H1>{R.calH.replace('{State}', stateTitle(stream)).replace('{Game}', stream.game)}</H1>
+        <H1>{heading(R.calH, stream)}</H1>
         {d ? (
           <>
             <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>{monthLabel(d.month)}</Text>

@@ -346,14 +346,13 @@ function fmtET(d: Date): string {
     (scroller.style as any).scrollBehavior = 'auto';
     (window as any).__adScroll = scroller;
     const sRect = scroller.getBoundingClientRect();
-    // Day-group date labels render the ISO date as their own text node.
-    const isoRe = /^\d{4}-\d{2}-\d{2}$/;
-    const labels = divs.filter(d => isoRe.test((d.textContent ?? '').trim()) && d.children.length === 0);
-    const yEl = labels.find(d => (d.textContent ?? '').trim() === iso);
+    // Every day carries its date as a mark (components/member/MemberRecord.tsx, data-tr-day), days with no match included.
+    const labels = divs.filter(d => d.dataset.trDay);
+    const yEl = labels.find(d => d.dataset.trDay === iso && d.textContent !== null);
     if (!yEl) return { found: false, scrollHeight: scroller.scrollHeight };
     const yTop = yEl.getBoundingClientRect().top - sRect.top + scroller.scrollTop;
     const after = labels
-      .map(d => ({ iso: (d.textContent ?? '').trim(), top: d.getBoundingClientRect().top - sRect.top + scroller.scrollTop }))
+      .map(d => ({ iso: d.dataset.trDay ?? '', top: d.getBoundingClientRect().top - sRect.top + scroller.scrollTop }))
       .filter(l => l.top > yTop + 10)
       .sort((a, b) => a.top - b.top);
     // Row count: the "N matches" chip that sits on yesterday's header line
@@ -376,24 +375,12 @@ function fmtET(d: Date): string {
     const groupEnd = after[0]?.top ?? scroller.scrollHeight;
     const rows: Array<{ top: number; height: number; straight: boolean; state: string | null }> = [];
     const all = Array.from(document.querySelectorAll('*')) as HTMLElement[];
-    const combos = all.filter(d => d.children.length === 0 && /^\d{3}$/.test((d.textContent ?? '').trim()));
-    for (const leaf of combos) {
-      const lr = leaf.getBoundingClientRect();
-      if (lr.height < 16 || lr.height > 34) continue;              // combo-sized
-      const lTop = lr.top - sRect.top + scroller!.scrollTop;
-      if (lTop < yTop || lTop >= groupEnd) continue;               // yesterday only
-      // Walk up to the row container so the hold frames the whole line, not
-      // just the digits.
-      let el: HTMLElement | null = leaf, row: HTMLElement | null = null;
-      for (let hop = 0; el && hop < 6; hop++) {
-        const h = el.getBoundingClientRect().height;
-        if (h >= 36 && h <= 160) { row = el; break; }
-        el = el.parentElement;
-      }
-      const target = row ?? leaf;
+    // 2026-12-16: the screen is the web app's. A row and its kind are marked (data-tr-row, data-tr-number); its digits are three tiles.
+    const marked = all.filter(d => d.dataset.trRow);
+    for (const target of marked) {
       const r = target.getBoundingClientRect();
       const top = r.top - sRect.top + scroller!.scrollTop;
-      if (rows.some(x => Math.abs(x.top - top) < 20)) continue;
+      if (top < yTop || top >= groupEnd) continue;                 // yesterday only
       // STRAIGHT is read from the row's full text, which DOES include the
       // nested span even though the span is not itself selectable as a div.
       // MKT-86: the STATE comes from the same text — the row's attribution
@@ -401,7 +388,7 @@ function fmtET(d: Date): string {
       // evening"); read BEFORE any public sweep rewrites it.
       const rowText = (target.textContent ?? '').trim();
       const stateM = rowText.match(/\bin ((?:[A-Z]{2}(?:,[A-Z]{2})*)|W\.Canada)\b/);
-      rows.push({ top, height: r.height, straight: /\bSTRAIGHT\b/.test(rowText), state: stateM ? stateM[1] : null });
+      rows.push({ top, height: r.height, straight: target.dataset.trRow === 'straight', state: stateM ? stateM[1] : null });
     }
     rows.sort((a, b) => a.top - b.top);
     return {
@@ -447,10 +434,10 @@ function fmtET(d: Date): string {
       const valueLeaf = (cell, label) =>
         cell ? (Array.from(cell.children).find(c => c !== label) || null) : null;
       const dLab = labelOf('DAYS'); const mLab = labelOf('MATCHES');
-      const sLab = labelOf('STRAIGHT'); const bLab = labelOf('BOX');
+      const sLab = labelOf('STRAIGHT'); const bLab = labelOf('ANY ORDER');
       const days = dLab ? ((valueLeaf(cellFor(dLab), dLab) || {}).textContent || '').trim() : '';
-      const sub = leaves.find(e => /^Across \\d+ jurisdictions/.test((e.textContent || '').trim()));
-      const jxM = sub ? (sub.textContent || '').match(/Across (\\d+) jurisdictions/) : null;
+      const sub = leaves.find(e => /^Across \\d+ states/.test((e.textContent || '').trim()));
+      const jxM = sub ? (sub.textContent || '').match(/Across (\\d+) states/) : null;
       const jx = jxM ? jxM[1] : '';
       const setCell = (label, value, newLabel) => {
         if (!label) return;
@@ -473,6 +460,14 @@ function fmtET(d: Date): string {
           e.textContent = 'Drew \\u2022\\u2022\\u2022 \\u00b7 verified against the draw results';
         }
       }
+      // 2a-bis. A number is three one-digit tiles (data-tr-number): mask each tile, and drop the number from the mark itself.
+      for (const n of Array.from(document.querySelectorAll('[data-tr-number]'))) {
+        for (const e of Array.from(n.querySelectorAll('*'))) {
+          if (e.hasAttribute('aria-label')) e.setAttribute('aria-label', '');
+          if (e.children.length === 0 && /^\\d$/.test((e.textContent || '').trim())) e.textContent = '\\u2022';
+        }
+        n.setAttribute('data-tr-number', '');
+      }
       // 2b. Text-node sweep: digits -> dots, match vocabulary -> public set,
       // attribution collapsed, sessions/icons stripped, ISO day headers
       // de-yeared (REPLACED, never hidden -- hiding reflows the page and
@@ -491,6 +486,7 @@ function fmtET(d: Date): string {
         const out = s
           .replace(/\\bSTRAIGHT\\b/g, 'EXACT ORDER')
           .replace(/\\bBOX\\b/g, 'ANY ORDER')
+          .replace(/,? \\b20\\d\\d\\b/g, '')          // a year is a digit run to the audit below
           .replace(SCOPE_WORDS, '')
           .replace(ICONS, '')
           .replace(/[ \\t]{2,}/g, ' ');
@@ -498,6 +494,9 @@ function fmtET(d: Date): string {
       }
       // 3. FAIL-CLOSED AUDIT -- prove the sweep found what it protects.
       const bad = [];
+      const held = Array.from(document.querySelectorAll('[data-tr-number]'));
+      if (!held.length) bad.push('no data-tr-number mark found: the record screen changed, so the number tiles cannot be proven masked');
+      for (const n of held) if (/\\d/.test((n.textContent || '') + n.getAttribute('data-tr-number'))) bad.push('number tile: "' + (n.textContent || '') + '"');
       const nowLeaves = Array.from(document.querySelectorAll('*'))
         .filter(e => e.children.length === 0 && (e.textContent || '').trim().length > 0
           && e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT' && e.tagName !== 'NOSCRIPT');
@@ -546,9 +545,9 @@ function fmtET(d: Date): string {
       };
       setCell('MATCHES', ${JSON.stringify(vals.pub)}, 'PUBLISHED');
       setCell('STRAIGHT', ${JSON.stringify(vals.grd)}, 'GRADED');
-      setCell('BOX', ${JSON.stringify(vals.gap)}, 'ELAPSED');
+      setCell('ANY ORDER', ${JSON.stringify(vals.gap)}, 'ELAPSED');
       setCell('DAYS', ${JSON.stringify(vals.n)}, 'MIDDAY MATCHES');
-      const sub = leaves.find(e => /^Across \\d+ jurisdictions/.test((e.textContent || '').trim()));
+      const sub = leaves.find(e => /^Across \\d+ states/.test((e.textContent || '').trim()));
       if (sub) sub.textContent = ${JSON.stringify(vals.sub)}; else miss.push('sub-line');
       return miss;
     })()`) as string[];

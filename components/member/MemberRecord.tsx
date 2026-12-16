@@ -12,7 +12,7 @@
  */
 import { ReceiptsLine } from '@/components/member/Social';
 import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import ChevronLeft from 'lucide-react-native/dist/esm/icons/chevron-left';
@@ -41,13 +41,17 @@ const dayLabel = (date: string, today: string) => (date === today ? C.ledger.tod
 type Period = number | 'all';
 type ScopeFilter = 'all' | Scope;
 
-export default function MemberRecord() {
+/** Marks the reel rig reads (scripts/render-verification-reel.ts): a day, a row and its kind, a row's number. Web only, never shown. */
+const mark = (m: Record<string, string>) => (Platform.OS === 'web' ? ({ dataSet: m } as object) : {});
+
+/** `capture` is the phone app's reel view (/track-record?capture=1): no controls, no links, figures at rest. The rows are the same. */
+export default function MemberRecord({ capture = false, scope: startScope = 'all' }: { capture?: boolean; scope?: ScopeFilter } = {}) {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
   const wide = useWide(), gutter = useGutter();
   const band = wide ? { paddingHorizontal: gutter } : undefined;
   const [period, setPeriod] = useState<Period>(30);
-  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all');
+  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>(startScope);
 
   const { state, failed, reload } = useMemberLoad(async (ses, a) => {
     const want = period === 'all' ? a.history_from : addDays(a.today_et, -(period - 1));
@@ -92,9 +96,9 @@ export default function MemberRecord() {
           <Text style={s.subtitle}>{R.sub.replace('{period}', label || R.last.replace('{n}', String(period === 'all' ? span : period)))}</Text>
         </View>
       </View>
-      <ReceiptsLine />
+      {capture ? null : <ReceiptsLine />}
 
-      <View style={[s.controlsRow, band]}>
+      {capture ? null : <View style={[s.controlsRow, band]}>
         {options.map(w => (
           <TouchableOpacity key={String(w)} style={[s.pill, period === w && s.pillOn]} onPress={() => setPeriod(w)} accessibilityRole="button" accessibilityState={{ selected: period === w }}>
             <Text style={[s.pillText, period === w && s.pillTextOn]}>{w === 'all' ? R.all : `${w}D`}</Text>
@@ -106,7 +110,7 @@ export default function MemberRecord() {
             <Text style={[s.pillText, scopeFilter === sc && s.pillTextOn]}>{sc === 'all' ? R.allScopes : `${SCOPE_ICON[sc]} ${SCOPE_LABEL[sc]}`}</Text>
           </TouchableOpacity>
         ))}
-      </View>
+      </View>}
 
       {failed ? (
         <View style={{ padding: 20 }}><LoadFailed retry={() => { void reload(); }} /></View>
@@ -127,13 +131,13 @@ export default function MemberRecord() {
         <ScrollView contentContainerStyle={[s.scroll, wide && wideCol]} showsVerticalScrollIndicator={false}>
           <View style={s.summaryCard}>
             <View style={s.summaryRow}>
-              <SummaryStat value={summary.total} label={R.matches} color={colors.cyan} />
+              <SummaryStat snap={capture} value={summary.total} label={R.matches} color={colors.cyan} />
               <View style={s.summaryDivider} />
-              <SummaryStat value={summary.straight} label={R.straight} color={colors.gold} />
+              <SummaryStat snap={capture} value={summary.straight} label={R.straight} color={colors.gold} />
               <View style={s.summaryDivider} />
-              <SummaryStat value={summary.box} label={R.box} color={colors.success} />
+              <SummaryStat snap={capture} value={summary.box} label={R.box} color={colors.success} />
               <View style={s.summaryDivider} />
-              <SummaryStat value={summary.days} suffix={`/${daysDen}`} label={R.days} color={colors.purple} />
+              <SummaryStat snap={capture} value={summary.days} suffix={`/${daysDen}`} label={R.days} color={colors.purple} />
             </View>
             <Text style={s.summarySub}>{R.across.replace('{n}', String(summary.states)).replace('{period}', label)}</Text>
           </View>
@@ -149,10 +153,10 @@ export default function MemberRecord() {
             }); })} /> : null}
           {(wide ? [] : days).map(date => { const g = byDay.get(date); return !g ? (
             // 1.4: a day with no match is listed too, one dim line.
-            <View key={date} style={s.noMatchRow}><Text style={s.noMatchDate}>{dayLabel(date, today)}</Text><Text style={s.noMatchText}>{R.noMatch}</Text></View>
+            <View key={date} {...mark({ trDay: date })} style={s.noMatchRow}><Text style={s.noMatchDate}>{dayLabel(date, today)}</Text><Text style={s.noMatchText}>{R.noMatch}</Text></View>
           ) : (
             <View key={g.date} style={s.daySection}>
-              <View style={s.dayHeader}>
+              <View {...mark({ trDay: g.date })} style={s.dayHeader}>
                 <Text style={s.dayLabel}>{dayLabel(g.date, today)}</Text>
                 {g.date >= addDays(today, -1) ? <Text style={s.dayDate}>{fmtShort(g.date)}</Text> : null}
                 <View style={s.dayBadge}><Text style={s.dayBadgeText}>{g.rows.length === 1 ? R.dayOne : R.dayMany.replace('{n}', String(g.rows.length))}</Text></View>
@@ -162,10 +166,10 @@ export default function MemberRecord() {
                 const straight = x.match_type === 'straight';
                 const shown = straight ? x.result_digits : x.posted_order, late = lateSet(x, times);
                 return (
-                  <TouchableOpacity key={i} style={[s.hitRow, { borderLeftColor: tint }]} onPress={() => openMatch(x)} activeOpacity={0.85}
+                  <TouchableOpacity key={i} {...mark({ trRow: x.match_type })} style={[s.hitRow, { borderLeftColor: tint }]} onPress={() => openMatch(x)} activeOpacity={0.85}
                     accessibilityRole="button" accessibilityLabel={`${shown}, ${MATCH_WORDS[x.match_type].stamp}, ${streamName(x.jurisdiction)}`}>
                     <Text style={s.hitSessIcon}>{SESSION_ICON[x.session] ?? '◈'}</Text>
-                    <MatchTiles digits={shown} type={x.match_type} w={20} h={30} size={17} />
+                    <View {...mark({ trNumber: shown })}><MatchTiles digits={shown} type={x.match_type} w={20} h={30} size={17} /></View>
                     <View style={{ flex: 1 }}>
                       <MatchPill type={x.match_type} size={10} />
                       <Text style={s.hitMain}>
@@ -183,7 +187,7 @@ export default function MemberRecord() {
           ); })}
 
           {/* 2.3d: the rows older than the Free window are Pro's. */}
-          {a && !a.pro ? <CoveredRow origin="record" line={PRO_COPY.where.record} /> : null}
+          {a && !a.pro && !capture ? <CoveredRow origin="record" line={PRO_COPY.where.record} /> : null}
 
           <View style={s.brandFooter}>
             <Text style={s.brandWordmark}>HITMASTER <Text style={{ color: colors.cyan }}>ZK6</Text></Text>
@@ -198,10 +202,10 @@ export default function MemberRecord() {
   );
 }
 
-function SummaryStat({ value, label, color, suffix }: { value: number; label: string; color: string; suffix?: string }) {
+function SummaryStat({ value, label, color, suffix, snap }: { value: number; label: string; color: string; suffix?: string; snap?: boolean }) {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
-  const display = useCountUp(value);
+  const display = useCountUp(value, snap ? { duration: 0 } : undefined);
   return (
     <View style={s.summaryStat}>
       <Text style={[s.summaryValue, { color }]}>{display}{suffix ?? ''}</Text>

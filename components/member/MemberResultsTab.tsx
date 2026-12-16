@@ -18,9 +18,10 @@ import { BoltLoader, EmptyAnchor } from '@/components/member/Brand';
 import { CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
 import { Crumb, Foot, MONO, MonthGrid, Num, SortSwitch, TraceBar, to, usePrefs, useTrace } from '@/components/member/ResultsParts';
 import MemberResultsAll from '@/components/member/MemberResultsAll';
+import { WideTable, useWide } from '@/components/member/Wide';
 import { getHomeStream, getSession, setHomeStream } from '@/lib/memberAuth';
 import { countEvent } from '@/lib/memberCount';
-import { addDays, easternClock, getMatches, getResults, numberPath, type MatchRow, type ResultRow } from '@/lib/memberData';
+import { addDays, easternClock, fmtShort, getMatches, getResults, numberPath, type MatchRow, type ResultRow } from '@/lib/memberData';
 import {
   drawBlocks, lastSeven, latestDate, longDate, matchOf, monthEnd, monthLabel, monthOf, monthStart, nextMonth, noteRecent, loadRecent, openFrom, partLabel,
   prevMonth, stateLinks, stateTitle, streamBySlug, traceCount, traced, validMonth,
@@ -112,7 +113,16 @@ function Root() {
     return r && s ? { digits: r.result_digits, label: partLabel(s, r.session) } : null;
   };
   const quick: [string, string][] = [[R.quick.all, '/results/all'], [R.quick.search, '/check'], [R.quick.past, mine ? `/results/${mine.slug}/past/${monthOf(today)}` : '#states'], [R.quick.matches, '/track-record']];
-  const list = (country: 'us' | 'ca') => (
+  const table = useWide();
+  // P6: at 1024 px and wider the states are one table: the latest date on record and every number drawn on it.
+  const list = (country: 'us' | 'ca') => table ? (
+    <WideTable head={R.table} flex={[3, 1.4, 5]} rows={hit.filter(l => l.country === country).map(l => {
+      const st = STREAMS.find(x => x.code === l.code), mineRows = rows.filter(r => r.jurisdiction === l.code), date = latestDate(mineRows);
+      return { key: l.name, label: l.name, onPress: to(`/results/${l.slug}`), cells: [<Text key="s" numberOfLines={1} style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>{l.name}</Text>, date ? fmtShort(date) : '',
+        <View key="d" style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 22 }}>{st && date ? drawBlocks(st, mineRows, date).filter(b => b.numbers.length).map(b => (
+          <Text key={b.part} style={{ fontSize: 13, lineHeight: 22, color: colors.textSecondary }}>{b.label} <Text style={{ fontFamily: MONO, fontSize: 15, color: colors.text }}>{b.numbers.join('  ')}</Text></Text>)) : null}</View>] };
+    })} />
+  ) : (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
       {hit.filter(l => l.country === country).map(l => {
         const x = latest(l.code);

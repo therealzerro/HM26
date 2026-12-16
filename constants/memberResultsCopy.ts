@@ -8,7 +8,7 @@ export const RESULTS_COPY = {
   chooseState: 'Choose your state',
   allOf: 'All {State} results',
   quick: { all: 'All states', search: 'Search a number', past: 'Past results', matches: 'Matches' },
-  find: 'Find a state', recent: 'Recent', us: 'United States', canada: 'Canada',
+  table: ['State', 'Latest', 'Drawn'], find: 'Find a state', recent: 'Recent', us: 'United States', canada: 'Canada',
   noState: 'No state by that name.',                                   // MINE
   crumb: 'Results', crumbAll: 'All states',
   stateH: '{State} {Game} results',

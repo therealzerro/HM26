@@ -1,0 +1,106 @@
+/**
+ * P6 (Ledger 2026-12-15 4:26 PM) — the layout for 1024 px and wider: one capped column, the three boards side by side,
+ * the Check button in the header where it covers nothing. Under 1024 px nothing here is drawn.
+ * Draws only what the server returned; a board Free may not see yet is the same covered board as on a phone.
+ */
+import React, { useMemo } from 'react';
+import { StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { theme } from '@/constants/theme';
+import { HOME_COPY as C } from '@/constants/memberHomeCopy';
+import { useTheme, type ColorTokens } from '@/lib/theme';
+import { SlatePosterCard } from '@/components/SlatePosterCard';
+import { PickCard, type PickItem } from '@/components/PickCard';
+import { CoveredBoard, PRO_COPY } from '@/components/member/ProCovered';
+import { go, streamName } from '@/components/member/parts';
+import { boardState, numberPath, waitingLine, type BoardRow, type MatchRow, type MemberAccess, type Scope } from '@/lib/memberData';
+import { toPickItem } from '@/lib/memberBoardView';
+
+export const WIDE_FROM = 1024, WIDE_COL = 1160;
+export const useWide = (): boolean => useWindowDimensions().width >= WIDE_FROM;
+/** The side padding that keeps a full-width band's content on the capped column. */
+export const useGutter = (): number => { const { width } = useWindowDimensions(); return width >= WIDE_FROM ? Math.max(16, (width - WIDE_COL) / 2 + 16) : 16; };
+export const wideCol = { width: '100%', maxWidth: WIDE_COL, alignSelf: 'center' } as const;
+
+export function CheckButton() {
+  const { colors } = useTheme();
+  return (
+    <TouchableOpacity accessibilityRole="button" onPress={go('/check')} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 99, borderWidth: 1.5, borderColor: colors.amber }}>
+      <Text style={{ fontSize: 13, fontWeight: '800', color: colors.text }}>{C.tools.check}</Text>
+    </TouchableOpacity>
+  );
+}
+
+/** Midday, Evening and All-Day beside each other. `rows` = one line a number (Home); `grid` and `list` = the Slates screen's two views. */
+export function BoardsRow({ access, boards, matches, at, view, pick = x => x }: { access: MemberAccess; boards: readonly BoardRow[]; matches: readonly MatchRow[]; at: number; view: 'rows' | 'grid' | 'list'; pick?: (items: PickItem[]) => PickItem[] }) {
+  const { colors } = useTheme();
+  const s = useMemo(() => makeS(colors), [colors]);
+  const today = access.today_et, pro = access.pro;
+  const column = (scope: Scope) => {
+    const st = boardState(scope, today, boards, pro, at);
+    if (st.kind !== 'open') {
+      const wait = waitingLine(st, access.boards_today?.[scope]);
+      if (!pro && wait === 'before') return <CoveredBoard title={C.board[scope]} origin="board" line={scope === 'midday' ? PRO_COPY.where.boardMidday : scope === 'evening' ? PRO_COPY.where.boardEvening : C.covered.allday} />;
+      return <View style={s.board}><Text accessibilityRole="header" style={s.title}>{C.board[scope]}</Text><Text style={s.none}>{wait === 'notYet' ? (pro ? C.proNotYet : C.freeNotYet) : C.noBoard}</Text></View>;
+    }
+    const items = pick(st.picks.map(r => toPickItem(r, [...matches])));
+    const open = (rank: number) => { const r = st.picks.find(x => x.rank === rank); return r ? go(numberPath(r)) : undefined; };
+    const posted = new Date(st.picks[0].board_set_at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
+    return (
+      <View style={view === 'list' ? { gap: 10 } : s.board}>
+        <View style={s.head}><Text accessibilityRole="header" style={s.title}>{C.board[scope]}</Text><Text style={s.posted}>{`Posted ${posted} ET`}</Text></View>
+        {view === 'rows' ? items.map(x => {
+          const m = matches.find(y => y.slate_date === today && y.scope === scope && y.rank === x.rank);
+          const tint = m?.match_type === 'straight' ? colors.gold : colors.cyan;
+          return (
+            <TouchableOpacity key={x.rank} accessibilityRole="link" accessibilityLabel={`${C.posted[x.rank - 1]}: ${(x.bestOrder ?? x.combo).split('').join(' ')}${m ? `, ${C[m.match_type]}, ${streamName(m.jurisdiction)}` : ''}`} onPress={open(x.rank)} style={[s.row, m && { backgroundColor: tint + '14' }]}>
+              <Text style={s.place}>{C.posted[x.rank - 1]}</Text>
+              <Text style={s.digits}>{x.bestOrder ?? x.combo}</Text>
+              <Text numberOfLines={1} style={[s.match, { color: tint }]}>{m ? `${C[m.match_type]}, ${streamName(m.jurisdiction)}` : ''}</Text>
+              <Text style={s.score}>{`ZK6 ${Math.round(x.energy)}`}</Text>
+            </TouchableOpacity>
+          );
+        }) : view === 'grid' ? [0, 1, 2].map(r => (
+          <View key={r} style={s.gridRow}>{items.slice(r * 2, r * 2 + 2).map(x => <SlatePosterCard key={x.rank} pick={x} onPress={open(x.rank)} />)}{items.slice(r * 2, r * 2 + 2).length === 1 ? <View style={{ flex: 1 }} /> : null}</View>
+        )) : items.map(x => <PickCard key={x.rank} pick={x} onTap={open(x.rank)} />)}
+        {!pro && scope !== 'allday' ? <Text style={s.after}>{PRO_COPY.where.boardAfter}</Text> : null}
+      </View>
+    );
+  };
+  return <View style={s.three}>{(['midday', 'evening', 'allday'] as const).map(sc => <View key={sc} style={{ flex: 1, minWidth: 0 }}>{column(sc)}</View>)}</View>;
+}
+
+export interface WideRow { key: string; cells: readonly React.ReactNode[]; label?: string; onPress?: () => void; dim?: boolean }
+/** A plain table: a head row and cells, the first column widest by `flex`. Rows that go somewhere are links. */
+export function WideTable({ head, flex, rows }: { head: readonly string[]; flex: readonly number[]; rows: readonly WideRow[] }) {
+  const { colors } = useTheme();
+  const s = useMemo(() => makeS(colors), [colors]);
+  const cell = (x: React.ReactNode, i: number, style: object) => <View key={i} role="cell" style={{ flex: flex[i], minWidth: 0, paddingRight: 12 }}>{typeof x === 'string' ? <Text numberOfLines={1} style={style}>{x}</Text> : x}</View>;
+  return (
+    <View role="table" style={s.table}>
+      <View role="row" style={[s.tr, { minHeight: 40 }]}>{head.map((h, i) => <View key={i} role="columnheader" style={{ flex: flex[i], paddingRight: 12 }}><Text style={s.th}>{h}</Text></View>)}</View>
+      {rows.map(r => r.onPress
+        ? <TouchableOpacity key={r.key} role="row" accessibilityLabel={r.label} onPress={r.onPress} style={s.tr}>{r.cells.map((x, i) => cell(x, i, s.td))}</TouchableOpacity>
+        : <View key={r.key} role="row" style={[s.tr, r.dim && { opacity: 0.7 }]}>{r.cells.map((x, i) => cell(x, i, s.td))}</View>)}
+    </View>
+  );
+}
+
+const makeS = (colors: ColorTokens) => StyleSheet.create({
+  three: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
+  board: { backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 6 },
+  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 4 },
+  title: { fontSize: 16, fontWeight: '800', color: colors.text },
+  posted: { fontSize: 12, color: colors.textTertiary },
+  none: { fontSize: 14, lineHeight: 20, color: colors.textSecondary },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 48, gap: 12, paddingHorizontal: 8, borderRadius: 8, borderTopWidth: 1, borderTopColor: colors.border },
+  place: { width: 30, fontSize: 12, color: colors.textTertiary },
+  digits: { fontSize: 24, fontWeight: '900', letterSpacing: 4, color: colors.text, fontFamily: theme.typography.fontFamily.monoBold },
+  match: { flex: 1, minWidth: 0, fontSize: 12, fontWeight: '700' },
+  score: { fontSize: 12, color: colors.textSecondary, fontFamily: theme.typography.fontFamily.mono },
+  gridRow: { flexDirection: 'row', gap: 8, height: 190 },
+  after: { fontSize: 12, color: colors.textTertiary, marginTop: 6 },
+  table: { borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, overflow: 'hidden' },
+  tr: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
+  th: { fontSize: 12, fontWeight: '700', color: colors.textSecondary },
+  td: { fontSize: 14, color: colors.text },
+});

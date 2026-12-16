@@ -31,6 +31,7 @@ import { storage } from '@/lib/storage';
 import { PickCard, type PickItem } from '@/components/PickCard';
 import { SlatePosterCard } from '@/components/SlatePosterCard';
 import { HeatCheckFAB } from '@/components/HeatCheckFAB';
+import { BoardsRow, CheckButton, useGutter, useWide, wideCol } from '@/components/member/Wide';
 import { CosmicBackground } from '@/components/CosmicBackground';
 import { DrawTicker } from '@/components/DrawTicker';
 import { ScopeSegment } from '@/components/ScopeSegment';
@@ -58,6 +59,9 @@ export default function MemberSlates() {
   const scope = (['allday', 'midday', 'evening'] as const).includes(rawScope as Scope) ? (rawScope as Scope) : 'allday';
 
   const [tab, setTab] = useState<Tab>('picks');
+  const wide = useWide(), gutter = useGutter();
+  const band = wide ? { paddingHorizontal: gutter } : undefined;
+  const three = wide && tab === 'picks'; // P6: the three boards side by side, so no board switch on this tab
   const [viewMode, setViewMode] = useState<'list' | 'compact'>('compact');
   const [controlsOpen, setControlsOpen] = useState(false);
   const [show, setShow] = useState<Show>('all');
@@ -84,14 +88,15 @@ export default function MemberSlates() {
   const pro = !!state?.access.pro;
   const board = useMemo(() => (state ? boardState(scope, today, state.data.boards, pro, state.at) : null), [state, scope, today, pro]);
   const items = useMemo((): PickItem[] => (board?.kind === 'open' && state ? board.picks.map(r => toPickItem(r, state.data.matches)) : []), [board, state]);
-  const shown = useMemo(() => {
-    let p = [...items];
+  const arrange = useCallback((from: PickItem[]) => {
+    let p = [...from];
     if (show !== 'all') p = p.filter(x => x.multiplicity === show);
     if (sort === 'score') p.sort((a, b) => b.energy - a.energy);
     else if (sort === 'box') p.sort((a, b) => b.signals.BOX - a.signals.BOX);
     else p.sort((a, b) => a.rank - b.rank);
     return p;
-  }, [items, show, sort]);
+  }, [show, sort]);
+  const shown = useMemo(() => arrange(items), [arrange, items]);
   const open = (rank: number) => { const r = board?.kind === 'open' ? board.picks.find(x => x.rank === rank) : undefined; return r ? go(numberPath(r)) : undefined; };
 
   const matches = useMemo(() => (state ? sortMatches(state.data.matches.filter(x => x.slate_date === today)) : []), [state, today]);
@@ -145,10 +150,12 @@ export default function MemberSlates() {
     <View style={[s.container, { paddingTop: insets.top }]}>
       <CosmicBackground />
       <ScreenHeader
+        style={band}
         title={<Text style={s.title}>ZK6 <Text style={{ color: colors.cyan }}>Signals</Text></Text>}
         subtitle={<Text style={{ fontSize: 12, color: colors.textSecondary }}>{postedAt ? `Posted ${postedAt} ET` : ' '}</Text>}
         rightSlot={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {wide ? <CheckButton /> : null}
             <PlanPill pro={pro} />
             {tab === 'picks' && (
               <TouchableOpacity style={s.iconBtn} onPress={() => setControlsOpen(true)} accessibilityRole="button" accessibilityLabel={S.displayLabel}>
@@ -161,9 +168,9 @@ export default function MemberSlates() {
 
       {/* 1.5: the board switch stays on all three tabs; the List / Grid switch belongs to Signals only. */}
       {(
-        <View style={s.scopeBigRowWrap}>
+        <View style={[s.scopeBigRowWrap, band]}>
           <View style={{ flex: 1 }}>
-            <ScopeSegment value={scope as any} onChange={setScope as any} size="tall" dense />
+            {three ? null : <ScopeSegment value={scope as any} onChange={setScope as any} size="tall" dense />}
           </View>
           {tab === 'picks' && <View style={s.viewToggle}>
             {(['list', 'compact'] as const).map(vm => (
@@ -176,7 +183,7 @@ export default function MemberSlates() {
         </View>
       )}
 
-      <View style={s.tabBar}>
+      <View style={[s.tabBar, band]}>
         {(['picks', 'hits', 'more'] as Tab[]).map(t => (
           <TouchableOpacity key={t} style={[s.tabBtn, tab === t && s.tabBtnOn]} onPress={() => setTab(t)} accessibilityRole="tab" accessibilityState={{ selected: tab === t }}>
             <Text style={[s.tabText, tab === t && s.tabTextOn]}>{S.tabs[t]}</Text>
@@ -192,7 +199,13 @@ export default function MemberSlates() {
       ) : (
         <>
           {/* ──────────────── TAB: SIGNALS ──────────────── */}
-          {tab === 'picks' && (viewMode === 'compact' && items.length > 0 ? (
+          {three && (
+            <ScrollView style={s.content} contentContainerStyle={[s.listContent, wideCol]}>
+              <BoardsRow access={state.access} boards={state.data.boards} matches={state.data.matches} at={state.at} view={viewMode === 'compact' ? 'grid' : 'list'} pick={arrange} />
+              <Text style={s.disclaimer}>{C.scoreNote}</Text>
+            </ScrollView>
+          )}
+          {tab === 'picks' && !wide && (viewMode === 'compact' && items.length > 0 ? (
             // Grid (2×3): all six on one screen, no scroll. Rows share the height evenly.
             <View style={s.gridContainer}>
               <View style={s.gridArea}>
@@ -218,7 +231,7 @@ export default function MemberSlates() {
 
           {/* ──────────────── TAB: MATCHES ──────────────── */}
           {tab === 'hits' && (
-            <ScrollView style={s.content} contentContainerStyle={s.listContent}>
+            <ScrollView style={s.content} contentContainerStyle={[s.listContent, wide && wideCol]}>
               <Text style={s.sectionTitle}>{S.ticker}</Text>
               <DrawTicker scope={scope} />
 
@@ -273,7 +286,7 @@ export default function MemberSlates() {
 
           {/* ──────────────── TAB: MORE ──────────────── */}
           {tab === 'more' && (
-            <ScrollView style={s.content} contentContainerStyle={s.listContent}>
+            <ScrollView style={s.content} contentContainerStyle={[s.listContent, wide && wideCol]}>
               <Text style={[s.moreGroupTitle, { marginTop: 22 }]}>{S.thisSlate}</Text>
               {action(<BookmarkPlus size={20} color={colors.gold} />, saveMsg === 'saved' ? S.saved : saveMsg === 'saving' ? S.saving : saveMsg === 'nothing' ? S.saveNothing : S.save, S.saveSub, () => { void saveSlate(); })}
               {action(<CalendarDays size={20} color={colors.cyan} />, S.past, S.pastSub, go('/replay'), { chevron: true })}
@@ -315,7 +328,7 @@ export default function MemberSlates() {
       </Modal>
 
       {/* The check button stays off the grid so a screenshot of the six is clean. */}
-      {tab === 'picks' && viewMode !== 'compact' && <HeatCheckFAB onPress={go('/check')} />}
+      {tab === 'picks' && !wide && viewMode !== 'compact' && <HeatCheckFAB onPress={go('/check')} />}
     </View>
   );
 }

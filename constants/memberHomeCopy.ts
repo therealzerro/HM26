@@ -266,6 +266,7 @@ export const HOME_COPY = {
     drew: 'Drew {digits} in {state} {part}',
     dayOne: '1 match', dayMany: '{n} matches', noMatch: 'No match',
     foot: 'verified daily · {date}',
+    table: ['Date', 'Number', 'Match', 'Board', 'Posted', 'Drew', 'State', 'Draw'], // P6: the head row at 1024 px and wider
     loading: ['🧾 Pulling verified matches…', '🧾 Cross-checking against draws…', '🧾 Sorting the receipts…'],
   },
   replay: {

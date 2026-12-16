@@ -26,6 +26,7 @@ import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { LoadFailed, streamName, useMemberLoad } from '@/components/member/parts';
 import { addDays, byDateDesc, fmtDay, fmtShort, getMatches, numberPath, sortMatches, type MatchRow, type Scope } from '@/lib/memberData';
 import { CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
+import { WideTable, type WideRow, useGutter, useWide, wideCol } from '@/components/member/Wide';
 
 const R = C.record;
 const SCOPE_LABEL: Record<string, string> = { midday: 'Midday', evening: 'Evening', allday: 'All Day' };
@@ -40,6 +41,8 @@ type ScopeFilter = 'all' | Scope;
 export default function MemberRecord() {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
+  const wide = useWide(), gutter = useGutter();
+  const band = wide ? { paddingHorizontal: gutter } : undefined;
   const [period, setPeriod] = useState<Period>(30);
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all');
 
@@ -75,7 +78,7 @@ export default function MemberRecord() {
 
   return (
     <SafeAreaView style={s.container} edges={['top']}>
-      <View style={s.header}>
+      <View style={[s.header, band]}>
         <TouchableOpacity onPress={back} style={s.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Back">
           <ChevronLeft size={22} color={colors.text} />
         </TouchableOpacity>
@@ -86,7 +89,7 @@ export default function MemberRecord() {
       </View>
       <ReceiptsLine />
 
-      <View style={s.controlsRow}>
+      <View style={[s.controlsRow, band]}>
         {options.map(w => (
           <TouchableOpacity key={String(w)} style={[s.pill, period === w && s.pillOn]} onPress={() => setPeriod(w)} accessibilityRole="button" accessibilityState={{ selected: period === w }}>
             <Text style={[s.pillText, period === w && s.pillTextOn]}>{w === 'all' ? R.all : `${w}D`}</Text>
@@ -116,7 +119,7 @@ export default function MemberRecord() {
           <Text style={{ fontSize: 12, color: colors.textSecondary, textAlign: 'center' }}>{R.noneSub}</Text>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[s.scroll, wide && wideCol]} showsVerticalScrollIndicator={false}>
           <View style={s.summaryCard}>
             <View style={s.summaryRow}>
               <SummaryStat value={summary.total} label={R.matches} color={colors.cyan} />
@@ -130,7 +133,16 @@ export default function MemberRecord() {
             <Text style={s.summarySub}>{R.across.replace('{n}', String(summary.states)).replace('{period}', label)}</Text>
           </View>
 
-          {days.map(date => { const g = byDay.get(date); return !g ? (
+          {/* P6: one table at 1024 px and wider. The same rows: every match, and every day with none. */}
+          {wide ? <WideTable head={R.table} flex={[2, 1.3, 1.6, 1.4, 1, 1.2, 2.6, 1.2]} rows={days.flatMap((date): WideRow[] => { const g = byDay.get(date); return !g
+            ? [{ key: date, dim: true, cells: [dayLabel(date, today), '', R.noMatch, '', '', '', '', ''] }]
+            : g.rows.map((x, i) => {
+              const straight = x.match_type === 'straight', tint = straight ? colors.gold : colors.cyan, shown = straight ? x.result_digits : x.posted_order;
+              return { key: `${date}-${i}`, onPress: () => router.push(numberPath(x) as never), label: `${shown}, ${straight ? C.straight : C.box}, ${streamName(x.jurisdiction)}`,
+                cells: [i === 0 ? dayLabel(date, today) : '', <Text key="n" style={s.hitCombo}>{shown}</Text>, <Text key="m" style={{ fontSize: 13, fontWeight: '800', color: tint }}>{straight ? C.straight : C.box}</Text>,
+                  SCOPE_LABEL[x.scope] ?? x.scope, x.rank >= 1 && x.rank <= 6 ? C.posted[x.rank - 1] : '', x.result_digits, streamName(x.jurisdiction), C.session[x.session]] };
+            }); })} /> : null}
+          {(wide ? [] : days).map(date => { const g = byDay.get(date); return !g ? (
             // 1.4: a day with no match is listed too, one dim line.
             <View key={date} style={s.noMatchRow}><Text style={s.noMatchDate}>{dayLabel(date, today)}</Text><Text style={s.noMatchText}>{R.noMatch}</Text></View>
           ) : (

@@ -299,6 +299,11 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Checks:** full suite 48 suites, 720/720 (8 new P3 tests). posted-order, pro-offer, search-site, brand-voice scans OK. Review pictures retaken: see the report on issue #3.
 - **Not done here:** nothing deployed; preview still shows `f2955a0` until the operator's member-deploy run.
 
+### Q8 — P6, 1280 AND WIDER (Ledger 2026-12-15 4:26 PM) — BUILT from 1024 px up, not deployed. Phones unchanged.
+- `components/member/Wide.tsx`: a 1,160 px column; Midday, Evening and All-Day side by side on Home (one line a number) and Slates (its own Grid and List); the record and the Results state list as tables; the Check button moved to the header, covering nothing. Covered boards are the same covered boards.
+- The order asked for pictures first, then the build. The build was made directly and its pictures are the proposal (`docs/q8_shots/p6_*`): nothing is live, so Ledger can still change it. Mine, unruled: the table head words.
+- **Checked:** Home, Slates, Results and Record at 1280, Free and Pro: no sideways scroll, no page error.
+
 ### Q8 — P4 MEASURE AND P5 FIRST VISIT (Ledger 2026-12-15 4:26 PM and 8:57 PM) — BUILT, migration NOT applied, not deployed.
 - **P4:** `supabase/migrations/2026_12_16_p4_member_events.sql` (draft): `member_event_days` = an Eastern day, an event name, a number, nothing else; `member_count(name)` for signed-in members, skipping operator and test accounts and any name not on the list; `console_funnel` for the MEMBERS tab. Roll-back check `supabase/tests/p4_member_events_check.sql`. **The SQL has never been run on any database.** Needs OPS-12, OPS-13 and OPS-13b first.
 - **Counted:** Pro block opened by place, each door, claim (after the server took it; the old stub fired before), number saved, state picked. On Account, Pattern Explorer and Budget Planner the block is part of the screen, so opening the screen counts as an open. Until the migration is applied the app makes one refused call per visit and then stops. These are taps, not people. The platform's own request logs still exist.

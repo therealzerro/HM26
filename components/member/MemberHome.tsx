@@ -35,6 +35,7 @@ import { HitCard } from '@/components/HitCard';
 import { BrandMark } from '@/components/BrandMark';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { CoveredBoard, PlanPill, PRO_COPY } from '@/components/member/ProCovered';
+import { BoardsRow, CheckButton, useGutter, useWide, wideCol } from '@/components/member/Wide';
 import { SocialIconRow, VideoCard } from '@/components/member/Social';
 import { AnchorCrop } from '@/components/member/Brand';
 import { LoadFailed, go, streamName, useMemberLoad } from '@/components/member/parts';
@@ -134,7 +135,9 @@ export default function MemberHome() {
   const s = useMemo(() => makeS(colors), [colors]);
   const insets = useSafeAreaInsets();
   const { scope: rawScope, setScope } = useScope();
-  const scope = (['allday', 'midday', 'evening'] as const).includes(rawScope as Scope) ? (rawScope as Scope) : 'allday';
+  const wide = useWide(), gutter = useGutter();
+  // P6: at 1024 px and wider the three boards stand side by side, so there is no board switch; the score figures are the All-Day board's, as labelled.
+  const scope: Scope = !wide && (['allday', 'midday', 'evening'] as const).includes(rawScope as Scope) ? (rawScope as Scope) : 'allday';
   const [overflowOpen, setOverflowOpen] = useState(false);
 
   const { state, failed, reload } = useMemberLoad(async (ses, a) => {
@@ -163,7 +166,7 @@ export default function MemberHome() {
   const items = useMemo((): PickItem[] => (board?.kind === 'open' && state ? board.picks.map(r => toPickItem(r, state.data.matches)) : []), [board, state]);
   const rowOf = (rank: number) => (board?.kind === 'open' ? board.picks.find(r => r.rank === rank) : undefined);
   const matches = useMemo(() => (state ? state.data.matches.filter(x => x.slate_date === today) : []), [state, today]);
-  const scopeMatches = useMemo(() => matches.filter(x => x.scope === scope).sort((a, b) => a.rank - b.rank || a.jurisdiction.localeCompare(b.jurisdiction)), [matches, scope]);
+  const scopeMatches = useMemo(() => matches.filter(x => wide || x.scope === scope).sort((a, b) => a.rank - b.rank || a.jurisdiction.localeCompare(b.jurisdiction)), [matches, scope, wide]);
   const series = useMemo(() => (state ? scoreSeries(state.data.boards, scope) : []), [state, scope]);
 
   const avgScore = items.length ? Math.round(items.reduce((a, x) => a + x.energy, 0) / items.length) : 0;
@@ -179,6 +182,7 @@ export default function MemberHome() {
       <CosmicBackground />
       <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent}>
         <ScreenHeader
+          style={{ paddingHorizontal: gutter }}
           title={
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <BrandMark size="sm" />
@@ -188,18 +192,18 @@ export default function MemberHome() {
           subtitle={<Text style={{ fontSize: 12, color: colors.textSecondary }}>{postedAt ? `Posted ${postedAt} ET` : ' '}</Text>}
           rightSlot={
             <>
-              <PlanPill pro={pro} />
+              {wide ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><CheckButton /><PlanPill pro={pro} /></View> : <PlanPill pro={pro} />}
               <TouchableOpacity onPress={() => setOverflowOpen(true)} style={s.overflowBtn} accessibilityRole="button" accessibilityLabel="More">
                 <MoreHorizontal size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             </>
           }
         >
-          <ScopeSegment value={scope as any} onChange={setScope as any} size="compact" />
+          {wide ? null : <ScopeSegment value={scope as any} onChange={setScope as any} size="compact" />}
         </ScreenHeader>
 
         {!state ? (failed ? <LoadFailed retry={() => { void reload(); }} /> : <View style={s.loadingCard}><LoadingPhrase style={s.loadingText} phrases={[...C.loading]} /></View>) : (
-          <>
+          <View style={wide ? wideCol : undefined}>
             {/* P5.3: what changed, as a fact, on the first open of a new day and for the rest of it. */}
             {graded ? <Text style={s.since}>{graded === 1 ? C.visit.sinceOne : C.visit.since.replace('{n}', String(graded))}</Text> : null}
             {/* P5.2: from the second day on a phone, until it is dismissed once. Not shown inside the installed app. */}
@@ -266,7 +270,7 @@ export default function MemberHome() {
                 )}
               </View>
 
-              {items.map(pick => {
+              {wide && state ? <BoardsRow access={state.access} boards={state.data.boards} matches={matches} at={state.at} view="rows" /> : items.map(pick => {
                 const r = rowOf(pick.rank);
                 return <PickCard key={`${pick.rank}-${pick.combo}`} pick={pick} onTap={r ? go(numberPath(r)) : undefined} />;
               })}
@@ -274,7 +278,7 @@ export default function MemberHome() {
               {/* P5.1: the first day only. */}
               {items.length > 0 && showFirstLine(visits, scope, matches.some(x => x.session === 'evening')) ? <Text style={s.firstLine}>{C.visit.first}</Text> : null}
 
-              {board && board.kind !== 'open' && (pro || waiting !== 'before') && (
+              {!wide && board && board.kind !== 'open' && (pro || waiting !== 'before') && (
                 <View style={s.proGate}>
                   {waiting === 'notYet' ? <AnchorCrop style={{ marginBottom: 10 }} /> : null}
                   <Text style={s.proGateTitle}>{C.board[scope]}</Text>
@@ -284,7 +288,7 @@ export default function MemberHome() {
                 </View>
               )}
               {/* 2.3a: a board Pro has and Free does not yet: covered, inside the app. A tap opens the Pro sheet. */}
-              {board && board.kind !== 'open' && !pro && waiting === 'before' && (
+              {!wide && board && board.kind !== 'open' && !pro && waiting === 'before' && (
                 <CoveredBoard title={C.board[scope]} origin="board" line={scope === 'midday' ? PRO_COPY.where.boardMidday : scope === 'evening' ? PRO_COPY.where.boardEvening : C.covered.allday} />
               )}
 
@@ -300,12 +304,12 @@ export default function MemberHome() {
             <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textTertiary, textAlign: 'center', paddingHorizontal: theme.layout.screenInset, marginTop: 8 }}>{C.foot}</Text>
             <SocialIconRow />
             {/* room for the row to scroll clear of the Check button */}
-            <View style={{ height: 104 }} />
-          </>
+            <View style={{ height: wide ? 24 : 104 }} />
+          </View>
         )}
       </ScrollView>
 
-      <HeatCheckFAB onPress={go('/check')} />
+      {wide ? null : <HeatCheckFAB onPress={go('/check')} />}
       <OverflowSheet visible={overflowOpen} onClose={() => setOverflowOpen(false)} scope={scope} pro={pro} />
     </View>
   );

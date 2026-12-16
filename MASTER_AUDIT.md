@@ -299,6 +299,18 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Checks:** full suite 48 suites, 720/720 (8 new P3 tests). posted-order, pro-offer, search-site, brand-voice scans OK. Review pictures retaken: see the report on issue #3.
 - **Not done here:** nothing deployed; preview still shows `f2955a0` until the operator's member-deploy run.
 
+### M5-R2 + LAUNCH-1 section 4 — match colours, the graded board, and Slates after midnight (2026-12-16) — BUILT, NOT DEPLOYED
+- **One rule for a match** (`lib/memberMatch.ts` `matchLook`, pieces in `components/member/Match.tsx`): straight = `colors.gold` filled + star, box = `colors.success` filled + target (the classic tokens, `SlatePosterCard.tsx`). Every member screen asks it. Text on both fills passes AA in both themes (test).
+- **A hidden fault fixed:** a drawn number held by two boards took the FIRST match found, so an any-order match could hide an exact-order one. `matchOf` now returns the best.
+- **All states:** strip, legend, Matches chip (filters the table), list, and the table colours a number when ANY of the day's boards holds it.
+- **Pro boards' matches for Free (3b):** draft migration `2026_12_16_m5r2_covered_matches_and_record_counts.sql` (NOT applied, never executed; check file `supabase/tests/m5r2_covered_matches_check.sql`). `member_matches` keeps its columns; a match of a covered board comes with `rank` NULL. The app works before it is applied.
+- **"As Pro saw it"** (`components/member/ProSaw.tsx`): Home (Free), Pro sheet + 7-day strip, and the sheet a Pro board's match opens. Every tile stamped, same size. A board whose results are not in reads "Not graded yet", never "No match". A still-covered board shows its matched numbers and blanks.
+- **Record block (4d):** built behind `RECORD_BLOCK_ON = false` until Ledger rules the wording.
+- **4a (site welcome):** already there since MKT-111 ("Yesterday's board, graded", full six, stamps). No change.
+- **Slates after midnight (operator, 2026-12-16):** the last posted boards stay, dated and graded, until the server says today's All-Day board is written (`slateDay`).
+- New reads: Home one (yesterday's results), Results root two (access, matches), Pro sheet three on the tap, Slates one when holding the last day. Slow 4G, alternated with the previous build on a noisy box: 4.4–5.7 s before, 4.5–4.6 s after; about +0.1 s, at the 4.5 s line.
+- Pictures (sample rows): `docs/m5_r2_shots/`. Rig: `scripts/match-shots.ts` (fails if a straight paints green or a box paints gold).
+
 ### LAUNCH-1 section 3 — WELCOME RESET AND THE WAY BACK — BUILT, not deployed. 3c is a plan.
 - **3a.** The email opens the six for 4 hours, not 365 days. At 4 hours the page forgets and loads again as a visitor's page, even if left open; the same email may open it again. Devices unlocked under the old rule start over, and the server refuses the old 365-day markers once `web-lead` and `site-board` are redeployed (operator's word). Until then the page alone keeps the 4 hours.
 - **3b.** From the second welcome the first door is "Log in free. Your six stay open."; the email box is under it.

@@ -5,11 +5,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { router } from 'expo-router';
-import Zap from 'lucide-react-native/dist/esm/icons/zap';
 import { theme } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
 import { RESULTS_COPY as R } from '@/constants/memberResultsCopy';
-import { numberPath, type MatchRow } from '@/lib/memberData';
+import type { MatchRow } from '@/lib/memberData';
+import { matchLook } from '@/lib/memberMatch';
+import { MatchMark, tagged, useOpenMatch } from '@/components/member/Match';
 import { DEFAULT_PREFS, loadPrefs, monthWeeks, savePrefs, shown, traced, type ResultsPrefs } from '@/lib/memberResultsView';
 
 export const to = (path: string) => () => router.push(path as never);
@@ -30,31 +31,35 @@ export function usePrefs() {
   return { prefs, set };
 }
 
-/** One drawn number as text. Tapping it traces it. Matched = match color; traced = a ring; tinted = a highlight chip fits. */
+/** One drawn number. Tapping it traces it. Matched = a filled pill, gold with a star or green with the target; traced = a ring; tinted = a highlight chip fits. */
 export function Num({ digits, size = 15, h = 44, sorted, dashes, trace, match, tint, onTap }: {
   digits: string; size?: number; h?: number; sorted: boolean; dashes?: boolean; trace: Trace | null; match?: MatchRow; tint?: boolean; onTap: (d: string, m?: MatchRow) => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const on = traced(digits, trace?.digits ?? null);
+  const look = match ? matchLook(match.match_type, colors, scheme) : null;
   return (
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={digits.split('').join(' ') + (match ? ', match' : '')} accessibilityState={{ selected: on }} onPress={() => onTap(digits, match)}
-      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: h, minWidth: 44, gap: 2, paddingHorizontal: 5, borderRadius: 7, borderWidth: 1.5, borderColor: on ? colors.gold : 'transparent', backgroundColor: tint ? colors.purple + '33' : 'transparent' }}>
-      <Text style={{ fontSize: size, fontFamily: MONO, fontVariant: ['tabular-nums'], letterSpacing: dashes ? 0 : 1, color: match ? colors.cyan : colors.text }}>{shown(digits, sorted, dashes)}</Text>
-      {match ? <Zap size={Math.round(size * 0.7)} color={colors.cyan} strokeWidth={2.6} /> : null}
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={digits.split('').join(' ') + (look ? `, ${look.stamp}` : '')} accessibilityState={{ selected: on }} onPress={() => onTap(digits, match)}
+      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: h, minWidth: 44, borderRadius: 8, borderWidth: 2, borderColor: on ? colors.text : 'transparent', backgroundColor: tint && !look ? colors.purple + '33' : 'transparent' }}>
+      <View {...tagged(match?.match_type)} style={{ flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 3, backgroundColor: look ? look.fill : 'transparent' }}>
+      <Text style={{ fontSize: size, fontFamily: MONO, fontVariant: ['tabular-nums'], letterSpacing: dashes ? 0 : 1, color: look ? look.ink : colors.text }}>{shown(digits, sorted, dashes)}</Text>
+      {match && look ? <MatchMark type={match.match_type} size={Math.round(size * 0.75)} color={look.ink} /> : null}
+      </View>
     </TouchableOpacity>
   );
 }
 
 /** T1's bottom bar. Sits above the tab bar. */
-export function TraceBar({ trace, count, onClose }: { trace: Trace | null; count: number; onClose: () => void }) {
+export function TraceBar({ trace, count, pro, onClose }: { trace: Trace | null; count: number; pro: boolean; onClose: () => void }) {
   const { colors } = useTheme();
+  const open = useOpenMatch(pro);
   if (!trace) return null;
   const d = trace.digits.split('').join('-');
   return (
-    <View accessibilityRole="summary" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.surface2, borderTopWidth: 1.5, borderTopColor: colors.gold, paddingHorizontal: 14, paddingVertical: 8 }}>
+    <View accessibilityRole="summary" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.surface2, borderTopWidth: 1.5, borderTopColor: colors.text, paddingHorizontal: 14, paddingVertical: 8 }}>
       <View style={{ width: '100%', maxWidth: 960, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 14 }}>
         <Text style={{ flexGrow: 1, fontSize: 14, fontWeight: '800', color: colors.text }}>{(count === 1 ? R.traceOne : R.trace).replace('{digits}', d).replace('{n}', String(count))}</Text>
-        {trace.match ? <BarLink label={R.replay} onPress={to(numberPath(trace.match))} /> : null}
+        {trace.match ? <BarLink label={R.replay} onPress={() => open(trace.match!)} /> : null}
         <BarLink label={R.every.replace('{digits}', d)} onPress={to(`/draws?n=${trace.digits}`)} />
         <BarLink label={R.close} onPress={onClose} />
       </View>

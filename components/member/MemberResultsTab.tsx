@@ -9,21 +9,21 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
-import Zap from 'lucide-react-native/dist/esm/icons/zap';
 import { useTheme, type ColorTokens } from '@/lib/theme';
 import { RESULTS_COPY as R } from '@/constants/memberResultsCopy';
-import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { Cells, LoadFailed, useMemberLoad } from '@/components/member/parts';
 import { BoltLoader, EmptyAnchor } from '@/components/member/Brand';
 import { CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
+import { MatchLabel, MatchLegend, MatchMark, MatchTiles, tagged } from '@/components/member/Match';
+import { matchLook } from '@/lib/memberMatch';
 import { Crumb, Foot, MONO, MonthGrid, Num, SortSwitch, TraceBar, to, usePrefs, useTrace } from '@/components/member/ResultsParts';
 import MemberResultsAll from '@/components/member/MemberResultsAll';
 import { WideTable, useWide } from '@/components/member/Wide';
 import { getHomeStream, getSession, setHomeStream } from '@/lib/memberAuth';
 import { countEvent } from '@/lib/memberCount';
-import { addDays, easternClock, fmtShort, getMatches, getResults, numberPath, type MatchRow, type ResultRow } from '@/lib/memberData';
+import { addDays, easternClock, fmtShort, getAccess, getMatches, getResults, type MatchRow, type ResultRow } from '@/lib/memberData';
 import {
-  drawBlocks, lastSeven, latestDate, longDate, matchOf, monthEnd, monthLabel, monthOf, monthStart, nextMonth, noteRecent, loadRecent, openFrom, partLabel,
+  drawBlocks, lastSeven, latestDate, longDate, matchOf, matchesOf, monthEnd, monthLabel, monthOf, monthStart, nextMonth, noteRecent, loadRecent, openFrom, partLabel,
   prevMonth, stateLinks, stateTitle, streamBySlug, traceCount, traced, validMonth,
 } from '@/lib/memberResultsView';
 import { nextDraw } from '@/site/drawTimes';
@@ -53,24 +53,19 @@ function TextLink({ label, path, onPress }: { label: string; path?: string; onPr
   return <TouchableOpacity accessibilityRole="link" onPress={onPress ?? to(path!)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ fontSize: 14, fontWeight: '700', color: colors.cyan }}>{label}</Text></TouchableOpacity>;
 }
 
-/** One draw of a state, as a block: {Game} {Draw name}, the date weekday first, our tiles, the match chip, three links. */
-function Block({ stream, date, part, label, numbers, matches, ym }: { stream: Stream; date: string; part: Part; label: string; numbers: string[]; matches: readonly MatchRow[]; ym: string }) {
+/** One draw of a state, as a block: {Game} {Draw name}, the date weekday first, our tiles, the match stamp, three links. */
+function Block({ stream, date, part, label, numbers, matches, ym, pro }: { pro: boolean; stream: Stream; date: string; part: Part; label: string; numbers: string[]; matches: readonly MatchRow[]; ym: string }) {
   const { colors } = useTheme();
   return (
     <View style={{ borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: 14, gap: 8 }}>
       <Text style={{ fontSize: 15, fontWeight: '900', color: colors.text }}>{stream.game} {label}</Text>
       <Text style={{ fontSize: 12, color: colors.textSecondary }}>{longDate(date)}</Text>
       {numbers.length === 0 ? <Text style={{ fontSize: 14, color: colors.textTertiary }}>{R.notIn}</Text> : numbers.map((n, i) => {
-        const m = matchOf(matches, stream.code, date, part, n);
+        const ms = matchesOf(matches, stream.code, date, part, n);
         return (
           <View key={`${n}-${i}`} style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-            <Cells digits={n} />
-            {m ? (
-              <TouchableOpacity accessibilityRole="button" onPress={to(numberPath(m))} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Zap size={14} color={colors.cyan} strokeWidth={2.6} />
-                <Text style={{ fontSize: 12, fontWeight: '900', color: m.match_type === 'straight' ? colors.gold : colors.cyan }}>{m.match_type === 'straight' ? C.straight : C.box} · {R.replay}</Text>
-              </TouchableOpacity>
-            ) : null}
+            {ms[0] ? <MatchTiles digits={n} type={ms[0].match_type} /> : <Cells digits={n} />}
+            {ms.map(m => <MatchLabel key={`${m.scope}-${m.posted_order}`} m={m} pro={pro} art replay />)}
             <View style={{ flexGrow: 1 }} />
             <TextLink label={R.links.search} path={`/check?n=${n}`} />
           </View>
@@ -92,6 +87,8 @@ function Root() {
   const [home, setHome] = useState<string | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
   const [rows, setRows] = useState<ResultRow[]>([]);
+  const [found, setFound] = useState<MatchRow[]>([]);
+  const [pro, setPro] = useState(false);
   const today = easternClock(Date.now()).date;
   // f: the names below paint with no data call. Then one read fills each state's latest number; if it fails the list still works.
   useEffect(() => {
@@ -101,6 +98,9 @@ function Root() {
       if (!ses) { if (typeof window !== 'undefined') window.location.replace('/sign-in'); return; }
       void getHomeStream(ses).then(setHome).catch(() => {});
       void getResults(ses, addDays(today, -2), today).then(setRows).catch(() => {});
+      // M5-R2: the member's own state is drawn here too, so its matches carry their colour here too.
+      void getAccess(ses).then(a => setPro(!!a?.pro)).catch(() => {});
+      void getMatches(ses, addDays(today, -2), today).then(setFound).catch(() => {});
     })();
   }, [today]);
   const links = useMemo(() => stateLinks(), []);
@@ -143,7 +143,7 @@ function Root() {
         <H1>{R.title}</H1>
         {mine ? (
           <View style={{ gap: 10 }}>
-            {mineDate ? drawBlocks(mine, rows.filter(r => r.jurisdiction === mine.code), mineDate).map(b => <Block key={b.part} stream={mine} date={mineDate} part={b.part} label={b.label} numbers={b.numbers} matches={[]} ym={monthOf(mineDate)} />) : null}
+            {mineDate ? drawBlocks(mine, rows.filter(r => r.jurisdiction === mine.code), mineDate).map(b => <Block key={b.part} stream={mine} date={mineDate} part={b.part} label={b.label} numbers={b.numbers} matches={found} pro={pro} ym={monthOf(mineDate)} />) : null}
             <TextLink label={R.allOf.replace('{State}', stateTitle(mine))} path={`/results/${mine.slug}`} />
           </View>
         ) : (
@@ -207,9 +207,10 @@ function State({ stream }: { stream: Stream }) {
           : home !== undefined ? <TextLink label={R.makeMine} onPress={() => { void makeMine(); }} /> : null}
         {d ? (
           <>
-            {drawBlocks(stream, d.rows, date).map(b => <Block key={b.part} stream={stream} date={date} part={b.part} label={b.label} numbers={b.numbers} matches={d.matches} ym={monthOf(date)} />)}
+            {drawBlocks(stream, d.rows, date).map(b => <Block key={b.part} stream={stream} date={date} part={b.part} label={b.label} numbers={b.numbers} matches={d.matches} pro={!!state?.access.pro} ym={monthOf(date)} />)}
             <NextLine stream={stream} />
             <H2>{R.last7}</H2>
+            <MatchLegend />
             <SortSwitch sorted={prefs.sorted} onChange={v => set({ sorted: v })} />
             {lastSeven(stream, d.rows, today).map(line => (
               <View key={line.part} style={{ gap: 4 }}>
@@ -223,7 +224,7 @@ function State({ stream }: { stream: Stream }) {
           </>
         ) : failed ? <LoadFailed retry={() => { void reload(); }} /> : <View style={{ padding: 30 }}><BoltLoader /></View>}
       </ScrollView>
-      <TraceBar trace={trace} count={trace && d ? traceCount(d.rows, trace.digits) : 0} onClose={clear} />
+      <TraceBar pro={!!state?.access.pro} trace={trace} count={trace && d ? traceCount(d.rows, trace.digits) : 0} onClose={clear} />
     </SafeAreaView>
   );
 }
@@ -282,10 +283,12 @@ function Past({ stream, ym }: { stream: Stream; ym?: string }) {
                 <Text accessibilityRole="header" aria-level={3} style={{ fontSize: 14, fontWeight: '800', color: date === first ? colors.gold : colors.text }}>{longDate(date)}{date === first ? `  ·  ${R.openedDay}` : ''}</Text>
                 {stream.sessions.map(part => {
                   const ns = d.rows.filter(r => r.date_et === date && r.session === part).map(r => r.result_digits);
+                  const ms = [...new Set(ns)].flatMap(n => matchesOf(d.matches, stream.code, date, part, n));
                   return (
-                    <View key={part} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 32, gap: 10 }}>
-                      <Text style={{ width: 130, fontSize: 13, color: colors.textSecondary }}>{partLabel(stream, part)}</Text>
+                    <View key={part} style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', minHeight: 32, gap: 10 }}>
+                      <Text style={{ width: 84, fontSize: 13, color: colors.textSecondary }}>{partLabel(stream, part)}</Text>
                       {ns.length ? ns.map((n, i) => <Num key={i} digits={n} size={17} sorted={prefs.sorted} trace={trace} match={matchOf(d.matches, stream.code, date, part, n)} onTap={tap} />) : <Text style={{ fontSize: 13, color: colors.textTertiary }}>{date === state!.access.today_et ? R.notIn : '—'}</Text>}
+                      {ms.length ? <View style={{ flexGrow: 1, flexBasis: 150, gap: 8 }}>{ms.map(m => <MatchLabel key={`${m.scope}-${m.posted_order}`} m={m} pro={!!state?.access.pro} replay />)}</View> : null}
                     </View>
                   );
                 })}
@@ -297,14 +300,14 @@ function Past({ stream, ym }: { stream: Stream; ym?: string }) {
           </>
         ) : failed ? <LoadFailed retry={() => { void reload(); }} /> : <View style={{ padding: 30 }}><BoltLoader /></View>}
       </ScrollView>
-      <TraceBar trace={trace} count={trace && d ? traceCount(d.rows, trace.digits) : 0} onClose={clear} />
+      <TraceBar pro={!!state?.access.pro} trace={trace} count={trace && d ? traceCount(d.rows, trace.digits) : 0} onClose={clear} />
     </SafeAreaView>
   );
 }
 
 // ── R4: the calendar ──────────────────────────────────────────────────────────
 function Calendar({ stream, ym }: { stream: Stream; ym?: string }) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const { t } = useLocalSearchParams<{ t?: string }>();
   const { trace, clear } = useTrace(t);
   const { prefs, set } = usePrefs();
@@ -315,16 +318,20 @@ function Calendar({ stream, ym }: { stream: Stream; ym?: string }) {
     const rows = d!.rows.filter(r => r.date_et === date);
     const open = date >= d!.floor && date <= state!.access.today_et;
     const ring = !!trace && rows.some(r => traced(r.result_digits, trace.digits));
-    const matched = rows.some(r => matchOf(d!.matches, stream.code, date, r.session, r.result_digits));
     const body = (
-      <View style={{ flex: 1, padding: 3, gap: 1, borderWidth: 1.5, borderColor: ring ? colors.gold : 'transparent', borderRadius: 6, opacity: open ? 1 : 0.35 }}>
+      <View style={{ flex: 1, padding: 3, gap: 1, borderWidth: 1.5, borderColor: ring ? colors.text : 'transparent', borderRadius: 6, opacity: open ? 1 : 0.35 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={{ fontSize: 10, fontWeight: '800', color: colors.textTertiary }}>{Number(date.slice(8))}</Text>
-          {matched ? <Zap size={10} color={colors.cyan} strokeWidth={3} /> : null}
         </View>
-        {stream.sessions.flatMap(part => rows.filter(r => r.session === part).map((r, i) => (
-          <Text key={`${part}-${i}`} style={{ fontSize: 12, lineHeight: 15, fontFamily: MONO, fontVariant: ['tabular-nums'], color: matchOf(d!.matches, stream.code, date, part, r.result_digits) ? colors.cyan : colors.text }}>{prefs.sorted ? r.result_digits.split('').sort().join('') : r.result_digits}</Text>
-        )))}
+        {stream.sessions.flatMap(part => rows.filter(r => r.session === part).map((r, i) => {
+          const m = matchOf(d!.matches, stream.code, date, part, r.result_digits), look = m ? matchLook(m.match_type, colors, scheme) : null;
+          return (
+            <View key={`${part}-${i}`} {...tagged(m?.match_type)} style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 1, borderRadius: 4, paddingHorizontal: look ? 2 : 0, backgroundColor: look ? look.fill : 'transparent' }}>
+              <Text style={{ fontSize: 12, lineHeight: 16, fontFamily: MONO, fontVariant: ['tabular-nums'], color: look ? look.ink : colors.text }}>{prefs.sorted ? r.result_digits.split('').sort().join('') : r.result_digits}</Text>
+              {m && look ? <MatchMark type={m.match_type} size={9} color={look.ink} /> : null}
+            </View>
+          );
+        }))}
       </View>
     );
     return open && rows.length ? <TouchableOpacity accessibilityRole="link" accessibilityLabel={longDate(date)} onPress={to(`/results/${stream.slug}/past/${d!.month}?d=${date.slice(8)}${trace ? `&t=${trace.digits}` : ''}`)} style={{ flex: 1 }}>{body}</TouchableOpacity> : body;
@@ -342,6 +349,7 @@ function Calendar({ stream, ym }: { stream: Stream; ym?: string }) {
               <TextLink label={R.links.past} path={`/results/${stream.slug}/past/${d.month}`} />
               {nextMonth(d.month) <= monthOf(state!.access.today_et) ? <TextLink label={monthLabel(nextMonth(d.month))} path={`/results/${stream.slug}/calendar/${nextMonth(d.month)}`} /> : null}
             </View>
+            <MatchLegend />
             <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 10, overflow: 'hidden' }}><MonthGrid ym={d.month} day={day} /></View>
             {d.cut ? <CoveredRow origin="check" line={PRO_COPY.where.check} />
               : monthEnd(before) >= d.floor ? <TextLink label={R.monthBefore.replace('{Month}', monthLabel(before))} path={`/results/${stream.slug}/calendar/${before}`} /> : null}
@@ -349,7 +357,7 @@ function Calendar({ stream, ym }: { stream: Stream; ym?: string }) {
           </>
         ) : failed ? <LoadFailed retry={() => { void reload(); }} /> : <View style={{ padding: 30 }}><BoltLoader /></View>}
       </ScrollView>
-      <TraceBar trace={trace} count={trace && d ? traceCount(d.rows, trace.digits) : 0} onClose={clear} />
+      <TraceBar pro={!!state?.access.pro} trace={trace} count={trace && d ? traceCount(d.rows, trace.digits) : 0} onClose={clear} />
     </SafeAreaView>
   );
 }

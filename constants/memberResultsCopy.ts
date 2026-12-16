@@ -29,13 +29,16 @@ export const RESULTS_COPY = {
   weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
   allH: 'Pick 3 Results: All States',
   checks: { us: 'United States', canada: 'Canada', dashes: 'Separate numbers with dashes', compact: 'Compact table' },
-  chips: { doubles: 'Doubles', triples: 'Triples', multi: 'Drawn in 2+ states' },
+  chips: { doubles: 'Doubles', triples: 'Triples', multi: 'Drawn in 2+ states' }, chipMatches: 'Matches',
+  // M5-R2 4b, word for word
+  legend: { straight: 'Straight match, exact order', box: 'Box match, any order' },
   clustersH: 'Drawn in 2+ states', clustersNone: 'No number was drawn in more than one place this day.',   // second MINE
   board: "Today's board", boardOf: 'Board of {day}',                   // "Board of" MINE
   cols: { lottery: 'Lottery', midday: 'Midday', evening: 'Evening' },
   progress: 'In progress: {n} of {m} draws in.', graded: 'Graded {day}',
   onRecord: '{n} of {m} draws on record.',                             // MINE: a past day with a draw never entered
-  matchesH: 'Matches', matchesNone: 'No match on this day.',           // second MINE
+  matchesH: 'Matches', matchesNone: 'No match on this day.',           // M5-R2 3d
+  matchesWait: 'No match so far. Draws are still to come.',              // MINE: the day is not over
   tableNote: 'This table shows what was drawn. It does not show what will be drawn.',
   pickDay: 'Choose a day',                                             // MINE
 } as const;

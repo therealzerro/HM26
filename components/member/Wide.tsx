@@ -10,8 +10,10 @@ import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { useTheme, type ColorTokens } from '@/lib/theme';
 import { SlatePosterCard } from '@/components/SlatePosterCard';
 import { PickCard, type PickItem } from '@/components/PickCard';
+import { MatchPill, MatchTiles } from '@/components/member/Match';
+import { MATCH_WORDS, bestOf, coveredFinds, drawOf } from '@/lib/memberMatch';
 import { CoveredBoard, PRO_COPY } from '@/components/member/ProCovered';
-import { go, streamName } from '@/components/member/parts';
+import { go } from '@/components/member/parts';
 import { boardState, numberPath, waitingLine, type BoardRow, type MatchRow, type MemberAccess, type Scope } from '@/lib/memberData';
 import { toPickItem } from '@/lib/memberBoardView';
 
@@ -31,16 +33,16 @@ export function CheckButton() {
 }
 
 /** Midday, Evening and All-Day beside each other. `rows` = one line a number (Home); `grid` and `list` = the Slates screen's two views. */
-export function BoardsRow({ access, boards, matches, at, view, pick = x => x }: { access: MemberAccess; boards: readonly BoardRow[]; matches: readonly MatchRow[]; at: number; view: 'rows' | 'grid' | 'list'; pick?: (items: PickItem[]) => PickItem[] }) {
+export function BoardsRow({ access, boards, matches, at, view, date, graded = () => false, pick = x => x }: { /** the day drawn; today when absent (Slates keeps the last posted day until today's is written) */ date?: string; graded?: (s: Scope) => boolean; access: MemberAccess; boards: readonly BoardRow[]; matches: readonly MatchRow[]; at: number; view: 'rows' | 'grid' | 'list'; pick?: (items: PickItem[]) => PickItem[] }) {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
-  const today = access.today_et, pro = access.pro;
+  const today = date ?? access.today_et, held = today !== access.today_et, pro = access.pro;
   const column = (scope: Scope) => {
     const st = boardState(scope, today, boards, pro, at);
     if (st.kind !== 'open') {
-      const wait = waitingLine(st, access.boards_today?.[scope]);
-      if (!pro && wait === 'before') return <CoveredBoard title={C.board[scope]} origin="board" line={scope === 'midday' ? PRO_COPY.where.boardMidday : scope === 'evening' ? PRO_COPY.where.boardEvening : C.covered.allday} />;
-      return <View style={s.board}><Text accessibilityRole="header" style={s.title}>{C.board[scope]}</Text><Text style={s.none}>{wait === 'notYet' ? (pro ? C.proNotYet : C.freeNotYet) : C.noBoard}</Text></View>;
+      const wait = waitingLine(st, held ? undefined : access.boards_today?.[scope]);
+      if (!pro && wait === 'before') return <CoveredBoard finds={coveredFinds(matches, scope, today)} title={C.board[scope]} origin="board" line={scope === 'midday' ? PRO_COPY.where.boardMidday : scope === 'evening' ? (held ? C.held.eveningLine : PRO_COPY.where.boardEvening) : C.covered.allday} />;
+      return <View style={s.board}><Text accessibilityRole="header" style={s.title}>{C.board[scope]}</Text><Text style={s.none}>{wait === 'notYet' ? (pro ? C.proNotYet : C.freeNotYet) : held ? C.none : C.noBoard}</Text></View>;
     }
     const items = pick(st.picks.map(r => toPickItem(r, [...matches])));
     const open = (rank: number) => { const r = st.picks.find(x => x.rank === rank); return r ? go(numberPath(r)) : undefined; };
@@ -49,19 +51,18 @@ export function BoardsRow({ access, boards, matches, at, view, pick = x => x }: 
       <View style={view === 'list' ? { gap: 10 } : s.board}>
         <View style={s.head}><Text accessibilityRole="header" style={s.title}>{C.board[scope]}</Text><Text style={s.posted}>{`Posted ${posted} ET`}</Text></View>
         {view === 'rows' ? items.map(x => {
-          const m = matches.find(y => y.slate_date === today && y.scope === scope && y.rank === x.rank);
-          const tint = m?.match_type === 'straight' ? colors.gold : colors.cyan;
+          const m = bestOf(matches.filter(y => y.slate_date === today && y.scope === scope && y.rank === x.rank));
           return (
-            <TouchableOpacity key={x.rank} accessibilityRole="link" accessibilityLabel={`${C.posted[x.rank - 1]}: ${(x.bestOrder ?? x.combo).split('').join(' ')}${m ? `, ${C[m.match_type]}, ${streamName(m.jurisdiction)}` : ''}`} onPress={open(x.rank)} style={[s.row, m && { backgroundColor: tint + '14' }]}>
+            <TouchableOpacity key={x.rank} accessibilityRole="link" accessibilityLabel={`${C.posted[x.rank - 1]}: ${(x.bestOrder ?? x.combo).split('').join(' ')}${m ? `, ${MATCH_WORDS[m.match_type].stamp}, ${drawOf(m)}` : ''}`} onPress={open(x.rank)} style={s.row}>
               <Text style={s.place}>{C.posted[x.rank - 1]}</Text>
-              <Text style={s.digits}>{x.bestOrder ?? x.combo}</Text>
-              <Text numberOfLines={1} style={[s.match, { color: tint }]}>{m ? `${C[m.match_type]}, ${streamName(m.jurisdiction)}` : ''}</Text>
+              {m ? <MatchTiles digits={x.bestOrder ?? x.combo} type={m.match_type} w={22} h={32} size={19} /> : <Text style={s.digits}>{x.bestOrder ?? x.combo}</Text>}
+              <View style={s.match}>{m ? <><MatchPill type={m.match_type} size={9} /><Text numberOfLines={1} style={{ fontSize: 11, color: colors.text }}>{drawOf(m)}</Text></> : null}</View>
               <Text style={s.score}>{`ZK6 ${Math.round(x.energy)}`}</Text>
             </TouchableOpacity>
           );
         }) : view === 'grid' ? [0, 1, 2].map(r => (
-          <View key={r} style={s.gridRow}>{items.slice(r * 2, r * 2 + 2).map(x => <SlatePosterCard key={x.rank} pick={x} onPress={open(x.rank)} />)}{items.slice(r * 2, r * 2 + 2).length === 1 ? <View style={{ flex: 1 }} /> : null}</View>
-        )) : items.map(x => <PickCard key={x.rank} pick={x} onTap={open(x.rank)} />)}
+          <View key={r} style={s.gridRow}>{items.slice(r * 2, r * 2 + 2).map(x => <SlatePosterCard key={x.rank} pick={x} noMatch={graded(scope)} onPress={open(x.rank)} />)}{items.slice(r * 2, r * 2 + 2).length === 1 ? <View style={{ flex: 1 }} /> : null}</View>
+        )) : items.map(x => <PickCard key={x.rank} pick={x} noMatch={graded(scope)} onTap={open(x.rank)} />)}
         {!pro && scope !== 'allday' ? <Text style={s.after}>{PRO_COPY.where.boardAfter}</Text> : null}
       </View>
     );
@@ -95,7 +96,7 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 48, gap: 12, paddingHorizontal: 8, borderRadius: 8, borderTopWidth: 1, borderTopColor: colors.border },
   place: { width: 30, fontSize: 12, color: colors.textTertiary },
   digits: { fontSize: 24, fontWeight: '900', letterSpacing: 4, color: colors.text, fontFamily: theme.typography.fontFamily.monoBold },
-  match: { flex: 1, minWidth: 0, fontSize: 12, fontWeight: '700' },
+  match: { flex: 1, minWidth: 0, gap: 2 },
   score: { fontSize: 12, color: colors.textSecondary, fontFamily: theme.typography.fontFamily.mono },
   gridRow: { flexDirection: 'row', gap: 8, height: 190 },
   after: { fontSize: 12, color: colors.textTertiary, marginTop: 6 },

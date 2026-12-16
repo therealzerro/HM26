@@ -36,12 +36,13 @@ import { CosmicBackground } from '@/components/CosmicBackground';
 import { DrawTicker } from '@/components/DrawTicker';
 import { ScopeSegment } from '@/components/ScopeSegment';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { HitCard } from '@/components/HitCard';
 import { NeonSkeleton } from '@/components/NeonSkeleton';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { CoveredBoard, PlanPill, PRO_COPY } from '@/components/member/ProCovered';
-import { LoadFailed, go, streamName, useMemberLoad } from '@/components/member/parts';
-import { boardState, easternClock, fmtShort, getBoards, getMatches, numberPath, sortMatches, waitingLine, type Scope } from '@/lib/memberData';
+import { CoveredBoard, PlanPill, PRO_COPY, useProSheet } from '@/components/member/ProCovered';
+import { MatchCard } from '@/components/member/Match';
+import { coveredFinds, gradedOn, slateDay, stripOrder } from '@/lib/memberMatch';
+import { LoadFailed, go, useMemberLoad } from '@/components/member/parts';
+import { addDays, boardState, easternClock, fmtShort, getBoards, getMatches, getResults, numberPath, waitingLine, type ResultRow, type Scope } from '@/lib/memberData';
 import { countEvent } from '@/lib/memberCount';
 import { toPickItem } from '@/lib/memberBoardView';
 
@@ -52,7 +53,7 @@ type Sort = 'rank' | 'score' | 'box';
 type Show = 'all' | 'singles' | 'doubles';
 
 export default function MemberSlates() {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
   const insets = useSafeAreaInsets();
   const { scope: rawScope, setScope } = useScope();
@@ -69,8 +70,12 @@ export default function MemberSlates() {
   const [saveMsg, setSaveMsg] = useState<'' | 'saving' | 'saved' | 'nothing'>('');
 
   const { state, failed, reload } = useMemberLoad(async (ses, a) => {
-    const [boards, matches] = await Promise.all([getBoards(ses, a.today_et, a.today_et), getMatches(ses, a.today_et, a.today_et)]);
-    return { boards, matches };
+    // Before the day's workflow has run, the last posted boards stay on the screen (operator, 2026-12-16): only then is the week before read.
+    const waits = a.boards_today?.allday === 'open', from = waits ? (addDays(a.today_et, -7) < a.history_from ? a.history_from : addDays(a.today_et, -7)) : a.today_et;
+    const [boards, matches] = await Promise.all([getBoards(ses, from, a.today_et), getMatches(ses, from, a.today_et)]);
+    const day = slateDay(a.today_et, boards, a.boards_today?.allday);
+    const results = day.held ? await getResults(ses, day.date, day.date).catch(() => [] as ResultRow[]) : [];
+    return { boards, matches, day, results };
   }, []);
   // A board opens on the clock: look again on each quarter hour (8:30, 8:45 and 4:30 all fall on one).
   useEffect(() => { const t = setInterval(() => { if (easternClock(Date.now()).minutes % 15 === 0) void reload(); }, 60_000); return () => clearInterval(t); }, [reload]);
@@ -81,10 +86,13 @@ export default function MemberSlates() {
     if (!state || moved) return;
     setMoved(true);
     const a = state.access;
-    if (!a.pro && scope !== 'allday' && boardState(scope, a.today_et, state.data.boards, false, state.at).kind !== 'open') setScope('allday' as never);
+    if (!a.pro && scope !== 'allday' && boardState(scope, state.data.day.date, state.data.boards, false, state.at).kind !== 'open') setScope('allday' as never);
   }, [state, moved, scope, setScope]);
 
-  const today = state?.access.today_et ?? '';
+  // The day on the screen: today, or the last posted day until today's boards are written.
+  const today = state?.data.day.date ?? '', held = !!state?.data.day.held;
+  const graded = (sc: Scope) => held && !!state && gradedOn(sc, today, state.data.results);
+  const openPro = useProSheet();
   const pro = !!state?.access.pro;
   const board = useMemo(() => (state ? boardState(scope, today, state.data.boards, pro, state.at) : null), [state, scope, today, pro]);
   const items = useMemo((): PickItem[] => (board?.kind === 'open' && state ? board.picks.map(r => toPickItem(r, state.data.matches)) : []), [board, state]);
@@ -99,10 +107,10 @@ export default function MemberSlates() {
   const shown = useMemo(() => arrange(items), [arrange, items]);
   const open = (rank: number) => { const r = board?.kind === 'open' ? board.picks.find(x => x.rank === rank) : undefined; return r ? go(numberPath(r)) : undefined; };
 
-  const matches = useMemo(() => (state ? sortMatches(state.data.matches.filter(x => x.slate_date === today)) : []), [state, today]);
+  const matches = useMemo(() => (state ? stripOrder(state.data.matches.filter(x => x.slate_date === today)) : []), [state, today]);
   const scopeMatches = useMemo(() => matches.filter(x => x.scope === scope), [matches, scope]);
   const postedAt = board?.kind === 'open' ? new Date(board.picks[0].board_set_at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) : null;
-  const waiting = board && board.kind !== 'open' ? waitingLine(board, state?.access.boards_today?.[scope]) : null;
+  const waiting = board && board.kind !== 'open' ? waitingLine(board, held ? undefined : state?.access.boards_today?.[scope]) : null;
 
   // Saved on this device only, in the app's own list and shape (the Number Book reads it).
   const saveSlate = useCallback(async () => {
@@ -126,11 +134,11 @@ export default function MemberSlates() {
 
   // 2.3a: a board Pro has and Free does not yet is drawn covered, inside the app; a tap opens the Pro sheet.
   const gate = !board || board.kind === 'open' ? null : !pro && waiting === 'before' ? (
-    <CoveredBoard title={C.board[scope]} origin="board" line={scope === 'midday' ? PRO_COPY.where.boardMidday : scope === 'evening' ? PRO_COPY.where.boardEvening : C.covered.allday} />
+    <CoveredBoard finds={coveredFinds(matches, scope, today)} title={C.board[scope]} origin="board" line={scope === 'midday' ? PRO_COPY.where.boardMidday : scope === 'evening' ? (held ? C.held.eveningLine : PRO_COPY.where.boardEvening) : C.covered.allday} />
   ) : (
     <View style={s.proGate}>
       <Text style={s.proGateTitle}>{C.board[scope]}</Text>
-      <Text style={s.proGateDesc}>{waiting === 'notYet' ? (pro ? C.proNotYet : C.freeNotYet) : C.noBoard}</Text>
+      <Text style={s.proGateDesc}>{waiting === 'notYet' ? (pro ? C.proNotYet : C.freeNotYet) : held ? C.none : C.noBoard}</Text>
     </View>
   );
 
@@ -152,7 +160,7 @@ export default function MemberSlates() {
       <ScreenHeader
         style={band}
         title={<Text style={s.title}>ZK6 <Text style={{ color: colors.cyan }}>Signals</Text></Text>}
-        subtitle={<Text style={{ fontSize: 12, color: colors.textSecondary }}>{postedAt ? `Posted ${postedAt} ET` : ' '}</Text>}
+        subtitle={<Text style={{ fontSize: 12, color: colors.textSecondary }}>{postedAt ? (held ? `Posted ${fmtShort(today)}, ${postedAt} ET` : `Posted ${postedAt} ET`) : ' '}</Text>}
         rightSlot={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {wide ? <CheckButton /> : null}
@@ -198,10 +206,20 @@ export default function MemberSlates() {
         </View>
       ) : (
         <>
+          {/* The last posted day, named as such, and when today's boards come. Never left to be read as today's. */}
+          {held && tab === 'picks' ? (
+            <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: theme.layout.screenInset, paddingVertical: 8 }, band]}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text accessibilityRole="header" style={{ fontSize: 15, fontWeight: '900', color: colors.text }}>{(graded(three ? 'allday' : scope) ? C.held.graded : C.held.waiting).replace('{day}', fmtShort(today))}</Text>
+                <Text style={{ fontSize: 12, lineHeight: 17, color: colors.textSecondary }}>{easternClock(state.at).minutes < 8 * 60 + 30 ? (pro ? C.held.soonPro : C.held.soonFree) : pro ? C.proNotYet : C.freeNotYet}</Text>
+              </View>
+              {!pro ? <TouchableOpacity accessibilityRole="button" onPress={() => openPro('board')} style={{ minHeight: 44, borderRadius: 12, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: colors.premium }}><Text style={{ fontSize: 14, fontWeight: '900', color: scheme === 'light' ? '#FFFFFF' : '#1A1200' }}>{C.seePro}</Text></TouchableOpacity> : null}
+            </View>
+          ) : null}
           {/* ──────────────── TAB: SIGNALS ──────────────── */}
           {three && (
             <ScrollView style={s.content} contentContainerStyle={[s.listContent, wideCol]}>
-              <BoardsRow access={state.access} boards={state.data.boards} matches={state.data.matches} at={state.at} view={viewMode === 'compact' ? 'grid' : 'list'} pick={arrange} />
+              <BoardsRow access={state.access} boards={state.data.boards} matches={state.data.matches} at={state.at} date={today} graded={graded} view={viewMode === 'compact' ? 'grid' : 'list'} pick={arrange} />
               <Text style={s.disclaimer}>{C.scoreNote}</Text>
             </ScrollView>
           )}
@@ -211,7 +229,7 @@ export default function MemberSlates() {
               <View style={s.gridArea}>
                 {[0, 1, 2].map(row => (
                   <View key={row} style={s.gridRow}>
-                    {shown.slice(row * 2, row * 2 + 2).map(pick => <SlatePosterCard key={`grid-${pick.rank}`} pick={pick} onPress={open(pick.rank)} />)}
+                    {shown.slice(row * 2, row * 2 + 2).map(pick => <SlatePosterCard key={`grid-${pick.rank}`} pick={pick} noMatch={graded(scope)} onPress={open(pick.rank)} />)}
                     {shown.slice(row * 2, row * 2 + 2).length < 2 && <View style={{ flex: 1 }} />}
                   </View>
                 ))}
@@ -220,7 +238,7 @@ export default function MemberSlates() {
             </View>
           ) : (
             <ScrollView style={s.content} contentContainerStyle={s.listContent}>
-              {shown.map(pick => <PickCard key={`${pick.rank}-${pick.combo}`} pick={pick} onTap={open(pick.rank)} />)}
+              {shown.map(pick => <PickCard key={`${pick.rank}-${pick.combo}`} pick={pick} noMatch={graded(scope)} onTap={open(pick.rank)} />)}
               {items.length > 0 && shown.length === 0 && <View style={s.emptyCard}><Text style={s.emptyDesc}>{S.noneShown}</Text></View>}
               {gate}
               {items.length > 0 && <Text style={s.disclaimer}>{C.scoreNote}</Text>}
@@ -235,47 +253,25 @@ export default function MemberSlates() {
               <Text style={s.sectionTitle}>{S.ticker}</Text>
               <DrawTicker scope={scope} />
 
-              <Text style={[s.sectionTitle, { marginTop: 16 }]}>{S.todays} · {SCOPE_LABELS[scope]}</Text>
+              <Text style={[s.sectionTitle, { marginTop: 16 }]}>{held ? C.held.matches.replace('{day}', fmtShort(today)) : S.todays} · {SCOPE_LABELS[scope]}</Text>
               {scopeMatches.length === 0 ? (
-                <View style={s.emptyCard}><EmptyAnchor title={S.noneYet} line={S.noneYetSub} /></View>
+                <View style={s.emptyCard}><EmptyAnchor title={held ? C.held.none : S.noneYet} line={held ? undefined : S.noneYetSub} /></View>
               ) : (
                 <View style={{ gap: 8 }}>
-                  {scopeMatches.map((x, i) => <HitCard key={i} combo={x.posted_order} hitType={x.match_type} hitState={streamName(x.jurisdiction)} hitSession={x.session} />)}
+                  {scopeMatches.map((x, i) => <MatchCard key={i} m={x} pro={pro} />)}
                 </View>
               )}
 
-              <Text style={[s.sectionTitle, { marginTop: 16 }]}>{S.feed}</Text>
+              <Text style={[s.sectionTitle, { marginTop: 16 }]}>{held ? C.held.feed.replace('{day}', fmtShort(today)) : S.feed}</Text>
               {matches.length === 0 ? (
                 <View style={s.emptyCard}>
                   <Text style={s.emptyEmoji}>📡</Text>
-                  <Text style={s.emptyTitle}>{S.feedNone}</Text>
+                  <Text style={s.emptyTitle}>{held ? C.held.none : S.feedNone}</Text>
                   <Text style={s.emptyDesc}>{S.feedNoneSub}</Text>
                 </View>
               ) : (
                 <View style={{ gap: 5 }}>
-                  {matches.map((h, i) => {
-                    const tint = scopeAccent(h.scope, colors);
-                    const straight = h.match_type === 'straight';
-                    return (
-                      <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, backgroundColor: tint + '0E', borderRadius: 8, borderLeftWidth: 3, borderLeftColor: tint }}>
-                        <Text style={{ fontSize: 14 }}>{h.session === 'midday' ? '☀️' : '🌙'}</Text>
-                        {/* What the board posted (a straight's posted order is the draw). */}
-                        <Text style={{ fontSize: 16, fontWeight: '900', fontFamily: theme.typography.fontFamily.monoBold, letterSpacing: 3, color: colors.text, minWidth: 56 }}>{h.posted_order}</Text>
-                        <View style={{ flex: 1 }}>
-                          <Text style={{ fontSize: 11, color: colors.textSecondary }}>
-                            <Text style={{ color: tint, fontWeight: '900', fontFamily: theme.typography.fontFamily.monoBold }}>{C.boardName[h.scope]}</Text>
-                            {' · '}
-                            <Text style={{ fontWeight: '700', color: colors.text }}>{streamName(h.jurisdiction)}</Text>
-                            {' · '}
-                            {C.session[h.session]}
-                          </Text>
-                        </View>
-                        <View style={{ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, borderWidth: 1, borderColor: straight ? colors.gold + '88' : colors.cyan + '88', backgroundColor: straight ? colors.gold + '18' : colors.cyan + '14' }}>
-                          <Text style={{ fontSize: 8, fontWeight: '900', color: straight ? colors.gold : colors.cyan, fontFamily: theme.typography.fontFamily.monoBold, letterSpacing: 0.4 }}>{straight ? S.straightTag : S.matchTag}</Text>
-                        </View>
-                      </View>
-                    );
-                  })}
+                  {matches.map((h, i) => <MatchCard key={i} m={h} pro={pro} />)}
                 </View>
               )}
 

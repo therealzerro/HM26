@@ -23,8 +23,10 @@ import { useCountUp } from '@/hooks/useCountUp';
 import { NeonSkeleton } from '@/components/NeonSkeleton';
 import { LoadingPhrase } from '@/components/LoadingPhrase';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
+import { MatchPill, MatchTiles, useOpenMatch } from '@/components/member/Match';
+import { MATCH_WORDS } from '@/lib/memberMatch';
 import { LoadFailed, streamName, useMemberLoad } from '@/components/member/parts';
-import { addDays, byDateDesc, fmtDay, fmtShort, getMatches, numberPath, sortMatches, type MatchRow, type Scope } from '@/lib/memberData';
+import { addDays, byDateDesc, fmtDay, fmtShort, getMatches, sortMatches, type MatchRow, type Scope } from '@/lib/memberData';
 import { CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
 import { WideTable, type WideRow, useGutter, useWide, wideCol } from '@/components/member/Wide';
 
@@ -56,6 +58,7 @@ export default function MemberRecord() {
   }, [period]);
 
   const a = state?.access;
+  const openMatch = useOpenMatch(!!a?.pro);
   const today = a?.today_et ?? '';
   const span = a ? daysBetween(a.history_from, a.today_et) + 1 : 0;
   const options: Period[] = !a ? [7, 30] : a.pro ? [7, 30, 90, 'all'] : [7, 30, ...(span > 30 ? [span] : [])];
@@ -126,7 +129,7 @@ export default function MemberRecord() {
               <View style={s.summaryDivider} />
               <SummaryStat value={summary.straight} label={R.straight} color={colors.gold} />
               <View style={s.summaryDivider} />
-              <SummaryStat value={summary.box} label={R.box} color={colors.cyan} />
+              <SummaryStat value={summary.box} label={R.box} color={colors.success} />
               <View style={s.summaryDivider} />
               <SummaryStat value={summary.days} suffix={`/${daysDen}`} label={R.days} color={colors.purple} />
             </View>
@@ -137,10 +140,10 @@ export default function MemberRecord() {
           {wide ? <WideTable head={R.table} flex={[2, 1.3, 1.6, 1.4, 1, 1.2, 2.6, 1.2]} rows={days.flatMap((date): WideRow[] => { const g = byDay.get(date); return !g
             ? [{ key: date, dim: true, cells: [dayLabel(date, today), '', R.noMatch, '', '', '', '', ''] }]
             : g.rows.map((x, i) => {
-              const straight = x.match_type === 'straight', tint = straight ? colors.gold : colors.cyan, shown = straight ? x.result_digits : x.posted_order;
-              return { key: `${date}-${i}`, onPress: () => router.push(numberPath(x) as never), label: `${shown}, ${straight ? C.straight : C.box}, ${streamName(x.jurisdiction)}`,
-                cells: [i === 0 ? dayLabel(date, today) : '', <Text key="n" style={s.hitCombo}>{shown}</Text>, <Text key="m" style={{ fontSize: 13, fontWeight: '800', color: tint }}>{straight ? C.straight : C.box}</Text>,
-                  SCOPE_LABEL[x.scope] ?? x.scope, x.rank >= 1 && x.rank <= 6 ? C.posted[x.rank - 1] : '', x.result_digits, streamName(x.jurisdiction), C.session[x.session]] };
+              const straight = x.match_type === 'straight', shown = straight ? x.result_digits : x.posted_order;
+              return { key: `${date}-${i}`, onPress: () => openMatch(x), label: `${shown}, ${MATCH_WORDS[x.match_type].stamp}, ${streamName(x.jurisdiction)}`,
+                cells: [i === 0 ? dayLabel(date, today) : '', <Text key="n" style={s.hitCombo}>{shown}</Text>, <MatchPill key="m" type={x.match_type} size={10} />,
+                  SCOPE_LABEL[x.scope] ?? x.scope, x.rank ? C.posted[x.rank - 1] : '', x.result_digits, streamName(x.jurisdiction), C.session[x.session]] };
             }); })} /> : null}
           {(wide ? [] : days).map(date => { const g = byDay.get(date); return !g ? (
             // 1.4: a day with no match is listed too, one dim line.
@@ -157,20 +160,19 @@ export default function MemberRecord() {
                 const straight = x.match_type === 'straight';
                 const shown = straight ? x.result_digits : x.posted_order;
                 return (
-                  <TouchableOpacity key={i} style={[s.hitRow, { borderLeftColor: tint }]} onPress={() => router.push(numberPath(x) as never)} activeOpacity={0.85}
-                    accessibilityRole="button" accessibilityLabel={`${shown}, ${straight ? C.straight : C.box}, ${streamName(x.jurisdiction)}`}>
+                  <TouchableOpacity key={i} style={[s.hitRow, { borderLeftColor: tint }]} onPress={() => openMatch(x)} activeOpacity={0.85}
+                    accessibilityRole="button" accessibilityLabel={`${shown}, ${MATCH_WORDS[x.match_type].stamp}, ${streamName(x.jurisdiction)}`}>
                     <Text style={s.hitSessIcon}>{SESSION_ICON[x.session] ?? '◈'}</Text>
-                    <Text style={s.hitCombo}>{shown}</Text>
+                    <MatchTiles digits={shown} type={x.match_type} w={20} h={30} size={17} />
                     <View style={{ flex: 1 }}>
+                      <MatchPill type={x.match_type} size={10} />
                       <Text style={s.hitMain}>
-                        <Text style={[s.hitTypeLabel, { color: straight ? colors.gold : colors.cyan }]}>{straight ? R.straightTag : R.boxTag}</Text>
-                        {' · '}
                         <Text style={[s.hitScope, { color: tint }]}>{SCOPE_LABEL[x.scope] ?? x.scope}</Text>
                         {' '}{SCOPE_ICON[x.scope] ?? ''}
                       </Text>
                       <Text style={s.hitMeta}>{R.drew.replace('{digits}', x.result_digits).replace('{state}', x.jurisdiction).replace('{part}', C.session[x.session])}</Text>
                     </View>
-                    {x.rank >= 1 && x.rank <= 6 ? <View style={s.rankChip}><Text style={s.rankChipText}>{C.posted[x.rank - 1]}</Text></View> : null}
+                    {x.rank ? <View style={s.rankChip}><Text style={s.rankChipText}>{C.posted[x.rank - 1]}</Text></View> : null}
                   </TouchableOpacity>
                 );
               })}

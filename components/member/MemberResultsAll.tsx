@@ -12,21 +12,24 @@ import Check from 'lucide-react-native/dist/esm/icons/check';
 import { useTheme } from '@/lib/theme';
 import { RESULTS_COPY as R } from '@/constants/memberResultsCopy';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { LoadFailed, MatchLine, useMemberLoad } from '@/components/member/parts';
+import { LoadFailed, useMemberLoad } from '@/components/member/parts';
 import { BoltLoader } from '@/components/member/Brand';
 import { CoveredBoard, CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
+import { MatchCard, MatchLegend, MatchMark, MatchStrip, tagged } from '@/components/member/Match';
+import { bestOf, coveredFinds, matchLook, stripOrder } from '@/lib/memberMatch';
 import { Crumb, Foot, MONO, MonthGrid, Num, SortSwitch, TraceBar, to, usePrefs, useTrace } from '@/components/member/ResultsParts';
 import { getHomeStream } from '@/lib/memberAuth';
-import { addDays, boardState, clampDate, fmtDay, getBoards, getMatches, getResults, numberPath, sortMatches, type BoardRow, type MatchRow, type Scope } from '@/lib/memberData';
+import { addDays, boardState, clampDate, fmtDay, getBoards, getMatches, getResults, numberPath, type BoardRow, type MatchRow, type Scope } from '@/lib/memberData';
 import {
-  allStatesTable, chipCounts, digitsKey, fitsChip, longDate, monthLabel, monthOf, multiKeys, nextMonth, openFrom, prevMonth, progress, shown, traceCount, type Chip,
+  allStatesTable, chipCounts, digitsKey, fitsChip, longDate, matchOf, matchedCount, monthLabel, monthOf, multiKeys, nextMonth, onlyMatched, openFrom, prevMonth, progress, shown, traceCount, type Chip,
 } from '@/lib/memberResultsView';
 import { STREAMS } from '@/site/streams';
 
 const SCOPE_ORDER: Scope[] = ['allday', 'midday', 'evening'];
 
 export default function MemberResultsAll() {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const [matchedOnly, setMatchedOnly] = useState(false);
   const { date: asked } = useLocalSearchParams<{ date?: string }>();
   const [sel, setSel] = useState<string | null>(null);
   const [chips, setChips] = useState<Chip[]>([]);
@@ -44,7 +47,7 @@ export default function MemberResultsAll() {
     // Before today's first draw is in, open on yesterday (as the screen this replaces did).
     if (!sel && !asked && rows.length === 0 && date === a.today_et && addDays(date, -1) >= floor) { date = addDays(date, -1); rows = await getResults(ses, date, date); }
     const [matches, boards, home] = await Promise.all([getMatches(ses, date, date).catch(() => [] as MatchRow[]), getBoards(ses, date, date).catch(() => [] as BoardRow[]), getHomeStream(ses).catch(() => null)]);
-    return { date, floor, rows, matches: sortMatches(matches), boards, home };
+    return { date, floor, rows, matches: stripOrder(matches), boards, home };
   }, [asked, sel]);
   const d = state?.data; const a = state?.access;
 
@@ -56,10 +59,14 @@ export default function MemberResultsAll() {
   const boardStates = d && a ? SCOPE_ORDER.map(sc => [sc, boardState(sc, d.date, d.boards, a.pro, now)] as const) : [];
   const strip = boardStates.find(([sc]) => sc === scope)?.[1];
   const anyBoard = boardStates.some(([, st]) => st.kind !== 'none');
-  const shownMatches = d && strip?.kind === 'open' ? d.matches.filter(m => m.scope === scope) : [];
-  const matchFor = (code: string, part: 'midday' | 'evening', digits: string) => shownMatches.find(m => m.jurisdiction === code && m.session === part && m.result_digits === digits);
+  // M5-R2 3a: a drawn number is coloured when ANY of the day's three boards holds it, whichever board the strip above shows.
+  const matchFor = (code: string, part: 'midday' | 'evening', digits: string) => matchOf(d!.matches, code, d!.date, part, digits);
+  const nMatched = useMemo(() => matchedCount(d?.rows ?? [], d?.matches ?? []), [d]);
+  const tableRows = d && matchedOnly ? onlyMatched(table, d.matches, d.date) : table;
   const move = (n: number) => { if (!d || !a) return; const next = addDays(d.date, n); if (next >= d.floor && next <= a.today_et) setSel(next); };
   const rowH = prefs.compact ? 32 : 44;
+  // A day still in progress has not had "no match": its draws are not all in.
+  const none = d && a && d.date === a.today_et && prog.n < prog.m ? R.matchesWait : R.matchesNone;
 
   const check = (label: string, on: boolean, flip: () => void) => (
     <TouchableOpacity key={label} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={flip} style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: 16 }}>
@@ -95,6 +102,7 @@ export default function MemberResultsAll() {
               {check(R.checks.dashes, prefs.dashes, () => set({ dashes: !prefs.dashes }))}
               {check(R.checks.compact, prefs.compact, () => set({ compact: !prefs.compact }))}
             </View>
+            <MatchLegend />
             <SortSwitch sorted={prefs.sorted} onChange={v => set({ sorted: v })} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {(['doubles', 'triples', 'multi'] as Chip[]).map(k => {
@@ -110,6 +118,11 @@ export default function MemberResultsAll() {
                   </View>
                 );
               })}
+              <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: matchedOnly }} accessibilityLabel={`${R.chipMatches}: ${nMatched}`} onPress={() => setMatchedOnly(x => !x)}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: matchedOnly ? colors.purple : colors.border, backgroundColor: matchedOnly ? colors.purple + '33' : 'transparent' }}>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>{R.chipMatches}</Text>
+                <Text style={{ fontSize: 13, fontWeight: '900', color: colors.textSecondary }}>{nMatched}</Text>
+              </TouchableOpacity>
             </View>
             {anyBoard ? (
               <View style={{ gap: 8 }}>
@@ -123,15 +136,19 @@ export default function MemberResultsAll() {
                 </View>
                 {strip?.kind === 'open' ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                    {strip.picks.map(p => (
-                      <TouchableOpacity key={p.rank} accessibilityRole="link" accessibilityLabel={`${C.posted[p.rank - 1]}: ${p.posted_order.split('').join(' ')}`} onPress={to(numberPath(p))}
-                        style={{ flexGrow: 1, flexBasis: '14%', minWidth: 52, minHeight: 44, borderRadius: 9, borderWidth: 1, borderColor: colors.purple + '88', backgroundColor: colors.purple + '22', alignItems: 'center', justifyContent: 'center' }}>
-                        <Text style={{ fontSize: 16, fontFamily: MONO, color: colors.text }}>{shown(p.posted_order, false, prefs.dashes)}</Text>
-                      </TouchableOpacity>
-                    ))}
+                    {strip.picks.map(p => {
+                      const m = bestOf(d.matches.filter(x => x.scope === scope && x.rank === p.rank)), look = m ? matchLook(m.match_type, colors, scheme) : null;
+                      return (
+                        <TouchableOpacity key={p.rank} {...tagged(m?.match_type)} accessibilityRole="link" accessibilityLabel={`${C.posted[p.rank - 1]}: ${p.posted_order.split('').join(' ')}${look ? `, ${look.stamp}` : ''}`} onPress={to(numberPath(p))}
+                          style={{ flexGrow: 1, flexBasis: '14%', minWidth: 52, minHeight: 44, borderRadius: 9, borderWidth: 1, borderColor: look ? look.fill : colors.purple + '88', backgroundColor: look ? look.fill : colors.purple + '22', alignItems: 'center', justifyContent: 'center' }}>
+                          <Text style={{ fontSize: 16, fontFamily: MONO, color: look ? look.ink : colors.text }}>{shown(p.posted_order, false, prefs.dashes)}</Text>
+                          {m && look ? <MatchMark type={m.match_type} size={11} color={look.ink} /> : null}
+                        </TouchableOpacity>
+                      );
+                    })}
                   </View>
                 ) : strip?.kind === 'covered' ? (
-                  <View style={{ maxWidth: 360 }}><CoveredBoard title={C.board[scope]} origin="board" line={scope === 'midday' ? PRO_COPY.where.boardMidday : scope === 'evening' ? PRO_COPY.where.boardEvening : C.covered.allday} /></View>
+                  <View style={{ maxWidth: 360 }}><CoveredBoard finds={coveredFinds(d.matches, scope, d.date)} title={C.board[scope]} origin="board" line={scope === 'midday' ? PRO_COPY.where.boardMidday : scope === 'evening' ? PRO_COPY.where.boardEvening : C.covered.allday} /></View>
                 ) : null}
               </View>
             ) : null}
@@ -140,6 +157,7 @@ export default function MemberResultsAll() {
                 <Text style={{ fontSize: 12, fontWeight: '900', letterSpacing: 1.2, color: colors.gold }}>{R.graded.replace('{day}', fmtDay(d.date).replace(/, \d{4}$/, '')).toUpperCase()}</Text>
               </View>
             ) : <Text style={{ fontSize: 13, fontWeight: '700', color: colors.textSecondary }}>{(d.date === a.today_et ? R.progress : R.onRecord).replace('{n}', String(prog.n)).replace('{m}', String(prog.m))}</Text>}
+            <MatchStrip rows={d.matches} pro={a.pro} none={none} />
           </View>
 
           <View style={{ backgroundColor: colors.background }}>
@@ -153,7 +171,8 @@ export default function MemberResultsAll() {
           <View style={{ width: '100%', maxWidth: 960, alignSelf: 'center', paddingHorizontal: 12 }}
             onTouchStart={e => { touch.current = e.nativeEvent.pageX; }}
             onTouchEnd={e => { const x0 = touch.current; touch.current = null; if (x0 == null) return; const dx = e.nativeEvent.pageX - x0; if (Math.abs(dx) > 80) move(dx > 0 ? -1 : 1); }}>
-            {table.map((r, i) => (
+            {tableRows.length === 0 && matchedOnly ? <Text style={{ fontSize: 13, color: colors.textSecondary, paddingVertical: 14 }}>{none}</Text> : null}
+            {tableRows.map((r, i) => (
               <View key={`${r.stream.code}-${r.mine ? 'mine' : i}`} style={{ flexDirection: 'row', alignItems: 'stretch', borderBottomWidth: 1, borderBottomColor: colors.border, borderLeftWidth: r.mine ? 3 : 0, borderLeftColor: colors.gold }}>
                 <TouchableOpacity accessibilityRole="link" onPress={to(`/results/${r.stream.slug}`)} style={{ flex: 1.25, minHeight: rowH, justifyContent: 'center', paddingLeft: r.mine ? 8 : 0, paddingRight: 4 }}>
                   <Text numberOfLines={2} style={{ fontSize: prefs.compact ? 12 : 13, fontWeight: '700', color: colors.cyan }}>{r.name}</Text>
@@ -164,15 +183,14 @@ export default function MemberResultsAll() {
             ))}
             <View style={{ gap: 6, paddingTop: 16 }}>
               <Text accessibilityRole="header" aria-level={2} style={{ fontSize: 12, fontWeight: '900', letterSpacing: 1.4, color: colors.textSecondary }}>{R.matchesH.toUpperCase()}</Text>
-              {d.matches.length === 0 ? <Text style={{ fontSize: 13, color: colors.textTertiary }}>{R.matchesNone}</Text>
-                : d.matches.map((m, i) => <TouchableOpacity key={i} accessibilityRole="link" onPress={to(numberPath(m))}><MatchLine x={m} /></TouchableOpacity>)}
+              {d.matches.length === 0 ? <MatchStrip rows={[]} pro={a.pro} none={none} /> : d.matches.map((m, i) => <MatchCard key={i} m={m} pro={a.pro} />)}
               <Foot note={R.tableNote} />
             </View>
           </View>
         </ScrollView>
       ) : failed ? <View style={{ padding: 20 }}><LoadFailed retry={() => { void reload(); }} /></View> : <View style={{ padding: 40 }}><BoltLoader /></View>}
 
-      <TraceBar trace={trace} count={trace && d ? traceCount(d.rows, trace.digits) : 0} onClose={clear} />
+      <TraceBar pro={!!a?.pro} trace={trace} count={trace && d ? traceCount(d.rows, trace.digits) : 0} onClose={clear} />
 
       {/* The date control: a month, Free inside the last 30 days, Pro back to the start of the record. */}
       <Modal transparent visible={!!picking} animationType="fade" onRequestClose={() => setPicking(null)}>

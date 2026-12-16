@@ -26,6 +26,9 @@ import { MEMBER_COPY as M } from '@/constants/memberCopy';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { claimFacebook, getSession } from '@/lib/memberAuth';
 import { countEvent, type ProEvent, type ProOrigin } from '@/lib/memberCount';
+import type { MatchRow, Scope } from '@/lib/memberData';
+import { MatchTiles } from '@/components/member/Match';
+import { RECORD_BLOCK_ON, RecordBlock, SawDay, SawInSheet } from '@/components/member/ProSaw';
 
 /** Empty = the door does not exist yet, and the button is not drawn. Set when site checkout opens (payments are off). */
 export const PRO_SITE_CHECKOUT_URL: string = '';
@@ -72,6 +75,9 @@ const GOLD_INK = '#1A1200'; // text on the gold button and the gold pill, both m
 const SheetCtx = createContext<(origin: ProOrigin) => void>(() => {});
 /** `open(origin)` opens the Pro sheet. Call it from a tap handler only. */
 export const useProSheet = () => useContext(SheetCtx);
+const SawCtx = createContext<(date: string, scope: Scope) => void>(() => {});
+/** `open(date, board)` opens that board's "As Pro saw it" card (M5-R2 3c). Call it from a tap handler only. */
+export const useProSaw = () => useContext(SawCtx);
 
 /** P4: one number per day per event name, nothing about the member (lib/memberCount.ts). */
 export const proEvent = (name: ProEvent, origin: ProOrigin): void => { void countEvent(`${name}.${origin}`); };
@@ -80,25 +86,29 @@ export function ProSheetProvider({ children }: { children: React.ReactNode }) {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
   const [origin, setOrigin] = useState<ProOrigin | null>(null);
-  const open = useCallback((o: ProOrigin) => { proEvent('block_open', o); setOrigin(o); }, []);
-  const close = () => setOrigin(null);
+  const [saw, setSaw] = useState<{ date: string; scope: Scope } | null>(null);
+  const open = useCallback((o: ProOrigin) => { proEvent('block_open', o); setSaw(null); setOrigin(o); }, []);
+  const openSaw = useCallback((date: string, scope: Scope) => setSaw({ date, scope }), []);
+  const close = () => { setOrigin(null); setSaw(null); };
   return (
-    <SheetCtx.Provider value={open}>
+    <SheetCtx.Provider value={open}><SawCtx.Provider value={openSaw}>
       {children}
-      <Modal visible={origin !== null} transparent animationType="fade" onRequestClose={close}>
+      <Modal visible={origin !== null || saw !== null} transparent animationType="fade" onRequestClose={close}>
         <Pressable style={s.scrim} onPress={close} accessibilityLabel={PRO_COPY.close} />
         <View style={s.sheetWrap} pointerEvents="box-none">
           <View style={s.sheet} accessibilityViewIsModal>
             <TouchableOpacity onPress={close} style={s.sheetClose} accessibilityRole="button" accessibilityLabel={PRO_COPY.close}>
               <X size={18} color={colors.textSecondary} />
             </TouchableOpacity>
-            <ScrollView contentContainerStyle={{ padding: 4 }}>
-              {origin ? <ProBlock origin={origin} bare /> : null}
+            {/* 4c: the graded card, then the seven days, then the offer, then (once its wording is ruled) the record block. */}
+            <ScrollView contentContainerStyle={{ padding: 4, paddingTop: 40 }}>
+              {origin ? <><View style={{ paddingHorizontal: 12, paddingBottom: 8 }}><SawInSheet /></View><ProBlock origin={origin} bare />{RECORD_BLOCK_ON ? <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}><RecordBlock /></View> : null}</>
+                : saw ? <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}><SawDay key={`${saw.date}-${saw.scope}`} date={saw.date} scope={saw.scope} onSeePro={() => open('board')} /></View> : null}
             </ScrollView>
           </View>
         </View>
       </Modal>
-    </SheetCtx.Provider>
+    </SawCtx.Provider></SheetCtx.Provider>
   );
 }
 
@@ -172,7 +182,7 @@ export function CoveredRow({ line, origin, label }: { line: string; origin: ProO
 }
 
 /** A covered board: six blank tiles where the six numbers go, the headline and the one line. */
-export function CoveredBoard({ title, line, origin }: { title: string; line: string; origin: ProOrigin }) {
+export function CoveredBoard({ title, line, origin, finds = [] }: { title: string; line: string; origin: ProOrigin; /** M5-R2 3b: the board's matched numbers, graded, as the server sent them. Nothing else of the board is known here. */ finds?: readonly MatchRow[] }) {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
   const open = useProSheet();
@@ -181,9 +191,9 @@ export function CoveredBoard({ title, line, origin }: { title: string; line: str
       <View style={s.boardTop}><Text style={s.boardTitle}>{title}</Text><Tag s={s} colors={colors} /></View>
       {/* P3 3.1: the Pro Brief frame. Free sees what Pro receives each morning, covered. */}
       <AnchorFrame>
-        <View style={[s.tiles, { marginTop: 0 }]} accessibilityRole="image" accessibilityLabel={PRO_COPY.covered}>
+        <View style={[s.tiles, { marginTop: 0 }]} accessibilityRole="image" accessibilityLabel={[...finds.map(f => `${f.posted_order.split('').join(' ')}, ${f.match_type} match`), PRO_COPY.covered].join('. ')}>
           {[0, 1, 2, 3, 4, 5].map(i => (
-            <View key={i} style={[s.tile, s.tileOnFrame]}><Blanks s={s} /></View>
+            <View key={i} style={[s.tile, s.tileOnFrame]}>{finds[i] ? <MatchTiles digits={finds[i].posted_order} type={finds[i].match_type} w={22} h={26} size={16} /> : <Blanks s={s} />}</View>
           ))}
         </View>
       </AnchorFrame>

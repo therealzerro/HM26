@@ -22,12 +22,22 @@ function boards(from: string, to: string, pro: boolean) {
   }
   return rows;
 }
-const matches = (from: string, to: string) => [
-  { slate_date: today, scope: 'allday', rank: 2, posted_order: '274', jurisdiction: 'FL', session: 'midday', result_digits: '274', match_type: 'straight' },
-  { slate_date: today, scope: 'allday', rank: 4, posted_order: '338', jurisdiction: 'NJ', session: 'midday', result_digits: '833', match_type: 'box' },
-  { slate_date: day(-1), scope: 'allday', rank: 1, posted_order: '512', jurisdiction: 'GA', session: 'evening', result_digits: '215', match_type: 'box' },
-].filter(m => m.slate_date >= from && m.slate_date <= to);
+// M5-R2: matches agree with the made-up boards and results. Yesterday's Midday board has none (a no-match board); two days ago nothing matched at all.
+type M = { slate_date: string; scope: 'allday' | 'midday' | 'evening'; rank: number | null; posted_order: string; jurisdiction: string; session: 'midday' | 'evening'; result_digits: string; match_type: 'straight' | 'box' };
+const swap = (d: string) => (d[0] !== d[2] ? d[2] + d[1] + d[0] : d[1] + d[0] + d[2]);
+const MADE: [number, M['scope'], number, string, M['session'], boolean][] = [   // day, board, place, stream, part, exact order
+  [0, 'allday', 2, 'FL', 'midday', true], [0, 'allday', 4, 'NJ', 'midday', false], [0, 'midday', 3, 'GA', 'midday', true], [0, 'midday', 5, 'FL', 'midday', false],
+  [-1, 'allday', 1, 'GA', 'evening', false], [-1, 'evening', 2, 'FL', 'evening', true], [-1, 'evening', 5, 'OH', 'evening', false],
+  [-3, 'midday', 4, 'FL', 'midday', false], [-3, 'allday', 6, 'TX', 'evening', true], [-4, 'evening', 1, 'NY', 'evening', false], [-5, 'midday', 2, 'MS', 'midday', true], [-6, 'allday', 3, 'FL', 'evening', false], [-7, 'evening', 6, 'PA', 'evening', false],
+];
+/** Today's Midday and Evening boards are covered for Free: the server sends such a match without its place (M5-R2 3b). */
+const matches = (from: string, to: string, pro = true): M[] => MADE.filter(m => day(m[0]) >= from && day(m[0]) <= to).map(([n, scope, rank, jurisdiction, session, exact]) => {
+  const posted = (boards(day(n), day(n), true) as { scope: string; rank: number; posted_order: string }[]).find(b => b.scope === scope && b.rank === rank)!.posted_order;
+  const flat = new Set(posted).size === 1;
+  return { slate_date: day(n), scope, rank: !pro && n === 0 && scope !== 'allday' ? null : rank, posted_order: posted, jurisdiction, session, result_digits: exact || flat ? posted : swap(posted), match_type: exact || flat || swap(posted) === posted ? 'straight' : 'box' };
+});
 // M5-R: every stream, 45 days, each part of the day as many draws as the stream holds there. Today: most Midday draws in, no Evening yet.
+const MADE_RESULT = new Map<string, string>(); for (const m of matches(day(-44), today)) { const k = `${m.slate_date}|${m.jurisdiction}|${m.session}`; MADE_RESULT.set(MADE_RESULT.has(k) ? `${k}|2` : k, m.result_digits); }
 const results = (from: string, to: string, stream?: string | null) => {
   const rows: unknown[] = [];
   for (let n = 0; n >= -44; n--) {
@@ -35,11 +45,12 @@ const results = (from: string, to: string, stream?: string | null) => {
     STREAMS.forEach((st, i) => {
       if (stream && st.code !== stream) return;
       st.sessions.forEach((s, k) => {
-        if (n === 0 && (s === 'evening' || i % 3 === 2) && st.code !== 'FL' && st.code !== 'NJ') return;
+        if (n === 0 && (s === 'evening' || i % 3 === 2) && st.code !== 'FL' && st.code !== 'NJ' && st.code !== 'GA') return;
         if (n === 0 && s === 'evening') return;
         for (let x = 0; x < maxFor(st.code, s); x++) {
           const made = String(Math.floor(rnd(i * 97 + k * 13 + x * 5 - n * 131) * 1000)).padStart(3, '0');
-          const digits = n === 0 && st.code === 'FL' && k === 0 ? '274' : n === 0 && st.code === 'NJ' && k === 0 ? '833' : n === 0 && st.code === 'OH' && k === 0 ? '383' : n === -1 && st.code === 'GA' && s === 'evening' && x === 0 ? '215' : made;
+          const made1 = x === 0 ? MADE_RESULT.get(`${d}|${st.code}|${s}`) : x === 1 ? MADE_RESULT.get(`${d}|${st.code}|${s}|2`) : undefined;
+          const digits = made1 ?? (n === 0 && st.code === 'OH' && k === 0 ? '383' : made);
           rows.push({ date_et: d, jurisdiction: st.code, game: st.game, session: s, result_digits: digits, comboset_sorted: digits.split('').sort().join('') });
         }
       });
@@ -53,9 +64,16 @@ const samplePairs = (d: string) => [...new Set([d[0] + d[1], d[1] + d[2], d[0] +
 /** The answer a signed-in member's call gets, by function or table name. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function sampleAnswer(fn: string | undefined, body: any, pro: boolean): unknown {
+  const held = !!process.env.SAMPLE_HELD;   // just after midnight: nothing of today is written yet
+  if (held && fn === 'member_access') return ({ ...(sampleAnswer0(fn, body, pro) as object), boards_today: pro ? { allday: 'open', midday: 'open', evening: 'open' } : { allday: 'open' } });
+  if (held && /^member_(boards|matches|results)$/.test(fn ?? '')) return (sampleAnswer0(fn, body, pro) as { slate_date?: string; date_et?: string; scope?: string; rank?: number | null }[]).filter(r => (r.slate_date ?? r.date_et) !== today && (pro || fn !== 'member_boards' || !(r.slate_date === day(-1) && r.scope === 'evening'))).map(r => (!pro && fn === 'member_matches' && r.slate_date === day(-1) && r.scope === 'evening' ? { ...r, rank: null } : r));
+  return sampleAnswer0(fn, body, pro);
+}
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function sampleAnswer0(fn: string | undefined, body: any, pro: boolean): unknown {
   if (fn === 'member_access') return ({ pro, history_from: day(-44), results_from: '2026-01-01', signal_checks_left: null, today_et: today, boards_today: pro ? { allday: 'written', midday: 'written', evening: 'written' } : { allday: 'written' } });
   if (fn === 'member_boards') return (boards(body.p_from, body.p_to, pro));
-  if (fn === 'member_matches') return (matches(body.p_from, body.p_to));
+  if (fn === 'member_matches') return (matches(body.p_from, body.p_to, pro));
   if (fn === 'member_results') return (results(body.p_from, body.p_to, body.p_stream));
   if (fn === 'member_signal_check') return ({ allowed: true, left: null, score: 98, readings: { box: 0.9, pburst: 0.7, co: 0.6, dgc: 0.4 }, on_boards: ['allday'], drawn_30: 13, latest: { date: day(-7), stream: 'DC', session: 'evening', digits: '681' } , long: pro ? { from: '2026-04-09', draws: 18318, drawn: 115, since: 289, last: { date: day(-5), stream: 'MS', session: 'evening', digits: '580' }, pairs: samplePairs(String(body?.p_digits ?? '580')) } : null});
   if (fn === 'member_pattern') return (pro ? { allowed: true, from: body.p_days ? day(-(body.p_days - 1)) : '2026-04-09', to: today, draws: body.p_days === 30 ? 2137 : body.p_days === 90 ? 6402 : 18318, drawn: body.p_days === 30 ? 13 : body.p_days === 90 ? 44 : 115,

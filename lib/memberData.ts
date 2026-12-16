@@ -14,7 +14,11 @@ export const SCOPES: readonly Scope[] = ['allday', 'midday', 'evening'];
 export interface BoardRow { slate_date: string; scope: Scope; rank: number; posted_order: string; combo_set: string; board_set_at: string;
   /** Stored with the board: the score and the four readings (signal_burst is the draw-gap reading). */
   energy_score?: number | null; signal_box?: number | null; signal_pburst?: number | null; signal_co?: number | null; signal_burst?: number | null }
-export interface MatchRow { slate_date: string; scope: Scope; rank: number; posted_order: string; jurisdiction: string; session: 'midday' | 'evening'; result_digits: string; match_type: 'straight' | 'box' }
+/**
+ * One match. `rank` is null when the board is still covered for this member (M5-R2 3b): the server then sends the matched
+ * number, the draw and the board's name, and nothing else of that board, not even the number's place on it.
+ */
+export interface MatchRow { slate_date: string; scope: Scope; rank: number | null; posted_order: string; jurisdiction: string; session: 'midday' | 'evening'; result_digits: string; match_type: 'straight' | 'box' }
 /** What the server says about one of today's boards, whether or not this member may see it yet. */
 export type BoardToday = 'written' | 'open' | 'closed';
 export interface MemberAccess {
@@ -51,6 +55,10 @@ export const getBoards = (s: MemberSession, from: string, to: string, d: Deps = 
 export interface ResultRow { date_et: string; jurisdiction: string; game: string | null; session: 'midday' | 'evening'; result_digits: string; comboset_sorted: string }
 export const getResults = (s: MemberSession, from: string, to: string, stream: string | null = null, d: Deps = defaultDeps()) => rpc<ResultRow[]>(s, 'member_results', { p_from: from, p_to: to, p_stream: stream }, d);
 export const getMatches = (s: MemberSession, from: string, to: string, d: Deps = defaultDeps()) => rpc<MatchRow[]>(s, 'member_matches', { p_from: from, p_to: to }, d);
+
+/** LAUNCH-1 4d: counts over every posted board since April 9, 2026, through the last day whose draws are surely in. The same answer for Free and Pro. */
+export interface RecordCounts { from: string; through: string; boards: number; straight: number; any_order: number; no_match: number }
+export const getRecordCounts = (s: MemberSession, d: Deps = defaultDeps()) => rpc<RecordCounts | null>(s, 'member_record_counts', {}, d);
 
 export interface SignalCheck {
   allowed: boolean; left: number | null; refused?: string; score?: number | null;
@@ -132,7 +140,7 @@ export function boardState(scope: Scope, boardDate: string, rows: readonly Board
 /** Matches of one day, newest board order: by board, then rank, then stream. */
 export function sortMatches(rows: readonly MatchRow[]): MatchRow[] {
   const o = (s: Scope) => SCOPES.indexOf(s);
-  return [...rows].sort((a, b) => o(a.scope) - o(b.scope) || a.rank - b.rank || a.jurisdiction.localeCompare(b.jurisdiction) || a.session.localeCompare(b.session));
+  return [...rows].sort((a, b) => o(a.scope) - o(b.scope) || (a.rank ?? 9) - (b.rank ?? 9) || a.jurisdiction.localeCompare(b.jurisdiction) || a.session.localeCompare(b.session));
 }
 
 // ── dates and the member's history window (display only: the server applies the window) ──
@@ -160,7 +168,7 @@ export function byDateDesc<T>(rows: readonly T[], dateOf: (r: T) => string): { d
  */
 export function proofMatch(rows: readonly MatchRow[], day: string): MatchRow | null {
   const ms = rows.filter(r => r.slate_date === day && r.scope === 'allday').sort((a, b) =>
-    (a.match_type === 'straight' ? 0 : 1) - (b.match_type === 'straight' ? 0 : 1) || a.rank - b.rank || a.jurisdiction.localeCompare(b.jurisdiction) || a.session.localeCompare(b.session));
+    (a.match_type === 'straight' ? 0 : 1) - (b.match_type === 'straight' ? 0 : 1) || (a.rank ?? 9) - (b.rank ?? 9) || a.jurisdiction.localeCompare(b.jurisdiction) || a.session.localeCompare(b.session));
   return ms[0] ?? null;
 }
 /** The newest result of each part of the day, from one stream's rows. */
@@ -209,7 +217,7 @@ export function frequencyRows(f: PatternFrequency, mode: 'sets' | PairMode, mult
 export const readingPct = (v: number): number => Math.max(0, Math.min(100, Math.round(v <= 1 ? v * 100 : v)));
 
 /** The address of one board number's detail page. */
-export const numberPath = (p: Pick<BoardRow, 'slate_date' | 'scope' | 'rank'>): string => `/number?date=${p.slate_date}&board=${p.scope}&n=${p.rank}`;
+export const numberPath = (p: { slate_date: string; scope: Scope; rank: number | null }): string => `/number?date=${p.slate_date}&board=${p.scope}&n=${p.rank}`;
 /** Read a detail address back; anything malformed is null (the page then shows its "not found" line). */
 export function parseNumberAsk(q: { date?: unknown; board?: unknown; n?: unknown }): { date: string; scope: Scope; rank: number } | null {
   const date = typeof q.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(q.date) ? q.date : null;

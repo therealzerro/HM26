@@ -57,6 +57,26 @@ export const HOME_COPY = {
     mornings: 'Mornings: {n}',
   },
 
+  // LAUNCH-1 section 4 and M5-R2 section 3c, word for word. Lines marked MINE were not given and are flagged.
+  saw: {
+    title: 'Yesterday, as Pro saw it', titleDay: '{day}, as Pro saw it',          // titleDay MINE: the same card for another day
+    proSaw: '{board} board. Pro saw it at 8:30 AM.',
+    noMatch: 'No match', notGraded: 'Not graded yet', covered: 'Covered',          // MINE
+    week: 'The last 7 days', none: 'No board was posted this day.', open: 'Open the board',   // MINE
+    loading: 'Loading the board', failed: 'This board could not be loaded. Try again.',       // MINE
+    record: { head: 'Boards posted since April 9, 2026: {n}', straight: 'Straight matches', box: 'Any-order matches', none: 'No-match signals',
+      through: 'Through {date}.', line: 'Matching numbers come up at about the rate chance gives. Every result is shown either way.' },
+  },
+
+  // The last posted boards, kept on Slates until today's are written (operator, 2026-12-16). All MINE, flagged to Ledger.
+  held: {
+    graded: 'Board of {day}, graded', waiting: 'Board of {day}',
+    soonFree: 'Today: Pro gets all three boards at 8:30 AM Eastern. The All-Day board opens to Free at 8:45 AM.',
+    soonPro: "Today's three boards post at 8:30 AM Eastern.",
+    eveningLine: 'Opens to Free at 8:30 AM today',
+    matches: 'Matches, {day}', feed: 'Match feed · every board, {day}', none: 'No match on this day.',
+  },
+
   // ── INNER SCREENS — DRAFT ──
   board: { allday: 'All-Day board', midday: 'Midday board', evening: 'Evening board' },
   covered: {
@@ -262,7 +282,7 @@ export const HOME_COPY = {
     matches: 'MATCHES', straight: 'STRAIGHT', box: 'ANY ORDER', days: 'DAYS',
     across: 'Across {n} states · {period}',
     none: 'No verified matches {period}', noneFor: ' for {board}', noneSub: 'Matches appear here as our boards match real draws.',
-    straightTag: '⭐ STRAIGHT', boxTag: '🎯 ANY ORDER',
+    
     drew: 'Drew {digits} in {state} {part}',
     dayOne: '1 match', dayMany: '{n} matches', noMatch: 'No match',
     foot: 'verified daily · {date}',
@@ -355,7 +375,6 @@ export const HOME_COPY = {
     noneYet: 'No matches yet today', noneYetSub: 'Check back after the next draw.',
     feed: 'Match feed · every board today',
     feedNone: 'No matches on any board yet', feedNoneSub: 'Matches from every board and state we track appear here.',
-    straightTag: '⭐ STRAIGHT MATCH', matchTag: '🎯 MATCH',
     checkSub: 'Look up any three digits.',
     thisSlate: 'THIS SLATE',
     save: 'Save current slate', saving: 'Saving…', saved: '✓ Saved', saveSub: "Keep today's six on this device.",

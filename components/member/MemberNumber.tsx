@@ -31,6 +31,8 @@ import { EnergyArc, SignalPill, makeD, type DTokens } from '@/components/pickVis
 import { formatHitContext } from '@/lib/hitToPickItem';
 import { shareTextSafe } from '@/lib/shareText';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
+import { tagged } from '@/components/member/Match';
+import { MATCH_WORDS, matchLook } from '@/lib/memberMatch';
 import { LoadFailed, go, streamName, useMemberLoad } from '@/components/member/parts';
 import { getSession } from '@/lib/memberAuth';
 import { addDays, boardState, fmtDay, fmtShort, getBoards, getMatches, parseNumberAsk, signalCheck, sortMatches, type MatchRow, type SignalCheck } from '@/lib/memberData';
@@ -300,14 +302,14 @@ export default function MemberNumber() {
 
       {/* 1.1: the match stamp sits on its own row, above the number: it never covers a digit, a label or a control. */}
       {pick.hitType ? (() => {
-          const c = pick.hitType === 'straight' ? D.gold : D.success;
+          const c = matchLook(pick.hitType, D).fill, ink = matchLook(pick.hitType, D).ink;
           const context = formatHitContext(pick);
           return (
             <View pointerEvents="none" style={s.hitStampWrap} {...stampPress}>
-              <View style={[s.hitStamp, { borderColor: c, backgroundColor: c + '20', shadowColor: c }]}>
-                <Text style={[s.hitStampText, { color: c, textShadowColor: c + 'aa' }]} numberOfLines={1}>{pick.hitType === 'straight' ? 'STRAIGHT MATCH' : 'MATCH'}</Text>
-                {pick.hitResult ? <Text style={[s.hitStampSub, { color: c }]} numberOfLines={1}>{pick.hitResult}</Text> : null}
-                {context ? <Text style={[s.hitStampSub, { color: c, fontSize: 9 }]} numberOfLines={1}>{context}</Text> : null}
+              <View {...tagged(pick.hitType)} style={[s.hitStamp, { borderColor: c, backgroundColor: c, shadowColor: c }]}>
+                <Text style={[s.hitStampText, { color: ink, textShadowColor: 'transparent' }]} numberOfLines={1}>{MATCH_WORDS[pick.hitType].stamp}</Text>
+                {pick.hitResult ? <Text style={[s.hitStampSub, { color: ink }]} numberOfLines={1}>{pick.hitResult}</Text> : null}
+                {context ? <Text style={[s.hitStampSub, { color: ink, fontSize: 9 }]} numberOfLines={1}>{context}</Text> : null}
               </View>
             </View>
           );

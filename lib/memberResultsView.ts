@@ -6,6 +6,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STREAMS, allDraws, drawName, type Stream } from '@/site/streams';
 import { maxFor } from '@/lib/resultGuard';
+import { stripOrder } from '@/lib/memberMatch';
 import type { MatchRow, ResultRow } from '@/lib/memberData';
 
 type Part = 'midday' | 'evening';
@@ -74,9 +75,15 @@ export function lastSeven(s: Stream, rows: readonly ResultRow[], today: string):
   return s.sessions.map(part => ({ part, label: partLabel(s, part), days: days.map(date => ({ date, numbers: rows.filter(r => r.date_et === date && r.session === part).map(r => r.result_digits) })) }));
 }
 
-/** Did one of the member's shown numbers match this draw? (The server decides which matches a member is sent.) */
-export const matchOf = (matches: readonly MatchRow[], code: string, date: string, part: Part, digits: string): MatchRow | undefined =>
-  matches.find(m => m.jurisdiction === code && m.slate_date === date && m.session === part && m.result_digits === digits);
+/** Every board match of one drawn number, exact order first. (The server decides which matches a member is sent.) */
+export const matchesOf = (matches: readonly MatchRow[], code: string, date: string, part: Part, digits: string): MatchRow[] =>
+  stripOrder(matches.filter(m => m.jurisdiction === code && m.slate_date === date && m.session === part && m.result_digits === digits));
+/** The one that colours the number: an exact-order match is never hidden behind another board's any-order match. */
+export const matchOf = (matches: readonly MatchRow[], code: string, date: string, part: Part, digits: string): MatchRow | undefined => matchesOf(matches, code, date, part, digits)[0];
+/** M5-R2 4c: the "Matches" chip. How many of the day's drawn numbers hold a match, and the rows left when it is on. */
+export const matchedCount = (rows: readonly ResultRow[], matches: readonly MatchRow[]): number => rows.filter(r => matchOf(matches, r.jurisdiction, r.date_et, r.session, r.result_digits)).length;
+export const onlyMatched = (table: readonly TableRow[], matches: readonly MatchRow[], date: string): TableRow[] =>
+  table.filter(r => (['midday', 'evening'] as const).some(p => r.cells[p].numbers.some(n => matchOf(matches, r.stream.code, date, p, n))));
 
 // ── Months (R3, R4) ───────────────────────────────────────────────────────────
 export const monthOf = (date: string) => date.slice(0, 7);

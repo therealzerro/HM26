@@ -69,17 +69,6 @@ export function Board({ scope, date, boards, pro, now }: { scope: Scope; date: s
   );
 }
 
-export function MatchLine({ x }: { x: MatchRow }) {
-  return (
-    <View style={[m.row, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }]}>
-      <Cells digits={x.posted_order} />
-      <Text style={{ color: INK, fontSize: 16, lineHeight: 22, flex: 1 }}>
-        {C.board[x.scope]} · {streamName(x.jurisdiction)} {C.session[x.session]} · <Text style={{ fontWeight: '800' }}>{x.match_type === 'straight' ? C.straight : C.box}</Text>
-      </Text>
-    </View>
-  );
-}
-
 /** Was a row of text links. The app's tab bar (app/(member)/_layout.tsx) is the navigation now. */
 export function MemberNav() { return null; }
 

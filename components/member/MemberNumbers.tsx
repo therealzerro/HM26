@@ -38,6 +38,8 @@ import { ScopeSegment } from '@/components/ScopeSegment';
 import { scopeAccent } from '@/lib/scopeAccent';
 import { heatTier } from '@/lib/theme/heat';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
+import { Chip } from '@/components/member/Match';
+import { MATCH_WORDS } from '@/lib/memberMatch';
 import { LoadFailed, go, useMemberLoad } from '@/components/member/parts';
 import { getSession } from '@/lib/memberAuth';
 import { addDays, boardState, getBoards, getResults, zk6Score, type ResultRow, type Scope } from '@/lib/memberData';
@@ -299,7 +301,7 @@ export default function MemberNumbers() {
                       {l.states.length > 0 ? ` · ${l.states.slice(0, 3).join(', ')}${l.states.length > 3 ? '…' : ''}` : ''}
                     </Text>
                   </View>
-                  {n > 0 ? <View style={s.matchPill}><Target size={10} color={colors.gold} /><Text style={s.matchPillText}>{n}</Text></View> : null}
+                  {n > 0 ? <View style={[s.matchPill, { backgroundColor: 'transparent', borderColor: colors.border }]}><Text style={[s.matchPillText, { color: colors.textSecondary }]}>{n}</Text></View> : null}
                   {l.kind === 'custom' ? (
                     <TouchableOpacity onPress={() => { void remove(l.id); }} style={s.iconBtn} accessibilityRole="button" accessibilityLabel={`${B.delete} ${l.name}`}><Trash2 size={15} color={colors.textTertiary} /></TouchableOpacity>
                   ) : null}
@@ -366,7 +368,7 @@ export default function MemberNumbers() {
           {msg ? <Text accessibilityRole="alert" style={[s.comboNote, { color: colors.primary, marginBottom: 10 }]}>{msg}</Text> : null}
           {n > 0 ? (
             <View style={s.activityCard}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}><Target size={15} color={colors.gold} /><Text style={s.activityTitle}>{B.activity}</Text></View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}><Target size={15} color={colors.text} /><Text style={[s.activityTitle, { color: colors.text }]}>{B.activity}</Text></View>
               <Text style={s.activityLine}>
                 {n === 1 ? B.activityOne : B.activityLine.replace('{n}', String(n)).replace('{k}', String(k))}
                 {last ? B.last.replace('{state}', last.jurisdiction).replace('{part}', C.session[last.session]).replace('{when}', when(last.date_et)) : ''}
@@ -397,10 +399,10 @@ export default function MemberNumbers() {
                   </View>
                   {a && a.count > 0 && a.last ? (
                     <TouchableOpacity onPress={go('/patterns')} accessibilityRole="link">
-                      <Text style={s.matchLine} numberOfLines={1}>
-                        {a.count === 1 ? B.drawnOne : B.drawnMany.replace('{n}', String(a.count))} · {a.last.jurisdiction} {C.session[a.last.session]} {when(a.last.date_et)}
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Chip type={a.last.result_digits === item.combo ? 'straight' : 'box'} size={10} /><Text style={[s.matchLine, { flexShrink: 1, marginTop: 0, color: a.last.result_digits === item.combo ? colors.gold : colors.success }]} numberOfLines={1}>
+                        {a.last.result_digits} {MATCH_WORDS[a.last.result_digits === item.combo ? 'straight' : 'box'].under} ·                         {a.count === 1 ? B.drawnOne : B.drawnMany.replace('{n}', String(a.count))} · {a.last.jurisdiction} {C.session[a.last.session]} {when(a.last.date_et)}
                         <Text style={{ color: colors.primary }}>{B.history}</Text>
-                      </Text>
+                      </Text></View>
                     </TouchableOpacity>
                   ) : <Text style={s.comboNote} numberOfLines={1}>{item.note || B.noNote}</Text>}
                 </View>
@@ -509,7 +511,7 @@ const makeS = (colors: ColorTokens, shadows: ShadowTokens) => StyleSheet.create(
   activityLine: { fontSize: 12, color: colors.text, fontWeight: '600' },
 
   comboRow: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surface, borderRadius: theme.borderRadius.lg, borderWidth: 1, borderColor: colors.border, paddingVertical: 10, paddingHorizontal: 8, marginBottom: 8, ...shadows.glow },
-  comboRowHit: { borderColor: colors.gold + theme.alpha.border, backgroundColor: colors.gold + theme.alpha.faint },
+  comboRowHit: { borderColor: colors.borderMed },
   comboNum: { fontSize: 22, fontWeight: '900', color: colors.text, letterSpacing: 3, fontFamily: theme.typography.fontFamily.monoBold },
   comboSet: { fontSize: 10, color: colors.textTertiary, fontFamily: theme.typography.fontFamily.mono },
   comboNote: { fontSize: 11, color: colors.textSecondary, marginTop: 2 },

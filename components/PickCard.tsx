@@ -135,10 +135,12 @@ interface PickCardProps {
   pick: PickItem;
   onTap?: () => void;
   onUnlock?: () => void;
+  /** Member web build only: a graded past board; this number matched nothing. */
+  noMatch?: boolean;
 }
 
-export function PickCard({ pick, onTap, onUnlock }: PickCardProps) {
-  const { colors, shadows } = useTheme();
+export function PickCard({ pick, onTap, onUnlock, noMatch }: PickCardProps) {
+  const { colors, shadows, scheme } = useTheme();
   const s = useMemo(() => makeS(colors, shadows), [colors, shadows]);
   const SIGNAL_COLORS = useMemo(() => signalColors(colors), [colors]);
   const heat = heatInfo(pick.energy, colors);
@@ -147,7 +149,8 @@ export function PickCard({ pick, onTap, onUnlock }: PickCardProps) {
   const isHotStreak = pick.energy >= 85;
   const isHit = !!pick.hitType;
   const tempC = tempColorFor(pick.energy, colors);
-  const hitColor = pick.hitType === 'straight' ? colors.gold : colors.cyan;
+  const hitColor = pick.hitType === 'straight' ? colors.gold : WEB_MEMBER ? colors.success : colors.cyan;
+  const hitInk = !WEB_MEMBER ? hitColor : scheme === 'light' ? '#FFFFFF' : '#0A0613';   // member web build: the banner is filled (M5-R2)
 
   const reduceMotion = useReduceMotion();
   // §2.3 — plain-language explainer modal.
@@ -291,15 +294,16 @@ export function PickCard({ pick, onTap, onUnlock }: PickCardProps) {
       >
         {/* ── HIT banner ── */}
         {isHit && (
-          <View style={[s.hitBanner, { backgroundColor: hitColor + '18', borderColor: hitColor + '50' }]}>
-            <Text style={[s.hitBannerText, { color: hitColor }]}>
-              {pick.hitType === 'straight' ? '⭐ STRAIGHT MATCH' : WEB_MEMBER ? '🎯 MATCH · ANY ORDER' : '🎯 BOX MATCH'}
+          <View style={[s.hitBanner, { backgroundColor: WEB_MEMBER ? hitColor : hitColor + '18', borderColor: hitColor + '50' }]}>
+            <Text style={[s.hitBannerText, { color: hitInk }]}>
+              {pick.hitType === 'straight' ? (WEB_MEMBER ? '★ STRAIGHT MATCH' : '⭐ STRAIGHT MATCH') : '🎯 BOX MATCH'}
               {pick.hitResult ? ` — ${pick.hitResult}` : ''}
             </Text>
           </View>
         )}
+        {noMatch && !isHit ? <View style={[s.hitBanner, { borderColor: colors.border }]}><Text style={[s.hitBannerText, { color: colors.textSecondary }]}>NO MATCH</Text></View> : null}
         {/* ── HOT STREAK banner ── */}
-        {isHotStreak && !isHit && (
+        {isHotStreak && !isHit && !noMatch && (
           <View style={s.hotStreakBanner}>
             <Text style={s.hotStreakText}>{WEB_MEMBER ? `ZK6 score ${pick.energy}/100` : `🔥 STRONG SIGNAL — Energy ${pick.energy}/100`}</Text>
           </View>

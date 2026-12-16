@@ -48,9 +48,11 @@ interface SlatePosterCardProps {
   onPress?: () => void;
   /** When true, replace pick digits + comboSet with block characters for redacted export. */
   redact?: boolean;
+  /** Member web build only: a graded past board; this number matched nothing. */
+  noMatch?: boolean;
 }
 
-export function SlatePosterCard({ pick, onPress, redact = false }: SlatePosterCardProps) {
+export function SlatePosterCard({ pick, onPress, redact = false, noMatch = false }: SlatePosterCardProps) {
   const stampPress = useStampPress();   // member web build only: {} everywhere else
   // LIGHT-01 mode lock: dark palette regardless of the phone's theme.
   const colors = darkColors;
@@ -60,7 +62,7 @@ export function SlatePosterCard({ pick, onPress, redact = false }: SlatePosterCa
   const isLocked = pick.locked;
   const isHit    = !!pick.hitType;
   const isStraightHit = pick.hitType === 'straight';
-  const hitLabel = isStraightHit ? 'STRAIGHT MATCH' : 'MATCH';
+  const hitLabel = isStraightHit ? 'STRAIGHT MATCH' : WEB_MEMBER ? 'BOX MATCH' : 'MATCH';
   // Straight matches get a gold stamp (rarer, more newsworthy); box matches stay green.
   const stampColor = isStraightHit ? colors.gold : colors.success;
   const rawDigits = isLocked ? '•••' : (pick.bestOrder ?? pick.combo);
@@ -181,14 +183,22 @@ export function SlatePosterCard({ pick, onPress, redact = false }: SlatePosterCa
           redact=true — otherwise it would defeat the digit-tile redaction.
           The context line ("6/3 NC Midday") gives the viewer where/when the
           match landed — date · jurisdiction · session. */}
+      {/* Member web build only: on a graded past board a tile with no match is stamped too, at the same size. */}
+      {noMatch && !isHit && !isLocked ? (
+        <View pointerEvents="none" style={[gt.hitStampWrap, gt.hitStampWrapMember]}>
+          <View style={[gt.hitStamp, gt.hitStampMember, { borderColor: colors.textTertiary, backgroundColor: colors.background, shadowOpacity: 0 }]}>
+            <Text style={[gt.hitStampText, { color: colors.textSecondary }]} numberOfLines={1}>NO MATCH</Text>
+          </View>
+        </View>
+      ) : null}
       {isHit && !isLocked && (() => {
         const context = redact ? '' : formatHitContext(pick);
         return (
           <View pointerEvents="none" style={[gt.hitStampWrap, WEB_MEMBER && gt.hitStampWrapMember]} {...stampPress}>
-            <View style={[gt.hitStamp, WEB_MEMBER && gt.hitStampMember, { borderColor: stampColor, backgroundColor: stampColor + '22', shadowColor: stampColor }]}>
+            <View style={[gt.hitStamp, WEB_MEMBER && gt.hitStampMember, { borderColor: stampColor, backgroundColor: stampColor + '22', shadowColor: stampColor }, WEB_MEMBER && { backgroundColor: stampColor }]}>
               <Text
                 // A browser cannot shrink text to fit (adjustsFontSizeToFit is native only): the long stamp gets a smaller size there.
-                style={[gt.hitStampText, { color: stampColor, textShadowColor: stampColor + 'aa' }, WEB_MEMBER && isStraightHit && { fontSize: 13, letterSpacing: 1 }]}
+                style={[gt.hitStampText, { color: stampColor, textShadowColor: stampColor + 'aa' }, WEB_MEMBER && { color: colors.background, textShadowColor: 'transparent' }, WEB_MEMBER && isStraightHit && { fontSize: 13, letterSpacing: 1 }]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.5}
@@ -196,12 +206,12 @@ export function SlatePosterCard({ pick, onPress, redact = false }: SlatePosterCa
                 {hitLabel}
               </Text>
               {!redact && pick.hitResult ? (
-                <Text style={[gt.hitStampSub, { color: stampColor }]} numberOfLines={1}>
+                <Text style={[gt.hitStampSub, { color: WEB_MEMBER ? colors.background : stampColor }]} numberOfLines={1}>
                   {pick.hitResult}
                 </Text>
               ) : null}
               {context ? (
-                <Text style={[gt.hitStampContext, { color: stampColor }]} numberOfLines={1}>
+                <Text style={[gt.hitStampContext, { color: WEB_MEMBER ? colors.background : stampColor }]} numberOfLines={1}>
                   {context}
                 </Text>
               ) : null}

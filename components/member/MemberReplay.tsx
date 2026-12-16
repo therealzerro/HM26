@@ -21,6 +21,8 @@ import { theme } from '@/constants/theme';
 import { useTheme, type ColorTokens } from '@/lib/theme';
 import { LoadingPhrase } from '@/components/LoadingPhrase';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
+import { MatchCard, MatchMark, tagged } from '@/components/member/Match';
+import { MATCH_WORDS, matchLook, stripOrder } from '@/lib/memberMatch';
 import { LoadFailed, useMemberLoad } from '@/components/member/parts';
 import { addDays, boardState, clampDate, fmtShort, getBoards, getMatches, getResults, numberPath, waitingLine } from '@/lib/memberData';
 
@@ -34,7 +36,7 @@ const dayLabel = (date: string, today: string) => (date === today ? C.ledger.tod
 const count = (n: number) => (n === 0 ? P.zero : n === 1 ? P.one : P.many.replace('{n}', String(n)));
 
 export default function MemberReplay() {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
   const { date: asked } = useLocalSearchParams<{ date?: string }>();
   const [step, setStep] = useState(0);
@@ -103,11 +105,12 @@ export default function MemberReplay() {
                               const hit = str > 0 ? 'straight' : box > 0 ? 'box' : null;
                               return (
                                 <TouchableOpacity key={p.rank} onPress={() => router.push(numberPath(p) as never)} activeOpacity={0.85} accessibilityRole="button"
-                                  accessibilityLabel={`${C.posted[p.rank - 1]} ${p.posted_order}${hit ? `, ${hit === 'straight' ? C.straight : C.box}` : ''}`}
+                                  accessibilityLabel={`${C.posted[p.rank - 1]} ${p.posted_order}${hit ? `, ${MATCH_WORDS[hit].stamp}` : ''}`}
+                                  {...tagged(hit ?? undefined)}
                                   style={[s.pickPill, hit === 'straight' && s.pickPillStraight, hit === 'box' && s.pickPillBox]}>
-                                  <Text style={[s.pickRank, hit && { color: colors.bgElevated }]}>{C.posted[p.rank - 1]}</Text>
-                                  <Text style={[s.pickCombo, hit && { color: colors.bgElevated }]}>{p.posted_order}</Text>
-                                  {hit ? <Text style={s.pickHitMark}>{str > 0 ? `⭐${str > 1 ? `×${str}` : ''}` : ''}{str > 0 && box > 0 ? ' ' : ''}{box > 0 ? `🎯${box > 1 ? `×${box}` : ''}` : ''}</Text> : null}
+                                  <Text style={[s.pickRank, hit && { color: matchLook(hit, colors, scheme).ink }]}>{C.posted[p.rank - 1]}</Text>
+                                  <Text style={[s.pickCombo, hit && { color: matchLook(hit, colors, scheme).ink }]}>{p.posted_order}</Text>
+                                  {hit ? <MatchMark type={hit} size={12} color={matchLook(hit, colors, scheme).ink} /> : null}
                                 </TouchableOpacity>
                               );
                             })}
@@ -122,7 +125,7 @@ export default function MemberReplay() {
                         // rulings item 1: today's line is the one that is true (not posted yet / none posted)
                         <Text style={s.drawsLineEmpty}>{waitingLine(st, a.boards_today?.[scope]) === 'notYet' ? (a.pro ? C.proNotYet : C.freeNotYet) : C.noBoard}</Text>
                       ) : st.kind === 'covered' ? (
-                        <Text style={s.drawsLine}>{C.covered[scope]} <Text style={{ color: colors.gold, fontWeight: '900' }}>{C.coveredPro}</Text></Text>
+                        <View style={{ gap: 6 }}>{stripOrder(hits).map((m, i) => <MatchCard key={i} m={m} pro={a.pro} />)}<Text style={s.drawsLine}>{C.covered[scope]} <Text style={{ color: colors.gold, fontWeight: '900' }}>{C.coveredPro}</Text></Text></View>
                       ) : (
                         <Text style={s.drawsLineEmpty}>{C.none}</Text>
                       )}
@@ -173,7 +176,7 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
 
   picksGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   pickPill: { minHeight: 44, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.bgElevated, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, borderWidth: 1, borderColor: colors.border },
-  pickPillBox: { backgroundColor: colors.cyan, borderColor: colors.cyan },
+  pickPillBox: { backgroundColor: colors.success, borderColor: colors.success },
   pickPillStraight: { backgroundColor: colors.gold, borderColor: colors.gold },
   pickRank: { fontSize: 9, fontWeight: '900', color: colors.textTertiary, fontFamily: theme.typography.fontFamily.monoBold },
   pickCombo: { fontSize: 13, fontWeight: '900', color: colors.text, fontFamily: theme.typography.fontFamily.monoBold, letterSpacing: 1 },

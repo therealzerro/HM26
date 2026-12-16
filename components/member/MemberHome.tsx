@@ -31,14 +31,16 @@ import { CosmicBackground } from '@/components/CosmicBackground';
 import { EnergySparkline } from '@/components/EnergySparkline';
 import { ScopeSegment } from '@/components/ScopeSegment';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { HitCard } from '@/components/HitCard';
 import { BrandMark } from '@/components/BrandMark';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { CoveredBoard, PlanPill, PRO_COPY } from '@/components/member/ProCovered';
+import { CoveredBoard, PlanPill, PRO_COPY, useProSheet } from '@/components/member/ProCovered';
 import { BoardsRow, CheckButton, useGutter, useWide, wideCol } from '@/components/member/Wide';
+import { MatchMark, MatchStrip } from '@/components/member/Match';
+import { SawYesterday } from '@/components/member/ProSaw';
+import { coveredFinds, drawOf, matchLook, stripOrder } from '@/lib/memberMatch';
 import { SocialIconRow, VideoCard } from '@/components/member/Social';
 import { AnchorCrop } from '@/components/member/Brand';
-import { LoadFailed, go, streamName, useMemberLoad } from '@/components/member/parts';
+import { LoadFailed, go, useMemberLoad } from '@/components/member/parts';
 import { addDays, boardState, easternClock, getBoards, getMatches, numberPath, waitingLine, type Scope } from '@/lib/memberData';
 import { scoreSeries, toPickItem } from '@/lib/memberBoardView';
 import { dismissHomeLine, gradedSince, isInstalled, isPhone, recordVisit, showFirstLine, showHomeLine } from '@/lib/memberVisits';
@@ -131,7 +133,8 @@ const makeOs = (colors: ColorTokens) => StyleSheet.create({
 
 // ─── Home ───────────────────────────────────────────────────────────────
 export default function MemberHome() {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const openPro = useProSheet();
   const s = useMemo(() => makeS(colors), [colors]);
   const insets = useSafeAreaInsets();
   const { scope: rawScope, setScope } = useScope();
@@ -141,7 +144,7 @@ export default function MemberHome() {
   const [overflowOpen, setOverflowOpen] = useState(false);
 
   const { state, failed, reload } = useMemberLoad(async (ses, a) => {
-    const [boards, matches] = await Promise.all([getBoards(ses, addDays(a.today_et, -29), a.today_et), getMatches(ses, a.today_et, a.today_et)]);
+    const [boards, matches] = await Promise.all([getBoards(ses, addDays(a.today_et, -29), a.today_et), getMatches(ses, addDays(a.today_et, -1), a.today_et)]);
     const visits = await recordVisit(ses.user_id, a.today_et, easternClock(Date.now()).minutes);
     return { boards, matches, visits, user: ses.user_id };
   }, []);
@@ -166,14 +169,15 @@ export default function MemberHome() {
   const items = useMemo((): PickItem[] => (board?.kind === 'open' && state ? board.picks.map(r => toPickItem(r, state.data.matches)) : []), [board, state]);
   const rowOf = (rank: number) => (board?.kind === 'open' ? board.picks.find(r => r.rank === rank) : undefined);
   const matches = useMemo(() => (state ? state.data.matches.filter(x => x.slate_date === today) : []), [state, today]);
-  const scopeMatches = useMemo(() => matches.filter(x => wide || x.scope === scope).sort((a, b) => a.rank - b.rank || a.jurisdiction.localeCompare(b.jurisdiction)), [matches, scope, wide]);
+  // M5-R2 3a: every board's matches, Free and Pro alike, once the draw is graded. Straight first, then box, then by state.
+  const dayMatches = useMemo(() => stripOrder(matches), [matches]);
   const series = useMemo(() => (state ? scoreSeries(state.data.boards, scope) : []), [state, scope]);
 
   const avgScore = items.length ? Math.round(items.reduce((a, x) => a + x.energy, 0) / items.length) : 0;
   const strong = items.filter(p => p.energy >= 70).length;
   const nextDrawIn = useDrawCountdown(scope);
   const matchCount = useCountUp(matches.length);
-  const first = scopeMatches[0];
+  const first = dayMatches[0], look = first ? matchLook(first.match_type, colors, scheme) : null;
   const postedAt = board?.kind === 'open' ? new Date(board.picks[0].board_set_at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) : null;
   const waiting = board && board.kind !== 'open' ? waitingLine(board, state?.access.boards_today?.[scope]) : null;
 
@@ -240,22 +244,20 @@ export default function MemberHome() {
 
             {series.length >= 2 && <EnergySparkline series={series} highlight={items.length ? avgScore : series[series.length - 1]} scopeLabel={SCOPE_LABELS[scope]} />}
 
-            {first && (
-              <View style={s.hitBanner}>
-                <Text style={{ fontSize: 22 }}>🔥</Text>
+            {first && look && (
+              <View style={[s.hitBanner, { backgroundColor: look.fill, borderColor: look.fill }]}>
+                <MatchMark type={first.match_type} size={22} color={look.ink} />
                 <View style={{ flex: 1 }}>
-                  <Text style={s.hitBannerTitle}>ZK6 MATCH TODAY · {first.result_digits} in {streamName(first.jurisdiction)}</Text>
-                  <Text style={s.hitBannerSub}>{first.session === 'midday' ? '☀️ Midday' : '🌙 Evening'} · {first.match_type === 'straight' ? 'Straight match ✓' : 'Match ✓'}</Text>
+                  <Text style={[s.hitBannerTitle, { color: look.ink }]}>{look.stamp} · {first.result_digits}</Text>
+                  <Text style={[s.hitBannerSub, { color: look.ink }]}>{drawOf(first)} · {look.under} · {C.board[first.scope]}</Text>
                 </View>
               </View>
             )}
 
-            {scopeMatches.length > 0 && (
+            {dayMatches.length > 0 && (
               <View style={s.hitsSectionWrap}>
                 <Text style={s.hitsSectionTitle}>🎯 TODAY&apos;S MATCHES</Text>
-                {scopeMatches.map((x, i) => (
-                  <HitCard key={i} combo={x.posted_order} hitType={x.match_type} hitState={streamName(x.jurisdiction)} hitSession={x.session} />
-                ))}
+                <MatchStrip rows={dayMatches} pro={pro} />
               </View>
             )}
 
@@ -289,13 +291,16 @@ export default function MemberHome() {
               )}
               {/* 2.3a: a board Pro has and Free does not yet: covered, inside the app. A tap opens the Pro sheet. */}
               {!wide && board && board.kind !== 'open' && !pro && waiting === 'before' && (
-                <CoveredBoard title={C.board[scope]} origin="board" line={scope === 'midday' ? PRO_COPY.where.boardMidday : scope === 'evening' ? PRO_COPY.where.boardEvening : C.covered.allday} />
+                <CoveredBoard finds={coveredFinds(matches, scope, today)} title={C.board[scope]} origin="board" line={scope === 'midday' ? PRO_COPY.where.boardMidday : scope === 'evening' ? PRO_COPY.where.boardEvening : C.covered.allday} />
               )}
 
               {items.length > 0 && <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textTertiary, marginTop: 10 }}>{C.scoreNote}</Text>}
 
               {/* 2.4: one quiet line on every board a Free member sees, every day, never tied to a match. */}
               {!pro && scope !== 'allday' && board?.kind === 'open' && <Text style={{ fontSize: 12, color: colors.textTertiary, marginTop: 8 }}>{PRO_COPY.where.boardAfter}</Text>}
+
+              {/* LAUNCH-1 4b: yesterday's two Pro boards, whole, every tile stamped. Free only, below today's board. */}
+              {!pro ? <View style={{ marginTop: 18 }}><SawYesterday today={today} boards={state.data.boards} matches={state.data.matches} now={state.at} onSeePro={() => openPro('board')} /></View> : null}
 
               {/* MKT-114 P3 (no board yet today, Free and Pro) and P2 (Free, after the board). */}
               {waiting === 'notYet' || !pro ? <VideoCard /> : null}

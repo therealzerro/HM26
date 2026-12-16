@@ -157,6 +157,9 @@ const makeM = (colors: ColorTokens, shadows: ShadowTokens) => StyleSheet.create(
   btn: { flex: 1, paddingVertical: 10, borderRadius: theme.borderRadius.lg, alignItems: 'center' },
 });
 
+/** Was it drawn in the order the member typed it? `typed` is the member's own saved number, not an engine row. */
+const sameOrder = (drawn: string, typed: string) => drawn === typed;
+
 export default function MemberNumbers() {
   const { colors, shadows } = useTheme();
   const s = useMemo(() => makeS(colors, shadows), [colors, shadows]);
@@ -399,8 +402,8 @@ export default function MemberNumbers() {
                   </View>
                   {a && a.count > 0 && a.last ? (
                     <TouchableOpacity onPress={go('/patterns')} accessibilityRole="link">
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Chip type={a.last.result_digits === item.combo ? 'straight' : 'box'} size={10} /><Text style={[s.matchLine, { flexShrink: 1, marginTop: 0, color: a.last.result_digits === item.combo ? colors.gold : colors.success }]} numberOfLines={1}>
-                        {a.last.result_digits} {MATCH_WORDS[a.last.result_digits === item.combo ? 'straight' : 'box'].under} ·                         {a.count === 1 ? B.drawnOne : B.drawnMany.replace('{n}', String(a.count))} · {a.last.jurisdiction} {C.session[a.last.session]} {when(a.last.date_et)}
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Chip type={sameOrder(a.last.result_digits, item.combo) ? 'straight' : 'box'} size={10} /><Text style={[s.matchLine, { flexShrink: 1, marginTop: 0, color: sameOrder(a.last.result_digits, item.combo) ? colors.gold : colors.success }]} numberOfLines={1}>
+                        {a.last.result_digits} {MATCH_WORDS[sameOrder(a.last.result_digits, item.combo) ? 'straight' : 'box'].under} ·                         {a.count === 1 ? B.drawnOne : B.drawnMany.replace('{n}', String(a.count))} · {a.last.jurisdiction} {C.session[a.last.session]} {when(a.last.date_et)}
                         <Text style={{ color: colors.primary }}>{B.history}</Text>
                       </Text></View>
                     </TouchableOpacity>

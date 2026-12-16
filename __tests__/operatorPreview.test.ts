@@ -124,7 +124,7 @@ describe('P2 (Ledger 2026-12-15 4:26 PM): one Pro block, the covered states', ()
     }
   });
   it('2.3 the six places each use the one pattern', () => {
-    for (const f of ['MemberHome.tsx', 'MemberSlates.tsx']) { expect(code(f)).toContain('<CoveredBoard title={C.board[scope]} origin="board"'); expect(code(f)).toContain('<PlanPill pro={pro} />'); }
+    for (const f of ['MemberHome.tsx', 'MemberSlates.tsx']) { expect(code(f)).toContain('title={C.board[scope]} origin="board"'); expect(code(f)).toContain('<PlanPill pro={pro} />'); }
     expect(code('MemberNumber.tsx')).toContain('<CoveredRow origin="pairs" line={PRO_COPY.where.pairs} />');
     expect(code('MemberRecord.tsx')).toContain('<CoveredRow origin="record" line={PRO_COPY.where.record} />');
     expect(code('MemberCheck.tsx')).toContain('<CoveredRow origin="check" line={PRO_COPY.where.check} />');
@@ -135,9 +135,13 @@ describe('P2 (Ledger 2026-12-15 4:26 PM): one Pro block, the covered states', ()
   it('2.1 / 2.7: no "See Pro" button and no link to the Pro page are left; the sheet opens only from a tap handler', () => {
     for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.tsx'))) {
       const c = code(f);
-      expect(`${f}: ${/C\.seePro|proGateBtn|\/pro\/`|\/pro\/'/.test(c)}`).toBe(`${f}: false`);
+      // LAUNCH-1 4b (Ledger 2026-12-16) orders one "See Pro" button on the graded-board card; Slates' last-board banner carries the same one. Nowhere else.
+      const graded = ['ProSaw.tsx', 'MemberSlates.tsx'].includes(f);
+      expect(`${f}: ${(graded ? /proGateBtn|\/pro\/`|\/pro\/'/ : /C\.seePro|proGateBtn|\/pro\/`|\/pro\/'/).test(c)}`).toBe(`${f}: false`);
+      for (const m of c.matchAll(/\{C\.seePro\}/g)) expect(c.slice(Math.max(0, m.index! - 520), m.index!)).toMatch(/<TouchableOpacity accessibilityRole="button" onPress=\{(onSeePro|\(\) => openPro\('board'\))\}/);
+      expect(c).not.toMatch(/useEffect\([^)]*openPro\(/);
       // open(...) of the sheet appears only inside an onPress
-      for (const m of c.matchAll(/[^.\w]open\('(board|pairs|patterns|budget|record|check|pill|account|more)'\)/g)) expect(c.slice(Math.max(0, m.index! - 40), m.index!)).toMatch(/onPress=\{\(\) =>\s*$/);
+      for (const m of c.matchAll(/[^.\w]open\('(board|pairs|patterns|budget|record|check|pill|account|more)'\)/g)) expect(c.slice(Math.max(0, m.index! - 40), m.index!)).toMatch(/on(Press|SeePro)=\{\(\) =>\s*$/);   // onSeePro is the card's button, pressed
       expect(c).not.toMatch(/setTimeout\([^)]*open\(|useEffect\([^)]*open\('/);
     }
     expect(code('ProCovered.tsx')).not.toMatch(/countdown|only \{?n\}? left|so close|almost|hurry|last chance/i);   // comments aside
@@ -165,9 +169,9 @@ describe('P3 (Ledger 2026-12-15 4:26 PM): brand', () => {
     for (const f of pics) expect(fs.readFileSync(path.join(__dirname, '..', 'assets/member', f)).subarray(8, 12).toString()).toBe('WEBP');
   });
   it('3.1 covered boards sit inside the Pro Brief frame; 3.2 the anchor is on the empty states, a failed load and the not-found page', () => {
-    expect(read('components/member/ProCovered.tsx')).toMatch(/<AnchorFrame>[\s\S]*accessibilityLabel=\{PRO_COPY\.covered\}[\s\S]*<\/AnchorFrame>/);
+    expect(read('components/member/ProCovered.tsx')).toMatch(/<AnchorFrame>[\s\S]*accessibilityLabel=\{\[[^\n]*PRO_COPY\.covered\][^\n]*\}[\s\S]*<\/AnchorFrame>/);
     for (const f of ['MemberNumbers.tsx', 'parts.tsx']) expect(read('components/member/' + f)).toContain('<AnchorCrop');
-    expect(read('components/member/MemberSlates.tsx')).toContain('<EmptyAnchor title={S.noneYet}');
+    expect(read('components/member/MemberSlates.tsx')).toMatch(/<EmptyAnchor title=\{[^}]*S\.noneYet\}/);
     expect(read('app/+not-found.tsx')).toMatch(/if \(WEB_MEMBER\) \{[\s\S]*<EmptyAnchor title=\{C\.notFoundTitle\}/);
   });
   it('3.3 the profile picture is the helmet: no trophy, cup or medal as a profile or status image', () => {

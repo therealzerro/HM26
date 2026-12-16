@@ -9,7 +9,7 @@
 import { STREAMS, drawName, type Stream } from '@/site/streams';
 import { RELEASE } from '@/site/config';
 import type { ColorTokens } from '@/lib/theme';
-import { SCOPES, addDays, easternClock, freeReleased, type BoardRow, type BoardToday, type MatchRow, type ResultRow, type Scope } from '@/lib/memberData';
+import { SCOPES, addDays, easternClock, freeReleased, type BoardRow, type BoardTime, type BoardToday, type MatchRow, type ResultRow, type Scope } from '@/lib/memberData';
 
 export type MatchType = MatchRow['match_type'];
 export const MATCH_WORDS = {
@@ -56,9 +56,28 @@ export const PRO_OPENS = '8:30 AM';
  * The line under a board: "Posted to Pro 8:30 AM. Opened to Free 4:30 PM." A board written after 8:30 says its own time, so the
  * line is never untrue; a board not open to Free yet reads "Opens to Free".
  */
+/** "Dec 9, 1:21 PM", Eastern. */
+export const setLabel = (setAt: string) => new Date(setAt).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+/**
+ * The line under a Pro board's match. `times` null = not known yet, so no time is claimed. A board that is not in the list was
+ * stored by 8:30 AM.
+ */
+export function proBoardLine(m: { slate_date: string; scope: Scope }, times: readonly BoardTime[] | null, words: { board: string; onTime: string; set: string }): string {
+  if (!times) return words.board;
+  const t = times.find(x => x.slate_date === m.slate_date && x.scope === m.scope);
+  return t ? words.set.replace('{time}', setLabel(t.board_set_at)) : words.onTime;
+}
+/** The record's note on a board stored after results of its day were in, or on a later day. Null for every other board. */
+export function lateSet(m: { slate_date: string; scope: Scope }, times: readonly BoardTime[] | null): string | null {
+  const t = times?.find(x => x.slate_date === m.slate_date && x.scope === m.scope);
+  return t && (t.after_results || easternClock(Date.parse(t.board_set_at)).date > t.slate_date) ? setLabel(t.board_set_at) : null;
+}
+
 export function sawLine(scope: Scope, date: string, setAt: string | null, nowMs: number): string {
   const r = RELEASE[scope];
   let pro = PRO_OPENS;
+  // Stored on a later day: its own date's 8:30 AM never happened for it.
+  if (setAt && easternClock(Date.parse(setAt)).date > date) return `Board set ${setLabel(setAt)}.`;
   if (setAt) { const s = easternClock(Date.parse(setAt)); if (s.date > date || (s.date === date && s.minutes > 8 * 60 + 30)) pro = clock(Math.floor(s.minutes / 60), s.minutes % 60); }
   const free = `${clock(r.hour, r.minute)}${r.dayOffset ? ' the next day' : ''}`;
   return `Posted to Pro ${pro}. ${freeReleased(scope, date, nowMs) ? 'Opened' : 'Opens'} to Free ${free}.`;

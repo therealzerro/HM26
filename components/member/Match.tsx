@@ -12,8 +12,9 @@ import { theme } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { RESULTS_COPY as R } from '@/constants/memberResultsCopy';
-import { drawOf, matchLook, type MatchType } from '@/lib/memberMatch';
-import { numberPath, type MatchRow, type Scope } from '@/lib/memberData';
+import { drawOf, matchLook, proBoardLine, type MatchType } from '@/lib/memberMatch';
+import { numberPath, type MatchRow } from '@/lib/memberData';
+import { useBoardTimes } from '@/components/member/boardTimes';
 import { useProSaw } from '@/components/member/ProCovered';
 
 const MONO = theme.typography.fontFamily.monoBold;
@@ -67,8 +68,12 @@ export function StampArt({ type, sub, size = 15 }: { type: MatchType; sub?: stri
   );
 }
 
-/** "Midday board. Pro saw it at 8:30 AM." — a Pro board's match as a Free member sees it (3c). */
-export const proSawLine = (scope: Scope) => C.saw.proSaw.replace('{board}', C.boardName[scope]);
+/** "Midday board. Pro saw it at 8:30 AM." — a Pro board's match as a Free member sees it (3c); a board set later says when. */
+export function ProSawLine({ m, size, lines }: { m: MatchRow; size: number; lines?: number }) {
+  const { colors } = useTheme();
+  const name = C.boardName[m.scope];
+  return <Text numberOfLines={lines} style={{ fontSize: size, lineHeight: size + 5, color: colors.textSecondary }}>{proBoardLine(m, useBoardTimes(), { board: C.board[m.scope], onTime: C.saw.proSaw.replace('{board}', name), set: C.saw.proSet.replace('{board}', name) })}</Text>;
+}
 /** Where a tap on a match goes: a Pro board's match, for Free, opens that board's "As Pro saw it" card; any other opens Replay. */
 export function useOpenMatch(pro: boolean): (m: MatchRow) => void {
   const saw = useProSaw();
@@ -90,7 +95,7 @@ export function MatchLabel({ m, pro, art, replay }: { m: MatchRow; pro: boolean;
         </>
       )}
       <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: '700', color: colors.text }}>{C.board[m.scope]} · {drawOf(m)}</Text>
-      {proBoard ? <Text style={{ fontSize: 12, lineHeight: 17, color: colors.textSecondary }}>{proSawLine(m.scope)}</Text> : null}
+      {proBoard ? <ProSawLine m={m} size={12} /> : null}
       {replay ? <Text style={{ fontSize: 13, fontWeight: '800', color: colors.cyan }}>{proBoard ? C.saw.open : R.replay}</Text> : null}
     </TouchableOpacity>
   );
@@ -108,7 +113,7 @@ export function MatchCard({ m, pro, fixed, style }: { m: MatchRow; pro: boolean;
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <MatchPill type={m.match_type} size={10} />
         <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '800', color: colors.text }}>{drawOf(m)}</Text>
-        <Text numberOfLines={fixed ? 1 : 2} style={{ fontSize: 11, color: colors.textSecondary }}>{!pro && m.scope !== 'allday' && !fixed ? proSawLine(m.scope) : `${C.board[m.scope]} · ${look.under}`}</Text>
+        {!pro && m.scope !== 'allday' && !fixed ? <ProSawLine m={m} size={11} lines={2} /> : <Text numberOfLines={fixed ? 1 : 2} style={{ fontSize: 11, color: colors.textSecondary }}>{`${C.board[m.scope]} · ${look.under}`}</Text>}
       </View>
     </TouchableOpacity>
   );

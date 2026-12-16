@@ -24,7 +24,8 @@ import { NeonSkeleton } from '@/components/NeonSkeleton';
 import { LoadingPhrase } from '@/components/LoadingPhrase';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { MatchPill, MatchTiles, useOpenMatch } from '@/components/member/Match';
-import { MATCH_WORDS } from '@/lib/memberMatch';
+import { MATCH_WORDS, lateSet } from '@/lib/memberMatch';
+import { useBoardTimes } from '@/components/member/boardTimes';
 import { LoadFailed, streamName, useMemberLoad } from '@/components/member/parts';
 import { addDays, byDateDesc, fmtDay, fmtShort, getMatches, sortMatches, type MatchRow, type Scope } from '@/lib/memberData';
 import { CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
@@ -59,6 +60,7 @@ export default function MemberRecord() {
 
   const a = state?.access;
   const openMatch = useOpenMatch(!!a?.pro);
+  const times = useBoardTimes();   // late boards count (operator, 2026-12-16) and show when they were set
   const today = a?.today_et ?? '';
   const span = a ? daysBetween(a.history_from, a.today_et) + 1 : 0;
   const options: Period[] = !a ? [7, 30] : a.pro ? [7, 30, 90, 'all'] : [7, 30, ...(span > 30 ? [span] : [])];
@@ -143,7 +145,7 @@ export default function MemberRecord() {
               const straight = x.match_type === 'straight', shown = straight ? x.result_digits : x.posted_order;
               return { key: `${date}-${i}`, onPress: () => openMatch(x), label: `${shown}, ${MATCH_WORDS[x.match_type].stamp}, ${streamName(x.jurisdiction)}`,
                 cells: [i === 0 ? dayLabel(date, today) : '', <Text key="n" style={s.hitCombo}>{shown}</Text>, <MatchPill key="m" type={x.match_type} size={10} />,
-                  SCOPE_LABEL[x.scope] ?? x.scope, x.rank ? C.posted[x.rank - 1] : '', x.result_digits, streamName(x.jurisdiction), C.session[x.session]] };
+                  `${SCOPE_LABEL[x.scope] ?? x.scope}${lateSet(x, times) ? ` · ${R.lateSet.replace('{time}', lateSet(x, times)!)}` : ''}`, x.rank ? C.posted[x.rank - 1] : '', x.result_digits, streamName(x.jurisdiction), C.session[x.session]] };
             }); })} /> : null}
           {(wide ? [] : days).map(date => { const g = byDay.get(date); return !g ? (
             // 1.4: a day with no match is listed too, one dim line.
@@ -158,7 +160,7 @@ export default function MemberRecord() {
               {g.rows.map((x, i) => {
                 const tint = scopeAccent(x.scope, colors);
                 const straight = x.match_type === 'straight';
-                const shown = straight ? x.result_digits : x.posted_order;
+                const shown = straight ? x.result_digits : x.posted_order, late = lateSet(x, times);
                 return (
                   <TouchableOpacity key={i} style={[s.hitRow, { borderLeftColor: tint }]} onPress={() => openMatch(x)} activeOpacity={0.85}
                     accessibilityRole="button" accessibilityLabel={`${shown}, ${MATCH_WORDS[x.match_type].stamp}, ${streamName(x.jurisdiction)}`}>
@@ -171,6 +173,7 @@ export default function MemberRecord() {
                         {' '}{SCOPE_ICON[x.scope] ?? ''}
                       </Text>
                       <Text style={s.hitMeta}>{R.drew.replace('{digits}', x.result_digits).replace('{state}', x.jurisdiction).replace('{part}', C.session[x.session])}</Text>
+                      {late ? <Text style={s.hitMeta}>{R.lateSet.replace('{time}', late)}</Text> : null}
                     </View>
                     {x.rank ? <View style={s.rankChip}><Text style={s.rankChipText}>{C.posted[x.rank - 1]}</Text></View> : null}
                   </TouchableOpacity>

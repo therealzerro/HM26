@@ -56,6 +56,13 @@ export interface ResultRow { date_et: string; jurisdiction: string; game: string
 export const getResults = (s: MemberSession, from: string, to: string, stream: string | null = null, d: Deps = defaultDeps()) => rpc<ResultRow[]>(s, 'member_results', { p_from: from, p_to: to, p_stream: stream }, d);
 export const getMatches = (s: MemberSession, from: string, to: string, d: Deps = defaultDeps()) => rpc<MatchRow[]>(s, 'member_matches', { p_from: from, p_to: to }, d);
 
+/**
+ * Boards that were NOT stored by 8:30 AM Eastern on their own date, with the time they were. Late boards count as verified
+ * (operator, 2026-12-16); the time is printed so no line says "8:30 AM" of a board that was not there yet.
+ */
+export interface BoardTime { slate_date: string; scope: Scope; board_set_at: string; after_results: boolean }
+export const getBoardTimes = (s: MemberSession, d: Deps = defaultDeps()) => rpc<BoardTime[]>(s, 'member_board_times', {}, d);
+
 /** LAUNCH-1 4d: counts over every posted board since April 9, 2026, through the last day whose draws are surely in. The same answer for Free and Pro. */
 export interface RecordCounts { from: string; through: string; boards: number; straight: number; any_order: number; no_match: number }
 export const getRecordCounts = (s: MemberSession, d: Deps = defaultDeps()) => rpc<RecordCounts | null>(s, 'member_record_counts', {}, d);

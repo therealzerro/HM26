@@ -4,7 +4,7 @@ import { join } from 'path';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
 import { darkColors, lightColors } from '@/lib/theme/palettes';
-import { MATCH_WORDS, bestOf, coveredFinds, gradedOn, matchLook, sawLine, sawTiles, sevenBefore, slateDay, stripOrder } from '@/lib/memberMatch';
+import { MATCH_WORDS, bestOf, coveredFinds, gradedOn, lateSet, matchLook, proBoardLine, sawLine, sawTiles, sevenBefore, slateDay, stripOrder } from '@/lib/memberMatch';
 import { allStatesTable, matchOf, matchedCount, onlyMatched } from '@/lib/memberResultsView';
 import type { BoardRow, MatchRow, ResultRow } from '@/lib/memberData';
 import { Num } from '@/components/member/ResultsParts';
@@ -102,7 +102,7 @@ describe('3b: a board still covered for this member', () => {
     expect(fn).not.toMatch(/energy_score|signal_|LEFT JOIN/);
     expect(fn).toMatch(/RETURNS TABLE \(slate_date date, scope text, rank integer, posted_order text,\s+jurisdiction text, session text, result_digits text, match_type text\)/);
     expect(fn).toContain('auth.uid() IS NOT NULL');
-    expect(sql).toContain('REVOKE ALL ON FUNCTION public.member_record_counts() FROM PUBLIC, anon');
+    expect(sql).toContain('REVOKE ALL ON FUNCTION public.member_record_counts(), public.member_board_times() FROM PUBLIC, anon');
   });
 });
 
@@ -149,5 +149,26 @@ describe('Slates between midnight and the day\'s workflow', () => {
     const src = read('components/member/MemberSlates.tsx');
     expect(src).toContain("C.held.graded : C.held.waiting).replace('{day}', fmtShort(today))");
     expect(HOME_COPY.held.graded).not.toMatch(/today/i);
+  });
+});
+
+describe('late boards count as verified and show when they were set (operator, 2026-12-16)', () => {
+  const D8 = '2026-12-08', W = { board: 'Midday board', onTime: 'ON TIME', set: 'Set {time}.' };
+  const late = { slate_date: D8, scope: 'midday' as const, board_set_at: '2026-12-09T18:21:00Z', after_results: true };
+  const slow = { slate_date: D8, scope: 'evening' as const, board_set_at: '2026-12-08T14:12:00Z', after_results: false };
+  test('a time is claimed only once it is known, and never 8:30 AM for a board set later', () => {
+    expect(proBoardLine(late, null, W)).toBe('Midday board');
+    expect(proBoardLine(late, [late], W)).toBe('Set Dec 9, 1:21 PM.');
+    expect(proBoardLine({ ...late, slate_date: '2026-12-07' }, [late], W)).toBe('ON TIME');
+    expect(sawLine('midday', D8, late.board_set_at, Date.parse('2026-12-10T12:00:00Z'))).toBe('Board set Dec 9, 1:21 PM.');
+  });
+  test('the record notes a board set after its results, not one that was only slow', () => {
+    expect(lateSet(late, [late, slow])).toBe('Dec 9, 1:21 PM'); expect(lateSet(slow, [late, slow])).toBeNull(); expect(lateSet(late, null)).toBeNull();
+  });
+  test('the server functions leave no late board out, and the public site is not touched', () => {
+    const sql = require('fs').readFileSync('supabase/migrations/2026_12_16_m5r2_covered_matches_and_record_counts.sql', 'utf8') as string;
+    const part = (name: string) => { const i = sql.indexOf(`FUNCTION public.${name}(`); return sql.slice(i, sql.indexOf('$$;', i)); };
+    for (const f of ['member_boards', 'member_matches', 'member_record_counts']) { expect(part(f).length).toBeGreaterThan(400); expect(part(f)).not.toMatch(/created_at <|board_set_at <|::date <= w\.slate_date/); }
+    expect(sql).not.toMatch(/VIEW public\.site_public/);
   });
 });

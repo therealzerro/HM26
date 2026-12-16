@@ -2,6 +2,9 @@
  * MKT-108 M5 — made-up rows for local pictures of the member build. Nothing here is a real board.
  * Shared by member-preview-shots.ts and member-review-shots.ts.
  */
+import { STREAMS } from '../site/streams';
+import { maxFor } from '../lib/resultGuard';
+
 const et = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 export const today = et(new Date());
 export const day = (n: number) => new Date(Date.parse(today + 'T12:00:00Z') + n * 86_400_000).toISOString().slice(0, 10);
@@ -24,7 +27,26 @@ const matches = (from: string, to: string) => [
   { slate_date: today, scope: 'allday', rank: 4, posted_order: '338', jurisdiction: 'NJ', session: 'midday', result_digits: '833', match_type: 'box' },
   { slate_date: day(-1), scope: 'allday', rank: 1, posted_order: '512', jurisdiction: 'GA', session: 'evening', result_digits: '215', match_type: 'box' },
 ].filter(m => m.slate_date >= from && m.slate_date <= to);
-const results = (from: string, to: string) => [0, -1, -2, -3, -4, -5, -6, -7, -8].flatMap(n => ['FL', 'NJ', 'GA', 'TX', 'NY'].flatMap((j, i) => (['midday', 'evening'] as const).map((s, k) => ({ date_et: day(n), jurisdiction: j, game: 'Pick 3', session: s, result_digits: n === 0 && j === 'NJ' && k === 0 ? '833' : n === -1 && j === 'GA' && k === 1 ? '215' : String((i * 173 + k * 419 + 274 - n * 57) % 1000).padStart(3, '0'), comboset_sorted: '' })))).filter(r => r.date_et >= from && r.date_et <= to);
+// M5-R: every stream, 45 days, each part of the day as many draws as the stream holds there. Today: most Midday draws in, no Evening yet.
+const results = (from: string, to: string, stream?: string | null) => {
+  const rows: unknown[] = [];
+  for (let n = 0; n >= -44; n--) {
+    const d = day(n); if (d < from || d > to) continue;
+    STREAMS.forEach((st, i) => {
+      if (stream && st.code !== stream) return;
+      st.sessions.forEach((s, k) => {
+        if (n === 0 && (s === 'evening' || i % 3 === 2) && st.code !== 'FL' && st.code !== 'NJ') return;
+        if (n === 0 && s === 'evening') return;
+        for (let x = 0; x < maxFor(st.code, s); x++) {
+          const made = String(Math.floor(rnd(i * 97 + k * 13 + x * 5 - n * 131) * 1000)).padStart(3, '0');
+          const digits = n === 0 && st.code === 'FL' && k === 0 ? '274' : n === 0 && st.code === 'NJ' && k === 0 ? '833' : n === 0 && st.code === 'OH' && k === 0 ? '383' : n === -1 && st.code === 'GA' && s === 'evening' && x === 0 ? '215' : made;
+          rows.push({ date_et: d, jurisdiction: st.code, game: st.game, session: s, result_digits: digits, comboset_sorted: digits.split('').sort().join('') });
+        }
+      });
+    });
+  }
+  return rows;
+};
 
 // The digit pairs of the number asked about (two sorted digits each), with made-up counts.
 const samplePairs = (d: string) => [...new Set([d[0] + d[1], d[1] + d[2], d[0] + d[2]].map(x => x.split('').sort().join('')))].sort().map((pair, i) => ({ pair, drawn: [983, 1011, 968][i], last: day(-1 - (i % 2)) }));
@@ -34,7 +56,7 @@ export function sampleAnswer(fn: string | undefined, body: any, pro: boolean): u
   if (fn === 'member_access') return ({ pro, history_from: day(-44), results_from: '2026-01-01', signal_checks_left: null, today_et: today, boards_today: pro ? { allday: 'written', midday: 'written', evening: 'written' } : { allday: 'written' } });
   if (fn === 'member_boards') return (boards(body.p_from, body.p_to, pro));
   if (fn === 'member_matches') return (matches(body.p_from, body.p_to));
-  if (fn === 'member_results') return (results(body.p_from, body.p_to));
+  if (fn === 'member_results') return (results(body.p_from, body.p_to, body.p_stream));
   if (fn === 'member_signal_check') return ({ allowed: true, left: null, score: 98, readings: { box: 0.9, pburst: 0.7, co: 0.6, dgc: 0.4 }, on_boards: ['allday'], drawn_30: 13, latest: { date: day(-7), stream: 'DC', session: 'evening', digits: '681' } , long: pro ? { from: '2026-04-09', draws: 18318, drawn: 115, since: 289, last: { date: day(-5), stream: 'MS', session: 'evening', digits: '580' }, pairs: samplePairs(String(body?.p_digits ?? '580')) } : null});
   if (fn === 'member_pattern') return (pro ? { allowed: true, from: body.p_days ? day(-(body.p_days - 1)) : '2026-04-09', to: today, draws: body.p_days === 30 ? 2137 : body.p_days === 90 ? 6402 : 18318, drawn: body.p_days === 30 ? 13 : body.p_days === 90 ? 44 : 115,
     orders: [{ digits: '580', n: 11 }, { digits: '058', n: 9 }, { digits: '805', n: 8 }, { digits: '850', n: 7 }, { digits: '508', n: 5 }, { digits: '085', n: 4 }],

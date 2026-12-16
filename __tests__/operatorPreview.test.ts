@@ -166,7 +166,7 @@ describe('P3 (Ledger 2026-12-15 4:26 PM): brand', () => {
   });
   it('3.1 covered boards sit inside the Pro Brief frame; 3.2 the anchor is on the empty states, a failed load and the not-found page', () => {
     expect(read('components/member/ProCovered.tsx')).toMatch(/<AnchorFrame>[\s\S]*accessibilityLabel=\{PRO_COPY\.covered\}[\s\S]*<\/AnchorFrame>/);
-    for (const f of ['MemberNumbers.tsx', 'MemberResults.tsx', 'parts.tsx']) expect(read('components/member/' + f)).toContain('<AnchorCrop');
+    for (const f of ['MemberNumbers.tsx', 'parts.tsx']) expect(read('components/member/' + f)).toContain('<AnchorCrop');
     expect(read('components/member/MemberSlates.tsx')).toContain('<EmptyAnchor title={S.noneYet}');
     expect(read('app/+not-found.tsx')).toMatch(/if \(WEB_MEMBER\) \{[\s\S]*<EmptyAnchor title=\{C\.notFoundTitle\}/);
   });

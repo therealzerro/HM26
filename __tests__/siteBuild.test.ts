@@ -593,6 +593,8 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
       });
       it('5. /results/, the four game-name pages, /about/ and /how-we-grade/ exist and hold real data', () => {
         const r = page('/results/');
+        // M5-R (Ledger 7:39 PM, part C): the one site line, above the table, to the web app's sign-in
+        expect(r).toMatch(/<p>See every state on one screen\. <a href="[^"]+\/sign-in">Log in\.<\/a><\/p>\n<div|<p>See every state on one screen\. <a href="[^"]+\/sign-in">Log in\.<\/a><\/p>\n<table/);
         expect(text(r)).toContain('Pick 3 results today, all states');
         expect((r.match(/<tr><th scope="row"><a href="\/[a-z-]+\/">/g) ?? []).length).toBe(39);
         expect(built.pages.filter(p => p.type === 'game').map(p => p.path).sort()).toEqual(['/cash-3/', '/daily-3/', '/pick-3/', '/play-3/']);

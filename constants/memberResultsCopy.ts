@@ -1,0 +1,40 @@
+/**
+ * M5-R (Ledger 2026-12-15 7:39 PM, part C) — every word on the web app's Results tab.
+ * Ledger's strings are word for word. The few that the order did not give are marked MINE and flagged in the report.
+ * Describe, never rank: no "most", no count-ordered wording, no timer, nothing about prizes or odds.
+ */
+export const RESULTS_COPY = {
+  title: 'Pick 3 Results',
+  chooseState: 'Choose your state',
+  allOf: 'All {State} results',
+  quick: { all: 'All states', search: 'Search a number', past: 'Past results', matches: 'Matches' },
+  find: 'Find a state', recent: 'Recent', us: 'United States', canada: 'Canada',
+  noState: 'No state by that name.',                                   // MINE
+  crumb: 'Results', crumbAll: 'All states',
+  stateH: '{State} {Game} results',
+  makeMine: 'Make this my state', mine: 'Your state',                  // "Your state" MINE
+  notIn: 'Not in yet.',
+  links: { past: 'Past Results', calendar: 'Calendar', search: 'Search this number' },
+  last7: 'Last 7 days',
+  foot: 'Results are entered by hand from published results. Check your ticket with your state lottery.',
+  trace: '{digits}: drawn {n} times here', traceOne: '{digits}: drawn 1 time here',
+  every: 'Every draw of {digits}', replay: 'Replay', close: 'Close',
+  asDrawn: 'As drawn', sorted: 'Sorted',
+  pastH: '{State} {Game} past results',                                // MINE
+  calH: '{State} {Game} calendar',                                     // MINE
+  monthBefore: '{Month}',
+  openedDay: 'Opened from the calendar',                               // MINE
+  noRows: 'No result on record for this month yet.',                   // MINE
+  weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  allH: 'Pick 3 Results: All States',
+  checks: { us: 'United States', canada: 'Canada', dashes: 'Separate numbers with dashes', compact: 'Compact table' },
+  chips: { doubles: 'Doubles', triples: 'Triples', multi: 'Drawn in 2+ states' },
+  clustersH: 'Drawn in 2+ states', clustersNone: 'No number was drawn in more than one place this day.',   // second MINE
+  board: "Today's board", boardOf: 'Board of {day}',                   // "Board of" MINE
+  cols: { lottery: 'Lottery', midday: 'Midday', evening: 'Evening' },
+  progress: 'In progress: {n} of {m} draws in.', graded: 'Graded {day}',
+  onRecord: '{n} of {m} draws on record.',                             // MINE: a past day with a draw never entered
+  matchesH: 'Matches', matchesNone: 'No match on this day.',           // second MINE
+  tableNote: 'This table shows what was drawn. It does not show what will be drawn.',
+  pickDay: 'Choose a day',                                             // MINE
+} as const;

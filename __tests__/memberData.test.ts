@@ -381,7 +381,7 @@ describe('function C — Pattern Explorer, Frequency (applied 2026-12-15)', () =
 describe('the member screens in the build', () => {
   const root = join(__dirname, '..');
   it('no member screen or shared part reads a table directly, or uses a classic loader', () => {
-    for (const f of ['MemberHome', 'MemberRecord', 'MemberResults', 'MemberReplay', 'MemberCheck', 'MemberNumbers', 'MemberLearn', 'MemberPatterns', 'MemberFrequency', 'MemberBudget', 'MemberAccount', 'MemberNumber', 'MemberSlates', 'parts']) {
+    for (const f of ['MemberHome', 'MemberRecord', 'MemberResultsTab', 'MemberResultsAll', 'ResultsParts', 'MemberReplay', 'MemberCheck', 'MemberNumbers', 'MemberLearn', 'MemberPatterns', 'MemberFrequency', 'MemberBudget', 'MemberAccount', 'MemberNumber', 'MemberSlates', 'parts']) {
       const src = readFileSync(join(root, `components/member/${f}.tsx`), 'utf8');
       expect(src).not.toMatch(/fetchFromSupabase|rest\/v1|useSnapshot|useDataIngestion|useCoverage|useAuth|lib\/supabase/);
       // Restore (operator ruling 2026-12-14): the app's own parts are used again, so the Check button and the card's

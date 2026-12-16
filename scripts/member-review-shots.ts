@@ -28,6 +28,11 @@ const SCREENS: [string, string, string?][] = [
   // P1/P2 (Ledger 4:26 PM): each board tab on Home and Slates, the Pro sheet, the all-day grid (it carries a match stamp)
   ['home-midday', '/home', '☀️ Midday'], ['home-evening', '/home', '🌙 Evening'], ['slates-midday', '/slates', '☀️ Midday'], ['slates-allday', '/slates', '◈ All Day'],
   ['pro-sheet', '/home', 'Free · See Pro'], ['draws', '/draws?n=274'],
+  // M5-R (Ledger 7:39 PM, part C): the Results tab. 'results' above is R1.
+  ['results-state', '/results/florida'], ['results-state-multi', '/results/texas'], ['results-past', '/results/florida/past/' + today.slice(0, 7)], ['results-calendar', '/results/florida/calendar/' + today.slice(0, 7)],
+  ['results-all', '/results/all'], ['results-all-day', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10)],
+  ['results-all-trace', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), '2-1-5'], ['results-all-sorted', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Sorted'], ['results-all-doubles', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Doubles'], ['results-all-triples', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Triples'], ['results-all-multi', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Drawn in 2+ states'],
+  ['results-all-compact', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Compact table'], ['results-all-strip-midday', '/results/all', 'Midday board'], ['results-all-datepick', '/results/all', 'Choose a day'], ['results-state-trace', '/results/florida', '833'],
 ];
 const STATES = ['open', 'loading', 'error', 'empty'] as const;
 const WIDTHS: [number, number, number][] = [[390, 844, 2], [1280, 800, 1]];   // width, height, pixel ratio

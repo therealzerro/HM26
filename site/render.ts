@@ -1042,6 +1042,7 @@ export function resultsIndexPage(ctx: Ctx): Page {
     description: `The latest daily three-digit draw on record for ${os.length === STREAMS.length ? `all ${STREAMS.length} games we follow` : `${os.length} of the ${STREAMS.length} games we follow`}, in one table, with a link to each state's last 30 days. Shown for reference.`,
     body: `<h1>Pick 3 results today, all states</h1>
 <p>The latest draw on record for each daily three-digit game we follow, under the name its lottery gives it. Each state links to its own page.</p>
+<p>See every state on one screen. <a href="${esc(SITE.siteDoors.freeAccountUrl)}">Log in.</a></p>
 ${os.length ? latestTable(ctx, os, 'Latest winning numbers, by state') : '<p>No result on record yet.</p>'}
 <p class="small">${esc(VERBATIM.reference)}</p>
 ${gameLinks(ctx) ? `<p>By game name: ${gameLinks(ctx)}</p>` : ''}

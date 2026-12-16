@@ -24,10 +24,9 @@ import { NeonSkeleton } from '@/components/NeonSkeleton';
 import { LoadingPhrase } from '@/components/LoadingPhrase';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { MatchPill, MatchTiles, useOpenMatch } from '@/components/member/Match';
-import { MATCH_WORDS, lateSet } from '@/lib/memberMatch';
-import { useBoardTimes } from '@/components/member/boardTimes';
+import { MATCH_WORDS, lateSet, verifiedRows } from '@/lib/memberMatch';
 import { LoadFailed, streamName, useMemberLoad } from '@/components/member/parts';
-import { addDays, byDateDesc, fmtDay, fmtShort, getMatches, sortMatches, type MatchRow, type Scope } from '@/lib/memberData';
+import { addDays, byDateDesc, fmtDay, fmtShort, getBoardTimes, getMatches, sortMatches, type MatchRow, type Scope } from '@/lib/memberData';
 import { CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
 import { WideTable, type WideRow, useGutter, useWide, wideCol } from '@/components/member/Wide';
 
@@ -57,14 +56,15 @@ export default function MemberRecord({ capture = false, scope: startScope = 'all
     const want = period === 'all' ? a.history_from : addDays(a.today_et, -(period - 1));
     const since = want < a.history_from ? a.history_from : want;
     // A single answer is capped at 1,000 rows by the API, so ask a month at a time (about 130 matches a month today).
+    const times = await getBoardTimes(ses);   // before the figures: a total must never count a board set after its draw
     const out: MatchRow[] = [];
     for (let to = a.today_et; to >= since; to = addDays(to, -31)) out.push(...await getMatches(ses, addDays(to, -30) < since ? since : addDays(to, -30), to));
-    return { since, period, rows: out };
+    return { since, period, rows: out, times };
   }, [period]);
 
   const a = state?.access;
   const openMatch = useOpenMatch(!!a?.pro);
-  const times = useBoardTimes();   // late boards count (operator, 2026-12-16) and show when they were set
+  const times = state?.data.times ?? null;   // Ledger 2026-12-16, 1b: a board set after its draw keeps its mark, says when it was set, and is in no total
   const today = a?.today_et ?? '';
   const span = a ? daysBetween(a.history_from, a.today_et) + 1 : 0;
   const options: Period[] = !a ? [7, 30] : a.pro ? [7, 30, 90, 'all'] : [7, 30, ...(span > 30 ? [span] : [])];
@@ -78,11 +78,12 @@ export default function MemberRecord({ capture = false, scope: startScope = 'all
   const byDay = useMemo(() => new Map(grouped.map(g => [g.date, g])), [grouped]);
   const days = useMemo(() => { const out: string[] = []; if (!d || !today) return out; for (let x = byDay.has(today) ? today : addDays(today, -1); x >= d.since; x = addDays(x, -1)) out.push(x); return out; }, [d, today, byDay]);
   const summary = useMemo(() => {
-    const straight = scoped.filter(x => x.match_type === 'straight').length;
-    return { total: scoped.length, straight, box: scoped.length - straight, days: new Set(scoped.map(x => x.slate_date)).size, states: new Set(scoped.map(x => x.jurisdiction)).size };
-  }, [scoped]);
+    const rows = verifiedRows(scoped, times), straight = rows.filter(x => x.match_type === 'straight').length;
+    return { total: rows.length, straight, box: rows.length - straight, days: new Set(rows.map(x => x.slate_date)).size, states: new Set(rows.map(x => x.jurisdiction)).size };
+  }, [scoped, times]);
   // Days in the period that are complete, plus today once it has a match (the app's count).
-  const daysDen = !d ? 0 : Math.max(0, daysBetween(d.since, addDays(today, -1)) + 1) + (scoped.some(x => x.slate_date === today) ? 1 : 0);
+  const daysDen = !d ? 0 : Math.max(0, daysBetween(d.since, addDays(today, -1)) + 1) + (verifiedRows(scoped, times).some(x => x.slate_date === today) ? 1 : 0);
+  const badge = (n: number) => (n ? <View style={s.dayBadge}><Text style={s.dayBadgeText}>{n === 1 ? R.dayOne : R.dayMany.replace('{n}', String(n))}</Text></View> : null);
   const back = () => { if (router.canGoBack()) router.back(); else router.replace('/results' as never); };
 
   return (
@@ -149,7 +150,7 @@ export default function MemberRecord({ capture = false, scope: startScope = 'all
               const straight = x.match_type === 'straight', shown = straight ? x.result_digits : x.posted_order;
               return { key: `${date}-${i}`, onPress: () => openMatch(x), label: `${shown}, ${MATCH_WORDS[x.match_type].stamp}, ${streamName(x.jurisdiction)}`,
                 cells: [i === 0 ? dayLabel(date, today) : '', <Text key="n" style={s.hitCombo}>{shown}</Text>, <MatchPill key="m" type={x.match_type} size={10} />,
-                  `${SCOPE_LABEL[x.scope] ?? x.scope}${lateSet(x, times) ? ` · ${R.lateSet.replace('{time}', lateSet(x, times)!)}` : ''}`, x.rank ? C.posted[x.rank - 1] : '', x.result_digits, streamName(x.jurisdiction), C.session[x.session]] };
+                  `${SCOPE_LABEL[x.scope] ?? x.scope}${lateSet(x, times) ? ` · ${lateSet(x, times)}` : ''}`, x.rank ? C.posted[x.rank - 1] : '', x.result_digits, streamName(x.jurisdiction), C.session[x.session]] };
             }); })} /> : null}
           {(wide ? [] : days).map(date => { const g = byDay.get(date); return !g ? (
             // 1.4: a day with no match is listed too, one dim line.
@@ -159,14 +160,14 @@ export default function MemberRecord({ capture = false, scope: startScope = 'all
               <View {...mark({ trDay: g.date })} style={s.dayHeader}>
                 <Text style={s.dayLabel}>{dayLabel(g.date, today)}</Text>
                 {g.date >= addDays(today, -1) ? <Text style={s.dayDate}>{fmtShort(g.date)}</Text> : null}
-                <View style={s.dayBadge}><Text style={s.dayBadgeText}>{g.rows.length === 1 ? R.dayOne : R.dayMany.replace('{n}', String(g.rows.length))}</Text></View>
+                {badge(verifiedRows(g.rows, times).length)}
               </View>
               {g.rows.map((x, i) => {
                 const tint = scopeAccent(x.scope, colors);
                 const straight = x.match_type === 'straight';
                 const shown = straight ? x.result_digits : x.posted_order, late = lateSet(x, times);
                 return (
-                  <TouchableOpacity key={i} {...mark({ trRow: x.match_type })} style={[s.hitRow, { borderLeftColor: tint }]} onPress={() => openMatch(x)} activeOpacity={0.85}
+                  <TouchableOpacity key={i} {...mark({ trRow: x.match_type, ...(late ? { trLate: '1' } : {}) })} style={[s.hitRow, { borderLeftColor: tint }]} onPress={() => openMatch(x)} activeOpacity={0.85}
                     accessibilityRole="button" accessibilityLabel={`${shown}, ${MATCH_WORDS[x.match_type].stamp}, ${streamName(x.jurisdiction)}`}>
                     <Text style={s.hitSessIcon}>{SESSION_ICON[x.session] ?? '◈'}</Text>
                     <View {...mark({ trNumber: shown })}><MatchTiles digits={shown} type={x.match_type} w={20} h={30} size={17} /></View>
@@ -177,7 +178,7 @@ export default function MemberRecord({ capture = false, scope: startScope = 'all
                         {' '}{SCOPE_ICON[x.scope] ?? ''}
                       </Text>
                       <Text style={s.hitMeta}>{R.drew.replace('{digits}', x.result_digits).replace('{state}', x.jurisdiction).replace('{part}', C.session[x.session])}</Text>
-                      {late ? <Text style={s.hitMeta}>{R.lateSet.replace('{time}', late)}</Text> : null}
+                      {late ? <Text style={s.hitMeta}>{late}</Text> : null}
                     </View>
                     {x.rank ? <View style={s.rankChip}><Text style={s.rankChipText}>{C.posted[x.rank - 1]}</Text></View> : null}
                   </TouchableOpacity>

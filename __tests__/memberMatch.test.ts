@@ -4,7 +4,7 @@ import { join } from 'path';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
 import { darkColors, lightColors } from '@/lib/theme/palettes';
-import { MATCH_WORDS, bestOf, coveredFinds, gradedOn, lateSet, matchLook, proBoardLine, sawLine, sawTiles, sevenBefore, slateDay, stripOrder } from '@/lib/memberMatch';
+import { MATCH_WORDS, bestOf, coveredFinds, gradedOn, lateSet, matchLook, proBoardLine, sawLine, sawTiles, sevenBefore, slateDay, stripOrder, verifiedRows } from '@/lib/memberMatch';
 import { allStatesTable, matchOf, matchedCount, onlyMatched } from '@/lib/memberResultsView';
 import type { BoardRow, MatchRow, ResultRow } from '@/lib/memberData';
 import { Num } from '@/components/member/ResultsParts';
@@ -30,6 +30,8 @@ const fills = (el: Parameters<typeof create>[0]): string[] => {
   walk(t.toJSON()); return out;
 };
 const textOf = (el: Parameters<typeof create>[0]): string => { let t!: ReturnType<typeof create>; act(() => { t = create(el); }); const out: string[] = []; const walk = (n: unknown) => { if (typeof n === 'string') out.push(n); else if (Array.isArray(n)) n.forEach(walk); else if (n) walk((n as { children?: unknown }).children); }; walk(t.toJSON()); return out.join(' '); };
+
+jest.mock('@/components/member/boardTimes', () => ({ useBoardTimes: () => null }));   // no read in a unit test
 
 describe('one rule for the two colours', () => {
   const noop = () => {};
@@ -152,18 +154,41 @@ describe('Slates between midnight and the day\'s workflow', () => {
   });
 });
 
-describe('late boards count as verified and show when they were set (operator, 2026-12-16)', () => {
+describe('a board set before its draws is verified; one set after a draw is labelled and counted apart (Ledger 2026-12-16, 1b)', () => {
   const D8 = '2026-12-08', W = { board: 'Midday board', onTime: 'ON TIME', set: 'Set {time}.' };
   const late = { slate_date: D8, scope: 'midday' as const, board_set_at: '2026-12-09T18:21:00Z', after_results: true };
   const slow = { slate_date: D8, scope: 'evening' as const, board_set_at: '2026-12-08T14:12:00Z', after_results: false };
   test('a time is claimed only once it is known, and never 8:30 AM for a board set later', () => {
     expect(proBoardLine(late, null, W)).toBe('Midday board');
     expect(proBoardLine(late, [late], W)).toBe('Set Dec 9, 1:21 PM.');
+    expect(proBoardLine(slow, [slow], W)).toBe('Set Dec 8, 9:12 AM.');
     expect(proBoardLine({ ...late, slate_date: '2026-12-07' }, [late], W)).toBe('ON TIME');
     expect(sawLine('midday', D8, late.board_set_at, Date.parse('2026-12-10T12:00:00Z'))).toBe('Board set Dec 9, 1:21 PM.');
   });
   test('the record notes a board set after its results, not one that was only slow', () => {
-    expect(lateSet(late, [late, slow])).toBe('Dec 9, 1:21 PM'); expect(lateSet(slow, [late, slow])).toBeNull(); expect(lateSet(late, null)).toBeNull();
+    expect(lateSet(late, [late, slow])).toBe('Board set Dec 9, 1:21 PM'); expect(lateSet(slow, [late, slow])).toBeNull(); expect(lateSet(late, null)).toBeNull();
+  });
+  test('its marks stay, and no total counts it', () => {
+    const rows = [mk({ slate_date: D8, scope: 'midday' }), mk({ slate_date: D8, scope: 'evening' })], times = [{ ...late, after_draw: true }, { ...slow, after_draw: false }];
+    expect(verifiedRows(rows, times).map(m => m.scope)).toEqual(['evening']);
+    // set between draws: the earlier draw's match is labelled, the later one is verified, the board itself is not late
+    const split = [{ ...late, after_draw: false, late_draws: ['FL|midday'] }], at = { slate_date: D8, scope: 'midday' as const, jurisdiction: 'FL' };
+    expect(lateSet({ ...at, session: 'midday' }, split)).toBe('Board set Dec 9, 1:21 PM'); expect(lateSet({ ...at, session: 'evening' }, split)).toBeNull(); expect(lateSet(late, split)).toBeNull();
+    expect(lateSet(late, [{ ...late, after_draw: false }])).toBeNull();   // the server's answer wins over after_results
+  });
+  test('no member screen says "set after the draw" (operator, 2026-12-16)', () => {
+    const fs = require('fs') as typeof import('fs');
+    const files = [...fs.readdirSync('components/member').map(f => `components/member/${f}`), ...fs.readdirSync('constants').filter(f => /^member/.test(f)).map(f => `constants/${f}`), 'lib/memberMatch.ts', 'site/render.ts'];
+    const code = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
+    for (const f of files) expect([f, /(set|posted) after (the|its) draw/i.test(code(fs.readFileSync(f, 'utf8')))]).toEqual([f, false]);
+  });
+  test('one function decides, for the web app, the phone app and the reels, and it never tells a number', () => {
+    const sql = read('supabase/migrations/2026_12_16_late_boards_after_draw.sql').replace(/--.*$/gm, '');
+    expect(sql).toContain('RETURNS TABLE (slate_date date, scope text, board_set_at timestamptz, after_draw boolean, late_draws text[], no_marks boolean)');
+    expect((sql.match(/max\(c\.cutoff_et\)/g) ?? []).length).toBe(1);   // the cutoff test is written once (Ledger 9:57 AM)
+    expect((sql.match(/public\.board_before_draw\(/g) ?? []).length).toBeGreaterThanOrEqual(4);
+    for (const f of ['lib/phoneMember.ts', 'scripts/reel-late.ts']) expect(read(f)).toContain('rpc/board_after_draw');
+    for (const f of ['scripts/reel-record-stats.ts', 'scripts/reel-captions.ts', 'scripts/render-verify-slate.ts']) expect(read(f)).toContain('fetchLate(');
   });
   test('the server functions leave no late board out, and the public site is not touched', () => {
     const sql = require('fs').readFileSync('supabase/migrations/2026_12_16_m5r2_covered_matches_and_record_counts.sql', 'utf8') as string;

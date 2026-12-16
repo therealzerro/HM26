@@ -99,7 +99,7 @@ All five are the operator's own word or hand. PAYMENTS is not on it: its migrati
 
 | # | Item | Whose hand |
 |---|---|---|
-| 1 | Apply two drafts in order, running the check file after each: `2026_12_15_ops13_console_pro.sql`, then `2026_12_16_ops13b_console_members_list_log.sql`. Before the second, compare the live `member_access()` with the m5f file. | his yes, then me |
+| 1 | Apply two drafts in order, running the check file after each: `2026_12_15_ops13_console_pro.sql`, then `2026_12_16_ops13b_console_members_list_log.sql`. Before the second, compare the live `member_access()` with the m5f file. **DONE 12/16.** | his yes, then me |
 | 1b | Apply `2026_12_16_p4_member_events.sql` (the tap counter and the funnel) after the two above, then its check file. It can wait: the MEMBERS tab opens without it. | his yes, then me |
 | 1c | Apply `2026_12_16_launch1_sign_in_links.sql` (counts sign-in links sent against 300 a day; also lets the sign-in pages say "all sent"), then its check file. **Wanted before 12/18**: the launch check needs a day's count. Needs only the first migration in this list. | his yes, then me |
 | 2 | Make a third Pages project and choose its address. | him |

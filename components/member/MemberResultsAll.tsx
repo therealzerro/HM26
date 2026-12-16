@@ -15,7 +15,7 @@ import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { LoadFailed, useMemberLoad } from '@/components/member/parts';
 import { BoltLoader } from '@/components/member/Brand';
 import { CoveredBoard, CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
-import { MatchCard, MatchLegend, MatchMark, MatchStrip, tagged } from '@/components/member/Match';
+import { MatchCard, MatchLegend, MatchMark, MatchStrip, SetAfter, tagged } from '@/components/member/Match';
 import { bestOf, coveredFinds, matchLook, stripOrder } from '@/lib/memberMatch';
 import { Crumb, Foot, MONO, MonthGrid, Num, SortSwitch, TraceBar, to, usePrefs, useTrace } from '@/components/member/ResultsParts';
 import { getHomeStream } from '@/lib/memberAuth';
@@ -135,6 +135,7 @@ export default function MemberResultsAll() {
                     </TouchableOpacity>
                   ))}
                 </View>
+                {strip?.kind === 'open' ? <SetAfter date={d.date} scope={scope} matches={d.matches.filter(x => x.scope === scope)} /> : null}
                 {strip?.kind === 'open' ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                     {strip.picks.map(p => {

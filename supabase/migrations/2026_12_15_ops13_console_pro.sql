@@ -1,5 +1,5 @@
 -- OPS-13 — operator console, PRO tab (Ledger work order 2026-12-15 3:40 PM part C; plan approved 3:59 PM).
--- DRAFT. NOT APPLIED. Applying it is the operator's own word. It needs OPS-12 (internal_accounts) and M3 (the Pro
+-- APPLIED 2026-12-16 on the operator's yes (Part 0, 9:50 AM Eastern); history row 20261216145244. It needs OPS-12 (internal_accounts) and M3 (the Pro
 -- functions), both applied.
 --
 -- What it adds:

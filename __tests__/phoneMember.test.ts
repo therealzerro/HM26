@@ -24,6 +24,9 @@ describe('the phone app works the record out by the web rules', () => {
     expect(matchesFrom(board('midday', LATE), draws, true, AFTER)).toHaveLength(1);
     expect(boardTimes(board('midday', LATE), draws)).toEqual([{ slate_date: D, scope: 'midday', board_set_at: LATE, after_results: true }]);
     expect(boardTimes(board('midday', ON_TIME), draws)).toEqual([]);
+    const l = [{ slate_date: D, scope: 'midday', board_set_at: LATE, after_draw: true, late_draws: ['FL|midday'], no_marks: true }];
+    expect(boardTimes(board('midday', LATE), draws, l)[0]).toMatchObject({ after_draw: true, late_draws: ['FL|midday'], no_marks: true });
+    expect(matchesFrom(board('midday', LATE), draws, true, AFTER, l)).toEqual([]);   // 1c: no mark at all
   });
   test('five places, or two orders in one place, are not a board', () => {
     expect(wholeBoards(board('midday', ON_TIME).slice(1))).toEqual([]);

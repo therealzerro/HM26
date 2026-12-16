@@ -40,7 +40,8 @@ import { NeonSkeleton } from '@/components/NeonSkeleton';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { CoveredBoard, PlanPill, PRO_COPY, useProSheet } from '@/components/member/ProCovered';
 import { MatchCard } from '@/components/member/Match';
-import { coveredFinds, gradedOn, slateDay, stripOrder } from '@/lib/memberMatch';
+import { useBoardTimes } from '@/components/member/boardTimes';
+import { coveredFinds, gradedOn, lateSet, slateDay, stripOrder } from '@/lib/memberMatch';
 import { LoadFailed, go, useMemberLoad } from '@/components/member/parts';
 import { addDays, boardState, easternClock, fmtShort, getBoards, getMatches, getResults, numberPath, waitingLine, type ResultRow, type Scope } from '@/lib/memberData';
 import { countEvent } from '@/lib/memberCount';
@@ -109,6 +110,7 @@ export default function MemberSlates() {
 
   const matches = useMemo(() => (state ? stripOrder(state.data.matches.filter(x => x.slate_date === today)) : []), [state, today]);
   const scopeMatches = useMemo(() => matches.filter(x => x.scope === scope), [matches, scope]);
+  const late = lateSet({ slate_date: today, scope }, useBoardTimes());
   const postedAt = board?.kind === 'open' ? new Date(board.picks[0].board_set_at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) : null;
   const waiting = board && board.kind !== 'open' ? waitingLine(board, held ? undefined : state?.access.boards_today?.[scope]) : null;
 
@@ -160,7 +162,7 @@ export default function MemberSlates() {
       <ScreenHeader
         style={band}
         title={<Text style={s.title}>ZK6 <Text style={{ color: colors.cyan }}>Signals</Text></Text>}
-        subtitle={<Text style={{ fontSize: 12, color: colors.textSecondary }}>{postedAt ? (held ? `Posted ${fmtShort(today)}, ${postedAt} ET` : `Posted ${postedAt} ET`) : ' '}</Text>}
+        subtitle={<Text style={{ fontSize: 12, color: colors.textSecondary }}>{postedAt ? late ?? (held ? `Posted ${fmtShort(today)}, ${postedAt} ET` : `Posted ${postedAt} ET`) : ' '}</Text>}
         rightSlot={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {wide ? <CheckButton /> : null}

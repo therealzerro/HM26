@@ -743,7 +743,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     const rec = h.slice(h.indexOf('<h2 id="record">'), h.indexOf('<h2>One email opens all of it</h2>'));
     const open = rec.slice(0, rec.indexOf('data-gate'));
     expect((open.match(/<li><b>/g) ?? []).length).toBe(3);
-    for (const li of rec.matchAll(/<li><b>[^<]*<\/b> ([^<]*)<\/li>/g)) expect(li[1]).toMatch(/^(No match|\d{3} in (any|exact) order, (Midday|Evening)(; \d{3} in (any|exact) order, (Midday|Evening))*)$/);
+    for (const li of rec.matchAll(/<li><b>[^<]*<\/b> ([^<]*)<\/li>/g)) expect(li[1]).toMatch(/^(No match|\d{3} in (any|exact) order, (Midday|Evening)( \(Board set [^()]+\))?(; \d{3} in (any|exact) order, (Midday|Evening)( \(Board set [^()]+\))?)*)$/);
     expect(rec).toMatch(/aria-controls="r45"><span>All 45 days, matches and misses<\/span>/);
     expect(rec).toContain('<ul class="recl mg" id="r45" data-h hidden>');
     expect(rec).toMatch(/<a class="grow" href="\/pro\/"><span>The full record since April 9, 2026<\/span>/);
@@ -943,7 +943,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
   });
 });
 
-describe('late-board rule (Ledger 2026-12-14, B)', () => {
+describe('late-board rule (Ledger 2026-12-16, 1b)', () => {
   const fs = require('fs'); const os = require('os'); const path = require('path');
   const { applyLateRule, cutoffFor } = require('../site/data');
   const raw = JSON.parse(fs.readFileSync(fixtures, 'utf8'));
@@ -959,6 +959,8 @@ describe('late-board rule (Ledger 2026-12-14, B)', () => {
     else if (b.scope === 'allday' && b.slate_date === BACK) b.board_set_at = `${next(BACK)}T18:00:00+00:00`; // written the next day
     else b.board_set_at = `${b.slate_date}T11:00:00+00:00`;                                               // 6:00 AM Eastern
   }
+  // A state page is built only for a stream with results on record.
+  raw.results = Array.from({ length: 40 }, (_, i) => new Date(Date.UTC(2026, 11, 13) - i * 86400000).toISOString().slice(0, 10)).flatMap(d => ['midday', 'evening'].map(session => ({ jurisdiction: 'FL', game: 'Pick 3', date_et: d, session, result_digits: '482', comboset_sorted: '{2,4,8}', checked: false, draw_no: 1 })));
   const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'late-')), 'f.json');
   fs.writeFileSync(f, JSON.stringify(raw));
   const built = buildSite({ now: at('12:00'), fixtures: f });
@@ -967,33 +969,37 @@ describe('late-board rule (Ledger 2026-12-14, B)', () => {
   const rowOf = (d: string) => new RegExp(`<tr><th scope="row">(?:(?!</tr>).)*${d}(?:(?!</tr>).)*</tr>`, 's').exec(record)?.[0] ?? '';
 
   it('the fixture has what the test needs', () => { expect(LATE).toBeTruthy(); expect(BACK).toBeTruthy(); expect(built.findings).toEqual([]); });
-  it('a board set after a draw\'s cutoff never produces a visible match for that draw on any page', () => {
+  const AFTER = 'Board set 2:00 PM Eastern';
+  const run = () => applyLateRule({ boards: raw.boards, matches: raw.matches, days: raw.days, cutoffs: raw.cutoffs });
+  it('1b: a board set between draws keeps every mark; only the matches from draws it came after are labelled', () => {
     const row = rowOf(LATE);
-    expect(row).toContain(`data-board="allday:${LATE}"`);
-    expect(row).not.toMatch(/match in [^"]* midday"/);
-    expect(row).toMatch(/match in [^"]* evening"/); // draws whose cutoff came later still count (B3)
-    expect(row).toContain('Board set 2:00 PM Eastern, after some draws had closed. Matches from those draws are not counted.');
-    // every other surface: nothing printed for that date carries a midday match
+    expect(row).toContain(`data-board="allday:${LATE}"`); expect(row).toContain('Board set 2:00 PM Eastern.');
+    expect(row).toMatch(/match in [^"]* midday"/);
+    const ms = run().matches.filter((m: any) => m.scope === 'allday' && m.slate_date === LATE);
+    expect(ms.length).toBe(allday(LATE).length);
+    for (const m of ms) expect(m.after_draw).toBe(m.session === 'midday');
+    // the state's own line: the same label on the same matches
     const day = new Date(LATE + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
-    for (const p of built.pages.filter(x => x.type === 'state')) {
-      const rec = p.html.slice(p.html.indexOf('<h2 id="record">'), p.html.indexOf('<h2 id="how">'));
-      const lines = rec.match(/<li><b>.*?<\/li>/gs) ?? [];
-      expect(lines.length).toBeGreaterThan(3);
-      for (const li of lines) if (li.includes(`<b>${day}</b>`)) expect(li).not.toMatch(/, Midday/);
-    }
-    const kept = applyLateRule({ boards: raw.boards, matches: raw.matches, days: raw.days, cutoffs: raw.cutoffs });
-    expect(kept.matches.filter((m: any) => m.scope === 'allday' && m.slate_date === LATE && m.session === 'midday')).toEqual([]);
-    expect(kept.matches.filter((m: any) => m.scope === 'allday' && m.slate_date === LATE && m.session === 'evening').length).toBe(allday(LATE).filter((m: any) => m.session === 'evening').length);
+    let seen = 0;
+    for (const p of built.pages.filter(x => x.type === 'state')) for (const li of p.html.match(/<li><b>.*?<\/li>/gs) ?? [])
+      if (li.includes(`<b>${day}</b>`)) for (const part of li.split('; ')) { if (/, Midday/.test(part)) { seen++; expect(part).toContain(AFTER); } if (/, Evening/.test(part)) expect(part).not.toContain('Board set'); }
+    expect(seen).toBeGreaterThan(0);
   });
-  it('a board first written after its own date ended is not a posted board: its numbers appear nowhere', () => {
-    expect(all).not.toContain(`data-board="allday:${BACK}"`);
-    expect(rowOf(BACK)).toContain('No board was posted this day.');
-    const kept = applyLateRule({ boards: raw.boards, matches: raw.matches, days: raw.days, cutoffs: raw.cutoffs });
-    expect(kept.boards.some((b: any) => b.scope === 'allday' && b.slate_date === BACK)).toBe(false);
-    expect(kept.matches.some((m: any) => m.scope === 'allday' && m.slate_date === BACK)).toBe(false);
+  it('a board written the next day says when it was set; no on-time board is flagged', () => {
+    expect(rowOf(BACK)).toContain('Board set '); expect(all).not.toMatch(/set after the draw/i);
+    const late = new Set(run().boards.filter((b: any) => b.after_draw).map((b: any) => `${b.slate_date}|${b.scope}`));
+    expect([...late]).toEqual([`${BACK}|allday`]);
+    for (const m of run().matches) if (m.after_draw) expect([LATE, BACK]).toContain(m.slate_date);
   });
-  it('only /record/ says either line; a stream with no cutoff on file shows no match; multi-draw uses the latest cutoff', () => {
-    for (const p of built.pages.filter(x => x.path !== '/record/')) expect(p.html).not.toMatch(/No board was posted this day|after some draws had closed/);
+  it('the database\'s answer wins over the one worked out here; a labelled match is never the featured one', () => {
+    const said = applyLateRule({ boards: raw.boards.map((b: any) => ({ ...b, after_draw: false })), matches: raw.matches.map((m: any) => ({ ...m, after_draw: false })), days: [], cutoffs: raw.cutoffs });
+    expect([...said.boards, ...said.matches].some((x: any) => x.after_draw)).toBe(false);
+    const { proofLine } = require('../site/render');
+    expect(proofLine({ data: built.data, today: '2026-12-14' }, BACK)).not.toMatch(/ drew /);
+    expect(proofLine({ data: built.data, today: '2026-12-14' }, LATE)).not.toMatch(/ Midday\./);
+  });
+  it('only /record/ says a day had no board; a stream with no cutoff on file shows no match; multi-draw uses the latest cutoff', () => {
+    for (const p of built.pages.filter(x => x.path !== '/record/')) expect(p.html).not.toMatch(/No board was posted this day/);
     const one = { slate_date: LATE, scope: 'allday', rank: 1, posted_order: '123', board_set_at: `${LATE}T16:00:00+00:00` }; // 11:00 AM Eastern
     const m = (j: string, s: string) => ({ slate_date: LATE, scope: 'allday', rank: 1, posted_order: '123', jurisdiction: j, session: s, match_type: 'box' });
     const cut = [{ stream: 'TX', name: 'Morning', cutoff_et: '10:30:00', no_sunday: false }, { stream: 'TX', name: 'Day', cutoff_et: '12:57:00', no_sunday: false }];

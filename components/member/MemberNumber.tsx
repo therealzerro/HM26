@@ -32,7 +32,7 @@ import { EnergyArc, SignalPill, makeD, type DTokens } from '@/components/pickVis
 import { formatHitContext } from '@/lib/hitToPickItem';
 import { shareTextSafe } from '@/lib/shareText';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { tagged } from '@/components/member/Match';
+import { SetAfter, tagged } from '@/components/member/Match';
 import { MATCH_WORDS, matchLook } from '@/lib/memberMatch';
 import { LoadFailed, go, streamName, useMemberLoad } from '@/components/member/parts';
 import { getSession } from '@/lib/memberAuth';
@@ -342,6 +342,7 @@ export default function MemberNumber() {
         <Clock size={11} color={D.textDim} />
         <Text style={s.tsLabel}>{S.postedAt}</Text>
         <Text style={s.tsValue}>{postedAt} ET</Text>
+        <SetAfter date={row.slate_date} scope={row.scope} size={11} />
       </View>
 
       <View style={s.bar}>

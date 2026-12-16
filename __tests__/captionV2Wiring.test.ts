@@ -41,16 +41,20 @@ describe('build 2 — facts as distinct draw events', () => {
     expect(receiptsToFacts(null)).toBeNull();
   });
   it('verify_midday same-day facts come from histories (midday session, both morning boards), frame sameday', async () => {
-    const paths: string[] = [];
+    const paths: string[] = []; let late: unknown[] = [];
     const get = async <T,>(path: string): Promise<T> => {
       paths.push(path);
       if (path.includes('slate_snapshots')) return [slate('midday', D, [pick('149', '419')]), slate('allday', D, [pick('237', '372')])] as unknown as T;
+      if (path.includes('board_after_draw')) return late as unknown as T;
       return [draw(D, 'Midday', 'NY', '419'), draw(D, 'midday', 'GA', '372'), draw(D, 'evening', 'GA', '372')] as unknown as T;
     };
     const f = await fetchSamedayFacts(D, get);
     expect(f).toEqual({ frame: 'sameday', straightEvents: [{ session: 'midday', jurisdiction: 'GA' }, { session: 'midday', jurisdiction: 'NY' }], matchJurisdictions: ['GA', 'NY'] });
     expect(paths.some(p => p.includes('/histories?'))).toBe(true);
     expect(paths.some(p => p.includes('adaptive_tracking'))).toBe(false);
+    // 1b (2026-12-16): a match whose draw the board came after is in no caption
+    late = [{ slate_date: D, scope: 'allday', after_draw: false, late_draws: ['GA|midday'] }];
+    expect((await fetchSamedayFacts(D, get)).straightEvents).toEqual([{ session: 'midday', jurisdiction: 'NY' }]);
   });
 });
 

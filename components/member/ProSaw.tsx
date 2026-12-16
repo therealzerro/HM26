@@ -13,10 +13,11 @@ import { theme } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { AnchorFrame, BoltLoader } from '@/components/member/Brand';
+import { useBoardTimes } from '@/components/member/boardTimes';
 import { Chip, MatchMark, MatchPill, StampArt, tagged, useLook } from '@/components/member/Match';
 import { getSession } from '@/lib/memberAuth';
 import { addDays, fmtDay, fmtShort, freeReleased, getAccess, getBoards, getMatches, getRecordCounts, getResults, type BoardRow, type MatchRow, type RecordCounts, type ResultRow, type Scope } from '@/lib/memberData';
-import { drawOf, gradedOn, sawLine, sawTiles, sevenBefore, stripOrder, type SawTile } from '@/lib/memberMatch';
+import { drawOf, gradedOn, lateSet, sawLine, sawTiles, sevenBefore, stripOrder, type SawTile } from '@/lib/memberMatch';
 
 const MONO = theme.typography.fontFamily.monoBold;
 const ORDER: readonly Scope[] = ['midday', 'evening', 'allday'];
@@ -105,6 +106,7 @@ function Mini({ t }: { t: SawTile }) {
 }
 export function SawWeek({ days, rows, now }: { days: readonly string[]; rows: SawRows; now: number }) {
   const { colors } = useTheme();
+  const times = useBoardTimes();
   return (
     <View style={{ gap: 10 }}>
       <Text accessibilityRole="header" aria-level={2} style={{ fontSize: 15, fontWeight: '900', color: colors.text }}>{C.saw.week}</Text>
@@ -120,13 +122,14 @@ export function SawWeek({ days, rows, now }: { days: readonly string[]; rows: Sa
             const graded = gradedOn(scope, date, rows.results);
             return (
               <View key={scope} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Text style={{ width: 54, fontSize: 11, color: colors.textSecondary }}>{C.boardName[scope]}</Text>
+                <Text style={{ width: 54, fontSize: 11, color: colors.textSecondary }}>{C.boardName[scope]}{lateSet({ slate_date: date, scope }, times) ? ' *' : ''}</Text>
                 {open && !graded ? <Text style={{ flex: 1, fontSize: 12, lineHeight: 34, color: colors.textTertiary }}>{C.saw.notGraded}</Text>
                   : !open && !tiles.some(t => t.digits) && freeReleased(scope, date, now) ? <Text style={{ flex: 1, fontSize: 12, lineHeight: 34, color: colors.textTertiary }}>{C.saw.none}</Text>
                     : tiles.map((t, i) => <Mini key={i} t={t} />)}
               </View>
             );
           })}
+          {ORDER.map(scope => { const l = lateSet({ slate_date: date, scope }, times); return l ? <Text key={scope} style={{ fontSize: 11, color: colors.textSecondary }}>{`* ${C.boardName[scope]}: ${l}`}</Text> : null; })}
         </View>
       ))}
     </View>

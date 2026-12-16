@@ -1,4 +1,5 @@
 import { PRO_ROOM_CAPTION_LINE } from './pro-room-config';
+import { fetchLate, lateKey } from './reel-late';
 import type { CaptionFacts, StraightEvent } from '../lib/social/captionAssembler';
 import { PRO_PRICE_DISPLAY } from '../constants/proOffer';
 /**
@@ -77,6 +78,7 @@ export function shiftDate(iso: string, days: number): string {
 
 export async function fetchReceiptsData(date: string, sbGet: SbGet): Promise<ReceiptsData> {
   const from30 = shiftDate(date, -29);
+  const late = await fetchLate(sbGet, from30, date);
   const slates = await sbGet<SlateRow[]>(
     `/rest/v1/slate_snapshots?select=scope,slate_date,top_k_straights_json&slate_date=gte.${from30}&slate_date=lte.${date}` +
     `&deleted_at=is.null&or=(mode.is.null,mode.neq.zk30)&order=slate_date.asc,id.asc&limit=400`,
@@ -109,7 +111,7 @@ export async function fetchReceiptsData(date: string, sbGet: SbGet): Promise<Rec
   for (const s of slates) {
     const draws = histByDate.get(s.slate_date) ?? [];
     for (const p of parsePicks(s.top_k_straights_json)) {
-      const matched = draws.filter(h => h.comboset_sorted === p.comboSet && sessionMatches(s.scope, h.session));
+      const matched = draws.filter(h => h.comboset_sorted === p.comboSet && sessionMatches(s.scope, h.session) && !late.has(lateKey(s.slate_date, s.scope, h.jurisdiction, h.session)));
       if (matched.length > 0) verified30d++;
       if (s.slate_date !== date) continue;
       totalSignals++;
@@ -128,7 +130,7 @@ export async function fetchReceiptsData(date: string, sbGet: SbGet): Promise<Rec
   for (const [jx, exact] of [...jxBest.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
     (exact ? straightJx : boxJx).push(jx);
   }
-  const ev = drawEvents(slates.filter(s => s.slate_date === date), histByDate.get(date) ?? []);
+  const ev = drawEvents(slates.filter(s => s.slate_date === date), histByDate.get(date) ?? [], late);
   return { date, totalSignals, verifiedCount, straightJx, boxJx, verified30d, straightEvents: ev.straightEvents, matchJx: ev.matchJx };
 }
 
@@ -139,14 +141,14 @@ export async function fetchReceiptsData(date: string, sbGet: SbGet): Promise<Rec
  * sessions is TWO. Shared by the receipts join above and the same-day reader
  * below so the two cannot count differently. Pure.
  */
-export function drawEvents(slates: SlateRow[], draws: HistRow[]): { straightEvents: StraightEvent[]; matchJx: string[] } {
+export function drawEvents(slates: SlateRow[], draws: HistRow[], late: ReadonlySet<string> = new Set()): { straightEvents: StraightEvent[]; matchJx: string[] } {
   const straight = new Map<string, StraightEvent>();
   const matchJx = new Set<string>();
   for (const s of slates) {
     for (const p of parsePicks(s.top_k_straights_json)) {
       for (const h of draws) {
         const session = String(h.session).toLowerCase();
-        if (h.comboset_sorted !== p.comboSet || !sessionMatches(s.scope, session)) continue;
+        if (h.comboset_sorted !== p.comboSet || !sessionMatches(s.scope, session) || late.has(lateKey(s.slate_date, s.scope, h.jurisdiction, session))) continue;
         matchJx.add(h.jurisdiction);
         if (h.result_digits === p.bestOrder) straight.set(`${session}|${h.jurisdiction}`, { session, jurisdiction: h.jurisdiction });
       }
@@ -178,7 +180,7 @@ export async function fetchSamedayFacts(date: string, sbGet: SbGet): Promise<Cap
     `/rest/v1/histories?select=date_et,session,jurisdiction,comboset_sorted,result_digits&date_et=eq.${date}&order=id.asc&limit=1000`,
   );
   const midday = (Array.isArray(hist) ? hist : []).filter(h => String(h.session).toLowerCase() === 'midday');
-  const ev = drawEvents(Array.isArray(slates) ? slates : [], midday);
+  const ev = drawEvents(Array.isArray(slates) ? slates : [], midday, await fetchLate(sbGet, date, date));
   return { straightEvents: ev.straightEvents, matchJurisdictions: ev.matchJx, frame: 'sameday' };
 }
 

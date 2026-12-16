@@ -14,8 +14,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RELEASE, SITE, type Scope } from './config';
 
-export interface BoardRow { slate_date: string; scope: Scope; rank: number; posted_order: string; /** When the board was set (the stored slate's creation time). Absent until the view carries it. */ board_set_at?: string | null; /** ENERGY, the value the reels print under a number (MKT-111). Absent until the view carries it. */ energy?: number | null }
-export interface MatchRow { slate_date: string; scope: Scope; rank: number; posted_order: string; jurisdiction: string; session: 'midday' | 'evening'; match_type: 'straight' | 'box' }
+export interface BoardRow { slate_date: string; scope: Scope; rank: number; posted_order: string; /** When the board was set (the stored slate's creation time). Absent until the view carries it. */ board_set_at?: string | null; /** Set after every draw it covers (the database's board_after_draw). Shown and marked, labelled, in no verified total. */ after_draw?: boolean; /** ENERGY, the value the reels print under a number (MKT-111). Absent until the view carries it. */ energy?: number | null }
+export interface MatchRow { slate_date: string; scope: Scope; rank: number; posted_order: string; jurisdiction: string; session: 'midday' | 'evening'; match_type: 'straight' | 'box'; /** the board came after this draw: labelled, in no verified total */ after_draw?: boolean }
 export interface DayRow { slate_date: string; scope: Scope; midday_rows: number; evening_rows: number; graded_final: boolean }
 export interface ResultRow { jurisdiction: string; game: string; date_et: string; session: 'midday' | 'evening'; result_digits: string; comboset_sorted: string; /** verified against a second source */ checked: boolean; /** order within one stream, date and session; stable, NOT the order the draws were held */ draw_no: number }
 export interface StreamRow { jurisdiction: string; checked_through: string | null; last_import_at: string | null }
@@ -83,34 +83,34 @@ export function cutoffFor(cutoffs: CutoffRow[], stream: string, session: 'midday
 }
 
 /**
- * LATE-BOARD RULE (Ledger 2026-12-14, B). The site's own guard; the
- * site_public_* views apply the same rule and are the authority.
- *  - A board first written after its own date ended (Eastern) is not a posted
- *    board: its numbers and matches are dropped. (The views also drop a board
- *    written after that date's results were imported; the build cannot see
- *    import times.)
- *  - A match is kept only when the board was set BEFORE the bet cutoff of that
- *    stream and part of the day. No cutoff on file = not shown.
- * With no cutoff table at all (before it was applied) matches pass untouched.
+ * LATE-BOARD RULE (Ledger 2026-12-16, 1b and 1e; replaces the 2026-12-14 rule, which left these boards out). A match
+ * is verified when the board was set before that draw's bet cutoff (cutoffFor, the 2026-12-14 test). Any other shows with its
+ * mark and the line "Board set {time}" and is in no verified total; so does a board that came after every draw it covers.
+ * The database decides (public.board_before_draw, by the columns after_draw). Only where they are absent (the sample file, a
+ * database without them yet) is the same test run here.
+ * A match with no cutoff on file for its stream is not shown.
  */
 export function applyLateRule<T extends Pick<SiteData, 'boards' | 'matches' | 'days' | 'cutoffs'>>(d: T): T {
+  const cuts = d.cutoffs ?? [];
   const setAt = new Map<string, number>();
   for (const b of d.boards) {
     if (!b.board_set_at) continue;
     const k = `${b.slate_date}|${b.scope}`, t = Date.parse(b.board_set_at);
     if (!setAt.has(k) || t < setAt.get(k)!) setAt.set(k, t);
   }
-  const unposted = new Set([...setAt].filter(([k, t]) => t >= etInstant(k.split('|')[0], '24:00')).map(([k]) => k));
-  const boards = d.boards.filter(b => !unposted.has(`${b.slate_date}|${b.scope}`));
-  const days = d.days.filter(x => !unposted.has(`${x.slate_date}|${x.scope}`));
-  const matches = d.matches.filter(m => {
-    const k = `${m.slate_date}|${m.scope}`;
-    if (unposted.has(k)) return false;
-    if (!d.cutoffs || !d.cutoffs.length || !setAt.has(k)) return true;
-    const c = cutoffFor(d.cutoffs, m.jurisdiction, m.session as 'midday' | 'evening');
-    return !!c && setAt.get(k)! < etInstant(m.slate_date, c);
+  const after = new Map([...setAt].map(([k, t]) => {
+    const [date, scope] = k.split('|');
+    const sunday = new Date(date + 'T12:00:00Z').getUTCDay() === 0, day = cuts.filter(c => !(sunday && c.no_sunday));
+    const closes = [...new Set(day.map(c => c.stream))].flatMap(s => (['midday', 'evening'] as const).filter(x => scope === 'allday' || scope === x).map(x => cutoffFor(day, s, x))).filter((c): c is string => !!c);
+    return [k, t >= etInstant(date, '24:00') || (closes.length > 0 && closes.every(c => t >= etInstant(date, c)))];
+  }));
+  const boards = d.boards.map(b => ({ ...b, after_draw: b.after_draw ?? after.get(`${b.slate_date}|${b.scope}`) ?? false }));
+  const matches = d.matches.flatMap(m => {
+    const c = cutoffFor(cuts, m.jurisdiction, m.session), k = `${m.slate_date}|${m.scope}`, t = setAt.get(k);
+    if (cuts.length && !c) return [];
+    return [{ ...m, after_draw: m.after_draw ?? (after.get(k) || (!!c && t !== undefined && t >= etInstant(m.slate_date, c))) }];
   });
-  return { ...d, boards, matches, days };
+  return { ...d, boards, matches };
 }
 
 /**

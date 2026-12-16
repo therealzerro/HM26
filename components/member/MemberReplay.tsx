@@ -21,7 +21,7 @@ import { theme } from '@/constants/theme';
 import { useTheme, type ColorTokens } from '@/lib/theme';
 import { LoadingPhrase } from '@/components/LoadingPhrase';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { MatchCard, MatchMark, tagged } from '@/components/member/Match';
+import { MatchCard, MatchMark, SetAfter, tagged } from '@/components/member/Match';
 import { MATCH_WORDS, matchLook, stripOrder } from '@/lib/memberMatch';
 import { LoadFailed, useMemberLoad } from '@/components/member/parts';
 import { addDays, boardState, clampDate, fmtShort, getBoards, getMatches, getResults, numberPath, waitingLine } from '@/lib/memberData';
@@ -115,6 +115,7 @@ export default function MemberReplay() {
                               );
                             })}
                           </View>
+                          <SetAfter date={date} scope={scope} matches={hits} />
                           {drew.length > 0 ? (
                             <Text style={s.drawsLine} numberOfLines={2}>
                               {P.drew}{drew.slice(0, 6).map(r => `${r.jurisdiction} ${r.result_digits}`).join(' · ')}{drew.length > 6 ? P.more.replace('{n}', String(drew.length - 6)) : ''}

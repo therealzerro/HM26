@@ -12,8 +12,8 @@ import { theme } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { RESULTS_COPY as R } from '@/constants/memberResultsCopy';
-import { drawOf, matchLook, proBoardLine, type MatchType } from '@/lib/memberMatch';
-import { numberPath, type MatchRow } from '@/lib/memberData';
+import { drawOf, lateSet, matchLook, proBoardLine, type MatchType } from '@/lib/memberMatch';
+import { numberPath, type MatchRow, type Scope } from '@/lib/memberData';
 import { useBoardTimes } from '@/components/member/boardTimes';
 import { useProSaw } from '@/components/member/ProCovered';
 
@@ -27,6 +27,15 @@ export function MatchMark({ type, size = 14, color }: { type: MatchType; size?: 
   const look = useLook(type);
   const c = color ?? look.fill;
   return look.mark === 'star' ? <Star size={size} color={c} {...({ fill: c } as object)} strokeWidth={2} /> : <Target size={size} color={c} strokeWidth={2.6} />;
+}
+
+/** "Board set Dec 9, 1:21 PM": on a board that came after a draw it covers, and on every match from that draw. Nothing otherwise. */
+export function SetAfter({ date, scope, size = 12, match, matches }: { date: string; scope: Scope; size?: number; /** one match: its own label */ match?: MatchRow; /** the board's matches: a board set between draws says its time once when one of them came first */ matches?: readonly MatchRow[] }) {
+  const { colors } = useTheme();
+  const times = useBoardTimes();
+  const own = lateSet(match ?? { slate_date: date, scope }, times);
+  const line = own ?? (matches ?? []).map(m => lateSet(m, times)).find(Boolean);
+  return line ? <Text style={{ fontSize: size, lineHeight: size + 5, fontWeight: '800', color: colors.textSecondary }}>{line}</Text> : null;
 }
 
 /** Three digits as filled tiles. */
@@ -95,7 +104,7 @@ export function MatchLabel({ m, pro, art, replay }: { m: MatchRow; pro: boolean;
         </>
       )}
       <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: '700', color: colors.text }}>{C.board[m.scope]} · {drawOf(m)}</Text>
-      {proBoard ? <ProSawLine m={m} size={12} /> : null}
+      {proBoard ? <ProSawLine m={m} size={12} /> : <SetAfter date={m.slate_date} scope={m.scope} match={m} />}
       {replay ? <Text style={{ fontSize: 13, fontWeight: '800', color: colors.cyan }}>{proBoard ? C.saw.open : R.replay}</Text> : null}
     </TouchableOpacity>
   );
@@ -106,6 +115,7 @@ export function MatchCard({ m, pro, fixed, style }: { m: MatchRow; pro: boolean;
   const { colors } = useTheme();
   const look = useLook(m.match_type);
   const open = useOpenMatch(pro);
+  const late = lateSet(m, useBoardTimes());
   return (
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${m.result_digits.split('').join(' ')}. ${look.stamp}, ${look.under}. ${drawOf(m)}, ${C.board[m.scope]}`} onPress={() => open(m)}
       style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: CARD_H, borderRadius: 12, borderWidth: 1.5, borderColor: look.fill, backgroundColor: colors.surface, paddingHorizontal: 10, paddingVertical: 8 }, fixed && { width: 264 }, style]}>
@@ -113,7 +123,7 @@ export function MatchCard({ m, pro, fixed, style }: { m: MatchRow; pro: boolean;
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <MatchPill type={m.match_type} size={10} />
         <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '800', color: colors.text }}>{drawOf(m)}</Text>
-        {!pro && m.scope !== 'allday' && !fixed ? <ProSawLine m={m} size={11} lines={2} /> : <Text numberOfLines={fixed ? 1 : 2} style={{ fontSize: 11, color: colors.textSecondary }}>{`${C.board[m.scope]} · ${look.under}`}</Text>}
+        {!pro && m.scope !== 'allday' && !fixed ? <ProSawLine m={m} size={11} lines={2} /> : <Text numberOfLines={fixed && !late ? 1 : 2} style={{ fontSize: 11, color: colors.textSecondary }}>{`${C.board[m.scope]} · ${late ?? look.under}`}</Text>}
       </View>
     </TouchableOpacity>
   );

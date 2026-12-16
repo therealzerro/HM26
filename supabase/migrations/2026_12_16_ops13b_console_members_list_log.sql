@@ -1,5 +1,5 @@
 -- OPS-13 — operator console: MEMBERS, LIST and LOG (Ledger 2026-12-15 8:57 PM, Q5; plan approved 3:59 PM).
--- DRAFT. NOT APPLIED. Applying it is the operator's own word. It needs 2026_12_15_ops13_console_pro.sql first.
+-- APPLIED 2026-12-16 on the operator's yes in the session (2026-12-16, about 11 AM Eastern); history row 20261216150607. It needs 2026_12_15_ops13_console_pro.sql first.
 --
 -- What it adds:
 --   profiles.last_seen_at     the last day a member opened the app, written at most once a day (Ledger answer 2).

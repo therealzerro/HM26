@@ -37,7 +37,8 @@ BEGIN
   out := out || ' | find_by_id=' || (public.console_find_member(left(mem::text, 8)) = mem) || ' find_by_bad_id=' || (public.console_find_member('zzzzzzzz') IS NOT NULL);
   ok := false; BEGIN PERFORM public.console_pro_grant(op, left(mem::text, 8), 30, 'x'); EXCEPTION WHEN raise_exception THEN ok := true; END; out := out || ' grant_short_reason_refused=' || ok;
   ok := false; BEGIN PERFORM public.console_pro_grant(op, left(mem::text, 8), 0, 'support'); EXCEPTION WHEN raise_exception THEN ok := true; END; out := out || ' grant_days_0_refused=' || ok;
-  out := out || ' grant_ok=' || (public.console_pro_grant(op, left(mem::text, 8), 7, 'support') > now()) || ' log_rows=' || (SELECT count(*) FROM public.operator_log);
+  out := out || ' grant_ok=' || (public.console_pro_grant(op, left(mem::text, 8), 7, 'support') > now());
+  out := out || ' log_rows=' || (SELECT count(*) FROM public.operator_log);   -- on its own: a statement that writes the row does not see it
 
   -- history, end
   r := public.console_pro_history(op, left(mem::text, 8));

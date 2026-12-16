@@ -7,7 +7,7 @@ import { STREAMS } from '@/site/streams';
 import { fetchFromSupabase } from './supabase';
 import { addDays, easternClock, MemberDataError } from './memberData';
 import { setLocalSource } from './memberSource';
-import { boardTimes, historyFrom, matchesFrom, openBoards, shownDraw, type DrawRow, type TrackRow } from './phoneMemberRows';
+import { boardTimes, historyFrom, matchesFrom, openBoards, shownDraw, type DrawRow, type LateBoard, type TrackRow } from './phoneMemberRows';
 
 const HOME_KEY = 'results_home_stream_v1', FOLLOWED_KEY = 'followed_states_v1';
 const PAGE = 1000;
@@ -36,15 +36,21 @@ function once<T>(path: string): Promise<T[]> {
 const tracks = (from: string, to: string) => once<TrackRow>(`/rest/v1/adaptive_tracking?select=slate_date,scope,rank,posted_order,combo_set,created_at,energy_score,signal_box,signal_pburst,signal_co,signal_burst&mode=eq.balanced&posted_order=not.is.null&slate_date=gte.${from}&slate_date=lte.${to}`);
 const draws = (from: string, to: string) => once<DrawRow>(`/rest/v1/histories?select=date_et,jurisdiction,game,session,result_digits,comboset_sorted,created_at&jurisdiction=not.is.null&date_et=gte.${from}&date_et=lte.${to}`);
 
+/** The server's list of boards set after a draw. Undefined only where the function does not exist yet; any other failure is a failure. */
+const lateBoards = async (from: string, to: string): Promise<LateBoard[] | undefined> => {
+  try { return await fetchFromSupabase<LateBoard[]>({ path: `/rest/v1/rpc/board_after_draw?p_from=${from}&p_to=${to}` }); }
+  catch (e) { if (/PGRST202|404/.test(String((e as Error)?.message ?? e))) return undefined; throw e; }
+};
+
 async function answer(fn: string, args: Record<string, unknown>): Promise<unknown> {
   const now = Date.now(), today = easternClock(now).date, floor = historyFrom(pro, today);
   const from = String(args.p_from ?? ''), to = String(args.p_to ?? ''), lo = from < floor ? floor : from;
   if (fn === 'member_access') return { pro, history_from: floor, signal_checks_left: null, today_et: today };
   if (fn === 'member_boards') return lo > to ? [] : openBoards(await tracks(lo, to), pro, now);
-  if (fn === 'member_matches') { if (lo > to) return []; const [t, d] = await Promise.all([tracks(lo, to), draws(lo, to)]); return matchesFrom(t, d, pro, now); }
+  if (fn === 'member_matches') { if (lo > to) return []; const [t, d, l] = await Promise.all([tracks(lo, to), draws(lo, to), lateBoards(lo, to)]); return matchesFrom(t, d, pro, now, l); }
   if (fn === 'member_results') return (await draws(from, to)).filter(d => shownDraw(d) && (args.p_stream == null || d.jurisdiction === args.p_stream));
   // Asked once, beside the screen's own reads (components/member/boardTimes.ts): the notes arrive after the rows.
-  if (fn === 'member_board_times') { const [t, d] = await Promise.all([tracks(floor, today), draws(floor, today)]); return boardTimes(t, d); }
+  if (fn === 'member_board_times') { const [t, d, l] = await Promise.all([tracks(floor, today), draws(floor, today), lateBoards(floor, today)]); return boardTimes(t, d, l); }
   throw new MemberDataError(404);   // a web-only reading: the screens leave it out
 }
 

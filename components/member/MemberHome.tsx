@@ -36,8 +36,9 @@ import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { CoveredBoard, PlanPill, PRO_COPY, useProSheet } from '@/components/member/ProCovered';
 import { BoardsRow, CheckButton, useGutter, useWide, wideCol } from '@/components/member/Wide';
 import { MatchMark, MatchStrip } from '@/components/member/Match';
+import { useBoardTimes } from '@/components/member/boardTimes';
 import { SawYesterday } from '@/components/member/ProSaw';
-import { coveredFinds, drawOf, matchLook, stripOrder } from '@/lib/memberMatch';
+import { coveredFinds, drawOf, lateSet, matchLook, stripOrder, verifiedRows } from '@/lib/memberMatch';
 import { SocialIconRow, VideoCard } from '@/components/member/Social';
 import { AnchorCrop } from '@/components/member/Brand';
 import { LoadFailed, go, useMemberLoad } from '@/components/member/parts';
@@ -176,7 +177,9 @@ export default function MemberHome() {
   const avgScore = items.length ? Math.round(items.reduce((a, x) => a + x.energy, 0) / items.length) : 0;
   const strong = items.filter(p => p.energy >= 70).length;
   const nextDrawIn = useDrawCountdown(scope);
-  const matchCount = useCountUp(matches.length);
+  const times = useBoardTimes(), late = lateSet({ slate_date: today, scope }, times);
+  const counted = verifiedRows(matches, times).length;   // 1b: a board set after its draw is in no total
+  const matchCount = useCountUp(counted);
   const first = dayMatches[0], look = first ? matchLook(first.match_type, colors, scheme) : null;
   const postedAt = board?.kind === 'open' ? new Date(board.picks[0].board_set_at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) : null;
   const waiting = board && board.kind !== 'open' ? waitingLine(board, state?.access.boards_today?.[scope]) : null;
@@ -193,7 +196,7 @@ export default function MemberHome() {
               <Text style={s.title}>Today&apos;s <Text style={{ color: colors.cyan }}>Signals</Text> ⚡</Text>
             </View>
           }
-          subtitle={<Text style={{ fontSize: 12, color: colors.textSecondary }}>{postedAt ? `Posted ${postedAt} ET` : ' '}</Text>}
+          subtitle={<Text style={{ fontSize: 12, color: colors.textSecondary }}>{postedAt ? late ?? `Posted ${postedAt} ET` : ' '}</Text>}
           rightSlot={
             <>
               {wide ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><CheckButton /><PlanPill pro={pro} /></View> : <PlanPill pro={pro} />}
@@ -228,7 +231,7 @@ export default function MemberHome() {
               <View style={s.heroDivider} />
               <View style={s.heroCol}>
                 <Text style={[s.heroColNum, { color: colors.cyan }]} maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit>{matchCount}</Text>
-                <Text style={s.heroColLabel}>{matches.length === 1 ? 'MATCH TODAY' : 'MATCHES TODAY'}</Text>
+                <Text style={s.heroColLabel}>{counted === 1 ? 'MATCH TODAY' : 'MATCHES TODAY'}</Text>
                 <Text style={s.heroColMeta}>verified against the draw results</Text>
               </View>
               {nextDrawIn ? (

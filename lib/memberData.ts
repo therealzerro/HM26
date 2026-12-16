@@ -8,7 +8,8 @@
  */
 import { defaultDeps, type Deps, type MemberSession } from './memberAuth';
 import { localSource } from './memberSource';
-import { RELEASE } from '../site/config';
+import { addDays, easternClock, freeReleased } from './memberClock';
+export { addDays, easternClock, freeReleased };
 
 export type Scope = 'allday' | 'midday' | 'evening';
 export const SCOPES: readonly Scope[] = ['allday', 'midday', 'evening'];
@@ -59,14 +60,17 @@ export const getResults = (s: MemberSession, from: string, to: string, stream: s
 export const getMatches = (s: MemberSession, from: string, to: string, d: Deps = defaultDeps()) => rpc<MatchRow[]>(s, 'member_matches', { p_from: from, p_to: to }, d);
 
 /**
- * Boards that were NOT stored by 8:30 AM Eastern on their own date, with the time they were. Late boards count as verified
- * (operator, 2026-12-16); the time is printed so no line says "8:30 AM" of a board that was not there yet.
+ * Boards that were NOT stored by 8:30 AM Eastern on their own date, with the time they were. One set before its draws is
+ * verified; one set after a draw is labelled and counted apart (after_draw). The time is printed so no line says "8:30 AM" of a board that was not there yet.
  */
-export interface BoardTime { slate_date: string; scope: Scope; board_set_at: string; after_results: boolean }
+export interface BoardTime { slate_date: string; scope: Scope; board_set_at: string; after_results: boolean;
+  /** Set after every draw it covers: shown and marked, labelled, in no verified total (Ledger 2026-12-16, 1b). */ after_draw?: boolean;
+  /** The draws it came after, as stream|session: a match from one of them is labelled and in no verified total. */ late_draws?: string[] | null;
+  /** Could have read its own result (1c): the server sends none of its matches. */ no_marks?: boolean }
 export const getBoardTimes = (s: MemberSession, d: Deps = defaultDeps()) => rpc<BoardTime[]>(s, 'member_board_times', {}, d);
 
 /** LAUNCH-1 4d: counts over every posted board since April 9, 2026, through the last day whose draws are surely in. The same answer for Free and Pro. */
-export interface RecordCounts { from: string; through: string; boards: number; straight: number; any_order: number; no_match: number }
+export interface RecordCounts { from: string; through: string; boards: number; straight: number; any_order: number; no_match: number; /** boards set after a draw, counted apart */ set_after?: number }
 export const getRecordCounts = (s: MemberSession, d: Deps = defaultDeps()) => rpc<RecordCounts | null>(s, 'member_record_counts', {}, d);
 
 export interface SignalCheck {
@@ -105,21 +109,6 @@ export const getPatternFrequency = (s: MemberSession, days: PatternWindow, sessi
   rpc<PatternFrequency>(s, 'member_pattern_frequency', { p_days: days, p_session: session }, d);
 
 // ── pure ────────────────────────────────────────────────────────────────────
-/** Eastern wall clock of an instant, as minutes since that Eastern midnight, with the Eastern date. */
-export function easternClock(nowMs: number): { date: string; minutes: number } {
-  const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(nowMs));
-  const g = (t: string) => p.find(x => x.type === t)?.value ?? '00';
-  return { date: `${g('year')}-${g('month')}-${g('day')}`, minutes: Number(g('hour')) * 60 + Number(g('minute')) };
-}
-
-/** Has the Free release time of `boardDate`'s board passed? Mirrors public.site_board_released (display only). */
-export function freeReleased(scope: Scope, boardDate: string, nowMs: number): boolean {
-  const r = RELEASE[scope];
-  const now = easternClock(nowMs);
-  const due = new Date(Date.parse(boardDate + 'T00:00:00Z') + r.dayOffset * 86_400_000).toISOString().slice(0, 10);
-  return now.date > due || (now.date === due && now.minutes >= r.hour * 60 + r.minute);
-}
-
 export type BoardState =
   | { kind: 'open'; picks: BoardRow[] }
   /** Free only: the board is not released to Free yet. Nothing about it was served. */
@@ -153,7 +142,6 @@ export function sortMatches(rows: readonly MatchRow[]): MatchRow[] {
 }
 
 // ── dates and the member's history window (display only: the server applies the window) ──
-export const addDays = (date: string, n: number): string => new Date(Date.parse(date + 'T00:00:00Z') + n * 86_400_000).toISOString().slice(0, 10);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 /** A date the member may ask for: inside [history_from, today]. Anything else becomes today. */
 export function clampDate(raw: string | null | undefined, from: string, today: string): string {

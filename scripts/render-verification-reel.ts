@@ -381,6 +381,7 @@ function fmtET(d: Date): string {
       const r = target.getBoundingClientRect();
       const top = r.top - sRect.top + scroller!.scrollTop;
       if (top < yTop || top >= groupEnd) continue;                 // yesterday only
+      if (target.dataset.trLate) continue;                         // set after its draw: labelled, never a featured match
       // STRAIGHT is read from the row's full text, which DOES include the
       // nested span even though the span is not itself selectable as a div.
       // MKT-86: the STATE comes from the same text — the row's attribution

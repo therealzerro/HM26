@@ -162,7 +162,6 @@ export const HOME_COPY = {
       'Straight match: our number came up in the exact order drawn.', // (ruled, site)
       'Box match: the same three digits came up in any order.', // (ruled, site)
       'Midday and evening are the two parts of the day a state draws in. Some states draw more than once in each.', // (ruled, site)
-      'A board set after its draws counts too, and shows the time it was set.',
       'Matches and misses are both kept and both shown.', // (ruled, site)
     ] },
     { h: 'The ZK6 score', p: [
@@ -239,7 +238,7 @@ export const HOME_COPY = {
   nav: { home: 'Home', results: 'Results', replay: 'Boards', record: 'Our record', account: 'Account' },
   // TRACK RECORD
   recordTitle: 'Our record',
-  recordSub: 'Every match on our boards, graded against the draws. A board set after its draws counts too, and shows the time it was set.',
+  recordSub: 'Every match on our boards, graded against the draws.',
   recordNone: 'No match in the period shown.',
   windowFree: 'Free shows the last 45 days. Pro has the full record back to April 9, 2026.',
   windowPro: 'The full record back to April 9, 2026.',
@@ -277,7 +276,6 @@ export const HOME_COPY = {
     states: 'States shown', record: 'Verified Track Record', replayAll: 'Replay · past boards',
   },
   record: {
-    lateSet: 'Board set {time}',   // MINE
     title: 'Verified Track Record', sub: '{period} · verified signal matches, draw-by-draw',
     last: 'last {n} days', full: 'full record', all: 'ALL', allScopes: 'All',
     matches: 'MATCHES', straight: 'STRAIGHT', box: 'ANY ORDER', days: 'DAYS',

@@ -62,16 +62,27 @@ export const setLabel = (setAt: string) => new Date(setAt).toLocaleString('en-US
  * The line under a Pro board's match. `times` null = not known yet, so no time is claimed. A board that is not in the list was
  * stored by 8:30 AM.
  */
-export function proBoardLine(m: { slate_date: string; scope: Scope }, times: readonly BoardTime[] | null, words: { board: string; onTime: string; set: string }): string {
+export function proBoardLine(m: Placed, times: readonly BoardTime[] | null, words: { board: string; onTime: string; set: string }): string {
   if (!times) return words.board;
   const t = times.find(x => x.slate_date === m.slate_date && x.scope === m.scope);
   return t ? words.set.replace('{time}', setLabel(t.board_set_at)) : words.onTime;
 }
-/** The record's note on a board stored after results of its day were in, or on a later day. Null for every other board. */
-export function lateSet(m: { slate_date: string; scope: Scope }, times: readonly BoardTime[] | null): string | null {
+// ── Boards set after a draw (Ledger 2026-12-16, 1b). The server decides (board_after_draw); these only read its answer. ──
+/** A server from before after_draw existed says after_results: the same boards, less the few set between a draw and its import. */
+const isAfterDraw = (t: BoardTime): boolean => t.after_draw ?? (t.after_results || easternClock(Date.parse(t.board_set_at)).date > t.slate_date);
+/** A board, or a match from it when it names its draw. */
+export interface Placed { slate_date: string; scope: Scope; jurisdiction?: string; session?: string }
+const isLate = (m: Placed, t: BoardTime): boolean => (m.jurisdiction && m.session && t.late_draws ? t.late_draws.includes(`${m.jurisdiction}|${m.session}`) : isAfterDraw(t));
+/** Operator, 2026-12-16: no "set after the draw" wording on any member screen. The line says when the board was set, nothing else. */
+export const afterLabel = (setAt: string): string => `Board set ${setLabel(setAt)}`;
+/** "Board set Dec 9, 1:21 PM" for a board set after every draw it covers, and for a match whose draw the board came
+ *  after. Null for everything verified. A board set between draws is split draw by draw. */
+export function lateSet(m: Placed, times: readonly BoardTime[] | null): string | null {
   const t = times?.find(x => x.slate_date === m.slate_date && x.scope === m.scope);
-  return t && (t.after_results || easternClock(Date.parse(t.board_set_at)).date > t.slate_date) ? setLabel(t.board_set_at) : null;
+  return t && isLate(m, t) ? afterLabel(t.board_set_at) : null;
 }
+/** The rows a verified total may count. */
+export const verifiedRows = <T extends Placed>(rows: readonly T[], times: readonly BoardTime[] | null): T[] => rows.filter(m => !lateSet(m, times));
 
 export function sawLine(scope: Scope, date: string, setAt: string | null, nowMs: number): string {
   const r = RELEASE[scope];

@@ -4,11 +4,13 @@
  *  - a board is a date and scope with exactly six places, each with one posted order;
  *  - a match is a result of that date with the same three digits; exact order = straight, else box; worked out from the
  *    result itself, never from a stored flag (BUG-162);
- *  - a late board counts (operator, 2026-12-16) and its set time is told;
+ *  - a board set after a draw it covers is told by the server (board_after_draw, the one rule): labelled, counted apart; a
+ *    `no_marks` board gives no match;
  *  - Free meets a board at its release time; before that only its matched numbers, without their place.
  */
 import { STREAMS } from '@/site/streams';
-import { addDays, easternClock, freeReleased, type BoardRow, type BoardTime, type MatchRow, type ResultRow, type Scope } from './memberData';
+import { addDays, easternClock, freeReleased } from './memberClock';
+import type { BoardRow, BoardTime, MatchRow, ResultRow, Scope } from './memberData';
 
 export const RECORD_FROM = '2026-04-09';
 export const FREE_DAYS = 45;
@@ -16,6 +18,8 @@ export interface TrackRow {
   slate_date: string; scope: string; rank: number; posted_order: string | null; combo_set: string; created_at: string;
   energy_score?: number | null; signal_box?: number | null; signal_pburst?: number | null; signal_co?: number | null; signal_burst?: number | null;
 }
+/** A row of the server's board_after_draw. */
+export interface LateBoard { slate_date: string; scope: string; board_set_at: string; after_draw: boolean; late_draws: string[]; no_marks: boolean }
 export interface DrawRow extends ResultRow { created_at: string }
 
 export const historyFrom = (pro: boolean, today: string): string => { const f = addDays(today, -FREE_DAYS); return pro || f < RECORD_FROM ? RECORD_FROM : f; };
@@ -46,12 +50,13 @@ const open = (b: { scope: Scope; slate_date: string }, pro: boolean, now: number
 export const openBoards = (rows: readonly TrackRow[], pro: boolean, now: number): BoardRow[] => wholeBoards(rows).filter(b => open(b, pro, now));
 
 const key3 = (d: string) => d.split('').sort().join('');
-export function matchesFrom(rows: readonly TrackRow[], draws: readonly DrawRow[], pro: boolean, now: number): MatchRow[] {
+export function matchesFrom(rows: readonly TrackRow[], draws: readonly DrawRow[], pro: boolean, now: number, late: readonly LateBoard[] = []): MatchRow[] {
+  const bare = new Set(late.filter(l => l.no_marks).map(l => `${l.slate_date}|${l.scope}`));
   const byDay = new Map<string, DrawRow[]>();
   for (const d of draws) if (shownDraw(d)) { const k = `${d.date_et}|${key3(d.result_digits)}`; byDay.set(k, [...(byDay.get(k) ?? []), d]); }
   const out = new Map<string, MatchRow>();
   for (const b of wholeBoards(rows)) for (const d of byDay.get(`${b.slate_date}|${key3(b.posted_order)}`) ?? []) {
-    if (b.scope !== 'allday' && b.scope !== d.session) continue;
+    if ((b.scope !== 'allday' && b.scope !== d.session) || bare.has(`${b.slate_date}|${b.scope}`)) continue;
     const m: MatchRow = { slate_date: b.slate_date, scope: b.scope, rank: open(b, pro, now) ? b.rank : null, posted_order: b.posted_order, jurisdiction: d.jurisdiction, session: d.session, result_digits: d.result_digits,
       match_type: d.result_digits === b.posted_order ? 'straight' : 'box' };
     out.set(JSON.stringify(m), m);
@@ -60,12 +65,15 @@ export function matchesFrom(rows: readonly TrackRow[], draws: readonly DrawRow[]
 }
 
 /** Boards not stored by 8:30 AM Eastern on their date, with the time they were. */
-export function boardTimes(rows: readonly TrackRow[], draws: readonly DrawRow[]): BoardTime[] {
+export function boardTimes(rows: readonly TrackRow[], draws: readonly DrawRow[], late?: readonly LateBoard[]): BoardTime[] {
+  // No list = the server has no board_after_draw yet: after_draw stays unsaid and lib/memberMatch.ts falls back to after_results.
+  const after = new Map((late ?? []).map(l => [`${l.slate_date}|${l.scope}`, l]));
   const first = new Map<string, number>();
   for (const d of draws) for (const s of ['allday', d.session]) { const k = `${d.date_et}|${s}`, t = Date.parse(d.created_at); if (t < (first.get(k) ?? Infinity)) first.set(k, t); }
   return wholeBoards(rows).filter(b => b.rank === 1).flatMap(b => {
     const at = easternClock(Date.parse(b.board_set_at));
     if (at.date < b.slate_date || (at.date === b.slate_date && at.minutes <= 8 * 60 + 30)) return [];
-    return [{ slate_date: b.slate_date, scope: b.scope, board_set_at: b.board_set_at, after_results: (first.get(`${b.slate_date}|${b.scope}`) ?? Infinity) < Date.parse(b.board_set_at) }];
+    return [{ slate_date: b.slate_date, scope: b.scope, board_set_at: b.board_set_at, after_results: (first.get(`${b.slate_date}|${b.scope}`) ?? Infinity) < Date.parse(b.board_set_at),
+      ...(late ? { after_draw: !!after.get(`${b.slate_date}|${b.scope}`)?.after_draw, late_draws: after.get(`${b.slate_date}|${b.scope}`)?.late_draws ?? [], no_marks: !!after.get(`${b.slate_date}|${b.scope}`)?.no_marks } : {}) }];
   });
 }

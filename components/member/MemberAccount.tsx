@@ -40,7 +40,7 @@ import { getEntitlements, getHomeStream, getSession, setHomeStream, signOut, typ
 import { countEvent } from '@/lib/memberCount';
 import { readVisits } from '@/lib/memberVisits';
 import { fmtProDate, proStatus, type EntitlementRow } from '@/lib/proStatus';
-import { getOperatorPreview, setOperatorPreview, type OperatorPreview } from '@/lib/memberData';
+import { consoleUrl, getOperatorPreview, setOperatorPreview, type OperatorPreview } from '@/lib/memberData';
 import { loadFollowed, saveFollowed, toggleFollowed } from '@/lib/myStates';
 import { STREAMS } from '@/site/streams';
 import { ProBlock } from '@/components/member/ProCovered';
@@ -49,6 +49,8 @@ import { VIDEO_COPY } from '@/constants/social';
 
 // OPS-12: operator-only control. Not member copy: a member's server answer never turns it on.
 const PREVIEW = { label: 'Preview as:', free: 'Free', pro: 'Pro', note: 'Operator preview. The server serves this account as {tier}.' } as const;
+// Step 4.3: the operator's door. The address comes in the operator's own server answer; it is never written here.
+const DOOR = { title: 'Operator console', sub: 'Opens in a new tab. Its own sign-in.', none: 'Console not set up yet' } as const;
 
 const L = C.step9;
 const CODES = STREAMS.map(x => x.code);
@@ -94,7 +96,7 @@ export default function MemberAccount() {
   const preview = async (toPro: boolean) => {
     if (!session || busy || !op || op.pro === toPro) return;
     setBusy(true); setErr(null);
-    try { const o = await setOperatorPreview(session, toPro); setOp(o?.operator === true ? o : null); try { setRows(await getEntitlements(session)); } catch { /* keep what we had */ } }
+    try { const o = await setOperatorPreview(session, toPro); setOp(o?.operator === true ? { ...op, ...o } : null); try { setRows(await getEntitlements(session)); } catch { /* keep what we had */ } }
     catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
   };
   const out = async () => { await signOut(); router.replace('/sign-in?out=1' as never); };
@@ -154,6 +156,7 @@ export default function MemberAccount() {
       </View>
     </TouchableOpacity>
   );
+  const door = consoleUrl(op);
   const names = sorted.filter(x => followed.includes(x.code)).map(x => x.name);
   const acct: [React.ReactNode, string, () => void, boolean?][] = [
     [<Shield key="i" size={17} color={colors.textSecondary} />, L.rowPrivacy, openUrl(`${SEARCH_SITE_ORIGIN}/privacy/`)],
@@ -189,6 +192,16 @@ export default function MemberAccount() {
                 );
               })}
             </View>
+          ) : null}
+          {op ? (
+            <TouchableOpacity accessibilityRole="link" accessibilityState={{ disabled: !door }} disabled={!door} onPress={door ? openUrl(door) : undefined} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 56, marginBottom: 16 }]}>
+              <Shield size={20} color={door ? colors.cyan : colors.textTertiary} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 14, fontWeight: '800', color: door ? colors.text : colors.textSecondary }}>{door ? DOOR.title : DOOR.none}</Text>
+                {door ? <Text style={{ fontSize: 12, color: colors.textSecondary, marginTop: 2 }}>{DOOR.sub}</Text> : null}
+              </View>
+              {door ? <Text style={{ fontSize: 18, color: colors.cyan }}>›</Text> : null}
+            </TouchableOpacity>
           ) : null}
           <Text style={s.sectionLabel}>{L.secPlan}</Text>
           <View style={isPro ? s.planActiveCard : s.planFreeCard}>

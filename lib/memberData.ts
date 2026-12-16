@@ -51,7 +51,9 @@ export const getAccess = (s: MemberSession, d: Deps = defaultDeps()) => rpc<Memb
  * account ids) and what that account is served; a member gets { operator: false } and a refused switch.
  * Nothing here unlocks anything: every screen still asks member_access.
  */
-export interface OperatorPreview { operator: boolean; pro?: boolean }
+export interface OperatorPreview { operator: boolean; pro?: boolean; /** The operator console's address. Only the operator's own answer carries it; null until it is stored. */ console?: string | null }
+/** Only an https address is ever opened. */
+export const consoleUrl = (o: OperatorPreview | null): string | null => (o?.operator === true && typeof o.console === 'string' && /^https:\/\/[a-z0-9.-]+\/?$/i.test(o.console) ? o.console : null);
 export const getOperatorPreview = (s: MemberSession, d: Deps = defaultDeps()) => rpc<OperatorPreview>(s, 'operator_preview_state', {}, d);
 export const setOperatorPreview = (s: MemberSession, pro: boolean, d: Deps = defaultDeps()) => rpc<OperatorPreview>(s, 'operator_preview_set', { p_pro: pro }, d);
 export const getBoards = (s: MemberSession, from: string, to: string, d: Deps = defaultDeps()) => rpc<BoardRow[]>(s, 'member_boards', { p_from: from, p_to: to }, d);

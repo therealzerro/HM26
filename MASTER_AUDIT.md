@@ -319,6 +319,13 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Owed:** real pictures of the site home before 8:45 AM ET and after the last draw is graded.
 - **Ledger 12/16 1:44 PM:** the deploy sitting and stage 2b wait until after launch; the Admin app change stays uncommitted until then. WEB-2 section 3 (ticker) replaced; WEB-2 stays queued behind the real domain.
 
+### OPS-17 — THE OPERATOR DOOR (step 4.3; Ledger 12/16 9:53 AM, Part 2 item 2; operator asked for it 12/16) — BUILT, migration NOT applied, not deployed (2026-12-16)
+
+- **Account, operator only:** one row, "Operator console", under the Free / Pro switch; opens the console in a new tab, where its own sign-in stays. No address yet = "Console not set up yet". Members see neither.
+- **The address is not in the bundle, the repo or this file.** It is stored on the operator's own row of `internal_accounts` and goes out only in that account's answer from `operator_preview_state()`. The app opens it only if it is a plain https address.
+- **Owed:** the operator's yes for `2026_12_16_operator_door.sql`, its check (`supabase/tests/operator_door_check.sql`) and storing the address; then a web app publish.
+- **Roster upload 12/16:** the operator's file went in through the older Admin import, not the console. New subscribers are on the roster, so they match at sign-in. That path does not take off people who left, starts no 7-day period and leaves no upload record: the same file is owed once more through the console's ROSTER tab.
+
 ### DOMAIN-01 — THE REAL DOMAIN (operator's word 12/16, Ledger 1:50 PM ET) — ALL THREE ADDRESSES LIVE (2026-12-16)
 
 - **Rule:** each real address is added beside the old one; nothing old is removed until the new one is proven. The plan is on issue #3.

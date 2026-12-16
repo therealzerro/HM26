@@ -5,7 +5,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { getOperatorPreview, setOperatorPreview, MemberDataError } from '../lib/memberData';
+import { consoleUrl, getOperatorPreview, setOperatorPreview, MemberDataError } from '../lib/memberData';
 import { PRO_PRICE_USD } from '../constants/proOffer';
 
 const read = (f: string) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
@@ -299,5 +299,20 @@ describe('P0 (Ledger 2026-12-15 4:26 PM): speed and the stray operator file', ()
     const layout = read('app/(member)/_layout.tsx');
     expect(layout).toContain("prefers-reduced-motion: reduce");
     expect(layout).toContain("animation: REDUCED ? 'none' : 'fade'");
+  });
+});
+
+describe('the operator door (step 4.3)', () => {
+  const door = read('supabase/migrations/2026_12_16_operator_door.sql');
+  it('opens only an https address, and only from the operator\'s own answer', () => {
+    expect(consoleUrl({ operator: true, console: 'https://console.example' })).toBe('https://console.example');
+    for (const o of [null, { operator: false, console: 'https://console.example' }, { operator: true }, { operator: true, console: null }, { operator: true, console: 'javascript:alert(1)' }, { operator: true, console: 'http://console.example' }, { operator: true, console: 'https://console.example/x?y=1' }])
+      expect(consoleUrl(o as never)).toBeNull();
+  });
+  it('the row is drawn for the operator only, says so until there is an address, and no address is in the files', () => {
+    expect(account).toContain("none: 'Console not set up yet'");
+    expect(account).toMatch(/\{op \? \(\s*<TouchableOpacity accessibilityRole="link" accessibilityState=\{\{ disabled: !door \}\}/);
+    for (const f of [account, door, read('lib/memberData.ts')]) expect(f).not.toMatch(/https:\/\/[a-z0-9.-]*(pages\.dev|workers\.dev)/i);
+    expect(door).toContain("ELSE jsonb_build_object('operator', false)");
   });
 });

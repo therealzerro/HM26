@@ -3,6 +3,7 @@
  * console-pro with the caller's own token. WRITTEN, NEVER RUN: nothing it calls is deployed.
  * The session lives in sessionStorage only (gone when the tab closes). No token is ever written to a log or a URL.
  */
+import { botCheckToken } from '../lib/botCheck';
 import { Refused, type ConsoleApi } from './types';
 
 declare const __SUPABASE_URL__: string;
@@ -21,9 +22,16 @@ async function auth<T>(path: string, method: string, body: unknown, token?: stri
   return (res.status === 204 ? null : await res.json().catch(() => null)) as T;
 }
 
-/** Always answers the same way, whoever asks: the page never says whether an address may sign in. Never makes an account. */
-export async function sendLink(email: string): Promise<void> {
-  await auth('/otp', 'POST', { email: email.trim(), create_user: false, options: { email_redirect_to: location.origin + '/' } }).catch(() => undefined);
+/**
+ * Answers the same way whoever asks: the page never says whether an address may sign in. Never makes an account.
+ * The sign-in service takes no request without a bot-check token (on since 2026-12-14). false = that check did not pass,
+ * which says nothing about the address. The return address goes in the query: that is where the service reads it.
+ */
+export async function sendLink(email: string): Promise<boolean> {
+  const token = await botCheckToken().catch(() => null);
+  if (!token) return false;
+  await auth(`/otp?redirect_to=${encodeURIComponent(location.origin + '/')}`, 'POST', { email: email.trim(), create_user: false, gotrue_meta_security: { captcha_token: token } }).catch(() => undefined);
+  return true;
 }
 
 /** The email link returns with the session in the address's fragment. Take it, then clear the address at once. */
@@ -39,6 +47,8 @@ export function takeSessionFromAddress(): Session | null {
 
 export interface Factor { id: string; status: string; factor_type: string }
 export const listFactors = async (s: Session) => ((await auth<{ factors?: Factor[] }>('/user', 'GET', undefined, s.access_token)).factors ?? []).filter(f => f.factor_type === 'totp');
+/** A set-up left half-way blocks the next one (same name), so it is cleared first. A verified authenticator is never touched here. */
+export const dropUnfinished = async (s: Session, all: Factor[]) => { for (const f of all.filter(x => x.status !== 'verified')) await auth(`/factors/${f.id}`, 'DELETE', undefined, s.access_token); };
 export const enrol = (s: Session) => auth<{ id: string; totp: { qr_code: string; secret: string } }>('/factors', 'POST', { factor_type: 'totp', friendly_name: 'console' }, s.access_token);
 export async function verifyCode(s: Session, factor: string, code: string): Promise<Session> {
   const ch = await auth<{ id: string }>(`/factors/${factor}/challenge`, 'POST', {}, s.access_token);

@@ -8,17 +8,22 @@
 import { buildSync } from 'esbuild';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
+import { assertBotSiteKey } from '../site/config';
 
 const sample = process.argv.includes('--sample');
 const out = join(__dirname, 'dist');
 const url = sample ? '' : process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 const key = sample ? '' : process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
+// The sign-in service refuses a request without a bot-check token, and the page cannot tell why: no key, no build.
+const bot = sample ? '' : process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ?? '';
+if (!sample && !bot) { console.error('console build stopped: the sign-in bot-check key (EXPO_PUBLIC_TURNSTILE_SITE_KEY) is not in the environment'); process.exit(1); }
+if (!sample) assertBotSiteKey('EXPO_PUBLIC_TURNSTILE_SITE_KEY', bot);
 if (!sample && (!url || !key)) { console.error('console build stopped: the project address and public key are not in the environment'); process.exit(1); }
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 buildSync({ entryPoints: [join(__dirname, 'app.ts')], bundle: true, minify: true, format: 'iife', target: 'es2020', outfile: join(out, 'console.js'),
-  define: { __SAMPLE__: String(sample), __SUPABASE_URL__: JSON.stringify(url), __SUPABASE_ANON_KEY__: JSON.stringify(key) } });
+  define: { __SAMPLE__: String(sample), __SUPABASE_URL__: JSON.stringify(url), __SUPABASE_ANON_KEY__: JSON.stringify(key), 'process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY': JSON.stringify(bot) } });
 
 const js = readFileSync(join(out, 'console.js'), 'utf8');
 const banned = ['Number Book', 'Pattern Explorer', 'Budget Planner', 'service_role', 'SERVICE_ROLE', 'admin_ops_key', ...(sample ? [] : ['@example.com', 'SAMPLE00'])];
@@ -31,6 +36,7 @@ writeFileSync(join(out, 'index.html'), `<!doctype html>
 <link rel="stylesheet" href="console.css"></head><body><div id="app"></div><script src="console.js"></script></body></html>
 `);
 writeFileSync(join(out, 'console.css'), readFileSync(join(__dirname, 'console.css'), 'utf8'));
+const check = sample ? '' : ' https://challenges.cloudflare.com';
 const connect = sample ? "'none'" : new URL(url).origin;
 writeFileSync(join(out, '_headers'), `/*
   X-Robots-Tag: noindex, nofollow, noarchive
@@ -38,7 +44,7 @@ writeFileSync(join(out, '_headers'), `/*
   Referrer-Policy: no-referrer
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src ${connect}; form-action 'none'; frame-ancestors 'none'; base-uri 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'${check}; ${sample ? '' : 'frame-src https://challenges.cloudflare.com; '}style-src 'self'; img-src data:; connect-src ${connect}; form-action 'none'; frame-ancestors 'none'; base-uri 'none'
 `);
 writeFileSync(join(out, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
 console.log(`✓ console build (${sample ? 'SAMPLE' : 'live door'}) in ${out}: script ${(js.length / 1024).toFixed(1)} KB`);

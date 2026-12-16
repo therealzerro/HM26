@@ -17,3 +17,12 @@ it('tests, build and checks come before the upload; no private key is handed in'
   for (const t of yaml.match(/__tests__\/\w+\.test\.ts/g)!) expect(`${t} ${fs.existsSync(path.join(__dirname, '..', t))}`).toBe(`${t} true`);
   expect([...new Set(yaml.match(/secrets\.\w+/g))].sort()).toEqual(['secrets.CLOUDFLARE_ACCOUNT_ID', 'secrets.CLOUDFLARE_API_TOKEN', 'secrets.REEL_SUPABASE_ANON_KEY', 'secrets.REEL_SUPABASE_URL']);
 });
+
+it('the sign-in request carries the bot-check token and the return address, and a half-done set-up is cleared', () => {
+  const read = (f: string) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), live = read('console/live.ts'), app = read('console/app.ts'), build = read('console/build.ts');
+  expect(live).toContain('/otp?redirect_to=${encodeURIComponent('); expect(live).toContain('gotrue_meta_security: { captcha_token: token }'); expect(live).not.toContain('email_redirect_to');
+  expect(live).toContain("x.status !== 'verified'"); expect(app).toContain('live.dropUnfinished(s0, factors).then(() => live.enrol(s0))');
+  expect(app).toContain('id: BOT_CHECK_ELEMENT_ID');
+  expect(build).toContain("if (!sample && !bot)"); expect(build).toContain('frame-src https://challenges.cloudflare.com');
+  expect(yaml).toContain('EXPO_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}');
+});

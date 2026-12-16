@@ -4,7 +4,7 @@ export const COPY = {
   sample: 'SAMPLE DATA. Nothing on this page is a real member, and no button changes anything.',
   tabs: { pro: 'PRO', members: 'MEMBERS', list: 'LIST', log: 'LOG', payments: 'PAYMENTS' },
   gate: {
-    signIn: 'Sign in', email: 'Email', send: 'Email me a sign-in link', sent: 'If that address may sign in here, a link is on its way. Open it on this device.',
+    signIn: 'Sign in', email: 'Email', send: 'Email me a sign-in link', sent: 'If that address may sign in here, a link is on its way. Open it in this browser.', sending: 'Checking...', botCheck: 'The bot check did not pass. Nothing was sent. Try again.',
     code: 'Authenticator code', codeHelp: 'Enter the 6-digit code from your authenticator app.', verify: 'Verify',
     enrol: 'Set up the authenticator', enrolHelp: 'Scan this with an authenticator app, or type the key in by hand. Then enter the code it shows.',
     closed: 'Closed.', closedHelp: 'This address is for the operator. You have been signed out.', signOut: 'Sign out',

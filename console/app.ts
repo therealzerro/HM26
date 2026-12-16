@@ -1,8 +1,9 @@
 /**
  * OPS-13 — operator console, version 1: the gate and the five tabs. A plain web page; no framework.
- * It imports nothing from app/, components/ or lib/, and the member build cannot import this folder (metro stops it).
+ * It imports nothing from app/ or components/, and from lib/ only the sign-in bot check; and the member build cannot import this folder (metro stops it).
  * Every text goes on the page through textContent: nothing a member typed is ever read as markup.
  */
+import { BOT_CHECK_ELEMENT_ID, loadBotCheck } from '../lib/botCheck';
 import { COPY as C } from './copy';
 import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type LogRow, type OrderRow, type Overview } from './types';
 import { sampleApi } from './sample';
@@ -210,8 +211,9 @@ async function start(): Promise<void> {
   if (!ses) {
     const e = field(C.gate.email, { type: 'email', autocomplete: 'username', required: '' });
     const said = h('p', { class: 'said', role: 'status' });
-    const f = h('form', { class: 'gate' }, h('h1', null, C.gate.signIn), e.el, h('button', { type: 'submit', class: 'primary' }, C.gate.send), said);
-    f.addEventListener('submit', async ev => { ev.preventDefault(); await live.sendLink(e.i.value); said.textContent = C.gate.sent; });
+    const f = h('form', { class: 'gate' }, h('h1', null, C.gate.signIn), e.el, h('div', { id: BOT_CHECK_ELEMENT_ID }), h('button', { type: 'submit', class: 'primary' }, C.gate.send), said);
+    e.i.addEventListener('focus', () => { void loadBotCheck()?.catch(() => undefined); }, { once: true });
+    f.addEventListener('submit', async ev => { ev.preventDefault(); said.textContent = C.gate.sending; said.textContent = await live.sendLink(e.i.value) ? C.gate.sent : C.gate.botCheck; });
     show(f); return;
   }
   // Signed in by email link. No console data is asked for until the authenticator code is accepted.
@@ -222,7 +224,7 @@ async function start(): Promise<void> {
     let factor = factors.find(x => x.status === 'verified')?.id;
     const extra: Kid[] = [];
     if (!factor) {
-      const en = await live.enrol(s0).catch(() => null);
+      const en = await live.dropUnfinished(s0, factors).then(() => live.enrol(s0)).catch(() => null);
       if (!en) { await out(); return; }
       factor = en.id;
       extra.push(h('p', null, C.gate.enrolHelp), h('img', { alt: '', width: '180', height: '180', src: 'data:image/svg+xml;utf8,' + encodeURIComponent(en.totp.qr_code) }), h('code', null, en.totp.secret));

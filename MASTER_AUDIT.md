@@ -299,6 +299,11 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Checks:** full suite 48 suites, 720/720 (8 new P3 tests). posted-order, pro-offer, search-site, brand-voice scans OK. Review pictures retaken: see the report on issue #3.
 - **Not done here:** nothing deployed; preview still shows `f2955a0` until the operator's member-deploy run.
 
+### LAUNCH-1 section 1 — SITE PUBLISH RUN 44 FAILED (Ledger 2026-12-15 11:57 PM) — FIXED in the repo, needs a re-run by the operator.
+- **Cause:** `/texas/` was 61,447 bytes against the 61,440 limit (60 KB): 7 bytes over. Texas draws four times a day, and the pages had grown since run 43. The build did what it is told: wrote nothing, left the last good site up. **Not** a missing table: the live read worked. Maryland's unapplied table and the videos are already read apart and skipped when absent.
+- **Why it was not caught here:** the sample data holds fewer draws than a real month.
+- **Fix:** `site/css.ts`: a page carries only the style rules it can use. Worst case, `/texas/` 61.5 KB to 48.2 KB; every page is lighter. The 60 KB limit is unchanged. 19 page types plus the heaviest state pages compared at 390 and 1280, closed and opened up, against the full styles: identical (`/today/` at 390 differed once from a running animation, identical when settled). New test builds every state with every draw it can have.
+
 ### Q8 — P6, 1280 AND WIDER (Ledger 2026-12-15 4:26 PM) — BUILT from 1024 px up, not deployed. Phones unchanged.
 - `components/member/Wide.tsx`: a 1,160 px column; Midday, Evening and All-Day side by side on Home (one line a number) and Slates (its own Grid and List); the record and the Results state list as tables; the Check button moved to the header, covering nothing. Covered boards are the same covered boards.
 - The order asked for pictures first, then the build. The build was made directly and its pictures are the proposal (`docs/q8_shots/p6_*`): nothing is live, so Ledger can still change it. Mine, unruled: the table head words.

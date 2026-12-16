@@ -15,6 +15,7 @@ import { CONSENT_TEXT, CONSENT_VERSION, LIST_MAIL_LIVE, type SourcePage } from '
 import { LEAD_COPY_NEXT } from '../constants/leadCopyNext';
 import { FIRST_DRAW_ET, SITE, withUtm, type PageType, type Scope } from './config';
 import { VERBATIM } from './lint';
+import { trimStyles } from './css';
 import { LISTED_DRAWS, PAGE_ONLY, PAGE_ONLY_LINE, STREAMS, allDraws, drawName, streamByCode, streamLabel, titleDraws, type Stream } from './streams';
 import { timeAnswer } from './drawTimes';
 import { VIDEO_CSS, VIDEO_JS } from './videos';
@@ -319,7 +320,7 @@ ${sticky}
 <script data-hm>${JS}${all.includes('data-vid=') ? VIDEO_JS : ''}${all.includes('data-card') || all.includes('data-gate') ? V3_JS : ''}${all.includes('data-lead=') ? LEAD_JS : ''}</script>
 ${beacon}</body></html>
 `;
-  return { path: p.path, html, type: p.type, index, sample: p.sample, title: p.title, description: p.description, lastmod: p.updated };
+  return { path: p.path, html: trimStyles(html), type: p.type, index, sample: p.sample, title: p.title, description: p.description, lastmod: p.updated };
 }
 
 // ── The hero board and its four states (3.3) ────────────────────────────────

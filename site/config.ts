@@ -12,10 +12,10 @@ export const boardStillPath = (date: string) => `/img/board/allday-${date}.jpg`;
 
 /**
  * The web app's log-in page for the site's "Log in" links. Empty = no "Log in" anywhere.
- * 2026-12-15, operator's choice in the session: the PREVIEW address (it holds the current web app build).
- * Test phase only; change it here when the web app gets its real address.
+ * 2026-12-16, the operator's word: the real web app address (live since 2:08 PM ET). The /v/ video list is
+ * readable by this host only.
  */
-export const WEB_APP_LOGIN_URL: string = 'https://preview.hitmasterzk-app.pages.dev/sign-in';
+export const WEB_APP_LOGIN_URL: string = 'https://app.hitmasterzk.com/sign-in';
 
 export const SITE = {
   origin: SEARCH_SITE_ORIGIN,

@@ -18,7 +18,7 @@ import { chromium, devices } from 'playwright';
 const base = (process.argv[2] ?? '').replace(/\/+$/, '');
 if (!/^https?:\/\//.test(base)) { console.error('usage: check-member-host.ts <address>'); process.exit(2); }
 const origin = new URL(base).origin;
-const HEADING = 'Sign in to HitMaster ZK6';
+const HEADING = 'Six signals a day';
 const PATHS = ['/', '/track-record', '/admin', '/no-such-page-7c1e'];
 const NETS = [
   { name: 'Fast 4G', down: 9_000_000 / 8, up: 9_000_000 / 8, latency: 60 },

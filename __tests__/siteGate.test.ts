@@ -224,3 +224,10 @@ describe('copy and look', () => {
     for (const [name, fg, bg] of pairs) expect([name, ratio(fg, bg) >= 4.5]).toEqual([name, true]);
   });
 });
+
+describe('the real web app address (operator, 2026-12-16)', () => {
+  it('the site logs in at app.hitmasterzk.com and lets only that host read the video list', () => {
+    const { WEB_APP_LOGIN_URL } = require('../site/config');
+    expect(WEB_APP_LOGIN_URL).toBe('https://app.hitmasterzk.com/sign-in');
+  });
+});

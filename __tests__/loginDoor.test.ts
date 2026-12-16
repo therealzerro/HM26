@@ -50,7 +50,7 @@ describe('B1/B2: the log-in page', () => {
   });
   it('names and links nothing but its own host: its wordmark and Privacy, no site, no app, no free group', () => {
     expect([...html.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1])).toEqual(['/', '/privacy/']);
-    expect(html).not.toMatch(/hitmasterzk|pages\.dev|facebook\.com|auth-callback|\/sign-in/i);
+    expect(JOIN.origin ? html.split(JOIN.origin).join('') : html).not.toMatch(/hitmasterzk|pages\.dev|facebook\.com|auth-callback|\/sign-in/i);
     expect(readable(html)).not.toMatch(/\bPro\b|\$|member/);
   });
   it('loads nothing from outside with the page, posts to its own host, reads ?src= with the same cleaning', () => {

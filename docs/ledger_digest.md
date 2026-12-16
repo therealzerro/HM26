@@ -12,80 +12,81 @@ One line each, with the line number in `MASTER_AUDIT.md`. Rules are in full in s
 - 2026-12-16 · line 222 · (in STAT-01) R-C and the canonical line AMENDED 2026-12-16 (operator: "yes, push the fix and build it with your wording changes"):
 - 2026-12-16 · line 303 · PHONE-R1 — one Results and one Track record for both apps (operator, 2026-12-16) — BUILT, NOT RELEASED
 - 2026-12-16 · line 313 · PART 1 OWED ITEMS (Ledger 12/16 9:53 AM) — CLOSED EXCEPT TWO PICTURES (2026-12-16)
-- 2026-12-16 · line 322 · OPS-15 A — OPERATOR INVENTORY AND PROOF (2026-12-16) — REPORT, NOTHING CHANGED
-- 2026-12-16 · line 328 · LAUNCH-1 sections 5 and 6 — THE FACEBOOK DOOR AND THE PRO ROSTER (2026-12-16) — BUILT, NOT DEPLOYED, NOT APPLIED
-- 2026-12-16 · line 335 · M5-R2 + LAUNCH-1 section 4 — match colours, the graded board, and Slates after midnight (2026-12-16) — BUILT, NOT DEPLOYED
-- 2026-12-16 · line 349 · LAUNCH-1 section 3 — WELCOME RESET AND THE WAY BACK — BUILT, not deployed. 3c is a plan.
-- 2026-12-16 · line 530 · OPS-16 — THE DIGEST LEDGER READS (Ledger 2026-12-16 11:00 AM ET, standing) — BUILT
-- 2026-12-16 · line 533 · OPS-17 — FREEZE, RECONCILE AND ERROR CHECK (Ledger 2026-12-16 11:08 AM ET, pasted by the operator) — STEPS 1 AND 2 DONE
-- 2026-12-16 · line 7713 · LATE BOARDS — 1b BUILT AND MIGRATION APPLIED 2026-12-16 on the operator's yes
-- 2026-12-16 · line 7714 · LATE BOARDS — WORDING, OPERATOR 2026-12-16 (over Ledger 1b): "i dont want any set after draw wording on the webapp".
-- 2026-12-16 · line 7717 · LATE BOARDS — GRADING PAGE FAULT 2026-12-16 (mine).
-- 2026-12-16 · line 7718 · LATE BOARDS — FINAL RULE BUILT 2026-12-16
-- 2026-12-16 · line 7725 · LATE BOARDS — 1c COUNTS 2026-12-16 (Ledger amendment 8:39 AM ET; read-only, 1b NOT BUILT).
+- 2026-12-16 · line 322 · DOMAIN-01 — THE REAL DOMAIN (operator's word 12/16, Ledger 1:50 PM ET) — STEPS 1 TO 9 OF 13 DONE (2026-12-16)
+- 2026-12-16 · line 334 · OPS-15 A — OPERATOR INVENTORY AND PROOF (2026-12-16) — REPORT, NOTHING CHANGED
+- 2026-12-16 · line 340 · LAUNCH-1 sections 5 and 6 — THE FACEBOOK DOOR AND THE PRO ROSTER (2026-12-16) — BUILT, NOT DEPLOYED, NOT APPLIED
+- 2026-12-16 · line 347 · M5-R2 + LAUNCH-1 section 4 — match colours, the graded board, and Slates after midnight (2026-12-16) — BUILT, NOT DEPLOYED
+- 2026-12-16 · line 361 · LAUNCH-1 section 3 — WELCOME RESET AND THE WAY BACK — BUILT, not deployed. 3c is a plan.
+- 2026-12-16 · line 542 · OPS-16 — THE DIGEST LEDGER READS (Ledger 2026-12-16 11:00 AM ET, standing) — BUILT
+- 2026-12-16 · line 545 · OPS-17 — FREEZE, RECONCILE AND ERROR CHECK (Ledger 2026-12-16 11:08 AM ET, pasted by the operator) — STEPS 1 AND 2 DONE
+- 2026-12-16 · line 7725 · LATE BOARDS — 1b BUILT AND MIGRATION APPLIED 2026-12-16 on the operator's yes
+- 2026-12-16 · line 7726 · LATE BOARDS — WORDING, OPERATOR 2026-12-16 (over Ledger 1b): "i dont want any set after draw wording on the webapp".
+- 2026-12-16 · line 7729 · LATE BOARDS — GRADING PAGE FAULT 2026-12-16 (mine).
+- 2026-12-16 · line 7730 · LATE BOARDS — FINAL RULE BUILT 2026-12-16
+- 2026-12-16 · line 7737 · LATE BOARDS — 1c COUNTS 2026-12-16 (Ledger amendment 8:39 AM ET; read-only, 1b NOT BUILT).
 - 2026-12-15 · line 254 · OPS-10 — LEDGER CHANNEL: GITHUB ISSUES (operator's idea, Ledger 2026-12-15 2:21 PM ET) · ✅ READY
 - 2026-12-15 · line 258 · M5-REVIEW — WEB APP REVIEW (Ledger work order 2026-12-15 3:40 PM, part A) · 🟡 A1–A3 REPORTED · A4 fixes started on what is ruled
 - 2026-12-15 · line 270 · M5-P0 — WEB APP SPEED AND THE STRAY OPERATOR FILE (Ledger work order 2026-12-15 4:26 PM, P0) — BUILT, NOT DEPLOYED
 - 2026-12-15 · line 278 · M5-P1 / M5-P2 — WEB APP DEFECTS, THE ONE PRO SHEET AND THE COVERED STATES (Ledger 2026-12-15 4:26 PM; P0 rulings 4:49 PM) — BUILT, NOT DEPLOYED
 - 2026-12-15 · line 289 · M5-P3 — WEB APP BRAND (Ledger 2026-12-15 4:26 PM, items 3.1–3.9) — BUILT, NOT DEPLOYED
-- 2026-12-15 · line 357 · LAUNCH-1 sections 0 and 2 — THE COUNT RULE, AND LIVING INSIDE 300 EMAILS A DAY — BUILT, not deployed; one draft migration, not applied.
-- 2026-12-15 · line 366 · LAUNCH-1 section 1 — SITE PUBLISH RUN 44 FAILED (Ledger 2026-12-15 11:57 PM) — FIXED in the repo, needs a re-run by the operator.
-- 2026-12-15 · line 371 · Q8 — P6, 1280 AND WIDER (Ledger 2026-12-15 4:26 PM) — BUILT from 1024 px up, not deployed. Phones unchanged.
-- 2026-12-15 · line 376 · Q8 — P4 MEASURE AND P5 FIRST VISIT (Ledger 2026-12-15 4:26 PM and 8:57 PM) — BUILT, migration NOT applied, not deployed.
-- 2026-12-15 · line 382 · LEDGER RULINGS 12/15 9:36 PM — SMALL CHANGES — BUILT, files only, not deployed.
-- 2026-12-15 · line 389 · MKT-110 PART B, PROJECT FILES — THE JOIN HOST (Ledger 2026-12-15 8:57 PM, Q6) — FILES ONLY, never run.
-- 2026-12-15 · line 394 · OPS-13b / 13c — OPERATOR CONSOLE: MEMBERS, LIST, LOG, PAYMENTS (Ledger 2026-12-15 8:57 PM, Q5) — FILES ONLY on sample data. Nothing applied or deployed.
-- 2026-12-15 · line 403 · MKT-114 — VIDEO AND SOCIAL HANDLES (Ledger 2026-12-15 8:06 PM, section 3; Q4 of the 8:57 PM order) — BUILT on the site and the web app, not deployed.
-- 2026-12-15 · line 412 · MKT-113c — DRAW TIMES (Ledger 2026-12-15 8:06 PM, section 2; Q3 of the 8:57 PM order) — BUILT on the site and the web app, not deployed.
-- 2026-12-15 · line 419 · OPS-14 — SIGN-IN MAIL STOPGAP (Ledger 2026-12-15 8:57 PM, section 3) — FILES ONLY. The operator sets the key and the Supabase mail settings.
-- 2026-12-15 · line 428 · MD-PAGE-01 — MARYLAND AS A PAGE-ONLY STATE (Ledger 2026-12-15 7:39 PM, part D; resumed under the 8:57 PM order) — BUILT AS FILES. MIGRATION NOT APPLIED, NOTHING DEPLOYED.
-- 2026-12-15 · line 438 · MKT-113b — rulings on the 7:30 PM SEO report (Ledger 2026-12-15 8:06 PM, section 1). BUILT on the site, not deployed.
-- 2026-12-15 · line 444 · M5-R — WEB APP RESULTS TAB (Ledger 2026-12-15 7:39 PM, part C) — BUILT, NOT DEPLOYED
-- 2026-12-15 · line 453 · MKT-113 — SEO order (Ledger 2026-12-15 7:14 PM) and state-page rulings B1–B3 (7:39 PM). BUILT on the site, not deployed, noindex stays.
-- 2026-12-15 · line 463 · MKT-112b — draw names for the seven unread streams (Ledger 2026-12-15 7:06 PM). BUILT, not deployed.
-- 2026-12-15 · line 473 · MKT-112 — state pages keyed to how each state searches (Ledger work order 2026-12-15 5:12 PM). BUILT, not deployed.
-- 2026-12-15 · line 482 · OPS-13 — operator console, PRO tab: BUILT AS FILES ON SAMPLE DATA (2026-12-15 evening). Nothing applied, deployed or published.
-- 2026-12-15 · line 492 · LIVE ACTIONS 2026-12-15 ~5:48 PM ET — on the operator's word in the session ("mark web_leads as applied…, apply the OPS-12 migration with the operator's account as operator, and redeploy...
-- 2026-12-15 · line 501 · OPS-01 CHECK — scheduled jobs on the live project (Ledger 2026-12-15 5:31 PM, read-only)
-- 2026-12-15 · line 506 · OPS-09 follow-up — "START FULL RUN" BUTTON, state on 2026-12-15 (operator asked to wire it properly)
-- 2026-12-15 · line 510 · OPS-12 — OPERATOR FREE / PRO SWITCH (Ledger work order 2026-12-15 3:40 PM, part B) · 🟡 BUILT, NOT APPLIED — one migration and the operator's own account id wait on his yes
-- 2026-12-15 · line 546 · OPS-11 — WHO RULES WHAT (operator, by Ledger's paste 2026-12-15 3:41 PM ET) · ✅ RECORDED, STANDING
-- 2026-12-15 · line 550 · MKT-111 — LANDING PAGES V3: ONE NUMBER OPEN, EMAIL OPENS SIX (Ledger work order 2026-12-15 2:18 PM ET) · 🟡 STEP 1 BUILT (local, sample rows) — NOTHING DEPLOYED, APPLIED OR PUBLISHED; the...
-- 2026-12-15 · line 666 · MKT-110 — SIGN-UP EMAIL WITH THE ALL-DAY BOARD PICTURE (operator, 2026-12-15) · 🟡 EMAIL BUILT, NOT SENT, NO SEND WIRED
-- 2026-12-15 · line 712 · PARKED 2026-12-15 (Ledger, operator's word) — CLAUDE CODE HOOKS, SAVED PROCEDURES AND HELPER AGENTS (.claude/ folder) · ⏸ PARKED, NOTHING BUILT
-- 2026-12-15 · line 717 · MKT-109 — EMAIL BOX ON THE PUBLIC SITE, THE JOIN PAGE, ONE LEAD LIST (Ledger order, operator rulings 2026-12-15; replaces Ledger's earlier email-box and join-page message) · 🟡 IN BUILD ·...
-- 2026-12-15 · line 1164 · BUG-190 — Member web: the screen after a sign-in link crashed ("Cannot destructure property 'scope' of useScope() as it is undefined") — FIXED locally 2026-12-15, needs the operator's mem...
-- 2026-12-14 · line 753 · (in MKT-108) MKT-108 Ledger item E, 2026-12-14:
-- 2026-12-14 · line 754 · (in MKT-108) WEB-LOAD-01 (found 2026-12-14, OPEN, not fixed):
-- 2026-12-14 · line 755 · (in MKT-108) TWO DOORS BUILT ON THE STATIC SITE 2026-12-14 (MKT-108 copy 6.1 / 6.2), NOT UPLOADED.
-- 2026-12-14 · line 756 · (in MKT-108) MKT-107 stamp view APPLIED 2026-12-14 (operator: "yes apply the stamp migration").
-- 2026-12-14 · line 757 · (in MKT-108) SITE BUILD 2026-12-14 03:38Z (operator-ordered), run 49206541137, commit 9599484 (site files only).
-- 2026-12-14 · line 759 · (in MKT-108) (3) "What members got yesterday" BUILT on /pro/ 2026-12-14; COMMITTED 80b4b27, UPLOADED 03:53Z (run 49208254108, 59 tests, lint clean); live on the...
-- 2026-12-14 · line 787 · (in MKT-107) M1 steps 3–5 BUILT 2026-12-14 (commit 2b85585 + this one). FIRST UPLOAD NOT DONE: the codespace token cannot start a workflow (GitHub 403), so the...
-- 2026-12-14 · line 788 · (in MKT-107) FIRST UPLOAD DONE 2026-12-14 00:39 UTC (operator ran site-deploy run #1): https://hitmasterzk.pages.dev — 9 pages, HTTP 200, X-Robots-Tag: noindex...
-- 2026-12-14 · line 789 · (in MKT-107) MIGRATION APPLIED 2026-12-14 on the operator's yes
-- 2026-12-14 · line 791 · (in MKT-107) HOOKS BUILT 2026-12-14 (commit 13feaee), ALL INERT UNTIL REEL_GH_TOKEN IS SET:
-- 2026-12-14 · line 793 · (in MKT-107) DESIGN + COPY v2 BUILT 2026-12-14 (not uploaded yet — next site-deploy run carries it).
-- 2026-12-14 · line 7731 · LATE BOARDS — B5 REPORT 2026-12-14 (Ledger ruling B; read-only, RULE NOT APPLIED YET).
-- 2026-12-14 · line 8107 · (in BRAND-11) Added 2026-12-14 (Ledger):
-- 2026-12-13 · line 737 · MKT-108 — SITE ACCOUNTS, TWO DOORS, PRO BY CRYPTO PASS (Ledger work order 2026-12-13; parent MKT-107) · 🟡 PHASE 0 REPORTED 2026-12-13 · NOTHING BUILT · no migration, no signup, no server...
-- 2026-12-13 · line 762 · MKT-107-R1 — SUPERSEDING ENTRY, 2026-12-13 (Ledger ruling): hitmasterzk.com IS THE SEARCH SITE · MKT-81's tier-1 law no longer governs that host · THE ONE-WAY VALVE replaces it
-- 2026-12-13 · line 774 · MKT-107 — hitmasterzk.com: THE SEARCH SITE (Ledger work order v2, 2026-12-13) · 🟡 PHASE 0 REPORTED 2026-12-13 · NOTHING BUILT · no migration, no DNS change · 11 rulings + 7 operator answ...
-- 2026-12-13 · line 829 · MKT-99 — ROSTER RECONCILE + PER-SUBSCRIBER PRICE (PRO_GROWTH E6 + Ledger ruling 3 on MKT-95; operator "start mkt-96 and mkt-99 now" 2026-12-13, built out of order ahead of MKT-97) · 🟡 BU...
-- 2026-12-13 · line 843 · MKT-96 — 9:15 AM ET POSTING ALERT (Ledger ruling R10; operator "start mkt-96 and mkt-99 now" 2026-12-13, ahead of the run summary) · 🟡 BUILT 2026-12-13, NOT EYEBALLED ON A DEVICE
-- 2026-12-13 · line 850 · ENH-FUNNEL-05 — All seven Meta export formats ingest; 10/14→12/12 series loaded; roster reconciled to Meta ✅ 2026-12-13
-- 2026-12-13 · line 859 · BUG-190 — Sub Import rejected Meta's official subscriber CSV (Email address,First subscribed,Subscriber name) ✅ FIXED 2026-12-13
-- 2026-12-13 · line 902 · (in MKT-95) Follow-up 2026-12-13 (Ledger ruling: 12/12 evening_free already posted, no re-assembly — closed; pull price-stating ad clips from rotation):
-- 2026-12-13 · line 903 · (in MKT-95) Ledger rulings 2, 3, 5, 6 (2026-12-13; ruling 1 closed, ruling 4 closed — no clip states a price):
-- 2026-12-13 · line 7621 · SEC-07 — security entry, read it in the audit
-- 2026-12-13 · line 8103 · BRAND-11 — Native in-app paywall and tier copy is wrong (filed 2026-12-13 from MKT-108 Phase 0, Ledger ruling D7) · 🟡 OPEN · not started
-- 2026-12-12 · line 800 · MKT-106 — BUFFER FREE PLAN: POSTING SCHEDULE v2 + CAPTIONS-SHEET BUFFER BLOCK + ADMIN CHIPS/COPY (Ledger work order 2026-12-12; id = next free after the reserved 96–105) · 🟡 BUILT · shee...
-- 2026-12-12 · line 810 · ENH-FUNNEL-06 — FUNNEL INTELLIGENCE REBUILD: tabs, date range, period comparison, funnel stages, trend explorer, billing ledger, cohorts, freshness, export (operator order 2026-12-12 late...
-- 2026-12-12 · line 819 · MKT-97 — MINIMUM-DAY BUTTON (rulings R12 / R27; operator "start mkt-97 now" 2026-12-12 evening ET) · 🟡 BUILT · command verified on live data · the Admin BUTTON is OFF until reel-run is r...
-- 2026-12-12 · line 863 · MKT-95 — PRO PRICE $4.99 + OFFICIAL SUBSCRIBE LINK (Ledger urgent work order 2026-12-12, operator rulings A1/A2) · ✅ SHIPPED 2026-12-12 · next build = MKT-96 (alert)
-- 2026-12-12 · line 911 · MKT-94 — RUN HARDENING + QUICK FIXES (Ledger rulings 2026-12-12, first build of the MKT-93 order) · 🟡 BUILT 2026-12-12, PARTLY VERIFIED · H6 NOT BUILT · O4 rows APPLIED 2026-12-12 10:39...
-- 2026-12-12 · line 947 · MKT-93 — Ledger work order 2026-12-12 "FB PERFORMANCE + PRO RETENTION + ZERO-DAY PREVENTION" · 📐 PHASE 0 REPORTED 2026-12-12 · NOTHING BUILT · rulings owed by Ledger · next MKT ID 94
-- 2026-12-12 · line 958 · BRAND-09 — OPERATOR POLICY RULING 2026-12-12: THE PUBLIC PAGE CARRIES PRO + FREE REELS, DIGITS VISIBLE (relayed by Ledger's work order of 12/12, "deliberate and final") · 📝 DOCUMENTED ON...
+- 2026-12-15 · line 369 · LAUNCH-1 sections 0 and 2 — THE COUNT RULE, AND LIVING INSIDE 300 EMAILS A DAY — BUILT, not deployed; one draft migration, not applied.
+- 2026-12-15 · line 378 · LAUNCH-1 section 1 — SITE PUBLISH RUN 44 FAILED (Ledger 2026-12-15 11:57 PM) — FIXED in the repo, needs a re-run by the operator.
+- 2026-12-15 · line 383 · Q8 — P6, 1280 AND WIDER (Ledger 2026-12-15 4:26 PM) — BUILT from 1024 px up, not deployed. Phones unchanged.
+- 2026-12-15 · line 388 · Q8 — P4 MEASURE AND P5 FIRST VISIT (Ledger 2026-12-15 4:26 PM and 8:57 PM) — BUILT, migration NOT applied, not deployed.
+- 2026-12-15 · line 394 · LEDGER RULINGS 12/15 9:36 PM — SMALL CHANGES — BUILT, files only, not deployed.
+- 2026-12-15 · line 401 · MKT-110 PART B, PROJECT FILES — THE JOIN HOST (Ledger 2026-12-15 8:57 PM, Q6) — FILES ONLY, never run.
+- 2026-12-15 · line 406 · OPS-13b / 13c — OPERATOR CONSOLE: MEMBERS, LIST, LOG, PAYMENTS (Ledger 2026-12-15 8:57 PM, Q5) — FILES ONLY on sample data. Nothing applied or deployed.
+- 2026-12-15 · line 415 · MKT-114 — VIDEO AND SOCIAL HANDLES (Ledger 2026-12-15 8:06 PM, section 3; Q4 of the 8:57 PM order) — BUILT on the site and the web app, not deployed.
+- 2026-12-15 · line 424 · MKT-113c — DRAW TIMES (Ledger 2026-12-15 8:06 PM, section 2; Q3 of the 8:57 PM order) — BUILT on the site and the web app, not deployed.
+- 2026-12-15 · line 431 · OPS-14 — SIGN-IN MAIL STOPGAP (Ledger 2026-12-15 8:57 PM, section 3) — FILES ONLY. The operator sets the key and the Supabase mail settings.
+- 2026-12-15 · line 440 · MD-PAGE-01 — MARYLAND AS A PAGE-ONLY STATE (Ledger 2026-12-15 7:39 PM, part D; resumed under the 8:57 PM order) — BUILT AS FILES. MIGRATION NOT APPLIED, NOTHING DEPLOYED.
+- 2026-12-15 · line 450 · MKT-113b — rulings on the 7:30 PM SEO report (Ledger 2026-12-15 8:06 PM, section 1). BUILT on the site, not deployed.
+- 2026-12-15 · line 456 · M5-R — WEB APP RESULTS TAB (Ledger 2026-12-15 7:39 PM, part C) — BUILT, NOT DEPLOYED
+- 2026-12-15 · line 465 · MKT-113 — SEO order (Ledger 2026-12-15 7:14 PM) and state-page rulings B1–B3 (7:39 PM). BUILT on the site, not deployed, noindex stays.
+- 2026-12-15 · line 475 · MKT-112b — draw names for the seven unread streams (Ledger 2026-12-15 7:06 PM). BUILT, not deployed.
+- 2026-12-15 · line 485 · MKT-112 — state pages keyed to how each state searches (Ledger work order 2026-12-15 5:12 PM). BUILT, not deployed.
+- 2026-12-15 · line 494 · OPS-13 — operator console, PRO tab: BUILT AS FILES ON SAMPLE DATA (2026-12-15 evening). Nothing applied, deployed or published.
+- 2026-12-15 · line 504 · LIVE ACTIONS 2026-12-15 ~5:48 PM ET — on the operator's word in the session ("mark web_leads as applied…, apply the OPS-12 migration with the operator's account as operator, and redeploy...
+- 2026-12-15 · line 513 · OPS-01 CHECK — scheduled jobs on the live project (Ledger 2026-12-15 5:31 PM, read-only)
+- 2026-12-15 · line 518 · OPS-09 follow-up — "START FULL RUN" BUTTON, state on 2026-12-15 (operator asked to wire it properly)
+- 2026-12-15 · line 522 · OPS-12 — OPERATOR FREE / PRO SWITCH (Ledger work order 2026-12-15 3:40 PM, part B) · 🟡 BUILT, NOT APPLIED — one migration and the operator's own account id wait on his yes
+- 2026-12-15 · line 558 · OPS-11 — WHO RULES WHAT (operator, by Ledger's paste 2026-12-15 3:41 PM ET) · ✅ RECORDED, STANDING
+- 2026-12-15 · line 562 · MKT-111 — LANDING PAGES V3: ONE NUMBER OPEN, EMAIL OPENS SIX (Ledger work order 2026-12-15 2:18 PM ET) · 🟡 STEP 1 BUILT (local, sample rows) — NOTHING DEPLOYED, APPLIED OR PUBLISHED; the...
+- 2026-12-15 · line 678 · MKT-110 — SIGN-UP EMAIL WITH THE ALL-DAY BOARD PICTURE (operator, 2026-12-15) · 🟡 EMAIL BUILT, NOT SENT, NO SEND WIRED
+- 2026-12-15 · line 724 · PARKED 2026-12-15 (Ledger, operator's word) — CLAUDE CODE HOOKS, SAVED PROCEDURES AND HELPER AGENTS (.claude/ folder) · ⏸ PARKED, NOTHING BUILT
+- 2026-12-15 · line 729 · MKT-109 — EMAIL BOX ON THE PUBLIC SITE, THE JOIN PAGE, ONE LEAD LIST (Ledger order, operator rulings 2026-12-15; replaces Ledger's earlier email-box and join-page message) · 🟡 IN BUILD ·...
+- 2026-12-15 · line 1176 · BUG-190 — Member web: the screen after a sign-in link crashed ("Cannot destructure property 'scope' of useScope() as it is undefined") — FIXED locally 2026-12-15, needs the operator's mem...
+- 2026-12-14 · line 765 · (in MKT-108) MKT-108 Ledger item E, 2026-12-14:
+- 2026-12-14 · line 766 · (in MKT-108) WEB-LOAD-01 (found 2026-12-14, OPEN, not fixed):
+- 2026-12-14 · line 767 · (in MKT-108) TWO DOORS BUILT ON THE STATIC SITE 2026-12-14 (MKT-108 copy 6.1 / 6.2), NOT UPLOADED.
+- 2026-12-14 · line 768 · (in MKT-108) MKT-107 stamp view APPLIED 2026-12-14 (operator: "yes apply the stamp migration").
+- 2026-12-14 · line 769 · (in MKT-108) SITE BUILD 2026-12-14 03:38Z (operator-ordered), run 49206541137, commit 9599484 (site files only).
+- 2026-12-14 · line 771 · (in MKT-108) (3) "What members got yesterday" BUILT on /pro/ 2026-12-14; COMMITTED 80b4b27, UPLOADED 03:53Z (run 49208254108, 59 tests, lint clean); live on the...
+- 2026-12-14 · line 799 · (in MKT-107) M1 steps 3–5 BUILT 2026-12-14 (commit 2b85585 + this one). FIRST UPLOAD NOT DONE: the codespace token cannot start a workflow (GitHub 403), so the...
+- 2026-12-14 · line 800 · (in MKT-107) FIRST UPLOAD DONE 2026-12-14 00:39 UTC (operator ran site-deploy run #1): https://hitmasterzk.pages.dev — 9 pages, HTTP 200, X-Robots-Tag: noindex...
+- 2026-12-14 · line 801 · (in MKT-107) MIGRATION APPLIED 2026-12-14 on the operator's yes
+- 2026-12-14 · line 803 · (in MKT-107) HOOKS BUILT 2026-12-14 (commit 13feaee), ALL INERT UNTIL REEL_GH_TOKEN IS SET:
+- 2026-12-14 · line 805 · (in MKT-107) DESIGN + COPY v2 BUILT 2026-12-14 (not uploaded yet — next site-deploy run carries it).
+- 2026-12-14 · line 7743 · LATE BOARDS — B5 REPORT 2026-12-14 (Ledger ruling B; read-only, RULE NOT APPLIED YET).
+- 2026-12-14 · line 8119 · (in BRAND-11) Added 2026-12-14 (Ledger):
+- 2026-12-13 · line 749 · MKT-108 — SITE ACCOUNTS, TWO DOORS, PRO BY CRYPTO PASS (Ledger work order 2026-12-13; parent MKT-107) · 🟡 PHASE 0 REPORTED 2026-12-13 · NOTHING BUILT · no migration, no signup, no server...
+- 2026-12-13 · line 774 · MKT-107-R1 — SUPERSEDING ENTRY, 2026-12-13 (Ledger ruling): hitmasterzk.com IS THE SEARCH SITE · MKT-81's tier-1 law no longer governs that host · THE ONE-WAY VALVE replaces it
+- 2026-12-13 · line 786 · MKT-107 — hitmasterzk.com: THE SEARCH SITE (Ledger work order v2, 2026-12-13) · 🟡 PHASE 0 REPORTED 2026-12-13 · NOTHING BUILT · no migration, no DNS change · 11 rulings + 7 operator answ...
+- 2026-12-13 · line 841 · MKT-99 — ROSTER RECONCILE + PER-SUBSCRIBER PRICE (PRO_GROWTH E6 + Ledger ruling 3 on MKT-95; operator "start mkt-96 and mkt-99 now" 2026-12-13, built out of order ahead of MKT-97) · 🟡 BU...
+- 2026-12-13 · line 855 · MKT-96 — 9:15 AM ET POSTING ALERT (Ledger ruling R10; operator "start mkt-96 and mkt-99 now" 2026-12-13, ahead of the run summary) · 🟡 BUILT 2026-12-13, NOT EYEBALLED ON A DEVICE
+- 2026-12-13 · line 862 · ENH-FUNNEL-05 — All seven Meta export formats ingest; 10/14→12/12 series loaded; roster reconciled to Meta ✅ 2026-12-13
+- 2026-12-13 · line 871 · BUG-190 — Sub Import rejected Meta's official subscriber CSV (Email address,First subscribed,Subscriber name) ✅ FIXED 2026-12-13
+- 2026-12-13 · line 914 · (in MKT-95) Follow-up 2026-12-13 (Ledger ruling: 12/12 evening_free already posted, no re-assembly — closed; pull price-stating ad clips from rotation):
+- 2026-12-13 · line 915 · (in MKT-95) Ledger rulings 2, 3, 5, 6 (2026-12-13; ruling 1 closed, ruling 4 closed — no clip states a price):
+- 2026-12-13 · line 7633 · SEC-07 — security entry, read it in the audit
+- 2026-12-13 · line 8115 · BRAND-11 — Native in-app paywall and tier copy is wrong (filed 2026-12-13 from MKT-108 Phase 0, Ledger ruling D7) · 🟡 OPEN · not started
+- 2026-12-12 · line 812 · MKT-106 — BUFFER FREE PLAN: POSTING SCHEDULE v2 + CAPTIONS-SHEET BUFFER BLOCK + ADMIN CHIPS/COPY (Ledger work order 2026-12-12; id = next free after the reserved 96–105) · 🟡 BUILT · shee...
+- 2026-12-12 · line 822 · ENH-FUNNEL-06 — FUNNEL INTELLIGENCE REBUILD: tabs, date range, period comparison, funnel stages, trend explorer, billing ledger, cohorts, freshness, export (operator order 2026-12-12 late...
+- 2026-12-12 · line 831 · MKT-97 — MINIMUM-DAY BUTTON (rulings R12 / R27; operator "start mkt-97 now" 2026-12-12 evening ET) · 🟡 BUILT · command verified on live data · the Admin BUTTON is OFF until reel-run is r...
+- 2026-12-12 · line 875 · MKT-95 — PRO PRICE $4.99 + OFFICIAL SUBSCRIBE LINK (Ledger urgent work order 2026-12-12, operator rulings A1/A2) · ✅ SHIPPED 2026-12-12 · next build = MKT-96 (alert)
+- 2026-12-12 · line 923 · MKT-94 — RUN HARDENING + QUICK FIXES (Ledger rulings 2026-12-12, first build of the MKT-93 order) · 🟡 BUILT 2026-12-12, PARTLY VERIFIED · H6 NOT BUILT · O4 rows APPLIED 2026-12-12 10:39...
+- 2026-12-12 · line 959 · MKT-93 — Ledger work order 2026-12-12 "FB PERFORMANCE + PRO RETENTION + ZERO-DAY PREVENTION" · 📐 PHASE 0 REPORTED 2026-12-12 · NOTHING BUILT · rulings owed by Ledger · next MKT ID 94
+- 2026-12-12 · line 970 · BRAND-09 — OPERATOR POLICY RULING 2026-12-12: THE PUBLIC PAGE CARRIES PRO + FREE REELS, DIGITS VISIBLE (relayed by Ledger's work order of 12/12, "deliberate and final") · 📝 DOCUMENTED ON...
 <!-- /AUTO audit -->
 
 ## 2. Standing rules in force
@@ -172,13 +173,13 @@ Everything here waits on the operator. "12/18" marks what the launch needs.
 
 | # | Item | Whose hand | 12/18 |
 |---|---|---|---|
-| 1 | Attach the real domain: site, web app, join page. None of the three addresses exists yet. | him | needed |
-| 2 | Apply `2026_12_16_launch1_roster.sql` (Pro roster), then its check file. | his yes, then Claude Code | needed |
-| 3 | Deploy `pro-claim` and the new `console-pro`. | his yes, then Claude Code | needed |
-| 4 | Allow `/auth-callback` with a claim key on the sign-in return list (one wildcard line). | him | needed |
-| 5 | Publish join page, web app and console, after 2 to 4. Sign in to the console. | him | needed |
+| 1 | Attach the real domain. Web app and join page are live; the site itself is left (step 10 of 13). | him and Ledger | needed |
+| 2 | Apply `2026_12_16_launch1_roster.sql` (Pro roster), then its check file. | yes given 12/16, for after item 1 | needed |
+| 3 | Deploy `pro-claim` and the new `console-pro`. | yes given 12/16, for after item 2 | needed |
+| 4 | Set the sign-in service's site address to the real web app (the return line is done). | him | needed |
+| 5 | Publish the site (item 1) and, after 2 and 3, the console. Sign in to the console. | him | needed |
 | 6 | Upload the Facebook export in the console, ROSTER tab. | him | needed |
-| 7 | Turn on the Facebook lines and the join link, before the 12/18 morning reel run. | his word | needed |
+| 7 | Turn on the Facebook lines and the join link, before the 12/18 morning reel run. Yes in principle 12/16; off until he says so on the evening of 12/17. | his word | needed |
 | 8 | The deploy sitting: `admin-ops` and the caller checks, with the Admin app change in the same sitting. | his yes, then Claude Code | no: after launch (Ledger 12/16 1:44 PM) |
 | 9 | Apply `2026_12_16_p4_member_events.sql` (tap counter and funnel), then its check file. | his yes, then Claude Code | no |
 | 10 | Apply `2026_12_16_md_page_01_page_only_results.sql` (Maryland page). | his yes, then Claude Code | no |
@@ -192,7 +193,7 @@ The audit wins until the operator says otherwise.
 
 | # | The order | The audit | Today |
 |---|---|---|---|
-| 1 | LAUNCH-1 section 5: HITMASTERZK.COM on reels, in the first 3 seconds and on the end card | The valve: no Meta or YouTube surface names the site | Built, off. **Needs the operator's word that the valve changes** |
+| 1 | LAUNCH-1 section 5: HITMASTERZK.COM on reels, in the first 3 seconds and on the end card | The valve: no Meta or YouTube surface names the site | Built, off. The operator said yes 12/16; on at his word the evening of 12/17 |
 | 2 | 12/16 10:35 AM: count late boards and do not say so | R-C: "graded the same day" and "posted before the draw" | The second is settled by the operator. **"Graded the same day" is also untrue of boards completed days later: needs a ruling** |
 | 3 | 12/16 9:53 AM, Part 3 C: link switches become server settings | The valve entry keeps `JOIN_LINK_LIVE` in code, where the caption lint and repo scan read it | Not built. The scans cannot read a server setting; a plan comes before any move |
 | 4 | 12/16 9:53 AM, Part 1 item 9: a roster email gets Pro on sign-in | MKT-108 M3, live: the member taps a button. A roster email is then granted at once; any other waits for Admin | Not built. The only difference is the tap |

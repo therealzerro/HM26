@@ -40,11 +40,12 @@ describe('the join page', () => {
     expect(html).toMatch(/<div data-done hidden>[\s\S]*Open the free group/);
   });
   it('never names the main site or the member app, in any file', () => {
-    for (const [f, body] of Object.entries(r.files)) {
+    for (const [f, raw] of Object.entries(r.files)) {
+      const body = JOIN.origin ? raw.split(JOIN.origin).join('') : raw; // its own address is allowed
       if (f === 'privacy/index.html') { expect(body.replace(/[a-z]+@hitmasterzk\.com/g, '')).not.toMatch(/hitmasterzk/i); continue; }
       expect([f, /hitmasterzk/i.test(body)]).toEqual([f, false]);
     }
-    expect(html).not.toMatch(/rel="canonical"|og:url/); // no address of its own until the host is attached
+    if (!JOIN.origin) expect(html).not.toMatch(/rel="canonical"|og:url/); // no address of its own unless the build is told one
   });
   it('loads nothing from outside with the page; the form posts to its own host', () => {
     expect(html).not.toMatch(/<script[^>]+src=|<link[^>]+stylesheet|<iframe|@font-face|fbq|gtag|cloudflareinsights/);

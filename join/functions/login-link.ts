@@ -24,6 +24,21 @@ export const LOGIN_BOX_CONSENT = 'login-2026-12-15a';
 const EMAIL = /^[a-z0-9._%+-]{1,64}@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,24}$/;
 const TAG = /^[A-Za-z0-9_]{1,24}$/;
 
+/**
+ * LAUNCH-1 2c. 429 = the hourly limit or the one-minute wait ("many"). When the mail provider refuses, the service answers with a
+ * fault like any other, so our own count of links sent today decides between "day" and the plain failure. Any doubt = plain failure.
+ */
+async function refused(status: number, env: Env): Promise<Response> {
+  if (status === 429) return answer(429, { error: 'many' });
+  if (status >= 500) {
+    try {
+      const r = await fetch(`${new URL(env.AUTH_ENDPOINT!).origin}/rest/v1/rpc/sign_in_links_full`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: env.AUTH_PUBLIC_KEY! }, body: '{}' });
+      if (r.ok && (await r.json()) === true) return answer(503, { error: 'day' });
+    } catch { /* the plain line */ }
+  }
+  return answer(400, { error: 'try_again' });
+}
+
 export const onRequestPost = async (ctx: { request: Request; env: Env }): Promise<Response> => {
   const { request, env } = ctx;
   if (!env.AUTH_ENDPOINT || !env.AUTH_PUBLIC_KEY || !env.LOGIN_RETURN) return answer(503, { error: 'try_again' });
@@ -49,7 +64,7 @@ export const onRequestPost = async (ctx: { request: Request; env: Env }): Promis
     });
   } catch { return answer(502, { error: 'try_again' }); }
   // Too many, a refused bot check, or anything else: one plain line for the visitor, never the service's own words.
-  if (!sent.ok) return answer(sent.status === 429 ? 429 : 400, { error: 'try_again' });
+  if (!sent.ok) return refused(sent.status, env);
 
   if (b.also === true && b.consent === LOGIN_BOX_CONSENT && env.LEAD_ENDPOINT && env.LEAD_PROXY_SECRET) {
     try {

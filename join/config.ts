@@ -10,6 +10,7 @@ import { CONSENT_TEXT, CONSENT_VERSION, LIST_MAIL_LIVE, LOGIN_CONSENT_TEXT, LOGI
 import { LEAD_COPY_NEXT } from '../constants/leadCopyNext';
 import { STREAMS } from '../site/streams';
 import { MEMBER_HELP_EMAIL } from '../constants/searchSite';
+import { MEMBER_COPY } from '../constants/memberCopy';
 
 export const JOIN = {
   /** Empty until the host is attached on the operator's word. Then exactly the join host: it is used for og:image and the canonical only. */
@@ -62,6 +63,9 @@ export const LOGIN = {
   after: 'Check your email. The link works once and expires in one hour.',
   bad: COPY.bad,
   fail: COPY.fail,
+  /** Ledger 9:36 PM wording, ruled for this page in LAUNCH-1 section 0; and LAUNCH-1 2c. The same two lines as the app. */
+  many: MEMBER_COPY.tooMany,
+  day: MEMBER_COPY.dayFull,
   /** Not in the order: the share-preview sentence and the image's gold line. Drafts for Ledger. */
   description: 'Six signals a day, posted before the draw and graded the same day. Log in with your email: a one-time link, no password.',
   ogLine: 'Log in with your email. No password.',

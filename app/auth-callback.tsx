@@ -8,7 +8,7 @@ import { Text, TouchableOpacity, View } from 'react-native';
 import { router } from 'expo-router';
 import { MEMBER_COPY as C } from '@/constants/memberCopy';
 import { MemberPage, m } from '@/components/member/SignInPage';
-import { getHomeStream, saveSession, sessionFromUrl } from '@/lib/memberAuth';
+import { getHomeStream, getSession, saveSession, sessionFromUrl } from '@/lib/memberAuth';
 import { MEMBER_HOME, WEB_MEMBER, markSeen, takeNext } from '@/lib/webMember';
 
 export default function AuthCallback() {
@@ -31,7 +31,10 @@ export default function AuthCallback() {
         if (live) router.replace((WEB_MEMBER ? takeNext() ?? MEMBER_HOME : '/my-account') as never);
       } catch {
         try { window.history.replaceState(null, '', window.location.pathname); } catch { /* ignore */ }
-        if (live) setFailed(true);
+        // LAUNCH-1 2a: a second tap on a used link, in a browser that is already signed in, goes in. No new link is needed.
+        const here = await getSession().catch(() => null);
+        if (!live) return;
+        if (here) router.replace((WEB_MEMBER ? takeNext() ?? MEMBER_HOME : '/my-account') as never); else setFailed(true);
       }
     })();
     return () => { live = false; };

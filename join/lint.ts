@@ -32,7 +32,7 @@ const WORDS: { re: RegExp; rule: string }[] = [
 /** What a person or a link preview reads: visible text, the title, every meta content, every alt and label. */
 export function readable(html: string): string {
   const metas = [...html.matchAll(/<meta[^>]+content="([^"]*)"/gi)].map(m => m[1]);
-  const attrs = [...html.matchAll(/\b(?:alt|title|aria-label|placeholder|data-bad|data-fail)="([^"]*)"/gi)].map(m => m[1]);
+  const attrs = [...html.matchAll(/\b(?:alt|title|aria-label|placeholder|data-bad|data-fail|data-many|data-day)="([^"]*)"/gi)].map(m => m[1]);
   const text = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ');
   return [text, ...metas, ...attrs].join(' \n ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
 }

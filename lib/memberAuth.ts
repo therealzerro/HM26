@@ -47,7 +47,18 @@ export async function requestSignInLink(emailRaw: string, redirectTo: string, d:
       body: JSON.stringify({ email: cleanEmail(emailRaw), create_user: true, ...(botToken ? { gotrue_meta_security: { captcha_token: botToken } } : {}) }),
     });
   } catch { throw new MemberAuthError(C.sendFailed); }
-  if (!res.ok) throw new MemberAuthError(plain(res.status));
+  if (res.ok) return;
+  // LAUNCH-1 2c. 429 = our own hourly limit or the one-minute wait. The mail provider's refusal comes back as a server fault that
+  // looks like any other, so it is told apart by our own count of links sent: only a fault on a full day reads as "all sent".
+  throw new MemberAuthError(res.status >= 500 && (await linksFull(d)) ? C.dayFull : plain(res.status));
+}
+
+/** Yes when our own count says the day's links are used up. Not applied yet, or any doubt = no. */
+async function linksFull(d: Deps): Promise<boolean> {
+  try {
+    const r = await d.fetch(`${d.url}/rest/v1/rpc/sign_in_links_full`, { method: 'POST', headers: { apikey: d.anonKey, 'Content-Type': 'application/json' }, body: '{}' });
+    return r.ok && (await r.json()) === true;
+  } catch { return false; }
 }
 
 function b64urlJson(part: string): any {
@@ -90,9 +101,13 @@ export async function getSession(d: Deps = defaultDeps()): Promise<MemberSession
       method: 'POST', headers: { apikey: d.anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refresh_token }),
     });
   } catch { return s.expires_at > d.now() / 1000 ? s : null; } // offline: keep a session that is still good
-  if (!res.ok) { await clearSession(d); return null; } // refused: the member signs in again
-  const j: any = await res.json();
-  if (!j?.access_token || !j?.refresh_token) { await clearSession(d); return null; }
+  // LAUNCH-1 2a: only a plain refusal of this token ends the session. A busy or broken server, or an answer that is not the
+  // service's own, keeps it: signing the member out then would cost a second email.
+  const keep = s.expires_at > d.now() / 1000 ? s : null;
+  if ([400, 401, 403].includes(res.status)) { await clearSession(d); return null; }
+  if (!res.ok) return keep;
+  const j: any = await res.json().catch(() => null);
+  if (!j?.access_token || !j?.refresh_token) return keep;
   const next: MemberSession = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Number(j.expires_at) || Math.floor(d.now() / 1000) + Number(j.expires_in ?? 3600), user_id: String(j.user?.id ?? s.user_id), email: j.user?.email ?? s.email };
   await saveSession(next, d);
   return next;

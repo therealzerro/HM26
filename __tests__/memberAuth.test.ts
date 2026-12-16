@@ -56,6 +56,20 @@ describe('asking for a sign-in link', () => {
   });
 });
 
+describe('LAUNCH-1 2c: the day the links run out', () => {
+  const asked = (status: number, full: unknown, fullStatus = 200) => deps(u => (u.includes('sign_in_links_full') ? (full instanceof Error ? full : { status: fullStatus, body: full }) : { status, body: {} }));
+  const DAY = "Today's sign-in links are all sent. Yours will work tomorrow morning.";
+  it('says so only when the mail was refused AND our own count says the day is full', async () => {
+    await expect(requestSignInLink('a@b.co', 'x', asked(500, true).d)).rejects.toThrow(DAY);
+    for (const x of [asked(500, false), asked(500, true, 404), asked(500, new Error('net')), asked(500, { yes: 1 })]) await expect(requestSignInLink('a@b.co', 'x', x.d)).rejects.toThrow("We couldn't send the link. Try again in a minute.");
+  });
+  it('the hourly limit and a refused request keep their own lines, and a good send never asks for the count', async () => {
+    const many = asked(429, true); await expect(requestSignInLink('a@b.co', 'x', many.d)).rejects.toThrow('try again in an hour'); expect(many.calls).toHaveLength(1);
+    const bad = asked(400, true); await expect(requestSignInLink('a@b.co', 'x', bad.d)).rejects.toThrow('Try again in a minute'); expect(bad.calls).toHaveLength(1);
+    const good = asked(200, true); await requestSignInLink('a@b.co', 'x', good.d); expect(good.calls).toHaveLength(1);
+  });
+});
+
 describe('the link coming back', () => {
   const token = jwt({ sub: 'u-9', email: 'p@example.test', exp: NOW / 1000 + 3600 });
   it('reads the session from the address', () => {
@@ -93,6 +107,22 @@ describe('the stored session', () => {
     const offline = deps(() => new Error('net'));
     await saveSession(session({ expires_at: NOW / 1000 + 30 }), offline.d);
     expect(await getSession(offline.d)).toMatchObject({ access_token: 'a' });
+  });
+  it('LAUNCH-1 2a: a busy or broken server, or an answer that is not its own, never signs the member out', async () => {
+    for (const status of [429, 500, 502, 503]) for (const [left, kept] of [[30, 'a'], [-10, null]] as const) {
+      const x = deps(() => ({ status, body: {} }));
+      await saveSession(session({ expires_at: NOW / 1000 + left }), x.d);
+      expect((await getSession(x.d))?.access_token ?? null).toBe(kept);
+      expect(x.mem.size).toBe(1); // still stored: the next try can refresh it, with no new email
+    }
+    const odd = deps(() => ({ body: { hello: 1 } }));
+    await saveSession(session({ expires_at: NOW / 1000 - 10 }), odd.d);
+    expect(await getSession(odd.d)).toBeNull(); expect(odd.mem.size).toBe(1);
+    for (const status of [400, 401, 403]) {
+      const no = deps(() => ({ status, body: {} }));
+      await saveSession(session({ expires_at: NOW / 1000 - 10 }), no.d);
+      expect(await getSession(no.d)).toBeNull(); expect(no.mem.size).toBe(0);
+    }
   });
   it('sign out clears the device even when the server cannot be reached', async () => {
     const { d, mem } = deps(() => new Error('net'));

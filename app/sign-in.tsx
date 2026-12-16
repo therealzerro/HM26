@@ -10,12 +10,19 @@
  */
 import React, { useEffect, useState } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { MEMBER_COPY as C } from '@/constants/memberCopy';
 import { MemberPage, m } from '@/components/member/SignInPage';
-import { cleanEmail, MemberAuthError, requestSignInLink, validEmail } from '@/lib/memberAuth';
+import { cleanEmail, getSession, MemberAuthError, requestSignInLink, validEmail } from '@/lib/memberAuth';
 import { BOT_CHECK_ELEMENT_ID, botCheckToken, loadBotCheck } from '@/lib/botCheck';
-import { WEB_MEMBER, rememberNext, seenBefore, signInMode, type SignInMode } from '@/lib/webMember';
+import { MEMBER_HOME, WEB_MEMBER, rememberNext, seenBefore, signInMode, takeNext, type SignInMode } from '@/lib/webMember';
+
+/** LAUNCH-1 2a: a browser that is already signed in goes in, and no link is sent. */
+async function goInIfSignedIn(): Promise<boolean> {
+  if (!(await getSession().catch(() => null))) return false;
+  router.replace((WEB_MEMBER ? takeNext() ?? MEMBER_HOME : '/my-account') as never);
+  return true;
+}
 
 export default function SignIn() {
   const { out, next, mode: asked } = useLocalSearchParams<{ out?: string; next?: string; mode?: string }>();
@@ -24,6 +31,8 @@ export default function SignIn() {
   // The first draw (and the static file) is always "Create"; a returning browser flips to "Sign in" as the page wakes.
   const [mode, setMode] = useState<SignInMode>('create');
   useEffect(() => { setMode(signInMode({ mode: typeof asked === 'string' ? asked : null, out: typeof out === 'string' ? out : null, seen: seenBefore() })); }, [asked, out]);
+  // Runs after the effect above, so the address asked for is already remembered.
+  useEffect(() => { void goInIfSignedIn(); }, []);
   const creating = mode === 'create';
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
@@ -34,6 +43,7 @@ export default function SignIn() {
     if (busy) return;
     setBusy(true); setErr(null);
     try {
+      if (await goInIfSignedIn()) return;
       const back = `${typeof window !== 'undefined' ? window.location.origin : ''}/auth-callback`;
       // Bot check (off unless the build carries a site key): one fresh token per send.
       // A bad address is refused before the visitor is asked to prove anything.

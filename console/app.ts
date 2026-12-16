@@ -108,8 +108,8 @@ async function load<T>(get: () => Promise<T>, host: HTMLElement, onClosed: () =>
 async function membersTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void, q = '', page = 0): Promise<void> {
   const M = C.members;
   const first = q === '' && page === 0;
-  const got = await load(() => Promise.all([api.members(q, page), first ? api.funnel(30) : null]), host, onClosed); if (!got) return;
-  const [m, u] = got;
+  const got = await load(() => Promise.all([api.members(q, page), first ? api.funnel(30) : null, first ? api.links() : null]), host, onClosed); if (!got) return;
+  const [m, u, k] = got;
   const f = field(M.q, { type: 'search', autocomplete: 'off' }); f.i.value = q;
   const form = h('form', { class: 'find' }, f.el, h('button', { type: 'submit' }, M.search));
   form.addEventListener('submit', ev => { ev.preventDefault(); void membersTab(api, host, onClosed, f.i.value.trim(), 0); });
@@ -117,6 +117,8 @@ async function membersTab(api: ConsoleApi, host: HTMLElement, onClosed: () => vo
   host.replaceChildren(
     h('section', null, h('h2', null, M.totals), h('p', { class: 'totals' }, total(m.total, M.total), total(m.free, M.free), total(m.pro, M.pro), total(m.active_7, M.active7), total(m.active_30, M.active30)),
       h('p', { class: 'fine' }, P.leftOut.replace('{n}', String(m.left_out))), h('p', { class: 'fine' }, M.neverOpened.replace('{n}', String(m.never_opened))), h('p', { class: 'fine' }, M.activeNote)),
+    (first && (k ? h('section', null, h('h2', null, M.links.replace('{n}', String(k.today)).replace('{cap}', String(k.cap))), h('p', { class: 'fine' }, M.linksMore.replace('{n}', String(k.last_24h)).replace('{cap}', String(k.cap))))
+      : h('section', null, h('p', { class: 'fine' }, M.linksOff)))) || '',
     (first && (u ? h('section', null, h('h2', null, M.funnel.replace('{n}', String(u.days))),
       table([M.step, M.count], (Object.keys(M.steps) as (keyof typeof M.steps)[]).map(k => [M.steps[k], u[k].toLocaleString('en-US')]), ''),
       h('p', { class: 'fine' }, M.also.replace('{a}', String(u.numbers_saved)).replace('{b}', String(u.states_picked))), h('p', { class: 'fine' }, M.funnelNote),
@@ -128,7 +130,7 @@ async function membersTab(api: ConsoleApi, host: HTMLElement, onClosed: () => vo
       table([M.col.email, M.col.id, M.col.tier, M.col.joined, M.col.seen, M.col.stream, M.col.tag],
         m.rows.map(r => [r.email, r.account, r.pro ? M.pro : M.free, when(r.joined), r.seen ? when(r.seen) : '', r.stream ?? '', r.tag ?? '']), M.none),
       (m.page > 0 || (m.page + 1) * 50 < m.found) && h('div', { class: 'row pager' }, m.page > 0 && button(M.newer, to(m.page - 1)), (m.page + 1) * 50 < m.found && button(M.older, to(m.page + 1)))),
-    h('div', { class: 'grid' }, counts(M.byDay, m.by_day, C.list.none), counts(M.byStream, m.by_stream, C.list.none), counts(M.byTag, m.by_tag, C.list.none)));
+    h('div', { class: 'grid' }, (first && k && counts(M.linksByDay, k.by_day, C.list.none)) || '', counts(M.byDay, m.by_day, C.list.none), counts(M.byStream, m.by_stream, C.list.none), counts(M.byTag, m.by_tag, C.list.none)));
 }
 
 async function listTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {

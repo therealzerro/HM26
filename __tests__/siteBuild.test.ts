@@ -445,10 +445,10 @@ describe('site copy law', () => {
     expect(rules('Florida Pick 3 and Delaware Play 3 results')).toEqual([]);
     expect(lintText('/x/', 'h1', '143 matches in 30 days', { headline: true }).map(f => f.rule)).toContain('no-aggregate-count-headline');
   });
-  it('a number inside a date is not a count; a board count still is (Ledger 2026-12-15 9:36 PM)', () => {
+  it('a date is spared only when no match word follows it (LAUNCH-1 section 0)', () => {
     const blocked = (t: string) => lintText('/x/', 'h1', t, { headline: true }).some(f => f.rule === 'no-aggregate-count-headline');
-    for (const t of ['12/12 Verified Results', 'Dec 12 verified results', 'December 12, 2026 verified results', '2026-12-12 verified']) expect(`${t}: ${blocked(t)}`).toBe(`${t}: false`);
-    for (const t of ['6/6 verified', '12/18 matched', '14/29 verified', '9 of 12 matched', '12 verified', '12/12 board: 4 matches', 'Dec 12: 3 verified']) expect(`${t}: ${blocked(t)}`).toBe(`${t}: true`);
+    for (const t of ['12/12 results', 'Dec 12 results', 'December 12, 2026', '2026-12-12 board']) expect(`${t}: ${blocked(t)}`).toBe(`${t}: false`);
+    for (const t of ['6/6 verified', '12/18 matched', '14/29 verified', '9 of 12 matched', '12 verified', '12/12 board: 4 matches', 'Dec 12: 3 verified', '12/12 Verified Results', 'Dec 12 verified results']) expect(`${t}: ${blocked(t)}`).toBe(`${t}: true`);
   });
 });
 

@@ -70,8 +70,7 @@ main .bc{margin:24px 0}
 footer{background:var(--deep);color:var(--paper);border-top:0}footer a{color:#C4B5FD}footer a:focus-visible{outline-color:var(--gold)}
 .soc{display:flex;gap:4px;margin:8px 0 12px -10px}footer nav.soc a{width:48px;height:48px;min-height:48px;margin:0;display:flex;align-items:center;justify-content:center}.soc svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ft{display:flex;align-items:center;gap:8px;font-weight:700;margin:0 0 12px}.ft svg,.sl svg{color:var(--gold);flex:none}
-.sticky.cov{justify-content:space-between;gap:12px}.sl{color:var(--paper);font-weight:700;font-size:15px;line-height:20px;display:flex;align-items:center;gap:8px}.sticky.cov .btn{width:auto;margin:0;padding:8px 18px;white-space:nowrap}
-html:not([data-st=b]) .sticky.cov{display:none}
+
 @media(min-width:900px){.tl b{font-size:40px;line-height:46px}.tl.cv b{height:46px}.tl.cv s{width:24px;height:32px}.tl u{font-size:11px}.tl.cv u{font-size:10px}}
 `.trim().replace(/\n/g, '');
 

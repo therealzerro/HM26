@@ -80,7 +80,7 @@ describe('the redrafted list lines (drafts, switch off)', () => {
   it('the switch is OFF: the pages and the consent read as they did', () => {
     expect(LIST_MAIL_LIVE).toBe(false);
     expect(CONSENT_VERSION).toBe('2026-12-15a');
-    expect(COPY.done).toMatch(/starts soon/);
+    expect(COPY.done).toBe("You're on the list. Today's board is open now."); // SITE-FIX-1: no email is promised while none is sent
     expect(leadPrivacy()).toContain('No email is sent yet.');
     expect(privacyParas().length).toBe(5); // + the log-in page's paragraph (Part B)
   });

@@ -115,7 +115,9 @@ details.more{margin:0 0 16px}details.more summary{min-height:48px;line-height:48
 footer{border-top:1px solid var(--rule);padding:32px 16px 96px;font-size:16px;line-height:24px;color:var(--small)}
 footer nav a{display:inline-block;min-height:48px;line-height:48px;margin-right:18px}footer nav.sts{margin-top:8px}
 .sticky{position:fixed;left:0;right:0;bottom:0;height:64px;background:var(--night);box-shadow:0 -2px 10px rgba(10,10,15,.35);display:flex;align-items:center;padding:0 16px;z-index:5}
-.sticky[hidden]{display:none}.sticky .btn{min-height:48px}
+.sticky{gap:8px}.sticky[hidden]{display:none}.sticky .btn{min-height:48px;margin:0;padding:4px 10px;max-width:none;font-size:15px;line-height:18px}.sticky .btn.app{flex:0 0 auto;width:auto;padding:4px 14px;white-space:nowrap}.sticky .btn.fb{flex:1 1 0;width:auto;min-width:0;background:none;color:var(--paper);border:2px solid var(--paper)}
+.res.lat{table-layout:fixed;width:100%}.res.lat th,.res.lat td{padding:6px 0;vertical-align:middle;white-space:normal}.res.lat tbody tr{height:72px}.res.lat th:first-child{width:35%;padding-right:6px}.res.lat td:nth-child(2),.res.lat thead th:nth-child(2){padding-right:16px}.res.lat td:nth-child(3),.res.lat thead th:nth-child(3){padding-left:0;padding-right:16px}.res.lat tbody th{font-size:clamp(14px,4.4vw,18px);line-height:20px}.lat .gm,.lat .dt{display:block;font-weight:400;font-size:13px;line-height:17px;color:var(--small);white-space:nowrap}
+.res.lat td .sig{display:flex;flex-wrap:nowrap;gap:3px;margin:0}.res.lat td .sig b{flex:0 1 34px;width:auto;min-width:0;height:36px;font-size:20px;border-radius:8px}.lat .dt{margin-top:3px;font-size:clamp(11px,3.5vw,13px)}.lat .none{font-size:20px;color:var(--small)}
 .sample{background:var(--ink);color:var(--paper);text-align:center;font-weight:700;padding:6px}
 .js .board.graded .pick.m .sig,.js .board.graded .pick.m .lab{opacity:0}
 .js .board.graded.in .pick.m .sig{animation:mark .24s ease-out forwards;animation-delay:calc(var(--i)*.12s)}
@@ -143,7 +145,7 @@ const LEAD = {
   /** LAUNCH-1 3b, Ledger's words: the first door from the second welcome on. */
   again: 'Log in free. Your six stay open.',
   noScript: ['Turn on JavaScript to open all six, or ', 'join the free group on Facebook', '.'],
-  done: LIST_MAIL_LIVE ? LEAD_COPY_NEXT.siteDone : "You're on the list. The daily email starts soon. Until then, today's numbers are on this page every morning.",
+  done: LIST_MAIL_LIVE ? LEAD_COPY_NEXT.siteDone : "You're on the list. Today's numbers are on this page every morning.",
   bad: "That doesn't look like an email address. Check it and try again.",
   fail: 'Something went wrong. Try again in a minute.',
 } as const;
@@ -234,12 +236,13 @@ const labelOf = (m: MatchRow) => (m.match_type === 'straight' ? COPY.straight : 
 // MKT-111 header, footer band and covered-numbers bar. Words are Ledger's.
 const HEADER = { since: 'On the record since Apr 9, 2026', login: 'Log in' } as const;
 const FOOTER = { line: 'Six signals a day. Posted before the draw.' } as const;
-const STICKY = { line: "5 of today's 6 are covered", button: 'Open them' } as const;
+/** The bottom bar: two doors, the web app first, the same on every page that carries it (SITE-FIX-1, item 2). */
+const STICKY = { app: 'Log in free' } as const;
 
 // ── Layout (2.1, 2.10) ──────────────────────────────────────────────────────
 interface LayoutIn {
   path: string; type: PageType; title: string; description: string; crumbs?: [string, string][];
-  hero?: string; body: string; index?: boolean; sticky?: boolean; stickyLabel?: string; wide?: boolean; sample?: boolean;
+  hero?: string; body: string; index?: boolean; sticky?: boolean; wide?: boolean; sample?: boolean;
   /** MKT-111: the board card's state on this page (a, b, d, e). Pages with a card get the covered-numbers bar. */
   st?: string;
   /** SEO order 6: the instant (or, for a page of fixed words, the date) the page's own data was last stored. Printed and used as lastmod. */
@@ -290,10 +293,9 @@ function layout(ctx: Ctx, p: LayoutIn): Page {
   const upd = p.updated && !all.includes('class="upd') ? `<p class="upd small">${esc(fmtUpdated(p.updated))}</p>\n` : '';
   const beacon = ctx.analyticsToken
     ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(ctx.analyticsToken)}"}'></script>` : '';
-  const card = !!p.st && leadOpen();
-  const sticky = p.sticky === false ? '' : card
-    ? `<div class="sticky cov" hidden><span class="sl">${BOLT}${STICKY.line}</span><a class="btn" href="#email" data-open>${STICKY.button}</a></div>`
-    : `<div class="sticky" hidden><a class="btn" href="${esc(freeUrl(ctx, p.type, 'sticky'))}" rel="noopener">${p.stickyLabel ?? COPY.button}</a></div>`;
+  const app = SITE.siteDoors.freeAccountUrl;
+  const sticky = p.sticky === false ? ''
+    : `<div class="sticky" hidden>${app ? `<a class="btn app" href="${esc(app)}">${STICKY.app}</a>` : ''}<a class="btn${app ? ' fb' : ''}" href="${esc(freeUrl(ctx, p.type, 'sticky'))}" rel="noopener">${COPY.button}</a></div>`;
   const html = `<!doctype html>
 <html lang="en"${p.st ? ` data-st="${p.st}"` : ''}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1059,17 +1061,22 @@ function stateQuestions(s: Stream): string {
   return qs.map(([q, a, rl]) => `<h3${rl ? ' data-rl' : ''}>${esc(q)}</h3>\n<p>${a}</p>`).join('\n');
 }
 
-/** Every stream's latest draw on record, one row a stream, each linked to its state page. */
+/**
+ * Every stream's latest draws on record, one row a stream, each linked to its state page. SITE-FIX-1 (Ledger 12/16 2:57 PM):
+ * State and game | Midday | Evening. A draw is its three tiles with the date under them, in one cell; a part of the day with no draw is a dash.
+ */
 function latestTable(ctx: Ctx, list: Stream[], caption: string): string {
   const row = (s: Stream) => {
     const rs = ctx.data.results.filter(r => r.jurisdiction === s.code && s.sessions.includes(r.session));
-    const parts = s.sessions.map(z => {
+    const cell = (z: Stream['sessions'][number]) => {
       const d = rs.filter(r => r.session === z).map(r => r.date_et).sort().pop();
-      return d ? `<span class="small">${esc(drawName(s, z))}, ${fmtShort(d)}</span> ${rs.filter(r => r.session === z && r.date_et === d).sort(byDraw).map(cellRow).join('')}` : '';
-    }).filter(Boolean).join('<br>');
-    return `<tr><th scope="row"><a href="/${s.slug}/">${esc(s.name)}</a><br><span class="small">${esc(s.game)}</span></th><td>${parts || '<span class="small">Not on record</span>'}</td></tr>`;
+      if (!d) return `<td><span class="none" role="img" aria-label="${s.sessions.includes(z) ? 'Not on record' : 'No draw'}">-</span></td>`;
+      const on = rs.filter(r => r.session === z && r.date_et === d).sort(byDraw);   // the last one of that part of the day; the state page has them all
+      return `<td>${cellRow(on[on.length - 1])}<span class="dt">${fmtShort(d)}${on.length > 1 ? `, +${on.length - 1} more` : ''}</span></td>`;
+    };
+    return `<tr><th scope="row"><a href="/${s.slug}/">${esc(s.name)}</a><span class="gm">${esc(s.game)}</span></th>${cell('midday')}${cell('evening')}</tr>`;
   };
-  return `<div class="tw"><table class="res"><caption class="small" data-rl>${esc(caption)}</caption><thead><tr><th scope="col">State and game</th><th scope="col">Latest draws</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
+  return `<div class="tw"><table class="res lat"><caption class="small" data-rl>${esc(caption)}</caption><thead><tr><th scope="col">State and game</th><th scope="col">Midday</th><th scope="col">Evening</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
 }
 const gameLinks = (ctx: Ctx) => GAME_PAGES.filter(g => openStreams(ctx).some(s => gamePageOf(s) === g)).map(g => `<a href="/${g.slug}/">${esc(g.name)}</a>`).join(' &middot; ');
 

@@ -87,7 +87,6 @@ describe('the hard gate at the build', () => {
     for (const n of SECRET) expect(card).toContain(`<b>${n}</b>`);
     expect(card).toContain(`<div class="tl bx" role="img" aria-label="Number posted 3rd: ${SECRET[1].split('').join(' ')}, box match in Florida midday"><i>#3</i><b>${SECRET[1]}</b><u>BOX MATCH</u></div>`);
     expect(card).not.toContain('tl cv');
-    expect(h).not.toMatch(/<div class="sticky cov" hidden>[\s\S]*<html[^>]*data-st="b"/);
     expect(h).toContain('<html lang="en" data-st="d">');
   });
   it('late-board rule holds in the card: a board set after the first cutoff makes no "before" claim, in the page or in what the script may print', () => {

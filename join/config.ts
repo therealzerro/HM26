@@ -39,7 +39,9 @@ export const COPY = {
   consent: CONSENT_TEXT,
   below: 'A signal is one of the six combinations HitMaster posts each day. It is an entry on the record, not a prediction. HitMaster does not claim its signals are more likely to draw than any other combination.',
   footer: '18+ only. Not affiliated with or endorsed by any state or provincial gaming agency.',
-  done: LIST_MAIL_LIVE ? LEAD_COPY_NEXT.joinDone : "You're on the list. The daily email starts soon. Until then, the board is in the free group every morning.",
+  done: LIST_MAIL_LIVE ? LEAD_COPY_NEXT.joinDone : "You're on the list. Today's board is open now.",
+  /** SITE-FIX-1 (Ledger 12/16 2:57 PM): two doors after sign-up, the web app first, by this host's own log-in page. */
+  doneLogin: 'Log in free',
   doneButton: 'Open the free group',
   // Not in the order's join copy; taken from Part 1, which gives the only error lines.
   bad: "That doesn't look like an email address. Check it and try again.",

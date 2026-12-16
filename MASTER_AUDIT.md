@@ -319,7 +319,16 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Owed:** real pictures of the site home before 8:45 AM ET and after the last draw is graded.
 - **Ledger 12/16 1:44 PM:** the deploy sitting and stage 2b wait until after launch; the Admin app change stays uncommitted until then. WEB-2 section 3 (ticker) replaced; WEB-2 stays queued behind the real domain.
 
-### OPS-17 — THE OPERATOR DOOR (step 4.3; Ledger 12/16 9:53 AM, Part 2 item 2; operator asked for it 12/16) — BUILT, migration NOT applied, not deployed (2026-12-16)
+### SITE-FIX-1 — RESULTS TABLE, BOTTOM BAR, JOIN PAGE AFTER SIGN-UP (Ledger 12/16 2:57 PM ET) — BUILT, not published (2026-12-16)
+
+- **Fault:** on /results/ and the four game pages each draw was loose text (label, then tiles) in one wide cell, so a long label pushed its tiles to the next line.
+- **Fix:** State and game | Midday | Evening. A draw is one cell: three tiles that never wrap, the date under them. A part of the day with no draw is a dash. Every row is 72 px. Home has no such table; the state pages' day tables were already one line a draw and did not change.
+- **Two draws in one part of the day** (DC, GA, TN, TX): the table shows the latest and says "+1 more"; the state page has every one. My choice, flagged to Ledger.
+- **Bottom bar:** "Log in free" (web app) then "Join the free group on Facebook", the same on every page that carries it. It replaces "5 of today's 6 are covered / Open them" on home and the state pages. Pro, privacy and terms still carry no bar.
+- **Join page after sign-up:** "You're on the list. Today's board is open now." then "Log in free" (own /login/) and "Open the free group". The site's own after-sign-up line made the same email promise; it now reads "You're on the list. Today's numbers are on this page every morning." (flagged).
+- **Tests:** the suite checks that a draw's tiles and date share one cell; `npm run check:results-table` measures it in a browser at 320, 390 and 430 px, on the built site or a live address. Pictures (made-up draws on the right-hand side): `docs/site_fix_1/`.
+
+### OPS-18 — THE OPERATOR DOOR (step 4.3; Ledger 12/16 9:53 AM, Part 2 item 2; operator asked for it 12/16) — BUILT, migration NOT applied, not deployed (2026-12-16)
 
 - **Account, operator only:** one row, "Operator console", under the Free / Pro switch; opens the console in a new tab, where its own sign-in stays. No address yet = "Console not set up yet". Members see neither.
 - **The address is not in the bundle, the repo or this file.** It is stored on the operator's own row of `internal_accounts` and goes out only in that account's answer from `operator_preview_state()`. The app opens it only if it is a plain https address.

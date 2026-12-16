@@ -231,7 +231,7 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
     expect(order.every(i => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect((h.match(/<h1/g) ?? []).length).toBe(1);
-    expect(h).toMatch(/<div class="sticky cov" hidden><span class="sl">.*?5 of today's 6 are covered<\/span><a class="btn" href="#email" data-open>Open them<\/a>/);
+    expect(h).toMatch(/<div class="sticky" hidden><a class="btn app" href="https:\/\/app\.hitmasterzk\.com\/sign-in">Log in free<\/a><a class="btn fb" href="https:\/\/www\.facebook\.com\/groups\/[^"]*" rel="noopener">Join the free group on Facebook<\/a><\/div>/);
     expect(h).toContain('<html lang="en" data-st="b">');
   });
   it('before 8:45 (state A) says when the board posts and shows yesterday\'s graded board, all six, with the field', () => {
@@ -642,6 +642,30 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
         // 2026-12-16: late boards are shown since 1b, so the page may not say they are left out.
         expect(text(page('/how-we-grade/'))).not.toMatch(/only (if|when) (it|the board) was set before|not shown and not graded/);
       });
+      it('SITE-FIX-1: a draw is one cell, its tiles and then its date; every row has a Midday and an Evening cell', () => {
+        for (const path of ['/results/', '/pick-3/', '/cash-3/', '/daily-3/', '/play-3/']) {
+          const t = /<table class="res lat">[\s\S]*?<\/table>/.exec(page(path))![0];
+          expect(t).toContain('<th scope="col">State and game</th><th scope="col">Midday</th><th scope="col">Evening</th>');
+          const rows = [...t.split('<tbody>')[1].matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(m => m[1]);
+          expect(rows.length).toBeGreaterThan(1);
+          for (const r of rows) {
+            const cells = [...r.matchAll(/<td>([\s\S]*?)<\/td>/g)].map(m => m[1]);
+            expect(cells).toHaveLength(2);
+            for (const c of cells) expect(c).toMatch(/^(<span class="sig"[^>]*>(<b>\d<\/b>){3}<\/span><span class="dt">[A-Z][a-z]{2} \d{1,2}(, \+\d more)?<\/span>|<span class="none" role="img" aria-label="(No draw|Not on record)">-<\/span>)$/);
+          }
+        }
+        const la = /<a href="\/louisiana\/">[\s\S]*?<\/tr>/.exec(page('/results/'))![0];
+        expect(la).toMatch(/<\/th><td><span class="none" role="img" aria-label="No draw">-<\/span><\/td><td><span class="sig"/);
+        // the styles that keep a draw on its line (measured in a browser by npm run check:results-table)
+        const css = page('/results/');
+        for (const rule of ['.res.lat{table-layout:fixed;width:100%}', '.res.lat tbody tr{height:72px}', '.res.lat td .sig{display:flex;flex-wrap:nowrap;']) expect(css).toContain(rule);
+      });
+      it('SITE-FIX-1: one bottom bar, two doors, the web app first, on every page that carries it', () => {
+        const bars = built.pages.map(p => /<div class="sticky[\s\S]*?<\/div>/.exec(p.html)?.[0]).filter((b): b is string => !!b);
+        expect(bars.length).toBeGreaterThan(40);
+        for (const b of bars) expect([...b.matchAll(/<a [^>]*>([^<]*)<\/a>/g)].map(m => m[1])).toEqual(['Log in free', 'Join the free group on Facebook']);
+        expect(built.pages.map(p => p.html).join('')).not.toContain('sticky cov');
+      });
       it('6. every page: self canonical, lang, an Updated line from its data, sized images; titles and descriptions unique; sitemap index with lastmod', () => {
         const titles = new Map<string, string>(); const descs = new Map<string, string>();
         for (const p of built.pages) {
@@ -767,7 +791,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     expect((card.match(/<b>\d{3}<\/b>/g) ?? []).length).toBe(1);                      // one number, and no other digits in the card's tiles
     expect(text(card)).toContain("Set before today's Florida draws. One is open; your email opens the other five.");
     expect(card).toContain('data-lead="site_stream" data-stream="florida"');
-    expect(h).toMatch(/<div class="sticky cov" hidden>.*?5 of today's 6 are covered.*?Open them<\/a><\/div>/);
+    expect(h).toMatch(/<div class="sticky" hidden><a class="btn app" href="https:\/\/app\.hitmasterzk\.com\/sign-in">Log in free<\/a><a class="btn fb" href="https:\/\/www\.facebook\.com\/groups\/[^"]*" rel="noopener">Join the free group on Facebook<\/a><\/div>/);
     const early = buildSite({ now: at('08:00'), fixtures: withResults(40, ['FL']) }).pages.find(x => x.path === '/florida/')!.html;
     const c2 = early.slice(early.indexOf('<section class="bc" data-card'), early.indexOf('<nav class="jump"'));
     expect(text(c2)).toContain("Today's board posts at 8:45 AM Eastern.");
@@ -900,7 +924,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
         const t = text(h);
         for (const line of ['Email address', 'Open all six, free', 'One email a day. Free. Unsubscribe any time. 18 and over. No password. No card.', 'or join the free group on Facebook',
 
-          "You're on the list. The daily email starts soon. Until then, today's numbers are on this page every morning."]) expect(t).toContain(line);
+          "You're on the list. Today's numbers are on this page every morning."]) expect(t).toContain(line);
         expect(h).toContain("That doesn't look like an email address. Check it and try again.".replace("'", '&#39;').replace('&#39;', "'"));
         expect(h).toContain('Something went wrong. Try again in a minute.');
         expect(h).toMatch(/<noscript><p class="ns">Turn on JavaScript to open all six, or <a href="[^"]*" rel="noopener">join the free group on Facebook<\/a>\.<\/p><\/noscript>/); // ruling Q1: the one line, no second path

@@ -29,15 +29,16 @@ describe('the join page', () => {
       'One email a day. Free. Unsubscribe any time. 18 and over.',
       'A signal is one of the six combinations HitMaster posts each day. It is an entry on the record, not a prediction. HitMaster does not claim its signals are more likely to draw than any other combination.',
       '18+ only. Not affiliated with or endorsed by any state or provincial gaming agency.',
-      "You're on the list. The daily email starts soon. Until then, the board is in the free group every morning.",
+      "You're on the list. Today's board is open now.", 'Log in free',
       'Open the free group',
     ]) expect(text).toContain(line);
     expect(html).toContain(`data-consent="${CONSENT_VERSION}"`);
   });
-  it('links only to the free group (once, shown after submit) and to its own front and privacy pages', () => {
+  it('links only to the free group (once, shown after submit) and to its own front, log-in and privacy pages', () => {
     const hrefs = [...html.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1]);
-    expect(hrefs.sort()).toEqual(['/', '/privacy/', JOIN.freeGroup].sort());
-    expect(html).toMatch(/<div data-done hidden>[\s\S]*Open the free group/);
+    expect(hrefs.sort()).toEqual(['/', '/login/', '/privacy/', JOIN.freeGroup].sort());
+    expect(html).toMatch(/<div data-done hidden>[\s\S]*<a class="btn" href="\/login\/">Log in free<\/a>\s*<a class="btn two" [^>]*>Open the free group<\/a><\/div>/); // the web app first
+    expect(html).not.toMatch(/daily email starts|starts soon/);
   });
   it('never names the main site or the member app, in any file', () => {
     for (const [f, raw] of Object.entries(r.files)) {

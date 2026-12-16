@@ -514,8 +514,27 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
       expect(text(page('/wisconsin/'))).not.toContain('was called');
       expect(text(page('/minnesota/'))).not.toMatch(/\bEvening,/);                                  // one unnamed daily draw
       expect(text(page('/tri-state/'))).toContain('Tri-State Pick 3 is one draw shared by Maine, New Hampshire and Vermont.');
-      const az = text(page('/arizona/'));                                                           // not confirmed: nothing of ours stands in
-      expect(az).toContain('The numbers drawn.'); expect(az).not.toContain('Arizona Lottery'); expect(az).not.toContain('calls its draws');
+      const az = text(page('/arizona/'));                                                           // agency not read: it is not named
+      expect(az).toContain('The numbers drawn, Midday and Evening.'); expect(az).not.toContain('Arizona Lottery'); expect(az).not.toContain('calls its draws');
+    });
+    it('Ledger 7:06 PM: the seven streams take draw names from the supplied listing; agency and former names stay blank', () => {
+      const { LISTED_DRAWS, titleDraws } = require('../site/streams'); const { streamTitle, streamDescription } = require('../site/render');
+      const st = (c: string) => STREAMS.find((x: { code: string }) => x.code === c);
+      expect(Object.keys(LISTED_DRAWS).sort()).toEqual([...NAMING_NOT_CONFIRMED].sort());
+      for (const c of NAMING_NOT_CONFIRMED) expect(st(c).naming).toBeUndefined();
+      expect(streamTitle(st('AZ'))).toBe('Arizona Pick 3 Results: Midday & Evening Winning Numbers');
+      expect(streamTitle(st('IL'))).toBe('Illinois Pick 3 Results: Midday & Evening Winning Numbers');
+      expect(streamTitle(st('KS'))).toBe('Kansas Pick 3 Results: Midday & Evening Winning Numbers');
+      expect(streamTitle(st('MO'))).toBe('Missouri Pick 3 Results: Midday & Evening Winning Numbers');
+      expect(streamTitle(st('TN'))).toBe('Tennessee Cash 3 Results: Morning, Midday & Evening');
+      expect(streamTitle(st('W.Canada'))).toBe('Western Canada Pick 3 Results & Winning Numbers');
+      expect(streamTitle(st('NC'))).toBe('North Carolina Pick 3 Results & Winning Numbers');   // the two-draw form is 64 characters: FLAGGED
+      expect(text(page('/north-carolina/'))).toContain('North Carolina calls its draws Daytime and Evening.');
+      expect(text(page('/tennessee/'))).toContain('Tennessee holds three Cash 3 draws a day: Morning, Midday and Evening.');
+      expect(titleDraws(st('NC'))).toEqual(['Daytime', 'Evening']); expect(drawName(st('NC'), 'midday')).toBe('Daytime');
+      expect(drawName(st('TN'), 'midday')).toBe('Midday'); expect(drawName(st('W.Canada'), 'evening')).toBe('Daily draw');
+      for (const c of NAMING_NOT_CONFIRMED) { expect(streamTitle(st(c)).length).toBeLessThanOrEqual(60); expect(streamDescription(st(c)).length).toBeLessThanOrEqual(155); }
+      for (const s of STREAMS) expect(`${s.code}: ${/\d\s?[ap]m|\d:\d\d/i.test(streamTitle(s) + streamDescription(s))}`).toBe(`${s.code}: false`);   // no draw time anywhere
     });
     it('"winning numbers" stands only in the title, the description, a results heading and a results caption', () => {
       const h = page('/florida/');

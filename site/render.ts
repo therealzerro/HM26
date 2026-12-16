@@ -15,7 +15,7 @@ import { CONSENT_TEXT, CONSENT_VERSION, LIST_MAIL_LIVE, type SourcePage } from '
 import { LEAD_COPY_NEXT } from '../constants/leadCopyNext';
 import { FIRST_DRAW_ET, SITE, withUtm, type PageType, type Scope } from './config';
 import { VERBATIM } from './lint';
-import { STREAMS, drawName, streamByCode, streamLabel, titleDraws, type Stream } from './streams';
+import { LISTED_DRAWS, STREAMS, drawName, streamByCode, streamLabel, titleDraws, type Stream } from './streams';
 import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
 import { maxFor } from '../lib/resultGuard';
 import { STATS_CSS, MIN_DRAWS, NOT_ENOUGH, count, digitsTable, pairsTable } from './stats';
@@ -809,7 +809,10 @@ const COUNT_WORD = ['', 'one', 'two', 'three', 'four'];
 /** Title, 60 characters or fewer: the ruled form, then the one-draw form, then the postal form. */
 export function streamTitle(s: Stream): string {
   const d = titleDraws(s);
+  // Ledger 7:06 PM: the multi-draw title, for a stream whose three draw names come from the supplied listing (Tennessee).
+  const multi = !s.naming && (LISTED_DRAWS[s.code]?.length ?? 0) > 2 ? LISTED_DRAWS[s.code] : [];
   const forms = [
+    ...(multi.length ? [`${s.name} ${s.game} Results: ${multi.slice(0, -1).join(', ')} & ${multi[multi.length - 1]}`] : []),
     ...(d.length ? [`${s.name} ${s.game} Results: ${d[0]} & ${d[1]} Winning Numbers`] : []),
     `${s.name} ${s.game} Results & Winning Numbers`,
     ...(s.abbr ? [`${s.abbr} ${s.game} Results & Winning Numbers`] : []),
@@ -837,7 +840,12 @@ export function streamDateTitle(s: Stream, date: string): string {
 /** The one sentence that says how this lottery names its draws, when that differs from the page's own grouping. */
 function drawNamesLine(s: Stream): string {
   const n = s.naming;
-  if (!n) return '';
+  if (!n) {
+    const l = LISTED_DRAWS[s.code] ?? [];   // the agency is not named for these: the state is
+    if (l.length > 2) return `${s.name} holds ${COUNT_WORD[l.length]} ${s.game} draws a day: ${listNames(l)}. This page groups them into midday and evening.`;
+    if (l.length === 2 && s.sessions.length === 2 && (l[0] !== 'Midday' || l[1] !== 'Evening')) return `${s.name} calls its draws ${l[0]} and ${l[1]}.`;
+    return '';
+  }
   if (n.draws.length > 2) return `${theLottery(s).replace(/^t/, 'T')} holds ${COUNT_WORD[n.draws.length]} ${s.game} draws a day: ${listNames(n.draws)}. This page groups them into midday and evening.`;
   if (s.sessions.length === 2 && (n.label?.midday !== 'Midday' || n.label?.evening !== 'Evening')) return `${s.name} calls its draws ${n.label!.midday} and ${n.label!.evening}.`;
   return '';

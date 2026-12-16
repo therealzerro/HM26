@@ -88,7 +88,16 @@ export const NAMING: Record<string, Naming> = {
   WI: two(ME, 'Wisconsin Lottery', 'Wisconsin Lottery'),
   WV: one('West Virginia Lottery', 'West Virginia Lottery'),
 };
-/** Could not be read on the lottery's own site on 2026-12-15 (403, 404 or a blocked fetch). Their pages keep our stored game name and plain wording. */
+/**
+ * SECOND SOURCE (Ledger 2026-12-15 7:06 PM): draw names from a results listing supplied by the operator; lottery site not read.
+ * Used only for the seven streams below. Agency name and former names stay blank for them. Where the lottery's own site was
+ * read (NAMING), the lottery's names win. No draw time is written anywhere.
+ */
+export const LISTED_DRAWS: Record<string, string[]> = {
+  AZ: ['Midday', 'Evening'], IL: ['Midday', 'Evening'], KS: ['Midday', 'Evening'], MO: ['Midday', 'Evening'],
+  NC: ['Daytime', 'Evening'], TN: ['Morning', 'Midday', 'Evening'], 'W.Canada': [],
+};
+/** Could not be read on the lottery's own site on 2026-12-15 (403, 404 or a blocked fetch). Draw names come from LISTED_DRAWS; the agency is not named. */
 export const NAMING_NOT_CONFIRMED = ['AZ', 'IL', 'KS', 'MO', 'NC', 'TN', 'W.Canada'] as const;
 
 const RAW: Stream[] = [
@@ -111,10 +120,21 @@ const RAW: Stream[] = [
 export const STREAMS: Stream[] = RAW.map(x => ({ ...x, abbr: x.covers ? undefined : x.code, naming: NAMING[x.code] }));
 
 /** The lottery's own name for the draw in this part of the day; "Daily draw" where it holds one unnamed draw a day; ours ("Midday" / "Evening") where it holds several or its names could not be read. */
-export const drawName = (st: Stream, session: 'midday' | 'evening'): string =>
-  st.naming?.label?.[session] ?? (st.naming && st.naming.draws.length === 0 && st.sessions.length === 1 ? 'Daily draw' : session === 'midday' ? 'Midday' : 'Evening');
+export const drawName = (st: Stream, session: 'midday' | 'evening'): string => {
+  const listed = LISTED_DRAWS[st.code];
+  if (st.naming?.label?.[session]) return st.naming.label[session]!;
+  if (!st.naming && listed?.length === 2 && st.sessions.length === 2) return listed[session === 'midday' ? 0 : 1];
+  const oneDraw = st.sessions.length === 1 && (st.naming ? st.naming.draws.length === 0 : listed?.length === 0);
+  return oneDraw ? 'Daily draw' : session === 'midday' ? 'Midday' : 'Evening';
+};
+/** Every draw name the stream has, from the lottery's site or, for the seven, the supplied listing. */
+export const allDraws = (st: Stream): string[] => st.naming?.draws ?? LISTED_DRAWS[st.code] ?? [];
 /** The draw names a page's title and description use: two for a two-draw game, none for one draw or for three and more. */
-export const titleDraws = (st: Stream): string[] => (st.sessions.length === 2 && st.naming?.label?.midday && st.naming.label.evening ? [st.naming.label.midday, st.naming.label.evening] : []);
+export const titleDraws = (st: Stream): string[] => {
+  if (st.sessions.length !== 2) return [];
+  if (st.naming) return st.naming.label?.midday && st.naming.label.evening ? [st.naming.label.midday, st.naming.label.evening] : [];
+  return LISTED_DRAWS[st.code]?.length === 2 ? LISTED_DRAWS[st.code] : [];
+};
 
 export const streamByCode = (code: string) => STREAMS.find(x => x.code === code);
 /** Display name for a matched jurisdiction on the record ("Tri-State (Maine, New Hampshire, Vermont)"). */

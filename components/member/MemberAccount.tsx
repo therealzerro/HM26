@@ -19,6 +19,8 @@ import { Helmet } from '@/components/member/Brand';
 import Receipt from 'lucide-react-native/dist/esm/icons/receipt';
 import History from 'lucide-react-native/dist/esm/icons/history';
 import BookOpen from 'lucide-react-native/dist/esm/icons/book-open';
+import MapPin from 'lucide-react-native/dist/esm/icons/map-pin';
+import { HOW_COPY } from '@/lib/howToPlay';
 import Shield from 'lucide-react-native/dist/esm/icons/shield';
 import FileText from 'lucide-react-native/dist/esm/icons/file-text';
 import MessageCircle from 'lucide-react-native/dist/esm/icons/message-circle';
@@ -228,7 +230,8 @@ export default function MemberAccount() {
           <Text style={s.sectionLabel}>{L.secHistory}</Text>
           {navRow(<Receipt size={22} color={colors.gold} />, C.ledger.record, C.tools.record, go('/track-record'))}
           {navRow(<History size={22} color={colors.cyan} />, C.slates.past, C.slates.pastSub, go('/replay'))}
-          {navRow(<BookOpen size={22} color={colors.primary} />, C.book.learn, C.book.learnSub, go('/learn'), true)}
+          {navRow(<BookOpen size={22} color={colors.primary} />, C.book.learn, C.book.learnSub, go('/learn'))}
+          {navRow(<MapPin size={22} color={colors.cyan} />, HOW_COPY.title, HOW_COPY.subtitle, go('/how-to-play'), true)}
         </View>
 
         <View style={s.section}>

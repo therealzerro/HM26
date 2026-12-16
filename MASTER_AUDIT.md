@@ -341,6 +341,31 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 - **Live check 4:20 PM ET:** site, join and web app all serve `b125937`; `check:results-table` on the live site 33 of 33; the bar opens the web app's sign-in; both join pages carry their bot-check keys; all three still noindex.
 
+### LAUNCH-1 SECTION 7 — HOW TO PLAY (member app only) — ON main (2026-12-16), not published
+
+- **What:** `/how-to-play` (member build only; hidden from the tab bar), one screen per state. It shows:
+  - the game's name and the lottery's name (`site/streams.ts` NAMING, read 12/15);
+  - the draws and the draw times from the Q3 table (`site/drawTimes.ts`);
+  - the ways to play as each lottery names them (`constants/howToPlayRead.ts`, read 12/16 on the lotteries' own domains only);
+  - one link, "Prizes and rules: see the {lottery} site", to the lottery's own https address, with no query string;
+  - an 18+ line.
+
+  It carries no prize amount, price or odds, no affiliate or tracking link, and no ticket sale.
+- **Who sees what:** Free sees their own state, and other states show a lock that opens the Pro sheet (new origin `howto`: client list, draft p4 migration regex, console label). Pro sees every state. A Free member with no state gets a button to Profile.
+- **Doors:** More menu, Profile (History), and a new Pro sheet line: "Every state: how to play, with the official link".
+- **Read 12/16:**
+  - **Ways to play shown:** 24 streams.
+  - **Link only (could not be read):** AZ, IL, NC, TN (refused the reader); IA (server error); KY, OH, QC, WV, OK (script-rendered); W.Canada (its page now redirects to a domain not confirmed as theirs); NY (its terms bar automated access, so it was not fetched).
+  - **Link only, read but no names listed:** KS, SC.
+  - **Link only, page contradicts itself:** ID (3-way vs 4-way).
+
+  Where the game page was not read, the link is the agency's home address.
+- **LEDGER CHECK:**
+  - The names came through a page reader that summarizes. They are as it returned them from each lottery's own page, but they are not checked character by character.
+  - Washington's own address contains a word we never print. The address is opened and never shown or read aloud.
+- **Never public:** a test checks that `site/`, `join/`, email templates and edge functions hold no How to play. Pictures: `docs/launch1_s7/` (390, 1024, Free, Pro). `__tests__/howToPlay.test.ts` has 7 tests.
+- **Rides:** member-deploy (PUBLISH BATCH step 4).
+
 ### WEB-2 SECTION 4 PLAN — THE PLAYED LOG (Ledger 1:36 PM; 6:29 PM: plan only) — plan on main (2026-12-16), nothing built
 
 - `docs/plans/WEB2_S4_PLAYED_LOG.md`, one page: one table `member_plays` (no stored grade: plays are graded on read against `histories`, so corrections re-grade by themselves); 6 functions behind `is_pro()`; server cutoff = the draw's result is in (LEDGER CHECK: not a clock time, because some streams have no known draw time); "I played this" sheet on the signal detail and the Number Book; My plays (list, calendar, by state, own totals on the member's own page only); sharing asked once at the first match, off by default; Free taps open the Pro sheet; console row: plays logged and matched per day, no member detail.

@@ -44,6 +44,7 @@ import { AnchorCrop } from '@/components/member/Brand';
 import { LoadFailed, go, useMemberLoad } from '@/components/member/parts';
 import { addDays, boardState, easternClock, getBoards, getMatches, getResults, numberPath, waitingLine, type ResultRow, type Scope } from '@/lib/memberData';
 import { getHomeStream, getSession } from '@/lib/memberAuth';
+import { HOW_COPY } from '@/lib/howToPlay';
 import { tickerLines } from '@/lib/memberTicker';
 import { Ticker } from '@/components/member/Ticker';
 import { scoreSeries, toPickItem } from '@/lib/memberBoardView';
@@ -78,6 +79,7 @@ function OverflowSheet({ visible, onClose, scope, pro }: { visible: boolean; onC
           {row(C.tools.check, go('/check'))}
           {row(C.tools.record, go('/track-record'))}
           {row(C.tools.learn, go('/learn'))}
+          {row(HOW_COPY.title, go('/how-to-play'))}
           {row(C.proTools.patterns, go('/patterns'), pro ? undefined : C.proTag)}
           {row(C.proTools.budget, go('/budget'), pro ? undefined : C.proTag)}
           {/* WEB-2 section 1: our accounts live here and on Profile, not on Slates. */}

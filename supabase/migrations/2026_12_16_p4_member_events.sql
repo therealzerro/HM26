@@ -10,7 +10,7 @@
 
 CREATE TABLE IF NOT EXISTS public.member_event_days (
   day_et date NOT NULL,
-  name   text NOT NULL CHECK (name ~ '^((block_open|door_facebook|door_site|claim)\.(board|pairs|patterns|budget|record|check|pill|account|more|triple|home)|number_saved|state_picked)$'),
+  name   text NOT NULL CHECK (name ~ '^((block_open|door_facebook|door_site|claim)\.(board|pairs|patterns|budget|record|check|pill|account|more|triple|home|howto)|number_saved|state_picked)$'),
   n      int  NOT NULL DEFAULT 0 CHECK (n >= 0),
   PRIMARY KEY (day_et, name)
 );

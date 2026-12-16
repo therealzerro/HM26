@@ -55,7 +55,7 @@ describe('Free is never handed a number or a place', () => {
     expect(free).toMatch(/site_board_released\(v_today, 'allday'\)/); expect(free).not.toMatch(/rows|digits|places|jsonb_agg/);
     expect(sql).toContain('REVOKE ALL ON FUNCTION public.triple_boards(date, date) FROM PUBLIC, anon, authenticated;');
     expect(sql.match(/^GRANT .*$/gm)).toEqual(['GRANT EXECUTE ON FUNCTION public.member_triple() TO authenticated;', 'GRANT EXECUTE ON FUNCTION public.triple_board_days() TO anon, authenticated;']);
-    expect(read('supabase/migrations/2026_12_16_triple_board.sql')).toMatch(/^-- DRAFT, 2026-12-16 — NOT APPLIED/);
+    expect(read('supabase/migrations/2026_12_16_triple_board.sql')).toMatch(/^-- APPLIED 2026-12-16 on the operator's yes/);
     expect(read('supabase/tests/triple_board_check.sql')).toMatch(/RAISE EXCEPTION 'RESULT %', out;\nEND \$\$;\s*$/);
   });
   it('functions not there, or an answer of another shape: nothing is shown', () => {

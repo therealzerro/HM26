@@ -19,6 +19,8 @@ H
 # P3 3.4: the home-screen icon, from assets/app-icon.png resized (assets/member/icon-*.png). Icons are fetched by the
 # browser only when a member adds the app to a home screen; they are not page pictures.
 cp assets/member/icon-180.png assets/member/icon-192.png assets/member/icon-512.png "$OUT/"
+# robots.txt of our own: without it the host answers that address with the app's page (found 2026-12-16). The header above keeps it out of search.
+printf 'User-agent: *\nAllow: /\n' > "$OUT/robots.txt"
 cat > "$OUT/manifest.webmanifest" <<'M'
 {"name":"HitMaster ZK6","short_name":"HitMaster","start_url":"/home","display":"standalone","background_color":"#0A0A0F","theme_color":"#0A0A0F","icons":[{"src":"/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/icon-512.png","sizes":"512x512","type":"image/png"}]}
 M

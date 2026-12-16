@@ -319,6 +319,17 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Owed:** real pictures of the site home before 8:45 AM ET and after the last draw is graded.
 - **Ledger 12/16 1:44 PM:** the deploy sitting and stage 2b wait until after launch; the Admin app change stays uncommitted until then. WEB-2 section 3 (ticker) replaced; WEB-2 stays queued behind the real domain.
 
+### WELCOME-2 — THE VISITOR PAGE (Ledger 12/16 3:35 PM ET; operator 12/16: "approve welcome 2 now") — ON main, live at the next site publish (2026-12-16)
+
+- **Built:** home first screen (headline, what the engine does, two doors, the 5 newest straight matches of on-time All-Day boards in 30 days, each opening that day's whole board), today's board with "5 of today's 6 are covered / Open them", find your state, three steps, Free and Pro side by side; a compact top on state and game pages. Pictures: `docs/welcome_2/` (the straight matches and their boards are real; today's number and the draw results are made up).
+- **Words checked against the engine as it runs today (free All-Day board).** Not exact, so changed on the page: "the six with the top scores" and "the six top scores" (limits on repeats and doubles also decide, so "six of the top scores"); "how its pairs are moving" (it is how often each pair has drawn in each position); "which digits draw together" (that measure has weight 0 on the All-Day board; the third one in use is which pairs came up in the latest draws); "before the first draw" (not true of every day in the last 30) and "that night" (evening results go in after midnight or the next morning). Exact as written: every combination, score from 0 to 100, results go in each day, 39 games, 42 states and provinces.
+- **Open with Ledger:** "every Pick 3 state" also names Maryland, which is not on our graded record.
+- **The standing line** now reads "an entry on the record" in the site's footer too, as on the join page.
+- **The site republishes itself from `main`** (the Publish button and the hand-off after an import or a board run: 12 runs today). Work that must wait for a yes stays on its own branch.
+- **Join page (Ledger ruling 5):** "Get on the list for the daily board email.", "Put me on the list"; title, description and share image follow. Needs a join publish.
+- **Web app:** it had no robots.txt of its own, so that address gave the app's page. One is now written at build. Needs a web app publish.
+- **Robots, real addresses, tested 3:33 and 3:40 PM ET after Ledger's change:** still the Cloudflare block on all of them (176, 176, 211 lines; www 173 to 174). FAIL.
+
 ### SITE-FIX-1 — RESULTS TABLE, BOTTOM BAR, JOIN PAGE AFTER SIGN-UP (Ledger 12/16 2:57 PM ET) — LIVE 4:14 PM ET (2026-12-16)
 
 - **Fault:** on /results/ and the four game pages each draw was loose text (label, then tiles) in one wide cell, so a long label pushed its tiles to the next line.

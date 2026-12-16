@@ -30,12 +30,13 @@ export const JOIN = {
 
 /** Ledger's copy, word for word (order of 2026-12-15, Part 2). */
 export const COPY = {
-  title: 'HitMaster ZK6: get the board by email',
-  h1: 'Get the board by email.',
+  title: 'HitMaster ZK6: get on the list for the daily board email',
+  /** Ledger 12/16 3:35 PM: the heading and the button. Nothing says when the email starts. */
+  h1: 'Get on the list for the daily board email.',
   sub: 'Six signals a day. Graded the same day across 42 states and provinces. Every match and every miss on the record.',
   email: 'Email address',
   state: 'Your state or province (optional)',
-  button: 'Send me the board',
+  button: 'Put me on the list',
   consent: CONSENT_TEXT,
   below: 'A signal is one of the six combinations HitMaster posts each day. It is an entry on the record, not a prediction. HitMaster does not claim its signals are more likely to draw than any other combination.',
   footer: '18+ only. Not affiliated with or endorsed by any state or provincial gaming agency.',

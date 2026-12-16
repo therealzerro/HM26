@@ -21,11 +21,11 @@ describe('the join page', () => {
     expect(r.files['sitemap.xml']).toBeUndefined();
   });
   it("carries Ledger's copy word for word", () => {
-    expect(html).toContain('<title>HitMaster ZK6: get the board by email</title>');
-    expect(html).toContain('<h1>Get the board by email.</h1>');
+    expect(html).toContain('<title>HitMaster ZK6: get on the list for the daily board email</title>');
+    expect(html).toContain('<h1>Get on the list for the daily board email.</h1>');
     for (const line of [
       'Six signals a day. Graded the same day across 42 states and provinces. Every match and every miss on the record.',
-      'Email address', 'Your state or province (optional)', 'Send me the board',
+      'Email address', 'Your state or province (optional)', 'Put me on the list',
       'One email a day. Free. Unsubscribe any time. 18 and over.',
       'A signal is one of the six combinations HitMaster posts each day. It is an entry on the record, not a prediction. HitMaster does not claim its signals are more likely to draw than any other combination.',
       '18+ only. Not affiliated with or endorsed by any state or provincial gaming agency.',
@@ -60,7 +60,7 @@ describe('the join page', () => {
     for (const s of ['What this page collects', 'Why', 'How to be removed', 'No email is sent yet', 'We do not sell the list']) expect(p).toContain(s);
   });
   it('open graph follows the same rules', () => {
-    expect(html).toContain('<meta property="og:title" content="HitMaster ZK6: get the board by email">');
+    expect(html).toContain('<meta property="og:title" content="HitMaster ZK6: get on the list for the daily board email">');
     const og = /<meta property="og:description" content="([^"]*)"/.exec(html)![1];
     expect(lintWords('og', og)).toEqual([]);
     expect(r.assets['og.png']).toBeTruthy();

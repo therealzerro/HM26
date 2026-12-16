@@ -299,6 +299,12 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Checks:** full suite 48 suites, 720/720 (8 new P3 tests). posted-order, pro-offer, search-site, brand-voice scans OK. Review pictures retaken: see the report on issue #3.
 - **Not done here:** nothing deployed; preview still shows `f2955a0` until the operator's member-deploy run.
 
+### MKT-113b — rulings on the 7:30 PM SEO report (Ledger 2026-12-15 8:06 PM, section 1). BUILT on the site, not deployed.
+- **1a:** New York's headings, table captions and the first state-page question read "New York Numbers results" (`wnOf` in `site/render.ts`). Meta descriptions keep their ruled form.
+- **1c:** Privacy and Terms show "Updated {Mon D, YYYY}", date only.
+- **1f:** month pages follow the state-page gate. The stream's last 7 draw days are open; older rows are in the HTML with class `x mg`, behind a gate row, with the paywalled-content markup. A month wholly older than those 7 days shows a visitor the table head and the gate row only. MINE, flagged: the gate row label "All of {Month}" and the line under it, "One email opens every row. Enter it on the {State} page." (a month page has no email box). All-states date pages unchanged.
+- **Accepted with no work:** 1b host apex and www to apex 301 at launch, Quebec French page later; 1d flags 2 to 5; 1e /about/ and /how-we-grade/ drafts await Ledger's reading.
+
 ### M5-R — WEB APP RESULTS TAB (Ledger 2026-12-15 7:39 PM, part C) — BUILT, NOT DEPLOYED
 - **What:** the member app's Results tab rebuilt on the layout a results site uses (pick a state, draws as blocks, past results by date, one all-states table), in our night theme, tiles and type. Routes: `/results` (R1 root), `/results/{slug}` (R2 state), `/results/{slug}/past/{yyyy-mm}` (R3), `/results/{slug}/calendar/{yyyy-mm}` (R4), `/results/all` (R5). An older `/results?date=` link opens R5 on that day. Tab label stays RESULTS. Maryland is not in the app.
 - **Files:** `lib/memberResultsView.ts` (arithmetic only), `constants/memberResultsCopy.ts` (every word; lines the order did not give are marked MINE), `components/member/ResultsParts.tsx` (trace bar T1, As drawn | Sorted T2, number, breadcrumb, month grid), `MemberResultsTab.tsx` (R1 to R4), `MemberResultsAll.tsx` (R5), `app/(member)/results/{_layout,index,[...path]}.tsx`. `components/member/MemberResults.tsx` removed (replaced by R5). Site: one line above the table on `/results/`.

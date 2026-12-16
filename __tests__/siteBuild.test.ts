@@ -555,6 +555,33 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
       expect(lintPage('/x/', '<title>T</title><h1>a</h1><h2 data-rl>Ohio winners</h2>').some((f: { rule: string }) => f.rule === 'no-win')).toBe(true);
       expect(lintPage('/x/', '<title>Win with Ohio Winning Numbers</title><h1>a</h1>').some((f: { rule: string }) => f.rule === 'no-win')).toBe(true);
     });
+    describe('rulings on the 7:30 PM report (Ledger 2026-12-15 8:06 PM, section 1)', () => {
+      it('1a. New York: headings, captions and the question read "New York Numbers results", never "Numbers winning numbers"', () => {
+        const ny = built.pages.filter(p => p.path.startsWith('/new-york/'));
+        expect(ny.length).toBeGreaterThan(1);
+        for (const p of ny) expect(p.html.replace(/<head>[\s\S]*?<\/head>/, '')).not.toMatch(/Numbers winning numbers/i);   // descriptions keep their ruled form
+        expect(page('/new-york/')).toContain('>New York Numbers results</h2>');
+        expect(page('/new-york/')).toContain('What are the New York Numbers results?');
+        expect(page('/florida/')).toContain('>Florida Pick 3 winning numbers</h2>');
+      });
+      it('1c. Privacy and Terms show the Updated line, date only', () => {
+        for (const path of ['/privacy/', '/terms/']) expect(page(path)).toMatch(/<p class="upd small">Updated [A-Z][a-z]{2} \d{1,2}, \d{4}<\/p>/);
+      });
+      it('1f. month pages follow the state-page gate: the last 7 draw days open, older rows in the HTML and soft gated, with the markup', () => {
+        const months = built.pages.filter(p => /^\/florida\/\d{4}-\d\d\/$/.test(p.path)).sort((a, b) => (a.path < b.path ? 1 : -1));
+        expect(months.length).toBeGreaterThan(1);
+        const rowsOf = (h: string) => h.match(/<tr id="d\d\d"[^>]*>/g) ?? [];
+        const all = months.flatMap(m => rowsOf(m.html));
+        expect(all.filter(r => !/\bmg\b/.test(r))).toHaveLength(7);                              // open rows across the whole stream
+        expect(rowsOf(months[0].html).slice(0, Math.min(7, rowsOf(months[0].html).length)).every(r => !/\bmg\b/.test(r))).toBe(true);
+        const old = months[months.length - 1].html;
+        expect(rowsOf(old).every(r => /class="x mg"/.test(r))).toBe(true);
+        expect(old).toContain('data-gate'); expect(old).toContain('aria-controls="rs"'); expect(old).toContain('"cssSelector":".mg"');
+        expect(old).toMatch(/<a class="nl" href="\/number\/\d{3}\/">/);                           // the gated rows are in the HTML
+        // All-states date pages stay as they are.
+        expect(built.pages.filter(p => p.type === 'date').every(p => !/\bmg\b/.test(p.html))).toBe(true);
+      });
+    });
     describe('SEO order (Ledger 2026-12-15 7:14 PM)', () => {
       const ldOf = (h: string) => JSON.parse(h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]) as Record<string, any>[];
       it('1. a page with a SOFT-gated block carries the paywalled-content markup in the Rich Results format; the HARD gate has none', () => {
@@ -637,7 +664,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
       expect(built.pages.some(p => /^\/[a-z-]+\/\d{4}-\d\d-\d\d\/$/.test(p.path) && !p.path.startsWith('/results/'))).toBe(false);
       const one = sd.find(p => p.path.startsWith('/connecticut/'))!;
       expect(one.html).toMatch(/<th scope="col">Day<\/th><th scope="col">Night<\/th>/);
-      expect(one.html).not.toContain('data-card'); expect(one.html).toContain('"BreadcrumbList"');
+      expect(one.html.replace(/<script[\s\S]*?<\/script>/g, '')).not.toContain('data-card'); expect(one.html).toContain('"BreadcrumbList"');   // no board card element (ruling 1f brings the gate script, which names the attribute)
       expect(one.html).not.toMatch(/"@type":"(Review|AggregateRating|Offer|Event)"/);
       const paths = new Set(built.pages.map(p => p.path));
       for (const p of [page('/florida/'), one.html, built.pages[0].html]) for (const m of p.matchAll(/<a href="(\/[a-z0-9-]+\/(?:\d{4}-\d\d(?:-\d\d)?\/)?)(?:#[a-z0-9]+)?"/g)) expect(`${m[1]} ${paths.has(m[1])}`).toBe(`${m[1]} true`);

@@ -163,7 +163,9 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
       const mine = new Map<string, ResultRow[]>();
       for (const r of since) if (r.jurisdiction === st.code && st.sessions.includes(r.session)) (mine.get(r.date_et.slice(0, 7)) ?? mine.set(r.date_et.slice(0, 7), []).get(r.date_et.slice(0, 7))!).push(r);
       const ms = [...mine.keys()].sort();
-      ms.forEach((m, i) => pages.push(streamMonthPage(ctx, st, m, mine.get(m)!, { prev: ms[i - 1], next: ms[i + 1] })));
+      // Ruling 1f (Ledger 8:06 PM): the stream's last 7 draw days are open on its month pages, as on its state page; older rows are soft gated.
+      const open = new Set([...new Set([...mine.values()].flat().map(r => r.date_et))].sort().reverse().slice(0, 7));
+      ms.forEach((m, i) => pages.push(streamMonthPage(ctx, st, m, mine.get(m)!, { prev: ms[i - 1], next: ms[i + 1], open })));
     }
     pages.push(resultsIndexPage(ctx));
     for (const g of GAME_PAGES) { const gp = gamePage(ctx, g); if (gp) pages.push(gp); }

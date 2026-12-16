@@ -760,7 +760,7 @@ export const MEMBER_MARKER = 'After you give your email, your browser keeps a ma
 const DRAFT = '<p class="card"><strong>Template draft.</strong> This page is a draft awaiting review and is not legal advice.</p>';
 export function privacyPage(ctx: Ctx): Page {
   return layout(ctx, {
-    path: '/privacy/', type: 'legal', index: false, sticky: false, crumbs: [['Privacy', '/privacy/']],
+    path: '/privacy/', type: 'legal', index: false, sticky: false, updated: REVISED, crumbs: [['Privacy', '/privacy/']],
     title: 'Privacy | HitMaster ZK6', description: 'What this site collects and what it does not.',
     body: `<h1>Privacy</h1>${DRAFT}<h2>What this site collects</h2><p>Pages on this site set no cookies. Visits are counted with Cloudflare Web Analytics, which records page views without cookies and without building a profile of a visitor.</p>
 ${leadOpen() ? `<h2>The daily email list</h2>
@@ -771,7 +771,7 @@ ${leadOpen() ? `<h2>The daily email list</h2>
 }
 export function termsPage(ctx: Ctx): Page {
   return layout(ctx, {
-    path: '/terms/', type: 'legal', index: false, sticky: false, crumbs: [['Terms', '/terms/']],
+    path: '/terms/', type: 'legal', index: false, sticky: false, updated: REVISED, crumbs: [['Terms', '/terms/']],
     title: 'Terms | HitMaster ZK6', description: 'The terms for using this site.',
     body: `<h1>Terms</h1>${DRAFT}<h2>What this site is</h2><p>${esc(VERBATIM.definition)}</p><p>This site is for information. It is for adults aged 18 and over.</p>
 <h2>Results</h2><p>${esc(VERBATIM.reference)}</p><p>${esc(VERBATIM.fairness)}</p>
@@ -823,6 +823,8 @@ const STATE = {
 } as const;
 
 // ── State pages keyed to how each state's players search (Ledger 2026-12-15 5:12 PM) ──────────────────────
+/** B3 and ruling 1a (Ledger 8:06 PM): New York's game is Numbers, so its headings and captions read "New York Numbers results", never "Numbers winning numbers". */
+const wnOf = (s: Stream) => `${s.name} ${s.game} ${s.game === 'Numbers' ? 'results' : 'winning numbers'}`;
 const NO_ARTICLE = new Set(['OLG', 'Loto-Québec']);
 /** "the Ohio Lottery" / "OLG". Empty when the lottery's own name could not be read on its site. */
 const theLottery = (s: Stream) => (s.naming ? (NO_ARTICLE.has(s.naming.lotteryName) ? s.naming.lotteryName : `the ${s.naming.lotteryName}`) : '');
@@ -881,8 +883,13 @@ function drawNamesLine(s: Stream): string {
  * One stream, one month (SEO order 2026-12-15 7:14 PM: one page for one purpose, no page per draw). Every draw of the month,
  * linked from the state page's results rows. It carries no board card: "winning numbers" never stands near HitMaster's own numbers.
  */
-export function streamMonthPage(ctx: Ctx, s: Stream, ym: string, rows: ResultRow[], o: { sample?: boolean; prev?: string; next?: string } = {}): Page {
+/** Ruling 1f. MINE, flagged: the gate row's label and the line under it (a month page has no email box of its own). */
+const MONTH_GATE = { all: 'All of {Month}', how: 'One email opens every row.', where: 'Enter it on the {State} page.' } as const;
+export function streamMonthPage(ctx: Ctx, s: Stream, ym: string, rows: ResultRow[], o: { sample?: boolean; prev?: string; next?: string; open?: ReadonlySet<string> } = {}): Page {
   const dates = [...new Set(rows.map(r => r.date_et))].sort().reverse();
+  // Ruling 1f (Ledger 8:06 PM): month pages follow the state-page gate. The stream's last 7 draw days are open; older rows are in the HTML, soft gated.
+  const shut = (d: string) => !!o.open && !o.open.has(d);
+  const anyShut = dates.some(shut);
   const of = (d: string, sess: 'midday' | 'evening') => rows.filter(r => r.date_et === d && r.session === sess).sort(byDraw);
   const cell = (rs: ResultRow[]) => rs.map(r => `<a class="nl" href="/number/${r.result_digits}/">${cellRow(r)}</a>`).join('') || '<span class="small">Not on record</span>';
   const nav = [o.prev ? `<a href="${streamMonthHref(s, o.prev)}">${fmtMonth(o.prev)}</a>` : '', o.next ? `<a href="${streamMonthHref(s, o.next)}">${fmtMonth(o.next)}</a>` : ''].filter(Boolean).join(' &middot; ');
@@ -893,7 +900,8 @@ export function streamMonthPage(ctx: Ctx, s: Stream, ym: string, rows: ResultRow
     description: `${s.name} ${s.game} winning numbers for every draw in ${fmtMonth(ym)}${titleDraws(s).length ? `, ${titleDraws(s).join(' and ')}` : ''}. Shown for reference.`,
     body: `<p class="eyebrow mono">${esc(s.abbr ? `${s.abbr} ${s.game}` : `${s.name} · ${s.game}`)}</p>
 <h1>${esc(`${s.name} ${s.game} results, ${fmtMonth(ym)}`)}</h1>
-<div class="tw"><table class="res"><caption class="small" data-rl>${esc(`${s.name} ${s.game} winning numbers, ${fmtMonth(ym)}`)}</caption><thead><tr><th scope="col">Date</th>${s.sessions.map(z => `<th scope="col">${esc(drawName(s, z))}</th>`).join('')}</tr></thead><tbody>${dates.map(d => `<tr id="d${d.slice(8)}"><th scope="row">${dateLink(d)}</th>${s.sessions.map(z => `<td>${cell(of(d, z))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+<div id="rs"><div class="tw"><table class="res"><caption class="small" data-rl>${esc(`${wnOf(s)}, ${fmtMonth(ym)}`)}</caption><thead><tr><th scope="col">Date</th>${s.sessions.map(z => `<th scope="col">${esc(drawName(s, z))}</th>`).join('')}</tr></thead><tbody>${dates.map(d => `<tr id="d${d.slice(8)}"${shut(d) ? ` class="x ${GATED_CLASS}"` : ''}><th scope="row">${dateLink(d)}</th>${s.sessions.map(z => `<td>${cell(of(d, z))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+${anyShut ? `${gateRow(MONTH_GATE.all.replace('{Month}', fmtMonth(ym)), 'rs')}<p class="small">${esc(MONTH_GATE.how)} <a href="/${s.slug}/">${esc(MONTH_GATE.where.replace('{State}', s.name))}</a></p>` : ''}
 ${s.sessions.some(z => dates.some(d => of(d, z).length > 1)) ? `<p class="small">${esc(multiLine(s.name))}</p>` : ''}
 <p class="small">${esc(refLine(s))}</p>
 ${nav ? `<p>${nav}</p>` : ''}
@@ -920,7 +928,7 @@ export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sampl
   const sdLink = (d: string) => (d >= SITE.historyStart ? `<a href="${streamMonthHref(s, d.slice(0, 7))}#d${d.slice(8)}">${fmtDay(d)}</a>` : fmtDay(d));
   const months = [...new Set(rs.filter(r => r.date_et >= SITE.historyStart).map(r => r.date_et.slice(0, 7)))];
   const gp = gamePageOf(s);
-  const cap = `<caption class="small" data-rl>${esc(`${s.name} ${s.game} winning numbers, by date`)}</caption>`;
+  const cap = `<caption class="small" data-rl>${esc(`${wnOf(s)}, by date`)}</caption>`;
   // First paragraph: the phrase players type, once; a shared draw names every member; Canada keeps its own wording.
   const intro = s.covers ? `${s.name} ${s.game} is one draw shared by ${state}.`
     : s.naming?.stateLottery ? `${s.naming.stateLottery} ${s.game} results for the last 30 days${td.length && !drawNamesLine(s) ? `, ${td[0]} and ${td[1]}` : ''}.`
@@ -982,7 +990,7 @@ ${latest ? `<div class="rcs">${latest}</div>` : '<p>No result on record yet.</p>
 ${ref}
 ${boardCard(ctx, 'site_stream', 'state', { stream: s })}
 <nav class="jump" aria-label="On this page"><a href="#results">Results</a><a href="#glance">At a glance</a><a href="#record">Our record</a><a href="#how">How to read this page</a></nav>
-<h2 id="results" data-rl>${esc(`${s.name} ${s.game} winning numbers`)}</h2>
+<h2 id="results" data-rl>${esc(wnOf(s))}</h2>
 <p>${esc(`The numbers ${theLottery(s) ? `${theLottery(s)} drew` : 'drawn'}${td.length ? `, ${td[0]} and ${td[1]}` : ''}.`)}</p>
 ${resultsHtml}
 ${ref}
@@ -1012,7 +1020,7 @@ function stateQuestions(s: Stream): string {
   const count = !known || s.code === 'OK' ? '' : draws.length > 2 ? `${COUNT_WORD[draws.length].replace(/^./, c => c.toUpperCase())} a day.`
     : draws.length === 2 ? `Two: ${draws[0]} and ${draws[1]}.` : s.sessions.length === 1 ? 'One.' : '';
   const qs: [string, string, boolean?][] = [
-    [`What are the ${s.name} ${s.game} winning numbers?`, `The latest results are in the <a href="#results">results table</a> on this page, with the last 30 days of draws.`, true],
+    [`What are the ${wnOf(s)}?`, `The latest results are in the <a href="#results">results table</a> on this page, with the last 30 days of draws.`, true],
     ...(count ? [[`How many ${s.game} drawings are there each day in ${s.name}?`, esc(count)] as [string, string]] : []),
     [`What does HitMaster post for ${s.name}?`, `${esc(VERBATIM.definition)} The six numbers are the same for every state.`],
   ];

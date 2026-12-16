@@ -35,6 +35,8 @@ import { HitCard } from '@/components/HitCard';
 import { BrandMark } from '@/components/BrandMark';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { CoveredBoard, PlanPill, PRO_COPY } from '@/components/member/ProCovered';
+import { SocialIconRow, VideoCard } from '@/components/member/Social';
+import { AnchorCrop } from '@/components/member/Brand';
 import { LoadFailed, go, streamName, useMemberLoad } from '@/components/member/parts';
 import { addDays, boardState, easternClock, getBoards, getMatches, numberPath, waitingLine, type Scope } from '@/lib/memberData';
 import { scoreSeries, toPickItem } from '@/lib/memberBoardView';
@@ -257,6 +259,7 @@ export default function MemberHome() {
 
               {board && board.kind !== 'open' && (pro || waiting !== 'before') && (
                 <View style={s.proGate}>
+                  {waiting === 'notYet' ? <AnchorCrop style={{ marginBottom: 10 }} /> : null}
                   <Text style={s.proGateTitle}>{C.board[scope]}</Text>
                   <Text style={s.proGateDesc}>
                     {waiting === 'notYet' ? (pro ? C.proNotYet : C.freeNotYet) : C.noBoard}
@@ -272,10 +275,15 @@ export default function MemberHome() {
 
               {/* 2.4: one quiet line on every board a Free member sees, every day, never tied to a match. */}
               {!pro && scope !== 'allday' && board?.kind === 'open' && <Text style={{ fontSize: 12, color: colors.textTertiary, marginTop: 8 }}>{PRO_COPY.where.boardAfter}</Text>}
+
+              {/* MKT-114 P3 (no board yet today, Free and Pro) and P2 (Free, after the board). */}
+              {waiting === 'notYet' ? <VideoCard key="waiting" place="waiting" /> : !pro ? <VideoCard key="board" place="board" /> : null}
             </View>
 
             <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textTertiary, textAlign: 'center', paddingHorizontal: theme.layout.screenInset, marginTop: 8 }}>{C.foot}</Text>
-            <View style={{ height: 40 }} />
+            <SocialIconRow />
+            {/* room for the row to scroll clear of the Check button */}
+            <View style={{ height: 104 }} />
           </>
         )}
       </ScrollView>

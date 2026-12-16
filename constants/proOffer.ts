@@ -36,6 +36,8 @@ export const PRO_OFFER_CONFIG: Record<string, string> = {
 
 /** The Pro ROOM itself — Admin hand-off buttons only. Never caption text. */
 export const PRO_GROUP_HANDOFF_KEY = 'social_pro_group_url';
+/** The room's address, for the "Pro room" row a Pro member sees in the web app (MKT-114 S2). A destination for members, never a sign-up link. */
+export const PRO_ROOM_URL = 'https://www.facebook.com/groups/hitmasterzk';
 
 /**
  * Lint patterns (brandLint consumes these; blocking on every tier).

@@ -299,6 +299,15 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Checks:** full suite 48 suites, 720/720 (8 new P3 tests). posted-order, pro-offer, search-site, brand-voice scans OK. Review pictures retaken: see the report on issue #3.
 - **Not done here:** nothing deployed; preview still shows `f2955a0` until the operator's member-deploy run.
 
+### MKT-114 — VIDEO AND SOCIAL HANDLES (Ledger 2026-12-15 8:06 PM, section 3; Q4 of the 8:57 PM order) — BUILT on the site and the web app, not deployed.
+- **Accounts:** `constants/social.ts`, one list for the app's Account rows, Home icon row and Record line, the site footer, `/about/` and the home page's `sameAs`. The Pro room address sits in `constants/proOffer.ts` (`PRO_ROOM_URL`), shown to Pro members only, never on the site.
+- **Video list:** `site/videos.ts` reads the channel's public feed once per live site build (one 5 s limit for feed and covers), keeps five whose titles pass the site word rules, and writes `/v/latest.json` (id and published date) plus our own copy of each cover. Any failure writes `[]`. `/v/*` answers the host of the site's "Log in" address only, cached 5 minutes. Channel id confirmed against the handle 12/15.
+- **Covers are our copies (my addition):** so the only request to another company is the player, after a tap. Checked in a browser on sample rows: 0 before the tap on every screen, youtube-nocookie.com only after it; a site visitor's page never asks for the list. `scripts/mkt114-shots.ts`, 44 of 44; pictures `docs/mkt114_shots/`.
+- **P1** sits in the after-email part (home, `/today/`, `/free/`); on a member's device, home only. **P3** also got the anchor picture on Home, which had none. **P5** slot is empty (`PRO_SHEET_VIDEO_ID` null).
+- **One wording change from the order:** Record reads "Receipts are posted on YouTube and Facebook." The order said "every day"; the channel's feed shows no video between 10/26 and 12/12.
+- **Open with Ledger:** "Watch the latest board." sits over whatever is newest, and the newest passing entry today is "Yesterday's Receipts" (12/12), not a board. "12/12 Verified Results" (12/13) is dropped by the no-count-headline rule, which reads "12 Verified" as a count.
+- **Not checked:** a real video playing inside the app (the checks use a stand-in page). The app reads the list from `hitmasterzk.com`, so nothing shows in the app until the site is live there with this build.
+
 ### MKT-113c — DRAW TIMES (Ledger 2026-12-15 8:06 PM, section 2; Q3 of the 8:57 PM order) — BUILT on the site and the web app, not deployed.
 - **Table:** `site/drawTimes.ts`, each time as the lottery writes it, read once on 2026-12-15 from the lottery's own page. A zone only where the lottery writes one (11 streams), "about" only where it calls the time approximate (AR, IN, KY, NJ, NM), days where stated. No build reads a lottery site.
 - **21 streams show a time:** AR, DC, DE, FL, GA, ID, IN (Evening only), KY, Tri-State (Day only), MI, MN, MS, NJ, NM, OH, PA, SC, TX, VA, WA, WI.

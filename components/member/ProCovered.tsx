@@ -13,6 +13,8 @@
  * blurred or dimmed. Nothing here unlocks anything: the server decides what each call returns.
  * STAT-01: no line says or implies a covered number, a Pro board or a high score is likelier to be drawn.
  */
+import { VideoPlayer } from '@/components/member/Social';
+import { PRO_SHEET_VIDEO_ID } from '@/constants/social';
 import { AnchorFrame } from '@/components/member/Brand';
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -122,6 +124,8 @@ export function ProBlock({ origin, bare }: { origin: ProOrigin; bare?: boolean }
           <View key={l} style={s.lineRow}><View style={s.dot} /><Text style={s.line}>{l}</Text></View>
         ))}
       </View>
+      {/* MKT-114 P5: a slot that stays empty until Ledger names a video. It never takes one from the feed. */}
+      {PRO_SHEET_VIDEO_ID ? <View style={{ width: 200, alignSelf: 'center' }}><VideoPlayer id={PRO_SHEET_VIDEO_ID} /></View> : null}
       <Text style={s.price}>{PRO_COPY.price}<Text style={s.perDay}>{'  ·  '}{PRO_COPY.perDay}</Text></Text>
       <TouchableOpacity accessibilityRole="link" onPress={door('door_facebook', SOCIAL_PRO_URL)} style={[s.btn, s.btnGold]}>
         <Text style={[s.btnText, { color: ink }]}>{PRO_COPY.facebook}</Text>

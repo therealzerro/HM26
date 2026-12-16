@@ -41,6 +41,8 @@ import { getOperatorPreview, setOperatorPreview, type OperatorPreview } from '@/
 import { loadFollowed, saveFollowed, toggleFollowed } from '@/lib/myStates';
 import { STREAMS } from '@/site/streams';
 import { ProBlock } from '@/components/member/ProCovered';
+import { FollowRows } from '@/components/member/Social';
+import { VIDEO_COPY } from '@/constants/social';
 
 // OPS-12: operator-only control. Not member copy: a member's server answer never turns it on.
 const PREVIEW = { label: 'Preview as:', free: 'Free', pro: 'Pro', note: 'Operator preview. The server serves this account as {tier}.' } as const;
@@ -270,6 +272,11 @@ export default function MemberAccount() {
               </View>
             ))}
           </View>
+        </View>
+
+        <View style={s.section}>
+          <Text style={s.sectionLabel}>{VIDEO_COPY.follow.toUpperCase()}</Text>
+          <View style={s.card}><FollowRows pro={isPro} /></View>
         </View>
 
         <View style={s.section}>

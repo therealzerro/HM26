@@ -10,6 +10,7 @@
  *  5. Free has 7 / 30 / the Free period; Pro has 7 / 30 / 90 / the full record.
  * A tap on a match opens the number sheet (restore step 4).
  */
+import { ReceiptsLine } from '@/components/member/Social';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -83,6 +84,7 @@ export default function MemberRecord() {
           <Text style={s.subtitle}>{R.sub.replace('{period}', label || R.last.replace('{n}', String(period === 'all' ? span : period)))}</Text>
         </View>
       </View>
+      <ReceiptsLine />
 
       <View style={s.controlsRow}>
         {options.map(w => (

@@ -10,6 +10,7 @@
  * Fixed text only; it reads nothing from the server.
  */
 import { LEARN_PICTURES } from '@/components/member/Brand';
+import { VideoShelf } from '@/components/member/Social';
 import React, { useMemo, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -59,6 +60,7 @@ export default function MemberLearn() {
               </TouchableOpacity>
             );
           })}
+          <VideoShelf />
           <Text style={s.foot}>{C.foot}</Text>
         </ScrollView>
       </SafeAreaView>

@@ -17,6 +17,8 @@ import { FIRST_DRAW_ET, SITE, withUtm, type PageType, type Scope } from './confi
 import { VERBATIM } from './lint';
 import { LISTED_DRAWS, PAGE_ONLY, PAGE_ONLY_LINE, STREAMS, allDraws, drawName, streamByCode, streamLabel, titleDraws, type Stream } from './streams';
 import { timeAnswer } from './drawTimes';
+import { VIDEO_CSS, VIDEO_JS } from './videos';
+import { SOCIAL_ICON_PATHS, VIDEO_COPY, YOUTUBE_SUBSCRIBE_URL, publicAccounts } from '../constants/social';
 import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
 import { maxFor } from '../lib/resultGuard';
 import { STATS_CSS, MIN_DRAWS, NOT_ENOUGH, count, digitsTable, pairsTable } from './stats';
@@ -261,6 +263,10 @@ function openStreams(ctx: Ctx): Stream[] {
   if (!v) { const have = new Set(ctx.data.results.map(r => r.jurisdiction)); v = STREAMS.filter(x => have.has(x.code)); OPEN.set(ctx.data, v); }
   return v;
 }
+/** MKT-114 S3a: our accounts, small, in every footer. Plain links; our own line icons. */
+const SOCIAL_ROW = `<nav class="soc" aria-label="HitMaster elsewhere">${publicAccounts().map(a => `<a href="${a.url}" target="_blank" rel="noopener" aria-label="${a.name} (new tab)"><svg><use href="/soc.svg#${a.icon}"/></svg></a>`).join('')}</nav>`;
+/** The icons, one small file the browser keeps, so a state page near its size limit does not carry them. */
+export const SOCIAL_SPRITE = `<svg xmlns="http://www.w3.org/2000/svg">${publicAccounts().map(a => `<symbol id="${a.icon}" viewBox="0 0 24 24"><path d="${SOCIAL_ICON_PATHS[a.icon]}"/></symbol>`).join('')}</svg>`;
 function layout(ctx: Ctx, p: LayoutIn): Page {
   const canonical = SITE.origin + p.path;
   const index = (p.index ?? true) && !ctx.noindex && !p.sample;
@@ -271,7 +277,7 @@ function layout(ctx: Ctx, p: LayoutIn): Page {
   const gated = new RegExp(`class="[^"]*\\b${GATED_CLASS}\\b`).test(all);
   const ld: object[] = p.type === 'home' ? [
     { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.name, url: SITE.origin + '/' },
-    { '@context': 'https://schema.org', '@type': 'Organization', name: SITE.name, url: SITE.origin + '/', logo: SITE.origin + '/anchor.jpg', contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: MEMBER_HELP_EMAIL } },
+    { '@context': 'https://schema.org', '@type': 'Organization', name: SITE.name, url: SITE.origin + '/', logo: SITE.origin + '/anchor.jpg', contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: MEMBER_HELP_EMAIL }, sameAs: publicAccounts().filter(a => a.profile).map(a => a.url) },
   ] : [
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map(([name, href], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE.origin + href })) },
   ];
@@ -293,7 +299,7 @@ ${index ? '' : '<meta name="robots" content="noindex">\n'}<meta property="og:typ
 <meta property="og:title" content="${esc(p.title)}"><meta property="og:description" content="${esc(p.description)}">
 <meta property="og:url" content="${esc(canonical)}"><meta property="og:image" content="${SITE.origin}/og.svg">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-${p.hero ? '<link rel="preload" href="/fonts/atkinson-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/jetbrains-mono-700-subset.woff2" as="font" type="font/woff2" crossorigin>\n' : ''}<style>${CSS}</style>
+${p.hero ? '<link rel="preload" href="/fonts/atkinson-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/jetbrains-mono-700-subset.woff2" as="font" type="font/woff2" crossorigin>\n' : ''}<style>${CSS}${p.body.includes('data-vid=') ? VIDEO_CSS : ''}</style>
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head><body>
 ${p.sample ? '<div class="sample">SAMPLE — made-up rows, not a real page</div>\n' : ''}${SYMBOLS}<header class="top"><a href="/"><img src="/anchor.jpg" alt="" width="40" height="40"><span class="w">HitMaster ZK6<small class="mono">${HEADER.since}</small></span></a>${SITE.siteDoors.freeAccountUrl ? `<a class="t" href="${esc(SITE.siteDoors.freeAccountUrl)}">${HEADER.login}</a>` : ''}</header>
@@ -305,11 +311,12 @@ ${upd}</div></main>
 <p>${esc(VERBATIM.definition)}</p>
 <nav aria-label="Site"><a href="/today/">Today</a><a href="/results/">Results</a><a href="/record/">The record</a><a href="/how-it-works/">How it works</a><a href="/how-we-grade/">How we grade</a><a href="/about/">About</a><a href="/free/">Free group</a><a href="/pro/">Pro</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav>
 ${openStreams(ctx).length ? `<nav class="sts" aria-label="Results by state">${openStreams(ctx).map(x => `<a href="/${x.slug}/">${esc(`${x.name} ${x.game}`)}</a>`).join('')}</nav>` : ''}
+${SOCIAL_ROW}
 <p>${esc(VERBATIM.notAffiliated)} ${esc(VERBATIM.reference)} ${esc(VERBATIM.helpline)}</p>
 <p>${esc(VERBATIM.short)}</p>
 </div></footer>
 ${sticky}
-<script data-hm>${JS}${all.includes('data-card') || all.includes('data-gate') ? V3_JS : ''}${all.includes('data-lead=') ? LEAD_JS : ''}</script>
+<script data-hm>${JS}${all.includes('data-vid=') ? VIDEO_JS : ''}${all.includes('data-card') || all.includes('data-gate') ? V3_JS : ''}${all.includes('data-lead=') ? LEAD_JS : ''}</script>
 ${beacon}</body></html>
 `;
   return { path: p.path, html, type: p.type, index, sample: p.sample, title: p.title, description: p.description, lastmod: p.updated };
@@ -427,6 +434,10 @@ const AFTER = {
   proSite: 'Go Pro on the site', proFacebook: 'Go Pro on Facebook', proGraded: "See yesterday's three Pro boards, graded",
 } as const;
 const sixBlank = `<div class="six">${'<s></s>'.repeat(6)}</div><u>${LOCK}Pro</u>`;
+/** MKT-114 P1: empty and hidden until the after-email part is shown; the page script fills it from /v/latest.json. */
+const videoBlock = (type: PageType) => `
+<div class="vid" data-vid="${type}" hidden><h2>${VIDEO_COPY.latest}</h2><p class="small" data-vd></p><button type="button"></button>
+<p><a class="lnk" href="${YOUTUBE_SUBSCRIBE_URL}" target="_blank" rel="noopener">${VIDEO_COPY.subscribe}</a></p></div>`;
 function afterBlock(ctx: Ctx, type: PageType, built: Stream[]): string {
   if (!leadOpen()) return '';
   // MD-PAGE-01: the picker may list a page-only state once its page is built. It is a link to a page, nothing more.
@@ -448,7 +459,7 @@ ${app ? `<div><p class="eyebrow mono">${AFTER.accountEyebrow}</p><h2>${AFTER.acc
 <div class="pcov">${sixBlank}<p>${AFTER.midday}</p></div>
 <div class="pcov">${sixBlank}<p>${AFTER.evening}</p></div>
 <p>${esc(AFTER.proLine(price))}</p>
-${doors ? `<p>${doors}</p>` : ''}${briefIsYesterday ? `<p><a class="lnk" href="/pro/">${AFTER.proGraded}</a></p>` : ''}</div></section>`;
+${doors ? `<p>${doors}</p>` : ''}${briefIsYesterday ? `<p><a class="lnk" href="/pro/">${AFTER.proGraded}</a></p>` : ''}</div>${videoBlock(type)}</section>`;
 }
 function gradingRows(s: Shown): string {
   // Copy exists for today's board only (states C and D); yesterday's board in state A shows its marks alone.
@@ -1103,6 +1114,8 @@ export function aboutPage(ctx: Ctx): Page {
 <p>Results are entered by hand each day from published results. They are shown for reference. Always confirm with your state or provincial lottery.</p>
 <h2>Contact</h2>
 <p>Write to <a href="mailto:${MEMBER_HELP_EMAIL}">${MEMBER_HELP_EMAIL}</a>.</p>
+<h2>HitMaster elsewhere</h2>
+<ul class="list">${publicAccounts().map(a => `<li><a href="${a.url}" target="_blank" rel="noopener">${a.name}</a>${a.profile ? `, ${a.handle}` : ', on Facebook'}</li>`).join('')}</ul>
 <p><a href="/how-it-works/">How it works</a> &middot; <a href="/how-we-grade/">How we grade</a> &middot; <a href="/record/">The record</a></p>`,
   });
 }

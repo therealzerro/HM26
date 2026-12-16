@@ -18,10 +18,14 @@ import { tmpdir } from 'node:os';
 import { SCOPES, SITE, assertBotSiteKey, boardStillPath, type PageType, type Scope } from './config';
 import { etClock, etDate, isReleased, loadData, readProBriefFromDatabase, releaseInstant, type ResultRow, type SiteData } from './data';
 import { lintPage, VERBATIM, type SiteFinding } from './lint';
-import { boardSetAt, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamMonthPage, resultsIndexPage, gamePage, aboutPage, gradePage, GAME_PAGES, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
+import { SOCIAL_SPRITE, boardSetAt, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamMonthPage, resultsIndexPage, gamePage, aboutPage, gradePage, GAME_PAGES, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
 import { PAGE_ONLY, STREAMS } from './streams';
+import { VIDEO_LIST_PATH, videoCoverPath } from '../constants/social';
+import { fetchVideos, latestJson, type SiteVideo } from './videos';
 
 export interface BuildOptions {
+  /** MKT-114: the newest videos with our own cover copies (fetchVideos). Absent or empty = an empty list is written. */
+  videos?: SiteVideo[];
   now?: Date; fixtures?: string; empty?: boolean; index?: boolean; analyticsToken?: string;
   /** A released Pro Brief image already on disk: its board date and file. */
   proBrief?: { date: string; file: string };
@@ -264,14 +268,20 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     'fonts/LICENSE-JetBrainsMono-OFL.txt': join(__dirname, 'assets/fonts/LICENSE-JetBrainsMono-OFL.txt'),
     'anchor.jpg': join(__dirname, 'assets/anchor.jpg'),
     ...(brief ? { [`img/pro-brief-${brief.date}.png`]: brief.file } : {}),
+    ...Object.fromEntries((opts.videos ?? []).map(v => [videoCoverPath(v.id).slice(1), v.cover])),
     // `allday` holds released boards only (loadData drops the rest), so no picture gets ahead of its board.
     ...(data.source === 'live' || opts.boardStillDir ? boardStills(allday.filter(d => data.days.some(x => x.slate_date === d && x.scope === 'allday' && x.graded_final)), opts.boardStillDir ?? join(__dirname, '..', 'assets', 'marketing', 'email')) : {}),
   };
   const partial: BuildResult = { pages, files, assets, findings, data, now, flags };
   files['build.json'] = JSON.stringify({ line: summaryLine(partial), built_at: now.toISOString(), source: data.source, pages: pages.length, flags }) + '\n';
   files['_headers'] += `\n/build.json\n  Access-Control-Allow-Origin: *\n  Cache-Control: no-store\n\n/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/img/board/*\n  X-Robots-Tag: noindex\n`;
+  // MKT-114: the video list, readable by the member app's host. One host only: the one the site's own "Log in" points to.
+  files[VIDEO_LIST_PATH.slice(1)] = latestJson(opts.videos ?? []);
+  const appHost = SITE.siteDoors.freeAccountUrl ? new URL(SITE.siteDoors.freeAccountUrl).origin : '';
+  files['_headers'] += `\n/v/*\n  X-Robots-Tag: noindex\n  Cache-Control: public, max-age=300\n${appHost ? `  Access-Control-Allow-Origin: ${appHost}\n` : ''}`;
   files['favicon.svg'] = FAVICON;
   files['og.svg'] = OG;
+  files['soc.svg'] = SOCIAL_SPRITE;
   return { pages, files, assets, findings, data, now, flags };
 }
 
@@ -305,8 +315,9 @@ if (require.main === module) {
     const nowArg = arg('now');
     const at = nowArg ? new Date(nowArg) : new Date();
     const proBrief = has('empty') || has('fixtures') ? undefined : await fetchProBrief(at, join(tmpdir(), 'hm-site-brief'));
+    const videos = has('empty') || has('fixtures') ? [] : await fetchVideos(join(tmpdir(), 'hm-site-videos'));
     const result = buildSite({
-      proBrief,
+      proBrief, videos,
       now: nowArg ? new Date(nowArg) : undefined,
       empty: has('empty'),
       samples: has('samples'),

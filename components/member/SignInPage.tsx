@@ -4,9 +4,13 @@
  * MemberPage.tsx, which carries the app's dark look.
  */
 import React, { useEffect } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Redirect, Stack } from 'expo-router';
 import { Helmet } from '@/components/member/Brand';
+import { WELCOME_BACK, WELCOME_URL } from '@/constants/searchSite';
+
+/** LAUNCH-1 3d: the wordmark and one plain link go back to the site's welcome. */
+const toWelcome = () => { void Linking.openURL(WELCOME_URL); };
 
 /** P3 3.7 (Ledger 2026-12-15 4:26 PM): the signed-out pages are night pages. INK = text, PAPER = the page. */
 export const INK = '#F4F2FF', PAPER = '#0A0A14', GOLD = '#FBBF24', NIGHT = '#141228', LINK = '#B9A6FF';
@@ -27,9 +31,11 @@ export function MemberPage({ title, children, bar, intro }: { title: string; chi
     <View style={m.root}>
       <Stack.Screen options={{ headerShown: false, title }} />
       <View style={[m.bar, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Helmet size={36} /><Text accessibilityRole="header" aria-level={2} style={m.brand}>HitMaster ZK6</Text></View>{bar}
+        <TouchableOpacity accessibilityRole="link" accessibilityLabel={`HitMaster ZK6. ${WELCOME_BACK}`} onPress={toWelcome} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}><Helmet size={36} /><Text style={m.brand}>HitMaster ZK6</Text></TouchableOpacity>{bar}
       </View>
-      <ScrollView contentContainerStyle={m.col}>{intro}{children}</ScrollView>
+      <ScrollView contentContainerStyle={m.col}>{intro}{children}
+        <TouchableOpacity accessibilityRole="link" onPress={toWelcome} style={[m.linkRow, { marginTop: 24 }]}><Text style={m.link}>{WELCOME_BACK}</Text></TouchableOpacity>
+      </ScrollView>
     </View>
   );
 }

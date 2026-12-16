@@ -45,6 +45,10 @@ export function valveHits(text: string, joinLive: boolean = JOIN_LINK_LIVE): Val
   return out;
 }
 
+/** LAUNCH-1 3d: the way back to the visitor's welcome, from the web app's sign-in pages and the site's after-email part. Not Ledger's words yet. */
+export const WELCOME_BACK = 'Back to the welcome page';
+export const WELCOME_URL = `${SEARCH_SITE_ORIGIN}/?welcome`;
+
 /** Matches the host however it is typed in a caption: with www, spaces or "dot". */
 export const SEARCH_SITE_RE = /hitmasterzk\s*(?:\.|\(dot\)|\[dot\]|\bdot\b)\s*com/i;
 

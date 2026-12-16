@@ -16,6 +16,7 @@ import { LEAD_COPY_NEXT } from '../constants/leadCopyNext';
 import { FIRST_DRAW_ET, SITE, withUtm, type PageType, type Scope } from './config';
 import { VERBATIM } from './lint';
 import { trimStyles } from './css';
+import { WELCOME_BACK } from '../constants/searchSite';
 import { LISTED_DRAWS, PAGE_ONLY, PAGE_ONLY_LINE, STREAMS, allDraws, drawName, streamByCode, streamLabel, titleDraws, type Stream } from './streams';
 import { timeAnswer } from './drawTimes';
 import { VIDEO_CSS, VIDEO_JS } from './videos';
@@ -139,6 +140,8 @@ const LEAD = {
   field: 'Email address', button: 'Open all six, free', consent: CONSENT_TEXT,
   small: 'No password. No card.', // Ledger 12/15 2:57 PM: the consent line already says "Unsubscribe any time."; say it once
   door: 'or join the free group on Facebook',
+  /** LAUNCH-1 3b, Ledger's words: the first door from the second welcome on. */
+  again: 'Log in free. Your six stay open.',
   noScript: ['Turn on JavaScript to open all six, or ', 'join the free group on Facebook', '.'],
   done: LIST_MAIL_LIVE ? LEAD_COPY_NEXT.siteDone : "You're on the list. The daily email starts soon. Until then, today's numbers are on this page every morning.",
   bad: "That doesn't look like an email address. Check it and try again.",
@@ -156,8 +159,9 @@ export const leadOpen = () => !!SITE.lead.siteKey;
 export function emailBox(ctx: Ctx, page: SourcePage, type: PageType, o: { stream?: Stream } = {}): string {
   const fb = esc(freeUrl(ctx, type, 'door2'));
   if (!leadOpen()) return `<a class="btn" data-hero-btn href="${esc(freeUrl(ctx, type, 'hero'))}" rel="noopener">${COPY.button}</a>\n<p class="note small">${COPY.note}</p>`;
+  const app = SITE.siteDoors.freeAccountUrl;
   return `<div class="lead v3" id="email">
-<form class="leadf" data-lead="${page}"${o.stream ? ` data-stream="${esc(o.stream.slug)}"` : ''} data-consent="${CONSENT_VERSION}" data-ep="${esc(SITE.lead.endpoint)}" data-key="${esc(SITE.lead.siteKey)}" data-bad="${esc(LEAD.bad)}" data-fail="${esc(LEAD.fail)}" novalidate>
+${app ? `<p class="agn"><a class="btn" href="${esc(app)}">${LEAD.again}</a></p>\n` : ''}<form class="leadf" data-lead="${page}"${o.stream ? ` data-stream="${esc(o.stream.slug)}"` : ''} data-consent="${CONSENT_VERSION}" data-ep="${esc(SITE.lead.endpoint)}" data-key="${esc(SITE.lead.siteKey)}" data-bad="${esc(LEAD.bad)}" data-fail="${esc(LEAD.fail)}" novalidate>
 <label for="lead-e">${LEAD.field}</label>
 <input id="lead-e" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
 <div data-ts></div>
@@ -462,7 +466,8 @@ ${app ? `<div><p class="eyebrow mono">${AFTER.accountEyebrow}</p><h2>${AFTER.acc
 <div class="pcov">${sixBlank}<p>${AFTER.midday}</p></div>
 <div class="pcov">${sixBlank}<p>${AFTER.evening}</p></div>
 <p>${esc(AFTER.proLine(price))}</p>
-${doors ? `<p>${doors}</p>` : ''}${briefIsYesterday ? `<p><a class="lnk" href="/pro/">${AFTER.proGraded}</a></p>` : ''}</div>${videoBlock(type)}</section>`;
+${doors ? `<p>${doors}</p>` : ''}${briefIsYesterday ? `<p><a class="lnk" href="/pro/">${AFTER.proGraded}</a></p>` : ''}</div>${videoBlock(type)}
+<p><a class="lnk" href="/?welcome">${WELCOME_BACK}</a></p></section>`;
 }
 function gradingRows(s: Shown): string {
   // Copy exists for today's board only (states C and D); yesterday's board in state A shows its marks alone.
@@ -773,8 +778,8 @@ ${proDoorPair(ctx, 'cost')}` : ''}
   });
 }
 
-/** MKT-111, ruling Q6: one plain sentence about the 365-day marker. DRAFT until Ledger has read it. */
-export const MEMBER_MARKER = 'After you give your email, your browser keeps a marker for 365 days so the six numbers stay open on that device; the marker holds no email address and nothing about you, and removing your address from our list does not clear it from your device.';
+/** MKT-111, ruling Q6, and LAUNCH-1 3a: what the browser keeps. DRAFT until Ledger has read it. */
+export const MEMBER_MARKER = 'After you give your email, your browser keeps a marker for 4 hours so the six numbers stay open on that device, and after that only a note that they were opened there before. Neither holds an email address or anything about you, and removing your address from our list does not clear them from your device.';
 // Privacy and terms: no Ledger copy yet. Template drafts, noindex.
 const DRAFT = '<p class="card"><strong>Template draft.</strong> This page is a draft awaiting review and is not legal advice.</p>';
 export function privacyPage(ctx: Ctx): Page {

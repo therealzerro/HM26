@@ -2,25 +2,28 @@
 // The REAL function file is run here against a stand-in database. Nothing is deployed.
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { bearer, memberTokenValid, mintMemberToken, MEMBER_TOKEN_DAYS, MIN_MEMBER_SECRET } from '../supabase/functions/_shared/memberToken';
+import { bearer, memberTokenValid, mintMemberToken, MEMBER_TOKEN_HOURS, MIN_MEMBER_SECRET } from '../supabase/functions/_shared/memberToken';
 
 const root = join(__dirname, '..');
 const SECRET = 'm'.repeat(MIN_MEMBER_SECRET);
 const NOW = Date.parse('2026-12-15T15:00:00Z');
-const DAY = 86_400_000;
+const DAY = 86_400_000, HOUR = 3_600_000;
 const fnSrc = readFileSync(join(root, 'supabase/functions/site-board/index.ts'), 'utf8');
 const lead = readFileSync(join(root, 'supabase/functions/web-lead/index.ts'), 'utf8');
 const sql = readFileSync(join(root, 'supabase/migrations/2026_12_15_mkt111_site_board.sql'), 'utf8');
 
 describe('the device token', () => {
-  it('holds nothing but its own end date, and lasts 365 days', async () => {
+  it('holds nothing but its own end date, and lasts 4 hours (LAUNCH-1 3a)', async () => {
     const t = await mintMemberToken(SECRET, NOW);
     expect(t).toMatch(/^m1\.[0-9a-z]{6,7}\.[A-Za-z0-9_-]{43}$/);
-    expect(parseInt(t.split('.')[1], 36)).toBe(Math.floor(NOW / 1000) + 365 * 86400);
-    expect(MEMBER_TOKEN_DAYS).toBe(365);
+    expect(parseInt(t.split('.')[1], 36)).toBe(Math.floor(NOW / 1000) + 4 * 3600);
+    expect(MEMBER_TOKEN_HOURS).toBe(4);
     expect(t).not.toMatch(/@|%40/);
     expect(await memberTokenValid(t, SECRET, NOW)).toBe(true);
-    expect(await memberTokenValid(t, SECRET, NOW + 364 * DAY)).toBe(true);
+    expect(await memberTokenValid(t, SECRET, NOW + 4 * HOUR - 1000)).toBe(true);
+    expect(await memberTokenValid(t, SECRET, NOW + 4 * HOUR)).toBe(false);
+    // a token that ends later than a fresh one would (the 365-day kind handed out before) is refused, with a good signature
+    const old = await mintMemberToken(SECRET, NOW + 365 * DAY); expect(await memberTokenValid(old, SECRET, NOW)).toBe(false);
   });
   it('forged, changed and run-out tokens are refused', async () => {
     const t = await mintMemberToken(SECRET, NOW);

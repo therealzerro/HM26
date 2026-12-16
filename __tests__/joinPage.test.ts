@@ -34,9 +34,9 @@ describe('the join page', () => {
     ]) expect(text).toContain(line);
     expect(html).toContain(`data-consent="${CONSENT_VERSION}"`);
   });
-  it('links only to the free group (once, shown after submit) and to its own privacy page', () => {
+  it('links only to the free group (once, shown after submit) and to its own front and privacy pages', () => {
     const hrefs = [...html.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1]);
-    expect(hrefs.sort()).toEqual(['/privacy/', JOIN.freeGroup].sort());
+    expect(hrefs.sort()).toEqual(['/', '/privacy/', JOIN.freeGroup].sort());
     expect(html).toMatch(/<div data-done hidden>[\s\S]*Open the free group/);
   });
   it('never names the main site or the member app, in any file', () => {

@@ -48,8 +48,8 @@ describe('B1/B2: the log-in page', () => {
     expect(LOGIN_CONSENT_TEXT).toBe('Also send me the daily board email.');
     expect(html).toContain(`data-consent="${LOGIN_CONSENT_VERSION}"`);
   });
-  it('names and links nothing but its own host: one link (Privacy), no site, no app, no free group', () => {
-    expect([...html.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1])).toEqual(['/privacy/']);
+  it('names and links nothing but its own host: its wordmark and Privacy, no site, no app, no free group', () => {
+    expect([...html.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1])).toEqual(['/', '/privacy/']);
     expect(html).not.toMatch(/hitmasterzk|pages\.dev|facebook\.com|auth-callback|\/sign-in/i);
     expect(readable(html)).not.toMatch(/\bPro\b|\$|member/);
   });

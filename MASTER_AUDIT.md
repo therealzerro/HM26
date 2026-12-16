@@ -299,6 +299,14 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Checks:** full suite 48 suites, 720/720 (8 new P3 tests). posted-order, pro-offer, search-site, brand-voice scans OK. Review pictures retaken: see the report on issue #3.
 - **Not done here:** nothing deployed; preview still shows `f2955a0` until the operator's member-deploy run.
 
+### LAUNCH-1 section 3 — WELCOME RESET AND THE WAY BACK — BUILT, not deployed. 3c is a plan.
+- **3a.** The email opens the six for 4 hours, not 365 days. At 4 hours the page forgets and loads again as a visitor's page, even if left open; the same email may open it again. Devices unlocked under the old rule start over, and the server refuses the old 365-day markers once `web-lead` and `site-board` are redeployed (operator's word). Until then the page alone keeps the 4 hours.
+- **3b.** From the second welcome the first door is "Log in free. Your six stay open."; the email box is under it.
+- **3c.** Plan in `docs/launch1_account_marker.md`: a parent-domain cookie holding only a signed end date. Needs the real domain. Until then a member's device resets too.
+- **3d.** "Back to the welcome page" (my words, for Ledger) on the site's after-email part, the app's sign-in page, its "link sent" page and the link-return page; the wordmark goes there too. **Join host: the wordmark goes to that host's own front page**, because a standing rule bars the join page from linking to the main site. For Ledger to rule if he meant otherwise.
+- Privacy sentence changed from 365 days to 4 hours plus "a note that they were opened there before" (draft, for Ledger).
+- **3e.** `npm run site:welcome` runs it in a real browser on sample rows: 11 of 11 checks, including that numbers 2 to 6 of an ungraded board are nowhere in the page after the reset.
+
 ### LAUNCH-1 sections 0 and 2 — THE COUNT RULE, AND LIVING INSIDE 300 EMAILS A DAY — BUILT, not deployed; one draft migration, not applied.
 - **0.** A date gets no pass when a match word follows it, so "12/12 Verified Results" is blocked again (the 9:36 PM ruling had spared it; the later, stricter words are followed). The join log-in page has the new hourly-limit line.
 - **2a. How long a member stays signed in:** no end date. The project is on Supabase's free plan, where session limits cannot be set. No setting to change. **Two faults of ours fixed:** any failed refresh, even a server's bad minute, signed the member out (now only a 400, 401 or 403 does); a signed-in browser could still ask for a link, and a second tap on a used link offered a new one (both now go straight in). **Open limit:** iPhone Safari may clear a site's storage after 7 days of use without a visit to it; such a member needs a new link. From general knowledge of Safari, not tested here. A cure needs the sign-in kept in a server-set cookie: not built.

@@ -4,7 +4,7 @@ import { COPY, CONSENT, JOIN, LOGIN, PRIVACY, STATES } from './config';
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const CSS = `*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:#1E1B4B;background:linear-gradient(#1E1B4B 70%,#0A0A0F);min-height:100vh;color:#F7F6FC;font:17px/25px system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-main,footer{max-width:520px;margin:0 auto;padding:0 20px}header{max-width:520px;margin:0 auto;padding:14px 20px 6px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}header img{border-radius:50%}
+main,footer{max-width:520px;margin:0 auto;padding:0 20px}header{max-width:520px;margin:0 auto;padding:14px 20px 6px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}header a{display:flex;align-items:center;gap:10px;min-height:48px;color:inherit;text-decoration:none}header img{border-radius:50%}
 h1{font-size:30px;line-height:34px;margin:8px 0 8px}h2{font-size:19px;line-height:25px;margin:24px 0 6px}p{margin:0 0 14px}.sub{font-size:16px;line-height:23px;margin:0 0 14px}
 label{display:block;font-weight:700;font-size:15px;line-height:20px;margin:0 0 4px}input,select{display:block;width:100%;min-height:48px;padding:6px 12px;border:2px solid #F7F6FC;border-radius:12px;font:inherit;color:#15132E;background:#fff;margin:0 0 10px}
 button,.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:8px 20px;border:0;border-radius:14px;background:#FBBF24;color:#15132E;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}button[disabled]{opacity:.6}
@@ -32,7 +32,7 @@ ${o.index ? '' : '<meta name="robots" content="noindex">\n'}${JOIN.origin ? `<li
 <link rel="icon" href="/anchor.jpg">
 <style>${CSS}</style>
 </head><body>
-<header><img src="/anchor.jpg" alt="" width="32" height="32">HitMaster ZK6</header>
+<header><a href="/"><img src="/anchor.jpg" alt="" width="32" height="32">HitMaster ZK6</a></header>
 <main>
 ${o.body}
 </main>

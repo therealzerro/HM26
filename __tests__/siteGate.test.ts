@@ -113,13 +113,24 @@ describe('the page script', () => {
     expect(V3_JS).toContain('.catch(function(){fin(just,0)})');
     expect(V3_JS).not.toMatch(/alert\(|console\./);
     // a refused token is forgotten, and the page falls back to the visitor's view
-    expect(V3_JS).toContain("if(r.status===401&&tok){tok='';p(K,'');H.classList.remove('member');ask(0);return null}");
+    expect(V3_JS).toContain("if(r.status===401&&tok){drop();again();ask(0);return null}");
   });
   it('a visitor tapping a member row is sent to the email field; a member opens it in place; a Pro row is a link to /pro/', () => {
     expect(V3_JS).toContain("if(!H.classList.contains('member')){foc();return}");
     const h = buildSite({ now: at('09:10'), fixtures, samples: true }).pages.find(p => p.path === '/florida/')!.html;
     expect((h.match(/<button class="grow" type="button" data-gate/g) ?? []).length).toBe(4);
     expect((h.match(/<a class="grow" href="\/pro\/">/g) ?? []).length).toBe(2);
+  });
+  it('LAUNCH-1 3: the six last 4 hours on a device, then the page forgets and loads again as the visitor\'s page; `site:welcome` runs it in a browser', () => {
+    expect(V3_JS).toContain('L=144e5'); expect(144e5).toBe(4 * 3600 * 1000);
+    expect(V3_JS).toContain('function over(){if(tok&&left()<=0){drop();location.reload()}}');
+    expect(V3_JS).toContain("if(tok&&left()<=0){p(B,'1');drop()}"); // also a device unlocked under the old 365-day rule
+    const h = buildSite({ now: at('09:10'), fixtures: planted(false) }).pages[0].html;
+    const lead = /<div class="lead v3" id="email">[\s\S]*?<\/form>/.exec(h)![0];
+    expect(lead.indexOf('Log in free. Your six stay open.')).toBeGreaterThan(0);
+    expect(lead.indexOf('Log in free. Your six stay open.')).toBeLessThan(lead.indexOf('<form'));
+    expect(h).toContain('.agn{display:none'); expect(h).toContain('.again .agn{display:block}');
+    expect(/<section class="after"[\s\S]*?<\/section>/.exec(h)![0]).toContain('href="/?welcome"');
   });
   it('the web-lead answer opens the six in place, and an answer with no token still thanks the visitor as before', () => {
     const h = buildSite({ now: at('09:10'), fixtures }).pages[0].html;

@@ -14,24 +14,27 @@ async function sign(exp: number, secret: string): Promise<string> {
   return b64url(await crypto.subtle.sign('HMAC', key, enc.encode(`member-v1:${exp}`)));
 }
 
-/** Ledger Q6: a device stays a member for 365 days. */
-export const MEMBER_TOKEN_DAYS = 365;
+/** LAUNCH-1 3a (Ledger 2026-12-15 11:57 PM): the six stay open for 4 hours, not 365 days. The same email may open them again. */
+export const MEMBER_TOKEN_HOURS = 4;
+/** Room for two servers' clocks to disagree. */
+const SKEW_S = 300;
 /** A shorter secret is refused: it could be guessed. */
 export const MIN_MEMBER_SECRET = 32;
 
 export async function mintMemberToken(secret: string, nowMs: number): Promise<string> {
   if (secret.length < MIN_MEMBER_SECRET) throw new Error('member token: no signing secret');
-  const exp = Math.floor(nowMs / 1000) + MEMBER_TOKEN_DAYS * 86400;
+  const exp = Math.floor(nowMs / 1000) + MEMBER_TOKEN_HOURS * 3600;
   return `m1.${exp.toString(36)}.${await sign(exp, secret)}`;
 }
 
-/** True only for a token this server signed that has not run out. */
+/** True only for a token this server signed that has not run out. One that ends later than a fresh one would (the old 365-day kind) is refused too. */
 export async function memberTokenValid(token: string | null | undefined, secret: string, nowMs: number): Promise<boolean> {
   if (!token || token.length > 80 || secret.length < MIN_MEMBER_SECRET) return false;
   const m = /^m1\.([0-9a-z]{1,9})\.([A-Za-z0-9_-]{43})$/.exec(token);
   if (!m) return false;
   const exp = parseInt(m[1], 36);
   if (!Number.isSafeInteger(exp) || exp.toString(36) !== m[1]) return false;
+  if (exp > Math.floor(nowMs / 1000) + MEMBER_TOKEN_HOURS * 3600 + SKEW_S) return false;
   const want = await sign(exp, secret);
   let diff = 0; // every character is compared, so the time taken shows nothing
   for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ m[2].charCodeAt(i);

@@ -341,6 +341,13 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 - **Live check 4:20 PM ET:** site, join and web app all serve `b125937`; `check:results-table` on the live site 33 of 33; the bar opens the web app's sign-in; both join pages carry their bot-check keys; all three still noindex.
 
+### WEB-2 SECTION 2 REVIEW FIXES (Ledger review 12/16 5:52 PM, channel) — ON main (2026-12-16), not published
+
+- **1. Check button over text:** the floating button is gone from the member screens. On a phone, Check is now a round button in the header (Home: beside More; Slates: beside the plan pill), as it already was on wide screens. So no line can ever sit under it. LEDGER CHECK: in the header, not padded under a floating button (padding still left the button over text at the top of Slates at 430). Check: `scripts/member-fab-check.ts` (390 and 430, Free and Pro, Home and Slates, top and end, sample rows): 0 overlaps; a test holds that no member screen renders the floating button.
+- **2. Yesterday's card:** on Home it is the 3x2 tiles only (stamps, gold and green fills, ember frame kept; no anchor art, no match lines under it), one board at a time on a phone with a Midday / Evening switch; the default is the board with a straight match, else Midday. The posted line stays. The full art stays in the Pro sheet. Height about 38% of the screen at 390.
+- **3. The six:** the first of today's six starts at 748 px (Free) / 659 px (Pro) on an 844 px screen at 390, which is inside the FIRST screen.
+- Pictures: `docs/web2_s2/home_free_390_{triple_day,normal_day}_fixed.png`, `slates_free_390_check_in_header.png`.
+
 ### WEB-2 SECTION 3 — THE HOME TICKER (Ledger 12/16 1:44 PM, replaced section; operator's word 1:40 PM) — ON main (2026-12-16), not published
 
 - **What:** `lib/memberTicker.ts` builds the lines (pure, tested); `components/member/Ticker.tsx` draws them at the top of Home, under the board switch. Real rows only: today's and yesterday's matches Home already holds, today's boards, the Triple facts, and one small read after Home has drawn (yesterday's results and the member's state).

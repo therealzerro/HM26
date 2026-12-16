@@ -40,3 +40,21 @@ describe('WEB-2 section 2: Home order', () => {
     expect(home).not.toMatch(/MATCHES TODAY|MATCH TODAY|AVG ZK6 SCORE|useCountUp/);
   });
 });
+
+describe('Ledger 12/16 5:52 PM: Home review fixes', () => {
+  const fs = require('fs'), path = require('path');
+  const read = (f: string) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  it('no floating Check button on the member screens: Check sits in the header, so no line is ever under it', () => {
+    for (const f of ['components/member/MemberHome.tsx', 'components/member/MemberSlates.tsx']) {
+      expect(read(f)).not.toMatch(/<HeatCheckFAB/);
+      expect(read(f)).toMatch(/onPress=\{go\('\/check'\)\}/);
+    }
+  });
+  it("yesterday's card on Home is the tiles only, one board at a time on a phone; the art stays in the Pro sheet", () => {
+    const home = read('components/member/MemberHome.tsx'), saw = read('components/member/ProSaw.tsx');
+    expect(home).toMatch(/onSeePro=\{\(\) => openPro\('board'\)\} compact oneAtATime=\{!wide\}/);
+    expect(saw).toMatch(/return compact \? grid : <AnchorFrame>\{grid\}<\/AnchorFrame>/);
+    // default board: the one with a straight match, else the first (Midday)
+    expect(saw).toMatch(/m\.match_type === 'straight'\)\) \?\? scopes\[0\]/);
+  });
+});

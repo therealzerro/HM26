@@ -32,7 +32,6 @@ import { scopeAccent } from '@/lib/scopeAccent';
 import { storage } from '@/lib/storage';
 import { PickCard, type PickItem } from '@/components/PickCard';
 import { SlatePosterCard } from '@/components/SlatePosterCard';
-import { HeatCheckFAB } from '@/components/HeatCheckFAB';
 import { BoardsRow, CheckButton, useGutter, useWide, wideCol } from '@/components/member/Wide';
 import { CosmicBackground } from '@/components/CosmicBackground';
 import { DrawTicker } from '@/components/DrawTicker';
@@ -168,7 +167,8 @@ export default function MemberSlates() {
         subtitle={<Text style={{ fontSize: 12, color: colors.textSecondary }}>{postedAt ? (held ? `Posted ${fmtShort(today)}, ${postedAt} ET` : `Posted ${postedAt} ET`) : ' '}</Text>}
         rightSlot={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            {wide ? <CheckButton /> : null}
+            {/* Ledger 12/16 5:52 PM: no line may sit under a floating button, so on a phone Check is here, as a round button. */}
+            {wide ? <CheckButton /> : <TouchableOpacity style={[s.iconBtn, { width: 44, height: 44, borderRadius: 22, borderColor: colors.amber }]} onPress={go('/check')} accessibilityRole="button" accessibilityLabel={C.tools.check}><Search size={18} color={colors.amber} /></TouchableOpacity>}
             <PlanPill pro={pro} />
             {tab === 'picks' && (
               <TouchableOpacity style={s.iconBtn} onPress={() => setControlsOpen(true)} accessibilityRole="button" accessibilityLabel={S.displayLabel}>
@@ -329,8 +329,6 @@ export default function MemberSlates() {
         </TouchableOpacity>
       </Modal>
 
-      {/* The check button stays off the grid so a screenshot of the six is clean. */}
-      {tab === 'picks' && !wide && viewMode !== 'compact' && <HeatCheckFAB onPress={go('/check')} />}
     </View>
   );
 }

@@ -9,6 +9,10 @@ interface Props {
   bottomOffset?: number;
 }
 
+/** The button's height (two 10 px paddings, a 1.5 px border each side, a 20 px line). A screen that carries it ends with
+ *  `fabClearance()` of empty space, so no line is ever left under it (Ledger 12/16 5:52 PM). */
+export const FAB_HEIGHT = 43;
+export const fabClearance = (bottomOffset = 80) => bottomOffset + FAB_HEIGHT + 16;
 export function HeatCheckFAB({ onPress, bottomOffset = 80 }: Props) {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);

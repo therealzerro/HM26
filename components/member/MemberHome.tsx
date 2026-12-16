@@ -23,7 +23,6 @@ import { useTheme, type ColorTokens } from '@/lib/theme';
 import { useScope } from '@/hooks/useScope';
 import { DrawTicker } from '@/components/DrawTicker';
 import { PickCard, type PickItem } from '@/components/PickCard';
-import { HeatCheckFAB } from '@/components/HeatCheckFAB';
 import { LoadingPhrase } from '@/components/LoadingPhrase';
 import { CosmicBackground } from '@/components/CosmicBackground';
 import { EnergySparkline } from '@/components/EnergySparkline';
@@ -194,9 +193,13 @@ export default function MemberHome() {
           rightSlot={
             <>
               {wide ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><CheckButton /><PlanPill pro={pro} /></View> : <PlanPill pro={pro} />}
-              <TouchableOpacity onPress={() => setOverflowOpen(true)} style={s.overflowBtn} accessibilityRole="button" accessibilityLabel="More">
-                <MoreHorizontal size={20} color={colors.textSecondary} />
-              </TouchableOpacity>
+              {/* Ledger 12/16 5:52 PM: no line may sit under the Check button, so on a phone it is in the header, beside More, as it is on wide screens. */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {wide ? null : <TouchableOpacity onPress={go('/check')} accessibilityRole="button" accessibilityLabel={C.tools.check} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: colors.amber, alignItems: 'center', justifyContent: 'center' }}><Search size={18} color={colors.amber} /></TouchableOpacity>}
+                <TouchableOpacity onPress={() => setOverflowOpen(true)} style={s.overflowBtn} accessibilityRole="button" accessibilityLabel="More">
+                  <MoreHorizontal size={20} color={colors.textSecondary} />
+                </TouchableOpacity>
+              </View>
             </>
           }
         >
@@ -228,8 +231,8 @@ export default function MemberHome() {
             {/* Free: yesterday's two Pro boards, whole, every tile stamped (LAUNCH-1 4b). Pro: yesterday's own board, graded. */}
             <View style={{ marginTop: 14, paddingHorizontal: theme.layout.screenInset }}>
               {pro
-                ? <SawYesterday today={today} history={state.access.history_from} boards={state.data.boards} matches={state.data.matches} now={state.at} scopes={wide ? ['allday', 'midday', 'evening'] : [scope]} />
-                : <SawYesterday today={today} history={state.access.history_from} boards={state.data.boards} matches={state.data.matches} now={state.at} onSeePro={() => openPro('board')} />}
+                ? <SawYesterday today={today} history={state.access.history_from} boards={state.data.boards} matches={state.data.matches} now={state.at} scopes={wide ? ['allday', 'midday', 'evening'] : [scope]} compact />
+                : <SawYesterday today={today} history={state.access.history_from} boards={state.data.boards} matches={state.data.matches} now={state.at} onSeePro={() => openPro('board')} compact oneAtATime={!wide} />}
             </View>
             <TripleBanner pro={pro} today={today} boards={state.data.boards} at={state.at} inset={theme.layout.screenInset} />
 
@@ -279,13 +282,12 @@ export default function MemberHome() {
 
             <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textTertiary, textAlign: 'center', paddingHorizontal: theme.layout.screenInset, marginTop: 8 }}>{C.foot}</Text>
             <SocialIconRow />
-            {/* room for the row to scroll clear of the Check button */}
-            <View style={{ height: wide ? 24 : 104 }} />
+            {/* end space (the Check button is in the header now) */}
+            <View style={{ height: wide ? 24 : 32 }} />
           </View>
         )}
       </ScrollView>
 
-      {wide ? null : <HeatCheckFAB onPress={go('/check')} />}
       <OverflowSheet visible={overflowOpen} onClose={() => setOverflowOpen(false)} scope={scope} pro={pro} />
     </View>
   );

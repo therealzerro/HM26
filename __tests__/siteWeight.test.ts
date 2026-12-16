@@ -11,6 +11,7 @@ import { STREAMS } from '../site/streams';
 import { maxFor } from '../lib/resultGuard';
 
 const made = (() => {
+  process.env.SITE_TURNSTILE_SITE_KEY = '0x4AAAAAAAAAAAAAAAAAAAAA'; // made up: with a key the email form is in the page, as on the live site
   const raw = JSON.parse(fs.readFileSync(path.join(__dirname, '../site/fixtures/sample.json'), 'utf8'));
   let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
   const day = (i: number) => new Date(Date.UTC(2026, 11, 13) - i * 86400000).toISOString().slice(0, 10);
@@ -23,6 +24,7 @@ const made = (() => {
 
 it('with every draw a state can have, no page passes 58 KB and the build is clean', () => {
   expect(made.findings).toEqual([]);
+  expect(made.pages.find(p => p.path === '/texas/')!.html).toContain('data-card');
   const worst = made.pages.map(p => [Buffer.byteLength(p.html), p.path] as const).sort((a, b) => b[0] - a[0])[0];
   expect(`${worst[1]} ${worst[0] < 58 * 1024}`).toBe(`${worst[1]} true`);
 });
@@ -33,7 +35,7 @@ it('a rule goes only when the page never names its class; script-added classes, 
 });
 it('every class the page script can add keeps every rule it has', () => {
   const src = ['render', 'v3', 'videos'].map(f => fs.readFileSync(path.join(__dirname, `../site/${f}.ts`), 'utf8')).join('\n');
-  const css = made.pages.filter(p => p.path === '/' || p.path === '/texas/').map(p => /<style>([\s\S]*?)<\/style>/.exec(p.html)![1]).join('');
+  const css = made.pages.map(p => /<style>([\s\S]*?)<\/style>/.exec(p.html)![1]).join('');
   const added = [...new Set([...src.matchAll(/classList\.(?:add|toggle)\('([\w-]+)'/g)].map(m => m[1]))].filter(c => new RegExp(`\\.${c}[ .{,:>]`).test(src.replace(/classList\.\w+/g, '')));
   expect(added.length).toBeGreaterThan(1);
   for (const c of added) expect(`${c} ${new RegExp(`\\.${c}[ .{,:>]`).test(css)}`).toBe(`${c} true`);

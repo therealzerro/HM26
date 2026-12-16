@@ -2,7 +2,7 @@
 export const COPY = {
   title: 'HitMaster operator console',
   sample: 'SAMPLE DATA. Nothing on this page is a real member, and no button changes anything.',
-  tabs: { pro: 'PRO', members: 'MEMBERS', list: 'LIST', log: 'LOG', payments: 'PAYMENTS' },
+  tabs: { pro: 'PRO', members: 'MEMBERS', roster: 'ROSTER', list: 'LIST', log: 'LOG', payments: 'PAYMENTS' },
   gate: {
     signIn: 'Sign in', email: 'Email', send: 'Email me a sign-in link', sent: 'If that address may sign in here, a link is on its way. Open it in this browser.', sending: 'Checking...', botCheck: 'The bot check did not pass. Nothing was sent. Try again.',
     code: 'Authenticator code', codeHelp: 'Enter the 6-digit code from your authenticator app.', verify: 'Verify',
@@ -19,9 +19,22 @@ export const COPY = {
     active: 'Active Pro', noActive: 'No active Pro.', end: 'End', openEnded: 'open-ended', linked: 'on the roster', notLinked: 'not on the roster',
     history: 'Entitlement history', find: 'Find', notFound: 'No single account matches.', proNow: 'Pro now', freeNow: 'Free now', internal: 'operator or test account',
     reasonFor: 'Reason for: {what}', confirm: 'Confirm', cancel: 'Cancel', needReason: 'A reason is required.', done: 'Done.',
-    col: { asked: 'Asked', member: 'Member', id: 'Account', source: 'Source', from: 'From', until: 'Until', state: 'State', by: 'By', note: 'Note' },
+    fits: { email: 'same email as the roster', name: 'one roster row has this name', none: 'no roster row fits' } as Record<string, string>,
+    col: { asked: 'Asked', name: 'Facebook name', fits: 'Roster', member: 'Member', id: 'Account', source: 'Source', from: 'From', until: 'Until', state: 'State', by: 'By', note: 'Note' },
   },
   failed: 'Could not load. Try again.',
+  roster: {
+    off: 'The roster is not set up yet: its migration is not applied.',
+    title: 'Pro roster', on: 'on the roster', signedIn: 'signed in', notYet: 'not yet signed in', noRow: 'claims that fit no roster row', grace: 'in their last 7 days',
+    note: 'An account that signs in with an email on the roster is Pro at once. No claim, no approval.', never: 'No file uploaded here yet.', last: 'Last upload: {at}.',
+    upload: 'Upload the Facebook export', file: 'The CSV file with the columns Email address, First subscribed, Subscriber name', look: 'Look at the file',
+    bad: 'This file could not be read as the Facebook export: {why}. Nothing was changed.', badRows: '{n} lines could not be read. Fix the file or export it again. Nothing was changed.',
+    found: '{listed} in the file: {joining} joining, {staying} staying, {leaving} leaving.', foundNote: 'This replaces the roster. A member whose email is not in the file keeps Pro for 7 days, then goes back to Free. Nothing is saved until you confirm. No email is sent to anyone.',
+    many: 'CHECK THE FILE: more than one in five of the members on the roster would leave.', replace: 'Replace the roster', reason: 'Monthly upload',
+    link: 'Claim link for the Pro room', linkNote: 'For a member who uses a different email. They sign in, type their Facebook name, and the claim waits in the PRO tab for you. Post it in the Pro room only, and only after the join link is turned on.',
+    none: 'No link yet.', made: 'Made {at}.', make: 'Make the link', change: 'Change the link', changeNote: 'Changing it stops the old link at once.', copy: 'Copy', copied: 'Copied.', linkReason: 'New claim link',
+    byDay: 'Accounts created per day',
+  },
   members: {
     totals: 'Members', total: 'members', pro: 'Pro', free: 'Free', active7: 'active in 7 days', active30: 'active in 30 days',
     neverOpened: 'Not counted: {n} addresses that asked for a sign-in link and never opened it.',
@@ -50,6 +63,7 @@ export const COPY = {
   log: {
     title: 'Every operator action', none: 'No action yet.', older: 'Older',
     action: { claim_approved: 'Claim approved', claim_rejected: 'Claim rejected', pro_granted: 'Pro granted by hand', pro_ended: 'Pro ended',
+      roster_uploaded: 'Roster uploaded', claim_link_changed: 'Claim link changed',
       order_created: 'Test order made', order_paid: 'Order marked paid', order_cancelled: 'Order cancelled', order_refunded: 'Order marked refunded' } as Record<string, string>,
     col: { at: 'When', by: 'Operator', action: 'Action', id: 'Account', reason: 'Reason' },
   },

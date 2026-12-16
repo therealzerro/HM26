@@ -7,6 +7,7 @@
  *      web app's sign-in landing address, which lives ONLY in this project's settings (LOGIN_RETURN):
  *      neither this file nor the page names it. The sign-in service checks the bot-check token.
  *      The cleaned ?src= tag rides along and is kept with a NEW account only.
+ *      LAUNCH-1 6c: a claim key (?k=, from the Pro room's link) is added to the return address as ?claim=, and nothing else is.
  *   2. only if that worked AND the box was ticked: passes the address to our one sign-up function,
  *      marked as already checked (the token cannot be checked twice), with the box's own consent version.
  *      A failure here never fails the log-in: the link is already on its way.
@@ -23,6 +24,7 @@ const answer = (status: number, body: unknown) => new Response(JSON.stringify(bo
 export const LOGIN_BOX_CONSENT = 'login-2026-12-15a';
 const EMAIL = /^[a-z0-9._%+-]{1,64}@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,24}$/;
 const TAG = /^[A-Za-z0-9_]{1,24}$/;
+const KEY = /^[a-f0-9]{24}$/;
 
 /**
  * LAUNCH-1 2c. 429 = the hourly limit or the one-minute wait ("many"). When the mail provider refuses, the service answers with a
@@ -55,9 +57,11 @@ export const onRequestPost = async (ctx: { request: Request; env: Env }): Promis
   if (!token || token.length > 4096) return answer(400, { error: 'try_again' });
   const src = typeof b.src === 'string' && TAG.test(b.src) ? b.src : null;
 
+  const back = env.LOGIN_RETURN + (typeof b.k === 'string' && KEY.test(b.k) ? `?claim=${b.k}` : '');
+
   let sent: Response;
   try {
-    sent = await fetch(`${env.AUTH_ENDPOINT}?redirect_to=${encodeURIComponent(env.LOGIN_RETURN)}`, {
+    sent = await fetch(`${env.AUTH_ENDPOINT}?redirect_to=${encodeURIComponent(back)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: env.AUTH_PUBLIC_KEY },
       body: JSON.stringify({ email, create_user: true, gotrue_meta_security: { captcha_token: token }, ...(src ? { data: { src } } : {}) }),

@@ -82,7 +82,8 @@ describe('B3/B4/B5: the page\'s own server function', () => {
     expect(code).toContain('origin !== new URL(request.url).origin');
   });
   it('the return address comes only from the project settings, and without them every call is refused', () => {
-    expect(code).toContain('redirect_to=${encodeURIComponent(env.LOGIN_RETURN)}');
+    expect(code).toContain('redirect_to=${encodeURIComponent(back)}');
+    expect(code).toContain("const back = env.LOGIN_RETURN + (typeof b.k === 'string' && KEY.test(b.k) ? `?claim=${b.k}` : '');");
     expect(code).toMatch(/!env\.AUTH_ENDPOINT \|\| !env\.AUTH_PUBLIC_KEY \|\| !env\.LOGIN_RETURN\) return answer\(503/);
   });
   it('asks for the link first; the list is touched only after that worked, and only when the box was ticked', () => {

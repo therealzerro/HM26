@@ -157,6 +157,20 @@ export async function getEntitlements(s: MemberSession, d: Deps = defaultDeps())
   return (await res.json()) as EntitlementRow[];
 }
 
+/** LAUNCH-1 6c: the key the Pro room's claim link carried through the sign-in email. Read before the address is wiped. */
+export const claimKeyFromUrl = (url: string): string | null => /[?&]claim=([a-f0-9]{24})(?=[&#]|$)/.exec(url)?.[1] ?? null;
+
+/** The claim from that link: its key and the Facebook name typed. The key decides nothing but whether the link is still in use. */
+export async function claimByLink(s: MemberSession, key: string, name: string, d: Deps = defaultDeps()): Promise<'sent' | 'old_link' | 'name'> {
+  let res: Response;
+  try { res = await d.fetch(`${d.url}/functions/v1/pro-claim`, { method: 'POST', headers: own(s, d), body: JSON.stringify({ key, name }) }); }
+  catch { throw new MemberAuthError(C.unruled.claimFailed); }
+  if (res.ok) return 'sent';
+  if (res.status === 409) return 'old_link';
+  if (res.status === 422) return 'name';
+  throw new MemberAuthError(C.unruled.claimFailed);
+}
+
 /** "I subscribed on Facebook." Sends nothing but the member's own token; the answer is the same either way. */
 export async function claimFacebook(s: MemberSession, d: Deps = defaultDeps()): Promise<void> {
   let res: Response;

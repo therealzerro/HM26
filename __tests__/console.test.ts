@@ -207,7 +207,7 @@ describe('walls', () => {
   it('the console imports nothing from the app but the sign-in bot check and its key guard, and never writes markup from data', () => {
     for (const f of files) {
       const c = read('console/' + f);
-      for (const m of c.matchAll(/from '([^']+)'/g)) expect(`${f}: ${/^(\.\/|esbuild$|fs$|path$|\.\.\/lib\/botCheck$|\.\.\/site\/config$)/.test(m[1])}`).toBe(`${f}: true`);
+      for (const m of c.matchAll(/from '([^']+)'/g)) expect(`${f}: ${/^(\.\/|esbuild$|fs$|path$|\.\.\/lib\/(botCheck|subscriberEmailParser)$|\.\.\/constants\/searchSite$|\.\.\/site\/config$)/.test(m[1])}`).toBe(`${f}: true`);
       expect(`${f}: ${/innerHTML|insertAdjacentHTML|document\.write|eval\(/.test(c)}`).toBe(`${f}: false`);
       expect(`${f}: ${/localStorage/.test(c)}`).toBe(`${f}: false`);
     }

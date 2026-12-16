@@ -1,9 +1,11 @@
 /**
  * OPS-13 — operator console, version 1: the gate and the five tabs. A plain web page; no framework.
- * It imports nothing from app/ or components/, and from lib/ only the sign-in bot check; and the member build cannot import this folder (metro stops it).
+ * It imports nothing from app/ or components/, and from lib/ only the sign-in bot check and the Facebook export reader; and the member build cannot import this folder (metro stops it).
  * Every text goes on the page through textContent: nothing a member typed is ever read as markup.
  */
 import { BOT_CHECK_ELEMENT_ID, loadBotCheck } from '../lib/botCheck';
+import { JOIN_HOST } from '../constants/searchSite';
+import { parseSubscriberEmailExport } from '../lib/subscriberEmailParser';
 import { COPY as C } from './copy';
 import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type LogRow, type OrderRow, type Overview } from './types';
 import { sampleApi } from './sample';
@@ -58,8 +60,8 @@ async function proTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void):
     Object.keys(o.by_source).length === 0 && h('p', { class: 'empty' }, P.noActive),
     h('p', { class: 'fine' }, P.leftOut.replace('{n}', String(o.left_out))));
 
-  const claims = h('section', null, h('h2', null, P.claims), table([P.col.asked, P.col.member, P.col.id, ''],
-    o.claims.map(c => [when(c.created_at), c.email, c.account, h('div', { class: 'row' },
+  const claims = h('section', null, h('h2', null, P.claims), table([P.col.asked, P.col.member, P.col.id, P.col.name, P.col.fits, ''],
+    o.claims.map(c => [when(c.created_at), c.email, c.account, c.name ?? '', c.row ? P.fits[c.row] : '', h('div', { class: 'row' },
       button(P.approve, () => ask(`${P.approve} · ${c.account}`, r => api.decide(c.id, true, r), P.approveReason), 'primary'),
       button(P.reject, () => ask(`${P.reject} · ${c.account}`, r => api.decide(c.id, false, r))))]), P.noClaims));
 
@@ -139,6 +141,44 @@ async function membersTab(api: ConsoleApi, host: HTMLElement, onClosed: () => vo
     h('div', { class: 'grid' }, (first && k && counts(M.linksByDay, k.by_day, C.list.none)) || '', counts(M.byDay, m.by_day, C.list.none), counts(M.byStream, m.by_stream, C.list.none), counts(M.byTag, m.by_tag, C.list.none)));
 }
 
+/** LAUNCH-1 6. The file is read here, in the operator's own browser; its rows go only to the one server call, and are never shown or kept. */
+async function rosterTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
+  const R = C.roster;
+  const got = await load(async () => ({ r: await api.roster() }), host, onClosed); if (!got) return;
+  const r = got.r;
+  if (!r) { host.replaceChildren(h('section', null, h('p', { class: 'fine' }, R.off))); return; }
+  const again = () => { void rosterTab(api, host, onClosed); };
+  const slot = h('div', null), keySlot = h('div', null), said = h('p', { class: 'said', role: 'status' });
+  const f = field(R.file, { type: 'file', accept: '.csv,text/csv', required: '' });
+  const form = h('form', { class: 'find' }, f.el, h('button', { type: 'submit' }, R.look), said);
+  form.addEventListener('submit', async ev => {
+    ev.preventDefault(); slot.replaceChildren(); said.textContent = '';
+    const file = f.i.files?.[0]; if (!file) return;
+    const p = parseSubscriberEmailExport(await file.text());
+    const rows = p.subscribers.filter(s => s.email).map(s => ({ email: s.email!, date: s.date_subscribed, name: s.facebook_name ?? '' }));
+    if (p.errors.length || !rows.length) { said.textContent = R.bad.replace('{why}', 'no email and date on its lines'); return; }
+    const lost = p.subscribers.length - rows.length + p.warnings.filter(w => !w.startsWith('Duplicate email')).length;   // a member listed twice is one member
+    if (lost) { said.textContent = R.badRows.replace('{n}', String(lost)); return; }
+    try {
+      const l = await api.rosterUpload(rows, false, '');
+      const line = R.found.replace('{listed}', String(l.listed)).replace('{joining}', String(l.joining)).replace('{staying}', String(l.staying)).replace('{leaving}', String(l.leaving));
+      slot.replaceChildren(h('section', null, h('p', null, h('b', null, line)), l.leaving * 5 > l.leaving + l.staying && h('p', { class: 'off', role: 'alert' }, R.many), h('p', { class: 'fine' }, R.foundNote)),
+        askReason(R.replace, why => api.rosterUpload(rows, true, why), again, R.reason));
+    } catch (e) { said.textContent = e instanceof Refused ? e.message : 'Try again.'; }
+  });
+  const link = r.key ? `https://${JOIN_HOST}/login/?src=pro_room&k=${r.key}` : '';
+  const copied = h('p', { class: 'said', role: 'status' });
+  host.replaceChildren(
+    h('section', null, h('h2', null, R.title), h('p', { class: 'totals' }, total(r.on_roster, R.on), total(r.signed_in, R.signedIn), total(r.not_yet, R.notYet), total(r.claims_no_row, R.noRow), total(r.in_grace, R.grace)),
+      h('p', { class: 'fine' }, R.note), h('p', { class: 'fine' }, r.uploaded_at ? R.last.replace('{at}', stamp(r.uploaded_at)) : R.never)),
+    h('section', null, h('h2', null, R.upload), form), slot,
+    h('section', null, h('h2', null, R.link), h('p', { class: 'fine' }, R.linkNote), link ? h('p', null, h('code', null, link)) : h('p', { class: 'empty' }, R.none),
+      r.key_made_at && h('p', { class: 'fine' }, `${R.made.replace('{at}', stamp(r.key_made_at))} ${R.changeNote}`),
+      h('div', { class: 'row pager' }, !!link && button(R.copy, () => { void navigator.clipboard.writeText(link).then(() => { copied.textContent = R.copied; }, () => undefined); }, 'primary'),
+        button(link ? R.change : R.make, () => keySlot.replaceChildren(askReason(link ? R.change : R.make, why => api.claimKey(why), again, R.linkReason)))), copied), keySlot,
+    h('div', { class: 'grid' }, counts(R.byDay, r.by_day, C.list.none)));
+}
+
 async function listTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
   const L = C.list;
   const l = await load(() => api.list(), host, onClosed); if (!l) return;
@@ -182,7 +222,7 @@ async function paymentsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => v
     slot, ...(make ? [make] : []));
 }
 
-const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void) => Promise<void>> = { pro: proTab, members: membersTab, list: listTab, log: logTab, payments: paymentsTab };
+const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void) => Promise<void>> = { pro: proTab, members: membersTab, roster: rosterTab, list: listTab, log: logTab, payments: paymentsTab };
 function shell(api: ConsoleApi, account: string, onSignOut: () => void, onClosed: () => void): void {
   let body = h('main', null);
   const tabs = Object.entries(C.tabs).map(([k, label]) => {

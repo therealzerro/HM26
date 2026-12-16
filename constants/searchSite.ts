@@ -23,6 +23,17 @@ export const SEARCH_SITE_ORIGIN = `https://${SEARCH_SITE_HOST}`;
 export const JOIN_HOST = `join.${SEARCH_SITE_HOST}`;
 /** The operator's switch. false = even the join address is blocked on Meta and YouTube strings. Flip ONLY on his word. */
 export const JOIN_LINK_LIVE: boolean = false;
+/**
+ * LAUNCH-1 section 5 (Ledger 2026-12-15/16): the one switch for the web app's opening on Facebook. The operator turns it on on 12/18.
+ * Off: no reel, caption or sheet carries any of it. On, a reel carries these words as typed text, never a link: the line in its first
+ * three seconds and the three lines on its end card. They are the only place a Meta or YouTube picture may spell the bare host.
+ */
+export const FB_SITE_LINK_LIVE: boolean = false;
+/** LAUNCH-1 5c: the one switch also opens the join address, as a link, to the valve below. Nothing else it blocks changes. */
+export const JOIN_LINK_ON: boolean = JOIN_LINK_LIVE || FB_SITE_LINK_LIVE;
+export const REEL_OPEN_LINE = `WEB APP OPEN · ${SEARCH_SITE_HOST.toUpperCase()}`;
+export const REEL_CARD_LINES = ['THE WEB APP IS OPEN', SEARCH_SITE_HOST.toUpperCase(), 'LOG IN FREE'] as const;
+
 /** Any pages.dev address of ours (member app, site preview, join test address). Never on a Meta or YouTube surface. */
 export const OWN_TEST_HOST_RE = /hitmasterzk[a-z0-9-]*\s*\.\s*pages\s*\.\s*dev/i;
 const DOT = '(?:\\.|\\(dot\\)|\\[dot\\]|\\bdot\\b)';
@@ -32,7 +43,7 @@ export interface ValveHit { term: string; rule: 'no-search-site-link' | 'no-memb
  * Every place `text` names one of our web addresses that a Meta or YouTube string may not carry.
  * `joinLive` is a parameter only so the rule can be tested both ways; callers leave it alone.
  */
-export function valveHits(text: string, joinLive: boolean = JOIN_LINK_LIVE): ValveHit[] {
+export function valveHits(text: string, joinLive: boolean = JOIN_LINK_ON): ValveHit[] {
   const out: ValveHit[] = [];
   for (const m of text.matchAll(ANY_HOST_RE)) {
     const sub = (m[1] ?? '').toLowerCase();

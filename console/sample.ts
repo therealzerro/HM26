@@ -11,7 +11,7 @@ const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')
 const member = (n: number) => ({ email: `member${n}@example.com`, account: (0xA1000000 + n * 7919).toString(16).toUpperCase().slice(0, 8) });
 
 export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { action: string; target: string; reason: string }[] } {
-  const claims: Claim[] = [3, 8].map((n, i) => ({ id: id(100 + n), created_at: iso(-1 - i, now), ...member(n) }));
+  const claims: Claim[] = [3, 8].map((n, i) => ({ id: id(100 + n), created_at: iso(-1 - i, now), ...member(n), name: i ? 'Sample Person' : 'Someone Else', row: i ? 'name' as const : 'none' as const }));
   const rows: (HistoryRow & { user: number })[] = [
     { user: 1, id: id(1), source: 'facebook', status: 'active', starts_at: iso(-40, now), expires_at: null, created_at: iso(-40, now), created_by: 'roster', note: null },
     { user: 2, id: id(2), source: 'facebook', status: 'active', starts_at: iso(-12, now), expires_at: null, created_at: iso(-12, now), created_by: 'roster', note: null },
@@ -39,6 +39,8 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
   const passes = [{ id: 'sample-30', days: 30, cents: 1000, currency: 'USD' }, { id: 'sample-90', days: 90, cents: 2500, currency: 'USD' }];
   const orders: OrderRow[] = (['underpaid', 'late', 'paid', 'pending', 'expired'] as const).map((state, i) => { const p = passes[i % 2]; return { id: id(200 + i), ...member(i + 1), pass: p.id, days: p.days, cents: p.cents, currency: p.currency, state, provider: 'test', created_at: iso(-i - 1, now), paid_at: state === 'paid' ? iso(-2, now) : null, internal: false }; });
   const grantPass = (o: OrderRow) => { const n = find(o.account); if (n !== undefined) rows.push({ user: n, id: id(next++), source: 'pass', status: 'active', starts_at: iso(0, now), expires_at: iso(o.days, now), created_at: iso(0, now), created_by: 'console:SAMPLE00', note: 'pass ' + o.pass }); };
+  // Invented roster counts. Nothing here is the real roster.
+  let key: { key: string; at: string } | null = null, uploaded: string | null = null, listed = 8;
   return {
     writes,
     whoami: async () => ({ operator: true, account: 'SAMPLE00' }),
@@ -96,6 +98,16 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     links: async () => ({ cap: 300, today: 34, last_24h: 41, by_day: [34, 29, 18, 22, 11, 9, 4].map((n, i) => ({ key: iso(-i, now).slice(0, 10), n })) }),
     boards: async () => ({ from: '2026-04-09', through: iso(-1, now).slice(0, 10), on_time: 494, after_some: 14, after_all: 92, left_out: 3, matches_on_time: 851, matches_late: 175, straight_on_time: 142, straight_late: 30,
       by_day: [0, 0, 1, 0, 3, 0, 0].map((late, i) => ({ key: iso(-1 - i, now).slice(0, 10), on_time: 3 - late, late, matches_on_time: (3 - late) * 2, matches_late: late })) }),
+    roster: async () => ({ on_roster: listed, signed_in: 3, not_yet: listed - 3, claims_no_row: claims.filter(c => c.row === 'none').length, in_grace: 1, uploaded_at: uploaded, key: key?.key ?? null, key_made_at: key?.at ?? null,
+      by_day: [4, 2, 5, 0, 1, 3, 2].map((n, i) => ({ key: iso(-i, now).slice(0, 10), n })) }),
+    rosterUpload: async (rows, apply, reason) => {
+      if (!rows.length) throw new Refused('The file has no subscriber rows. Nothing was changed.', 422);
+      if (apply) { need(reason); write('roster_uploaded', '', reason, null); }
+      const l = { applied: apply, listed: rows.length, joining: Math.max(0, rows.length - listed), staying: Math.min(rows.length, listed), leaving: Math.max(0, listed - rows.length) };
+      if (apply) { listed = rows.length; uploaded = new Date(now).toISOString(); }
+      return l;
+    },
+    claimKey: async reason => { need(reason); key = { key: String(full.length).padStart(24, '0'), at: new Date(now).toISOString() }; write('claim_link_changed', '', reason, null); return { key: key.key }; },
     list: async () => {
       const n = Array.from({ length: 41 }, (_, i) => i);
       return { total: 41, on_list: 38, unsubscribed: 3, members: 12, by_day: byDay(n.map(i => iso(-i * 0.6, now))), by_stream: count(n.map(i => ['florida', 'texas', 'georgia', null][i % 4]), 'none given'), by_page: count(n.map(i => ['site_home', 'join', 'site_stream'][i % 3]), ''), by_tag: count(n.map(i => TAGS[i % 4]), 'no tag') };

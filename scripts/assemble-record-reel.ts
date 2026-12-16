@@ -30,6 +30,7 @@ import { basename, join, resolve } from 'node:path';
 import { HOOK_DUR, HOOK_DISSOLVE } from './public-hook-config';
 import { assertBodyDate, assertBodyPublic, readRecordStats, recordTagArgs, readRecordExtras, recordExtraTagArgs, DATE_TAG, PUBLIC_TAG } from './reel-provenance';
 import { resolveEndcard } from './reel-endcard';
+import { webLine, webLineSuffix } from './reel-web-line';
 import { bedWindow, BED_TARGET_RMS, BED_MIX_DB, MAX_BED_CORRECTION, type BedWindow } from './reel-bed';
 import {
   RECORD_KIND, RECORD_DIR, RECORD_BODY_DUR, RECORD_END_DISSOLVE, RECORD_CARD, RECORD_TOTAL, RECORD_FURNITURE,
@@ -135,18 +136,20 @@ function humBed(inLabel: string, len: number, outLabel: string, b: BedWindow): s
   return f + `[bl]atrim=0:${len.toFixed(2)},asetpts=PTS-STARTPTS,volume=${(correction + BED_MIX_DB).toFixed(2)}dB,afade=t=in:st=0:d=0.6,afade=t=out:st=${(len - RECORD_END_DISSOLVE).toFixed(2)}:d=${RECORD_END_DISSOLVE}${outLabel}`;
 }
 
-const outBase = `${RECORD_KIND}_${stamp}${THREE_ROW ? '_three_row' : ''}${PREVIEW ? '_preview' : ''}`;
+const outBase = `${RECORD_KIND}_${stamp}${THREE_ROW ? '_three_row' : ''}${PREVIEW ? '_preview' : ''}${webLineSuffix}`;
 const out = join(REELS, `${outBase}.mp4`);
 const sheet = join(REELS, `${outBase}_contact.png`);
 const msCard = Math.round(cardAt * 1000);
 const msVoice = Math.round(RECORD_VOICE_START * 1000);
 const voiceIdx = 3;
+const wl = webLine(total, cardAt, voice ? 4 : 3, 'v', REELS);   // null while the switch is off
 
 sh(
   `ffmpeg -y -loglevel error ` +
   `-i "${hook}" -i "${body}" -i "${ec.path}" ` +                       // [0] hook  [1] body  [2] endcard
   (voice ? `-i "${voice.path}" ` : ``) +                                // [3] carrier (audio only)
-  `-filter_complex "` +
+  (wl ? wl.inputs : ``) +
+  `-filter_complex "` + (wl ? wl.graph : ``) +
   `[0:v]scale=1080:1920:flags=lanczos,format=yuv420p,setsar=1,fps=60,settb=AVTB,trim=duration=${HOOK_DUR},setpts=PTS-STARTPTS[hk];` +
   // Body: frame 0 cloned under the opening dissolve, last frame cloned under the closing one.
   `[1:v]tpad=start_duration=${HOOK_DISSOLVE}:start_mode=clone:stop_duration=${RECORD_END_DISSOLVE}:stop_mode=clone,format=yuv420p,setsar=1,fps=60,settb=AVTB[bd];` +
@@ -160,7 +163,7 @@ sh(
     ? `[${voiceIdx}:a]atrim=0:${voice.span},asetpts=PTS-STARTPTS,aresample=48000,afade=t=in:st=0:d=0.01,afade=t=out:st=${(voice.span - 0.3).toFixed(2)}:d=0.3,adelay=${msVoice}|${msVoice}[voice];`
     : ``) +
   `[bed]${voice ? '[voice]' : ''}[outroaud]amix=inputs=${voice ? 3 : 2}:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,apad=whole_dur=${total}[a]" ` +
-  `-map "[v]" -map "[a]" -t ${total} -r 60 -c:v libx264 -profile:v high -crf 18 -pix_fmt yuv420p ` +
+  `-map "[${wl ? wl.out : 'v'}]" -map "[a]" -t ${total} -r 60 -c:v libx264 -profile:v high -crf 18 -pix_fmt yuv420p ` +
   `-c:a aac -ar 48000 -movflags +faststart+use_metadata_tags ` +
   `-metadata ${DATE_TAG}="${isoDate}" -metadata ${PUBLIC_TAG}="1" -metadata hm_cut="record" -metadata hm_record_voice="${VOICE}" ` +
   recordTagArgs(st) + recordExtraTagArgs(extras) + ` "${out}"`,

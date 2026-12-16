@@ -11,6 +11,8 @@
  */
 import { lintCaption, type LintViolation } from './brandLint';
 import { PRO_PRICE_DISPLAY, SOCIAL_PRO_URL } from '../../constants/proOffer';
+import { FB_SITE_LINK_LIVE, JOIN_HOST } from '../../constants/searchSite';
+import { loginDoorLine } from './loginDoor';
 
 // ── Buffer free-plan facts (Section B; Buffer's pricing + support pages, 12/12) ──
 export const BUFFER_FACTS = {
@@ -222,8 +224,10 @@ export interface BufferTexts {
 /**
  * Every text one export needs for Buffer. `postDay` = the day it is posted
  * (the YouTube title rotates on it).
+ * LAUNCH-1 5a (`webOpen`, the one switch): the Free group link leaves the Facebook caption and the web app line
+ * takes its place in the first comment. Pro cuts and YouTube are as before.
  */
-export function buildBufferTexts(r: BufferReel, cfg: BufferCfg, postDay: string): BufferTexts {
+export function buildBufferTexts(r: BufferReel, cfg: BufferCfg, postDay: string, webOpen: boolean = FB_SITE_LINK_LIVE): BufferTexts {
   const free = cfg.freeGroupUrl ?? '';
   const proUrl = cfg.proUrl || SOCIAL_PRO_URL;
   const price = cfg.proPrice || PRO_PRICE_DISPLAY;
@@ -233,15 +237,17 @@ export function buildBufferTexts(r: BufferReel, cfg: BufferCfg, postDay: string)
 
   // Line 1 (R18): the free group link; the Subscribe link on a released Pro-room cut.
   const line1 = isPro ? `Subscribe: ${proUrl}` : `Free board every morning: ${free}`;
-  const fbCaption = [line1, '', body, '', HASHTAGS].join('\n');
+  const fbCaption = [...(webOpen && !isPro ? [] : [line1, '']), body, '', HASHTAGS].join('\n');
   const igCaption = [IG_LINK_LINE, '', body, '', HASHTAGS].join('\n');
 
   const yt = YOUTUBE_KINDS.has(r.kind);
   const ytTitle = yt ? youtubeTitle(r.kind, postDay) : null;
   const ytDescription = yt ? [body, '', `Free board every morning: ${free}`, '', `#Shorts ${HASHTAGS}`].join('\n') : null;
 
-  const firstComment = yt ? `Free board every morning 👇 ${free}`
-    : isVerify || isPro ? `Pro reads every board first — ${price} 👇 ${proUrl}`
+  const proComment = `Pro reads every board first — ${price} 👇 ${proUrl}`;
+  const firstComment = webOpen && !isPro ? [loginDoorLine('fb_page', true), ...(isVerify ? [proComment] : [])].join('\n')
+    : yt ? `Free board every morning 👇 ${free}`
+    : isVerify || isPro ? proComment
       : `Free board every morning 👇 ${free}`;
 
   const lint = {
@@ -251,7 +257,8 @@ export function buildBufferTexts(r: BufferReel, cfg: BufferCfg, postDay: string)
     ytDescription: ytDescription ? lintYoutubeDescription(ytDescription, free) : null,
     firstComment: lintPageText(firstComment),
   };
-  if (!free) for (const f of [lint.fb, lint.firstComment]) { f.ok = false; f.problems.push('free group link is not set (app_config.social_free_group_url)'); }
+  if (fbCaption.includes(JOIN_HOST)) { lint.fb.ok = false; lint.fb.problems.push('the web app link goes in the first comment, never in the post'); }
+  if (!free && !webOpen) for (const f of [lint.fb, lint.firstComment]) { f.ok = false; f.problems.push('free group link is not set (app_config.social_free_group_url)'); }
   const ok = lint.fb.ok && lint.ig.ok && (lint.ytTitle?.ok ?? true) && (lint.ytDescription?.ok ?? true) && (lint.firstComment?.ok ?? true);
   return { file: exportFilename(r), fbCaption, igCaption, ytTitle, ytDescription, firstComment, lint, ok };
 }

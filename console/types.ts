@@ -1,5 +1,10 @@
 /** OPS-13 — the shapes the console-pro function answers with (see supabase/migrations/2026_12_15_ops13_console_pro.sql). */
-export interface Claim { id: string; created_at: string; email: string; account: string }
+/** `name` = the Facebook name typed on the claim page; `row` = what it fits on the roster. Both missing until the roster migration is applied. */
+export interface Claim { id: string; created_at: string; email: string; account: string; name?: string | null; row?: 'email' | 'name' | 'none' }
+/** LAUNCH-1 6: counts for the operator's screen only, and the live key of the claim link. */
+export interface Roster { on_roster: number; signed_in: number; not_yet: number; claims_no_row: number; in_grace: number; uploaded_at: string | null; key: string | null; key_made_at: string | null; by_day: Count[] }
+export interface RosterRow { email: string; date: string; name: string }
+export interface RosterLook { applied: boolean; listed: number; joining: number; staying: number; leaving: number }
 export interface ActiveRow { id: string; email: string; account: string; source: string; starts_at: string; expires_at: string | null; linked: boolean; note: string | null }
 export interface Overview { claims: Claim[]; active: ActiveRow[]; by_source: Record<string, number>; left_out: number }
 export interface HistoryRow { id: string; source: string; status: string; starts_at: string; expires_at: string | null; created_at: string; created_by: string; note: string | null }
@@ -37,6 +42,10 @@ export interface ConsoleApi {
   links(): Promise<Links | null>;
   /** Null until its migration is applied. */
   boards(): Promise<Boards | null>;
+  /** Null until its migration is applied. */
+  roster(): Promise<Roster | null>;
+  rosterUpload(rows: RosterRow[], apply: boolean, reason: string): Promise<RosterLook>;
+  claimKey(reason: string): Promise<{ key: string }>;
   list(): Promise<Leads>;
   log(before: number | null): Promise<LogRow[]>;
   orders(): Promise<Orders>;

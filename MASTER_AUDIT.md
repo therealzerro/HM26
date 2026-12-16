@@ -310,6 +310,13 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Verify reel** (`scripts/render-verification-reel.ts`): films the new record screen; reads marks (`data-tr-day`, `data-tr-row`, `data-tr-number`) instead of guessing from text. **Found while building: digits are now one tile each, so the public cut's three-digit mask would have let them through. Tiles are masked and the audit fails closed if it finds no marks or any digit left.** Both cuts rendered locally for 12/15, exit 0, nothing published. `verify_midday` not run (needs a same-day board).
 - Pictures: `docs/phone_results_shots/`.
 
+### LAUNCH-1 sections 5 and 6 — THE FACEBOOK DOOR AND THE PRO ROSTER (2026-12-16) — BUILT, NOT DEPLOYED, NOT APPLIED
+
+- **5, one switch `FB_SITE_LINK_LIVE`, off.** On: the Free group link leaves every Facebook caption and the web app line is the first comment (`withoutFreeLink`, `loginDoorLine`); the Pro link stays; YouTube text unchanged; the reel lines (5b) and the `/login/` words (5d) show; the join address is allowed as a link and nothing else is. "No card." is the one spared use of "card" in the join lint.
+- **5e:** `npm run launch:check` refuses the switch until the three real addresses answer, a sign-in link has arrived and under 150 links are on record. **Run 12/16: none of the three real addresses exists yet.** End cards need no rebuild; the switch must be on before the 12/18 morning reel run.
+- **6:** draft migration `2026_12_16_launch1_roster.sql`: a roster email is Pro at the next open of the app; leaving the roster gives 7 days; ended by hand stays ended; console ROSTER tab (look first, then confirm) and a claim link whose key can be changed. Its check passed on a throwaway local database with made-up rows; not run on the live one. Needs: the migration, `pro-claim` and `console-pro` deploys, join, member and console publishes, and `/auth-callback**` on the allowed return addresses (the claim key rides there).
+- **Owed:** the rarity line sits above "Matches today" on Home; Ledger 12/16 12:25 PM: never beside a match count.
+
 ### M5-R2 + LAUNCH-1 section 4 — match colours, the graded board, and Slates after midnight (2026-12-16) — BUILT, NOT DEPLOYED
 - **One rule for a match** (`lib/memberMatch.ts` `matchLook`, pieces in `components/member/Match.tsx`): straight = `colors.gold` filled + star, box = `colors.success` filled + target (the classic tokens, `SlatePosterCard.tsx`). Every member screen asks it. Text on both fills passes AA in both themes (test).
 - **A hidden fault fixed:** a drawn number held by two boards took the FIRST match found, so an any-order match could hide an exact-order one. `matchOf` now returns the best.

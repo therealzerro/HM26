@@ -5,17 +5,18 @@
  * the Pro pinned comment uses (app_config.social_pro_url).
  */
 import { lintCaption, type SocialTier } from './brandLint';
+import { withoutFreeLink } from './loginDoor';
 
 export const WEEKLY_CAPTION_QUESTION = 'How do you spend your Sunday morning — porch, coffee, or both? ☕';
 
 export interface WeeklyCaptionCfg { freeGroupUrl?: string; proUrl?: string }
 
 export function weeklyPublicCaption(cfg: WeeklyCaptionCfg): string {
-  return [
+  return withoutFreeLink([
     `Free group → ${cfg.freeGroupUrl ?? 'https://www.facebook.com/groups/3851453614997541'}`,
     'Sunday receipts. Every board from the week, graded the same day across 42 states & provinces. Every match and every miss stays on the record.',
     WEEKLY_CAPTION_QUESTION,
-  ].join('\n\n');
+  ].join('\n\n'));
 }
 
 export function weeklyFreeCaption(cfg: WeeklyCaptionCfg): string {

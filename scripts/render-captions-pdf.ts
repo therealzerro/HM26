@@ -33,6 +33,8 @@ import { formatCaptionMeta, type CaptionMeta } from '../lib/social/captionAssemb
 import { WEEKLY_CAPTIONS } from '../lib/social/weeklyCaptions';
 import { CAPTION_BANKS } from '../lib/social/captionBanks';
 import { numWord } from './reel-captions';
+import { loginDoorLine, withoutFreeLink, type LoginDoorSource } from '../lib/social/loginDoor';
+import { FB_SITE_LINK_LIVE } from '../constants/searchSite';
 import { BUFFER_QUEUE_LINE, planBufferDay, type FieldLint, type PlannedPost } from '../lib/social/bufferPlan';
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -206,6 +208,8 @@ async function fetchBriefCfg(url: string, key: string): Promise<BriefCfg> {
   }
   return cfg;
 }
+/** LAUNCH-1 5a: the web app line, as the first comment, on a Facebook text that used to carry the Free group link. Empty while the switch is off. */
+const doorComment = (src: LoginDoorSource): string => { const l = FB_SITE_LINK_LIVE ? loginDoorLine(src) : null; return l ? `<div class="tag">FIRST COMMENT, BY HAND. Never in the post itself.</div><pre class="big">${esc(l)}</pre>` : ''; };
 function briefCaptionCards(dayISO: string, cfg: BriefCfg): string {
   const [y, m, d] = dayISO.split('-').map(n => parseInt(n, 10));
   const variant = Math.floor(Date.UTC(y, m - 1, d) / 86_400_000) % 3;
@@ -221,7 +225,7 @@ function briefCaptionCards(dayISO: string, cfg: BriefCfg): string {
     const bad = lint.violations.filter(v => v.blocking);
     const note = bad.length ? `<div class="tag" style="color:#b91c1c">⛔ LINT BLOCK (tier ${SURFACE_TIER[t.surface]}): ${esc(bad.map(v => `${v.rule}:"${v.term}"`).join(' · '))} — do not post as-is</div>` : '';
     console.log(`[captions-pdf] brief caption ${t.surface} (tier ${SURFACE_TIER[t.surface]}): ${bad.length ? 'BLOCK ' + bad.map(v => v.term).join(',') : 'lint PASS'}`);
-    return `<div class="tag">${esc(t.label)} · ${esc(t.img)}</div>${note}<pre>${esc(text)}</pre>`;
+    return `<div class="tag">${esc(t.label)} · ${esc(t.img)}</div>${note}<pre>${esc(text)}</pre>${t.surface === 'public' ? doorComment('fb_page') : ''}`;
   }).join('\n');
   return `<section class="thread">
       <h2>📰 Social brief captions <span class="meta">· Admin → 🎬 Reels → 📰 Social brief: tap the tier, Save / Share the PNG, paste the matching caption · one per tier, never cross-post the Pro text</span></h2>
@@ -428,10 +432,11 @@ function buildHtml(rows: Row[], dayISO: string, briefCfg: BriefCfg = {}, onboard
       ? `<div class="sesshead">🕐 ${esc(sessKey)}</div>`
       : '';
     lastSession = sessKey;
+    const caption = withoutFreeLink(r.caption);
     const push = r.kind === 'verify_midday' ? proPushBlock(r, briefCfg) : '';
     return `${header}<section${push ? ' class="push"' : ''}>
       <h2>${esc(label)} <span class="meta">· board date ${esc(r.reel_date)} · ${esc(r.status)}</span></h2>
-      ${freeTag}<pre>${esc(r.caption)}</pre>${ids('free')}${pro}${push}
+      ${freeTag}<pre>${esc(caption)}</pre>${caption !== r.caption ? doorComment('fb_page') : ''}${ids('free')}${pro}${push}
     </section>`;
   }).join('\n');
   // ── MKT-73: anchor thread (daily) + receipts thread (Sundays). Both sit at
@@ -456,7 +461,7 @@ function buildHtml(rows: Row[], dayISO: string, briefCfg: BriefCfg = {}, onboard
     const bad = lint.violations.filter(v => v.blocking);
     const note = bad.length ? `<div class="tag" style="color:#b91c1c">⛔ LINT BLOCK (tier ${c.tier}): ${esc(bad.map(v => `${v.rule}:"${v.term}"`).join(' · '))} — do not post</div>` : '';
     console.log(`[captions-pdf] weekly receipts caption ${c.surface} (tier ${c.tier}): ${bad.length ? 'BLOCK ' + bad.map(v => v.term).join(',') : 'lint PASS'}`);
-    return `<div class="tag">${esc(c.label)} · ${esc(c.img)}</div>${note}<pre>${esc(text)}</pre>`;
+    return `<div class="tag">${esc(c.label)} · ${esc(c.img)}</div>${note}<pre>${esc(text)}</pre>${c.surface === 'public' ? doorComment('fb_page') : ''}`;
   }).join('\n') : '';
   const weeklyCard = sunday ? `<div class="sesshead">🕐 SUNDAY — RECEIPTS IMAGE (weekly recap · Admin → 🎬 Reels → 🧾 Sunday receipts)</div>
     <section class="thread">

@@ -42,6 +42,7 @@ import { REEL_SCOPES, parseScopeFlag, parseVariantFlag, parseSkipVariantFlag, po
 import { PRO_ROOM_FROM, PRO_ROOM_STAMP_EYEBROW, isSealedKind } from './pro-room-config';
 import { assertBodyDate, assertBodyRedaction, assertBodyPublic, readTriple, readHookCount } from './reel-provenance';
 import { resolveEndcard } from './reel-endcard';
+import { webLine, webLineSuffix } from './reel-web-line';
 import { CHIP_LABELS } from './intro-chip-config';
 import {
   HOOK_DUR, HOOK_DISSOLVE, CTA_CUT_KINDS, CTA_BOARD_DUR, CTA_VO_LEAD, CTA_VOICE_DEFAULT, CTA_VOICE_FILES, type CtaVoice,
@@ -526,7 +527,7 @@ for (const v of VARIANTS) {
   const lockup = join(REELS, `_lockup_${v}.png`);
   // MKT-77: a preview build never lands on the serving name (the verify_public
   // cold-open precedent — held builds leave no serving-name collision behind).
-  const outSuffix = ctaCut && CTA_PREVIEW ? '_cta_preview' : STAMP_HOOK_PREVIEW ? '_stamphook_preview' : PRO_SEAL_PREVIEW ? '_proseal_preview' : '';
+  const outSuffix = ctaCut && CTA_PREVIEW ? '_cta_preview' : STAMP_HOOK_PREVIEW ? '_stamphook_preview' : PRO_SEAL_PREVIEW ? '_proseal_preview' : webLineSuffix;
   const out = join(REELS, `${kind}_${stamp}${outSuffix}.mp4`);
   const out1x1 = join(REELS, `${kind}_${stamp}_1x1.mp4`);
   const sheet = join(REELS, `${kind}_${stamp}${outSuffix}_contact.png`);
@@ -542,6 +543,7 @@ for (const v of VARIANTS) {
   const chipPng = intro && !hookOpen && CHIP_LABELS[kind] ? join(REELS, `_chip_${kind}_${stamp}.png`) : null;
   if (chipPng) sh(`npx tsx scripts/render-intro-chip.ts ${kind} "${chipPng}" ${stamp}`);
 
+  const wl = webLine(total, openDur + bodyDur, 6 + (sting ? 1 : 0) + (chipPng ? 1 : 0) + (stampHook ? 1 : 0), 'vid', REELS);   // null while the switch is off
   const msVoice = Math.round(voiceStart * 1000);
   const msBed = Math.round((voiceStart + voiceSpan) * 1000);
   const msOutro = Math.round((openDur + bodyDur) * 1000);
@@ -563,7 +565,8 @@ for (const v of VARIANTS) {
     // stinger and chip inputs above are both conditional (and both null on the
     // cold-open public cut, but the index is derived, not assumed).
     (stampHook ? `-loop 1 -framerate 60 -t ${total} -i "${publicHookStampPng}" ` : ``) +
-    `-filter_complex "` +
+    (wl ? wl.inputs : ``) +
+    `-filter_complex "` + (wl ? wl.graph : ``) +
     (intro
       ? `[0:v]scale=1080:1920:flags=lanczos,format=yuv420p,setsar=1,fps=60,settb=AVTB,trim=duration=${openBase},setpts=PTS-STARTPTS[lk0];`
       : `[0:v]format=yuv420p,setsar=1,fps=60,settb=AVTB[lk0];`) +
@@ -644,7 +647,7 @@ for (const v of VARIANTS) {
     (bedLen > 0.05
       ? `[voice][bed][cardaud]concat=n=3:v=0:a=1,loudnorm=I=-14:TP=-1.5:LRA=11[a]" `
       : `[voice][cardaud]concat=n=2:v=0:a=1,loudnorm=I=-14:TP=-1.5:LRA=11[a]" `)) +
-    `-map "[vid]" -map "[a]" -t ${total} -r 60 -c:v libx264 -profile:v high -crf 18 -pix_fmt yuv420p ` +
+    `-map "[${wl ? wl.out : 'vid'}]" -map "[a]" -t ${total} -r 60 -c:v libx264 -profile:v high -crf 18 -pix_fmt yuv420p ` +
     // MKT-77: the CTA cut records itself in the final's container (hm_cut +
     // the voice choice) so a published file can be told from a classic one.
     `-c:a aac -ar 48000 -movflags +faststart${ctaCut || stampHook || proSeal ? '+use_metadata_tags' : ''} ` +

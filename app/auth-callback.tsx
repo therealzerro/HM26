@@ -8,7 +8,7 @@ import { Text, TouchableOpacity, View } from 'react-native';
 import { router } from 'expo-router';
 import { MEMBER_COPY as C } from '@/constants/memberCopy';
 import { MemberPage, m } from '@/components/member/SignInPage';
-import { getHomeStream, getSession, saveSession, sessionFromUrl } from '@/lib/memberAuth';
+import { claimKeyFromUrl, getHomeStream, getSession, saveSession, sessionFromUrl } from '@/lib/memberAuth';
 import { MEMBER_HOME, WEB_MEMBER, markSeen, takeNext } from '@/lib/webMember';
 
 export default function AuthCallback() {
@@ -19,12 +19,14 @@ export default function AuthCallback() {
     let live = true;
     (async () => {
       try {
+        const claim = WEB_MEMBER ? claimKeyFromUrl(window.location.href) : null;
         const s = sessionFromUrl(window.location.href, Date.now());
         // The tokens must not stay in the address bar or the browser history.
         window.history.replaceState(null, '', window.location.pathname);
         if (!s) { if (live) setFailed(true); return; }
         await saveSession(s);
         markSeen(); // this browser has an account now: the sign-in page opens on "Sign in" next time
+        if (claim) { if (live) router.replace(`/claim?k=${claim}` as never); return; }
         // P5.1: no state chosen yet = the first sign-in. Pick one, then Home. A failed look never holds up the sign-in.
         if (WEB_MEMBER && (await getHomeStream(s).catch(() => 'unknown')) === null) { takeNext(); if (live) router.replace('/my-account?first=1' as never); return; }
         // M5: in the member build, back to the address the visitor asked for, else home.

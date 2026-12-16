@@ -37,7 +37,11 @@ export function readable(html: string): string {
   return [text, ...metas, ...attrs].join(' \n ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
 }
 
-export function lintWords(file: string, text: string): JoinFinding[] {
+/** Ledger's own line for the log-in page (LAUNCH-1 5d). "card" stays banned in every other sentence. */
+const RULED = /\bLog in free\. No card\./g;
+
+export function lintWords(file: string, raw: string): JoinFinding[] {
+  const text = raw.replace(RULED, ' ');
   const out: JoinFinding[] = [];
   for (const { re, rule } of WORDS) for (const m of text.matchAll(new RegExp(re.source, re.flags))) out.push({ file, rule, term: m[0] });
   return out;

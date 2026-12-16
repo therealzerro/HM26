@@ -31,6 +31,7 @@ import { HOOK_DUR, HOOK_DISSOLVE, VERIFY_PUBLIC_COLD_OPEN_FROM, PUBLIC_MIN_VERIF
 import { probeStrikeOverlay, strikeFilter } from './strike-config';
 import { resolveEndcard } from './reel-endcard';
 import { CHIP_LABELS } from './intro-chip-config';
+import { webLine, webLineSuffix } from './reel-web-line';
 import { join, resolve } from 'node:path';
 import { probeAnchorIntro, INTRO_DISSOLVE, INTRO_VO_LEAD } from './reel-intro';
 import { resolveCarrier, audioDur } from './reel-carrier';
@@ -135,10 +136,10 @@ const vEndcard = resolveEndcard(ASSETS, KIND, `${stamp.slice(0,4)}-${stamp.slice
 console.log(`NOTE(${KIND}): endcard motion → ${vEndcard.motion.label} [${vEndcard.name}].`);
 const outBase = (MIDDAY ? `verify_midday_${stamp}` : PUBLIC ? `verify_public_${stamp}` : `verify_reel_${stamp}`) + (PREVIEW ? '_coldopen_preview' : '');
 if (PREVIEW) console.log(`NOTE(${KIND}): COLD-OPEN PREVIEW build — output suffixed _coldopen_preview; the registered cut is untouched. Live from ${VERIFY_PUBLIC_COLD_OPEN_FROM}.`);
-const out = join(REELS, `${outBase}.mp4`);
+const out = join(REELS, `${outBase}${webLineSuffix}.mp4`);
 const out1x1 = join(REELS, `${outBase}_1x1.mp4`);
 const bolt = join(REELS, `_bolt_lockup.png`);
-const sheet = join(REELS, `${outBase}_contact.png`);
+const sheet = join(REELS, `${outBase}${webLineSuffix}_contact.png`);
 const sh = (c: string) => execSync(c, { stdio: 'inherit' });
 
 // xfade P counts DOWN 1→0 — ease on q=(1-P) so the dissolve runs bolt→ui.
@@ -338,6 +339,7 @@ if (stateStamp) console.log(`NOTE(${KIND}): STRAIGHT MATCH state stamp "${straig
 const stateIdx = strikeIdx + 1;
 
 const msVoice = Math.round(voiceStart * 1000);
+const wl = webLine(total, openDur + uiDur, 5 + [sting, chipPng, strike, stateStamp].filter(Boolean).length, 'v', REELS);   // null while the switch is off
 
 // 1. Settled lockup frame from the endcard tail (legacy open only).
 if (!intro) sh(`ffmpeg -y -loglevel error -sseof -0.1 -i "${vEndcard.path}" -frames:v 1 -vf "scale=1080:1920:flags=lanczos" "${bolt}"`);
@@ -358,7 +360,8 @@ sh(
   (chipPng ? `-loop 1 -framerate 60 -t ${total} -i "${chipPng}" ` : ``) +
   (strike ? `-i "${strike.path}" ` : ``) +                   // [strikeIdx] strike overlay (MKT-63; video only, audio NEVER mapped)
   (stateStamp ? `-loop 1 -framerate 60 -t ${total} -i "${stateStamp.path}" ` : ``) + // [stateIdx] straight state stamp (MKT-86)
-  `-filter_complex "` +
+  (wl ? wl.inputs : ``) +
+  `-filter_complex "` + (wl ? wl.graph : ``) +
   (intro
     ? `[0:v]scale=1080:1920:flags=lanczos,format=yuv420p,setsar=1,fps=60,settb=AVTB,trim=duration=${openBase},setpts=PTS-STARTPTS[bolt0];`
     : `[0:v]format=yuv420p,setsar=1,fps=60,settb=AVTB[bolt0];`) +
@@ -447,7 +450,7 @@ sh(
     : `[3:a]atrim=0:${carrierNeed},asetpts=PTS-STARTPTS,aresample=48000,` +
       `afade=t=in:st=0:d=0.01,afade=t=out:st=${(carrierNeed - 0.01).toFixed(2)}:d=0.01,` +
       `loudnorm=I=-14:TP=-1.5:LRA=11,apad=whole_dur=${total}[a]" `) +
-  `-map "[v]" -map "[a]" -t ${total} -r 60 -c:v libx264 -profile:v high -crf 18 -pix_fmt yuv420p ` +
+  `-map "[${wl ? wl.out : 'v'}]" -map "[a]" -t ${total} -r 60 -c:v libx264 -profile:v high -crf 18 -pix_fmt yuv420p ` +
   `-c:a aac -ar 48000 -movflags +faststart "${out}"`,
 );
 

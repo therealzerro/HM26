@@ -26,6 +26,7 @@
 import type { SocialTier } from './brandLint';
 import { PRO_PRICE_DISPLAY } from '../../constants/proOffer';
 import type { Surface } from './publishImages';
+import { withoutFreeLink } from './loginDoor';
 
 export type ContentKind =
   | 'report_card'      // yesterday's verification
@@ -287,7 +288,7 @@ export function generateCaption(content: ContentKind, surface: Surface, data: Ca
     case 'brief': out = briefCaption(data, surface, variant); break;
     case 'custom': out = ''; break;
   }
-  return out.split(PRICE_TOKEN).join(data.proPrice ?? DEFAULT_PRO_PRICE);
+  return withoutFreeLink(out.split(PRICE_TOKEN).join(data.proPrice ?? DEFAULT_PRO_PRICE));   // LAUNCH-1 5a: unchanged while the switch is off
 }
 
 // ── UI metadata ──────────────────────────────────────────────────────────────

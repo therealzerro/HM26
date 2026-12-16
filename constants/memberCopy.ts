@@ -67,6 +67,18 @@ export const MEMBER_COPY = {
   claimButton: 'I subscribed on Facebook',
   claimAfter: "Thanks. If the email on this account matches your Facebook subscription, Pro turns on right away. If it doesn't, we check by hand, usually within a day.",
   claimAfter2: `Subscribed with a different email? Write to ${MEMBER_HELP_EMAIL} from that address.`,
+  // LAUNCH-1 6c, the page the Pro room's claim link opens. DRAFTS for Ledger.
+  claimPage: {
+    title: 'Connect your Pro',
+    line: 'Type your name as it shows on Facebook. We match it to your Pro subscription.',
+    field: 'Your Facebook name',
+    send: 'Send',
+    sent: 'Thanks. We match it by hand, usually within a day. Pro turns on in this account when it is done.',
+    on: 'Pro is on in this account. There is nothing else to do.',
+    old: 'This link is no longer in use. Open the newest one in the Pro room.',
+    name: 'Type your full Facebook name.',
+    open: 'Open the app',
+  },
   // NOT RULED: shown only when the member's own row cannot be read or saved, or the claim cannot be sent.
   unruled: {
     claimFailed: 'We could not send that. Try again.',

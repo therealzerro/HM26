@@ -3,7 +3,12 @@
  *
  * "I subscribed on Facebook." Called by a SIGNED-IN member from the Account
  * page. The claim uses the email already confirmed on the member's own
- * account: the request carries no email and no other input.
+ * account: the request carries no email.
+ *
+ * LAUNCH-1 6c: from the Pro room's claim link the request also carries that
+ * link's key and the Facebook name the member typed. A key that is no longer
+ * the live one is refused before anything is written; the name goes to the
+ * claims queue, where the operator approves. Nothing else is read from it.
  *
  *   - That email is an active row on the Facebook roster → Pro from Facebook,
  *     35 days out.
@@ -43,15 +48,20 @@ Deno.serve(async (req: Request) => {
   const user = await who.json().catch(() => null) as { id?: string } | null;
   if (!user?.id) return json(401, { error: 'sign in first' });
 
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/pro_claim_apply`, {
+  const b = await req.json().catch(() => null) as { key?: unknown; name?: unknown } | null;
+  const linked = typeof b?.key === 'string';
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${linked ? 'pro_claim_with_name' : 'pro_claim_apply'}`, {
     method: 'POST',
     headers: { apikey: SERVICE_KEY, Authorization: 'Bearer ' + SERVICE_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_user: user.id }),
+    body: JSON.stringify(linked ? { p_user: user.id, p_key: String(b!.key).slice(0, 64), p_name: typeof b!.name === 'string' ? b!.name.slice(0, 200) : '' } : { p_user: user.id }),
   });
   if (!res.ok) {
     console.error(`[pro-claim] user ${user.id}: database refused (${res.status})`);
     return json(500, { error: 'try again' });
   }
-  console.log(`[pro-claim] user ${user.id}: ${await res.text()}`);
+  const out = await res.json().catch(() => '') as string;
+  console.log(`[pro-claim] user ${user.id}: ${out}`);
+  if (out === 'old_link') return json(409, { error: 'old_link' });
+  if (out === 'name') return json(422, { error: 'name' });
   return json(200, { ok: true });
 });

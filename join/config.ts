@@ -9,7 +9,7 @@
 import { CONSENT_TEXT, CONSENT_VERSION, LIST_MAIL_LIVE, LOGIN_CONSENT_TEXT, LOGIN_CONSENT_VERSION } from '../supabase/functions/_shared/webLead';
 import { LEAD_COPY_NEXT } from '../constants/leadCopyNext';
 import { STREAMS } from '../site/streams';
-import { MEMBER_HELP_EMAIL } from '../constants/searchSite';
+import { FB_SITE_LINK_LIVE, MEMBER_HELP_EMAIL } from '../constants/searchSite';
 import { MEMBER_COPY } from '../constants/memberCopy';
 
 export const JOIN = {
@@ -70,6 +70,9 @@ export const LOGIN = {
   description: 'Six signals a day, posted before the draw and graded the same day. Log in with your email: a one-time link, no password.',
   ogLine: 'Log in with your email. No password.',
 } as const;
+
+/** LAUNCH-1 5d: what /login/ says once the Facebook switch is on (constants/searchSite.ts). Ledger's words. It shows from the next join publish. */
+export const LOGIN_OPEN = { on: FB_SITE_LINK_LIVE, h1: 'The wait is over. The HitMaster web app is open.', line: 'Log in free. No card.' } as const;
 
 /** The privacy page of this host (Part 3). DRAFT until Ledger has read the paragraph. `{email}` = the contact address. `live` = email is being sent (MKT-110 C2 drafts). */
 const WHAT: [string, string] = ['What this page collects', 'If you put your email address in the form, we keep the address, the state or province you chose (if any), which page the form was on, a short tag from the link that brought you (if it had one), the wording you agreed to, and the date and time.'];

@@ -28,6 +28,13 @@ export function triplesOf(date: string, rows: readonly BoardRow[]): Triple[] {
   });
 }
 
+/** The finished days that had one (Ledger 2026-12-16, 9:57 AM, 4: after grading, for every member). Today is never in it. */
+export function triplePast(today: string, rows: readonly BoardRow[]): Map<string, Triple[]> {
+  const out = new Map<string, Triple[]>();
+  for (const date of new Set(rows.map(r => r.slate_date))) { const t = date < today ? triplesOf(date, rows) : []; if (t.length) out.set(date, t); }
+  return out;
+}
+
 /** Yesterday's triple for a Free member: all three boards are open by now, and all three were there by 8:30 AM (none is on the late list). */
 export function tripleYesterday(today: string, rows: readonly BoardRow[], times: readonly BoardTime[] | null): Triple[] {
   const day = addDays(today, -1);

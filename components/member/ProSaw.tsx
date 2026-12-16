@@ -4,6 +4,7 @@
  *  - SawBoard   one board in the Pro Brief frame, its matches written out, and when Pro and Free could see it.
  *  - SawWeek    seven finished days, newest first, one row per day, all three boards, all stamps.
  *  - SawDay     loads one day's board (the sheet a Pro board's match opens, M5-R2 3c).
+ * A tile that was on all three boards keeps its stamp and size and gets an ember frame and mark (Ledger 2026-12-16, 9:57 AM, 4).
  * ON-TIME BOARDS ONLY (Ledger 2026-12-16, 10:35 AM): "Pro saw it" is said of no board that came after a draw it covers. When the
  * day asked for had one, the nearest earlier day stands in, under its own date. If the times cannot be read, no card is drawn.
  *  - RecordBlock  4d. Built, not drawn: RECORD_BLOCK_ON stays false until Ledger has ruled its wording.
@@ -17,6 +18,11 @@ import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { AnchorFrame, BoltLoader } from '@/components/member/Brand';
 import { readBoardTimes } from '@/components/member/boardTimes';
 import { Chip, MatchMark, MatchPill, StampArt, tagged, useLook } from '@/components/member/Match';
+import { TripleMark } from '@/components/TripleMark';
+import { TripleLegend } from '@/components/member/TripleDay';
+import { useEmber } from '@/components/member/TripleArt';
+import { TRIPLE_COPY } from '@/constants/tripleCopy';
+import { triplePast } from '@/lib/memberTriple';
 import { getSession } from '@/lib/memberAuth';
 import { addDays, fmtDay, fmtShort, freeReleased, getAccess, getBoards, getMatches, getRecordCounts, getResults, type BoardRow, type BoardTime, type MatchRow, type RecordCounts, type ResultRow, type Scope } from '@/lib/memberData';
 import { drawOf, gradedOn, sawDays, sawLine, sawTiles, stripOrder, type SawTile } from '@/lib/memberMatch';
@@ -28,24 +34,29 @@ export const RECORD_BLOCK_ON: boolean = false;
 
 export interface SawRows { boards: readonly BoardRow[]; matches: readonly MatchRow[]; results: readonly Pick<ResultRow, 'date_et' | 'session'>[] }
 
-function Tile({ t, graded }: { t: SawTile; graded: boolean }) {
+/** The numbers of one finished day that were on all three boards. */
+const tripledOn = (date: string, today: string, rows: SawRows): ReadonlySet<string> => new Set((triplePast(today, rows.boards).get(date) ?? []).map(t => t.digits));
+
+function Tile({ t, graded, triple }: { t: SawTile; graded: boolean; triple: boolean }) {
+  const { ember } = useEmber();
   const look = useLook(t.match?.match_type ?? 'box');
   const hit = t.match;
   const word = hit ? (hit.match_type === 'straight' ? 'STRAIGHT' : 'BOX') : t.digits === null ? C.saw.covered : graded ? C.saw.noMatch : C.saw.notGraded;
   return (
-    <View {...tagged(hit?.match_type)} accessible accessibilityLabel={`${t.digits ? t.digits.split('').join(' ') : C.saw.covered}. ${hit ? `${look.stamp}, ${look.under}` : word}`}
-      style={{ flexBasis: '31%', flexGrow: 1, height: 58, borderRadius: 10, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', gap: 2, borderColor: hit ? look.fill : 'rgba(167,139,250,0.45)', backgroundColor: hit ? look.fill : 'rgba(13,7,22,0.82)' }}>
+    <View {...tagged(hit?.match_type)} accessible accessibilityLabel={`${t.digits ? t.digits.split('').join(' ') : C.saw.covered}. ${hit ? `${look.stamp}, ${look.under}` : word}${triple ? `. ${TRIPLE_COPY.number}` : ''}`}
+      style={{ flexBasis: '31%', flexGrow: 1, height: 58, borderRadius: 10, borderWidth: triple ? 3 : 1.5, alignItems: 'center', justifyContent: 'center', gap: 2, borderColor: triple ? ember : hit ? look.fill : 'rgba(167,139,250,0.45)', backgroundColor: hit ? look.fill : 'rgba(13,7,22,0.82)' }}>
       {t.digits ? <Text style={{ fontSize: 22, lineHeight: 26, letterSpacing: 2, fontFamily: MONO, fontWeight: '900', color: hit ? look.ink : '#FFFFFF' }}>{t.digits}</Text>
         : <View style={{ flexDirection: 'row', gap: 4, height: 26, alignItems: 'center' }}>{[0, 1, 2].map(i => <View key={i} style={{ width: 13, height: 20, borderRadius: 4, backgroundColor: 'rgba(167,139,250,0.35)' }} />)}</View>}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
         {hit ? <MatchMark type={hit.match_type} size={10} color={look.ink} /> : null}
         <Text numberOfLines={1} style={{ fontSize: 10, fontWeight: '900', letterSpacing: 0.5, fontFamily: MONO, color: hit ? look.ink : '#D6CFEA' }}>{word.toUpperCase()}</Text>
       </View>
+      {triple ? <View style={{ position: 'absolute', top: 3, right: 3 }}><TripleMark size={12} color={hit ? look.ink : ember} /></View> : null}
     </View>
   );
 }
 
-export function SawBoard({ scope, date, rows, now }: { scope: Scope; date: string; rows: SawRows; now: number }) {
+export function SawBoard({ scope, date, rows, now, tripled }: { scope: Scope; date: string; rows: SawRows; now: number; tripled: ReadonlySet<string> }) {
   const { colors } = useTheme();
   const { open, tiles } = sawTiles(scope, date, rows.boards, rows.matches);
   const graded = gradedOn(scope, date, rows.results);
@@ -59,7 +70,7 @@ export function SawBoard({ scope, date, rows, now }: { scope: Scope; date: strin
       <Text accessibilityRole="header" aria-level={3} style={{ fontSize: 13, fontWeight: '900', letterSpacing: 1.2, color: colors.textSecondary, textTransform: 'uppercase' }}>{C.board[scope]} · {fmtShort(date)}</Text>
       {missing ? <Text style={{ fontSize: 14, color: colors.textSecondary }}>{C.saw.none}</Text> : (
         <>
-          <AnchorFrame><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{tiles.map((t, i) => <Tile key={i} t={t} graded={graded} />)}</View></AnchorFrame>
+          <AnchorFrame><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{tiles.map((t, i) => <Tile key={i} t={t} graded={graded} triple={!!t.digits && tripled.has(t.digits)} />)}</View></AnchorFrame>
           {numbers.map(k => {
             const [type, posted] = k.split('|') as [MatchRow['match_type'], string];
             const at = mine.filter(m => m.match_type === type && m.posted_order === posted);
@@ -80,10 +91,12 @@ export function SawBoard({ scope, date, rows, now }: { scope: Scope; date: strin
 /** The card: a title, the boards, and the one button. Used on Home (4b), in the Pro sheet (4c) and in the sheet a match opens (3c). */
 export function SawCard({ date, today, scopes, rows, now, onSeePro }: { date: string; today: string; scopes: readonly Scope[]; rows: SawRows; now: number; onSeePro?: () => void }) {
   const { colors, scheme } = useTheme();
+  const tripled = tripledOn(date, today, rows);
   return (
     <View style={{ gap: 14, borderRadius: 16, borderWidth: 1.5, borderColor: colors.premium + '88', backgroundColor: colors.surface, padding: 14 }}>
       <Text accessibilityRole="header" aria-level={2} style={{ fontSize: 17, lineHeight: 23, fontWeight: '900', color: colors.text }}>{date === addDays(today, -1) ? C.saw.title : C.saw.titleDay.replace('{day}', fmtDay(date))}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>{scopes.map(s => <View key={s} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 280, maxWidth: 520 }}><SawBoard scope={s} date={date} rows={rows} now={now} /></View>)}</View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>{scopes.map(s => <View key={s} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 280, maxWidth: 520 }}><SawBoard scope={s} date={date} rows={rows} now={now} tripled={tripled} /></View>)}</View>
+      {tripled.size > 0 ? <TripleLegend label={TRIPLE_COPY.number} /> : null}
       {onSeePro ? (
         <TouchableOpacity accessibilityRole="button" onPress={onSeePro} style={{ minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.premium }}>
           <Text style={{ fontSize: 15, fontWeight: '900', color: scheme === 'light' ? '#FFFFFF' : '#1A1200' }}>{C.seePro}</Text>
@@ -94,13 +107,14 @@ export function SawCard({ date, today, scopes, rows, now, onSeePro }: { date: st
 }
 
 /** A number in the seven-day strip: the same box whether it matched or not. */
-function Mini({ t }: { t: SawTile }) {
+function Mini({ t, triple }: { t: SawTile; triple: boolean }) {
+  const { ember } = useEmber();
   const { colors } = useTheme();
   const look = useLook(t.match?.match_type ?? 'box');
   const hit = t.match;
   return (
-    <View {...tagged(hit?.match_type)} accessible accessibilityLabel={`${t.digits ? t.digits.split('').join(' ') : C.saw.covered}${hit ? `, ${look.stamp}` : t.digits ? `, ${C.saw.noMatch}` : ''}`}
-      style={{ flex: 1, height: 34, borderRadius: 6, borderWidth: 1, alignItems: 'center', justifyContent: 'center', borderColor: hit ? look.fill : colors.border, backgroundColor: hit ? look.fill : colors.background }}>
+    <View {...tagged(hit?.match_type)} accessible accessibilityLabel={`${t.digits ? t.digits.split('').join(' ') : C.saw.covered}${hit ? `, ${look.stamp}` : t.digits ? `, ${C.saw.noMatch}` : ''}${triple ? `, ${TRIPLE_COPY.number}` : ''}`}
+      style={{ flex: 1, height: 34, borderRadius: 6, borderWidth: triple ? 2.5 : 1, alignItems: 'center', justifyContent: 'center', borderColor: triple ? ember : hit ? look.fill : colors.border, backgroundColor: hit ? look.fill : colors.background }}>
       <Text style={{ fontSize: 12, lineHeight: 15, fontFamily: MONO, color: hit ? look.ink : colors.text }}>{t.digits ?? '•••'}</Text>
       {hit ? <MatchMark type={hit.match_type} size={9} color={look.ink} /> : <Text style={{ fontSize: 8, lineHeight: 9, color: colors.textTertiary }}>–</Text>}
     </View>
@@ -109,12 +123,14 @@ function Mini({ t }: { t: SawTile }) {
 export function SawWeek({ days, today, rows, now }: { days: readonly string[]; today: string; rows: SawRows; now: number }) {
   const { colors } = useTheme();
   const run = days.length === 7 && days.every((d, i) => d === addDays(today, -1 - i));   // "The last 7 days" only when they are
+  const tripled = new Map(days.map(d => [d, tripledOn(d, today, rows)] as const));
   return (
     <View style={{ gap: 10 }}>
       <Text accessibilityRole="header" aria-level={2} style={{ fontSize: 15, fontWeight: '900', color: colors.text }}>{run ? C.saw.week : C.saw.recent}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4 }}>
         {(['straight', 'box'] as const).map(t => <Key key={t} type={t} />)}
         <Text style={{ fontSize: 11, color: colors.textSecondary }}>–  {C.saw.noMatch}</Text>
+        {[...tripled.values()].some(x => x.size > 0) ? <TripleLegend label={TRIPLE_COPY.number} /> : null}
       </View>
       {days.map(date => (
         <View key={date} style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 }}>
@@ -127,7 +143,7 @@ export function SawWeek({ days, today, rows, now }: { days: readonly string[]; t
                 <Text style={{ width: 54, fontSize: 11, color: colors.textSecondary }}>{C.boardName[scope]}</Text>
                 {open && !graded ? <Text style={{ flex: 1, fontSize: 12, lineHeight: 34, color: colors.textTertiary }}>{C.saw.notGraded}</Text>
                   : !open && !tiles.some(t => t.digits) && freeReleased(scope, date, now) ? <Text style={{ flex: 1, fontSize: 12, lineHeight: 34, color: colors.textTertiary }}>{C.saw.none}</Text>
-                    : tiles.map((t, i) => <Mini key={i} t={t} />)}
+                    : tiles.map((t, i) => <Mini key={i} t={t} triple={!!t.digits && !!tripled.get(date)?.has(t.digits)} />)}
               </View>
             );
           })}

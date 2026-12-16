@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { TRIPLE_COPY, nth } from '../constants/tripleCopy';
-import { tripleCount, tripleDays, tripleYesterday, triplesOf } from '../lib/memberTriple';
+import { tripleCount, tripleDays, triplePast, tripleYesterday, triplesOf } from '../lib/memberTriple';
 import { tripleAnswer } from '../lib/phoneMemberRows';
 import { findTripleBoard } from '../lib/tripleRule';
 import { findTripleBoard as briefLaw } from '../lib/social/briefResolve';
@@ -112,4 +112,30 @@ describe('where it is, and where it is not', () => {
 it('how often a triple is posted never stands beside a match count: the sheet says it, Home and Slates do not', () => {
   expect(read('components/member/Triple.tsx')).not.toContain('rareLine');
   expect(read('components/member/TripleArt.tsx')).toMatch(/export function TripleTop[\s\S]*rareLine\(days\)/);
+});
+
+describe('after the day is over: the mark on Results and the tile in "As Pro saw it"', () => {
+  const past = bare('components/member/TripleDay.tsx'), saw = bare('components/member/ProSaw.tsx');
+  it('finished days only, for every member, and a board not served to this member means no mark', () => {
+    const rows = [...day(D), ...day(Y)];
+    expect([...triplePast(D, rows).keys()]).toEqual([Y]);                                         // never today, for Pro either
+    expect(triplePast(D, rows).get(Y)!.map(t => t.digits)).toEqual(['573']);
+    expect(triplePast(D, day(Y).filter(r => r.scope !== 'evening')).size).toBe(0);                // Free, before Evening opens
+    expect(triplePast(D, [...board(Y, 'allday', ['111', '222', '333', '444', '555', '666'])]).size).toBe(0);
+  });
+  it('it reads no match, says no total, and shows nothing when the boards cannot be read', () => {
+    expect(past).not.toMatch(/getMatches|match_type|MatchRow|colors\.(gold|premium)|openPro|useProSheet/);
+    expect(past).toContain('catch {');
+    for (const f of [past, bare('components/member/MemberResultsAll.tsx'), bare('components/member/MemberResultsTab.tsx')]) expect(f).not.toMatch(/(marked|triples)\.size\}|\{triples\??\.length\}/);
+  });
+  it('on the day view, the date control, the state calendar and past results', () => {
+    const all = bare('components/member/MemberResultsAll.tsx'), tab = bare('components/member/MemberResultsTab.tsx');
+    expect(all).toContain('<TripleDayLine date={d.date} triples={triples} />'); expect(all).toContain('marked.has(date) ? <TripleDot />');
+    expect(tab).toContain('<TripleDayLine date={date} triples={marked.get(date)} />'); expect(tab).toContain('marked.has(date) ? <TripleDot size={10} />');
+  });
+  it('the triple tile keeps its size and its stamp, match or no match: only the frame and the mark change', () => {
+    const tile = /function Tile\([\s\S]*?\n\}\n/.exec(saw)![0], mini = /function Mini\([\s\S]*?\n\}\n/.exec(saw)![0];
+    expect(tile).toContain("height: 58"); expect(mini).toContain('height: 34');
+    for (const f of [tile, mini]) { expect(f).not.toMatch(/(height|flexBasis|fontSize): triple/); expect(f).toContain('borderColor: triple ? ember : hit ? look.fill'); expect(f).toContain('backgroundColor: hit ? look.fill'); }
+  });
 });

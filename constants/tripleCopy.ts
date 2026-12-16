@@ -23,6 +23,8 @@ export const TRIPLE_COPY = {
   },
   yesterday: { head: "YESTERDAY'S TRIPLE", headMany: "YESTERDAY'S TRIPLES", line: 'Pro had it at 8:30 AM yesterday. Free sees it today.', lineMany: 'Pro had them at 8:30 AM yesterday. Free sees them today.', button: 'See Pro' },
   number: 'On all three boards this day',
+  // After grading: the mark on the Results day view and calendar. A day either had one or not; never how many matched.
+  past: { day: 'Triple Board Signal', legend: 'A Triple Board Signal was posted this day' },
 } as const;
 /** One line for one, another for more. */
 export const nth = (n: number, one: string, many: string): string => (n === 1 ? one : many).replace('{n}', String(n));

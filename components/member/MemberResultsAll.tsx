@@ -12,16 +12,19 @@ import Check from 'lucide-react-native/dist/esm/icons/check';
 import { useTheme } from '@/lib/theme';
 import { RESULTS_COPY as R } from '@/constants/memberResultsCopy';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
+import { TRIPLE_COPY } from '@/constants/tripleCopy';
 import { LoadFailed, useMemberLoad } from '@/components/member/parts';
 import { BoltLoader } from '@/components/member/Brand';
 import { CoveredBoard, CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
 import { MatchCard, MatchLegend, MatchMark, MatchStrip, tagged } from '@/components/member/Match';
 import { bestOf, coveredFinds, matchLook, stripOrder } from '@/lib/memberMatch';
+import { TripleDayLine, TripleDot, TripleLegend, useTriplePast } from '@/components/member/TripleDay';
+import { triplePast } from '@/lib/memberTriple';
 import { Foot, MONO, MonthGrid, Num, SortSwitch, TraceBar, to, usePrefs, useTrace } from '@/components/member/ResultsParts';
 import { getHomeStream } from '@/lib/memberAuth';
 import { addDays, boardState, clampDate, fmtDay, getBoards, getMatches, getResults, numberPath, type BoardRow, type MatchRow, type Scope } from '@/lib/memberData';
 import {
-  allStatesTable, chipCounts, digitsKey, fitsChip, longDate, matchOf, matchedCount, monthLabel, monthOf, multiKeys, nextMonth, onlyMatched, openFrom, prevMonth, progress, shown, traceCount, type Chip,
+  allStatesTable, chipCounts, digitsKey, fitsChip, longDate, matchOf, matchedCount, monthEnd, monthLabel, monthOf, monthStart, multiKeys, nextMonth, onlyMatched, openFrom, prevMonth, progress, shown, traceCount, type Chip,
 } from '@/lib/memberResultsView';
 import { appWords } from '@/lib/memberSource';
 import { STREAMS } from '@/site/streams';
@@ -53,6 +56,11 @@ export default function MemberResultsAll() {
   }, [asked]);
   const d = state?.data; const a = state?.access;
 
+  const triples = useMemo(() => (d && a ? triplePast(a.today_et, d.boards).get(d.date) : undefined), [d, a]);
+  // The date control's month: read only while it is open, inside the days this member may open.
+  const monthFrom = picking && d ? (monthStart(picking) < d.floor ? d.floor : monthStart(picking)) : null;
+  const monthTo = picking && a ? (monthEnd(picking) > a.today_et ? a.today_et : monthEnd(picking)) : null;
+  const marked = useTriplePast(monthFrom, monthTo, a?.today_et ?? null);
   const table = useMemo(() => (d ? allStatesTable(d.rows, { us: prefs.us, canada: prefs.canada, home: d.home }) : []), [d, prefs.us, prefs.canada]);
   const multi = useMemo(() => multiKeys(d?.rows ?? []), [d]);
   const counts = useMemo(() => chipCounts(d?.rows ?? []), [d]);
@@ -102,6 +110,7 @@ export default function MemberResultsAll() {
               <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 0.6, color: colors.cyan }}>{R.pickDay}</Text>
               <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>{longDate(d.date)}</Text>
             </TouchableOpacity>
+            <TripleDayLine date={d.date} triples={triples} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
               {check(R.checks.us, prefs.us, () => set({ us: !prefs.us }))}
               {check(R.checks.canada, prefs.canada, () => set({ canada: !prefs.canada }))}
@@ -144,9 +153,10 @@ export default function MemberResultsAll() {
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                     {strip.picks.map(p => {
                       const m = bestOf(d.matches.filter(x => x.scope === scope && x.rank === p.rank)), look = m ? matchLook(m.match_type, colors, scheme) : null;
+                      const triple = !!triples?.some(t => t.digits === p.posted_order);
                       return (
-                        <TouchableOpacity key={p.rank} {...tagged(m?.match_type)} accessibilityRole="link" accessibilityLabel={`${C.posted[p.rank - 1]}: ${p.posted_order.split('').join(' ')}${look ? `, ${look.stamp}` : ''}`} onPress={to(numberPath(p))}
-                          style={{ flexGrow: 1, flexBasis: '14%', minWidth: 52, minHeight: 44, borderRadius: 9, borderWidth: 1, borderColor: look ? look.fill : colors.purple + '88', backgroundColor: look ? look.fill : colors.purple + '22', alignItems: 'center', justifyContent: 'center' }}>
+                        <TouchableOpacity key={p.rank} {...tagged(m?.match_type)} accessibilityRole="link" accessibilityLabel={`${C.posted[p.rank - 1]}: ${p.posted_order.split('').join(' ')}${look ? `, ${look.stamp}` : ''}${triple ? `, ${TRIPLE_COPY.past.day}` : ''}`} onPress={to(numberPath(p))}
+                          style={{ flexGrow: 1, flexBasis: '14%', minWidth: 52, minHeight: 44, borderRadius: 9, borderWidth: triple ? 2.5 : 1, borderColor: triple ? colors.orange : look ? look.fill : colors.purple + '88', backgroundColor: look ? look.fill : colors.purple + '22', alignItems: 'center', justifyContent: 'center' }}>
                           <Text style={{ fontSize: 16, fontFamily: MONO, color: look ? look.ink : colors.text }}>{shown(p.posted_order, false, prefs.dashes)}</Text>
                           {m && look ? <MatchMark type={m.match_type} size={11} color={look.ink} /> : null}
                         </TouchableOpacity>
@@ -215,9 +225,11 @@ export default function MemberResultsAll() {
                   <TouchableOpacity accessibilityRole="button" accessibilityLabel={longDate(date)} accessibilityState={{ selected: on, disabled: !open }} disabled={!open} onPress={() => { setSel(date); setPicking(null); }}
                     style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.cyan + '22' : 'transparent', opacity: open ? 1 : 0.3 }}>
                     <Text style={{ fontSize: 14, fontWeight: on ? '900' : '600', color: on ? colors.cyan : colors.text }}>{Number(date.slice(8))}</Text>
+                    <View style={{ height: 12, justifyContent: 'center' }}>{marked.has(date) ? <TripleDot /> : null}</View>
                   </TouchableOpacity>
                 );
               }} />
+              {marked.size > 0 ? <TripleLegend /> : null}
               {!a.pro && `${picking}-01` < d.floor ? <CoveredRow origin="check" line={PRO_COPY.where.check} /> : null}
               <TouchableOpacity accessibilityRole="button" onPress={() => setPicking(null)} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 14, fontWeight: '800', color: colors.textSecondary }}>{R.close}</Text></TouchableOpacity>
             </Pressable>

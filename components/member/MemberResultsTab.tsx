@@ -10,6 +10,7 @@ import { ScrollView, Text, TextInput, TouchableOpacity, View, useWindowDimension
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
 import { useTheme, type ColorTokens } from '@/lib/theme';
+import { TRIPLE_COPY } from '@/constants/tripleCopy';
 import { RESULTS_COPY as R } from '@/constants/memberResultsCopy';
 import { Cells, LoadFailed, useMemberLoad } from '@/components/member/parts';
 import { BoltLoader, EmptyAnchor } from '@/components/member/Brand';
@@ -17,6 +18,7 @@ import { CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
 import { MatchLabel, MatchLegend, MatchMark, MatchTiles, tagged } from '@/components/member/Match';
 import { matchLook } from '@/lib/memberMatch';
 import { Crumb, Foot, MONO, MonthGrid, Num, SortSwitch, TraceBar, to, usePrefs, useTrace } from '@/components/member/ResultsParts';
+import { TripleDayLine, TripleDot, TripleLegend, useTriplePast } from '@/components/member/TripleDay';
 import MemberResultsAll from '@/components/member/MemberResultsAll';
 import { WideTable, useWide } from '@/components/member/Wide';
 import { getHomeStream, getSession, setHomeStream } from '@/lib/memberAuth';
@@ -253,7 +255,7 @@ function useMonth(stream: Stream, raw: string | undefined) {
     const floor = openFrom(a.pro, a.today_et, a.history_from);
     const from = monthStart(month) < floor ? floor : monthStart(month), end = monthEnd(month) > a.today_et ? a.today_et : monthEnd(month);
     const [rows, matches] = from > end ? [[], []] : await Promise.all([getResults(ses, from, end, stream.code), getMatches(ses, from, end).catch(() => [] as MatchRow[])]);
-    return { month, floor, rows, matches: matches.filter(m => m.jurisdiction === stream.code), cut: monthStart(month) < floor };
+    return { month, floor, from, end, rows, matches: matches.filter(m => m.jurisdiction === stream.code), cut: monthStart(month) < floor };
   }, [stream.code, ym]);
   return load;
 }
@@ -266,6 +268,7 @@ function Past({ stream, ym }: { stream: Stream; ym?: string }) {
   const { prefs, set } = usePrefs();
   const { state, failed, reload } = useMonth(stream, ym);
   const d = state?.data;
+  const marked = useTriplePast(d?.from ?? null, d?.end ?? null, state?.access.today_et ?? null);
   const dates = d ? [...new Set(d.rows.map(r => r.date_et))].sort().reverse() : [];
   const first = d && opened && dates.includes(`${d.month}-${opened}`) ? `${d.month}-${opened}` : null;
   const order = first ? [first, ...dates.filter(x => x !== first)] : dates;
@@ -287,6 +290,7 @@ function Past({ stream, ym }: { stream: Stream; ym?: string }) {
             {order.map(date => (
               <View key={date} style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
                 <Text accessibilityRole="header" aria-level={3} style={{ fontSize: 14, fontWeight: '800', color: date === first ? colors.gold : colors.text }}>{longDate(date)}{date === first ? `  ·  ${R.openedDay}` : ''}</Text>
+                <TripleDayLine date={date} triples={marked.get(date)} />
                 {stream.sessions.map(part => {
                   const ns = d.rows.filter(r => r.date_et === date && r.session === part).map(r => r.result_digits);
                   const ms = [...new Set(ns)].flatMap(n => matchesOf(d.matches, stream.code, date, part, n));
@@ -319,6 +323,7 @@ function Calendar({ stream, ym }: { stream: Stream; ym?: string }) {
   const { prefs, set } = usePrefs();
   const { state, failed, reload } = useMonth(stream, ym);
   const d = state?.data;
+  const marked = useTriplePast(d?.from ?? null, d?.end ?? null, state?.access.today_et ?? null);
   const before = d ? prevMonth(d.month) : '';
   const day = (date: string) => {
     const rows = d!.rows.filter(r => r.date_et === date);
@@ -328,6 +333,7 @@ function Calendar({ stream, ym }: { stream: Stream; ym?: string }) {
       <View style={{ flex: 1, padding: 3, gap: 1, borderWidth: 1.5, borderColor: ring ? colors.text : 'transparent', borderRadius: 6, opacity: open ? 1 : 0.35 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={{ fontSize: 10, fontWeight: '800', color: colors.textTertiary }}>{Number(date.slice(8))}</Text>
+          {marked.has(date) ? <TripleDot size={10} /> : null}
         </View>
         {stream.sessions.flatMap(part => rows.filter(r => r.session === part).map((r, i) => {
           const m = matchOf(d!.matches, stream.code, date, part, r.result_digits), look = m ? matchLook(m.match_type, colors, scheme) : null;
@@ -340,7 +346,7 @@ function Calendar({ stream, ym }: { stream: Stream; ym?: string }) {
         }))}
       </View>
     );
-    return open && rows.length ? <TouchableOpacity accessibilityRole="link" accessibilityLabel={longDate(date)} onPress={to(`/results/${stream.slug}/past/${d!.month}?d=${date.slice(8)}${trace ? `&t=${trace.digits}` : ''}`)} style={{ flex: 1 }}>{body}</TouchableOpacity> : body;
+    return open && rows.length ? <TouchableOpacity accessibilityRole="link" accessibilityLabel={`${longDate(date)}${marked.has(date) ? `, ${TRIPLE_COPY.past.day}` : ''}`} onPress={to(`/results/${stream.slug}/past/${d!.month}?d=${date.slice(8)}${trace ? `&t=${trace.digits}` : ''}`)} style={{ flex: 1 }}>{body}</TouchableOpacity> : body;
   };
   return (
     <SafeAreaView style={page(colors)} edges={['top']}>
@@ -356,6 +362,7 @@ function Calendar({ stream, ym }: { stream: Stream; ym?: string }) {
               {nextMonth(d.month) <= monthOf(state!.access.today_et) ? <TextLink label={monthLabel(nextMonth(d.month))} path={`/results/${stream.slug}/calendar/${nextMonth(d.month)}`} /> : null}
             </View>
             <MatchLegend />
+            {marked.size > 0 ? <TripleLegend /> : null}
             <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 10, overflow: 'hidden' }}><MonthGrid ym={d.month} day={day} /></View>
             {d.cut ? <CoveredRow origin="check" line={PRO_COPY.where.check} />
               : monthEnd(before) >= d.floor ? <TextLink label={R.monthBefore.replace('{Month}', monthLabel(before))} path={`/results/${stream.slug}/calendar/${before}`} /> : null}

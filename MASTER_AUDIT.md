@@ -341,6 +341,15 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 - **Live check 4:20 PM ET:** site, join and web app all serve `b125937`; `check:results-table` on the live site 33 of 33; the bar opens the web app's sign-in; both join pages carry their bot-check keys; all three still noindex.
 
+### TRIPLE-PAST — THE TRIPLE MARK AFTER THE DAY IS OVER (Ledger 12/16 9:57 AM, section 4; queue item 3) — BUILT, live at the next web app publish (2026-12-16)
+
+- **Results day view:** a finished day that had a Triple Board Signal shows the ember mark, the name and the number (a tap opens its page), and its tile on the board strip gets an ember frame. Also on each such day in a state's past results.
+- **Calendars:** a small ember mark on those days, in the state calendar and in the "Choose a day" month, with one line saying what it means, drawn only when a mark is there.
+- **"As Pro saw it":** the triple's tile keeps its stamp and its size, match or no match, and gets the ember frame and mark. Same in the seven-day strip. A matched tile keeps its gold or green fill.
+- **Rules kept:** one rule (`findTripleBoard`); finished days only, never today; the same for Free and Pro; no count, no word about matches; a board not open to a member yet is not served, so that day has no mark. No database change. The phone app shares these screens and gets it with its next release.
+- **Checked:** sample rows, Free and Pro, 390 and 1024: mark on the triple day, none on a day without or on today, no overflow, no page errors. Pictures: `docs/triple_past/` (all numbers made up).
+- **Step 4.3 is complete** with this and the operator door (OPS-18).
+
 ### SPEED-01 — WEB APP SPEED, STEPS A, C, D (Ledger go 12/16 3:35 PM ET) — BUILT, live at the next web app publish; B held until after 12/18 (2026-12-16)
 
 - **Cause:** the web app's page is empty until 361 KB of compressed script has arrived and run. Same phone settings, median of 3: web app sign-in readable at 3.8 s (slow 4G) and 1.8 s (fast 4G); the plain join log-in page at 0.4 s and 0.3 s.

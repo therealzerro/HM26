@@ -1,4 +1,4 @@
--- DRAFT, 2026-12-16 — NOT APPLIED. Waits for the operator's word in the session.
+-- APPLIED 2026-12-16 on the operator's yes (history row 20261216171429); check file run after it: every value as expected.
 -- Triple Board Signal on the member screens: one exact order on all three of a day's boards (the rule of lib/tripleRule.ts
 -- findTripleBoard: identical posted order on Midday, Evening and All-Day; a board that is not whole means no triple).
 --   member_triple()       signed in. Free: {"n": how many today}, and n is null until the All-Day board is open to Free. Never a number

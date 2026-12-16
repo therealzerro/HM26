@@ -116,6 +116,8 @@ export const HOME_COPY = {
   drewWindow: 'Draws shown are from {State} in the last 7 days.',
   saveFailed: 'We could not save your list on this device.',
   // HOW TO READ A BOARD — DRAFT, except lines marked (ruled), which are copied from text already ruled for the site or the home.
+  // P3 3.2: the not-found page. NOT RULED word for word: flagged.
+  notFoundTitle: 'That page is not here.', notFoundLine: "Today's board is, though.", notFoundHome: 'Go to Home',
   learnTitle: 'How to read a board',
   learn: [
     { h: 'What a board is', p: [

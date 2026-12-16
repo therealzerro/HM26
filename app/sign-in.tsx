@@ -45,7 +45,16 @@ export default function SignIn() {
   };
 
   return (
-    <MemberPage title={creating ? C.createTitle : C.signInTitle}>
+    <MemberPage title={creating ? C.createTitle : C.signInTitle} intro={sent ? undefined : (
+      <View style={{ marginTop: 8 }}>
+        <Text style={[m.p, { fontSize: 16, lineHeight: 24, marginBottom: 10 }]}>{C.canonical}</Text>
+        {C.inside.map(line => (
+          <View key={line} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 30 }}>
+            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#FBBF24' }} /><Text style={[m.p, { fontSize: 16, lineHeight: 22, marginBottom: 0 }]}>{line}</Text>
+          </View>
+        ))}
+      </View>
+    )}>
       {sent ? (
         <View>
           <Text accessibilityRole="header" style={m.h1}>{C.sentTitle}</Text>
@@ -83,7 +92,7 @@ export default function SignIn() {
           </TouchableOpacity>
           <Text style={m.small}>{C.finePrint}</Text>
           {/* The other face of the same form. It only changes the words: either way the email link does the right thing. */}
-          <View style={{ marginTop: 28, paddingTop: 20, borderTopWidth: 1, borderTopColor: 'rgba(21,19,46,.15)' }}>
+          <View style={{ marginTop: 28, paddingTop: 20, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.15)' }}>
             <Text style={[m.p, { marginBottom: 0 }]}>{creating ? C.haveAccountLead : C.newHereLead}</Text>
             <TouchableOpacity accessibilityRole="button" onPress={() => { setMode(creating ? 'signin' : 'create'); setErr(null); }} style={[m.btn, m.btnPlain, { marginTop: 10 }]}>
               <Text style={m.btnText}>{creating ? C.haveAccount : C.newHere}</Text>

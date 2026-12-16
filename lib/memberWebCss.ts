@@ -14,6 +14,10 @@ export const MEMBER_WEB_CSS = `
   content:"";position:absolute;left:50%;top:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%);z-index:-1;
 }
 input,select,textarea{min-height:44px}
+@keyframes hm-bolt{0%,100%{opacity:.35;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}
+[data-hm="bolt"]{animation:hm-bolt 1.1s ease-in-out infinite}
+@keyframes hm-press{0%{opacity:0;transform:scale(1.6)}70%{opacity:1;transform:scale(.94)}100%{opacity:1;transform:scale(1)}}
+[data-hm="press"]{animation:hm-press .32s cubic-bezier(.2,.9,.3,1.2) both}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:0.01ms !important;animation-iteration-count:1 !important;transition-duration:0.01ms !important;scroll-behavior:auto !important}}
 `;
 

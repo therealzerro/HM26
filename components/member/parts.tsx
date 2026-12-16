@@ -1,4 +1,5 @@
 /** MKT-108 M5 — shared pieces of the member web screens. Draw only what the server returned. */
+import { AnchorCrop } from '@/components/member/Brand';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { router } from 'expo-router';
@@ -107,7 +108,8 @@ export function useMemberLoad<T>(fetcher: (s: MemberSession, access: MemberAcces
 export function LoadFailed({ retry }: { retry: () => void }) {
   return (
     <View style={{ paddingHorizontal: 16 }}>
-      <Text accessibilityRole="alert" style={[m.p, { marginTop: 24 }]}>{C.loadFailed}</Text>
+      <AnchorCrop width={130} style={{ marginTop: 24 }} />
+      <Text accessibilityRole="alert" style={[m.p, { marginTop: 16, textAlign: 'center' }]}>{C.loadFailed}</Text>
       <TouchableOpacity accessibilityRole="button" onPress={retry} style={m.btn}><Text style={m.btnText}>{C.retry}</Text></TouchableOpacity>
     </View>
   );

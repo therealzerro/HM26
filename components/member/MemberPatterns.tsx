@@ -14,8 +14,9 @@
  *  4. it keeps the member card the app does not have: the times the number matched on our boards.
  * `?n=123` opens it on that number, as the app's `?combo=` does.
  */
+import { BoltLoader } from '@/components/member/Brand';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import ChevronLeft from 'lucide-react-native/dist/esm/icons/chevron-left';
@@ -86,7 +87,7 @@ function Footprint({ first, onNotPro }: { first: string | null; onNotPro: () => 
 
       {busy ? (
         <View style={{ paddingVertical: 24, alignItems: 'center' }}>
-          <ActivityIndicator color={colors.primary} />
+          <BoltLoader />
           <Text style={[st.cellDim, { marginTop: 8 }]}>{P.loading}</Text>
         </View>
       ) : null}
@@ -198,7 +199,7 @@ export default function MemberPatterns() {
       ) : failed ? (
         <View style={{ padding: 20 }}><LoadFailed retry={() => { void reload(); }} /></View>
       ) : (
-        <View style={{ paddingVertical: 32, alignItems: 'center' }}><ActivityIndicator color={colors.primary} /></View>
+        <View style={{ paddingVertical: 32, alignItems: 'center' }}><BoltLoader /></View>
       )}
     </SafeAreaView>
   );

@@ -13,6 +13,7 @@
  *  4. the per-pair figures and the lines about them are left out until the server function
  *     for them is approved (restore plan, function B); the PAIRS tab names the three pairs only.
  */
+import { useStampPress } from '@/components/member/Brand';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -61,6 +62,7 @@ function trailOf(rows: readonly MatchRow[], set: string) {
 
 export default function MemberNumber() {
   const { colors } = useTheme();
+  const stampPress = useStampPress();
   const D = useMemo(() => makeD(colors), [colors]);
   const s = useMemo(() => makeS(D), [D]);
   const insets = useSafeAreaInsets();
@@ -300,7 +302,7 @@ export default function MemberNumber() {
           const c = pick.hitType === 'straight' ? D.gold : D.success;
           const context = formatHitContext(pick);
           return (
-            <View pointerEvents="none" style={s.hitStampWrap}>
+            <View pointerEvents="none" style={s.hitStampWrap} {...stampPress}>
               <View style={[s.hitStamp, { borderColor: c, backgroundColor: c + '20', shadowColor: c }]}>
                 <Text style={[s.hitStampText, { color: c, textShadowColor: c + 'aa' }]} numberOfLines={1}>{pick.hitType === 'straight' ? 'STRAIGHT MATCH' : 'MATCH'}</Text>
                 {pick.hitResult ? <Text style={[s.hitStampSub, { color: c }]} numberOfLines={1}>{pick.hitResult}</Text> : null}

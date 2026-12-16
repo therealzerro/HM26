@@ -15,6 +15,14 @@
  *  5. ACCOUNT lists only rows that do something; the app's rows that answer "coming soon" are out;
  *  6. no triple tap, no role switcher (rule 2); Coffee mode waits for the Home that honours it.
  */
+import { Helmet } from '@/components/member/Brand';
+import Receipt from 'lucide-react-native/dist/esm/icons/receipt';
+import History from 'lucide-react-native/dist/esm/icons/history';
+import BookOpen from 'lucide-react-native/dist/esm/icons/book-open';
+import Shield from 'lucide-react-native/dist/esm/icons/shield';
+import FileText from 'lucide-react-native/dist/esm/icons/file-text';
+import MessageCircle from 'lucide-react-native/dist/esm/icons/message-circle';
+import LogOut from 'lucide-react-native/dist/esm/icons/log-out';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -126,10 +134,10 @@ export default function MemberAccount() {
     : pro.source === 'facebook' || !pro.until ? M.proFacebook
     : (pro.ending && PASSES_ON_SALE ? M.ending : M.proDated).replace('{date}', fmtProDate(pro.until));
   const tierColor = isPro ? colors.premium : colors.textSecondary;
-  const navRow = (icon: string, title: string, sub: string, onPress: () => void, last = false) => (
+  const navRow = (icon: React.ReactNode, title: string, sub: string, onPress: () => void, last = false) => (
     <TouchableOpacity style={[s.card, !last && { marginBottom: 8 }]} onPress={onPress} accessibilityRole="link">
       <View style={{ flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 }}>
-        <Text style={{ fontSize: 26 }}>{icon}</Text>
+        <View style={{ width: 30, alignItems: 'center' }}>{icon}</View>
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>{title}</Text>
           <Text style={{ fontSize: 11, color: colors.textSecondary, marginTop: 2 }}>{sub}</Text>
@@ -139,18 +147,18 @@ export default function MemberAccount() {
     </TouchableOpacity>
   );
   const names = sorted.filter(x => followed.includes(x.code)).map(x => x.name);
-  const acct: [string, string, () => void, boolean?][] = [
-    ['🛡', L.rowPrivacy, openUrl(`${SEARCH_SITE_ORIGIN}/privacy/`)],
-    ['📄', L.rowTerms, openUrl(`${SEARCH_SITE_ORIGIN}/terms/`)],
-    ['💬', L.rowHelp, openUrl(`mailto:${MEMBER_HELP_EMAIL}`)],
-    ['🚪', L.rowOut, () => { void out(); }, true],
+  const acct: [React.ReactNode, string, () => void, boolean?][] = [
+    [<Shield key="i" size={17} color={colors.textSecondary} />, L.rowPrivacy, openUrl(`${SEARCH_SITE_ORIGIN}/privacy/`)],
+    [<FileText key="i" size={17} color={colors.textSecondary} />, L.rowTerms, openUrl(`${SEARCH_SITE_ORIGIN}/terms/`)],
+    [<MessageCircle key="i" size={17} color={colors.textSecondary} />, L.rowHelp, openUrl(`mailto:${MEMBER_HELP_EMAIL}`)],
+    [<LogOut key="i" size={17} color={colors.error} />, L.rowOut, () => { void out(); }, true],
   ];
 
   return (
     <SafeAreaView style={s.container} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
         <LinearGradient colors={gradients.header} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.hero}>
-          <View style={s.avatar}><Text style={{ fontSize: 30 }}>🏆</Text></View>
+          <View style={s.avatar}><Helmet size={68} /></View>
           <Text accessibilityRole="header" style={s.heroTitle}>{L.profile}</Text>
           <Text style={s.heroSub}>{L.id.replace('{id}', session.user_id.slice(0, 8).toUpperCase())}</Text>
           <View style={s.heroPills}>
@@ -196,9 +204,9 @@ export default function MemberAccount() {
 
         <View style={s.section}>
           <Text style={s.sectionLabel}>{L.secHistory}</Text>
-          {navRow('🧾', C.ledger.record, C.tools.record, go('/track-record'))}
-          {navRow('📼', C.slates.past, C.slates.pastSub, go('/replay'))}
-          {navRow('📘', C.book.learn, C.book.learnSub, go('/learn'), true)}
+          {navRow(<Receipt size={22} color={colors.gold} />, C.ledger.record, C.tools.record, go('/track-record'))}
+          {navRow(<History size={22} color={colors.cyan} />, C.slates.past, C.slates.pastSub, go('/replay'))}
+          {navRow(<BookOpen size={22} color={colors.primary} />, C.book.learn, C.book.learnSub, go('/learn'), true)}
         </View>
 
         <View style={s.section}>
@@ -269,7 +277,7 @@ export default function MemberAccount() {
           <View style={s.card}>
             {acct.map(([icon, label, onPress, danger], i) => (
               <TouchableOpacity key={label} style={[s.accountRow, i < acct.length - 1 && s.hair]} activeOpacity={0.7} onPress={onPress} accessibilityRole={danger ? 'button' : 'link'}>
-                <Text style={s.accountIcon}>{icon}</Text>
+                <View style={s.accountIcon}>{icon}</View>
                 <Text style={[s.accountLabel, danger && { color: colors.error }]}>{label}</Text>
                 <Text style={s.accountArrow}>›</Text>
               </TouchableOpacity>
@@ -316,7 +324,7 @@ const makeS = (colors: ColorTokens, shadows: ShadowTokens) => StyleSheet.create(
   glossArrow: { fontSize: 10, marginLeft: 8 },
   glossDef: { fontSize: 12, color: colors.textSecondary, lineHeight: 19, paddingHorizontal: 16, paddingBottom: 14 },
   accountRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
-  accountIcon: { fontSize: 16, width: 22, textAlign: 'center' },
+  accountIcon: { width: 22, alignItems: 'center' },
   accountLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: colors.text },
   accountArrow: { color: colors.textTertiary, fontSize: 18, fontWeight: '300' },
   footer: { alignItems: 'center', paddingTop: 8, paddingBottom: 16, gap: 5 },

@@ -14,6 +14,10 @@
  * Not here yet: the number sheet (restore step 4) — a tap opens the number's page, as on Home.
  * The grid is one screen of six, never a scroll (it is the screen people screenshot).
  */
+import { EmptyAnchor } from '@/components/member/Brand';
+import BookmarkPlus from 'lucide-react-native/dist/esm/icons/bookmark-plus';
+import CalendarDays from 'lucide-react-native/dist/esm/icons/calendar-days';
+import Search from 'lucide-react-native/dist/esm/icons/search';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -124,9 +128,9 @@ export default function MemberSlates() {
     </View>
   );
 
-  const action = (emoji: string, title: string, sub: string, onPress: () => void, o: { chevron?: boolean; tag?: string; role?: 'button' | 'link' } = {}) => (
+  const action = (icon: React.ReactNode, title: string, sub: string, onPress: () => void, o: { chevron?: boolean; tag?: string; role?: 'button' | 'link' } = {}) => (
     <TouchableOpacity style={s.bigAction} onPress={onPress} accessibilityRole={o.role ?? 'button'}>
-      <Text style={{ fontSize: 20 }}>{emoji}</Text>
+      <View style={{ width: 26, alignItems: 'center' }}>{icon}</View>
       <View style={{ flex: 1 }}>
         <Text style={s.bigActionTitle}>{title}</Text>
         <Text style={s.bigActionSub}>{sub}</Text>
@@ -219,11 +223,7 @@ export default function MemberSlates() {
 
               <Text style={[s.sectionTitle, { marginTop: 16 }]}>{S.todays} · {SCOPE_LABELS[scope]}</Text>
               {scopeMatches.length === 0 ? (
-                <View style={s.emptyCard}>
-                  <Text style={s.emptyEmoji}>⏳</Text>
-                  <Text style={s.emptyTitle}>{S.noneYet}</Text>
-                  <Text style={s.emptyDesc}>{S.noneYetSub}</Text>
-                </View>
+                <View style={s.emptyCard}><EmptyAnchor title={S.noneYet} line={S.noneYetSub} /></View>
               ) : (
                 <View style={{ gap: 8 }}>
                   {scopeMatches.map((x, i) => <HitCard key={i} combo={x.posted_order} hitType={x.match_type} hitState={streamName(x.jurisdiction)} hitSession={x.session} />)}
@@ -274,9 +274,9 @@ export default function MemberSlates() {
           {tab === 'more' && (
             <ScrollView style={s.content} contentContainerStyle={s.listContent}>
               <Text style={[s.moreGroupTitle, { marginTop: 22 }]}>{S.thisSlate}</Text>
-              {action('📖', saveMsg === 'saved' ? S.saved : saveMsg === 'saving' ? S.saving : saveMsg === 'nothing' ? S.saveNothing : S.save, S.saveSub, () => { void saveSlate(); })}
-              {action('📅', S.past, S.pastSub, go('/replay'), { chevron: true })}
-              {action('🔎', C.proTools.patterns, S.patternsSub, go('/patterns'), pro ? { chevron: true } : { tag: C.proTag })}
+              {action(<BookmarkPlus size={20} color={colors.gold} />, saveMsg === 'saved' ? S.saved : saveMsg === 'saving' ? S.saving : saveMsg === 'nothing' ? S.saveNothing : S.save, S.saveSub, () => { void saveSlate(); })}
+              {action(<CalendarDays size={20} color={colors.cyan} />, S.past, S.pastSub, go('/replay'), { chevron: true })}
+              {action(<Search size={20} color={colors.primary} />, C.proTools.patterns, S.patternsSub, go('/patterns'), pro ? { chevron: true } : { tag: C.proTag })}
 
               <Text style={s.disclaimer}>{C.foot}</Text>
             </ScrollView>

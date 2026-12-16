@@ -9,8 +9,9 @@
  *     (advice, and the upgrade page, rule 2).
  * Fixed text only; it reads nothing from the server.
  */
+import { LEARN_PICTURES } from '@/components/member/Brand';
 import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BookOpen from 'lucide-react-native/dist/esm/icons/book-open';
 import CheckCheck from 'lucide-react-native/dist/esm/icons/check-check';
@@ -28,6 +29,11 @@ import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 
 const L = C.step9;
 const ICONS = [Hash, ListOrdered, Clock, CheckCheck, Zap, ShieldCheck, BookOpen];
+/** P3 3.8: one header picture per topic where a panel in assets/marketing/panels fits. Keyed by the topic's heading. */
+const TOPIC_PICTURE: Record<string, { key: keyof typeof LEARN_PICTURES; ratio: number }> = {
+  'When each board opens': { key: 'cadence', ratio: 720 / 166 },
+  'How a board is graded': { key: 'receipts', ratio: 720 / 161 },
+};
 
 export default function MemberLearn() {
   const { colors, shadows } = useTheme();
@@ -69,6 +75,9 @@ export default function MemberLearn() {
     <SafeAreaView style={s.container} edges={['top', 'left', 'right']}>
       <View style={s.detailHeader}>{backRow()}</View>
       <ScrollView contentContainerStyle={s.moduleContent}>
+        {TOPIC_PICTURE[topic.h] ? (
+          <Image source={LEARN_PICTURES[TOPIC_PICTURE[topic.h].key]} alt="" style={{ width: '100%', aspectRatio: TOPIC_PICTURE[topic.h].ratio, borderRadius: 12, marginBottom: 14 }} resizeMode="cover" />
+        ) : null}
         <View style={s.moduleHero}>
           <View style={s.moduleIconLg}><Icon size={26} color={colors.primary} /></View>
           <View style={{ flex: 1 }}><Text accessibilityRole="header" style={s.moduleTitleLg}>{topic.h}</Text></View>

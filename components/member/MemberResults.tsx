@@ -13,11 +13,11 @@
  * the seven tabs), and the "your states / all states" choice (now in the ⋯ sheet).
  * A tap on a match opens the number sheet (restore step 4).
  */
+import { AnchorCrop } from '@/components/member/Brand';
 import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import Calendar from 'lucide-react-native/dist/esm/icons/calendar';
 import ChevronDown from 'lucide-react-native/dist/esm/icons/chevron-down';
 import ChevronUp from 'lucide-react-native/dist/esm/icons/chevron-up';
 import MoreHorizontal from 'lucide-react-native/dist/esm/icons/ellipsis';
@@ -307,7 +307,7 @@ export default function MemberResults() {
               ))
             ) : filtered.length === 0 ? (
               <View style={{ padding: 40, alignItems: 'center', gap: 8 }}>
-                <Calendar size={36} color={colors.textTertiary} />
+                <AnchorCrop width={130} />
                 <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>{L.empty}</Text>
                 <Text style={{ fontSize: 12, color: colors.textSecondary, textAlign: 'center' }}>{mine && d.rows.length > 0 ? A.resultsMineNone : C.resultsNone}</Text>
               </View>

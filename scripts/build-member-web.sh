@@ -16,6 +16,16 @@ cat > "$OUT/_headers" <<'H'
   X-Frame-Options: DENY
 H
 
+# P3 3.4: the home-screen icon, from assets/app-icon.png resized (assets/member/icon-*.png). Icons are fetched by the
+# browser only when a member adds the app to a home screen; they are not page pictures.
+cp assets/member/icon-180.png assets/member/icon-192.png assets/member/icon-512.png "$OUT/"
+cat > "$OUT/manifest.webmanifest" <<'M'
+{"name":"HitMaster ZK6","short_name":"HitMaster","start_url":"/home","display":"standalone","background_color":"#0A0A0F","theme_color":"#0A0A0F","icons":[{"src":"/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/icon-512.png","sizes":"512x512","type":"image/png"}]}
+M
+for PAGE in $(find "$OUT" -name '*.html'); do
+  sed -i 's#</head>#<link rel="apple-touch-icon" href="/icon-180.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="\#0A0A0F"></head>#' "$PAGE"
+done
+
 # Stop the build if an operator screen reached the bundle.
 BUNDLE="$(ls "$OUT"/_expo/static/js/web/entry-*.js | head -1)"
 # P0.4: names only an operator file carries (function names, the ops-key header and its storage key). The build also

@@ -157,6 +157,60 @@ describe('P2 (Ledger 2026-12-15 4:26 PM): one Pro block, the covered states', ()
   });
 });
 
+describe('P3 (Ledger 2026-12-15 4:26 PM): brand', () => {
+  const pics = ['anchor-frame.webp', 'anchor-crop.webp', 'helmet.webp', 'learn-receipts.webp', 'learn-cadence.webp'];
+  it('3.9 added pictures are WebP and under 150 KB in total', () => {
+    const total = pics.reduce((n, f) => n + fs.statSync(path.join(__dirname, '..', 'assets/member', f)).size, 0);
+    expect(total).toBeLessThan(150 * 1024);
+    for (const f of pics) expect(fs.readFileSync(path.join(__dirname, '..', 'assets/member', f)).subarray(8, 12).toString()).toBe('WEBP');
+  });
+  it('3.1 covered boards sit inside the Pro Brief frame; 3.2 the anchor is on the empty states, a failed load and the not-found page', () => {
+    expect(read('components/member/ProCovered.tsx')).toMatch(/<AnchorFrame>[\s\S]*accessibilityLabel=\{PRO_COPY\.covered\}[\s\S]*<\/AnchorFrame>/);
+    for (const f of ['MemberNumbers.tsx', 'MemberResults.tsx', 'parts.tsx']) expect(read('components/member/' + f)).toContain('<AnchorCrop');
+    expect(read('components/member/MemberSlates.tsx')).toContain('<EmptyAnchor title={S.noneYet}');
+    expect(read('app/+not-found.tsx')).toMatch(/if \(WEB_MEMBER\) \{[\s\S]*<EmptyAnchor title=\{C\.notFoundTitle\}/);
+  });
+  it('3.3 the profile picture is the helmet: no trophy, cup or medal as a profile or status image', () => {
+    const a = read('components/member/MemberAccount.tsx');
+    expect(a).toContain('<View style={s.avatar}><Helmet size={68} /></View>');
+    for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.tsx'))) expect(`${f}: ${/🏆|🏅|🎖|Trophy|Medal\b/.test(read('components/member/' + f))}`).toBe(`${f}: false`);
+  });
+  it('3.4 the bolt is the loading mark; the build writes the home-screen icon', () => {
+    for (const f of ['MemberCheck.tsx', 'MemberDraws.tsx', 'MemberFrequency.tsx', 'MemberPatterns.tsx', 'MemberReplay.tsx']) { const c = read('components/member/' + f); expect(c).toContain('<BoltLoader'); expect(c).not.toContain('<ActivityIndicator'); }
+    const b = read('scripts/build-member-web.sh');
+    expect(b).toContain('apple-touch-icon'); expect(b).toContain('manifest.webmanifest'); expect(b).toContain('assets/member/icon-180.png');
+  });
+  it('3.5 the stamp presses in once a day, in the member build only, and stands still under reduced motion', () => {
+    const h = read('lib/memberStamp.ts'); const css = read('lib/memberWebCss.ts');
+    expect(h).toContain("if (!WEB_MEMBER || Platform.OS !== 'web'"); expect(h).toContain("window.localStorage.getItem(STAMP_KEY) === today) return;");
+    expect(css).toContain('[data-hm="press"]{animation:hm-press'); expect(css).toContain('[data-hm="bolt"]{animation:hm-bolt');
+    expect(css.indexOf('prefers-reduced-motion')).toBeGreaterThan(css.indexOf('hm-press'));      // the reduced-motion rule comes last and wins
+    expect(read('lib/memberStamp.ts')).not.toMatch(/require\(|assets\//);                       // no picture reaches the phone app through the shared card
+  });
+  it('3.6 Account and Slates "More" rows use line icons, not system emoji', () => {
+    const a = read('components/member/MemberAccount.tsx'); const sl = read('components/member/MemberSlates.tsx');
+    expect(a.slice(a.indexOf('const acct:'), a.indexOf('];', a.indexOf('const acct:')))).not.toMatch(/\p{Extended_Pictographic}/u);
+    for (const m of a.matchAll(/navRow\(([^,]+),/g)) expect(m[1]).not.toMatch(/\p{Extended_Pictographic}/u);
+    const more = sl.slice(sl.indexOf("{tab === 'more' && ("), sl.indexOf('{/* Slate display controls'));
+    expect(more).not.toMatch(/\p{Extended_Pictographic}/u); expect(more.match(/\{action\(</g)!.length).toBe(3);
+  });
+  it('3.7 the sign-in page: night page, helmet, wordmark, the canonical line word for word, three lines, no board number', () => {
+    const { MEMBER_COPY } = require('../constants/memberCopy'); const { COPY } = require('../join/config');
+    expect(MEMBER_COPY.canonical).toBe(COPY.sub);
+    expect(MEMBER_COPY.inside).toEqual(["Today's board", 'The 45-day record', 'Your saved numbers']);
+    const shell = read('components/member/SignInPage.tsx'); const page = read('app/sign-in.tsx');
+    expect(shell).toContain("PAPER = '#0A0A14'"); expect(shell).toContain('<Helmet size={36} />'); expect(shell).toContain('HitMaster ZK6');
+    expect(page.indexOf('{C.canonical}')).toBeGreaterThan(0); expect(page.indexOf('C.inside.map')).toBeGreaterThan(page.indexOf('{C.canonical}'));
+    expect(page).not.toMatch(/getBoards|BoardRow|posted_order|SlatePosterCard/);
+  });
+  it('3.8 a Learn topic gets a header picture only where a panel fits, and the topic exists', () => {
+    const l = read('components/member/MemberLearn.tsx'); const { HOME_COPY } = require('../constants/memberHomeCopy');
+    const keys = [...l.matchAll(/^  '([^']+)': \{ key: '(\w+)'/gm)].map(m => [m[1], m[2]]);
+    expect(keys).toEqual([['When each board opens', 'cadence'], ['How a board is graded', 'receipts']]);
+    for (const [h] of keys) expect(HOME_COPY.learn.some((t: { h: string }) => t.h === h)).toBe(true);
+  });
+});
+
 describe('Ledger 2026-12-15 5:48 PM rulings', () => {
   it('no member control opens the site: no member screen names the site origin or opens a site link', () => {
     for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.tsx'))) {

@@ -11,8 +11,9 @@
  * Kept from the member page it replaces: the whole period open to the member, seven days at a
  * time, and ?date= to open on a day. A tap on a number opens the number sheet.
  */
+import { BoltLoader } from '@/components/member/Brand';
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import ChevronLeft from 'lucide-react-native/dist/esm/icons/chevron-left';
@@ -67,7 +68,7 @@ export default function MemberReplay() {
         <View style={{ padding: 20 }}><LoadFailed retry={() => { void reload(); }} /></View>
       ) : !state || !a || !d || d.step !== step ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-          <ActivityIndicator color={colors.cyan} />
+          <BoltLoader />
           <LoadingPhrase style={{ color: colors.textSecondary, fontSize: 12 }} phrases={[...P.loading]} />
         </View>
       ) : (

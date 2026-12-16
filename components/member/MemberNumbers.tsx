@@ -13,10 +13,10 @@
  * The member's earlier single list ("My numbers", which the number sheet's Save button fills)
  * is the first list of the book.
  */
+import { AnchorCrop } from '@/components/member/Brand';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import BookOpen from 'lucide-react-native/dist/esm/icons/book-open';
 import ChevronLeft from 'lucide-react-native/dist/esm/icons/chevron-left';
 import ChevronRight from 'lucide-react-native/dist/esm/icons/chevron-right';
 import GraduationCap from 'lucide-react-native/dist/esm/icons/graduation-cap';
@@ -273,7 +273,7 @@ export default function MemberNumbers() {
         {msg ? <Text accessibilityRole="alert" style={[s.listCardMeta, { color: colors.primary, marginBottom: 8 }]}>{msg}</Text> : null}
         {empty ? (
           <View style={s.welcomeHero}>
-            <View style={s.welcomeIcon}><BookOpen size={34} color={colors.primary} /></View>
+            <AnchorCrop width={170} style={{ marginBottom: 6 }} />
             <Text style={s.welcomeTitle}>{B.welcome}</Text>
             <Text style={s.welcomeDesc}>{B.welcomeSub}</Text>
             <TouchableOpacity style={s.createBtn} onPress={() => setShowCreate(true)} accessibilityRole="button"><Text style={s.createBtnText}>{B.first}</Text></TouchableOpacity>
@@ -374,7 +374,7 @@ export default function MemberNumbers() {
           ) : null}
           {l.combos.length === 0 ? (
             <View style={{ alignItems: 'center', padding: 32, gap: 8 }}>
-              <BookOpen size={34} color={colors.textTertiary} />
+              <AnchorCrop width={130} />
               <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>{B.emptyTitle}</Text>
               <Text style={{ fontSize: 12, color: colors.textSecondary, textAlign: 'center' }}>{B.emptySub}</Text>
               <TouchableOpacity style={s.addBtnOutline} onPress={() => setShowAdd(true)} accessibilityRole="button"><Text style={s.addBtnOutlineText}>{B.emptyAdd}</Text></TouchableOpacity>

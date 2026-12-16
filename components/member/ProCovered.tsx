@@ -13,6 +13,7 @@
  * blurred or dimmed. Nothing here unlocks anything: the server decides what each call returns.
  * STAT-01: no line says or implies a covered number, a Pro board or a high score is likelier to be drawn.
  */
+import { AnchorFrame } from '@/components/member/Brand';
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Lock from 'lucide-react-native/dist/esm/icons/lock';
@@ -173,11 +174,14 @@ export function CoveredBoard({ title, line, origin }: { title: string; line: str
   return (
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${title}. ${PRO_COPY.where.boardHead}. ${line}`} onPress={() => open(origin)} style={s.board}>
       <View style={s.boardTop}><Text style={s.boardTitle}>{title}</Text><Tag s={s} colors={colors} /></View>
-      <View style={s.tiles} accessibilityRole="image" accessibilityLabel={PRO_COPY.covered}>
-        {[0, 1, 2, 3, 4, 5].map(i => (
-          <View key={i} style={s.tile}><Blanks s={s} /><View style={s.tileBar} /></View>
-        ))}
-      </View>
+      {/* P3 3.1: the Pro Brief frame. Free sees what Pro receives each morning, covered. */}
+      <AnchorFrame>
+        <View style={[s.tiles, { marginTop: 0 }]} accessibilityRole="image" accessibilityLabel={PRO_COPY.covered}>
+          {[0, 1, 2, 3, 4, 5].map(i => (
+            <View key={i} style={[s.tile, s.tileOnFrame]}><Blanks s={s} /></View>
+          ))}
+        </View>
+      </AnchorFrame>
       <Text style={s.boardHead}>{PRO_COPY.where.boardHead}</Text>
       <Text style={s.boardLine}>{line}</Text>
     </TouchableOpacity>
@@ -260,6 +264,7 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   boardTitle: { fontSize: 13, fontWeight: '900', letterSpacing: 1.2, color: colors.textSecondary, textTransform: 'uppercase' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: { flexBasis: '31%', flexGrow: 1, minHeight: 64, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10 },
+  tileOnFrame: { backgroundColor: 'rgba(255,255,255,0.06)', borderColor: 'rgba(167,139,250,0.35)', paddingVertical: 4, minHeight: 44 },
   tileBar: { width: '60%', height: 4, borderRadius: 2, backgroundColor: colors.border },
   boardHead: { fontSize: 17, fontWeight: '900', color: colors.text },
   boardLine: { fontSize: 14, color: colors.textSecondary },

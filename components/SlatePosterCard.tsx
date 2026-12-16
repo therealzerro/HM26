@@ -24,6 +24,7 @@ import { PickItem } from './PickCard';
 import { RedactedDigitRow } from './pickVisuals';
 import { formatHitContext } from '@/lib/hitToPickItem';
 import { WEB_MEMBER } from '@/lib/webMember';
+import { useStampPress } from '@/lib/memberStamp';
 
 // Member web build (MKT-108 M5, rule 3): the tile keeps its form; the likelihood words are replaced
 // with the ruled ones ("1st … 6th", "ZK6" and the score as a figure).
@@ -50,6 +51,7 @@ interface SlatePosterCardProps {
 }
 
 export function SlatePosterCard({ pick, onPress, redact = false }: SlatePosterCardProps) {
+  const stampPress = useStampPress();   // member web build only: {} everywhere else
   // LIGHT-01 mode lock: dark palette regardless of the phone's theme.
   const colors = darkColors;
   const gt = useMemo(() => makeGt(colors), [colors]);
@@ -182,7 +184,7 @@ export function SlatePosterCard({ pick, onPress, redact = false }: SlatePosterCa
       {isHit && !isLocked && (() => {
         const context = redact ? '' : formatHitContext(pick);
         return (
-          <View pointerEvents="none" style={[gt.hitStampWrap, WEB_MEMBER && gt.hitStampWrapMember]}>
+          <View pointerEvents="none" style={[gt.hitStampWrap, WEB_MEMBER && gt.hitStampWrapMember]} {...stampPress}>
             <View style={[gt.hitStamp, WEB_MEMBER && gt.hitStampMember, { borderColor: stampColor, backgroundColor: stampColor + '22', shadowColor: stampColor }]}>
               <Text
                 // A browser cannot shrink text to fit (adjustsFontSizeToFit is native only): the long stamp gets a smaller size there.

@@ -23,6 +23,9 @@ export const MEMBER_COPY = {
   createTitle: 'Create your HitMaster ZK6 account',
   createSub: "It's free. Enter your email and we'll send you a link. Tap it and your account is ready. No password.",
   createWhat: 'Your account opens the HitMaster ZK6 web app.',
+  // P3 3.7 (Ledger 2026-12-15 4:26 PM): the canonical line (the join page's, word for word) and three lines of what is inside. No numbers on this page.
+  canonical: 'Six signals a day. Posted before the draw. Graded the same day across 42 states and provinces. Every match and every miss on the record.',
+  inside: ["Today's board", 'The 45-day record', 'Your saved numbers'],
   createButton: 'Create my account',
   haveAccount: 'I already have an account',
   haveAccountLead: 'Been here before?',

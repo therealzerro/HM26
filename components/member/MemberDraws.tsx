@@ -5,8 +5,9 @@
  * one covered row: "Full history since April 9, 2026". Pro goes on to Pattern Explorer, which holds the full record.
  * Counts show what was drawn. They do not show what will be drawn (STAT-01).
  */
+import { BoltLoader } from '@/components/member/Brand';
 import React, { useMemo } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import ChevronLeft from 'lucide-react-native/dist/esm/icons/chevron-left';
@@ -52,7 +53,7 @@ export default function MemberDraws() {
         </View>
       </View>
       {failed ? <LoadFailed retry={() => { void reload(); }} /> : !state ? (
-        <View style={{ padding: 32, alignItems: 'center' }}><ActivityIndicator color={colors.cyan} /></View>
+        <View style={{ padding: 32, alignItems: 'center' }}><BoltLoader /></View>
       ) : (
         <ScrollView contentContainerStyle={s.scroll}>
           {digits ? <Text style={s.count}>{rows.length === 0 ? D.none : rows.length === 1 ? D.one : D.many.replace('{n}', String(rows.length))}</Text> : null}

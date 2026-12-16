@@ -10,8 +10,9 @@
  *  2. the windows are the member ones (30 days, 90 days, the full member record);
  *  3. the standing note under the table is the ruled past-draws line.
  */
+import { BoltLoader } from '@/components/member/Brand';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, Text, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '@/lib/theme';
 import { Chip, ChipRow, RatioBar, fmtExpected, fmtRatio, useAnalyticsStyles } from '@/components/analytics/analyticsShared';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
@@ -81,7 +82,7 @@ export default function MemberFrequency({ onNotPro }: { onNotPro: () => void }) 
 
       {loading ? (
         <View style={{ paddingVertical: 24, alignItems: 'center' }}>
-          <ActivityIndicator color={colors.primary} />
+          <BoltLoader />
           <Text style={[st.cellDim, { marginTop: 8 }]}>{P.loading}</Text>
         </View>
       ) : null}

@@ -16,8 +16,9 @@
  *     member only, counted from the draw results on record and not from the engine's tables;
  *     the app's "expected every N" figure is left out.
  */
+import { BoltLoader } from '@/components/member/Brand';
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@/constants/theme';
@@ -102,7 +103,7 @@ export default function MemberCheck() {
             <TouchableOpacity style={[s.checkBtn, (busy || text.length !== 3) && s.checkBtnDisabled]} onPress={() => { void run(); }} disabled={busy || text.length !== 3}
               accessibilityRole="button" accessibilityState={{ disabled: busy || text.length !== 3 }}>
               {/* '#fff' spinner on the saturated primary fill is correct in both modes (LIGHT-01) */}
-              {busy ? <ActivityIndicator color="#fff" size="small" /> : <Text style={s.checkBtnText}>{C.checkButton}</Text>}
+              {busy ? <BoltLoader size={18} color="#fff" /> : <Text style={s.checkBtnText}>{C.checkButton}</Text>}
             </TouchableOpacity>
           </View>
 

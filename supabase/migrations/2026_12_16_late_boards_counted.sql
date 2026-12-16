@@ -1,5 +1,5 @@
 -- LATE BOARDS, FINAL (Ledger 2026-12-16 10:35 AM on the operator's 10:29 word; the operator's yes to build it, 2026-12-16).
--- DRAFT. NOT APPLIED. Applying it is the operator's own word. Needs 2026_12_16_late_boards_after_draw.sql and 2026_12_15_ops13_console_pro.sql.
+-- APPLIED 2026-12-16 on the operator's yes (history row 20261216162531), check file run after it: every value as expected. Needs 2026_12_16_late_boards_after_draw.sql and 2026_12_15_ops13_console_pro.sql.
 --
 -- board_after_draw: the same columns. no_marks is now a TEST, not only a date: a pair or box table rebuild logged after the
 --   board's first stored result and before the board was made, so the board could have been built with its own draw's result.

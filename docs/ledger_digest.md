@@ -117,7 +117,7 @@ One line each, with the line number in `MASTER_AUDIT.md`. Rules are in full in s
 5. How we grade says: "Some past boards were completed after their draws. They are graded the same way and count in the totals."
 6. The web app carries no "set after the draw" wording (operator, 2026-12-16).
 
-State: code on main. The site and the web app show it after the next publish; the migration waits for the operator.
+State: code on main. The site and the web app show it after the next publish; the migration was applied 2026-12-16.
 
 **Board freeze (ENG-BOARD-FREEZE-01, 2026-09-21).** A board made after the cutoff never replaces the one that was up before it. No board is regenerated unless the operator asks.
 
@@ -170,16 +170,14 @@ Everything here waits on the operator. "12/18" marks what the launch needs.
 | # | Item | Whose hand | 12/18 |
 |---|---|---|---|
 | 1 | Run the site publish and the member publish. The versions live now still leave late boards out of the totals. | him | needed |
-| 2 | Apply `2026_12_16_late_boards_counted.sql`, then its check file. It feeds the since-April counts and the console split; the 30-day totals are right without it. | his yes, then Claude Code | needed |
-| 3 | Deploy `web-lead` and `site-board` again, so the server also ends the open six after 4 hours. | his yes, then Claude Code | needed |
-| 4 | Set the join page's bot-check key as a repo variable, then run the join publish. Until then its form answers "Something went wrong". | him | needed |
-| 5 | Turn on the Facebook lines and the join link on launch day. | his word | needed |
-| 6 | Set `CONSOLE_ORIGIN`; then `console-pro` is deployed (already approved). | him, then Claude Code | no |
-| 7 | Turn on authenticator codes; add the console's address to the allowed return addresses. | him | no |
-| 8 | Run the console publish and sign in. | him | no |
-| 9 | Apply `2026_12_16_p4_member_events.sql` (tap counter and funnel), then its check file. | his yes, then Claude Code | no |
-| 10 | Apply `2026_12_16_md_page_01_page_only_results.sql` (Maryland page). | his yes, then Claude Code | no |
-| 11 | Grade the on-time board of June 19 Evening. | his yes, then Claude Code | no |
+| 2 | Set the join page's bot-check key as a repo variable, then run the join publish. Until then its form answers "Something went wrong". | him | needed |
+| 3 | Turn on the Facebook lines and the join link on launch day. | his word | needed |
+| 4 | Set `CONSOLE_ORIGIN`; then `console-pro` is deployed (already approved). | him, then Claude Code | no |
+| 5 | Turn on authenticator codes; add the console's address to the allowed return addresses. | him | no |
+| 6 | Run the console publish and sign in. | him | no |
+| 7 | Apply `2026_12_16_p4_member_events.sql` (tap counter and funnel), then its check file. | his yes, then Claude Code | no |
+| 8 | Apply `2026_12_16_md_page_01_page_only_results.sql` (Maryland page). | his yes, then Claude Code | no |
+| 9 | Grade the on-time board of June 19 Evening. | his yes, then Claude Code | no |
 
 Held, not asked for: the four waiting deploys, stage 2b and anything for payments. Nothing there runs until the operator inventory (Part 3 A) is posted.
 

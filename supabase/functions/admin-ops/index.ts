@@ -41,6 +41,7 @@ const ALLOWED_TABLES = new Set([
   'percentile_maps',
   'engine_runs',
   'marketing_reels',
+  'page_only_results', // MD-PAGE-01: Maryland, site page only. Never an engine input; never in histories.
 ]);
 
 const ALLOWED_METHODS = new Set(['POST', 'PATCH', 'DELETE']);

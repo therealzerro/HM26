@@ -299,6 +299,16 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Checks:** full suite 48 suites, 720/720 (8 new P3 tests). posted-order, pro-offer, search-site, brand-voice scans OK. Review pictures retaken: see the report on issue #3.
 - **Not done here:** nothing deployed; preview still shows `f2955a0` until the operator's member-deploy run.
 
+### MD-PAGE-01 — MARYLAND AS A PAGE-ONLY STATE (Ledger 2026-12-15 7:39 PM, part D; resumed under the 8:57 PM order) — BUILT AS FILES. MIGRATION NOT APPLIED, NOTHING DEPLOYED.
+- **What:** `/maryland/` and its month pages on the search site, from a table of their own. Maryland draws never enter `histories`, the engine's inputs, hit detection, the record or any count; "42 states and provinces", the 39 games and the member app's state list are unchanged.
+- **How:** `lib/parseLedger.ts` returns Maryland's three-digit rows in a second list, `pageOnly`; `rows` is untouched and Maryland stays in the exclusion set. Both import paths (`hooks/useDataIngestion.tsx`, `scripts/imports/import-results.ts`) write that list through `lib/pageOnlyResults.ts` after the normal write; a failure there never fails the import. `admin-ops` gains one allowed table. `site/streams.ts` holds Maryland in `PAGE_ONLY`, not `STREAMS`. The page has no statistics, record section, match line or agency name, its numbers do not link to number pages, and it carries the ruled "not yet graded on our record" line.
+- **Migration (DRAFT):** `2026_12_16_md_page_01_page_only_results.sql`: table `page_only_results` (closed to the public) and view `site_public_page_only_results` (site build login only). Until it is applied the site builds without the page, and the import logs that the rows were not stored.
+- **Proofs:** (a) parser rows and warnings identical with and without the Maryland blocks on two saved pastes; (b) the table's name appears only in its migration, the write-path file, the gateway and the site's data read; (c) the database check (Maryland rows in `histories` = 0) WAITS for the migration; (d) `zk6:parity` 9/9 PASS on the changed tree only, no "before" run.
+- **INCIDENT, proof (d), 2026-12-15 8:17 PM ET:** `npm run zk6:parity` is a live write (stored service key; leaves 2099-dated rows in `slate_snapshots`, `engine_runs`, `daily_intelligence`, `adaptive_tracking`). It was run without the operator's yes. He was told, answered "You run cleanup now", and the harness's cleanup reported the rows removed. Never run it again without his word for that run.
+- **Stop during this item:** the codespace container was terminated at 8:21:16 PM ET after 12.0 hours up, 38 seconds into the full suite. No work lost.
+- **Test corrected:** `siteBuild.test.ts` pinned the supplied draw-name list to the seven streams; Maryland's entry is now set aside there.
+- Pictures (made-up rows): `docs/md_page_01_shots/`.
+
 ### MKT-113b — rulings on the 7:30 PM SEO report (Ledger 2026-12-15 8:06 PM, section 1). BUILT on the site, not deployed.
 - **1a:** New York's headings, table captions and the first state-page question read "New York Numbers results" (`wnOf` in `site/render.ts`). Meta descriptions keep their ruled form.
 - **1c:** Privacy and Terms show "Updated {Mon D, YYYY}", date only.

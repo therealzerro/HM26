@@ -15,7 +15,7 @@ import { CONSENT_TEXT, CONSENT_VERSION, LIST_MAIL_LIVE, type SourcePage } from '
 import { LEAD_COPY_NEXT } from '../constants/leadCopyNext';
 import { FIRST_DRAW_ET, SITE, withUtm, type PageType, type Scope } from './config';
 import { VERBATIM } from './lint';
-import { LISTED_DRAWS, STREAMS, allDraws, drawName, streamByCode, streamLabel, titleDraws, type Stream } from './streams';
+import { LISTED_DRAWS, PAGE_ONLY, PAGE_ONLY_LINE, STREAMS, allDraws, drawName, streamByCode, streamLabel, titleDraws, type Stream } from './streams';
 import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
 import { maxFor } from '../lib/resultGuard';
 import { STATS_CSS, MIN_DRAWS, NOT_ENOUGH, count, digitsTable, pairsTable } from './stats';
@@ -253,6 +253,8 @@ function dataAt(ctx: Ctx): string | undefined {
 const streamAt = (ctx: Ctx, code: string) => { const v = ctx.data.streams?.find(x => x.jurisdiction === code)?.last_import_at; return v ? new Date(v).toISOString() : dataAt(ctx); };
 /** The streams whose state page is built: the ones with a result on record. A link is never written to a page that is not there. */
 const OPEN = new WeakMap<SiteData, Stream[]>();
+/** MD-PAGE-01: page-only states with a result on record, so with a page. Never part of openStreams: no count, list or record line reads this. */
+export const pageOnlyOpen = (ctx: Ctx): Stream[] => PAGE_ONLY.filter(x => (ctx.data.pageOnly ?? []).some(r => r.jurisdiction === x.code));
 function openStreams(ctx: Ctx): Stream[] {
   let v = OPEN.get(ctx.data);
   if (!v) { const have = new Set(ctx.data.results.map(r => r.jurisdiction)); v = STREAMS.filter(x => have.has(x.code)); OPEN.set(ctx.data, v); }
@@ -424,8 +426,10 @@ const AFTER = {
   proSite: 'Go Pro on the site', proFacebook: 'Go Pro on Facebook', proGraded: "See yesterday's three Pro boards, graded",
 } as const;
 const sixBlank = `<div class="six">${'<s></s>'.repeat(6)}</div><u>${LOCK}Pro</u>`;
-function afterBlock(ctx: Ctx, type: PageType, open: Stream[]): string {
+function afterBlock(ctx: Ctx, type: PageType, built: Stream[]): string {
   if (!leadOpen()) return '';
+  // MD-PAGE-01: the picker may list a page-only state once its page is built. It is a link to a page, nothing more.
+  const open = [...built, ...pageOnlyOpen(ctx)].sort((a, b) => a.name.localeCompare(b.name));
   const price = ctx.data.config.pro_price_display ?? '';
   const fb = ctx.data.config.social_pro_url;
   const site = SITE.siteDoors.proCheckoutUrl, app = SITE.siteDoors.freeAccountUrl;
@@ -891,7 +895,8 @@ export function streamMonthPage(ctx: Ctx, s: Stream, ym: string, rows: ResultRow
   const shut = (d: string) => !!o.open && !o.open.has(d);
   const anyShut = dates.some(shut);
   const of = (d: string, sess: 'midday' | 'evening') => rows.filter(r => r.date_et === d && r.session === sess).sort(byDraw);
-  const cell = (rs: ResultRow[]) => rs.map(r => `<a class="nl" href="/number/${r.result_digits}/">${cellRow(r)}</a>`).join('') || '<span class="small">Not on record</span>';
+  // MD-PAGE-01: a page-only state's draws are in no count, so its numbers do not link to the number pages (which would not list them).
+  const cell = (rs: ResultRow[]) => rs.map(r => (s.pageOnly ? cellRow(r) : `<a class="nl" href="/number/${r.result_digits}/">${cellRow(r)}</a>`)).join('') || '<span class="small">Not on record</span>';
   const nav = [o.prev ? `<a href="${streamMonthHref(s, o.prev)}">${fmtMonth(o.prev)}</a>` : '', o.next ? `<a href="${streamMonthHref(s, o.next)}">${fmtMonth(o.next)}</a>` : ''].filter(Boolean).join(' &middot; ');
   const g = gamePageOf(s);
   return layout(ctx, {
@@ -905,7 +910,7 @@ ${anyShut ? `${gateRow(MONTH_GATE.all.replace('{Month}', fmtMonth(ym)), 'rs')}<p
 ${s.sessions.some(z => dates.some(d => of(d, z).length > 1)) ? `<p class="small">${esc(multiLine(s.name))}</p>` : ''}
 <p class="small">${esc(refLine(s))}</p>
 ${nav ? `<p>${nav}</p>` : ''}
-<p><a href="/${s.slug}/">${esc(`${s.name} ${s.game} results, last 30 days`)}</a> &middot; <a href="/results/">Every state's latest results</a>${g ? ` &middot; <a href="/${g.slug}/">${esc(`${g.name} in every state`)}</a>` : ''}</p>`,
+<p><a href="/${s.slug}/">${esc(`${s.name} ${s.game} results, last 30 days`)}</a> &middot; <a href="/results/">Every state's latest results</a>${g && !s.pageOnly ? ` &middot; <a href="/${g.slug}/">${esc(`${g.name} in every state`)}</a>` : ''}</p>`,
   });
 }
 
@@ -915,6 +920,8 @@ export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sampl
   const state = s.covers ? s.covers.slice(0, -1).join(', ') + ' and ' + s.covers[s.covers.length - 1] : s.name;
   const h1 = s.covers ? `${state} ${s.game} results, and today's 6 numbers (${s.name})` : `${s.name} ${s.game} results, and today's 6 numbers`;
   const both = s.sessions.length === 2;
+  /** MD-PAGE-01: results, the board card and the email gate, the results table and month pages. No statistics, no record section, no match or proof line. */
+  const po = !!s.pageOnly;
   const multi = (sess: 'midday' | 'evening') => maxFor(s.code, sess) > 1;
   const anyMulti = s.sessions.some(multi);
   const info = ctx.data.streams?.find(x => x.jurisdiction === s.code);
@@ -989,24 +996,25 @@ ${s.code === 'OK' ? '<p>Evening draw on record. Midday draw not on record here.<
 ${latest ? `<div class="rcs">${latest}</div>` : '<p>No result on record yet.</p>'}
 ${ref}
 ${boardCard(ctx, 'site_stream', 'state', { stream: s })}
-<nav class="jump" aria-label="On this page"><a href="#results">Results</a><a href="#glance">At a glance</a><a href="#record">Our record</a><a href="#how">How to read this page</a></nav>
+${po ? `<p>${esc(PAGE_ONLY_LINE.replace('{State}', s.name))}</p>` : ''}
+<nav class="jump" aria-label="On this page"><a href="#results">Results</a>${po ? '' : '<a href="#glance">At a glance</a><a href="#record">Our record</a>'}<a href="#how">How to read this page</a></nav>
 <h2 id="results" data-rl>${esc(wnOf(s))}</h2>
 <p>${esc(`The numbers ${theLottery(s) ? `${theLottery(s)} drew` : 'drawn'}${td.length ? `, ${td[0]} and ${td[1]}` : ''}.`)}</p>
 ${resultsHtml}
 ${ref}
-<h2 id="glance">${esc(s.name)} at a glance</h2>
+${po ? '' : `<h2 id="glance">${esc(s.name)} at a glance</h2>
 <p class="small">Last 30 days, through ${esc(fmtShortY(end))}.</p>
 <p>These are counts of past draws. ${esc(VERBATIM.fairness)}</p>
 ${glance}
 <h2 id="record">HitMaster on the record in ${esc(s.name)}</h2>
-${record}
+${record}`}
 ${leadOpen() ? `<div class="card close"><h2>${STATE.closeH}</h2><a class="btn" href="#email" data-open>${LEAD.button}</a></div>` : ''}
 <h2 id="how">How to read this page</h2>
 <ul class="list">${[...HOW_TO_READ, ...(s.naming?.former ? [`${s.game} was called ${s.naming.former.name} until ${s.naming.former.until}.`] : [])].map(l => `<li>${esc(l)}</li>`).join('')}</ul>
 <h2 id="questions">${esc(`Questions about ${s.name} ${s.game}`)}</h2>
 ${stateQuestions(s)}
 ${months.length ? `<p class="small">By month: ${months.map(m => `<a href="${streamMonthHref(s, m)}">${fmtMonth(m)}</a>`).join(' &middot; ')}</p>` : ''}
-<p class="small"><a href="/results/">Every state's latest results</a>${gp ? ` &middot; <a href="/${gp.slug}/">${esc(`${gp.name} in every state`)}</a>` : ''}${near.length ? ` &middot; Next in the list: ${near.map(n => `<a href="/${n.slug}/">${esc(`${n.name} ${n.game}`)}</a>`).join(' &middot; ')}` : ''}</p>`,
+<p class="small"><a href="/results/">Every state's latest results</a>${gp && !po ? ` &middot; <a href="/${gp.slug}/">${esc(`${gp.name} in every state`)}</a>` : ''}${near.length ? ` &middot; Next in the list: ${near.map(n => `<a href="/${n.slug}/">${esc(`${n.name} ${n.game}`)}</a>`).join(' &middot; ')}` : ''}</p>`,
   });
 }
 

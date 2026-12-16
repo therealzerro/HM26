@@ -20,6 +20,7 @@
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { parseRawLedgerData, ParsedLedgerRow } from '../../lib/parseLedger.js';
+import { PAGE_ONLY_UPSERT, pageOnlyPayload } from '../../lib/pageOnlyResults.js';
 import { sbGet, sbPost, sbPatch, invokeFunction } from '../backfill/write.js';
 import { guardImport, recordHeld, type Io } from '../../lib/heldResults';
 
@@ -50,11 +51,11 @@ if (files.length === 0) usage();
 // parseRawLedgerData (lib/parseLedger.ts, IMPORT-REHAB-01) — shared with the
 // app's import screens, so both accept either lottery-post export shape.
 
-interface FileReport { file: string; rows: ParsedLedgerRow[]; skipped: string[]; warnings: string[] }
+interface FileReport { file: string; rows: ParsedLedgerRow[]; skipped: string[]; warnings: string[]; pageOnly: ParsedLedgerRow[] }
 
 const reports: FileReport[] = files.map((f) => {
-  const { rows, skipped, warnings } = parseRawLedgerData(readFileSync(f, 'utf8'));
-  return { file: basename(f), rows, skipped, warnings };
+  const { rows, skipped, warnings, pageOnly } = parseRawLedgerData(readFileSync(f, 'utf8'));
+  return { file: basename(f), rows, skipped, warnings, pageOnly };
 });
 
 // Cross-file dedupe on the histories unique key — the same key the upsert
@@ -165,6 +166,14 @@ if (missing.length > 0) console.log(`⚠ days missing inside range: ${missing.jo
       process.stdout.write(`\rinserted ${accepted}/${payload.length}`);
     }
     console.log();
+
+    // MD-PAGE-01 (Ledger 2026-12-15, D): Maryland's rows go to their own table, for its page on the site only.
+    // Never to histories. A failure here never fails the import.
+    const pagePayload = pageOnlyPayload(reports.flatMap((r) => r.pageOnly), importId);
+    if (pagePayload.length) {
+      try { await sbPost(PAGE_ONLY_UPSERT, pagePayload, 'resolution=merge-duplicates,return=minimal'); console.log(`page-only rows stored (Maryland, site page only): ${pagePayload.length}`); }
+      catch (e) { console.log(`page-only rows NOT stored (Maryland): ${String(e).slice(0, 160)}`); }
+    }
 
     if (guard.held.length) console.log(`held rows written to the Admin list: ${await recordHeld(io, guard.held, { importId, source: 'import-results.ts' })}`);
     await sbPatch(`/imports?id=eq.${importId}`, { status: 'completed' });

@@ -529,7 +529,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     it('Ledger 7:06 PM: the seven streams take draw names from the supplied listing; agency and former names stay blank', () => {
       const { LISTED_DRAWS, titleDraws } = require('../site/streams'); const { streamTitle, streamDescription } = require('../site/render');
       const st = (c: string) => STREAMS.find((x: { code: string }) => x.code === c);
-      expect(Object.keys(LISTED_DRAWS).sort()).toEqual([...NAMING_NOT_CONFIRMED].sort());
+      expect(Object.keys(LISTED_DRAWS).filter(c => c !== 'MD').sort()).toEqual([...NAMING_NOT_CONFIRMED].sort()); // MD is page-only (MD-PAGE-01), not one of the 39
       for (const c of NAMING_NOT_CONFIRMED) expect(st(c).naming).toBeUndefined();
       expect(streamTitle(st('AZ'))).toBe('Arizona Pick 3 Results: Midday & Evening Winning Numbers');
       expect(streamTitle(st('IL'))).toBe('Illinois Pick 3 Results: Midday & Evening Winning Numbers');

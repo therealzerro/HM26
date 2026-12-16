@@ -31,6 +31,12 @@ export interface ParseLedgerResult {
   // PARSER-HARDEN-01: rows that were KEPT but look wrong (evening-only state
   // with a midday row). Surfaces in the CLI parse report; the wizard may ignore.
   warnings: string[];
+  /**
+   * MD-PAGE-01 (Ledger 2026-12-15 7:39 PM, D): rows for a PAGE-ONLY state (Maryland). They are never in `rows`,
+   * never go to `histories`, never reach the engine, hit detection, the record or any count. The import stores
+   * them in their own table for the state's page on the site. `rows` is the same with or without them.
+   */
+  pageOnly: ParsedLedgerRow[];
 }
 
 // ─── State → Abbreviation Map ────────────────────────────────────────────────────
@@ -117,6 +123,9 @@ const EVENING_ONLY = new Set(['LA', 'NE', 'MN', 'OK', 'QC', 'WA', 'W.Canada', 'W
 
 // States that are explicitly excluded from import *results* by the parser.
 // This is a first pass; final exclusion logic will also check the 'drawings' table.
+/** MD-PAGE-01: an excluded state whose three-digit results are kept in the second list, for its page only. */
+export const PAGE_ONLY_STATES: Record<string, string> = { Maryland: 'MD' };
+const PAGE_ONLY_GAME = 'pick3';
 const EXCLUDE_STATES_FROM_PARSING = new Set(['Maryland', 'Puerto Rico']); // Puerto Rico and Maryland (as requested for exclusion)
 
 // ─── Game Validation Map ──────────────────────────────────────────────────────
@@ -270,11 +279,12 @@ export function parseRawLedgerData(rawText: string): ParseLedgerResult {
   const rows: ParsedLedgerRow[] = [];
   const skipped: string[] = [];
   const warnings: string[] = [];
+  const pageOnly: ParsedLedgerRow[] = [];
   // PARSER-HARDEN-01: rows whose source line is tagged as a Double Draw bonus drawing.
   const doubleDraw = new WeakSet<ParsedLedgerRow>();
 
   try {
-    if (!rawText || !rawText.trim()) return { rows, skipped, warnings };
+    if (!rawText || !rawText.trim()) return { rows, skipped, warnings, pageOnly };
 
     // Accept both the tab-separated and vertical (Game/Date/Result triple-line)
     // lottery-post export shapes — normalization is a no-op on tab input.
@@ -284,6 +294,7 @@ export function parseRawLedgerData(rawText: string): ParseLedgerResult {
     const lines = text.split(/\r?\n/);
     let currentAbbr: string | null = null;
     let currentStateFullName: string | null = null; // To store the full name for better context in 'jurisdiction'
+    let pageOnlyCode: string | null = null;         // MD-PAGE-01: set only while inside a page-only state's block
 
     for (let i = 0; i < lines.length; i++) {
       const raw = lines[i];
@@ -293,6 +304,7 @@ export function parseRawLedgerData(rawText: string): ParseLedgerResult {
       // ── State name detection ──
       // A line is a state header if it has NO tab AND matches STATE_MAP.
       if (!raw.includes('	')) {
+        pageOnlyCode = PAGE_ONLY_STATES[trimmed] ?? null; // any header line ends the page-only block; only its own header opens it
         // Check against the explicitly excluded states first
         if (EXCLUDE_STATES_FROM_PARSING.has(trimmed)) {
           currentAbbr = null; // Null out abbreviation to ensure subsequent data rows are skipped
@@ -349,6 +361,18 @@ export function parseRawLedgerData(rawText: string): ParseLedgerResult {
       // If currentAbbr is null, it means we either haven't seen a state name yet,
       // or the last state was explicitly excluded (like PR or MD), so we skip data rows.
       if (!currentAbbr) {
+        // MD-PAGE-01: a page-only state's three-digit game goes to the second list. Nothing else changes: the line is
+        // still reported as skipped below, exactly as before, because it is skipped from `rows`.
+        if (pageOnlyCode) {
+          const p = raw.split('	');
+          const d = p.length >= 3 ? parseDate(p[1].trim()) : null;
+          const n = p.length >= 3 ? parseResult(p[2].trim()) : null;
+          const g = p.length >= 3 ? cleanGame(p[0].trim()).replace(/\s+/g, ' ').trim() : '';
+          if (d && n && gameSkeleton(g) === PAGE_ONLY_GAME) {
+            const sess = parseSession(p[0].trim());
+            if (!pageOnly.some(x => x.jurisdiction === pageOnlyCode && x.date_et === d && x.session === sess)) pageOnly.push({ jurisdiction: pageOnlyCode, game: g, date_et: d, session: sess, result_digits: n, comboset_sorted: makeComboSet(n) });
+          }
+        }
         skipped.push(`Line ${i + 1}: data before any valid state/region — "${trimmed}"`);
         continue;
       }
@@ -474,5 +498,5 @@ export function parseRawLedgerData(rawText: string): ParseLedgerResult {
     guarded.push(row);
   }
 
-  return { rows: guarded, skipped, warnings };
+  return { rows: guarded, skipped, warnings, pageOnly };
 }

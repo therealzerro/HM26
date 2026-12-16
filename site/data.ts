@@ -25,6 +25,8 @@ export interface SiteData {
   config: Record<string, string>;
   /** Bet cutoffs (public.draw_cutoffs). Used only to judge the stamp; never printed. Absent until the table is applied. */
   cutoffs?: CutoffRow[];
+  /** MD-PAGE-01: results of a page-only state (site_public_page_only_results). Never merged into `results`. Absent until the table is applied. */
+  pageOnly?: ResultRow[];
   /** One row per stream (site_public_streams). */
   streams?: StreamRow[];
   source: 'live' | 'fixtures' | 'none';
@@ -129,7 +131,7 @@ function fromFixtures(now: Date, file: string): SiteData {
   const matches = raw.matches.filter(m => isReleased(m.slate_date, m.scope, now));
   const keys = new Set(boards.map(b => `${b.slate_date}|${b.scope}`));
   const days = raw.days.filter(d => keys.has(`${d.slate_date}|${d.scope}`));
-  return hardGate(applyLateRule({ boards, matches, days, results: raw.results ?? [], streams: raw.streams ?? [], cutoffs: raw.cutoffs, config: raw.config, source: 'fixtures' as const }));
+  return hardGate(applyLateRule({ boards, matches, days, results: raw.results ?? [], pageOnly: raw.pageOnly ?? [], streams: raw.streams ?? [], cutoffs: raw.cutoffs, config: raw.config, source: 'fixtures' as const }));
 }
 
 function fromDatabase(url: string): SiteData {
@@ -149,7 +151,15 @@ function fromDatabase(url: string): SiteData {
   const j = JSON.parse(out);
   const config: Record<string, string> = {};
   for (const [k, v] of Object.entries(j.config ?? {})) config[k] = cleanCfg(v);
-  return hardGate(applyLateRule({ boards: j.boards, matches: j.matches, days: j.days, results: j.results, streams: j.streams, cutoffs: j.cutoffs, config, source: 'live' as const }));
+  // MD-PAGE-01: a page-only state's rows, read on their own so a database without the table still builds (the page is then not built).
+  let pageOnly: ResultRow[] = [];
+  try {
+    pageOnly = JSON.parse(execFileSync('psql', ['-X', '-At', '-v', 'ON_ERROR_STOP=1', '-c', "select coalesce(json_agg(t), '[]') from (select jurisdiction, game, date_et, session, result_digits, comboset_sorted, checked, draw_no from site_public_page_only_results order by date_et, session, draw_no) t"], {
+      env: { ...process.env, PGDATABASE: undefined, DATABASE_URL: undefined, PGCONNECT_TIMEOUT: '20', PGAPPNAME: 'site-build', PGSERVICEFILE: '/dev/null', ...pgEnv(url) } as NodeJS.ProcessEnv,
+      maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
+    }).toString()) as ResultRow[];
+  } catch { pageOnly = []; }
+  return hardGate(applyLateRule({ boards: j.boards, matches: j.matches, days: j.days, results: j.results, pageOnly, streams: j.streams, cutoffs: j.cutoffs, config, source: 'live' as const }));
 }
 
 /**

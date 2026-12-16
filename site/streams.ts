@@ -19,6 +19,8 @@ export interface Stream {
   abbr?: string;
   /** Read on the lottery's own site (Ledger 2026-12-15 5:12 PM). Absent = NOT CONFIRMED: the page then uses no name of ours in its place. */
   naming?: Naming;
+  /** MD-PAGE-01: a state with a page and nothing else. Not graded, not on the record, in no count, not in STREAMS. */
+  pageOnly?: true;
 }
 
 /**
@@ -96,6 +98,7 @@ export const NAMING: Record<string, Naming> = {
 export const LISTED_DRAWS: Record<string, string[]> = {
   AZ: ['Midday', 'Evening'], IL: ['Midday', 'Evening'], KS: ['Midday', 'Evening'], MO: ['Midday', 'Evening'],
   NC: ['Daytime', 'Evening'], TN: ['Morning', 'Midday', 'Evening'], 'W.Canada': [],
+  MD: ['Midday', 'Evening'],   // MD-PAGE-01 (ruling D3): agency not named; draw names Midday and Evening
 };
 /** Could not be read on the lottery's own site on 2026-12-15 (403, 404 or a blocked fetch). Draw names come from LISTED_DRAWS; the agency is not named. */
 export const NAMING_NOT_CONFIRMED = ['AZ', 'IL', 'KS', 'MO', 'NC', 'TN', 'W.Canada'] as const;
@@ -143,3 +146,12 @@ export function streamLabel(code: string): string {
   if (!st) return code;
   return st.covers ? `${st.name} (${st.covers.join(', ')})` : st.name;
 }
+
+/**
+ * MD-PAGE-01 (Ledger 2026-12-15 7:39 PM, D): states that have a PAGE and nothing else. Maryland draws do not enter the
+ * engine's inputs, hit detection, the record or any count, and "42 states and provinces" does not change. These are
+ * deliberately NOT in STREAMS: every list, count and member screen built from STREAMS stays at 39.
+ */
+export const PAGE_ONLY: Stream[] = [{ code: 'MD', slug: 'maryland', name: 'Maryland', game: 'Pick 3', sessions: ['midday', 'evening'], abbr: 'MD', pageOnly: true }];
+/** The ruled line, near the board on a page-only state's page. */
+export const PAGE_ONLY_LINE = "HitMaster's six numbers are the same for every state. {State} draws are not yet graded on our record.";

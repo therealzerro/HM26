@@ -269,7 +269,7 @@ export default function ImportWizardView({ setView, importHistory, importLedger,
 
         } else if (importType === 'ledger') {
           // Use the lotterypost.com paste parser
-          const { rows: ledgerRows, skipped } = parseRawLedgerData(text);
+          const { rows: ledgerRows, skipped, pageOnly } = parseRawLedgerData(text);
           const entries = ledgerRows.map(r => ({
             jurisdiction: r.jurisdiction,
             game: r.game,
@@ -278,7 +278,7 @@ export default function ImportWizardView({ setView, importHistory, importLedger,
             result_digits: r.result_digits,
             comboset_sorted: r.comboset_sorted,
           }));
-          setParsedData({ entries });
+          setParsedData({ entries, pageOnly });   // MD-PAGE-01: Maryland's rows ride beside the entries, to their own table
           setParsed({
             headers: ['State', 'Game', 'Date', 'Session', 'Result', 'ComboSet'],
             totalRows: ledgerRows.length + skipped.length,
@@ -426,7 +426,7 @@ export default function ImportWizardView({ setView, importHistory, importLedger,
         // validation, conflict-key dedupe, retry/backoff batching, the imports
         // record + audit log, and hit detection (BUG-149's trigger included).
         const entries: any[] = parsedData.entries ?? [];
-        const hookSummary = await importLedger({ scope: config.scope, entries });
+        const hookSummary = await importLedger({ scope: config.scope, entries, pageOnly: parsedData.pageOnly ?? [] });
 
         // Display-layer report (CLI parity): per-date/session counts, date
         // range, in-range gap detection, date-mismatch check.

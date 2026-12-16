@@ -19,7 +19,7 @@ import { SCOPES, SITE, assertBotSiteKey, boardStillPath, type PageType, type Sco
 import { etClock, etDate, isReleased, loadData, readProBriefFromDatabase, releaseInstant, type ResultRow, type SiteData } from './data';
 import { lintPage, VERBATIM, type SiteFinding } from './lint';
 import { boardSetAt, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamMonthPage, resultsIndexPage, gamePage, aboutPage, gradePage, GAME_PAGES, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
-import { STREAMS } from './streams';
+import { PAGE_ONLY, STREAMS } from './streams';
 
 export interface BuildOptions {
   now?: Date; fixtures?: string; empty?: boolean; index?: boolean; analyticsToken?: string;
@@ -174,6 +174,18 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
       const nnn = String(i).padStart(3, '0');
       pages.push(numberPage(ctx, nnn, bySet.get(nnn.split('').sort().join('')) ?? [], { coverage }));
     }
+  }
+  // MD-PAGE-01 (Ledger 2026-12-15 7:39 PM, D): a page-only state's page and its month pages, from its own rows. Those rows are
+  // passed to these pages and to nothing else: no date page, number page, record, count or coverage line reads them.
+  for (const st of PAGE_ONLY) {
+    const mine = (data.pageOnly ?? []).filter(r => r.jurisdiction === st.code && st.sessions.includes(r.session) && /^\d{3}$/.test(r.result_digits));
+    if (!mine.length) continue;
+    pages.push(streamPage(ctx, st, mine));
+    const byMonth = new Map<string, ResultRow[]>();
+    for (const r of mine) if (r.date_et >= SITE.historyStart) (byMonth.get(r.date_et.slice(0, 7)) ?? byMonth.set(r.date_et.slice(0, 7), []).get(r.date_et.slice(0, 7))!).push(r);
+    const ms = [...byMonth.keys()].sort();
+    const open = new Set([...new Set(mine.map(r => r.date_et))].sort().reverse().slice(0, 7));
+    ms.forEach((m, i) => pages.push(streamMonthPage(ctx, st, m, byMonth.get(m)!, { prev: ms[i - 1], next: ms[i + 1], open })));
   }
   if (opts.samples) {
     const rs = sampleResults(today);

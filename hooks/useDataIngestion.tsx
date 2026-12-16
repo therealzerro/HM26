@@ -16,6 +16,8 @@ import { computeSlate } from '@/engines/zk6';
 import { storage } from '@/lib/storage';
 import { getTodayET, getYesterdayET } from '@/lib/dateUtils';
 import { useToast } from '@/components/Toast';
+import type { ParsedLedgerRow } from '@/lib/parseLedger';
+import { PAGE_ONLY_UPSERT, pageOnlyPayload } from '@/lib/pageOnlyResults';
 
 interface DataIngestionState {
   importHistory: (data: HistoryImportData) => Promise<ImportSummary>;
@@ -59,6 +61,8 @@ interface LedgerImportData {
     session: 'midday' | 'evening';
     result_digits: string;
   }[];
+  /** MD-PAGE-01: a page-only state's rows (Maryland). Stored in their own table for the site's page; never in histories. */
+  pageOnly?: ParsedLedgerRow[];
 }
 
 interface HealthMetrics {
@@ -651,6 +655,19 @@ export const [DataIngestionProvider, useDataIngestion] = createContextHook<DataI
             } 
           } 
         });
+
+        // MD-PAGE-01 (Ledger 2026-12-15, D): Maryland's rows go to their own table, for its page on the site only.
+        // They are not engine inputs and are never in `histories`. A failure here never fails the import.
+        const pagePayload = pageOnlyPayload(data.pageOnly ?? [], importRecId);
+        if (pagePayload.length) {
+          try {
+            await adminOpsFetch({ path: `/rest/v1${PAGE_ONLY_UPSERT}`, method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: pagePayload });
+            (summary as any).pageOnlyStored = pagePayload.length;
+          } catch (e) {
+            console.log('[importLedger] page-only rows not stored:', String(e instanceof Error ? e.message : e).slice(0, 160));
+            (summary as any).pageOnlyStored = 0;
+          }
+        }
 
         // ── B. Hit detection — MUST be awaited to avoid race condition ──
         // This ensures detectHits only fires after successful 200 OK from DB.

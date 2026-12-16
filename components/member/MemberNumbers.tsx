@@ -44,6 +44,7 @@ import { addDays, boardState, getBoards, getResults, zk6Score, type ResultRow, t
 import { setOf } from '@/lib/memberBoardView';
 import { MAX_NUMBERS, loadList, saveList, type MyNumber } from '@/lib/myNumbers';
 import { MAX_LISTS, MAX_NAME, MAX_PER_LIST, activityOf, loadLists, saveLists, type BookList, type BookNumber } from '@/lib/numberBook';
+import { countEvent } from '@/lib/memberCount';
 import { loadFollowed, onlyFollowed } from '@/lib/myStates';
 import { STREAMS } from '@/site/streams';
 
@@ -221,6 +222,7 @@ export default function MemberNumbers() {
   }, []);
   /** Replace the numbers of the list on screen (My numbers or a named list). */
   const setCombos = (l: View_, combos: BookNumber[]) => {
+    if (combos.length > l.combos.length) void countEvent('number_saved'); // one tap, one count, however many numbers it added
     if (l.kind === 'mine') {
       const had = new Map((mine ?? []).map(x => [x.digits, x]));
       void write(combos.slice(0, MAX_NUMBERS).map(c => ({ digits: c.combo, note: c.note, added: had.get(c.combo)?.added ?? today, ...(c.starred ? { starred: true as const } : {}) })), null);

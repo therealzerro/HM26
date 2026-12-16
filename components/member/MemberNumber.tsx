@@ -36,6 +36,7 @@ import { getSession } from '@/lib/memberAuth';
 import { addDays, boardState, fmtDay, fmtShort, getBoards, getMatches, parseNumberAsk, signalCheck, sortMatches, type MatchRow, type SignalCheck } from '@/lib/memberData';
 import { setOf, shapeOf, toPickItem } from '@/lib/memberBoardView';
 import { addNumbers, loadList, saveList } from '@/lib/myNumbers';
+import { countEvent } from '@/lib/memberCount';
 import { CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
 
 const S = C.sheet;
@@ -147,7 +148,7 @@ export default function MemberNumber() {
   const save = async () => {
     const ses = await getSession(); if (!ses) return;
     const r = addNumbers(await loadList(ses.user_id), [digits], state.access.today_et);
-    try { if (r.added > 0) await saveList(ses.user_id, r.list); note(r.added > 0 ? S.saved : S.have); } catch { note(C.saveFailed); }
+    try { if (r.added > 0) { await saveList(ses.user_id, r.list); void countEvent('number_saved'); } note(r.added > 0 ? S.saved : S.have); } catch { note(C.saveFailed); }
   };
 
   const intel = (

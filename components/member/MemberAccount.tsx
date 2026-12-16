@@ -27,15 +27,18 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { theme } from '@/constants/theme';
 import { useTheme, type ColorTokens, type ShadowTokens, type ThemeMode } from '@/lib/theme';
 import { MEMBER_COPY as M } from '@/constants/memberCopy';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
+import { MEMBER_HOME } from '@/lib/webMember';
 import { ACCOUNT_EXTRA_COPY as A } from '@/constants/memberAccountCopy';
 import { MEMBER_HELP_EMAIL, SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
 import { go } from '@/components/member/parts';
 import { getEntitlements, getHomeStream, getSession, setHomeStream, signOut, type MemberSession } from '@/lib/memberAuth';
+import { countEvent } from '@/lib/memberCount';
+import { readVisits } from '@/lib/memberVisits';
 import { fmtProDate, proStatus, type EntitlementRow } from '@/lib/proStatus';
 import { getOperatorPreview, setOperatorPreview, type OperatorPreview } from '@/lib/memberData';
 import { loadFollowed, saveFollowed, toggleFollowed } from '@/lib/myStates';
@@ -80,10 +83,13 @@ export default function MemberAccount() {
   }, []);
   useEffect(() => { void load(); }, [load]);
 
+  const { first } = useLocalSearchParams<{ first?: string }>(); // P5.1: straight from a first sign-in
+  const [mornings, setMornings] = useState(0);
+  useEffect(() => { if (session) void readVisits(session.user_id).then(v => setMornings(v?.mornings ?? 0)); }, [session]);
   const save = async () => {
     if (!session || !choice || busy) return;
     setBusy(true); setErr(null);
-    try { await setHomeStream(session, choice, CODES); setHome(choice); setPicking(false); } catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
+    try { await setHomeStream(session, choice, CODES); void countEvent('state_picked'); if (first === '1') { router.replace(MEMBER_HOME as never); return; } setHome(choice); setPicking(false); } catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
   };
   const preview = async (toPro: boolean) => {
     if (!session || busy || !op || op.pro === toPro) return;
@@ -163,6 +169,7 @@ export default function MemberAccount() {
           <View style={s.avatar}><Helmet size={68} /></View>
           <Text accessibilityRole="header" style={s.heroTitle}>{L.profile}</Text>
           <Text style={s.heroSub}>{L.id.replace('{id}', session.user_id.slice(0, 8).toUpperCase())}</Text>
+          {mornings > 0 ? <Text style={s.heroSub}>{C.visit.mornings.replace('{n}', String(mornings))}</Text> : null}
           <View style={s.heroPills}>
             <View style={[s.pill, { backgroundColor: tierColor + '20', borderColor: tierColor + '44' }]}><Text style={[s.pillText, { color: tierColor }]}>{isPro ? L.planPro : L.planFree}</Text></View>
           </View>

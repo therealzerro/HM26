@@ -16,7 +16,7 @@
 import { VideoPlayer } from '@/components/member/Social';
 import { PRO_SHEET_VIDEO_ID } from '@/constants/social';
 import { AnchorFrame } from '@/components/member/Brand';
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Lock from 'lucide-react-native/dist/esm/icons/lock';
 import X from 'lucide-react-native/dist/esm/icons/x';
@@ -25,12 +25,11 @@ import { PRO_PRICE_DISPLAY, PRO_PRICE_USD, SOCIAL_PRO_URL } from '@/constants/pr
 import { MEMBER_COPY as M } from '@/constants/memberCopy';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { claimFacebook, getSession } from '@/lib/memberAuth';
+import { countEvent, type ProEvent, type ProOrigin } from '@/lib/memberCount';
 
 /** Empty = the door does not exist yet, and the button is not drawn. Set when site checkout opens (payments are off). */
 export const PRO_SITE_CHECKOUT_URL: string = '';
 
-/** Where the block was opened from (2.3 a-f, account). P4 counts by this name; nothing about the member is kept. */
-export type ProOrigin = 'board' | 'pairs' | 'patterns' | 'budget' | 'record' | 'check' | 'pill' | 'account' | 'more';
 
 export const PRO_COPY = {
   title: 'Pro',
@@ -74,8 +73,8 @@ const SheetCtx = createContext<(origin: ProOrigin) => void>(() => {});
 /** `open(origin)` opens the Pro sheet. Call it from a tap handler only. */
 export const useProSheet = () => useContext(SheetCtx);
 
-/** P4 will count opens and taps here (one row per day per event name). Until its migration has the operator's yes, this does nothing. */
-export const proEvent = (_name: 'block_open' | 'door_facebook' | 'door_site' | 'claim', _origin: ProOrigin): void => {};
+/** P4: one number per day per event name, nothing about the member (lib/memberCount.ts). */
+export const proEvent = (name: ProEvent, origin: ProOrigin): void => { void countEvent(`${name}.${origin}`); };
 
 export function ProSheetProvider({ children }: { children: React.ReactNode }) {
   const { colors } = useTheme();
@@ -110,10 +109,12 @@ export function ProBlock({ origin, bare }: { origin: ProOrigin; bare?: boolean }
   const s = useMemo(() => makeS(colors), [colors]);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<'sent' | 'failed' | null>(null);
+  // On Account, Pattern Explorer and Budget Planner the block is part of the screen: opening the screen opens it. The sheet counts its own tap.
+  useEffect(() => { if (!bare) proEvent('block_open', origin); }, [bare, origin]);
   const claim = async () => {
     if (busy) return;
-    setBusy(true); setSaid(null); proEvent('claim', origin);
-    try { const ses = await getSession(); if (!ses) throw new Error('no session'); await claimFacebook(ses); setSaid('sent'); } catch { setSaid('failed'); } finally { setBusy(false); }
+    setBusy(true); setSaid(null);
+    try { const ses = await getSession(); if (!ses) throw new Error('no session'); await claimFacebook(ses); proEvent('claim', origin); setSaid('sent'); } catch { setSaid('failed'); } finally { setBusy(false); }
   };
   const door = (name: 'door_facebook' | 'door_site', url: string) => () => { proEvent(name, origin); void Linking.openURL(url); };
   return (

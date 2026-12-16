@@ -49,6 +49,13 @@ export const HOME_COPY = {
   // for members. These two are plain and claim nothing. UNRULED: flagged to Ledger.
   loading: ['⚡ Loading today\'s board…', '⚡ Checking today\'s draws…'],
   retry: 'Try again',
+  // P5 (Ledger 2026-12-15 4:26 PM), word for word. `sinceOne` is the same line for one board.
+  visit: {
+    first: "We grade these after tonight's draws.",
+    homeScreen: 'Add HitMaster to your home screen', dismiss: 'Dismiss',
+    since: 'Since you were last here: {n} boards graded.', sinceOne: 'Since you were last here: 1 board graded.',
+    mornings: 'Mornings: {n}',
+  },
 
   // ── INNER SCREENS — DRAFT ──
   board: { allday: 'All-Day board', midday: 'Midday board', evening: 'Evening board' },

@@ -30,6 +30,7 @@ import { getSession } from '@/lib/memberAuth';
 import { easternClock, fmtDay, fmtShort, getAccess, readingPct, signalCheck, threeDigits, SCOPES, type SignalCheck } from '@/lib/memberData';
 import { CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
 import { addNumbers, loadList, saveList } from '@/lib/myNumbers';
+import { countEvent } from '@/lib/memberCount';
 
 const K = C.check;
 const close = () => { if (router.canGoBack()) router.back(); else router.replace('/home' as never); };
@@ -49,7 +50,7 @@ export default function MemberCheck() {
     if (!res) return;
     const ses = await getSession(); if (!ses) return;
     const r = addNumbers(await loadList(ses.user_id), [res.digits], easternClock(Date.now()).date);
-    try { if (r.added > 0) await saveList(ses.user_id, r.list); setSaved(r.added > 0 ? C.sheet.saved : C.sheet.have); } catch { setSaved(C.saveFailed); }
+    try { if (r.added > 0) { await saveList(ses.user_id, r.list); void countEvent('number_saved'); } setSaved(r.added > 0 ? C.sheet.saved : C.sheet.have); } catch { setSaved(C.saveFailed); }
   };
 
   const run = async () => {

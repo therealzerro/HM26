@@ -41,6 +41,7 @@ import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { CoveredBoard, PlanPill, PRO_COPY } from '@/components/member/ProCovered';
 import { LoadFailed, go, streamName, useMemberLoad } from '@/components/member/parts';
 import { boardState, easternClock, fmtShort, getBoards, getMatches, numberPath, sortMatches, waitingLine, type Scope } from '@/lib/memberData';
+import { countEvent } from '@/lib/memberCount';
 import { toPickItem } from '@/lib/memberBoardView';
 
 const S = C.slates;
@@ -112,7 +113,7 @@ export default function MemberSlates() {
       const had = await storage.getItem('saved_slates');
       const list = had ? JSON.parse(had) : [];
       list.unshift(entry);
-      await storage.setItem('saved_slates', JSON.stringify(list));
+      await storage.setItem('saved_slates', JSON.stringify(list)); void countEvent('number_saved');
       setSaveMsg('saved');
     } catch { setSaveMsg(''); return; }
     setTimeout(() => setSaveMsg(''), 2500);

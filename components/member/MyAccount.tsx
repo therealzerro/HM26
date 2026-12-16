@@ -12,6 +12,7 @@ import { router } from 'expo-router';
 import { MEMBER_COPY as C } from '@/constants/memberCopy';
 import { MemberPage, m, INK, GOLD } from '@/components/member/MemberPage';
 import { claimFacebook, getEntitlements, getHomeStream, getSession, setHomeStream, signOut, type MemberSession } from '@/lib/memberAuth';
+import { countEvent } from '@/lib/memberCount';
 import { fmtProDate, proStatus, type EntitlementRow } from '@/lib/proStatus';
 import { STREAMS } from '@/site/streams';
 
@@ -43,7 +44,7 @@ export default function MyAccount({ top, extras }: { top?: React.ReactNode; extr
   const save = async () => {
     if (!session || !choice || busy) return;
     setBusy(true); setErr(null);
-    try { await setHomeStream(session, choice, CODES); setHome(choice); setPicking(false); } catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
+    try { await setHomeStream(session, choice, CODES); void countEvent('state_picked'); setHome(choice); setPicking(false); } catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
   };
   const claim = async () => {
     if (!session || busy) return;

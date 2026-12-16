@@ -40,6 +40,7 @@ import { AnchorCrop } from '@/components/member/Brand';
 import { LoadFailed, go, streamName, useMemberLoad } from '@/components/member/parts';
 import { addDays, boardState, easternClock, getBoards, getMatches, numberPath, waitingLine, type Scope } from '@/lib/memberData';
 import { scoreSeries, toPickItem } from '@/lib/memberBoardView';
+import { dismissHomeLine, gradedSince, isInstalled, isPhone, recordVisit, showFirstLine, showHomeLine } from '@/lib/memberVisits';
 
 const SCOPE_LABELS: Record<string, string> = { midday: '☀️ Midday', evening: '🌙 Evening', allday: '◈ All Day' };
 
@@ -138,7 +139,8 @@ export default function MemberHome() {
 
   const { state, failed, reload } = useMemberLoad(async (ses, a) => {
     const [boards, matches] = await Promise.all([getBoards(ses, addDays(a.today_et, -29), a.today_et), getMatches(ses, a.today_et, a.today_et)]);
-    return { boards, matches };
+    const visits = await recordVisit(ses.user_id, a.today_et, easternClock(Date.now()).minutes);
+    return { boards, matches, visits, user: ses.user_id };
   }, []);
   // A board opens on the clock: look again on each quarter hour (8:30, 8:45 and 4:30 all fall on one).
   useEffect(() => { const t = setInterval(() => { if (easternClock(Date.now()).minutes % 15 === 0) void reload(); }, 60_000); return () => clearInterval(t); }, [reload]);
@@ -153,6 +155,9 @@ export default function MemberHome() {
   }, [state, moved, scope, setScope]);
 
   const today = state?.access.today_et ?? '';
+  const [lineGone, setLineGone] = useState(false);
+  const visits = state?.data.visits ?? null;
+  const graded = state && visits ? gradedSince(state.data.boards, visits.prev, state.access.today_et, addDays(state.access.today_et, -29)) : null;
   const pro = !!state?.access.pro;
   const board = useMemo(() => (state ? boardState(scope, today, state.data.boards, pro, state.at) : null), [state, scope, today, pro]);
   const items = useMemo((): PickItem[] => (board?.kind === 'open' && state ? board.picks.map(r => toPickItem(r, state.data.matches)) : []), [board, state]);
@@ -195,6 +200,15 @@ export default function MemberHome() {
 
         {!state ? (failed ? <LoadFailed retry={() => { void reload(); }} /> : <View style={s.loadingCard}><LoadingPhrase style={s.loadingText} phrases={[...C.loading]} /></View>) : (
           <>
+            {/* P5.3: what changed, as a fact, on the first open of a new day and for the rest of it. */}
+            {graded ? <Text style={s.since}>{graded === 1 ? C.visit.sinceOne : C.visit.since.replace('{n}', String(graded))}</Text> : null}
+            {/* P5.2: from the second day on a phone, until it is dismissed once. Not shown inside the installed app. */}
+            {!lineGone && showHomeLine(visits, isPhone(), isInstalled()) ? (
+              <View style={s.homeLine}>
+                <Text style={s.homeLineText}>{C.visit.homeScreen}</Text>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={C.visit.dismiss} onPress={() => { setLineGone(true); if (state) void dismissHomeLine(state.data.user); }} style={s.homeLineX}><X size={18} color={colors.textSecondary} /></TouchableOpacity>
+              </View>
+            ) : null}
             {/* ── Unified hero: average score · matches today · next draw ── */}
             <View style={s.heroStat}>
               <View style={s.heroCol}>
@@ -257,6 +271,9 @@ export default function MemberHome() {
                 return <PickCard key={`${pick.rank}-${pick.combo}`} pick={pick} onTap={r ? go(numberPath(r)) : undefined} />;
               })}
 
+              {/* P5.1: the first day only. */}
+              {items.length > 0 && showFirstLine(visits, scope, matches.some(x => x.session === 'evening')) ? <Text style={s.firstLine}>{C.visit.first}</Text> : null}
+
               {board && board.kind !== 'open' && (pro || waiting !== 'before') && (
                 <View style={s.proGate}>
                   {waiting === 'notYet' ? <AnchorCrop style={{ marginBottom: 10 }} /> : null}
@@ -298,6 +315,11 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   scroll: { flex: 1 },
   scrollContent: { paddingBottom: 32 },
+  since: { fontSize: 13, color: colors.textSecondary, marginHorizontal: theme.layout.screenInset, marginTop: 10 },
+  firstLine: { fontSize: 13, color: colors.textSecondary, marginTop: 10 },
+  homeLine: { flexDirection: 'row', alignItems: 'center', marginHorizontal: theme.layout.screenInset, marginTop: 10, paddingLeft: 14, borderRadius: theme.borderRadius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  homeLineText: { flex: 1, fontSize: 13, fontWeight: '700', color: colors.text },
+  homeLineX: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 
   // header layout moved to components/ScreenHeader.tsx (design.md step 3).
   // title/subtitle styles stay here because they're still consumed locally.

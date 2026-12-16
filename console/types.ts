@@ -8,6 +8,8 @@ export type History = { found: false } | { found: true; account: string; email: 
 export interface Count { key: string; n: number }
 export interface MemberRow { email: string; account: string; joined: string; seen: string | null; stream: string | null; tag: string | null; pro: boolean }
 export interface Members { total: number; pro: number; free: number; active_7: number; active_30: number; never_opened: number; left_out: number; by_day: Count[]; by_stream: Count[]; by_tag: Count[]; found: number; page: number; rows: MemberRow[] }
+export interface FunnelOrigin { origin: string; opens: number; facebook: number; site: number; claims: number }
+export interface Funnel { days: number; leads: number; accounts: number; active: number; block_opens: number; door_taps: number; claims: number; numbers_saved: number; states_picked: number; by_origin: FunnelOrigin[] }
 export interface Leads { total: number; on_list: number; unsubscribed: number; members: number; by_day: Count[]; by_stream: Count[]; by_page: Count[]; by_tag: Count[] }
 export interface LogRow { id: number; at: string; by: string; action: string; account: string | null; reason: string | null; meta: Record<string, unknown> }
 export interface OrderRow { id: string; account: string; email: string; pass: string; days: number; cents: number; currency: string; state: string; provider: string; created_at: string; paid_at: string | null; internal: boolean }
@@ -24,6 +26,8 @@ export interface ConsoleApi {
   grant(account: string, days: number, reason: string): Promise<unknown>;
   end(entitlement: string, reason: string): Promise<unknown>;
   members(q: string, page: number): Promise<Members>;
+  /** P4. Null until its migration is applied. */
+  funnel(days: number): Promise<Funnel | null>;
   list(): Promise<Leads>;
   log(before: number | null): Promise<LogRow[]>;
   orders(): Promise<Orders>;

@@ -107,7 +107,9 @@ async function load<T>(get: () => Promise<T>, host: HTMLElement, onClosed: () =>
 
 async function membersTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void, q = '', page = 0): Promise<void> {
   const M = C.members;
-  const m = await load(() => api.members(q, page), host, onClosed); if (!m) return;
+  const first = q === '' && page === 0;
+  const got = await load(() => Promise.all([api.members(q, page), first ? api.funnel(30) : null]), host, onClosed); if (!got) return;
+  const [m, u] = got;
   const f = field(M.q, { type: 'search', autocomplete: 'off' }); f.i.value = q;
   const form = h('form', { class: 'find' }, f.el, h('button', { type: 'submit' }, M.search));
   form.addEventListener('submit', ev => { ev.preventDefault(); void membersTab(api, host, onClosed, f.i.value.trim(), 0); });
@@ -115,6 +117,12 @@ async function membersTab(api: ConsoleApi, host: HTMLElement, onClosed: () => vo
   host.replaceChildren(
     h('section', null, h('h2', null, M.totals), h('p', { class: 'totals' }, total(m.total, M.total), total(m.free, M.free), total(m.pro, M.pro), total(m.active_7, M.active7), total(m.active_30, M.active30)),
       h('p', { class: 'fine' }, P.leftOut.replace('{n}', String(m.left_out))), h('p', { class: 'fine' }, M.neverOpened.replace('{n}', String(m.never_opened))), h('p', { class: 'fine' }, M.activeNote)),
+    (first && (u ? h('section', null, h('h2', null, M.funnel.replace('{n}', String(u.days))),
+      table([M.step, M.count], (Object.keys(M.steps) as (keyof typeof M.steps)[]).map(k => [M.steps[k], u[k].toLocaleString('en-US')]), ''),
+      h('p', { class: 'fine' }, M.also.replace('{a}', String(u.numbers_saved)).replace('{b}', String(u.states_picked))), h('p', { class: 'fine' }, M.funnelNote),
+      h('h2', null, M.byOrigin), table([M.originCol.where, M.originCol.opens, M.originCol.facebook, M.originCol.site, M.originCol.claims],
+        u.by_origin.map(o => [M.origin[o.origin] ?? o.origin, String(o.opens), String(o.facebook), String(o.site), String(o.claims)]), C.list.none))
+      : h('section', null, h('p', { class: 'fine' }, M.funnelOff)))) || '',
     h('section', null, h('h2', null, M.find), form),
     h('section', null, h('h2', null, M.list), h('p', { class: 'fine' }, M.found.replace('{n}', String(m.found))),
       table([M.col.email, M.col.id, M.col.tier, M.col.joined, M.col.seen, M.col.stream, M.col.tag],

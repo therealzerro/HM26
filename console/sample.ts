@@ -88,6 +88,11 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
       const pro = all.filter(m => m.pro).length;
       return { total: all.length, pro, free: all.length - pro, active_7: since(7), active_30: since(30), never_opened: 5, left_out: 1, by_day: byDay(all.map(m => m.joined)), by_stream: count(all.map(m => m.stream), 'none chosen'), by_tag: count(all.map(m => m.tag), 'no tag'), found: hit.length, page, rows: hit.slice(page * 50, page * 50 + 50) };
     },
+    funnel: async days => {
+      const by_origin = [['board', 61, 9, 2], ['pill', 34, 6, 1], ['patterns', 22, 3, 0], ['account', 18, 4, 2], ['record', 9, 0, 0], ['check', 7, 1, 0]].map(([origin, opens, facebook, claims]) => ({ origin: String(origin), opens: Number(opens), facebook: Number(facebook), site: 0, claims: Number(claims) }));
+      const sum = (k: 'opens' | 'facebook' | 'claims') => by_origin.reduce((n, o) => n + o[k], 0);
+      return { days, leads: 41, accounts: 23, active: 38, block_opens: sum('opens'), door_taps: sum('facebook'), claims: sum('claims'), numbers_saved: 57, states_picked: 21, by_origin };
+    },
     list: async () => {
       const n = Array.from({ length: 41 }, (_, i) => i);
       return { total: 41, on_list: 38, unsubscribed: 3, members: 12, by_day: byDay(n.map(i => iso(-i * 0.6, now))), by_stream: count(n.map(i => ['florida', 'texas', 'georgia', null][i % 4]), 'none given'), by_page: count(n.map(i => ['site_home', 'join', 'site_stream'][i % 3]), ''), by_tag: count(n.map(i => TAGS[i % 4]), 'no tag') };

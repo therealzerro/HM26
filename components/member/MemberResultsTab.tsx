@@ -19,6 +19,7 @@ import { CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
 import { Crumb, Foot, MONO, MonthGrid, Num, SortSwitch, TraceBar, to, usePrefs, useTrace } from '@/components/member/ResultsParts';
 import MemberResultsAll from '@/components/member/MemberResultsAll';
 import { getHomeStream, getSession, setHomeStream } from '@/lib/memberAuth';
+import { countEvent } from '@/lib/memberCount';
 import { addDays, easternClock, getMatches, getResults, numberPath, type MatchRow, type ResultRow } from '@/lib/memberData';
 import {
   drawBlocks, lastSeven, latestDate, longDate, matchOf, monthEnd, monthLabel, monthOf, monthStart, nextMonth, noteRecent, loadRecent, openFrom, partLabel,
@@ -186,7 +187,7 @@ function State({ stream }: { stream: Stream }) {
   }, [stream.code]);
   const d = state?.data; const today = state?.access.today_et ?? '';
   const date = d ? latestDate(d.rows) ?? today : today;
-  const makeMine = async () => { if (!d) return; try { await setHomeStream(d.ses, stream.code, STREAMS.map(s => s.code)); setHome(stream.code); } catch { /* the row stays as it was */ } };
+  const makeMine = async () => { if (!d) return; try { await setHomeStream(d.ses, stream.code, STREAMS.map(s => s.code)); void countEvent('state_picked'); setHome(stream.code); } catch { /* the row stays as it was */ } };
   return (
     <SafeAreaView style={page(colors)} edges={['top']}>
       <ScrollView contentContainerStyle={col}>

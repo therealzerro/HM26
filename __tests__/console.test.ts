@@ -195,7 +195,7 @@ describe('PAYMENTS: built ready and OFF', () => {
     expect((await api.log(null))[0].action).toBe('order_paid');
   });
   it('a roll-back check file stands beside each new draft and ends by raising', () => {
-    for (const f of ['ops13b_console_members_check.sql', 'ops13c_console_payments_check.sql']) {
+    for (const f of ['ops13b_console_members_check.sql', 'ops13c_console_payments_check.sql', 'p4_member_events_check.sql']) {
       const c = read('supabase/tests/' + f);
       expect(c.trim().endsWith("RAISE EXCEPTION 'RESULT%', out;\nEND $$;")).toBe(true); expect(c).not.toMatch(/\bCOMMIT\b/i);
     }

@@ -1,0 +1,107 @@
+# MKT-109 / MKT-110 Part B — build the join host (the join page, /login/, /privacy/ and their two
+# form functions) and upload it to its OWN Cloudflare Pages project.
+#
+# OPERATOR-TRIGGERED ONLY. There is no `schedule:` block and there must never be one (OPS-01).
+# NEVER RUN YET. The settings it needs, in order: docs/mkt110_join_project.md
+#
+# Always noindex: this job has no way to build the indexable version, and it never touches DNS. It does
+# not turn the address on for Facebook either: that is JOIN_LINK_LIVE in constants/searchSite.ts, the
+# operator's word, and it stays false.
+#
+# The upload runs INSIDE join/ on purpose. Cloudflare takes the form functions from the `functions`
+# folder of the place the command runs in. From the repo root they would be left out without a word,
+# and both forms would answer "Something went wrong".
+#
+# Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID (the same two the other sites use). The form
+# functions' own settings live in the Pages project, never here.
+# Variables (public by design): JOIN_TURNSTILE_SITE_KEY, JOIN_LOGIN_TURNSTILE_SITE_KEY, JOIN_ORIGIN.
+name: join-deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Where to upload: preview (a separate address) or test (the standing test address)'
+        type: choice
+        options: [preview, test]
+        default: preview
+      reason:
+        description: 'Why this build was started'
+        type: string
+        default: manual
+
+concurrency:
+  group: join-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PAGES_PROJECT: hitmasterzk-join
+
+jobs:
+  join:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Tests (the pages, their word list, the one-way valve)
+        run: npx jest __tests__/joinPage.test.ts __tests__/loginDoor.test.ts __tests__/joinProject.test.ts __tests__/searchSiteValve.test.ts
+
+      - name: Repo scan (no Meta or YouTube string names our web addresses)
+        run: npx tsx scripts/check-search-site-link.ts
+
+      - name: Build (stops on any word the list bars)
+        env:
+          JOIN_TURNSTILE_SITE_KEY: ${{ vars.JOIN_TURNSTILE_SITE_KEY }}
+          JOIN_LOGIN_TURNSTILE_SITE_KEY: ${{ vars.JOIN_LOGIN_TURNSTILE_SITE_KEY }}
+          JOIN_ORIGIN: ${{ vars.JOIN_ORIGIN }}
+        run: |
+          npm run -s join:build
+          grep -q "X-Robots-Tag: noindex" join/dist/_headers || { echo "ABORT: the noindex header is missing."; exit 1; }
+
+      - name: Upload to Cloudflare Pages
+        working-directory: join
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          for V in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            [ -n "${!V}" ] || { echo "ABORT: repo secret $V is not set."; exit 1; }
+          done
+          for F in lead login-link; do [ -f "functions/$F.ts" ] || { echo "ABORT: functions/$F.ts is missing."; exit 1; }; done
+          W="npx --yes wrangler@4"
+          if ! $W pages project list 2>/dev/null | grep -qw "$PAGES_PROJECT"; then
+            echo "Creating the Pages project $PAGES_PROJECT"
+            $W pages project create "$PAGES_PROJECT" --production-branch main
+          fi
+          if [ "$TARGET" = "test" ]; then BRANCH=main; else BRANCH=preview; fi
+          $W pages deploy dist --project-name "$PAGES_PROJECT" --branch "$BRANCH" --commit-dirty=true \
+            --commit-message "join build, $TARGET (run #${{ github.run_number }})"
+
+      - name: Run summary
+        if: always()
+        env:
+          REASON: ${{ inputs.reason }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          {
+            echo "### Join host"
+            echo "- Started by: $REASON"
+            echo "- Target: $TARGET"
+            echo "- Upload: ${{ job.status }}"
+          } >> "$GITHUB_STEP_SUMMARY"

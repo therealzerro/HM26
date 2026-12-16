@@ -299,6 +299,11 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Checks:** full suite 48 suites, 720/720 (8 new P3 tests). posted-order, pro-offer, search-site, brand-voice scans OK. Review pictures retaken: see the report on issue #3.
 - **Not done here:** nothing deployed; preview still shows `f2955a0` until the operator's member-deploy run.
 
+### MKT-110 PART B, PROJECT FILES — THE JOIN HOST (Ledger 2026-12-15 8:57 PM, Q6) — FILES ONLY, never run.
+- The `/login/` page and its form function were already built (12/15, Part B). Missing and now written: `.github/workflows/join-deploy.yml` (started by hand only, preview or test, always noindex, tests and word list first) and the settings sheet `docs/mkt110_join_project.md`.
+- **Trap avoided:** Cloudflare takes form functions from the `functions` folder of the place the upload runs in. The site's pattern (upload from the repo root) would have left both forms out without a word. This job uploads from inside `join/`; a test holds it.
+- `JOIN_LINK_LIVE` is still false. `web-lead` already accepts a `join_login` sign-up (version 5, live 12/15). **Not checked:** the workflow itself, the form functions on Cloudflare, a real link asked for on this page.
+
 ### OPS-13b / 13c — OPERATOR CONSOLE: MEMBERS, LIST, LOG, PAYMENTS (Ledger 2026-12-15 8:57 PM, Q5) — FILES ONLY on sample data. Nothing applied or deployed.
 - **MEMBERS:** totals, Free and Pro, active in 7 and 30 days, new per day, by state, by sign-up tag; list of 50 at a time, searched by part of an email or the account id. A member = an account whose sign-in link was opened; addresses that asked and never opened it are counted apart.
 - **LIST:** counts only of the daily-email list (day, state, page, tag, unsubscribed, also members). No address is sent to the page. **LOG:** every operator action, newest first.

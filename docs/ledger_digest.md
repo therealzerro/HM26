@@ -4,6 +4,21 @@
 
 Audit list up to 2026-12-16.
 
+## PUBLISH BATCH
+
+Standing rule (operator's word, Ledger 12/16 5:15 PM ET): work is pushed when the suite is green and NOT published one piece at a time. The operator runs this list in this order on the evening of 12/17. Each step names the commit that needs it and the check to run after it. Updated with every push. Last update: `9ccd6d6` + reels, 12/16 ~5:50 PM ET.
+
+| Step | What | Needed by | Check after it |
+|---|---|---|---|
+| 1 | Facebook lines and the join link ON, on his word the evening of 12/17. He asks for a sign-in link on the join page and opens it on his phone; then Claude Code runs `npm run launch:check -- --link-arrived --sent=<console count> --turn-on`, which flips the switch only if every line passes, and pushes. Comes first so steps 3 and 4 carry it. | launch | `npm run check:search-site` passes; `facebookDoor.test.ts` green; the 12/18 morning captions carry the join address only |
+| 2 | Search on his separate word: set the repo variable `SITE_INDEX` = 1 (a setting, his hand). Skip if no word. | launch | after step 3: home and a state page have no noindex tag; robots.txt lists sitemap.xml |
+| 3 | `site-deploy` from `main`. The site also republishes itself after an import; this one catches every later push. | `e57df07` (a straight match shows once its draw is graded), `83c91ef` (home headline), step 1, step 2 | Home headline reads "Six numbers a day for Pick 3 in 42 states and provinces."; a state with a straight match on today's board shows it under "Today, on this morning's board"; robots.txt 2 lines (3 with search) |
+| 4 | `member-deploy` from `main`, target test (the web app) | `7d68fc5` (speed A, C, D), `897e59c` (triple mark on past days), `9ccd6d6` (Results: one Filter line, video under the table, accounts in More), step 1 | Sign-in page readable at once on a slow phone; Results opens on the all-states table with the day and Filter on one line; Filter sheet opens and its count shows; video card under the table; Home More menu lists the four accounts; a past triple day shows its mark |
+
+Not in this batch (each waits for its own word, none needed for 12/18): `2026_12_16_p4_member_events.sql`; `2026_12_16_md_page_01_page_only_results.sql` (Maryland page); grading June 19 Evening; the deploy sitting (`admin-ops` + caller checks, with the Admin app change kept uncommitted until then) and stage 2b, both after launch.
+
+Skipped for want of a live change: none so far.
+
 ## 1. Audit entries, last 7 days, newest first
 
 One line each, with the line number in `MASTER_AUDIT.md`. Rules are in full in section 2. A heading may be older than the entry's last note: "BUILT, NOT DEPLOYED" was true when it was written.

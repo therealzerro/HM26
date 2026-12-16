@@ -15,14 +15,14 @@ import { CONSENT_TEXT, CONSENT_VERSION, LIST_MAIL_LIVE, type SourcePage } from '
 import { LEAD_COPY_NEXT } from '../constants/leadCopyNext';
 import { FIRST_DRAW_ET, SITE, withUtm, type PageType, type Scope } from './config';
 import { VERBATIM } from './lint';
-import { LISTED_DRAWS, STREAMS, drawName, streamByCode, streamLabel, titleDraws, type Stream } from './streams';
+import { LISTED_DRAWS, STREAMS, allDraws, drawName, streamByCode, streamLabel, titleDraws, type Stream } from './streams';
 import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
 import { maxFor } from '../lib/resultGuard';
 import { STATS_CSS, MIN_DRAWS, NOT_ENOUGH, count, digitsTable, pairsTable } from './stats';
 import { BOLT, LOCK, SYMBOLS, V3_CSS, V3_JS } from './v3';
 import { releaseInstant } from './data';
 
-export interface Page { path: string; html: string; type: PageType; index: boolean; sample?: boolean }
+export interface Page { path: string; html: string; type: PageType; index: boolean; sample?: boolean; title: string; description: string; /** ISO instant or date of the page's own data (sitemap lastmod). */ lastmod?: string }
 export interface Ctx {
   data: SiteData; today: string; publishedClock: string; noindex: boolean; analyticsToken?: string;
   /** A Pro Brief whose three boards have ALL passed public release, copied into the site. */
@@ -234,7 +234,23 @@ interface LayoutIn {
   hero?: string; body: string; index?: boolean; sticky?: boolean; stickyLabel?: string; wide?: boolean; sample?: boolean;
   /** MKT-111: the board card's state on this page (a, b, d, e). Pages with a card get the covered-numbers bar. */
   st?: string;
+  /** SEO order 6: the instant (or, for a page of fixed words, the date) the page's own data was last stored. Printed and used as lastmod. */
+  updated?: string;
 }
+/** Class on every SOFT-gated block: in the page for everyone, opened in place for a member. Named by the paywalled-content markup. */
+export const GATED_CLASS = 'mg';
+/** The date the fixed-word pages were last revised. */
+const REVISED = '2026-12-15';
+/** "Updated Dec 15, 7:42 PM Eastern" from a stored instant; a date alone for a page of fixed words. */
+const fmtUpdated = (v: string) => (v.length <= 10
+  ? `Updated ${new Date(v + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' })}`
+  : `Updated ${new Date(v).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} Eastern`);
+/** When the site's data last changed: the latest import of any stream, or the latest board set, whichever is later. */
+function dataAt(ctx: Ctx): string | undefined {
+  const xs = [...(ctx.data.streams ?? []).map(x => x.last_import_at), ...ctx.data.boards.map(b => b.board_set_at)].filter((x): x is string => !!x).map(x => new Date(x).toISOString()).sort();
+  return xs[xs.length - 1];
+}
+const streamAt = (ctx: Ctx, code: string) => { const v = ctx.data.streams?.find(x => x.jurisdiction === code)?.last_import_at; return v ? new Date(v).toISOString() : dataAt(ctx); };
 /** The streams whose state page is built: the ones with a result on record. A link is never written to a page that is not there. */
 const OPEN = new WeakMap<SiteData, Stream[]>();
 function openStreams(ctx: Ctx): Stream[] {
@@ -246,17 +262,24 @@ function layout(ctx: Ctx, p: LayoutIn): Page {
   const canonical = SITE.origin + p.path;
   const index = (p.index ?? true) && !ctx.noindex && !p.sample;
   const crumbs = [['Home', '/'] as [string, string], ...(p.crumbs ?? [])];
-  const ld = [
-    { '@context': 'https://schema.org', '@type': 'Organization', name: SITE.name, url: SITE.origin + '/' },
+  const all = (p.hero ?? '') + p.body;
+  // SEO order 1 and 2. Home: WebSite and Organization. Every other page: its breadcrumb. A page with a SOFT-gated block:
+  // the paywalled-content markup naming that block's class. The HARD gate (numbers 2 to 6) has no markup and no content.
+  const gated = new RegExp(`class="[^"]*\\b${GATED_CLASS}\\b`).test(all);
+  const ld: object[] = p.type === 'home' ? [
+    { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.name, url: SITE.origin + '/' },
+    { '@context': 'https://schema.org', '@type': 'Organization', name: SITE.name, url: SITE.origin + '/', logo: SITE.origin + '/anchor.jpg', contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: MEMBER_HELP_EMAIL } },
+  ] : [
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map(([name, href], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE.origin + href })) },
   ];
+  if (gated) ld.push({ '@context': 'https://schema.org', '@type': 'WebPage', url: canonical, name: p.title, isAccessibleForFree: false, hasPart: [{ '@type': 'WebPageElement', isAccessibleForFree: false, cssSelector: `.${GATED_CLASS}` }] });
+  const upd = p.updated && !all.includes('class="upd') ? `<p class="upd small">${esc(fmtUpdated(p.updated))}</p>\n` : '';
   const beacon = ctx.analyticsToken
     ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(ctx.analyticsToken)}"}'></script>` : '';
   const card = !!p.st && leadOpen();
   const sticky = p.sticky === false ? '' : card
     ? `<div class="sticky cov" hidden><span class="sl">${BOLT}${STICKY.line}</span><a class="btn" href="#email" data-open>${STICKY.button}</a></div>`
     : `<div class="sticky" hidden><a class="btn" href="${esc(freeUrl(ctx, p.type, 'sticky'))}" rel="noopener">${p.stickyLabel ?? COPY.button}</a></div>`;
-  const all = (p.hero ?? '') + p.body;
   const html = `<!doctype html>
 <html lang="en"${p.st ? ` data-st="${p.st}"` : ''}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -273,11 +296,11 @@ ${p.hero ? '<link rel="preload" href="/fonts/atkinson-700.woff2" as="font" type=
 ${p.sample ? '<div class="sample">SAMPLE — made-up rows, not a real page</div>\n' : ''}${SYMBOLS}<header class="top"><a href="/"><img src="/anchor.jpg" alt="" width="40" height="40"><span class="w">HitMaster ZK6<small class="mono">${HEADER.since}</small></span></a>${SITE.siteDoors.freeAccountUrl ? `<a class="t" href="${esc(SITE.siteDoors.freeAccountUrl)}">${HEADER.login}</a>` : ''}</header>
 ${p.hero ? `<div class="night"><div class="wrap">${p.hero}</div></div>\n` : ''}<main class="paper"><div class="${p.wide ? 'wide' : 'wrap'}">
 ${p.body}
-</div></main>
+${upd}</div></main>
 <footer><div class="wrap">
 <p class="ft">${BOLT}${FOOTER.line}</p>
 <p>${esc(VERBATIM.definition)}</p>
-<nav aria-label="Site"><a href="/today/">Today</a><a href="/record/">The record</a><a href="/how-it-works/">How it works</a><a href="/free/">Free group</a><a href="/pro/">Pro</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav>
+<nav aria-label="Site"><a href="/today/">Today</a><a href="/results/">Results</a><a href="/record/">The record</a><a href="/how-it-works/">How it works</a><a href="/how-we-grade/">How we grade</a><a href="/about/">About</a><a href="/free/">Free group</a><a href="/pro/">Pro</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav>
 ${openStreams(ctx).length ? `<nav class="sts" aria-label="Results by state">${openStreams(ctx).map(x => `<a href="/${x.slug}/">${esc(`${x.name} ${x.game}`)}</a>`).join('')}</nav>` : ''}
 <p>${esc(VERBATIM.notAffiliated)} ${esc(VERBATIM.reference)} ${esc(VERBATIM.helpline)}</p>
 <p>${esc(VERBATIM.short)}</p>
@@ -286,7 +309,7 @@ ${sticky}
 <script data-hm>${JS}${all.includes('data-card') || all.includes('data-gate') ? V3_JS : ''}${all.includes('data-lead=') ? LEAD_JS : ''}</script>
 ${beacon}</body></html>
 `;
-  return { path: p.path, html, type: p.type, index, sample: p.sample };
+  return { path: p.path, html, type: p.type, index, sample: p.sample, title: p.title, description: p.description, lastmod: p.updated };
 }
 
 // ── The hero board and its four states (3.3) ────────────────────────────────
@@ -500,7 +523,7 @@ function ladder(ctx: Ctx): string {
 
 export function homePage(ctx: Ctx, open: Stream[]): Page {
   return layout(ctx, {
-    path: '/', type: 'home', st: cardState(ctx).st,
+    path: '/', type: 'home', updated: dataAt(ctx), st: cardState(ctx).st,
     title: "Today's 6 Pick 3 numbers, free before the draw | HitMaster ZK6",
     description: 'Six Pick 3 numbers posted every morning before the draw, then graded the same day against draws in 42 states and provinces. Every match and every miss stays on the record.',
     hero: firstScreen(ctx),
@@ -509,6 +532,7 @@ ${proofSection(ctx)}
 ${ladder(ctx)}
 ${open.length === STREAMS.length ? `<h2>${HOME.pickerH}</h2>
 <p class="picker">${open.map(s => `<a href="/${s.slug}/">${esc(`${s.name} ${s.game}`)}</a>`).join(' &middot; ')}</p>
+` : ''}${open.length ? `<p class="picker"><a href="/results/">Every state's latest results</a>${gameLinks(ctx) ? ` &middot; ${gameLinks(ctx)}` : ''}</p>
 ` : ''}<h2>How it works</h2>
 <ol class="steps"><li>Every morning we post six three-digit signals.</li><li>The draws happen in 42 states and provinces.</li><li>The same day, we mark every match and keep every miss.</li></ol>
 <p><a class="lnk" href="/how-it-works/">Read the full explanation</a></p>
@@ -521,7 +545,7 @@ export function todayPage(ctx: Ctx, open: Stream[] = []): Page {
   const k = cardState(ctx);
   const price = ctx.data.config.pro_price_display;
   return layout(ctx, {
-    path: '/today/', type: 'today', crumbs: [['Today', '/today/']], st: k.st,
+    path: '/today/', type: 'today', updated: dataAt(ctx), crumbs: [['Today', '/today/']], st: k.st,
     title: `Today's six signals, ${fmtDate(ctx.today)} | HitMaster ZK6`,
     description: 'Today\'s six signals, posted before the draw. Come back after the draws to see each one graded against results in 42 states and provinces.',
     hero: `<h1>Today's six signals</h1>
@@ -571,14 +595,14 @@ export function recordPage(ctx: Ctx): Page {
     }).join('')}${lateOf(d) ? `<span class="small">${esc(lateOf(d))}</span>` : ''}</div>`;
   }).join('');
   return layout(ctx, {
-    path: '/record/', type: 'record', crumbs: [['The record', '/record/']], wide: true,
+    path: '/record/', type: 'record', updated: dataAt(ctx), crumbs: [['The record', '/record/']], wide: true,
     title: 'The record: every match and every miss | HitMaster ZK6',
     description: 'HitMaster boards graded against the draws in 42 states and provinces. The last 7 days are open; matches and misses are both shown.',
     body: `<h1>The record</h1>
 <p>The last 7 days, one line per board. Bright is a match. Dim is a miss. Nothing is removed. Free members see all 45 days.</p>
 ${help}
 ${lines ? `<div class="rec"><table><thead><tr><th scope="col">Date</th><th scope="col">The six signals</th></tr></thead><tbody>${lines}</tbody></table></div>` : ''}
-${rest ? `${gateRow(RECORD.all, 'rec45')}<div id="rec45" data-h hidden>${rest}</div>` : ''}
+${rest ? `${gateRow(RECORD.all, 'rec45')}<div id="rec45" class="${GATED_CLASS}" data-h hidden>${rest}</div>` : ''}
 ${proRow(RECORD.full)}
 <p>${esc(VERBATIM.fairness)}</p>
 <div class="wrap" style="margin-left:0">${askCard(ctx, 'record', 'We post the next board tomorrow morning.')}</div>`,
@@ -588,7 +612,7 @@ ${proRow(RECORD.full)}
 // ── Reading pages (2.8, 3.5–3.7) ────────────────────────────────────────────
 export function howPage(ctx: Ctx): Page {
   return layout(ctx, {
-    path: '/how-it-works/', type: 'how', crumbs: [['How it works', '/how-it-works/']],
+    path: '/how-it-works/', type: 'how', updated: REVISED, crumbs: [['How it works', '/how-it-works/']],
     title: 'How HitMaster ZK6 works: post, grade, keep the record',
     description: 'What a signal is, when the board is posted, how each signal is graded, and what HitMaster does not claim.',
     body: `<h1>How it works</h1>
@@ -613,7 +637,7 @@ ${button(ctx, 'how', 'footer')}`,
 
 export function freePage(ctx: Ctx, open: Stream[] = []): Page {
   return layout(ctx, {
-    path: '/free/', type: 'free', crumbs: [['Free group', '/free/']], st: cardState(ctx).st,
+    path: '/free/', type: 'free', updated: REVISED, crumbs: [['Free group', '/free/']], st: cardState(ctx).st,
     title: 'The free HitMaster board, every morning',
     description: 'Six signals every morning before the draw, free by email or in the HitMaster ZK6 group on Facebook, and the graded board the next day.',
     body: `${freeDoors(ctx, 'free', 'h1')}
@@ -701,7 +725,7 @@ export function proPage(ctx: Ctx): Page {
   const price = ctx.data.config.pro_price_display;
   const priceLine = price ? ` ${esc(price)}.` : '';
   return layout(ctx, {
-    path: '/pro/', type: 'pro', crumbs: [['Pro', '/pro/']], sticky: false,
+    path: '/pro/', type: 'pro', updated: REVISED, crumbs: [['Pro', '/pro/']], sticky: false,
     title: PRO.title,
     description: `Pro members get all three Pick 3 boards at 8:30 AM Eastern: Midday, Evening and All-Day, six numbers each. Free gets six.${price ? ` ${price}.` : ''}`,
     body: `<section class="doors"><h1>${esc(PRO.h1)}</h1>
@@ -809,13 +833,15 @@ const COUNT_WORD = ['', 'one', 'two', 'three', 'four'];
 /** Title, 60 characters or fewer: the ruled form, then the one-draw form, then the postal form. */
 export function streamTitle(s: Stream): string {
   const d = titleDraws(s);
-  // Ledger 7:06 PM: the multi-draw title, for a stream whose three draw names come from the supplied listing (Tennessee).
-  const multi = !s.naming && (LISTED_DRAWS[s.code]?.length ?? 0) > 2 ? LISTED_DRAWS[s.code] : [];
+  // Ledger 7:39 PM, B2: a stream with three or more draws a day (GA, DC, TX, TN) lists its draw names when the title fits.
+  const multi = allDraws(s).length > 2 ? allDraws(s) : [];
+  // B3: New York's game is Numbers. Its title says "Results" and does not say "Winning Numbers".
+  const wn = s.game === 'Numbers' ? '' : ' Winning Numbers';
   const forms = [
     ...(multi.length ? [`${s.name} ${s.game} Results: ${multi.slice(0, -1).join(', ')} & ${multi[multi.length - 1]}`] : []),
-    ...(d.length ? [`${s.name} ${s.game} Results: ${d[0]} & ${d[1]} Winning Numbers`] : []),
-    `${s.name} ${s.game} Results & Winning Numbers`,
-    ...(s.abbr ? [`${s.abbr} ${s.game} Results & Winning Numbers`] : []),
+    ...(d.length ? [`${s.name} ${s.game} Results: ${d[0]} & ${d[1]}${wn}`] : []),
+    wn ? `${s.name} ${s.game} Results & Winning Numbers` : `${s.name} ${s.game} Results`,
+    ...(s.abbr && wn ? [`${s.abbr} ${s.game} Results & Winning Numbers`] : []),
   ];
   return forms.find(t => t.length <= 60) ?? forms[forms.length - 1];
 }
@@ -826,18 +852,17 @@ export function streamDescription(s: Stream): string {
   const forms = [`${head} and statistics. Plus today's six HitMaster numbers, free.`, `${head}. Plus today's six HitMaster numbers, free.`];
   return forms.find(t => t.length <= 155) ?? forms[forms.length - 1];
 }
-const streamDateHref = (s: Stream, d: string) => `/${s.slug}/${d}/`;
-/** Date-page title: the ruled form with the draw names where they fit, without them where they do not. */
-export function streamDateTitle(s: Stream, date: string): string {
-  const d = titleDraws(s);
-  const forms = [
-    ...(d.length ? [`${s.name} ${s.game} ${d[0]} & ${d[1]} Winning Numbers, ${fmtShortY(date)}`] : []),
-    `${s.name} ${s.game} Winning Numbers, ${fmtShortY(date)}`,
-    ...(s.abbr ? [`${s.abbr} ${s.game} Winning Numbers, ${fmtShortY(date)}`] : []),
-  ];
+const fmtMonth = (ym: string) => new Date(ym + '-15T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+const streamMonthHref = (s: Stream, ym: string) => `/${s.slug}/${ym}/`;
+/** Month-page title, 60 characters or fewer. */
+export function streamMonthTitle(s: Stream, ym: string): string {
+  const forms = [...(s.game === 'Numbers' ? [] : [`${s.name} ${s.game} Winning Numbers, ${fmtMonth(ym)}`]), ...(s.abbr && s.game !== 'Numbers' ? [`${s.abbr} ${s.game} Winning Numbers, ${fmtMonth(ym)}`] : []), `${s.name} ${s.game} Results, ${fmtMonth(ym)}`];
   return forms.find(t => t.length <= 60) ?? forms[forms.length - 1];
 }
-/** The one sentence that says how this lottery names its draws, when that differs from the page's own grouping. */
+/** The game-name pages (SEO order 5b): a name several lotteries use. A name one lottery uses has no page of its own. */
+export const GAME_PAGES = [{ slug: 'pick-3', name: 'Pick 3' }, { slug: 'cash-3', name: 'Cash 3' }, { slug: 'daily-3', name: 'Daily 3' }, { slug: 'play-3', name: 'Play 3' }] as const;
+const gameKey = (g: string) => g.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/plus$/, '');
+export const gamePageOf = (s: Stream) => GAME_PAGES.find(g => gameKey(g.name) === gameKey(s.game));
 function drawNamesLine(s: Stream): string {
   const n = s.naming;
   if (!n) {
@@ -851,24 +876,28 @@ function drawNamesLine(s: Stream): string {
   return '';
 }
 
+
 /**
- * One stream, one date (5:12 PM order, item 5): both draws on it, linked from the state page's results rows.
- * It carries no board card: "winning numbers" never stands near HitMaster's own numbers.
+ * One stream, one month (SEO order 2026-12-15 7:14 PM: one page for one purpose, no page per draw). Every draw of the month,
+ * linked from the state page's results rows. It carries no board card: "winning numbers" never stands near HitMaster's own numbers.
  */
-export function streamDatePage(ctx: Ctx, s: Stream, date: string, rows: ResultRow[], o: { sample?: boolean; prev?: string; next?: string } = {}): Page {
-  const of = (sess: 'midday' | 'evening') => rows.filter(r => r.session === sess).sort(byDraw);
-  const nav = [o.prev ? `<a href="${streamDateHref(s, o.prev)}">${fmtDate(o.prev)}</a>` : '', o.next ? `<a href="${streamDateHref(s, o.next)}">${fmtDate(o.next)}</a>` : ''].filter(Boolean).join(' &middot; ');
+export function streamMonthPage(ctx: Ctx, s: Stream, ym: string, rows: ResultRow[], o: { sample?: boolean; prev?: string; next?: string } = {}): Page {
+  const dates = [...new Set(rows.map(r => r.date_et))].sort().reverse();
+  const of = (d: string, sess: 'midday' | 'evening') => rows.filter(r => r.date_et === d && r.session === sess).sort(byDraw);
+  const cell = (rs: ResultRow[]) => rs.map(r => `<a class="nl" href="/number/${r.result_digits}/">${cellRow(r)}</a>`).join('') || '<span class="small">Not on record</span>';
+  const nav = [o.prev ? `<a href="${streamMonthHref(s, o.prev)}">${fmtMonth(o.prev)}</a>` : '', o.next ? `<a href="${streamMonthHref(s, o.next)}">${fmtMonth(o.next)}</a>` : ''].filter(Boolean).join(' &middot; ');
+  const g = gamePageOf(s);
   return layout(ctx, {
-    path: streamDateHref(s, date), type: 'statedate', crumbs: [[s.name, `/${s.slug}/`], [fmtDate(date), streamDateHref(s, date)]], sample: o.sample,
-    title: streamDateTitle(s, date),
-    description: `${s.name} ${s.game} winning numbers for ${fmtDate(date)}${titleDraws(s).length ? `, ${titleDraws(s).join(' and ')}` : ''}. Shown for reference.`,
+    path: streamMonthHref(s, ym), type: 'statemonth', crumbs: [[s.name, `/${s.slug}/`], [fmtMonth(ym), streamMonthHref(s, ym)]], sample: o.sample, updated: streamAt(ctx, s.code),
+    title: streamMonthTitle(s, ym),
+    description: `${s.name} ${s.game} winning numbers for every draw in ${fmtMonth(ym)}${titleDraws(s).length ? `, ${titleDraws(s).join(' and ')}` : ''}. Shown for reference.`,
     body: `<p class="eyebrow mono">${esc(s.abbr ? `${s.abbr} ${s.game}` : `${s.name} · ${s.game}`)}</p>
-<h1>${esc(`${s.name} ${s.game} results, ${fmtDate(date)}`)}</h1>
-<table class="res"><caption class="small" data-rl>${esc(`${s.name} ${s.game} winning numbers, ${fmtDate(date)}`)}</caption><tbody>${s.sessions.map(z => `<tr><th scope="row">${esc(drawName(s, z))}</th><td>${of(z).map(r => `<a class="nl" href="/number/${r.result_digits}/">${cellRow(r)}</a>`).join('') || '<span class="small">Not on record</span>'}</td></tr>`).join('')}</tbody></table>
-${s.sessions.some(z => of(z).length > 1) ? `<p class="small">${esc(multiLine(s.name))}</p>` : ''}
+<h1>${esc(`${s.name} ${s.game} results, ${fmtMonth(ym)}`)}</h1>
+<div class="tw"><table class="res"><caption class="small" data-rl>${esc(`${s.name} ${s.game} winning numbers, ${fmtMonth(ym)}`)}</caption><thead><tr><th scope="col">Date</th>${s.sessions.map(z => `<th scope="col">${esc(drawName(s, z))}</th>`).join('')}</tr></thead><tbody>${dates.map(d => `<tr id="d${d.slice(8)}"><th scope="row">${dateLink(d)}</th>${s.sessions.map(z => `<td>${cell(of(d, z))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+${s.sessions.some(z => dates.some(d => of(d, z).length > 1)) ? `<p class="small">${esc(multiLine(s.name))}</p>` : ''}
 <p class="small">${esc(refLine(s))}</p>
 ${nav ? `<p>${nav}</p>` : ''}
-<p><a href="/${s.slug}/">${esc(`${s.name} ${s.game} results, last 30 days`)}</a> &middot; <a href="${dateHref(date)}">Every state on ${fmtDate(date)}</a></p>`,
+<p><a href="/${s.slug}/">${esc(`${s.name} ${s.game} results, last 30 days`)}</a> &middot; <a href="/results/">Every state's latest results</a>${g ? ` &middot; <a href="/${g.slug}/">${esc(`${g.name} in every state`)}</a>` : ''}</p>`,
   });
 }
 
@@ -888,7 +917,9 @@ export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sampl
   const ref = `<p class="small">${esc(refLine(s))}</p>`;
   const SN = (z: 'midday' | 'evening') => drawName(s, z);
   const td = titleDraws(s);
-  const sdLink = (d: string) => (d >= SITE.historyStart ? `<a href="${streamDateHref(s, d)}">${fmtDay(d)}</a>` : fmtDay(d));
+  const sdLink = (d: string) => (d >= SITE.historyStart ? `<a href="${streamMonthHref(s, d.slice(0, 7))}#d${d.slice(8)}">${fmtDay(d)}</a>` : fmtDay(d));
+  const months = [...new Set(rs.filter(r => r.date_et >= SITE.historyStart).map(r => r.date_et.slice(0, 7)))];
+  const gp = gamePageOf(s);
   const cap = `<caption class="small" data-rl>${esc(`${s.name} ${s.game} winning numbers, by date`)}</caption>`;
   // First paragraph: the phrase players type, once; a shared draw names every member; Canada keeps its own wording.
   const intro = s.covers ? `${s.name} ${s.game} is one draw shared by ${state}.`
@@ -905,7 +936,7 @@ export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sampl
 
   // Results: all 30 draw days are in the page; a visitor sees the latest 7, the rest and the sort open for a member (soft gate, ruling Q3).
   const d30 = dates.slice(0, 30);
-  const x = (d: string) => (d30.indexOf(d) >= STATE.openDays ? ' class="x"' : '');
+  const x = (d: string) => (d30.indexOf(d) >= STATE.openDays ? ` class="x ${GATED_CLASS}"` : '');
   const table = (ds: string[]) => (!ds.length ? '' : anyMulti
     ? s.sessions.map(sess => `<h3>${esc(SN(sess))}</h3><div class="tw"><table class="res"><thead><tr><th scope="col">Date</th><th scope="col">${multi(sess) ? 'Results' : 'Result'}</th></tr></thead><tbody>${ds.filter(d => of(d, sess).length).map(d => `<tr${x(d)}><th scope="row">${sdLink(d)}</th><td>${cells(of(d, sess))}</td></tr>`).join('')}</tbody></table></div>`).join('')
     : `<div class="tw"><table class="res">${cap}<thead><tr><th scope="col">Date</th>${s.sessions.map(z => `<th scope="col">${esc(SN(z))}</th>`).join('')}</tr></thead><tbody>${ds.map(d => `<tr${x(d)}><th scope="row">${sdLink(d)}</th>${s.sessions.map(z => `<td>${cells(of(d, z))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
@@ -921,8 +952,8 @@ export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sampl
   const enough = c.n >= MIN_DRAWS;
   const glance = `<p>${c.n} draws on record in the last 30 days${both ? (td.length && (td[0] !== 'Midday' || td[1] !== 'Evening') ? `: ${c.midday} ${esc(td[0])} and ${c.evening} ${esc(td[1])}` : `: ${c.midday} at midday and ${c.evening} in the evening`) : ''}.</p>
 <p>${c.type[1] + c.type[2]} of them had a repeated digit.</p>
-${gateRow(STATE.digits, 'gd')}<div id="gd" data-h hidden>${enough ? digitsTable(c, 'Digits by position, all draws, last 30 days') : `<p>${NOT_ENOUGH}</p>`}</div>
-${gateRow(STATE.pairs, 'gp')}<div id="gp" data-h hidden>${enough ? pairsTable(win, 'Pairs drawn together, all draws, last 30 days') : `<p>${NOT_ENOUGH}</p>`}</div>
+${gateRow(STATE.digits, 'gd')}<div id="gd" class="${GATED_CLASS}" data-h hidden>${enough ? digitsTable(c, 'Digits by position, all draws, last 30 days') : `<p>${NOT_ENOUGH}</p>`}</div>
+${gateRow(STATE.pairs, 'gp')}<div id="gp" class="${GATED_CLASS}" data-h hidden>${enough ? pairsTable(win, 'Pairs drawn together, all draws, last 30 days') : `<p>${NOT_ENOUGH}</p>`}</div>
 ${proRow(STATE.sets)}`;
 
   // The record in this state: one line a day. The last 3 fully graded days are open; the rest of the 45 open for a member (soft gate).
@@ -934,17 +965,17 @@ ${proRow(STATE.sets)}`;
     return `<li><b>${fmtDay(d)}</b> ${hits.length ? esc(hits.join('; ')) : STATE.none}</li>`;
   };
   const record = graded.length ? `<ul class="recl">${graded.slice(0, STATE.recordDays).map(dayLine).join('')}</ul>
-${graded.length > STATE.recordDays ? `${gateRow(RECORD.all, 'r45')}<ul class="recl" id="r45" data-h hidden>${graded.slice(STATE.recordDays).map(dayLine).join('')}</ul>` : ''}
+${graded.length > STATE.recordDays ? `${gateRow(RECORD.all, 'r45')}<ul class="recl ${GATED_CLASS}" id="r45" data-h hidden>${graded.slice(STATE.recordDays).map(dayLine).join('')}</ul>` : ''}
 ${proRow(RECORD.full)}` : `<p>No graded board is on record yet.</p>`;
 
   return layout(ctx, {
-    path: `/${s.slug}/`, type: 'state', crumbs: [[s.name, `/${s.slug}/`]], wide: true, sample: o.sample, st: cardState(ctx).st,
+    path: `/${s.slug}/`, type: 'state', crumbs: [[s.name, `/${s.slug}/`]], wide: true, sample: o.sample, st: cardState(ctx).st, updated: streamAt(ctx, s.code),
     title: streamTitle(s),
     description: streamDescription(s),
     body: `<p class="eyebrow mono">${esc(s.abbr ? `${s.abbr} ${s.game}` : `${s.name} · ${s.game}`)}</p>
 <h1>${esc(h1)}</h1>
 <p>${esc(intro)}${drawNamesLine(s) ? ` ${esc(drawNamesLine(s))}` : ''}</p>
-${info?.last_import_at ? `<p class="sub">Last updated ${esc(fmtStamp(info.last_import_at))} Eastern.</p>` : ''}
+${info?.last_import_at ? `<p class="upd sub">${esc(fmtUpdated(new Date(info.last_import_at).toISOString()))}</p>` : ''}
 ${info?.checked_through ? `<p>Checked against the state source through ${fmtDate(info.checked_through)}.</p>` : ''}
 ${s.code === 'OK' ? '<p>Evening draw on record. Midday draw not on record here.</p>' : ''}
 ${latest ? `<div class="rcs">${latest}</div>` : '<p>No result on record yet.</p>'}
@@ -964,7 +995,119 @@ ${record}
 ${leadOpen() ? `<div class="card close"><h2>${STATE.closeH}</h2><a class="btn" href="#email" data-open>${LEAD.button}</a></div>` : ''}
 <h2 id="how">How to read this page</h2>
 <ul class="list">${[...HOW_TO_READ, ...(s.naming?.former ? [`${s.game} was called ${s.naming.former.name} until ${s.naming.former.until}.`] : [])].map(l => `<li>${esc(l)}</li>`).join('')}</ul>
-${near.length ? `<p class="small">Next in the list: ${near.map(n => `<a href="/${n.slug}/">${esc(`${n.name} ${n.game}`)}</a>`).join(' &middot; ')}</p>` : ''}`,
+<h2 id="questions">${esc(`Questions about ${s.name} ${s.game}`)}</h2>
+${stateQuestions(s)}
+${months.length ? `<p class="small">By month: ${months.map(m => `<a href="${streamMonthHref(s, m)}">${fmtMonth(m)}</a>`).join(' &middot; ')}</p>` : ''}
+<p class="small"><a href="/results/">Every state's latest results</a>${gp ? ` &middot; <a href="/${gp.slug}/">${esc(`${gp.name} in every state`)}</a>` : ''}${near.length ? ` &middot; Next in the list: ${near.map(n => `<a href="/${n.slug}/">${esc(`${n.name} ${n.game}`)}</a>`).join(' &middot; ')}` : ''}</p>`,
+  });
+}
+
+/**
+ * SEO order 4: plain-text questions, visible, no markup, answered only from confirmed facts. The draw-time question waits
+ * for part 3. The count question is left out where the number of draws a day was not confirmed (Oklahoma).
+ */
+function stateQuestions(s: Stream): string {
+  const draws = allDraws(s);
+  const known = s.naming || LISTED_DRAWS[s.code];
+  const count = !known || s.code === 'OK' ? '' : draws.length > 2 ? `${COUNT_WORD[draws.length].replace(/^./, c => c.toUpperCase())} a day.`
+    : draws.length === 2 ? `Two: ${draws[0]} and ${draws[1]}.` : s.sessions.length === 1 ? 'One.' : '';
+  const qs: [string, string, boolean?][] = [
+    [`What are the ${s.name} ${s.game} winning numbers?`, `The latest results are in the <a href="#results">results table</a> on this page, with the last 30 days of draws.`, true],
+    ...(count ? [[`How many ${s.game} drawings are there each day in ${s.name}?`, esc(count)] as [string, string]] : []),
+    [`What does HitMaster post for ${s.name}?`, `${esc(VERBATIM.definition)} The six numbers are the same for every state.`],
+  ];
+  return qs.map(([q, a, rl]) => `<h3${rl ? ' data-rl' : ''}>${esc(q)}</h3>\n<p>${a}</p>`).join('\n');
+}
+
+/** Every stream's latest draw on record, one row a stream, each linked to its state page. */
+function latestTable(ctx: Ctx, list: Stream[], caption: string): string {
+  const row = (s: Stream) => {
+    const rs = ctx.data.results.filter(r => r.jurisdiction === s.code && s.sessions.includes(r.session));
+    const parts = s.sessions.map(z => {
+      const d = rs.filter(r => r.session === z).map(r => r.date_et).sort().pop();
+      return d ? `<span class="small">${esc(drawName(s, z))}, ${fmtShort(d)}</span> ${rs.filter(r => r.session === z && r.date_et === d).sort(byDraw).map(cellRow).join('')}` : '';
+    }).filter(Boolean).join('<br>');
+    return `<tr><th scope="row"><a href="/${s.slug}/">${esc(s.name)}</a><br><span class="small">${esc(s.game)}</span></th><td>${parts || '<span class="small">Not on record</span>'}</td></tr>`;
+  };
+  return `<div class="tw"><table class="res"><caption class="small" data-rl>${esc(caption)}</caption><thead><tr><th scope="col">State and game</th><th scope="col">Latest draws</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
+}
+const gameLinks = (ctx: Ctx) => GAME_PAGES.filter(g => openStreams(ctx).some(s => gamePageOf(s) === g)).map(g => `<a href="/${g.slug}/">${esc(g.name)}</a>`).join(' &middot; ');
+
+/** SEO order 5a: every stream's latest draws in one table. */
+export function resultsIndexPage(ctx: Ctx): Page {
+  const os = openStreams(ctx);
+  return layout(ctx, {
+    path: '/results/', type: 'results', crumbs: [['Results', '/results/']], wide: true, updated: dataAt(ctx),
+    title: 'Pick 3 Results Today, All States | HitMaster ZK6',
+    description: `The latest daily three-digit draw on record for ${os.length === STREAMS.length ? `all ${STREAMS.length} games we follow` : `${os.length} of the ${STREAMS.length} games we follow`}, in one table, with a link to each state's last 30 days. Shown for reference.`,
+    body: `<h1>Pick 3 results today, all states</h1>
+<p>The latest draw on record for each daily three-digit game we follow, under the name its lottery gives it. Each state links to its own page.</p>
+${os.length ? latestTable(ctx, os, 'Latest winning numbers, by state') : '<p>No result on record yet.</p>'}
+<p class="small">${esc(VERBATIM.reference)}</p>
+${gameLinks(ctx) ? `<p>By game name: ${gameLinks(ctx)}</p>` : ''}
+<p><a href="/record/">HitMaster's record</a> &middot; <a href="/how-we-grade/">How we grade</a></p>`,
+  });
+}
+
+/** SEO order 5b: one page per game NAME that more than one lottery uses. */
+export function gamePage(ctx: Ctx, g: (typeof GAME_PAGES)[number]): Page | null {
+  const list = openStreams(ctx).filter(s => gamePageOf(s) === g);
+  if (!list.length) return null;
+  const all = STREAMS.filter(s => gamePageOf(s) === g);
+  const names = listNames(all.map(s => s.name));
+  const d1 = `${g.name} results for ${names}: the latest draw on record for each, with a link to 30 days of results. Shown for reference.`;
+  return layout(ctx, {
+    path: `/${g.slug}/`, type: 'game', crumbs: [[g.name, `/${g.slug}/`]], wide: true, updated: dataAt(ctx),
+    title: `${g.name} Results Today, by State | HitMaster ZK6`,
+    description: d1.length <= 155 ? d1 : `${g.name} results for the ${all.length} states and provinces that use the name: the latest draw on record for each, with 30 days of results.`,
+    body: `<h1>${esc(`${g.name} results today, by state`)}</h1>
+<p>${esc(`${all.length} lotteries we follow call their daily three-digit game ${g.name}: ${names}. Each row shows the name as that lottery writes it.`)}</p>
+${latestTable(ctx, list, `Latest ${g.name} winning numbers, by state`)}
+<p class="small">${esc(VERBATIM.reference)}</p>
+<p><a href="/results/">Every state's latest results</a> &middot; Other game names: ${GAME_PAGES.filter(x => x !== g && openStreams(ctx).some(s => gamePageOf(s) === x)).map(x => `<a href="/${x.slug}/">${esc(x.name)}</a>`).join(' &middot; ')}</p>`,
+  });
+}
+
+/** SEO order 5c: DRAFT for Ledger. No personal name without the operator's word. */
+export function aboutPage(ctx: Ctx): Page {
+  return layout(ctx, {
+    path: '/about/', type: 'about', crumbs: [['About', '/about/']], updated: REVISED,
+    title: 'About HitMaster ZK6: what it is and what it is not',
+    description: 'What HitMaster ZK6 is and is not, how results get onto this site, and how to reach us.',
+    body: `<h1>About HitMaster ZK6</h1>
+<h2>What it is</h2>
+<p>${esc(VERBATIM.definition)}</p>
+<p>We post six three-digit numbers every morning, before the day's draws. The same day we grade them against the results of 39 daily three-digit games in 42 states and provinces. Every match and every miss stays on the record.</p>
+<h2>What it is not</h2>
+<p>We do not sell tickets. HitMaster ZK6 is independent: it is not part of, affiliated with or endorsed by any state or provincial lottery, retailer or ticket seller. We do not promise an outcome. ${esc(VERBATIM.fairness)}</p>
+<h2>How results get here</h2>
+<p>Results are entered by hand each day from published results. They are shown for reference. Always confirm with your state or provincial lottery.</p>
+<h2>Contact</h2>
+<p>Write to <a href="mailto:${MEMBER_HELP_EMAIL}">${MEMBER_HELP_EMAIL}</a>.</p>
+<p><a href="/how-it-works/">How it works</a> &middot; <a href="/how-we-grade/">How we grade</a> &middot; <a href="/record/">The record</a></p>`,
+  });
+}
+
+/** SEO order 5d: DRAFT for Ledger. The grading and late-board rules in plain words (the rules the site's views apply). */
+export function gradePage(ctx: Ctx): Page {
+  return layout(ctx, {
+    path: '/how-we-grade/', type: 'grade', crumbs: [['How we grade', '/how-we-grade/']], updated: REVISED,
+    title: 'How HitMaster ZK6 grades a board, and when a board counts',
+    description: 'The rules behind the record: what counts as a match, which draws a board is graded against, and when a board that was set late is left off.',
+    body: `<h1>How we grade</h1>
+<h2>What counts as a match</h2>
+<p>${COPY.straight}: ${COPY.straightExplain} ${COPY.box}: ${COPY.boxExplain} A number that matched no draw is a miss. Misses are kept and shown the same as matches.</p>
+<h2>Which draws a board is graded against</h2>
+<p>The All-Day board is graded against every draw on record that day, midday and evening, in every state and province we follow. The Midday board is graded against that day's midday draws. The Evening board is graded against that day's evening draws.</p>
+<h2>When a board counts as posted</h2>
+<p>A board is on the record only if it was set before its draws. A board first written after its own date ended, Eastern time, or after that day's results were already stored, is not a posted board. It is not shown and not graded here.</p>
+<h2>Set before sales close</h2>
+<p>A match is shown only when the board was set before ticket sales closed for that state's draw on that day. Where a state holds more than one draw in the same part of the day, we use the latest of those closing times. Where we have no closing time on file for a draw, its match is not shown.</p>
+<h2>When a day is final</h2>
+<p>A day is marked fully graded once its results are on record. Until then the record says the day is still being graded.</p>
+<h2>Where the results come from</h2>
+<p>Results are entered by hand each day from published results. ${esc(VERBATIM.reference)}</p>
+<p><a href="/record/">The record</a> &middot; <a href="/how-it-works/">How it works</a> &middot; <a href="/about/">About</a></p>`,
   });
 }
 
@@ -997,7 +1140,7 @@ export function datePage(ctx: Ctx, date: string, results: ResultRow[], o: { samp
   const multi = [...bySet.entries()].filter(([, v]) => v.length > 1).sort(([a], [b]) => (a < b ? -1 : 1));
   const nav = o.prev || o.next ? `<p>${o.prev ? `<a href="${dateHref(o.prev)}">${fmtDate(o.prev)}</a>` : ''}${o.prev && o.next ? ' &middot; ' : ''}${o.next ? `<a href="${dateHref(o.next)}">${fmtDate(o.next)}</a>` : ''}</p>` : '';
   return layout(ctx, {
-    path: dateHref(date), type: 'date', crumbs: [[fmtDate(date), dateHref(date)]], wide: true, sample: o.sample,
+    path: dateHref(date), type: 'date', updated: dataAt(ctx), crumbs: [[fmtDate(date), dateHref(date)]], wide: true, sample: o.sample,
     index: n >= SITE.indexableAtStreams,
     title: `${fmtDate(date)}: three-digit draws by state | HitMaster ZK6`,
     description: `Every three-digit draw on record for ${fmtDate(date)}, by state and session. ${covers(n)}`,
@@ -1035,7 +1178,7 @@ export function numberPage(ctx: Ctx, nnn: string, rows: ResultRow[], o: { sample
     ? `<div class="tw"><table class="res"><caption class="small">${cap}</caption><thead><tr><th scope="col">Date</th><th scope="col">Where</th><th scope="col">Draw</th>${withResult ? '<th scope="col">Result</th>' : ''}</tr></thead><tbody>${list.map(r => `<tr><td>${dateLink(r.date_et, fmtShortY(r.date_et))}</td><td>${esc(streamByCode(r.jurisdiction)?.name ?? r.jurisdiction)}</td><td>${SESSION[r.session]}</td>${withResult ? `<td>${cellRow(r)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`
     : '<p>None on record in the period shown.</p>';
   return layout(ctx, {
-    path: `/number/${nnn}/`, type: 'number', crumbs: [[dashed, `/number/${nnn}/`]], wide: true, sample: o.sample,
+    path: `/number/${nnn}/`, type: 'number', updated: dataAt(ctx), crumbs: [[dashed, `/number/${nnn}/`]], wide: true, sample: o.sample,
     index: n >= SITE.indexableAtStreams,
     title: `${nnn}: every draw on record since ${SITE.historyStartLabel}`,
     description: `Where and when ${dashed} drew, by state and session, exact order and any order. On record since ${SITE.historyStartLabel}.`,

@@ -15,10 +15,10 @@
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { SCOPES, SITE, assertBotSiteKey, boardStillPath, type Scope } from './config';
+import { SCOPES, SITE, assertBotSiteKey, boardStillPath, type PageType, type Scope } from './config';
 import { etClock, etDate, isReleased, loadData, readProBriefFromDatabase, releaseInstant, type ResultRow, type SiteData } from './data';
 import { lintPage, VERBATIM, type SiteFinding } from './lint';
-import { boardSetAt, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamDatePage, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
+import { boardSetAt, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamMonthPage, resultsIndexPage, gamePage, aboutPage, gradePage, GAME_PAGES, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
 import { STREAMS } from './streams';
 
 export interface BuildOptions {
@@ -144,7 +144,7 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
   // MKT-107 A2 (12/13): every stream with a row on record has its page, rebuilt on every import.
   const withRows = new Set(data.results.map(r => r.jurisdiction));
   const open = STREAMS.filter(x => withRows.has(x.code));
-  const pages = [homePage(ctx, open), todayPage(ctx, open), recordPage(ctx), howPage(ctx), freePage(ctx, open), proPage(ctx), privacyPage(ctx), termsPage(ctx), notFoundPage(ctx)];
+  const pages = [homePage(ctx, open), todayPage(ctx, open), recordPage(ctx), howPage(ctx), freePage(ctx, open), proPage(ctx), aboutPage(ctx), gradePage(ctx), privacyPage(ctx), termsPage(ctx), notFoundPage(ctx)];
   for (const st of open) pages.push(streamPage(ctx, st, data.results));
   // Date pages from the history start, and all 1,000 number pages (A2). Built only when results are on record.
   if (data.results.length) {
@@ -158,13 +158,15 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     }
     const dates = [...byDate.keys()].sort();
     dates.forEach((d, i) => pages.push(datePage(ctx, d, byDate.get(d)!, { prev: dates[i - 1], next: dates[i + 1] })));
-    // One page per stream per date (Ledger 2026-12-15 5:12 PM, item 5), linked from the state page's results rows.
+    // One page per stream per MONTH (SEO order 2026-12-15 7:14 PM: no page per draw), linked from the state page's results rows.
     for (const st of STREAMS) {
       const mine = new Map<string, ResultRow[]>();
-      for (const r of since) if (r.jurisdiction === st.code && st.sessions.includes(r.session)) (mine.get(r.date_et) ?? mine.set(r.date_et, []).get(r.date_et)!).push(r);
-      const ds = [...mine.keys()].sort();
-      ds.forEach((d, i) => pages.push(streamDatePage(ctx, st, d, mine.get(d)!, { prev: ds[i - 1], next: ds[i + 1] })));
+      for (const r of since) if (r.jurisdiction === st.code && st.sessions.includes(r.session)) (mine.get(r.date_et.slice(0, 7)) ?? mine.set(r.date_et.slice(0, 7), []).get(r.date_et.slice(0, 7))!).push(r);
+      const ms = [...mine.keys()].sort();
+      ms.forEach((m, i) => pages.push(streamMonthPage(ctx, st, m, mine.get(m)!, { prev: ms[i - 1], next: ms[i + 1] })));
     }
+    pages.push(resultsIndexPage(ctx));
+    for (const g of GAME_PAGES) { const gp = gamePage(ctx, g); if (gp) pages.push(gp); }
     const coverage = new Set(since.map(r => r.jurisdiction)).size;
     for (let i = 0; i < 1000; i++) {
       const nnn = String(i).padStart(3, '0');
@@ -178,10 +180,19 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     if (!data.results.length) pages.push(datePage(ctx, rs[0].date_et, rs, o), numberPage(ctx, '482', rs, o));
     // 5:12 PM order: sample pages for one single-draw and one shared-draw stream, and one stream date page.
     for (const code of ['MN', 'ME,NH,VT', 'CT']) if (!withRows.has(code)) pages.push(streamPage(ctx, STREAMS.find(x => x.code === code)!, rs.filter(r => r.jurisdiction === 'FL').map(r => ({ ...r, jurisdiction: code })), o));
-    if (!data.results.length) { const fl = STREAMS.find(x => x.code === 'FL')!; pages.push(streamDatePage(ctx, fl, rs[0].date_et, rs.filter(r => r.jurisdiction === 'FL' && r.date_et === rs[0].date_et), o)); }
+    if (!data.results.length) { const fl = STREAMS.find(x => x.code === 'FL')!; const ym = rs[0].date_et.slice(0, 7); pages.push(streamMonthPage(ctx, fl, ym, rs.filter(r => r.jurisdiction === 'FL' && r.date_et.slice(0, 7) === ym), o)); }
   }
 
   const findings: SiteFinding[] = [];
+  // SEO order 6: titles and descriptions are unique across the site.
+  for (const field of ['title', 'description'] as const) {
+    const seen = new Map<string, string>();
+    for (const p of pages) {
+      if (p.sample || p.path === '/404.html') continue;
+      const was = seen.get(p[field]);
+      if (was) findings.push({ page: p.path, where: field, rule: `duplicate-${field}`, term: was }); else seen.set(p[field], p.path);
+    }
+  }
   const seen = new Set<string>();
   for (const p of pages) {
     if (seen.has(p.path)) findings.push({ page: p.path, where: 'path', rule: 'duplicate-path', term: p.path });
@@ -218,7 +229,11 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
   const files: Record<string, string> = {};
   for (const p of pages) files[p.path.endsWith('/') ? `${p.path.slice(1)}index.html` : p.path.slice(1)] = p.html;
   const indexable = pages.filter(p => p.index);
-  files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${indexable.map(p => `  <url><loc>${SITE.origin}${p.path}</loc></url>`).join('\n')}\n</urlset>\n`;
+  // SEO order 6: a sitemap index; each page carries lastmod from its own data date.
+  const GROUPS: [string, PageType[]][] = [['pages', ['home', 'today', 'record', 'results', 'game', 'how', 'grade', 'about', 'free', 'pro']], ['states', ['state', 'statemonth']], ['dates', ['date']], ['numbers', ['number']]];
+  const maps = GROUPS.map(([name, types]) => [name, indexable.filter(p => types.includes(p.type))] as const).filter(([, ps]) => ps.length);
+  for (const [name, ps] of maps) files[`sitemap-${name}.xml`] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${ps.map(p => `  <url><loc>${SITE.origin}${p.path}</loc>${p.lastmod ? `<lastmod>${p.lastmod}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`;
+  files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${maps.map(([name, ps]) => `  <sitemap><loc>${SITE.origin}/sitemap-${name}.xml</loc>${ps.some(p => p.lastmod) ? `<lastmod>${ps.map(p => p.lastmod ?? '').sort().pop()}</lastmod>` : ''}</sitemap>`).join('\n')}\n</sitemapindex>\n`;
   // Crawlers stay allowed so they can read the noindex; the header does the same job for non-HTML files.
   files['robots.txt'] = `User-agent: *\nAllow: /\n${index ? `Sitemap: ${SITE.origin}/sitemap.xml\n` : ''}`;
   const secure = `  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: interest-cohort=()\n`;

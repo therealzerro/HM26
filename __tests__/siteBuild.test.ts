@@ -88,7 +88,7 @@ describe('pages', () => {
   it('builds the launch set, with rows and with none, lint clean', () => {
     for (const r of [live, empty]) {
       expect(r.findings).toEqual([]);
-      expect(r.pages.map(p => p.path).sort()).toEqual(['/', '/404.html', '/free/', '/how-it-works/', '/privacy/', '/pro/', '/record/', '/terms/', '/today/']);
+      expect(r.pages.map(p => p.path).sort()).toEqual(['/', '/404.html', '/about/', '/free/', '/how-it-works/', '/how-we-grade/', '/privacy/', '/pro/', '/record/', '/terms/', '/today/']);
     }
     expect(empty.pages.flatMap(p => boardsIn(p.html))).toEqual([]);
     expect(summaryLine(empty)).toMatch(/no rows/);
@@ -99,8 +99,9 @@ describe('pages', () => {
     expect(live.files['_headers']).toMatch(/\/\*\n[\s\S]*X-Robots-Tag: noindex/);
     expect(live.files['sitemap.xml']).not.toContain('<loc>');
     const launched = buildSite({ now: at('09:00'), fixtures, index: true });
-    expect(launched.files['sitemap.xml']).toContain('<loc>https://hitmasterzk.com/today/</loc>');
-    expect(launched.files['sitemap.xml']).not.toContain('/privacy/');
+    expect(launched.files['sitemap.xml']).toContain('<sitemap><loc>https://hitmasterzk.com/sitemap-pages.xml</loc>');
+    expect(launched.files['sitemap-pages.xml']).toContain('<loc>https://hitmasterzk.com/today/</loc>');
+    expect(Object.keys(launched.files).filter(f => f.startsWith('sitemap')).map(f => launched.files[f]).join('')).not.toContain('/privacy/');
     expect(launched.files['_headers']).toContain('https://:project.pages.dev/*\n  X-Robots-Tag: noindex');
   });
 
@@ -183,7 +184,7 @@ describe('design v2', () => {
       for (const b of p.html.matchAll(/<a class="btn"[^>]*>([^<]*)<\/a>/g)) expect(["Join the free group on Facebook", 'Open all six, free', 'Open them', 'Log in to the web app']).toContain(b[1]);
     }
     const samples = r.pages.filter(p => p.sample);
-    expect(samples.map(p => p.path)).toEqual(['/florida/', expect.stringMatching(/^\/results\//), '/number/482/', '/minnesota/', '/tri-state/', '/connecticut/', expect.stringMatching(/^\/florida\/\d{4}-\d\d-\d\d\/$/)]);
+    expect(samples.map(p => p.path)).toEqual(['/florida/', expect.stringMatching(/^\/results\//), '/number/482/', '/minnesota/', '/tri-state/', '/connecticut/', expect.stringMatching(/^\/florida\/\d{4}-\d\d\/$/)]);
     for (const p of samples) { expect(p.index).toBe(false); expect(p.html).toContain('SAMPLE'); }
     expect(buildSite({ now: at('09:00'), fixtures }).pages.some(p => p.sample)).toBe(false);
   });
@@ -477,7 +478,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
 
   describe('state pages keyed to how each state searches (Ledger 2026-12-15 5:12 PM)', () => {
     const { NAMING, NAMING_NOT_CONFIRMED, drawName } = require('../site/streams');
-    const { streamTitle, streamDescription, streamDateTitle } = require('../site/render');
+    const { streamTitle, streamDescription, streamMonthTitle } = require('../site/render');
     const { lintPage } = require('../site/lint');
     const by = (c: string) => STREAMS.find((x: { code: string }) => x.code === c);
     it('39 streams; every one is either named from its lottery\'s own site or listed as not confirmed', () => {
@@ -497,12 +498,20 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
       for (const s of STREAMS) {
         expect(`${s.code} ${streamTitle(s).length <= 60}`).toBe(`${s.code} true`);
         expect(`${s.code} ${streamDescription(s).length <= 155}`).toBe(`${s.code} true`);
-        expect(`${s.code} ${streamDateTitle(s, '2026-09-30').length <= 60}`).toBe(`${s.code} true`);
+        expect(`${s.code} ${streamMonthTitle(s, '2026-09').length <= 60}`).toBe(`${s.code} true`);
         expect(streamDescription(s)).toMatch(/winning numbers, updated after every draw, with 30 days of results.*Plus today's six HitMaster numbers, free\.$/);
       }
       expect(streamTitle(by('CT'))).toBe('Connecticut Play3 Results: Day & Night Winning Numbers');
       expect(streamTitle(by('MN'))).toBe('Minnesota Pick 3 Results & Winning Numbers');
-      expect(streamDateTitle(by('CT'), '2026-12-14')).toBe('Connecticut Play3 Day & Night Winning Numbers, Dec 14, 2026');
+      expect(streamMonthTitle(by('CT'), '2026-12')).toBe('Connecticut Play3 Winning Numbers, December 2026');
+      // Ledger 7:39 PM, B2 and B3.
+      expect(streamTitle(by('GA'))).toBe('Georgia Cash 3 Results: Midday, Evening & Night');
+      expect(streamTitle(by('DC'))).toBe('District of Columbia DC 3 Results: Day, Evening & Night');
+      expect(streamTitle(by('TX'))).toBe('Texas Pick 3 Results: Morning, Day, Evening & Night');
+      expect(streamTitle(by('NY'))).toBe('New York Numbers Results: Midday & Evening');
+      expect(streamMonthTitle(by('NY'), '2026-12')).toBe('New York Numbers Results, December 2026');
+      // A5: NC and SC keep the full state name, one-draw title.
+      expect(streamTitle(by('SC'))).toBe('South Carolina Pick 3 Results & Winning Numbers');
     });
     it('the page says the state\'s own draw names once, names the agency in the reference line, and gives a former name only with a year', () => {
       const pa = text(page('/pennsylvania/'));
@@ -546,15 +555,90 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
       expect(lintPage('/x/', '<title>T</title><h1>a</h1><h2 data-rl>Ohio winners</h2>').some((f: { rule: string }) => f.rule === 'no-win')).toBe(true);
       expect(lintPage('/x/', '<title>Win with Ohio Winning Numbers</title><h1>a</h1>').some((f: { rule: string }) => f.rule === 'no-win')).toBe(true);
     });
-    it('one page per stream per date, both draws on it, no board card; links only go to pages that are built', () => {
-      const sd = built.pages.filter(p => p.type === 'statedate');
-      expect(sd.length).toBeGreaterThan(39);
+    describe('SEO order (Ledger 2026-12-15 7:14 PM)', () => {
+      const ldOf = (h: string) => JSON.parse(h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]) as Record<string, any>[];
+      it('1. a page with a SOFT-gated block carries the paywalled-content markup in the Rich Results format; the HARD gate has none', () => {
+        const h = page('/florida/');
+        const wp = ldOf(h).find(x => x['@type'] === 'WebPage')!;
+        expect(wp['@context']).toBe('https://schema.org');
+        expect(wp.isAccessibleForFree).toBe(false);
+        expect(wp.hasPart).toEqual([{ '@type': 'WebPageElement', isAccessibleForFree: false, cssSelector: '.mg' }]);
+        expect(wp.hasPart[0].cssSelector).toMatch(/^\.[a-z][a-z0-9_-]*$/);                       // a class selector, the only kind the format reads
+        expect((h.match(/class="[^"]*\bmg\b/g) ?? []).length).toBeGreaterThanOrEqual(4);          // rows past 7 days, two statistics tables, the record past the open days
+        // Open blocks are not marked: the first seven result rows, the latest cards, the board card.
+        expect(h).not.toMatch(/<div class="rcs[^"]*\bmg\b/); expect(h).not.toMatch(/data-card[^>]*class="[^"]*\bmg\b/);
+        // Pages with no soft gate have no such node; no page marks the board.
+        for (const p of built.pages) {
+          const has = /class="[^"]*\bmg\b/.test(p.html);
+          expect(`${p.path} ${p.html.includes('isAccessibleForFree')}`).toBe(`${p.path} ${has}`);
+        }
+        expect(page('/today/')).not.toContain('isAccessibleForFree');
+      });
+      it('2. home has WebSite and Organization (name, logo, contact); other pages a breadcrumb; none of the banned types anywhere', () => {
+        const home = ldOf(built.pages[0].html);
+        expect(home.map(x => x['@type'])).toEqual(['WebSite', 'Organization']);
+        expect(home[1].logo).toMatch(/\/anchor\.jpg$/); expect(home[1].contactPoint.email).toContain('@');
+        for (const t of ['state', 'statemonth', 'game', 'record', 'results']) { const p = built.pages.find(x => x.type === t)!; expect(`${t} ${ldOf(p.html).some(x => x['@type'] === 'BreadcrumbList')}`).toBe(`${t} true`); }
+        for (const p of built.pages) expect(`${p.path} ${/"@type":"(FAQPage|HowTo|Review|AggregateRating|Rating|Event|Offer)"/.test(p.html)}`).toBe(`${p.path} false`);
+      });
+      it('4. plain-text questions on each state page, no markup, no time question until a time is confirmed, nothing about payouts or odds', () => {
+        const fl = page('/florida/'); const q = text(fl.slice(fl.indexOf('<h2 id="questions">')));
+        expect(q).toContain('Questions about Florida Pick 3');
+        expect(q).toContain('What are the Florida Pick 3 winning numbers?');
+        expect(q).toContain('How many Pick 3 drawings are there each day in Florida? Two: Midday and Evening.');
+        expect(q).toContain('What does HitMaster post for Florida?'); expect(q).toContain('The six numbers are the same for every state.');
+        for (const s of STREAMS) { const h = text(page(`/${s.slug}/`)); expect(`${s.code} ${/What time is|payout|odds|how to play|strategy/i.test(h)}`).toBe(`${s.code} false`); }
+        expect(text(page('/minnesota/'))).toContain('each day in Minnesota? One.');
+        expect(text(page('/oklahoma/'))).not.toContain('drawings are there each day');                // not confirmed: no answer, so no question
+      });
+      it('5. /results/, the four game-name pages, /about/ and /how-we-grade/ exist and hold real data', () => {
+        const r = page('/results/');
+        expect(text(r)).toContain('Pick 3 results today, all states');
+        expect((r.match(/<tr><th scope="row"><a href="\/[a-z-]+\/">/g) ?? []).length).toBe(39);
+        expect(built.pages.filter(p => p.type === 'game').map(p => p.path).sort()).toEqual(['/cash-3/', '/daily-3/', '/pick-3/', '/play-3/']);
+        const cash = text(page('/cash-3/').split('<footer')[0]);
+        for (const n of ['Arkansas', 'Georgia', 'Mississippi', 'Tennessee']) expect(cash).toContain(n);
+        expect(cash).not.toContain('Florida');
+        for (const one of ['/numbers/', '/dc-3/', '/quotidienne-3/']) expect(built.pages.some(p => p.path === one)).toBe(false);
+        expect(text(page('/about/'))).toContain('Results are entered by hand each day from published results.');
+        expect(text(page('/how-we-grade/'))).toContain('A board is on the record only if it was set before its draws.');
+      });
+      it('6. every page: self canonical, lang, an Updated line from its data, sized images; titles and descriptions unique; sitemap index with lastmod', () => {
+        const titles = new Map<string, string>(); const descs = new Map<string, string>();
+        for (const p of built.pages) {
+          if (p.path === '/404.html') continue;
+          expect(p.html).toContain(`<link rel="canonical" href="https://hitmasterzk.com${p.path}">`);
+          expect(p.html).toContain('<html lang="en"');
+          for (const img of p.html.match(/<img\b[^>]*>/g) ?? []) expect(`${p.path} ${/\bwidth="\d+"/.test(img) && /\bheight="\d+"/.test(img) && /\balt="/.test(img)}`).toBe(`${p.path} true`);
+          if (!p.sample) { expect(`${p.path} dup-title ${titles.get(p.title) ?? ''}`).toBe(`${p.path} dup-title `); titles.set(p.title, p.path); expect(`${p.path} dup-desc ${descs.get(p.description) ?? ''}`).toBe(`${p.path} dup-desc `); descs.set(p.description, p.path); }
+          if (!['legal'].includes(p.type)) expect(`${p.path} ${/class="upd[^"]*">Updated [A-Z][a-z]{2} \d{1,2}, (\d{4}|\d{1,2}:\d\d [AP]M Eastern)</.test(p.html)}`).toBe(`${p.path} true`);
+        }
+        const launched = buildSite({ now: at('12:00'), fixtures: withResults(), index: true });
+        expect(launched.files['sitemap.xml']).toContain('<sitemapindex');
+        for (const n of ['pages', 'states', 'dates', 'numbers']) expect(launched.files['sitemap.xml']).toContain(`<loc>https://hitmasterzk.com/sitemap-${n}.xml</loc>`);
+        expect(launched.files['sitemap-states.xml']).toMatch(/<loc>https:\/\/hitmasterzk\.com\/florida\/<\/loc><lastmod>\d{4}-\d\d-\d\dT[\d:.]+Z<\/lastmod>/);
+        expect(launched.files['sitemap-states.xml']).toMatch(/\/florida\/\d{4}-\d\d\/<\/loc>/);
+        expect(launched.files['sitemap-pages.xml']).toContain('/cash-3/</loc>'); expect(launched.files['sitemap-pages.xml']).toContain('/results/</loc>');
+        expect(launched.files['robots.txt']).toBe('User-agent: *\nAllow: /\nSitemap: https://hitmasterzk.com/sitemap.xml\n');
+      });
+      it('6. internal links: a state page links /results/, its game page, its month pages and its neighbours; home links /results/ and the game pages', () => {
+        const fl = page('/florida/');
+        for (const href of ['/results/', '/pick-3/']) expect(fl).toContain(`<a href="${href}">`);
+        expect(fl).toMatch(/By month: <a href="\/florida\/\d{4}-\d\d\/">/); expect(fl).toContain('Next in the list:');
+        const home = built.pages[0].html;
+        for (const href of ['/results/', '/pick-3/', '/cash-3/', '/daily-3/', '/play-3/']) expect(home).toContain(`<a href="${href}">`);
+      });
+    });
+    it('one page per stream per MONTH (7:14 PM: no page per draw), every draw on it, no board card; links only go to pages that are built', () => {
+      const sd = built.pages.filter(p => p.type === 'statemonth');
+      expect(sd.length).toBeGreaterThanOrEqual(39);
+      expect(built.pages.some(p => /^\/[a-z-]+\/\d{4}-\d\d-\d\d\/$/.test(p.path) && !p.path.startsWith('/results/'))).toBe(false);
       const one = sd.find(p => p.path.startsWith('/connecticut/'))!;
-      expect(one.html).toMatch(/<th scope="row">Day<\/th>[\s\S]*<th scope="row">Night<\/th>/);
+      expect(one.html).toMatch(/<th scope="col">Day<\/th><th scope="col">Night<\/th>/);
       expect(one.html).not.toContain('data-card'); expect(one.html).toContain('"BreadcrumbList"');
       expect(one.html).not.toMatch(/"@type":"(Review|AggregateRating|Offer|Event)"/);
       const paths = new Set(built.pages.map(p => p.path));
-      for (const p of [page('/florida/'), one.html, built.pages[0].html]) for (const m of p.matchAll(/<a href="(\/[a-z-]+\/(?:\d{4}-\d\d-\d\d\/)?)"/g)) expect(`${m[1]} ${paths.has(m[1])}`).toBe(`${m[1]} true`);
+      for (const p of [page('/florida/'), one.html, built.pages[0].html]) for (const m of p.matchAll(/<a href="(\/[a-z0-9-]+\/(?:\d{4}-\d\d(?:-\d\d)?\/)?)(?:#[a-z0-9]+)?"/g)) expect(`${m[1]} ${paths.has(m[1])}`).toBe(`${m[1]} true`);
       expect(built.pages[0].html).toContain('>Connecticut Play3</a>');
       expect(built.findings).toEqual([]);
     });
@@ -583,8 +667,8 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
   it('v3: the two statistics tables are in the page, each inside a covered member panel, on every stream', () => {
     for (const p of built.pages.filter(x => x.type === 'state')) {
       expect((p.html.match(/<table class="st"/g) ?? []).length).toBe(2);
-      expect(p.html).toMatch(/<div id="gd" data-h hidden><div class="tw"><table class="st"><caption>Digits by position, all draws, last 30 days/);
-      expect(p.html).toMatch(/<div id="gp" data-h hidden><div class="tw"><table class="st"><caption>Pairs drawn together, all draws, last 30 days/);
+      expect(p.html).toMatch(/<div id="gd" class="mg" data-h hidden><div class="tw"><table class="st"><caption>Digits by position, all draws, last 30 days/);
+      expect(p.html).toMatch(/<div id="gp" class="mg" data-h hidden><div class="tw"><table class="st"><caption>Pairs drawn together, all draws, last 30 days/);
       expect(p.html).not.toMatch(/Sum of the three digits|Odd and even<\/h3>|Draw type<\/h3>|Last 90 days|<summary>Since /);
     }
   });
@@ -593,9 +677,9 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
       const h = page(`/${slug}/`);
       const sec = h.slice(h.indexOf('<h2 id="results" data-rl>'), h.indexOf('<h2 id="glance">'));
       // Ledger 12/15 5:12 PM: a results row links to that state's own page for the date.
-      const rows = [...sec.matchAll(new RegExp(`<tr( class="x")?><th scope="row"><a href="/${slug}/(\\d{4}-\\d{2}-\\d{2})/"`, 'g'))];
-      expect(new Set(rows.map(m => m[2])).size).toBe(30);
-      expect(new Set(rows.filter(m => !m[1]).map(m => m[2])).size).toBe(7);
+      const rows = [...sec.matchAll(new RegExp(`<tr( class="x mg")?><th scope="row"><a href="/${slug}/(\\d{4}-\\d{2})/#d(\\d{2})"`, 'g'))];
+      expect(new Set(rows.map(m => m[2] + m[3])).size).toBe(30);
+      expect(new Set(rows.filter(m => !m[1]).map(m => m[2] + m[3])).size).toBe(7);
       expect(sec).toContain('<div id="rs">');
       expect(h).toContain('#rs:not(.op) .x{display:none}');
       expect(sec).toMatch(/<button class="grow" type="button" data-gate aria-expanded="false" aria-controls="rs"><span>All 30 days, sortable<\/span><span class="tag"><svg class="lk" role="img" aria-label="Locked"[^>]*><use href="#lk"\/><\/svg>Free members<\/span><\/button>/);
@@ -607,7 +691,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     expect(h).toContain('<title>Florida Pick 3 Results: Midday &amp; Evening Winning Numbers</title>');
     expect(h).toContain('<p class="eyebrow mono">FL Pick 3</p>');
     expect(h).toContain("<h1>Florida Pick 3 results, and today's 6 numbers</h1>");
-    expect(text(h)).toContain('Last updated December 13, 2026 at 4:18 PM Eastern.');
+    expect(text(h)).toContain('Updated Dec 13, 4:18 PM Eastern');
     const order = ['<div class="rcs"><div class="rc"><h3>Midday, ', '<div class="rc"><h3>Evening, ', '<section class="bc" data-card', '<nav class="jump"', '<h2 id="results" data-rl>Florida Pick 3 winning numbers</h2>', '<h2 id="glance">Florida at a glance</h2>', '<h2 id="record">HitMaster on the record in Florida</h2>', '<h2>One email opens all of it</h2>', '<h2 id="how">How to read this page</h2>'].map(x => h.indexOf(x));
     expect(order.every(i => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
@@ -625,7 +709,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     expect((open.match(/<li><b>/g) ?? []).length).toBe(3);
     for (const li of rec.matchAll(/<li><b>[^<]*<\/b> ([^<]*)<\/li>/g)) expect(li[1]).toMatch(/^(No match|\d{3} in (any|exact) order, (Midday|Evening)(; \d{3} in (any|exact) order, (Midday|Evening))*)$/);
     expect(rec).toMatch(/aria-controls="r45"><span>All 45 days, matches and misses<\/span>/);
-    expect(rec).toContain('<ul class="recl" id="r45" data-h hidden>');
+    expect(rec).toContain('<ul class="recl mg" id="r45" data-h hidden>');
     expect(rec).toMatch(/<a class="grow" href="\/pro\/"><span>The full record since April 9, 2026<\/span>/);
     expect(h).toContain('<div class="card close"><h2>One email opens all of it</h2><a class="btn" href="#email" data-open>Open all six, free</a></div>');
     // how to read, verbatim
@@ -691,7 +775,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     expect((latest.match(/class="sig"/g) ?? []).length).toBe(2);
     // Ledger 12/15 5:12 PM: the lottery's own draw names are said once, in one sentence; no result is labelled with one.
     expect(text(h)).toContain('The Texas Lottery holds four Pick 3 draws a day: Morning, Day, Evening and Night. This page groups them into midday and evening.');
-    expect(text(h).match(/\bMorning\b/g)).toHaveLength(1);
+    expect(text('<body' + h.split('<body')[1]).match(/\bMorning\b/g)).toHaveLength(1);   // once in the page; the title also lists the draws (Ledger 7:39 PM, B2)
     expect(text(h)).not.toMatch(/\b(Day draw|first draw|second draw)\b/);
     expect(text(page('/florida/'))).not.toContain('holds more than one draw');
   });

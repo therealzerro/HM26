@@ -299,6 +299,16 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Checks:** full suite 48 suites, 720/720 (8 new P3 tests). posted-order, pro-offer, search-site, brand-voice scans OK. Review pictures retaken: see the report on issue #3.
 - **Not done here:** nothing deployed; preview still shows `f2955a0` until the operator's member-deploy run.
 
+### MKT-113 — SEO order (Ledger 2026-12-15 7:14 PM) and state-page rulings B1–B3 (7:39 PM). BUILT on the site, not deployed, noindex stays.
+- **B1** per-stream DATE pages replaced by MONTH pages `/{slug}/{yyyy-mm}/` (`streamMonthPage`, type `statemonth`); state-page result rows link to the month page at the day's anchor. Full-size sample build: 1,655 pages, 1,673 files, 67 MB (was ≈11,000 files, ≈250 MB). **B2** GA, DC, TX list their draw names in the title (47, 55, 51 characters), as TN. **B3** New York's titles say "Results", not "Winning Numbers" (titles only; headings and captions unchanged, FLAGGED). NC and SC keep the one-draw title (ruling A5).
+- **Gate markup (1):** class `mg` (`GATED_CLASS`) on every soft-gated block; a page that has one carries a WebPage node with `isAccessibleForFree:false` and `hasPart` → `cssSelector ".mg"`. The hard gate has no markup and no content. **Structured data (2):** home = WebSite + Organization (logo, contact); every other page = BreadcrumbList; the Organization node was removed from non-home pages.
+- **Questions (4):** `stateQuestions` on each state page, plain text. No time question until part 3 is ruled; no count question for Oklahoma.
+- **New pages (5):** `/results/`, `/pick-3/`, `/cash-3/`, `/daily-3/`, `/play-3/`, `/about/` (DRAFT), `/how-we-grade/` (DRAFT; no time printed, the word "cutoff" not used).
+- **Technical (6):** sitemap index + four sitemaps with lastmod; "Updated … Eastern" from each page's data (`dataAt`, `streamAt`; fixed-word pages show a date only, `REVISED`); build lint `duplicate-title` / `duplicate-description`; image attributes tested; internal links.
+- **Plans only, nothing built:** draw times (27 of 39 confirmable from the survey; six questions asked on issue #3), canonical host (apex; www 301 is the operator's step), a French Quebec page.
+- Largest page /texas/ 55.6 KB (limit 60). Full suite 48 suites, 727/727; lint 0 findings on the full sample build.
+- Pictures: `docs/mkt113_seo_shots/`.
+
 ### MKT-112b — draw names for the seven unread streams (Ledger 2026-12-15 7:06 PM). BUILT, not deployed.
 - Second source: a results listing supplied by the operator. `LISTED_DRAWS` in `site/streams.ts` holds draw names for AZ, IL, KS, MO (Midday, Evening), NC (Daytime, Evening), TN (Morning, Midday, Evening), Western Canada (one draw). Their `naming` stays empty: no agency name, no former name. The lottery's own site wins for the other 32.
 - Titles: AZ 56, IL 57, KS 55, MO 57 take the two-draw form; TN takes the multi-draw form (51); Western Canada keeps the one-draw form (47). **NC: the two-draw form is 64 characters, over the 60 line, so it falls to the one-draw form (47), as South Carolina already does. FLAGGED.** The page itself says "North Carolina calls its draws Daytime and Evening."

@@ -341,6 +341,16 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 - **Live check 4:20 PM ET:** site, join and web app all serve `b125937`; `check:results-table` on the live site 33 of 33; the bar opens the web app's sign-in; both join pages carry their bot-check keys; all three still noindex.
 
+### WEB-2 SECTION 2 — HOME IN LEDGER'S ORDER (Ledger order 12/16 1:36 PM) — ON main (2026-12-16), not published
+
+- **Order now** (`components/member/MemberHome.tsx`, web and installed app): header and board switch · (ticker slot, section 3) · today's graded matches · yesterday's graded board · Triple Board Signal as a slim banner · the six signal cards · the 30-day score chart · the video · for Free, the Pro offer.
+- **Yesterday's graded board:** Free keeps LAUNCH-1 4b ("Yesterday, as Pro saw it", the Midday and Evening boards, See Pro). Pro now gets its own: "Yesterday's board, graded" (the site's ruled words) for the board it has chosen, all three at 1024 and wider, no button. Same late-board rule (`sawDays`). Before any draw is graded today the matches strip is empty, so yesterday's board leads.
+- **Triple banner** (`TripleBanner`, `components/member/Triple.tsx`): title, one line, one button, about half the old card's height. Pro: the number opens its page. Free: "See which" opens the Pro sheet. Yesterday's triple for Free when there is none today. The rarity line is not in it (test); it stays in the Pro sheet and on the number page.
+- **Removed from the top of Home:** the average score / match count / next-draw block and the first-match banner. Neither is in Ledger's list; the match count was a total. The next draw stays in the More menu.
+- **Pro offer for Free:** the existing `ProBlock` at the foot, counted under a new origin `home`. Added to `PRO_ORIGINS`, the console's labels and the DRAFT `2026_12_16_p4_member_events.sql` check (not applied; no live change).
+- **Video:** now shown to everyone at its place in the order (was Free, or before the board).
+- **Checks:** order tests in `__tests__/web2Results.test.ts`; Triple banner test in `memberTriple.test.ts`; pictures 390 and 1024, Free and Pro, with and without a triple day, at 8 AM and 10 PM (sample rows, which are not clock-aware: the 8 AM picture still carries sample matches). `docs/web2_s2/`. No overflow. `member-review-shots.ts` gained `SHOT_AT` and `SHOT_WIDTHS`.
+
 ### WEB-2 SECTION 1 — RESULTS: ONE FILTER LINE, TABLE ON THE FIRST SCREEN, VIDEO BELOW, ACCOUNTS IN MORE (Ledger order 12/16 1:36 PM) — ON main (2026-12-16), not published
 
 - **Results, all states** (`components/member/MemberResultsAll.tsx`; the web app's Results tab and the phone app's, one screen): the day control and ONE "Filter" button share a line at 390. The button shows how many filters are on. The Filter sheet holds Doubles, Triples, Drawn in 2+ states, Matches, As drawn / Sorted, United States, Canada, dashes, Compact table, and "Clear filters". At 390 the table header now sits at 245 px, with the match strip still above it. The board strip and the colour legend moved below the table, above the Matches list.

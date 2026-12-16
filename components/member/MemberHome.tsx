@@ -19,28 +19,26 @@ import MoreHorizontal from 'lucide-react-native/dist/esm/icons/ellipsis';
 import Search from 'lucide-react-native/dist/esm/icons/search';
 import X from 'lucide-react-native/dist/esm/icons/x';
 import { theme } from '@/constants/theme';
-import { useTheme, heatColor, type ColorTokens } from '@/lib/theme';
+import { useTheme, type ColorTokens } from '@/lib/theme';
 import { useScope } from '@/hooks/useScope';
-import { useCountUp } from '@/hooks/useCountUp';
-import { scopeAccent } from '@/lib/scopeAccent';
 import { DrawTicker } from '@/components/DrawTicker';
 import { PickCard, type PickItem } from '@/components/PickCard';
 import { HeatCheckFAB } from '@/components/HeatCheckFAB';
 import { LoadingPhrase } from '@/components/LoadingPhrase';
 import { CosmicBackground } from '@/components/CosmicBackground';
 import { EnergySparkline } from '@/components/EnergySparkline';
-import { TripleCard } from '@/components/member/Triple';
+import { TripleBanner } from '@/components/member/Triple';
 import { triplesOf } from '@/lib/memberTriple';
 import { ScopeSegment } from '@/components/ScopeSegment';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { BrandMark } from '@/components/BrandMark';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { CoveredBoard, PlanPill, PRO_COPY, useProSheet } from '@/components/member/ProCovered';
+import { CoveredBoard, PlanPill, PRO_COPY, ProBlock, useProSheet } from '@/components/member/ProCovered';
 import { BoardsRow, CheckButton, useGutter, useWide, wideCol } from '@/components/member/Wide';
-import { MatchMark, MatchStrip } from '@/components/member/Match';
+import { MatchStrip } from '@/components/member/Match';
 import { useBoardTimes } from '@/components/member/boardTimes';
 import { SawYesterday } from '@/components/member/ProSaw';
-import { coveredFinds, drawOf, matchLook, postedClock, stripOrder } from '@/lib/memberMatch';
+import { coveredFinds, postedClock, stripOrder } from '@/lib/memberMatch';
 import { FollowRows, SocialIconRow, VideoCard } from '@/components/member/Social';
 import { VIDEO_COPY } from '@/constants/social';
 import { AnchorCrop } from '@/components/member/Brand';
@@ -51,35 +49,6 @@ import { dismissHomeLine, gradedSince, isInstalled, isPhone, recordVisit, showFi
 
 const SCOPE_LABELS: Record<string, string> = { midday: '☀️ Midday', evening: '🌙 Evening', allday: '◈ All Day' };
 
-function useDrawCountdown(scope: string): string {
-  const [text, setText] = React.useState('');
-  React.useEffect(() => {
-    const targets: [number, number][] =
-      scope === 'midday'  ? [[12, 0]]  :
-      scope === 'evening' ? [[19, 30]] :
-      [[12, 0], [19, 30]];
-    const tick = () => {
-      const nowET = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
-      let closest = Infinity;
-      for (const [h, m] of targets) {
-        const t = new Date(nowET);
-        t.setHours(h, m, 0, 0);
-        if (t <= nowET) t.setDate(t.getDate() + 1);
-        const diff = t.getTime() - nowET.getTime();
-        if (diff < closest) closest = diff;
-      }
-      if (!isFinite(closest)) { setText(''); return; }
-      const hr = Math.floor(closest / 3_600_000);
-      const mn = Math.floor((closest % 3_600_000) / 60_000);
-      const sc = Math.floor((closest % 60_000) / 1_000);
-      setText(hr > 0 ? `${hr}h ${mn}m` : `${mn}m ${sc}s`);
-    };
-    tick();
-    const id = setInterval(tick, 1_000);
-    return () => clearInterval(id);
-  }, [scope]);
-  return text;
-}
 
 // ─── Overflow sheet (the app's "More" sheet; the engine line is an operator part and is left out) ───
 function OverflowSheet({ visible, onClose, scope, pro }: { visible: boolean; onClose: () => void; scope: string; pro: boolean }) {
@@ -142,7 +111,7 @@ const makeOs = (colors: ColorTokens) => StyleSheet.create({
 
 // ─── Home ───────────────────────────────────────────────────────────────
 export default function MemberHome() {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const openPro = useProSheet();
   const s = useMemo(() => makeS(colors), [colors]);
   const insets = useSafeAreaInsets();
@@ -186,9 +155,6 @@ export default function MemberHome() {
 
   const avgScore = items.length ? Math.round(items.reduce((a, x) => a + x.energy, 0) / items.length) : 0;
   const strong = items.filter(p => p.energy >= 70).length;
-  const nextDrawIn = useDrawCountdown(scope);
-  const matchCount = useCountUp(matches.length);
-  const first = dayMatches[0], look = first ? matchLook(first.match_type, colors, scheme) : null;
   const postedAt = board?.kind === 'open' ? postedClock(board.picks[0], times) : null;
   const waiting = board && board.kind !== 'open' ? waitingLine(board, state?.access.boards_today?.[scope]) : null;
 
@@ -228,50 +194,23 @@ export default function MemberHome() {
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={C.visit.dismiss} onPress={() => { setLineGone(true); if (state) void dismissHomeLine(state.data.user); }} style={s.homeLineX}><X size={18} color={colors.textSecondary} /></TouchableOpacity>
               </View>
             ) : null}
-            <TripleCard pro={pro} today={today} boards={state.data.boards} at={state.at} inset={theme.layout.screenInset} />
-            {/* ── Unified hero: average score · matches today · next draw ── */}
-            <View style={s.heroStat}>
-              <View style={s.heroCol}>
-                <Text style={[s.heroColNum, { color: heatColor(avgScore, colors) }]} maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit>{items.length ? avgScore : '—'}</Text>
-                <Text style={s.heroColLabel}>AVG ZK6 SCORE</Text>
-                <Text style={s.heroColMeta}>{items.length ? '6 signals' : ' '}</Text>
-                <Text style={[s.heroColMeta, { color: scopeAccent(scope, colors), fontWeight: '700' }]}>{SCOPE_LABELS[scope]}</Text>
-              </View>
-              <View style={s.heroDivider} />
-              <View style={s.heroCol}>
-                <Text style={[s.heroColNum, { color: colors.cyan }]} maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit>{matchCount}</Text>
-                <Text style={s.heroColLabel}>{matches.length === 1 ? 'MATCH TODAY' : 'MATCHES TODAY'}</Text>
-                <Text style={s.heroColMeta}>verified against the draw results</Text>
-              </View>
-              {nextDrawIn ? (
-                <>
-                  <View style={s.heroDivider} />
-                  <View style={s.countdownBox}>
-                    <Text style={s.countdownLabel}>NEXT DRAW</Text>
-                    <Text style={s.countdownTime}>{nextDrawIn}</Text>
-                  </View>
-                </>
-              ) : null}
-            </View>
+            {/* WEB-2 section 3: the ticker goes here. */}
 
-            {series.length >= 2 && <EnergySparkline series={series} highlight={items.length ? avgScore : series[series.length - 1]} scopeLabel={SCOPE_LABELS[scope]} />}
-
-            {first && look && (
-              <View style={[s.hitBanner, { backgroundColor: look.fill, borderColor: look.fill }]}>
-                <MatchMark type={first.match_type} size={22} color={look.ink} />
-                <View style={{ flex: 1 }}>
-                  <Text style={[s.hitBannerTitle, { color: look.ink }]}>{look.stamp} · {first.result_digits}</Text>
-                  <Text style={[s.hitBannerSub, { color: look.ink }]}>{drawOf(first)} · {look.under} · {C.board[first.scope]}</Text>
-                </View>
-              </View>
-            )}
-
+            {/* WEB-2 section 2 (Ledger 12/16 1:36 PM), Home in this order: matches (today's graded, then yesterday's graded board), the Triple banner,
+                the six signal cards, the 30-day score chart, the video, and for Free the Pro offer. */}
             {dayMatches.length > 0 && (
               <View style={s.hitsSectionWrap}>
                 <Text style={s.hitsSectionTitle}>🎯 TODAY&apos;S MATCHES</Text>
                 <MatchStrip rows={dayMatches} pro={pro} />
               </View>
             )}
+            {/* Free: yesterday's two Pro boards, whole, every tile stamped (LAUNCH-1 4b). Pro: yesterday's own board, graded. */}
+            <View style={{ marginTop: 14, paddingHorizontal: theme.layout.screenInset }}>
+              {pro
+                ? <SawYesterday today={today} history={state.access.history_from} boards={state.data.boards} matches={state.data.matches} now={state.at} scopes={wide ? ['allday', 'midday', 'evening'] : [scope]} />
+                : <SawYesterday today={today} history={state.access.history_from} boards={state.data.boards} matches={state.data.matches} now={state.at} onSeePro={() => openPro('board')} />}
+            </View>
+            <TripleBanner pro={pro} today={today} boards={state.data.boards} at={state.at} inset={theme.layout.screenInset} />
 
             {/* ── ZK6 SIGNALS — the board ── */}
             <View style={s.slateSection}>
@@ -311,12 +250,11 @@ export default function MemberHome() {
               {/* 2.4: one quiet line on every board a Free member sees, every day, never tied to a match. */}
               {!pro && scope !== 'allday' && board?.kind === 'open' && <Text style={{ fontSize: 12, color: colors.textTertiary, marginTop: 8 }}>{PRO_COPY.where.boardAfter}</Text>}
 
-              {/* LAUNCH-1 4b: yesterday's two Pro boards, whole, every tile stamped. Free only, below today's board. */}
-              {!pro ? <View style={{ marginTop: 18 }}><SawYesterday today={today} history={state.access.history_from} boards={state.data.boards} matches={state.data.matches} now={state.at} onSeePro={() => openPro('board')} /></View> : null}
-
-              {/* MKT-114 P3 (no board yet today, Free and Pro) and P2 (Free, after the board). */}
-              {waiting === 'notYet' || !pro ? <VideoCard /> : null}
             </View>
+
+            {series.length >= 2 && <EnergySparkline series={series} highlight={items.length ? avgScore : series[series.length - 1]} scopeLabel={SCOPE_LABELS[scope]} />}
+            <View style={{ paddingHorizontal: theme.layout.screenInset }}><VideoCard /></View>
+            {!pro ? <View style={{ marginTop: 18, paddingHorizontal: theme.layout.screenInset }}><ProBlock origin="home" /></View> : null}
 
             <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textTertiary, textAlign: 'center', paddingHorizontal: theme.layout.screenInset, marginTop: 8 }}>{C.foot}</Text>
             <SocialIconRow />
@@ -345,34 +283,13 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   // header layout moved to components/ScreenHeader.tsx (design.md step 3).
   // title/subtitle styles stay here because they're still consumed locally.
   title: { fontSize: 22, fontWeight: '900', color: colors.text, lineHeight: 26, fontFamily: theme.typography.fontFamily.bold },
-  subtitle: { fontSize: 12, color: colors.textTertiary, marginTop: 2, fontFamily: theme.typography.fontFamily.mono },
-  streakBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.amber + '18', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1, borderColor: colors.amber + '55' },
-  streakText: { fontSize: 10, fontWeight: '800', color: colors.amber, fontFamily: theme.typography.fontFamily.monoBold },
-  streakNext: { fontSize: 9, color: colors.amber + 'AA', fontFamily: theme.typography.fontFamily.mono },
   overflowBtn: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
 
   // scope tab styles moved to components/ScopeSegment.tsx (design.md step 1)
 
-  heroStat: { flexDirection: 'row', alignItems: 'stretch', marginHorizontal: theme.layout.screenInset, marginTop: 10, paddingHorizontal: 10, paddingVertical: 7, backgroundColor: colors.bgElevated, borderRadius: theme.borderRadius.tile, borderWidth: 1, borderColor: colors.border },
-  heroCol: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  heroColNum: { fontSize: 22, fontWeight: '900', fontFamily: theme.typography.fontFamily.monoBold, lineHeight: 24, letterSpacing: -0.7 },
-  heroColLabel: { fontSize: 8, fontWeight: '900', color: colors.cyan, letterSpacing: 1.4, fontFamily: theme.typography.fontFamily.monoBold, marginTop: 1 },
-  heroColMeta: { fontSize: 9, color: colors.textSecondary, marginTop: 0, textAlign: 'center' },
-  heroDivider: { width: 1, backgroundColor: colors.border, marginHorizontal: 3 },
 
-  countdownBox: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.purple + '18', borderRadius: 7, borderWidth: 1, borderColor: colors.purple + '44', paddingHorizontal: 7, paddingVertical: 3, minWidth: 56 },
-  countdownLabel: { fontSize: 7, fontWeight: '900', color: colors.purple, letterSpacing: 1.5, fontFamily: theme.typography.fontFamily.monoBold },
-  countdownTime: { fontSize: 11, fontWeight: '900', color: colors.purple, fontFamily: theme.typography.fontFamily.monoBold, marginTop: 1 },
 
-  hitBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: theme.layout.screenInset, marginTop: 12, backgroundColor: colors.cyan + '18', borderRadius: theme.borderRadius.lg, borderWidth: 1.5, borderColor: colors.cyan + '55', padding: 12 },
-  hitBannerTitle: { fontSize: 13, fontWeight: '800', color: colors.cyan, fontFamily: theme.typography.fontFamily.monoBold },
-  hitBannerSub: { fontSize: 11, color: colors.cyan + 'AA', marginTop: 2 },
 
-  lossCard: { marginHorizontal: theme.layout.screenInset, marginTop: 12, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: colors.card, borderRadius: theme.borderRadius.lg, borderWidth: 1, borderColor: colors.border, gap: 6 },
-  lossTitle: { fontSize: 13, fontWeight: '800', color: colors.text, fontFamily: theme.typography.fontFamily.monoBold },
-  lossBody: { fontSize: 12, color: colors.textSecondary, lineHeight: 18 },
-  lossBold: { color: colors.text, fontWeight: '800', fontFamily: theme.typography.fontFamily.monoBold },
-  lossFooter: { fontSize: 11, color: colors.textTertiary, marginTop: 2, fontStyle: 'italic' },
 
   // hits row/badge moved to components/HitCard.tsx + components/HitBadge.tsx (design.md step 4).
   // Section wrapper stays — provides the screen-edge inset + title spacing.
@@ -384,22 +301,13 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   slateSectionTitle: { fontSize: 12, fontWeight: '900', color: colors.text, letterSpacing: 2, fontFamily: theme.typography.fontFamily.monoBold },
   confPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 99, borderWidth: 1 },
   confPillText: { fontSize: 9, fontWeight: '900', letterSpacing: 1.2, fontFamily: theme.typography.fontFamily.monoBold },
-  confSub: { fontSize: 11, color: colors.textTertiary, marginTop: -6, marginBottom: 10 },
-  generateBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.purple, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10 },
   generateBtnText: { color: '#fff', fontWeight: '700', fontSize: 12 }, // white-on-purple: intentional in both modes (LIGHT-01)
   loadingCard: { backgroundColor: colors.card, borderRadius: theme.borderRadius.card, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: colors.border },
   loadingText: { fontSize: 13, color: colors.textTertiary },
 
   proGate: { borderRadius: theme.borderRadius.card, padding: 22, alignItems: 'center', borderWidth: 1.5, borderColor: colors.purple + '66', marginTop: 8, marginBottom: 16, backgroundColor: colors.purple + '12' },
-  proGateLocked: { fontSize: 11, fontWeight: '900', color: colors.purple, letterSpacing: 1.5, fontFamily: theme.typography.fontFamily.monoBold, marginBottom: 4 },
   proGateTitle: { fontSize: 16, fontWeight: '800', color: colors.text, marginBottom: 6 },
   proGateDesc: { fontSize: 12, color: colors.textSecondary, textAlign: 'center', marginBottom: 14, lineHeight: 18 },
 
   // scrim stays dark in both modes (LIGHT-01)
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', alignItems: 'center', justifyContent: 'center', padding: 20 },
-  modalCard: { width: '100%', maxWidth: 400, backgroundColor: colors.bgElevated, borderRadius: theme.borderRadius.card, borderWidth: 1, borderColor: colors.border, padding: 20 },
-  modalTitle: { fontSize: 17, fontWeight: '700', color: colors.text, marginBottom: 8 },
-  modalBody: { fontSize: 14, color: colors.textSecondary, marginBottom: 16 },
-  modalBtn: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.borderMed, paddingVertical: 10, borderRadius: 10, alignItems: 'center' },
-  modalBtnText: { color: colors.text, fontWeight: '600' },
 });

@@ -36,7 +36,11 @@ const SCREENS: [string, string, string?][] = [
   ['results-all-compact', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Filter,Compact table,Done'], ['results-all-strip-midday', '/results/all', 'Midday board'], ['results-all-datepick', '/results/all', 'Choose a day'], ['results-state-trace', '/results/florida', '833'],
 ];
 const STATES = ['open', 'loading', 'error', 'empty'] as const;
-const WIDTHS: [number, number, number][] = [[390, 844, 2], [1280, 800, 1]];   // width, height, pixel ratio
+// SHOT_WIDTHS="390x844x2,1024x768x1" picks other widths; SHOT_AT="22:00" takes the pictures at that Eastern time (December: UTC-5) instead of 10:00 AM.
+const WIDTHS: [number, number, number][] = process.env.SHOT_WIDTHS
+  ? process.env.SHOT_WIDTHS.split(',').map(x => x.split('x').map(Number) as [number, number, number])
+  : [[390, 844, 2], [1280, 800, 1]];   // width, height, pixel ratio
+const SHOT_AT = /^\d\d:\d\d$/.test(process.env.SHOT_AT ?? '') ? new Date(Date.parse(`${today}T${process.env.SHOT_AT}:00-05:00`)) : null;
 const TALL: Record<number, number> = { 390: 6000, 1280: 4000 };
 const TYPES: Record<string, string> = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf', '.json': 'application/json', '.ico': 'image/x-icon' };
 const server = http.createServer((req, res) => {
@@ -58,7 +62,7 @@ const EMPTY: Record<string, unknown> = { member_boards: [], member_matches: [], 
     const pro = o.tier === 'pro';
     const ctx = await browser.newContext({ viewport: { width: o.w, height: o.h }, deviceScaleFactor: o.dpr, isMobile: o.w < 600, hasTouch: o.w < 600, colorScheme: o.theme as 'dark' | 'light' });
     // The pictures are taken at 10:00 AM Eastern on the sample day: after Pro's boards open, before Midday and Evening open to Free.
-    await ctx.clock.setFixedTime(new Date(today + 'T15:00:00Z'));
+    await ctx.clock.setFixedTime(SHOT_AT ?? new Date(today + 'T15:00:00Z'));
     await ctx.addInitScript(([theme, signedIn]) => {
       try { void localStorage; } catch { return; }                              // a blank or blocked page has no storage
       localStorage.setItem('hm:theme-mode', theme as string);
@@ -111,9 +115,9 @@ const EMPTY: Record<string, unknown> = { member_boards: [], member_matches: [], 
       await page.screenshot({ path: path.join(out, name + '.png') });
       if (o.state === 'open') {
         // 1.10: the whole screen at the height of its content, not a fixed tall window.
-        await page.setViewportSize({ width: o.w, height: TALL[o.w] }); await page.waitForTimeout(400);
-        const bottom = await page.evaluate(tall => { let b = 0; document.querySelectorAll('body *').forEach(el => { const r = (el as HTMLElement).getBoundingClientRect(); if (r.width > 0 && r.height > 0 && r.height < tall - 200 && r.bottom < tall - 96 && ((el as HTMLElement).innerText || el.tagName === 'IMG' || el.tagName === 'svg')) b = Math.max(b, r.bottom); }); return b; }, TALL[o.w]);
-        await page.setViewportSize({ width: o.w, height: Math.max(o.h, Math.min(TALL[o.w], Math.ceil(bottom) + 110)) }); await page.waitForTimeout(400);
+        await page.setViewportSize({ width: o.w, height: (TALL[o.w] ?? 4000) }); await page.waitForTimeout(400);
+        const bottom = await page.evaluate(tall => { let b = 0; document.querySelectorAll('body *').forEach(el => { const r = (el as HTMLElement).getBoundingClientRect(); if (r.width > 0 && r.height > 0 && r.height < tall - 200 && r.bottom < tall - 96 && ((el as HTMLElement).innerText || el.tagName === 'IMG' || el.tagName === 'svg')) b = Math.max(b, r.bottom); }); return b; }, (TALL[o.w] ?? 4000));
+        await page.setViewportSize({ width: o.w, height: Math.max(o.h, Math.min((TALL[o.w] ?? 4000), Math.ceil(bottom) + 110)) }); await page.waitForTimeout(400);
         await page.screenshot({ path: path.join(out, name + '_full.png') });
       }
     }

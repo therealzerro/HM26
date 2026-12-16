@@ -95,9 +95,14 @@ describe('the words and the colour', () => {
 
 describe('where it is, and where it is not', () => {
   it('web Home and Slates, phone Home and Slates; the sheet opens from a tap', () => {
-    expect(read('components/member/MemberHome.tsx')).toContain('<TripleCard '); expect(read('components/member/MemberSlates.tsx')).toContain('<TripleSlim ');
+    expect(read('components/member/MemberHome.tsx')).toContain('<TripleBanner ');   // WEB-2 section 2: a slim banner on Home expect(read('components/member/MemberSlates.tsx')).toContain('<TripleSlim ');
     expect(read('app/(tabs)/index.tsx')).toContain('<PhoneTriple read={triple}'); expect(read('app/(tabs)/explore.tsx')).toContain('<PhoneTriple read={triple} slim');
     for (const m of bare('components/member/Triple.tsx').matchAll(/openPro\(/g)) expect(bare('components/member/Triple.tsx').slice(Math.max(0, m.index! - 20), m.index!)).toMatch(/onPress=\{\(\) => $/);
+  });
+  it('the Home banner is the title, one line and one button; the rarity line stays in the Pro sheet and on the number page', () => {
+    const src = read('components/member/Triple.tsx'), b = src.slice(src.indexOf('export function TripleBanner('), src.indexOf('export function TripleSlim('));
+    expect(b.length).toBeGreaterThan(100);
+    expect(b).not.toMatch(/T\.rare|TripleArt|TripleCovered/);
   });
   it('the plain view the reels film reads nothing, and the phone never says the number is among six it can see', () => {
     expect(read('app/(tabs)/index.tsx')).toContain('usePhoneTriple(!isFree, !coffeeMode,');

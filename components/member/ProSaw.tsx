@@ -89,12 +89,12 @@ export function SawBoard({ scope, date, rows, now, tripled }: { scope: Scope; da
 }
 
 /** The card: a title, the boards, and the one button. Used on Home (4b), in the Pro sheet (4c) and in the sheet a match opens (3c). */
-export function SawCard({ date, today, scopes, rows, now, onSeePro }: { date: string; today: string; scopes: readonly Scope[]; rows: SawRows; now: number; onSeePro?: () => void }) {
+export function SawCard({ date, today, scopes, rows, now, onSeePro, own }: { date: string; today: string; scopes: readonly Scope[]; rows: SawRows; now: number; onSeePro?: () => void; /** Pro's own boards: titled as graded, not "as Pro saw it" */ own?: boolean }) {
   const { colors, scheme } = useTheme();
   const tripled = tripledOn(date, today, rows);
   return (
     <View style={{ gap: 14, borderRadius: 16, borderWidth: 1.5, borderColor: colors.premium + '88', backgroundColor: colors.surface, padding: 14 }}>
-      <Text accessibilityRole="header" aria-level={2} style={{ fontSize: 17, lineHeight: 23, fontWeight: '900', color: colors.text }}>{date === addDays(today, -1) ? C.saw.title : C.saw.titleDay.replace('{day}', fmtDay(date))}</Text>
+      <Text accessibilityRole="header" aria-level={2} style={{ fontSize: 17, lineHeight: 23, fontWeight: '900', color: colors.text }}>{date === addDays(today, -1) ? (own ? C.saw.own : C.saw.title) : (own ? C.saw.ownDay : C.saw.titleDay).replace('{day}', fmtDay(date))}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>{scopes.map(s => <View key={s} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 280, maxWidth: 520 }}><SawBoard scope={s} date={date} rows={rows} now={now} tripled={tripled} /></View>)}</View>
       {tripled.size > 0 ? <TripleLegend label={TRIPLE_COPY.number} /> : null}
       {onSeePro ? (
@@ -201,22 +201,23 @@ export function SawInSheet() {
   return <View style={{ gap: 16 }}><SawCard date={days[0]} today={s.today} scopes={['midday', 'evening']} rows={s.rows} now={s.now} /><SawWeek days={days} today={s.today} rows={s.rows} now={s.now} /></View>;
 }
 /** 4b: Home, Free. Yesterday's boards and matches are the ones Home already holds; an earlier day, when yesterday's were late, is read here. */
-export function SawYesterday({ today, history, boards, matches, now, onSeePro }: { today: string; history: string; boards: readonly BoardRow[]; matches: readonly MatchRow[]; now: number; onSeePro: () => void }) {
+/** WEB-2 section 2: Pro sees the same card for the boards it chose (no button); Free keeps 4b, the two Pro boards and See Pro. */
+export function SawYesterday({ today, history, boards, matches, now, onSeePro, scopes = ['midday', 'evening'] }: { today: string; history: string; boards: readonly BoardRow[]; matches: readonly MatchRow[]; now: number; onSeePro?: () => void; scopes?: readonly Scope[] }) {
   const [d, setD] = useState<{ date: string; results: ResultRow[]; own?: Pick<SawRows, 'boards' | 'matches'> } | null>(null);
   useEffect(() => {
     let live = true;
     void (async () => {
       try {
         const ses = await getSession(); if (!ses) return;
-        const yesterday = addDays(today, -1), date = sawDays(['midday', 'evening'], yesterday, history, await readBoardTimes())[0]; if (!date) return;
+        const yesterday = addDays(today, -1), date = sawDays(scopes, yesterday, history, await readBoardTimes())[0]; if (!date) return;
         const [results, b, m] = await Promise.all([getResults(ses, date, date), date === yesterday ? null : getBoards(ses, date, date), date === yesterday ? null : getMatches(ses, date, date)]);
         if (live) setD({ date, results, ...(b && m ? { own: { boards: b, matches: m } } : {}) });
       } catch { /* the card stays away */ }
     })();
     return () => { live = false; };
-  }, [today, history]);
+  }, [today, history, scopes.join()]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!d) return null;
-  return <SawCard date={d.date} today={today} scopes={['midday', 'evening']} rows={{ boards: d.own?.boards ?? boards, matches: d.own?.matches ?? matches, results: d.results }} now={now} onSeePro={onSeePro} />;
+  return <SawCard own={!onSeePro} date={d.date} today={today} scopes={scopes} rows={{ boards: d.own?.boards ?? boards, matches: d.own?.matches ?? matches, results: d.results }} now={now} onSeePro={onSeePro} />;
 }
 
 /** 4d: below the offer, never the headline. Three numbers, one size. */

@@ -52,7 +52,7 @@ export const COPY = {
     steps: { leads: 'Email sign-ups', accounts: 'New accounts', active: 'Members who opened the app', block_opens: 'Pro block opens', door_taps: 'Taps on a Go Pro button', claims: 'Claims sent' },
     step: 'Step', count: 'Count', funnelNote: 'The first three are people. The last three are taps: one member can tap more than once, and nothing records who tapped. Operator and test accounts are left out.',
     also: 'Numbers saved: {a}. States picked: {b}.', byOrigin: 'Pro block, by where it was opened',
-    origin: { board: 'Covered board', pairs: 'Pairs tab', patterns: 'Patterns', budget: 'Budget', record: 'Record', check: 'Check a number', pill: 'Plan pill', account: 'Account', more: 'Slates, More', triple: 'Triple signal' } as Record<string, string>,
+    origin: { board: 'Covered board', pairs: 'Pairs tab', patterns: 'Patterns', budget: 'Budget', record: 'Record', check: 'Check a number', pill: 'Plan pill', account: 'Account', more: 'Slates, More', triple: 'Triple signal', home: 'Home, the offer' } as Record<string, string>,
     originCol: { where: 'Where', opens: 'Opens', facebook: 'Facebook', site: 'Site', claims: 'Claims' },
     col: { email: 'Email', id: 'Account', joined: 'Joined', seen: 'Last seen', stream: 'State', tag: 'Tag', tier: 'Tier' },
   },

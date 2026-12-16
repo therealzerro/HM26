@@ -102,6 +102,40 @@ export function TripleCard(ask: TripleAsk & { inset?: number }) {
   );
 }
 
+/**
+ * WEB-2 section 2 (Ledger 12/16 1:36 PM): Home's Triple Board Signal, a slim banner at most half the card's height:
+ * the title, one line, one button. The rarity line is NOT here: it stays in the Pro sheet and on the number page.
+ * One banner at a time: today's for Pro (the number opens), today's covered for Free (the Pro sheet), else yesterday's for Free.
+ */
+export function TripleBanner(ask: TripleAsk & { inset?: number }) {
+  const { colors, scheme } = useTheme();
+  const { ember } = useEmber();
+  const openPro = useProSheet();
+  const times = useBoardTimes();
+  const { mine, free } = useTriple(ask);
+  const past = ask.pro || mine.length || free ? [] : tripleYesterday(ask.today, ask.boards, times);
+  if (!mine.length && !free && !past.length) return null;
+  const title = past.length ? nth(past.length, T.yesterday.head, T.yesterday.headMany) : T.title;
+  const line = mine.length ? nth(mine.length, T.pro, T.proMany) : free ? nth(free.n, T.free, T.freeMany) : nth(past.length, T.yesterday.line, T.yesterday.lineMany);
+  const gold = { minHeight: 44, borderRadius: 10, backgroundColor: colors.premium, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' } as const;
+  const goldText = { fontSize: 14, fontWeight: '900', color: scheme === 'light' ? '#FFFFFF' : '#1A1200' } as const;
+  return (
+    <View style={{ marginHorizontal: ask.inset ?? 0, marginTop: 10, borderRadius: 14, borderWidth: 1.5, borderColor: ember, backgroundColor: colors.surface, paddingHorizontal: 12, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><TripleMark size={16} color={ember} /><Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, fontSize: 12, fontWeight: '900', letterSpacing: 1.2, color: ember }}>{title}</Text></View>
+        <Text style={{ fontSize: 13, lineHeight: 18, color: colors.text }}>{line}</Text>
+      </View>
+      {mine.length ? (
+        <TouchableOpacity accessibilityRole="link" accessibilityLabel={`${T.open}: ${mine[0].digits.split('').join(' ')}`} onPress={go(path(mine[0], ask.today))} style={{ minHeight: 44, justifyContent: 'center' }}><TripleDigits digits={mine[0].digits} size={18} /></TouchableOpacity>
+      ) : free ? (
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={nth(free.n, T.button, T.buttonMany)} onPress={() => openPro('triple', free)} style={gold}><Text style={goldText}>{T.slim}</Text></TouchableOpacity>
+      ) : (
+        <TouchableOpacity accessibilityRole="link" accessibilityLabel={`${T.open}: ${past[0].digits.split('').join(' ')}`} onPress={go(path(past[0], addDays(ask.today, -1)))} style={{ minHeight: 44, justifyContent: 'center' }}><TripleDigits digits={past[0].digits} size={18} /></TouchableOpacity>
+      )}
+    </View>
+  );
+}
+
 export function TripleSlim(ask: TripleAsk & { inset?: number }) {
   const { colors, scheme } = useTheme();
   const { ember } = useEmber();

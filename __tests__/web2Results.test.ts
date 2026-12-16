@@ -28,3 +28,15 @@ describe('WEB-2 section 1', () => {
     expect(read('components/member/MemberSlates.tsx')).not.toMatch(/FollowRows|SocialIconRow|SOCIAL\b/);
   });
 });
+
+describe('WEB-2 section 2: Home order', () => {
+  const home = read('components/member/MemberHome.tsx');
+  const at = (t: string) => { const i = home.indexOf(t); expect([t, i > 0]).toEqual([t, true]); return i; };
+  it('matches, yesterday graded, Triple banner, the six cards, the 30-day chart, the video, then the Pro offer for Free', () => {
+    const order = ['WEB-2 section 3: the ticker goes here', '<MatchStrip rows={dayMatches}', '<SawYesterday ', '<TripleBanner ', 'ZK6 SIGNALS — the board', '<EnergySparkline ', '<VideoCard />', '<ProBlock origin="home" />'].map(at);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+  it('no total of matches and no average score at the top of Home', () => {
+    expect(home).not.toMatch(/MATCHES TODAY|MATCH TODAY|AVG ZK6 SCORE|useCountUp/);
+  });
+});

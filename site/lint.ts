@@ -54,7 +54,7 @@ export const VERBATIM = {
   claim:
     'Six signals a day. Graded the same day across 42 states and provinces. Every match and every miss on the record.',
   definition:
-    'A signal is one of the six combinations HitMaster posts each day. It is a pick on the record, not a prediction. HitMaster does not claim its signals are more likely to draw than any other combination.',
+    'A signal is one of the six combinations HitMaster posts each day. It is an entry on the record, not a prediction. HitMaster does not claim its signals are more likely to draw than any other combination.',
   reference: 'Results shown for reference. Always confirm with your state lottery.',
   fairness: 'Past draws do not change future draws. Every combination is equally likely on every draw.',
   helpline: 'If gambling is a problem for you or someone you know, call 1-800-GAMBLER.',

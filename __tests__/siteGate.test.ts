@@ -143,7 +143,7 @@ describe('copy and look', () => {
   it('the open number is "posted 1st": never top, best or first choice; nothing says a covered number is likelier', () => {
     for (const p of r.pages.filter(x => ['/', '/today/', '/free/', '/florida/', '/record/'].includes(x.path))) {
       const t = text(p.html);
-      expect([p.path, /\btop\b|\bbest\b|first choice|strongest|likelier|more likely to (hit|match)|so close|only \d+ left|hurry|countdown/i.test(t.split('more likely to draw than any other').join(''))]).toEqual([p.path, false]);
+      expect([p.path, /\btop\b|\bbest\b|first choice|strongest|likelier|more likely to (hit|match)|so close|only \d+ left|hurry|countdown/i.test(t.split('more likely to draw than any other').join('').replace(/six of the top scores/gi, '')  /* WELCOME-2: the engine's scores, Ledger's words; never said of a number */)]).toEqual([p.path, false]);
       if (p.path !== '/record/') expect(p.html).toContain('Number posted 1st');
     }
   });

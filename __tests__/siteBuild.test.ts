@@ -182,7 +182,7 @@ describe('design v2', () => {
       for (const m of p.html.matchAll(/class="sig s-(straight|box)" role="img" aria-label="([^"]*)"/g)) {
         if (/^Signal/.test(m[2])) expect(m[2]).toMatch(new RegExp(`${m[1]} match in`));
       }
-      for (const b of p.html.matchAll(/<a class="btn"[^>]*>([^<]*)<\/a>/g)) expect(["Join the free group on Facebook", 'Open all six, free', 'Open them', 'Log in to the web app', 'Log in free. Your six stay open.']).toContain(b[1]);
+      for (const b of p.html.matchAll(/<a class="btn"[^>]*>([^<]*)<\/a>/g)) expect(["Join the free group on Facebook", 'Open all six, free', 'Open them', 'Log in to the web app', 'Log in free. Your six stay open.', "See today's six free", 'Go Pro on Facebook']).toContain(b[1]);
     }
     const samples = r.pages.filter(p => p.sample);
     expect(samples.map(p => p.path)).toEqual(['/florida/', expect.stringMatching(/^\/results\//), '/number/482/', '/minnesota/', '/tri-state/', '/connecticut/', expect.stringMatching(/^\/florida\/\d{4}-\d\d\/$/)]);
@@ -226,7 +226,9 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
   it('carries the h1, sub, board card, stamp, field and gold button, in that order', () => {
     const h = home(at('09:00'));
     expect(h).toContain("<title>Today's 6 Pick 3 numbers, free before the draw | HitMaster ZK6</title>".replace("'", '&#39;').replace('&#39;', "'"));
-    const order = ["<h1>Today's 6 Pick 3 numbers. Free, before the draw.</h1>", 'Enter your email to open the other five now. A free account keeps them open every morning.', 'class="bcard"', 'class="stamp"', '>Email address</label>', '>Open all six, free</button>', 'or join the free group on Facebook', 'No password. No card.', '<main']
+    // WELCOME-2 (Ledger 2026-12-16): headline, what the engine does, two doors, the proof; then today's board with its field.
+    const order = ['<h1>Six numbers a day for every Pick 3 state.</h1>', 'Each morning the ZK6 engine scores every three-digit combination against the draws from 42 states and provinces, then posts six of the top scores. Free.',
+      "data-open>See today's six free</a>", '>Log in free</a>', 'Every match and every miss is on the record.', '<main', '<h2 id="board">', '<section class="bc"', 'class="stamp"', "5 of today's 6 are covered", '>Open them</a>', '>Email address</label>', '>Open all six, free</button>', 'or join the free group on Facebook', 'No password. No card.']
       .map(x => h.indexOf(x));
     expect(order.every(i => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
@@ -301,21 +303,51 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
     expect((h.match(/<form/g) ?? []).length).toBe(1);
     expect((h.match(/<input/g) ?? []).length).toBe(1);
     expect(h.indexOf('data-lead="site_home"')).toBeGreaterThan(h.indexOf('class="bcard"'));
-    expect(h.indexOf('data-lead="site_home"')).toBeLessThan(h.indexOf('<main'));
+    expect(h.indexOf('data-lead="site_home"')).toBeGreaterThan(h.indexOf('<h2 id="board">'));
     expect(h).not.toContain('Opening soon');
   });
-  it('ladder: Ledger\'s words, price only in the Pro block, "No card" not "$0"; no state picker until the stream pages exist', () => {
-    const h = home(at('09:00'));
+  it('WELCOME-2: the steps, the standing line, Free and Pro side by side, the price in the Pro blocks only', () => {
+    const h = home(at('09:00')), t = text(h);
     const price = JSON.parse(require('fs').readFileSync(fixtures, 'utf8')).config.pro_price_display;
-    for (const line of ['<h2>What your email opens</h2>', "One number. Yesterday's graded board. Seven days of results.", 'All 6 numbers every morning at 8:45 Eastern', 'Your state first, with its full statistics',
-      'The 45-day record: every match and every miss', 'Save numbers and check any number', 'All 18 numbers at 8:30 AM: Midday, Evening and All-Day', 'Pattern Explorer and the Budget Planner', 'The full record back to April 9, 2026', '<span>No card</span>']) expect(h).toContain(line);
+    for (const line of ['Reads every draw.', 'Results from every daily game we follow go in each day.', 'Scores every combination.', 'Posts six, then grades them.', 'straight match, any-order match, or no match.',
+      'It is an entry on the record, not a prediction.', "Today's All-Day six at 8:45 AM Eastern", 'Results for every state', 'All three boards at 8:30 AM Eastern', '18 signals a day', 'The Triple Board Signal', 'Go Pro on Facebook', 'See what Pro includes']) expect(t).toContain(line);
+    expect(t).not.toMatch(/daily games in|draws on record since/);   // not every game has results here: the figures are left out, never typed
     expect(h).not.toContain('$0');
-    // the price appears in the two Pro blocks (ladder; the covered-boards block) and nowhere else
-    expect(text(h).split(price).length - 1).toBe(2);
-    expect(h).toContain('<a class="lnk" href="/pro/">See what Pro includes</a>');   // "what Pro got yesterday" only when yesterday's brief is on /pro/
+    expect(t.split(price).length - 1).toBe(2);   // the plans, and the covered Pro boards after the email
     expect(h).toContain('See the last 7 days on the record');
-    expect(h).not.toContain('Results and numbers for your state');
-    expect(h).toContain('HitMaster does not claim its numbers are more likely to draw than any other combination.');
+    expect(h).not.toContain('Find your state');  // waits for all 39
+  });
+  it('WELCOME-2: the proof strip is the newest straight matches of on-time boards, each opening that day\'s whole board; under 3 = yesterday\'s board', () => {
+    const { straightRows, PLACES } = require('../site/render');
+    expect(PLACES).toBe(42);
+    const mk = (n: number, late: string[] = []) => variant(`strip${n}${late.length}`, raw => {
+      const days = [1, 2, 3, 4, 5, 6, 40].map(k => new Date(Date.UTC(2026, 11, 14 - k)).toISOString().slice(0, 10));
+      raw.boards = raw.boards.filter((b: any) => b.slate_date === '2026-12-14'); raw.matches = []; raw.days = raw.days.filter((d: any) => d.slate_date === '2026-12-14');
+      days.forEach((d, i) => {
+        for (let k = 1; k <= 6; k++) raw.boards.push({ slate_date: d, scope: 'allday', rank: k, posted_order: `${i}${k}${(i + k) % 10}`, board_set_at: `${d}T${late.includes(d) ? '22' : '11'}:00:00Z` });
+        raw.days.push({ slate_date: d, scope: 'allday', midday_rows: 1, evening_rows: 1, graded_final: true });
+        if (i < n || d < '2026-11-14') raw.matches.push({ slate_date: d, scope: 'allday', rank: 2, posted_order: `${i}2${(i + 2) % 10}`, jurisdiction: 'FL', session: 'evening', match_type: 'straight' });
+        raw.matches.push({ slate_date: d, scope: 'allday', rank: 3, posted_order: `${i}3${(i + 3) % 10}`, jurisdiction: 'GA', session: 'evening', match_type: 'box' });
+      });
+    });
+    const strip = (h: string) => h.slice(h.indexOf('class="first w2"'), h.indexOf('<main'));
+    const six = strip(home(at('09:00'), mk(6)));
+    const rows = [...six.matchAll(/<details class="pm">([\s\S]*?)<\/details>/g)].map(m => m[1]);
+    expect(rows).toHaveLength(5);                                                            // the 5 newest of 6
+    expect(rows.map(r => /<small>([^,]*),/.exec(r)![1])).toEqual(['Dec 13', 'Dec 12', 'Dec 11', 'Dec 10', 'Dec 9']);
+    for (const r of rows) {
+      expect((r.match(/<div class="tl/g) ?? []).length).toBe(6);                             // the whole board, misses included
+      expect(r).toMatch(/Florida Evening<\/b><small>Dec \d+, on that morning's board/);
+      expect((r.match(/No match<\/u>/g) ?? []).length).toBe(4);
+    }
+    expect(text(six.replace(/<div class="bcard">[\s\S]*?<\/details>/g, ''))).not.toMatch(/\d+ of \d+|\d+ (straight )?match(es)?\b|%/i);             // never a total or a rate
+    // a board set after the day's first draw is not in the strip; nothing older than 30 days is
+    const late = strip(home(at('09:00'), mk(6, ['2026-12-13'])));
+    expect(late).not.toContain('<small>Dec 13,'); expect(late).not.toContain('<small>Nov 4,');
+    const two = strip(home(at('09:00'), mk(2)));
+    expect(two).not.toContain('Recent straight matches'); expect(two).toContain("<h2>Yesterday's board, graded</h2>");
+    expect((two.match(/<div class="tl/g) ?? []).length).toBe(6);
+    expect(straightRows).toBeInstanceOf(Function);
   });
 });
 
@@ -702,7 +734,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
       expect(one.html).not.toMatch(/"@type":"(Review|AggregateRating|Offer|Event)"/);
       const paths = new Set(built.pages.map(p => p.path));
       for (const p of [page('/florida/'), one.html, built.pages[0].html]) for (const m of p.matchAll(/<a href="(\/[a-z0-9-]+\/(?:\d{4}-\d\d(?:-\d\d)?\/)?)(?:#[a-z0-9]+)?"/g)) expect(`${m[1]} ${paths.has(m[1])}`).toBe(`${m[1]} true`);
-      expect(built.pages[0].html).toContain('>Connecticut Play3</a>');
+      expect(built.pages[0].html).toContain('<a href="/connecticut/">Connecticut</a>');
       expect(built.findings).toEqual([]);
     });
   });
@@ -722,9 +754,16 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     expect(states).toHaveLength(39);
     for (const p of states) expect(Buffer.byteLength(p.html)).toBeLessThan(60 * 1024);
     const home = page('/');
-    expect(home).toContain('<h2>Results and numbers for your state</h2>');
+    expect(home).toContain('<h2>Find your state</h2>');
     for (const st of STREAMS) expect(home).toContain(`href="/${st.slug}/"`);
     expect(text(home)).not.toMatch(/one at a time/i);
+    // WELCOME-2 C: the figures are counted from the results in this build
+    expect(text(home)).toMatch(/Results from 39 daily games in 42 states and provinces go in each day\. [\d,]+ draws on record since April 9, 2026\./);
+    for (const [path, name] of [['/florida/', 'Florida Pick 3'], ['/pick-3/', 'Pick 3']]) {
+      const h = page(path), top = h.indexOf('<section class="wtop">');
+      expect(text(h)).toContain(`${name}: today's board and results.`);
+      expect(top).toBeGreaterThan(h.indexOf('</h1>')); expect(top).toBeLessThan(h.indexOf('<span class="sig"'));
+    }
   });
   // MKT-111 (Ledger 2026-12-15): state page v3. Soft gates: in the HTML, covered until the device is a member.
   it('v3: the two statistics tables are in the page, each inside a covered member panel, on every stream', () => {

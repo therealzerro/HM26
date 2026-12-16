@@ -341,6 +341,12 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 - **Live check 4:20 PM ET:** site, join and web app all serve `b125937`; `check:results-table` on the live site 33 of 33; the bar opens the web app's sign-in; both join pages carry their bot-check keys; all three still noindex.
 
+### WELCOME-2 HEADLINE FIX (Ledger 12/16 4:52 PM, ruling 1) — ON main (2026-12-16)
+
+- Home headline was "Six numbers a day for every Pick 3 state." Not true: Maryland and some other Pick 3 games are not followed. Now "Six numbers a day for Pick 3 in 42 states and provinces." The count comes from the same live figure as the line below it (`PLACES`), so the two cannot drift apart. The phrase appeared nowhere else in the site, join page or app.
+- Ledger accepted at the same time: today's board after the first screen, then "Find your state"; "Yesterday's board, graded" with its misses kept lower on home; Pro's second door "See what Pro includes"; footer wording "an entry on the record"; the seven engine-wording corrections. All were already built; no further change.
+- Also accepted: SITE-STRAIGHT-NOW (limited to a straight match on a graded draw from a board set before that draw, as built), SPEED A, C, D (B held), triple marks.
+
 ### SITE-STRAIGHT-NOW — A STRAIGHT MATCH SHOWS ON THE SITE AS SOON AS ITS DRAW IS GRADED (operator 2026-12-16 ~4:40 PM ET, over the MKT-111 hard gate) — ON main (2026-12-16)
 
 - **Found:** after the midday import the site republished (4:23 PM ET) but today's straight match (248, New Mexico Midday, 5th on the All-Day board) was on neither home nor the New Mexico page. Two causes: the strip waited for the whole day to be graded, and the hard gate keeps numbers 2 to 6 of an ungraded board out of the build.

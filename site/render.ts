@@ -499,7 +499,8 @@ const help = `<p class="small"><strong>${COPY.straight}:</strong> ${COPY.straigh
  * today. Ledger asked for those to be checked and the exact words proposed; they are marked EXACT here and listed in MASTER_AUDIT (WELCOME-2).
  */
 const WELCOME = {
-  h1: 'Six numbers a day for every Pick 3 state.',
+  /** Ledger 12/16 4:52 PM. Was "for every Pick 3 state", which is not true. The count is the live one, as in `sub`. */
+  h1: (places: number) => `Six numbers a day for Pick 3 in ${places} states and provinces.`,
   /** EXACT: was "then posts the six with the top scores". Limits on repeats and doubles also decide which six post. */
   sub: (places: number) => `Each morning the ZK6 engine scores every three-digit combination against the draws from ${places} states and provinces, then posts six of the top scores. Free.`,
   doorSix: "See today's six free", doorApp: 'Log in free',
@@ -589,7 +590,7 @@ ${strip.map(m => straightRow(ctx, m)).join('\n')}
     : l ? `<h2>${esc(gradedHead(ctx, l.date))}</h2>
 <div class="bcard">${cardHead(l, boardSetAt(l.rows, ctx.data.cutoffs), ctx.today).replace(' data-bt', '')}${tiles(l).replace(' data-tiles', '')}</div>
 <p class="pnote">${WELCOME.proofNote}</p>` : '';
-  return `<div class="first w2"><h1>${esc(WELCOME.h1)}</h1>
+  return `<div class="first w2"><h1>${esc(WELCOME.h1(PLACES))}</h1>
 <p class="sub">${esc(WELCOME.sub(PLACES))}</p>
 ${welcomeDoors()}
 ${proof}</div>`;

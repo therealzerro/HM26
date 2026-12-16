@@ -227,7 +227,7 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
     const h = home(at('09:00'));
     expect(h).toContain("<title>Today's 6 Pick 3 numbers, free before the draw | HitMaster ZK6</title>".replace("'", '&#39;').replace('&#39;', "'"));
     // WELCOME-2 (Ledger 2026-12-16): headline, what the engine does, two doors, the proof; then today's board with its field.
-    const order = ['<h1>Six numbers a day for every Pick 3 state.</h1>', 'Each morning the ZK6 engine scores every three-digit combination against the draws from 42 states and provinces, then posts six of the top scores. Free.',
+    const order = ['<h1>Six numbers a day for Pick 3 in 42 states and provinces.</h1>', 'Each morning the ZK6 engine scores every three-digit combination against the draws from 42 states and provinces, then posts six of the top scores. Free.',
       "data-open>See today's six free</a>", '>Log in free</a>', 'Every match and every miss is on the record.', '<main', '<h2 id="board">', '<section class="bc"', 'class="stamp"', "5 of today's 6 are covered", '>Open them</a>', '>Email address</label>', '>Open all six, free</button>', 'or join the free group on Facebook', 'No password. No card.']
       .map(x => h.indexOf(x));
     expect(order.every(i => i > 0)).toBe(true);

@@ -341,6 +341,11 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 - **Live check 4:20 PM ET:** site, join and web app all serve `b125937`; `check:results-table` on the live site 33 of 33; the bar opens the web app's sign-in; both join pages carry their bot-check keys; all three still noindex.
 
+### WEB-2 SECTION 4 PLAN — THE PLAYED LOG (Ledger 1:36 PM; 6:29 PM: plan only) — plan on main (2026-12-16), nothing built
+
+- `docs/plans/WEB2_S4_PLAYED_LOG.md`, one page: one table `member_plays` (no stored grade: plays are graded on read against `histories`, so corrections re-grade by themselves); 6 functions behind `is_pro()`; server cutoff = the draw's result is in (LEDGER CHECK: not a clock time, because some streams have no known draw time); "I played this" sheet on the signal detail and the Number Book; My plays (list, calendar, by state, own totals on the member's own page only); sharing asked once at the first match, off by default; Free taps open the Pro sheet; console row: plays logged and matched per day, no member detail.
+- Waits for Ledger's acceptance before any build. When built: migration, member-deploy and console-deploy go on the PUBLISH BATCH list.
+
 ### WEB-2 SECTION 5 — EVERY TAB AND SHEET, 390, FREE AND PRO (Ledger WEB-2 1:36 PM) — ON main (2026-12-16)
 
 - `docs/web2_s5/`: 92 pictures, one folder, open state of every member screen, inner view and sheet (sign-in in all 4 states), Free and Pro, 390, dark. No sideways overflow on any. Nothing built from them.

@@ -150,6 +150,12 @@ describe('the site: a 40th page that is not a graded stream', () => {
     expect(months.length).toBe(2);
     for (const m of months) { expect(m.html).not.toContain('/number/'); expect(m.title).toMatch(/^Maryland Pick 3 /); }
   });
+  it('its board card makes no claim about the timing of Maryland draws (Ledger 2026-12-15 9:36 PM); a graded state keeps its line', () => {
+    const card = (p: string) => /<section class="bc"[\s\S]*?<\/section>/.exec(withMd.pages.find(x => x.path === p)!.html)![0];
+    expect(card('/maryland/')).not.toMatch(/Set before|before the day|Graded after|Maryland draws/);
+    expect(card('/maryland/')).toContain('data-m1="Set {t} Eastern."');
+    expect(card('/florida/')).toMatch(/Set before today(&#39;|')s Florida draws/);
+  });
   it('no "On the record in Maryland" section, no statistics, no match line, no proof line, no agency name', () => {
     const t = text(md.html);
     expect(t).not.toMatch(/on the record in Maryland/i);

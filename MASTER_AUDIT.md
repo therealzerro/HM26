@@ -299,12 +299,12 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Checks:** full suite 48 suites, 720/720 (8 new P3 tests). posted-order, pro-offer, search-site, brand-voice scans OK. Review pictures retaken: see the report on issue #3.
 - **Not done here:** nothing deployed; preview still shows `f2955a0` until the operator's member-deploy run.
 
-### LEDGER RULINGS 12/15 9:36 PM — SMALL CHANGES — IN PROGRESS, files only, not deployed.
+### LEDGER RULINGS 12/15 9:36 PM — SMALL CHANGES — BUILT, files only, not deployed.
 - **In code:** one neutral video heading, "Watch the latest video."; the headline-count rule spares dates (a slash form over 6 or 18 still counts as a board count); the Maryland card makes no claim about Maryland's draws; list mail has its own host, `news.hitmasterzk.com`, separate from sign-in mail; the sign-in limit wording as accepted.
 - **Mail state, as reported by Ledger, not read by Claude Code:** Supabase's mail settings moved to the stopgap provider 12/15 9:18 PM; two sign-in tests passed, one to a never-verified address; hourly sign-in limit set to 100 by the operator. The provider's link and open tracking stays ON by the operator's ruling. **Open risk, the operator's decision:** sign-in links are held in the provider's log. The provider's block on unknown sending addresses is off for sending keys.
 - **Gate added:** `news.hitmasterzk.com` set up and authenticated before any list send. Not set up today.
 - **Parity run without the operator's word (earlier session):** recorded; not run again without that word.
-- **Still owed:** tests for the date rule and the Maryland card, then the full suite.
+- **Checked:** full suite on `8db6e20`: 52 suites, 770/770, four scans clean. Tests for the date rule and the Maryland card added after it. The new heading was not re-checked in a browser.
 
 ### MKT-110 PART B, PROJECT FILES — THE JOIN HOST (Ledger 2026-12-15 8:57 PM, Q6) — FILES ONLY, never run.
 - The `/login/` page and its form function were already built (12/15, Part B). Missing and now written: `.github/workflows/join-deploy.yml` (started by hand only, preview or test, always noindex, tests and word list first) and the settings sheet `docs/mkt110_join_project.md`.

@@ -7,7 +7,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import Check from 'lucide-react-native/dist/esm/icons/check';
 import { useTheme } from '@/lib/theme';
 import { RESULTS_COPY as R } from '@/constants/memberResultsCopy';
@@ -17,7 +17,7 @@ import { BoltLoader } from '@/components/member/Brand';
 import { CoveredBoard, CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
 import { MatchCard, MatchLegend, MatchMark, MatchStrip, tagged } from '@/components/member/Match';
 import { bestOf, coveredFinds, matchLook, stripOrder } from '@/lib/memberMatch';
-import { Crumb, Foot, MONO, MonthGrid, Num, SortSwitch, TraceBar, to, usePrefs, useTrace } from '@/components/member/ResultsParts';
+import { Foot, MONO, MonthGrid, Num, SortSwitch, TraceBar, to, usePrefs, useTrace } from '@/components/member/ResultsParts';
 import { getHomeStream } from '@/lib/memberAuth';
 import { addDays, boardState, clampDate, fmtDay, getBoards, getMatches, getResults, numberPath, type BoardRow, type MatchRow, type Scope } from '@/lib/memberData';
 import {
@@ -32,7 +32,8 @@ export default function MemberResultsAll() {
   const { colors, scheme } = useTheme();
   const [matchedOnly, setMatchedOnly] = useState(false);
   const { date: asked } = useLocalSearchParams<{ date?: string }>();
-  const [sel, setSel] = useState<string | null>(null);
+  // The chosen day lives in the address, so Back from a state page returns to the same day.
+  const setSel = (day: string) => router.setParams({ date: day });
   const [chips, setChips] = useState<Chip[]>([]);
   const [scope, setScope] = useState<Scope>('allday');
   const [picking, setPicking] = useState<string | null>(null);   // the month open in the date control
@@ -43,13 +44,13 @@ export default function MemberResultsAll() {
 
   const { state, failed, reload } = useMemberLoad(async (ses, a) => {
     const floor = openFrom(a.pro, a.today_et, a.history_from);
-    let date = clampDate(sel ?? asked, floor, a.today_et);
+    let date = clampDate(asked, floor, a.today_et);
     let rows = await getResults(ses, date, date);
     // Before today's first draw is in, open on yesterday (as the screen this replaces did).
-    if (!sel && !asked && rows.length === 0 && date === a.today_et && addDays(date, -1) >= floor) { date = addDays(date, -1); rows = await getResults(ses, date, date); }
+    if (!asked && rows.length === 0 && date === a.today_et && addDays(date, -1) >= floor) { date = addDays(date, -1); rows = await getResults(ses, date, date); }
     const [matches, boards, home] = await Promise.all([getMatches(ses, date, date).catch(() => [] as MatchRow[]), getBoards(ses, date, date).catch(() => [] as BoardRow[]), getHomeStream(ses).catch(() => null)]);
     return { date, floor, rows, matches: stripOrder(matches), boards, home };
-  }, [asked, sel]);
+  }, [asked]);
   const d = state?.data; const a = state?.access;
 
   const table = useMemo(() => (d ? allStatesTable(d.rows, { us: prefs.us, canada: prefs.canada, home: d.home }) : []), [d, prefs.us, prefs.canada]);
@@ -90,8 +91,12 @@ export default function MemberResultsAll() {
       {d && a ? (
         <ScrollView stickyHeaderIndices={[1]} contentContainerStyle={{ paddingBottom: 130 }}>
           <View style={{ width: '100%', maxWidth: 960, alignSelf: 'center', paddingHorizontal: 12, paddingTop: 10, gap: 10 }}>
-            <Crumb items={[[R.crumb, '/results'], [R.crumbAll, null]]} />
-            <Text accessibilityRole="header" style={{ fontSize: 22, lineHeight: 28, fontWeight: '900', color: colors.text }}>{appWords(R.allH, R.phone.allH)}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, rowGap: 6 }}>
+              <Text accessibilityRole="header" style={{ flexShrink: 1, fontSize: 22, lineHeight: 28, fontWeight: '900', color: colors.text }}>{appWords(R.allH, R.phone.allH)}</Text>
+              <TouchableOpacity accessibilityRole="link" onPress={to('/results/states')} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, borderColor: colors.cyan + '66', backgroundColor: colors.surface, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 14, fontWeight: '800', color: colors.cyan }}>{R.byState}</Text>
+              </TouchableOpacity>
+            </View>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${R.pickDay}: ${longDate(d.date)}`} onPress={() => setPicking(monthOf(d.date))}
               style={{ minHeight: 56, borderRadius: 12, borderWidth: 1, borderColor: colors.cyan + '66', backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 6, justifyContent: 'center' }}>
               <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 0.6, color: colors.cyan }}>{R.pickDay}</Text>
@@ -177,6 +182,7 @@ export default function MemberResultsAll() {
               <View key={`${r.stream.code}-${r.mine ? 'mine' : i}`} style={{ flexDirection: 'row', alignItems: 'stretch', borderBottomWidth: 1, borderBottomColor: colors.border, borderLeftWidth: r.mine ? 3 : 0, borderLeftColor: colors.gold }}>
                 <TouchableOpacity accessibilityRole="link" onPress={to(`/results/${r.stream.slug}`)} style={{ flex: 1.25, minHeight: rowH, justifyContent: 'center', paddingLeft: r.mine ? 8 : 0, paddingRight: 4 }}>
                   <Text numberOfLines={2} style={{ fontSize: prefs.compact ? 12 : 13, fontWeight: '700', color: colors.cyan }}>{r.name}</Text>
+                  {r.mine ? <Text style={{ fontSize: 10, fontWeight: '800', color: colors.gold }}>{R.mine}</Text> : null}
                 </TouchableOpacity>
                 {cell(r, 'midday')}
                 {cell(r, 'evening')}

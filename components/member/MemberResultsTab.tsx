@@ -36,13 +36,16 @@ const WIDE = 1000;
 const page = (colors: ColorTokens) => ({ flex: 1, backgroundColor: colors.background } as const);
 const col = { width: '100%', maxWidth: 960, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 130, gap: 14 } as const;
 
-/** /results, /results/all, /results/{slug}, /results/{slug}/past/{yyyy-mm}, /results/{slug}/calendar/{yyyy-mm}. */
+/**
+ * /results opens on the all-states table (operator, 2026-12-16), web and phone; /results/all is the same page under its older address.
+ * /results/states is the by-state page; /results/{slug}, /results/{slug}/past/{yyyy-mm}, /results/{slug}/calendar/{yyyy-mm}.
+ */
 export default function MemberResultsTab() {
-  const { path, date } = useLocalSearchParams<{ path?: string[] | string; date?: string }>();
+  const { path } = useLocalSearchParams<{ path?: string[] | string }>();
   const seg = Array.isArray(path) ? path : path ? [path] : [];
-  if (seg[0] === 'all' || (seg.length === 0 && date)) return <MemberResultsAll />;   // an older link, /results?date=…, opens the day's table
+  if (seg[0] === 'states') return <Root />;
   const stream = streamBySlug(seg[0]);
-  if (!stream) return <Root />;
+  if (!stream) return <MemberResultsAll />;   // the tab itself, and any address that names no state
   if (seg[1] === 'past') return <Past stream={stream} ym={seg[2]} />;
   if (seg[1] === 'calendar') return <Calendar stream={stream} ym={seg[2]} />;
   return <State stream={stream} />;
@@ -81,7 +84,7 @@ function Block({ stream, date, part, label, numbers, matches, ym, pro }: { pro: 
   );
 }
 
-// ── R1: the tab root ──────────────────────────────────────────────────────────
+// ── R1: by state ──────────────────────────────────────────────────────────
 function Root() {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
@@ -114,7 +117,7 @@ function Root() {
     const s = STREAMS.find(x => x.code === code);
     return r && s ? { digits: r.result_digits, label: partLabel(s, r.session) } : null;
   };
-  const quick: [string, string][] = [[R.quick.all, '/results/all'], [R.quick.search, '/check'], [R.quick.past, mine ? `/results/${mine.slug}/past/${monthOf(today)}` : '#states'], [R.quick.matches, '/track-record']];
+  const quick: [string, string][] = [[R.quick.all, '/results'], [R.quick.search, '/check'], [R.quick.past, mine ? `/results/${mine.slug}/past/${monthOf(today)}` : '#states'], [R.quick.matches, '/track-record']];
   const table = useWide();
   // P6: at 1024 px and wider the states are one table: the latest date on record and every number drawn on it.
   const list = (country: 'us' | 'ca') => table ? (
@@ -142,6 +145,7 @@ function Root() {
   return (
     <SafeAreaView style={page(colors)} edges={['top']}>
       <ScrollView contentContainerStyle={col}>
+        <Crumb items={[[R.crumb, '/results'], [R.byState, null]]} />
         <H1>{appWords(R.title, R.phone.title)}</H1>
         {mine ? (
           <View style={{ gap: 10 }}>

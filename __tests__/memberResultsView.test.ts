@@ -136,7 +136,13 @@ describe('the words and the rules for all of C', () => {
     expect(read('app/(member)/results/index.tsx')).toContain("from '@/components/member/MemberResultsTab'");
     expect(read('app/(member)/results/[...path].tsx')).toContain("from '@/components/member/MemberResultsTab'");
     const tab = read('components/member/MemberResultsTab.tsx');
-    for (const p of ['/past/', '/calendar/', "'all'"]) expect(tab).toContain(p);
+    for (const p of ['/past/', '/calendar/']) expect(tab).toContain(p);
+    // Operator, 2026-12-16: the tab opens on the all-states table, on the web and on the phone (both routes are this one screen).
+    expect(read('app/(tabs)/results/index.tsx')).toContain("from '@/components/member/MemberResultsTab'");
+    expect(tab).toContain('if (!stream) return <MemberResultsAll />;'); expect(tab).toContain("if (seg[0] === 'states') return <Root />;");
+    expect(streamBySlug('states')).toBeUndefined(); expect(streamBySlug('all')).toBeUndefined();
+    const all = read('components/member/MemberResultsAll.tsx');
+    expect(all).toContain("to('/results/states')"); expect(all).toContain('{r.mine ? <Text'); expect(RESULTS_COPY.byState).toBe('By state');
     expect(read('app/(member)/_layout.tsx')).toMatch(/\['results', 'Results'/);
   });
 });

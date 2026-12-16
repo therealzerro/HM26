@@ -341,6 +341,12 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 - **Live check 4:20 PM ET:** site, join and web app all serve `b125937`; `check:results-table` on the live site 33 of 33; the bar opens the web app's sign-in; both join pages carry their bot-check keys; all three still noindex.
 
+### WEB-2 SECTION 5 — EVERY TAB AND SHEET, 390, FREE AND PRO (Ledger WEB-2 1:36 PM) — ON main (2026-12-16)
+
+- `docs/web2_s5/`: 92 pictures, one folder, open state of every member screen, inner view and sheet (sign-in in all 4 states), Free and Pro, 390, dark. No sideways overflow on any. Nothing built from them.
+- **Sample rows, not live** (LEDGER CHECK): the repo is public, so a live Pro board must not go into it before Free release, and member screens need a signed-in member, which only the operator can open. The live set is owed to `docs/private/web2_s5_live/` once the operator signs in Free and Pro on the test address. It is on the PUBLISH BATCH list as an operator-hand item.
+- `member-review-shots.ts` gained `SHOT_THEMES` and `SHOT_OPEN_ONLY`, plus three views: the Filter sheet, the Slate display sheet and yesterday's Evening switch. The trace tap now names a number that is in the sample.
+
 ### WEB-2 SECTION 2 REVIEW FIXES (Ledger review 12/16 5:52 PM, channel) — ON main (2026-12-16), not published
 
 - **1. Check button over text:** the floating button is gone from the member screens. On a phone, Check is now a round button in the header (Home: beside More; Slates: beside the plan pill), as it already was on wide screens. So no line can ever sit under it. LEDGER CHECK: in the header, not padded under a floating button (padding still left the button over text at the top of Slates at 430). Check: `scripts/member-fab-check.ts` (390 and 430, Free and Pro, Home and Slates, top and end, sample rows): 0 overlaps; a test holds that no member screen renders the floating button.

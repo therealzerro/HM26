@@ -32,8 +32,8 @@ const SCREENS: [string, string, string?][] = [
   // M5-R (Ledger 7:39 PM, part C): the Results tab. 'results' above is R1.
   ['results-state', '/results/florida'], ['results-state-multi', '/results/texas'], ['results-past', '/results/florida/past/' + today.slice(0, 7)], ['results-calendar', '/results/florida/calendar/' + today.slice(0, 7)],
   ['results-all', '/results/all'], ['results-all-day', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10)],
-  ['results-all-trace', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), '2-1-5'], ['results-all-sorted', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Filter,Sorted,Done'], ['results-all-doubles', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Filter,Doubles,Done'], ['results-all-triples', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Filter,Triples,Done'], ['results-all-multi', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Filter,Drawn in 2+ states,Done'],
-  ['results-all-compact', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Filter,Compact table,Done'], ['results-all-strip-midday', '/results/all', 'Midday board'], ['results-all-datepick', '/results/all', 'Choose a day'], ['results-state-trace', '/results/florida', '833'],
+  ['results-all-trace', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), '5-8-8'], ['results-all-sorted', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Filter,Sorted,Done'], ['results-all-doubles', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Filter,Doubles,Done'], ['results-all-triples', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Filter,Triples,Done'], ['results-all-multi', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Filter,Drawn in 2+ states,Done'],
+  ['results-all-compact', '/results/all?date=' + new Date(Date.parse(today + 'T12:00:00Z') - 86_400_000).toISOString().slice(0, 10), 'Filter,Compact table,Done'], ['results-all-strip-midday', '/results/all', 'Midday board'], ['results-all-datepick', '/results/all', 'Choose a day'], ['results-all-filter', '/results/all', 'Filter'], ['slates-display', '/slates', '@Slate display controls'], ['home-yesterday-evening', '/home', 'Evening board'], ['results-state-trace', '/results/florida', '833'],
 ];
 const STATES = ['open', 'loading', 'error', 'empty'] as const;
 // SHOT_WIDTHS="390x844x2,1024x768x1" picks other widths; SHOT_AT="22:00" takes the pictures at that Eastern time (December: UTC-5) instead of 10:00 AM.
@@ -127,7 +127,8 @@ const EMPTY: Record<string, unknown> = { member_boards: [], member_matches: [], 
   };
   const want = (s: string) => !only.length || only.includes(s);
   const jobs: Parameters<typeof shoot>[0][] = [];
-  for (const [w, h, dpr] of WIDTHS) for (const theme of ['dark', 'light']) {
+  // SHOT_THEMES=dark keeps one theme; SHOT_OPEN_ONLY=1 takes the open state only (WEB-2 section 5: every tab and sheet).
+  for (const [w, h, dpr] of WIDTHS) for (const theme of (process.env.SHOT_THEMES ?? 'dark,light').split(',')) {
     if (process.env.TEXT_ONLY && (w !== 390 || theme !== 'dark')) continue;   // the words are the same at every width and theme
     // 01: the sign-in page, a visitor (no session)
     if (want('sign-in')) {
@@ -139,10 +140,10 @@ const EMPTY: Record<string, unknown> = { member_boards: [], member_matches: [], 
       jobs.push({ ...base1, state: 'error', act: send('sample@example.com') });
     }
     for (const tier of ['free', 'pro']) for (const [i, [screen, addr, taps]] of SCREENS.entries()) {
-      if ((tier === 'pro' && screen === 'pro-sheet') || (tier === 'free' && screen === 'patterns-frequency')) continue; // a view only the other tier has
+      if ((tier === 'pro' && (screen === 'pro-sheet' || screen === 'home-yesterday-evening')) || (tier === 'free' && screen === 'patterns-frequency')) continue; // a view only the other tier has
       if (!want(screen)) continue;
       const act = taps ? async (page: import('playwright').Page) => { for (const t of taps.split(',')) { await (t.startsWith('@') ? page.getByLabel(t.slice(1), { exact: true }) : page.getByText(t, { exact: true })).first().click({ timeout: 6000 }); await page.waitForTimeout(1200); } } : undefined;
-      for (const state of taps || screen === 'number-intel' ? (['open'] as const) : STATES) jobs.push({ n: i + 2, screen, addr, state, tier, w, h, dpr, theme, signedIn: true, act });
+      for (const state of taps || screen === 'number-intel' || process.env.SHOT_OPEN_ONLY ? (['open'] as const) : STATES) jobs.push({ n: i + 2, screen, addr, state, tier, w, h, dpr, theme, signedIn: true, act });
     }
   }
   let next = 0;

@@ -24,6 +24,7 @@ import {
   drawBlocks, lastSeven, latestDate, longDate, matchOf, monthEnd, monthLabel, monthOf, monthStart, nextMonth, noteRecent, loadRecent, openFrom, partLabel,
   prevMonth, stateLinks, stateTitle, streamBySlug, traceCount, traced, validMonth,
 } from '@/lib/memberResultsView';
+import { nextDraw } from '@/site/drawTimes';
 import { STREAMS, type Stream } from '@/site/streams';
 
 type Part = 'midday' | 'evening';
@@ -196,6 +197,7 @@ function State({ stream }: { stream: Stream }) {
         {d ? (
           <>
             {drawBlocks(stream, d.rows, date).map(b => <Block key={b.part} stream={stream} date={date} part={b.part} label={b.label} numbers={b.numbers} matches={d.matches} ym={monthOf(date)} />)}
+            <NextLine stream={stream} />
             <H2>{R.last7}</H2>
             <SortSwitch sorted={prefs.sorted} onChange={v => set({ sorted: v })} />
             {lastSeven(stream, d.rows, today).map(line => (
@@ -213,6 +215,15 @@ function State({ stream }: { stream: Stream }) {
       <TraceBar trace={trace} count={trace && d ? traceCount(d.rows, trace.digits) : 0} onClose={clear} />
     </SafeAreaView>
   );
+}
+
+/** "Next drawing", from the table the site uses. No countdown: it is worked out when the screen is drawn. Absent where a time is not known. */
+function NextLine({ stream }: { stream: Stream }) {
+  const { colors } = useTheme();
+  const n = nextDraw(stream, new Date());
+  if (!n) return null;
+  const time = `${n.when ? `${n.when}, ` : ''}${n.at}`;
+  return <Text style={{ fontSize: 13, color: colors.textSecondary }}>{n.name === 'Daily draw' ? R.nextOne.replace('{time}', time) : R.next.replace('{name}', n.name).replace('{time}', time)}</Text>;
 }
 
 /** R3 and R4 read the same thing: one state, one month, inside what this member may open. */

@@ -14,6 +14,7 @@ export const RESULTS_COPY = {
   stateH: '{State} {Game} results',
   makeMine: 'Make this my state', mine: 'Your state',                  // "Your state" MINE
   notIn: 'Not in yet.',
+  next: 'Next drawing: {name}, {time}', nextOne: 'Next drawing: {time}',   // SEO part 3: only where the lottery's own page gave every draw's time
   links: { past: 'Past Results', calendar: 'Calendar', search: 'Search this number' },
   last7: 'Last 7 days',
   foot: 'Results are entered by hand from published results. Check your ticket with your state lottery.',

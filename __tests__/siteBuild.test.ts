@@ -6,6 +6,7 @@
  *  - Nothing of Meta's, no client script, no secret, noindex until launch.
  */
 import { join } from 'node:path';
+import { DRAW_TIMES } from '@/site/drawTimes';
 import { PRO_PRICE_DISPLAY } from '../constants/proOffer';
 import { boardsIn, buildSite, summaryLine } from '../site/build';
 import { isReleased, releaseInstant } from '../site/data';
@@ -608,13 +609,14 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
         for (const t of ['state', 'statemonth', 'game', 'record', 'results']) { const p = built.pages.find(x => x.type === t)!; expect(`${t} ${ldOf(p.html).some(x => x['@type'] === 'BreadcrumbList')}`).toBe(`${t} true`); }
         for (const p of built.pages) expect(`${p.path} ${/"@type":"(FAQPage|HowTo|Review|AggregateRating|Rating|Event|Offer)"/.test(p.html)}`).toBe(`${p.path} false`);
       });
-      it('4. plain-text questions on each state page, no markup, no time question until a time is confirmed, nothing about payouts or odds', () => {
+      it('4. plain-text questions on each state page, no markup, the time question only where a time was read, nothing about payouts or odds', () => {
         const fl = page('/florida/'); const q = text(fl.slice(fl.indexOf('<h2 id="questions">')));
         expect(q).toContain('Questions about Florida Pick 3');
         expect(q).toContain('What are the Florida Pick 3 winning numbers?');
         expect(q).toContain('How many Pick 3 drawings are there each day in Florida? Two: Midday and Evening.');
         expect(q).toContain('What does HitMaster post for Florida?'); expect(q).toContain('The six numbers are the same for every state.');
-        for (const s of STREAMS) { const h = text(page(`/${s.slug}/`)); expect(`${s.code} ${/What time is|payout|odds|how to play|strategy/i.test(h)}`).toBe(`${s.code} false`); }
+        for (const s of STREAMS) { const h = text(page(`/${s.slug}/`)); expect(`${s.code} ${/payout|odds|how to play|strategy/i.test(h)}`).toBe(`${s.code} false`); expect(`${s.code} ${/What time is the /.test(h)}`).toBe(`${s.code} ${!!DRAW_TIMES[s.code]}`); }
+        expect(q).toContain('What time is the Florida Pick 3 drawing? Midday: 1:30 p.m. ET. Evening: 9:45 p.m. ET.');
         expect(text(page('/minnesota/'))).toContain('each day in Minnesota? One.');
         expect(text(page('/oklahoma/'))).not.toContain('drawings are there each day');                // not confirmed: no answer, so no question
       });
@@ -804,7 +806,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     expect((latest.match(/class="sig"/g) ?? []).length).toBe(2);
     // Ledger 12/15 5:12 PM: the lottery's own draw names are said once, in one sentence; no result is labelled with one.
     expect(text(h)).toContain('The Texas Lottery holds four Pick 3 draws a day: Morning, Day, Evening and Night. This page groups them into midday and evening.');
-    expect(text('<body' + h.split('<body')[1]).match(/\bMorning\b/g)).toHaveLength(1);   // once in the page; the title also lists the draws (Ledger 7:39 PM, B2)
+    expect(text('<body' + h.split('<body')[1]).replace(/Morning: 10:00 a\.m\. CT/, '').match(/\bMorning\b/g)).toHaveLength(1);   // once in the page, plus the time answer (SEO part 3); the title also lists the draws (Ledger 7:39 PM, B2)
     expect(text(h)).not.toMatch(/\b(Day draw|first draw|second draw)\b/);
     expect(text(page('/florida/'))).not.toContain('holds more than one draw');
   });

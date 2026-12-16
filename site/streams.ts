@@ -93,7 +93,7 @@ export const NAMING: Record<string, Naming> = {
 /**
  * SECOND SOURCE (Ledger 2026-12-15 7:06 PM): draw names from a results listing supplied by the operator; lottery site not read.
  * Used only for the seven streams below. Agency name and former names stay blank for them. Where the lottery's own site was
- * read (NAMING), the lottery's names win. No draw time is written anywhere.
+ * read (NAMING), the lottery's names win. Draw times: site/drawTimes.ts.
  */
 export const LISTED_DRAWS: Record<string, string[]> = {
   AZ: ['Midday', 'Evening'], IL: ['Midday', 'Evening'], KS: ['Midday', 'Evening'], MO: ['Midday', 'Evening'],

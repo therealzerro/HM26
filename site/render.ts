@@ -16,6 +16,7 @@ import { LEAD_COPY_NEXT } from '../constants/leadCopyNext';
 import { FIRST_DRAW_ET, SITE, withUtm, type PageType, type Scope } from './config';
 import { VERBATIM } from './lint';
 import { LISTED_DRAWS, PAGE_ONLY, PAGE_ONLY_LINE, STREAMS, allDraws, drawName, streamByCode, streamLabel, titleDraws, type Stream } from './streams';
+import { timeAnswer } from './drawTimes';
 import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
 import { maxFor } from '../lib/resultGuard';
 import { STATS_CSS, MIN_DRAWS, NOT_ENOUGH, count, digitsTable, pairsTable } from './stats';
@@ -1019,8 +1020,8 @@ ${months.length ? `<p class="small">By month: ${months.map(m => `<a href="${stre
 }
 
 /**
- * SEO order 4: plain-text questions, visible, no markup, answered only from confirmed facts. The draw-time question waits
- * for part 3. The count question is left out where the number of draws a day was not confirmed (Oklahoma).
+ * SEO order 4: plain-text questions, visible, no markup, answered only from confirmed facts. The time question is there only
+ * where site/drawTimes.ts holds a time read on the lottery's own page. The count question is left out where the number of draws a day was not confirmed (Oklahoma).
  */
 function stateQuestions(s: Stream): string {
   const draws = allDraws(s);
@@ -1030,6 +1031,7 @@ function stateQuestions(s: Stream): string {
   const qs: [string, string, boolean?][] = [
     [`What are the ${wnOf(s)}?`, `The latest results are in the <a href="#results">results table</a> on this page, with the last 30 days of draws.`, true],
     ...(count ? [[`How many ${s.game} drawings are there each day in ${s.name}?`, esc(count)] as [string, string]] : []),
+    ...(timeAnswer(s.code) ? [[`What time is the ${s.name} ${s.game} drawing?`, esc(timeAnswer(s.code))] as [string, string]] : []),
     [`What does HitMaster post for ${s.name}?`, `${esc(VERBATIM.definition)} The six numbers are the same for every state.`],
   ];
   return qs.map(([q, a, rl]) => `<h3${rl ? ' data-rl' : ''}>${esc(q)}</h3>\n<p>${a}</p>`).join('\n');

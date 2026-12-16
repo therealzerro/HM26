@@ -259,3 +259,7 @@ Read on **2026-12-15** from each lottery's OWN site only (four read-only passes;
 **Against Ledger's six:** CT, PA, OH match. WA matches, with corrections (the lottery writes "Daily Game", no "The"; year 2020). WI: the public name matches, but the lottery's current rules still call it "DAILY PICK 3" and no rename year is stated, so no former-name line is written. MN: "Daily 3" could not be read on the lottery's site, so no former-name line is written.
 
 **Still wanted, by the operator's paste or another route:** the seven streams above; NY and OH draw names read on a page; the rename years for WI, MN and DE; whether Western Canada's brand is now LottoSpot and whether the territories are in the draw.
+
+## 6. Draw times: the one read of 2026-12-15 (Ledger 8:06 PM, section 2)
+
+23 pages were opened once each. Colorado, Connecticut, Iowa and Ontario were not opened: their terms forbid automated reading. West Virginia's page came back empty. Louisiana's page gives a broadcast time, not a draw time. Kentucky's is the rules PDF. The times, written as each lottery writes them, with the page each came from, are in `site/drawTimes.ts`; the reason for every stream without one is in the same file.

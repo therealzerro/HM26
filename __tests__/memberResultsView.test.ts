@@ -129,7 +129,7 @@ describe('the words and the rules for all of C', () => {
       const src = read(f);
       expect(src).not.toMatch(/fetchFromSupabase|rest\/v1|lib\/supabase/);
       expect(src).not.toMatch(/sort\(\([^)]*\)\s*=>\s*[^)]*\.(n|count|length)\b/);
-      expect(src).not.toMatch(/setInterval|Next drawing/);
+      expect(src).not.toMatch(/setInterval|setTimeout\([^)]*nextDraw/);
     }
   });
   it('the routes: /results, and one screen for everything under it', () => {

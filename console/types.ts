@@ -5,6 +5,16 @@ export interface Overview { claims: Claim[]; active: ActiveRow[]; by_source: Rec
 export interface HistoryRow { id: string; source: string; status: string; starts_at: string; expires_at: string | null; created_at: string; created_by: string; note: string | null }
 export type History = { found: false } | { found: true; account: string; email: string; internal: boolean; pro_now: boolean; rows: HistoryRow[] };
 
+export interface Count { key: string; n: number }
+export interface MemberRow { email: string; account: string; joined: string; seen: string | null; stream: string | null; tag: string | null; pro: boolean }
+export interface Members { total: number; pro: number; free: number; active_7: number; active_30: number; never_opened: number; left_out: number; by_day: Count[]; by_stream: Count[]; by_tag: Count[]; found: number; page: number; rows: MemberRow[] }
+export interface Leads { total: number; on_list: number; unsubscribed: number; members: number; by_day: Count[]; by_stream: Count[]; by_page: Count[]; by_tag: Count[] }
+export interface LogRow { id: number; at: string; by: string; action: string; account: string | null; reason: string | null; meta: Record<string, unknown> }
+export interface OrderRow { id: string; account: string; email: string; pass: string; days: number; cents: number; currency: string; state: string; provider: string; created_at: string; paid_at: string | null; internal: boolean }
+export interface PassRow { id: string; days: number; cents: number; currency: string }
+export interface Orders { by_state: Count[]; rows: OrderRow[]; live: boolean; catalog: readonly PassRow[] }
+export type AdjustWhat = 'mark_paid' | 'cancel' | 'refund_mark';
+
 /** One door to the server. The live one calls console-pro; the sample one is in console/sample.ts. */
 export interface ConsoleApi {
   whoami(): Promise<{ operator: boolean; account: string }>;
@@ -13,6 +23,12 @@ export interface ConsoleApi {
   decide(claim: string, approve: boolean, reason: string): Promise<unknown>;
   grant(account: string, days: number, reason: string): Promise<unknown>;
   end(entitlement: string, reason: string): Promise<unknown>;
+  members(q: string, page: number): Promise<Members>;
+  list(): Promise<Leads>;
+  log(before: number | null): Promise<LogRow[]>;
+  orders(): Promise<Orders>;
+  orderCreate(account: string, pass: string): Promise<unknown>;
+  orderAdjust(order: string, what: AdjustWhat, reason: string): Promise<unknown>;
 }
 /** A refusal the operator may read as written ("A reason is required."). */
 export class Refused extends Error { constructor(message: string, readonly status: number) { super(message); } }

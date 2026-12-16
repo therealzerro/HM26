@@ -76,13 +76,36 @@ Items 1–6 are the operator's own word, one at a time, smoke after each. The co
 ## Ledger's answers (2026-12-15 3:59 PM) and what is built
 
 1. Sign-in: email link **plus an authenticator-app code**, required in version 1; the session is 12 hours. Built in `supabase/functions/_shared/consoleGate.ts` (checked on every call) and `console/live.ts`.
-2. `last_seen_at`: accepted (one daily write per member). Not built yet: MEMBERS tab.
-3. `pass` is the entitlement source name; `crypto` stays for later. In the database since OPS-12.
+2. `last_seen_at`: accepted (one daily write per member). Built in the MEMBERS draft (`2026_12_16_ops13b_…`).
+3. `pass` is the entitlement source name; `crypto` stays for later. **Correction 2026-12-15:** this line said it was in the database since OPS-12. It is not: the applied constraint allows crypto, facebook, admin, iap and operator_preview only. The payments draft adds it.
 4. Search by email and by the 8-character account id. Built: `console_find_member`.
 
 **PRO tab — built as files, on sample data (2026-12-15). Nothing applied, deployed or published.**
 `console/` (page, words, sample data, live door, build script; `npm run console:build -- --sample`), `supabase/functions/console-pro/`, `supabase/migrations/2026_12_15_ops13_console_pro.sql` (draft), `__tests__/console.test.ts`, pictures in `docs/ops13_console_shots/`.
 Not run against anything live: the sign-in door, the function, the migration. Before the console can be used: this migration, the `console-pro` deploy with `CONSOLE_ORIGIN` set to the console's address, authenticator codes switched on in the project's sign-in settings, the console's return address added to the allowed list, and a Pages project. All the operator's word.
+
+## All five tabs built as files (2026-12-15 evening, Q5 of the 8:57 PM order)
+
+MEMBERS, LIST, LOG and PAYMENTS are built on sample data; one server function (`console-pro`) serves every tab, so there is one deploy, not four. Differences from the plan above:
+- The pass catalog is `supabase/functions/_shared/passCatalog.ts`, not `constants/`, because the function must read it. It is empty.
+- `order-create` is not its own function: it is an action inside `console-pro`, so nothing a member can reach exists.
+- A confirmation with a bad signature is refused and NOT stored, so a stranger cannot fill the table.
+- "Extend" and "end" for a pass are the PRO tab's grant and end. PAYMENTS has mark paid, cancel, refund mark.
+- The price scan was not widened; there is no pass price to guard yet.
+
+## The one approval list: what the console needs before first use
+
+All five are the operator's own word or hand. PAYMENTS is not on it: its migration and `order-confirm` stay unapplied and undeployed.
+
+| # | Item | Whose hand |
+|---|---|---|
+| 1 | Apply two drafts in order, running the check file after each: `2026_12_15_ops13_console_pro.sql`, then `2026_12_16_ops13b_console_members_list_log.sql`. Before the second, compare the live `member_access()` with the m5f file. | his yes, then me |
+| 2 | Make a third Pages project and choose its address. | him |
+| 3 | Deploy `console-pro` with `CONSOLE_ORIGIN` set to that address. | his yes, then me; he sets the value |
+| 4 | Sign-in settings: switch on authenticator-app codes. | him |
+| 5 | Sign-in settings: add the console's address to the allowed return addresses. | him |
+
+Then he signs in once, scans the code, and the PRO tab should show the same claims as the app's Admin card.
 
 ## Open questions for Ledger (answered above)
 

@@ -299,6 +299,15 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Checks:** full suite 48 suites, 720/720 (8 new P3 tests). posted-order, pro-offer, search-site, brand-voice scans OK. Review pictures retaken: see the report on issue #3.
 - **Not done here:** nothing deployed; preview still shows `f2955a0` until the operator's member-deploy run.
 
+### OPS-13b / 13c — OPERATOR CONSOLE: MEMBERS, LIST, LOG, PAYMENTS (Ledger 2026-12-15 8:57 PM, Q5) — FILES ONLY on sample data. Nothing applied or deployed.
+- **MEMBERS:** totals, Free and Pro, active in 7 and 30 days, new per day, by state, by sign-up tag; list of 50 at a time, searched by part of an email or the account id. A member = an account whose sign-in link was opened; addresses that asked and never opened it are counted apart.
+- **LIST:** counts only of the daily-email list (day, state, page, tag, unsubscribed, also members). No address is sent to the page. **LOG:** every operator action, newest first.
+- **PAYMENTS, ready and OFF:** empty catalog, orders and events tables (draft), a receiver that answers 404 while `PAYMENTS_LIVE` is false, one test provider (HMAC over the exact bytes). Only a whole payment in the right currency grants; underpaid and late wait for the operator; a refund mark ends nobody.
+- **Drafts:** `2026_12_16_ops13b_console_members_list_log.sql` (adds `profiles.last_seen_at`; `member_access()` gains one line and becomes VOLATILE, the rest compared by a test) and `2026_12_16_ops13c_console_payments.sql`, each with a roll-back check file in `supabase/tests/`.
+- **Found:** the plan said the entitlement source `pass` was in the database since OPS-12. The OPS-12 file does not list it. Corrected in the plan; the payments draft adds it.
+- **Checked:** console tests 24 of 24; 20 pictures at 1280 and 390, 0 page errors, 0 overflow, 0 controls under 44 px, 0 requests outside the page. **NOT CHECKED: no SQL here has ever been run, on any database.** The check files do that after apply.
+- **Approval list** (five items, once): `docs/ops13_operator_console_plan.md`.
+
 ### MKT-114 — VIDEO AND SOCIAL HANDLES (Ledger 2026-12-15 8:06 PM, section 3; Q4 of the 8:57 PM order) — BUILT on the site and the web app, not deployed.
 - **Accounts:** `constants/social.ts`, one list for the app's Account rows, Home icon row and Record line, the site footer, `/about/` and the home page's `sameAs`. The Pro room address sits in `constants/proOffer.ts` (`PRO_ROOM_URL`), shown to Pro members only, never on the site.
 - **Video list:** `site/videos.ts` reads the channel's public feed once per live site build (one 5 s limit for feed and covers), keeps five whose titles pass the site word rules, and writes `/v/latest.json` (id and published date) plus our own copy of each cover. Any failure writes `[]`. `/v/*` answers the host of the site's "Log in" address only, cached 5 minutes. Channel id confirmed against the handle 12/15.

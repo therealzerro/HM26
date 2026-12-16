@@ -1,5 +1,5 @@
 /**
- * console-pro — Supabase Edge Function (OPS-13, operator console, PRO tab). WRITTEN, NOT DEPLOYED.
+ * console-pro — Supabase Edge Function (OPS-13, operator console, every tab). WRITTEN, NOT DEPLOYED.
  *
  * Every call, in this order, and nothing is read from the database before step 3 passes:
  *   1. the caller's own session token is checked with the auth server (the public key alone is refused);
@@ -9,10 +9,13 @@
  * Every write goes through ONE database function that also writes the operator_log row, in one transaction.
  *
  * Actions: whoami · overview · history { q } · decide { claim, approve, reason } · grant { account, days, reason }
- *          · end { entitlement, reason }
+ *          · end { entitlement, reason } · members { q, page } · list · log { before } · orders
+ *          · order_create { account, pass } (refused while the catalog is empty) · order_adjust { order, what, reason }
  * Logs: account id and action only. Never an email.
  */
 import { readClaims, secondFactorRefusal } from '../_shared/consoleGate.ts';
+import { PASS_CATALOG } from '../_shared/passCatalog.ts';
+import { ADJUST, PAYMENTS_LIVE, testProvider } from '../_shared/payments.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
@@ -26,13 +29,29 @@ const cors = (origin: string | null) => ({
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 });
 
-const FUNCTIONS: Record<string, (b: Record<string, unknown>) => [string, Record<string, unknown>] | null> = {
+/** Terms come from the catalog, never from the caller. `null` = bad request; a string = a rule said in plain words. */
+type Make = [string, Record<string, unknown>] | string | null;
+async function orderCreate(b: Record<string, unknown>): Promise<Make> {
+  if (typeof b.account !== 'string' || typeof b.pass !== 'string') return null;
+  const pass = PASS_CATALOG.find(p => p.id === b.pass);
+  if (!pass) return 'No such pass. The catalog is empty until lengths and prices are ruled.';
+  const id = crypto.randomUUID(), provider = testProvider('');
+  return ['order_create', { p_id: id, p_account: b.account, p_pass: pass.id, p_days: pass.days, p_cents: pass.cents, p_currency: pass.currency, p_provider: provider.name, p_ref: (await provider.createOrder(id)).ref }];
+}
+
+const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<Make>> = {
   whoami: () => ['console_whoami', {}],
   overview: () => ['console_pro_overview', {}],
   history: b => (typeof b.q === 'string' ? ['console_pro_history', { p_q: b.q }] : null),
   decide: b => (typeof b.claim === 'string' && typeof b.approve === 'boolean' && typeof b.reason === 'string' ? ['console_pro_decide', { p_claim: b.claim, p_approve: b.approve, p_reason: b.reason }] : null),
   grant: b => (typeof b.account === 'string' && typeof b.days === 'number' && typeof b.reason === 'string' ? ['console_pro_grant', { p_account: b.account, p_days: b.days, p_reason: b.reason }] : null),
   end: b => (typeof b.entitlement === 'string' && typeof b.reason === 'string' ? ['console_pro_end', { p_entitlement: b.entitlement, p_reason: b.reason }] : null),
+  members: b => (typeof b.q === 'string' && Number.isInteger(b.page) ? ['console_members', { p_q: b.q, p_page: b.page }] : null),
+  list: () => ['console_list', {}],
+  log: b => (b.before === null || Number.isInteger(b.before) ? ['console_log', { p_before: b.before }] : null),
+  orders: () => ['console_orders', {}],
+  order_create: orderCreate,
+  order_adjust: b => (typeof b.order === 'string' && typeof b.what === 'string' && b.what in ADJUST && typeof b.reason === 'string' ? ['console_order_adjust', { p_order: b.order, p_what: b.what, p_reason: b.reason }] : null),
 };
 
 Deno.serve(async (req: Request) => {
@@ -55,9 +74,10 @@ Deno.serve(async (req: Request) => {
   if (refusal) return json(401, { error: refusal });
 
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
-  const make = body && typeof body.action === 'string' ? FUNCTIONS[body.action] : undefined;
-  const call = make ? make(body!) : null;
+  const make = body && typeof body.action === 'string' && Object.hasOwn(FUNCTIONS, body.action) ? FUNCTIONS[body.action] : undefined;
+  const call = make ? await make(body!) : null;
   if (!call) return json(400, { error: 'bad request' });
+  if (typeof call === 'string') return json(422, { error: call });
 
   // 3. The database function checks the operator list itself, on every call, before it reads or writes anything.
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${call[0]}`, {
@@ -74,5 +94,7 @@ Deno.serve(async (req: Request) => {
     return json(said.code === 'P0001' ? 422 : 500, { error: said.code === 'P0001' ? said.message : 'try again' });
   }
   console.log(`[console-pro] ${user.id}: ${body!.action}`);
+  // The PAYMENTS tab also shows the switch and the catalog, which live in code.
+  if (body!.action === 'orders') return json(200, { ...JSON.parse(text), live: PAYMENTS_LIVE, catalog: PASS_CATALOG });
   return new Response(text || 'null', { status: 200, headers });
 });

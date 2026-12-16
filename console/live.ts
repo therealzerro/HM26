@@ -68,5 +68,11 @@ export function liveApi(s: () => Session | null): ConsoleApi {
     decide: (claim, approve, reason) => call('decide', { claim, approve, reason }),
     grant: (account, days, reason) => call('grant', { account, days, reason }),
     end: (entitlement, reason) => call('end', { entitlement, reason }),
+    members: (q, page) => call('members', { q, page }),
+    list: () => call('list'),
+    log: before => call('log', { before }),
+    orders: () => call('orders'),
+    orderCreate: (account, pass) => call('order_create', { account, pass }),
+    orderAdjust: (order, what, reason) => call('order_adjust', { order, what, reason }),
   };
 }

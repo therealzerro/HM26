@@ -3,14 +3,14 @@
  * It keeps the same rules the database functions keep (a reason of 3 characters or more; days 1 to 366), so the
  * screens can be exercised. It is compiled into the SAMPLE build only (console/build.ts --sample).
  */
-import { Refused, type ActiveRow, type Claim, type ConsoleApi, type HistoryRow } from './types';
+import { Refused, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberRow, type OrderRow } from './types';
 
 const day = 86_400_000;
 const iso = (offsetDays: number, now: number) => new Date(now + offsetDays * day).toISOString();
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const member = (n: number) => ({ email: `member${n}@example.com`, account: (0xA1000000 + n * 7919).toString(16).toUpperCase().slice(0, 8) });
 
-export function sampleApi(now: number = Date.now()): ConsoleApi & { log: { action: string; target: string; reason: string }[] } {
+export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { action: string; target: string; reason: string }[] } {
   const claims: Claim[] = [3, 8].map((n, i) => ({ id: id(100 + n), created_at: iso(-1 - i, now), ...member(n) }));
   const rows: (HistoryRow & { user: number })[] = [
     { user: 1, id: id(1), source: 'facebook', status: 'active', starts_at: iso(-40, now), expires_at: null, created_at: iso(-40, now), created_by: 'roster', note: null },
@@ -19,13 +19,28 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { log: { actio
     { user: 4, id: id(4), source: 'admin', status: 'revoked', starts_at: iso(-60, now), expires_at: iso(-30, now), created_at: iso(-60, now), created_by: 'console:SAMPLE00', note: 'trial | revoked by console:SAMPLE00: asked to stop' },
     { user: 5, id: id(5), source: 'pass', status: 'active', starts_at: iso(-10, now), expires_at: iso(20, now), created_at: iso(-10, now), created_by: 'order', note: null },
   ];
-  const log: { action: string; target: string; reason: string }[] = [];
+  const writes: { action: string; target: string; reason: string }[] = [];
   const live = (r: HistoryRow) => r.status === 'active' && (r.expires_at === null || Date.parse(r.expires_at) > now);
   const need = (reason: string) => { if (reason.trim().length < 3) throw new Refused('A reason is required.', 422); };
   const find = (q: string) => [1, 2, 3, 4, 5, 8].find(n => { const m = member(n); return m.email === q.trim().toLowerCase() || m.account === q.trim().toUpperCase(); });
   let next = 50;
+  // Every write leaves one row, as in the database.
+  const full: LogRow[] = [];
+  const write = (action: string, target: string, reason: string, account: string | null, meta: Record<string, unknown> = {}) => {
+    writes.push({ action, target, reason: reason.trim() });
+    full.push({ id: full.length + 1, at: new Date(now).toISOString(), by: 'SAMPLE00', action, account, reason: reason.trim(), meta });
+  };
+  for (let i = 0; i < 53; i++) full.push({ id: i + 1, at: iso(-60 + i, now), by: 'SAMPLE00', action: ['claim_approved', 'pro_granted', 'pro_ended'][i % 3], account: member(1 + (i % 5)).account, reason: ['Facebook subscription confirmed', 'support: missed week', 'asked to stop'][i % 3], meta: {} });
+  const STATES = ['FL', 'TX', 'NY', 'GA', 'PA', null], TAGS = ['fb_group', 'fb_page', 'email', null];
+  const everyone = (): MemberRow[] => Array.from({ length: 64 }, (_, i) => i + 1).map(n => ({ ...member(n), joined: iso(-n * 0.9, now), seen: n % 6 === 0 ? iso(-20 - n, now) : iso(-(n % 9), now), stream: STATES[n % 6], tag: TAGS[n % 4], pro: rows.some(x => x.user === n && live(x)) }));
+  const count = (xs: (string | null)[], none: string): Count[] => [...xs.reduce((m, x) => m.set(x ?? none, (m.get(x ?? none) ?? 0) + 1), new Map<string, number>())].map(([key, n]) => ({ key, n })).sort((a, b) => b.n - a.n || a.key.localeCompare(b.key));
+  const byDay = (xs: string[]) => count(xs.filter(x => Date.parse(x) > now - 30 * day).map(x => new Date(x).toLocaleDateString('en-CA', { timeZone: 'America/New_York' })), '').sort((a, b) => b.key.localeCompare(a.key));
+  // Invented passes, so the screen can be exercised. The real catalog is empty.
+  const passes = [{ id: 'sample-30', days: 30, cents: 1000, currency: 'USD' }, { id: 'sample-90', days: 90, cents: 2500, currency: 'USD' }];
+  const orders: OrderRow[] = (['underpaid', 'late', 'paid', 'pending', 'expired'] as const).map((state, i) => { const p = passes[i % 2]; return { id: id(200 + i), ...member(i + 1), pass: p.id, days: p.days, cents: p.cents, currency: p.currency, state, provider: 'test', created_at: iso(-i - 1, now), paid_at: state === 'paid' ? iso(-2, now) : null, internal: false }; });
+  const grantPass = (o: OrderRow) => { const n = find(o.account); if (n !== undefined) rows.push({ user: n, id: id(next++), source: 'pass', status: 'active', starts_at: iso(0, now), expires_at: iso(o.days, now), created_at: iso(0, now), created_by: 'console:SAMPLE00', note: 'pass ' + o.pass }); };
   return {
-    log,
+    writes,
     whoami: async () => ({ operator: true, account: 'SAMPLE00' }),
     overview: async () => {
       const active: ActiveRow[] = rows.filter(live).map(r => ({ id: r.id, ...member(r.user), source: r.source, starts_at: r.starts_at, expires_at: r.expires_at, linked: r.source === 'facebook', note: r.note }));
@@ -46,7 +61,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { log: { actio
       const [c] = claims.splice(i, 1);
       const n = [3, 8].find(x => member(x).account === c.account)!;
       if (approve) rows.push({ user: n, id: id(next++), source: 'facebook', status: 'active', starts_at: iso(0, now), expires_at: null, created_at: iso(0, now), created_by: 'console:SAMPLE00', note: 'claim approved by hand' });
-      log.push({ action: approve ? 'claim_approved' : 'claim_rejected', target: claim, reason: reason.trim() });
+      write(approve ? 'claim_approved' : 'claim_rejected', claim, reason, c.account);
       return approve ? 'granted' : 'declined';
     },
     grant: async (account, days, reason) => {
@@ -55,7 +70,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { log: { actio
       need(reason);
       if (!Number.isInteger(days) || days < 1 || days > 366) throw new Refused('Days must be 1 to 366.', 422);
       rows.push({ user: n, id: id(next++), source: 'admin', status: 'active', starts_at: iso(0, now), expires_at: iso(days, now), created_at: iso(0, now), created_by: 'console:SAMPLE00', note: reason.trim() });
-      log.push({ action: 'pro_granted', target: member(n).account, reason: reason.trim() });
+      write('pro_granted', member(n).account, reason, member(n).account, { days });
       return iso(days, now);
     },
     end: async (entitlement, reason) => {
@@ -63,8 +78,39 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { log: { actio
       const r = rows.find(x => x.id === entitlement && x.status === 'active');
       if (!r) throw new Refused('That Pro grant is not active.', 422);
       r.status = 'revoked';
-      log.push({ action: 'pro_ended', target: entitlement, reason: reason.trim() });
+      write('pro_ended', entitlement, reason, member(r.user).account);
       return null;
+    },
+    members: async (q, page) => {
+      const all = everyone(), s = q.trim().toLowerCase();
+      const hit = all.filter(m => !s || m.email.includes(s) || m.account.toLowerCase() === s);
+      const since = (d: number) => all.filter(m => m.seen && Date.parse(m.seen) > now - d * day).length;
+      const pro = all.filter(m => m.pro).length;
+      return { total: all.length, pro, free: all.length - pro, active_7: since(7), active_30: since(30), never_opened: 5, left_out: 1, by_day: byDay(all.map(m => m.joined)), by_stream: count(all.map(m => m.stream), 'none chosen'), by_tag: count(all.map(m => m.tag), 'no tag'), found: hit.length, page, rows: hit.slice(page * 50, page * 50 + 50) };
+    },
+    list: async () => {
+      const n = Array.from({ length: 41 }, (_, i) => i);
+      return { total: 41, on_list: 38, unsubscribed: 3, members: 12, by_day: byDay(n.map(i => iso(-i * 0.6, now))), by_stream: count(n.map(i => ['florida', 'texas', 'georgia', null][i % 4]), 'none given'), by_page: count(n.map(i => ['site_home', 'join', 'site_stream'][i % 3]), ''), by_tag: count(n.map(i => TAGS[i % 4]), 'no tag') };
+    },
+    log: async before => [...full].sort((a, b) => b.id - a.id).filter(x => before === null || x.id < before).slice(0, 50),
+    orders: async () => ({ live: false, catalog: passes, by_state: count(orders.map(o => o.state), ''), rows: [...orders].sort((a, b) => Number(['underpaid', 'late'].includes(b.state)) - Number(['underpaid', 'late'].includes(a.state)) || b.created_at.localeCompare(a.created_at)) }),
+    orderCreate: async (account, pass) => {
+      const n = find(account), p = passes.find(x => x.id === pass);
+      if (n === undefined) throw new Refused('No single account matches that email or account id.', 422);
+      if (!p) throw new Refused('No such pass. The catalog is empty until lengths and prices are ruled.', 422);
+      orders.push({ id: id(next++), ...member(n), pass: p.id, days: p.days, cents: p.cents, currency: p.currency, state: 'created', provider: 'test', created_at: iso(0, now), paid_at: null, internal: false });
+      write('order_created', member(n).account, 'test order', member(n).account);
+      return null;
+    },
+    orderAdjust: async (order, what, reason) => {
+      need(reason);
+      const o = orders.find(x => x.id === order);
+      const may: Record<AdjustWhat, [string[], string]> = { mark_paid: [['created', 'pending', 'underpaid', 'late', 'expired', 'failed'], 'paid'], cancel: [['created', 'pending', 'underpaid', 'late'], 'cancelled'], refund_mark: [['paid', 'underpaid', 'late'], 'refunded'] };
+      if (!o || !may[what][0].includes(o.state)) throw new Refused('That cannot be done to this order.', 422);
+      o.state = may[what][1];
+      if (o.state === 'paid') grantPass(o);
+      write('order_' + o.state, o.account, reason, o.account, { order });
+      return o.state;
     },
   };
 }

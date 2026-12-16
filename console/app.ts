@@ -1,10 +1,10 @@
 /**
- * OPS-13 — operator console, version 1: the gate and the PRO tab. A plain web page; no framework.
+ * OPS-13 — operator console, version 1: the gate and the five tabs. A plain web page; no framework.
  * It imports nothing from app/, components/ or lib/, and the member build cannot import this folder (metro stops it).
  * Every text goes on the page through textContent: nothing a member typed is ever read as markup.
  */
 import { COPY as C } from './copy';
-import { Refused, type ConsoleApi, type History, type Overview } from './types';
+import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type LogRow, type OrderRow, type Overview } from './types';
 import { sampleApi } from './sample';
 import * as live from './live';
 
@@ -93,12 +93,88 @@ async function proTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void):
   host.replaceChildren(totals, claims, slot, h('section', null, h('h2', null, P.grant), gform), active, h('section', null, h('h2', null, P.history), hform, hout));
 }
 
+const total = (n: number, word: string) => h('span', null, h('b', null, n.toLocaleString('en-US')), ' ' + word);
+const counts = (title: string, rows: Count[], empty: string) => h('section', { class: 'counts' }, h('h2', null, title),
+  rows.length ? h('dl', null, ...rows.flatMap(r => [h('dt', null, r.key), h('dd', null, r.n.toLocaleString('en-US'))])) : h('p', { class: 'empty' }, empty));
+const stamp = (iso: string) => new Date(iso).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET';
+/** Runs a load; a refused one closes the console, any other failure says so in place. Returns null when it did not load. */
+async function load<T>(get: () => Promise<T>, host: HTMLElement, onClosed: () => void): Promise<T | null> {
+  try { return await get(); } catch (e) {
+    if (e instanceof Refused && (e.status === 401 || e.status === 403)) onClosed(); else host.replaceChildren(h('p', { class: 'said', role: 'alert' }, C.failed));
+    return null;
+  }
+}
+
+async function membersTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void, q = '', page = 0): Promise<void> {
+  const M = C.members;
+  const m = await load(() => api.members(q, page), host, onClosed); if (!m) return;
+  const f = field(M.q, { type: 'search', autocomplete: 'off' }); f.i.value = q;
+  const form = h('form', { class: 'find' }, f.el, h('button', { type: 'submit' }, M.search));
+  form.addEventListener('submit', ev => { ev.preventDefault(); void membersTab(api, host, onClosed, f.i.value.trim(), 0); });
+  const to = (p: number) => () => { void membersTab(api, host, onClosed, q, p); };
+  host.replaceChildren(
+    h('section', null, h('h2', null, M.totals), h('p', { class: 'totals' }, total(m.total, M.total), total(m.free, M.free), total(m.pro, M.pro), total(m.active_7, M.active7), total(m.active_30, M.active30)),
+      h('p', { class: 'fine' }, P.leftOut.replace('{n}', String(m.left_out))), h('p', { class: 'fine' }, M.neverOpened.replace('{n}', String(m.never_opened))), h('p', { class: 'fine' }, M.activeNote)),
+    h('section', null, h('h2', null, M.find), form),
+    h('section', null, h('h2', null, M.list), h('p', { class: 'fine' }, M.found.replace('{n}', String(m.found))),
+      table([M.col.email, M.col.id, M.col.tier, M.col.joined, M.col.seen, M.col.stream, M.col.tag],
+        m.rows.map(r => [r.email, r.account, r.pro ? M.pro : M.free, when(r.joined), r.seen ? when(r.seen) : '', r.stream ?? '', r.tag ?? '']), M.none),
+      (m.page > 0 || (m.page + 1) * 50 < m.found) && h('div', { class: 'row pager' }, m.page > 0 && button(M.newer, to(m.page - 1)), (m.page + 1) * 50 < m.found && button(M.older, to(m.page + 1)))),
+    h('div', { class: 'grid' }, counts(M.byDay, m.by_day, C.list.none), counts(M.byStream, m.by_stream, C.list.none), counts(M.byTag, m.by_tag, C.list.none)));
+}
+
+async function listTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
+  const L = C.list;
+  const l = await load(() => api.list(), host, onClosed); if (!l) return;
+  host.replaceChildren(
+    h('section', null, h('h2', null, L.totals), h('p', { class: 'totals' }, total(l.on_list, L.onList), total(l.unsubscribed, L.unsubscribed), total(l.members, L.members), total(l.total, L.all)), h('p', { class: 'fine' }, L.note)),
+    h('div', { class: 'grid' }, counts(L.byDay, l.by_day, L.none), counts(L.byStream, l.by_stream, L.none), counts(L.byPage, l.by_page, L.none), counts(L.byTag, l.by_tag, L.none)));
+}
+
+async function logTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void, seen: LogRow[] = []): Promise<void> {
+  const G = C.log;
+  const more = await load(() => api.log(seen.length ? seen[seen.length - 1].id : null), host, onClosed); if (!more) return;
+  const rows = [...seen, ...more];
+  host.replaceChildren(h('section', null, h('h2', null, G.title),
+    table([G.col.at, G.col.by, G.col.action, G.col.id, G.col.reason], rows.map(r => [stamp(r.at), r.by, G.action[r.action] ?? r.action, r.account ?? '', r.reason ?? '']), G.none),
+    more.length === 50 && h('div', { class: 'row pager' }, button(G.older, () => { void logTab(api, host, onClosed, rows); }))));
+}
+
+const MAY: Record<AdjustWhat, string[]> = { mark_paid: ['created', 'pending', 'underpaid', 'late', 'expired', 'failed'], cancel: ['created', 'pending', 'underpaid', 'late'], refund_mark: ['paid', 'underpaid', 'late'] };
+async function paymentsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
+  const Y = C.payments;
+  const o = await load(() => api.orders(), host, onClosed); if (!o) return;
+  const again = () => { void paymentsTab(api, host, onClosed); };
+  const slot = h('div', null);
+  const money = (cents: number, cur: string) => (cents / 100).toLocaleString('en-US', { style: 'currency', currency: cur });
+  const acts = (r: OrderRow) => h('div', { class: 'row' }, ...(Object.keys(MAY) as AdjustWhat[]).filter(w => MAY[w].includes(r.state)).map(w => button(Y.what[w], () => {
+    slot.replaceChildren(askReason(`${Y.what[w]} · ${r.account}`, why => api.orderAdjust(r.id, w, why), again)); slot.scrollIntoView({ block: 'nearest' });
+  })));
+  let make: Kid = null;
+  if (o.catalog.length) {
+    const acct = field(P.account, { type: 'text', autocomplete: 'off', required: '' }), said = h('p', { class: 'said', role: 'status' });
+    const pick = h('select', null, ...o.catalog.map(p => h('option', { value: p.id }, `${Y.days.replace('{n}', String(p.days))}, ${money(p.cents, p.currency)}`)));
+    const f = h('form', { class: 'grant' }, acct.el, h('label', null, h('span', null, Y.pass), pick), h('button', { type: 'submit' }, Y.makeBtn), said);
+    f.addEventListener('submit', async ev => { ev.preventDefault(); try { await api.orderCreate(acct.i.value, pick.value); again(); } catch (e) { said.textContent = e instanceof Refused ? e.message : 'Try again.'; } });
+    make = h('section', null, h('h2', null, Y.make), f);
+  }
+  host.replaceChildren(
+    h('p', { class: o.live ? 'fine' : 'off', role: 'note' }, o.live ? Y.on : Y.off),
+    h('section', null, h('h2', null, Y.catalog), o.catalog.length ? h('ul', null, ...o.catalog.map(p => h('li', null, `${p.id}: ${Y.days.replace('{n}', String(p.days))}, ${money(p.cents, p.currency)}`))) : h('p', { class: 'empty' }, Y.noCatalog)),
+    h('section', null, h('h2', null, Y.orders), o.by_state.length > 0 && h('p', { class: 'totals' }, ...o.by_state.map(s => total(s.n, s.key))), h('p', { class: 'fine' }, Y.waits), h('p', { class: 'fine' }, Y.refundNote),
+      table([Y.col.made, Y.col.member, Y.col.id, Y.col.pass, Y.col.amount, Y.col.state, ''], o.rows.map(r => [when(r.created_at), r.email, r.account, r.pass, money(r.cents, r.currency), r.state, acts(r)]), Y.noOrders)),
+    slot, ...(make ? [make] : []));
+}
+
+const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void) => Promise<void>> = { pro: proTab, members: membersTab, list: listTab, log: logTab, payments: paymentsTab };
 function shell(api: ConsoleApi, account: string, onSignOut: () => void, onClosed: () => void): void {
-  const body = h('main', null);
+  let body = h('main', null);
   const tabs = Object.entries(C.tabs).map(([k, label]) => {
     const b = button(label, () => {
       tabs.forEach(t => t.setAttribute('aria-selected', String(t === b)));
-      if (k === 'pro') void proTab(api, body, onClosed); else body.replaceChildren(h('p', { class: 'empty' }, C.notBuilt));
+      // A fresh panel each time, so a slow answer for one tab can never land in another.
+      const next = h('main', null); body.replaceWith(next); body = next;
+      void TABS[k](api, next, onClosed);
     });
     b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === 'pro'));
     return b;

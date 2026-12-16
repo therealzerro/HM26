@@ -25,7 +25,7 @@ const types: Record<string, string> = { html: 'text/html', js: 'text/javascript'
     const shot = async (name: string) => {
       await page.screenshot({ path: join(out, `${name}__${w}.png`), fullPage: true });
       const m = await page.evaluate(() => ({ overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        small: [...document.querySelectorAll('button,input')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.height < 44 || r.width < 44); }).length }));
+        small: [...document.querySelectorAll('button,input,select')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.height < 44 || r.width < 44); }).length }));
       report.push({ name, w, ...m });
     };
     await page.goto('http://console.test/');
@@ -43,8 +43,16 @@ const types: Record<string, string> = { html: 'text/html', js: 'text/javascript'
     await page.getByRole('button', { name: 'Find' }).click();
     await page.getByText('Free now').or(page.getByText('Pro now').last()).first().waitFor();
     await shot('03_after_approve_and_history');
-    await page.getByRole('tab', { name: 'MEMBERS' }).click();
-    await shot('04_members_not_built');
+    const tab = async (name: string, wait: string) => { await page.getByRole('tab', { name }).click(); await page.getByText(wait, { exact: true }).first().waitFor(); };
+    await tab('MEMBERS', 'Member list'); await shot('04_members');
+    await page.getByRole('button', { name: 'Older' }).click(); await page.getByRole('button', { name: 'Newer' }).waitFor();
+    await page.getByLabel('Part of an email, or the 8-character account id').fill('member4@'); await page.getByRole('button', { name: 'Search' }).click();
+    await page.getByText('1 found').waitFor(); await shot('05_members_search');
+    await tab('LIST', 'Daily email list'); await shot('06_list');
+    await tab('LOG', 'Every operator action'); await page.getByRole('button', { name: 'Older' }).click(); await page.getByRole('button', { name: 'Older' }).waitFor({ state: 'detached' }); await shot('07_log_all');
+    await tab('PAYMENTS', 'Pass catalog'); await page.getByRole('button', { name: 'Mark paid' }).first().click(); await shot('08_payments_reason');
+    await page.getByLabel(/^Reason for/).fill('late but whole'); await page.getByRole('button', { name: 'Confirm' }).click(); await page.getByText('Reason for').waitFor({ state: 'detached' });
+    await shot('09_payments_after');
     report.push({ w, errors, outside });
     await ctx.close();
   }

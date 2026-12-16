@@ -40,6 +40,9 @@ import { lintCaption, STATE_CODES } from '../lib/social/brandLint';
 const STATE_CODES_COMPLETE = new Set([
   ...STATE_CODES,
   'AL','AK','HI','IN','MA','ME','MT','NH','OH','OK','OR','PA','RI','UT','WY',
+  // Canadian provinces (2026-12-16): "QC 1×" and "ON 1×" showed on that day's
+  // public All-Day cut. "W.Canada" is not code-shaped; both rules name it.
+  'ON','QC','BC','AB','SK','MB','NB','NS','NL','PE',
 ]);
 
 /**
@@ -171,7 +174,7 @@ export async function installRelabel(page: Page): Promise<void> {
       t = t.replace(/\\s*·\\s*(ALL-?DAY|MIDDAY|EVENING)\\s*$/i, '');
       // State codes in the resolution trail: suppressed, counts kept — the
       // jurisdiction FOOTPRINT is methodology, the attribution is the risk.
-      t = t.replace(/\\b[A-Z]{2}(?=\\s*\\d{1,3}\\s*\\u00d7)/g, '').replace(/\\u00d7\\s{2,}/g, '\\u00d7 ');
+      t = t.replace(/\\b(?:[A-Z]{2}|W\\.Canada)(?=\\s*\\d{1,3}\\s*\\u00d7)/g, '').replace(/\\u00d7\\s{2,}/g, '\\u00d7 ');
       // BUG-189 (2026-10-24) — the same-day MATCH stamp in PickDetailModal
       // carries formatHitContext(): "10/24 DC Midday". It only renders when the
       // run goes AFTER the midday import (every earlier public cut ran in the
@@ -195,7 +198,7 @@ export async function installRelabel(page: Page): Promise<void> {
     // the audit still flags on "VT". Any-token mirrors the audit's own rule.
     const isStateAttribution = t => {
       const tokens = t.trim().split(/[,\\s/]+/).filter(Boolean);
-      return tokens.length >= 1 && tokens.every(x => /^[A-Z]{2}$/.test(x)) && tokens.some(x => STATES.has(x));
+      return tokens.length >= 1 && tokens.every(x => /^(?:[A-Z]{2}|W\\.Canada)$/.test(x)) && tokens.some(x => x === 'W.Canada' || STATES.has(x));
     };
     const relabelLeaf = el => {
       if (el.dataset && el.dataset.hmBolt) return;
@@ -383,14 +386,14 @@ export async function assertPublicClean(page: Page, where: string): Promise<void
       violations.push(`"${t}" — ${v.term} (${v.rule})`);
     }
     if (/^\s*(ALL-?DAY|MIDDAY|EVENING)\s*$/i.test(t)) violations.push(`"${t}" — session label survived the drop`);
-    if (/\b[A-Z]{2}\s*\d{1,3}\s*×/.test(t)) violations.push(`"${t}" — state attribution survived suppression`);
+    if (/\b(?:[A-Z]{2}|W\.Canada)\s*\d{1,3}\s*×/.test(t)) violations.push(`"${t}" — state attribution survived suppression`);
     // Attribution-SHAPED strings against the COMPLETE state set — this is the
     // audit half of the suppression above, and it must use the same set and
     // the same shape rule or an OK/ME/NH chip passes the gate the way "OK 1×"
     // did on the first public render. Shape-gated, so caps prose ("RESOLVED
     // IN · LAST 30 DAYS") can never collide.
     const toks = t.trim().split(/[,\s/·]+/).filter(Boolean);
-    if (toks.length >= 1 && toks.every(x => /^[A-Z]{2}$/.test(x)) && toks.some(x => COMPLETE.has(x))) {
+    if (toks.length >= 1 && toks.every(x => /^(?:[A-Z]{2}|W\.Canada)$/.test(x)) && toks.some(x => x === 'W.Canada' || COMPLETE.has(x))) {
       violations.push(`"${t}" — state attribution (complete-set) survived suppression`);
     }
   }

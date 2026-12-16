@@ -52,6 +52,11 @@ describe('the hard gate at the build', () => {
     expect(g.boards.filter(b => b.slate_date === 'A').map(b => b.rank)).toEqual([1]);
     expect(g.boards.filter(b => b.slate_date === 'B').map(b => b.rank)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(g.matches.map(m => `${m.slate_date}${m.rank}`)).toEqual(['A1', 'B4']);
+    // The one exception (operator, 2026-12-16): a number with a straight match on a board set before that draw opens at once, with its straight matches only.
+    const st = (rank: number, type: 'straight' | 'box', after_draw = false) => ({ slate_date: 'A', scope: 'allday' as const, rank, posted_order: '111', jurisdiction: 'NM', session: 'midday' as const, match_type: type, after_draw });
+    const x = hardGate({ ...d, matches: [...d.matches, st(5, 'straight'), st(5, 'box'), st(3, 'straight', true)] });
+    expect(x.boards.filter(b => b.slate_date === 'A').map(b => b.rank)).toEqual([1, 5]);            // 3 matched on a board set after its draw: stays covered
+    expect(x.matches.filter(m => m.slate_date === 'A').map(m => `${m.rank}${m.match_type}`)).toEqual(['1box', '5straight']);
     // a board with no day row at all is treated as not graded
     expect(hardGate({ ...d, days: [] }).boards.map(b => b.rank).every(r => r === 1)).toBe(true);
   });

@@ -386,17 +386,18 @@ const CARD = {
 function openTile(r: BoardRow, m: MatchRow | undefined, graded: boolean): string {
   const name = `Number posted ${ORD[r.rank - 1]}: ${spaced(r.posted_order)}${m ? `, ${m.match_type} match in ${streamLabel(m.jurisdiction)} ${m.session}` : graded ? ', no match' : ''}`;
   const cls = m ? (m.match_type === 'straight' ? ' st' : ' bx') : graded ? ' ms' : '';
-  const under = graded ? (m ? labelOf(m) : CARD.noMatch) : r.energy ? `Energy ${Math.round(r.energy)}` : '';
+  const under = m ? labelOf(m) : graded ? CARD.noMatch : r.energy ? `Energy ${Math.round(r.energy)}` : '';
   return `<div class="tl${cls}" role="img" aria-label="${esc(name)}"><i>#${r.rank}</i><b>${esc(r.posted_order)}</b><u>${under}</u></div>`;
 }
 /** A covered tile: three blank blocks, the lock and its label. No digit, blurred or otherwise, is in it. */
 const coveredTile = (n: number) => `<div class="tl cv"><span class="vh">Number posted ${ORD[n - 1]}, covered.</span><i>#${n}</i><b><s></s><s></s><s></s></b><u>${LOCK}${CARD.covered}</u></div>`;
 function tiles(s: Shown): string {
   // Belt and braces: the loader already dropped rows 2 to 6 of an ungraded board (site/data.ts hardGate).
-  const open = s.final ? s.rows : s.rows.filter(r => r.rank === 1);
+  // Before the day is final it holds the 1st and any number that has made a straight match (the one exception).
+  const open = s.final ? s.rows : s.rows.filter(r => r.rank === 1 || s.matches.some(m => m.rank === r.rank && m.match_type === 'straight'));
   return `<div class="tiles" data-tiles data-board="allday:${s.date}">${[1, 2, 3, 4, 5, 6].map(n => {
     const r = open.find(x => x.rank === n);
-    return r ? openTile(r, s.final ? best(s.matches, n) : undefined, s.final) : coveredTile(n);
+    return r ? openTile(r, best(s.matches, n), s.final) : coveredTile(n);
   }).join('')}</div>`;
 }
 const cardHead = (s: Shown | null, set: SetAt | null, today: string) =>
@@ -404,7 +405,8 @@ const cardHead = (s: Shown | null, set: SetAt | null, today: string) =>
 interface CardState { st: 'a' | 'b' | 'd' | 'e'; today: Shown | null; last: Shown | null }
 function shownOn(ctx: Ctx, date: string): Shown {
   const final = isFinal(ctx.data, date, 'allday');
-  return { date, isToday: date === ctx.today, final, rows: rowsFor(ctx.data, date, 'allday'), matches: final ? matchesFor(ctx.data, date, 'allday') : [] };
+  const all = matchesFor(ctx.data, date, 'allday');
+  return { date, isToday: date === ctx.today, final, rows: rowsFor(ctx.data, date, 'allday'), matches: final ? all : all.filter(m => m.match_type === 'straight' && !m.after_draw) };
 }
 export function cardState(ctx: Ctx): CardState {
   const dates = boardDates(ctx.data, 'allday');
@@ -430,9 +432,11 @@ export function boardCard(ctx: Ctx, page: SourcePage, type: PageType, o: { strea
 ${old ? `<p class="bn" data-old>${k.st === 'a' ? CARD.notYet : CARD.notPosted}</p>` : ''}${k.st === 'a' && shown ? `<p class="by mono" data-old>${esc(label)}</p>` : ''}
 ${shown ? tiles(shown) : '<div class="tiles" data-tiles></div>'}${old ? `<template>${coveredTile(2)}</template>` : ''}</div>
 <p class="stamp" data-stamp${stampText ? '' : ' hidden'}>${esc(stampText)}</p>
-${leadOpen() ? `<p class="covl"><span>${BOLT}${WELCOME.covered}</span><a class="btn" href="#email" data-open>${WELCOME.open}</a></p>` : ''}
+${leadOpen() ? `<p class="covl"><span>${BOLT}${coveredLine(k.today)}</span><a class="btn" href="#email" data-open>${WELCOME.open}</a></p>` : ''}
 ${emailBox(ctx, page, type, o)}</section>`;
 }
+/** "5 of today's 6 are covered", less any number already opened by a straight match. */
+const coveredLine = (s: Shown | null) => { const n = s && !s.final ? 6 - new Set([1, ...s.matches.filter(m => m.match_type === 'straight').map(m => m.rank)]).size : 5; return WELCOME.covered.replace('5', String(n)); };
 const gateRow = (label: string, id: string) => `<button class="grow" type="button" data-gate aria-expanded="false" aria-controls="${id}"><span>${esc(label)}</span><span class="tag">${LOCK}Free members</span></button>`;
 const proRow = (label: string) => `<a class="grow" href="/pro/"><span>${esc(label)}</span><span class="tag p">${LOCK}Pro</span></a>`;
 
@@ -499,7 +503,7 @@ const WELCOME = {
   /** EXACT: was "then posts the six with the top scores". Limits on repeats and doubles also decide which six post. */
   sub: (places: number) => `Each morning the ZK6 engine scores every three-digit combination against the draws from ${places} states and provinces, then posts six of the top scores. Free.`,
   doorSix: "See today's six free", doorApp: 'Log in free',
-  proofH: 'Recent straight matches', proofOn: "on that morning's board", proofNote: 'Every match and every miss is on the record.',
+  proofH: 'Recent straight matches', proofOn: "on that morning's board", proofToday: "Today, on this morning's board", proofNote: 'Every match and every miss is on the record.',
   boardH: "Today's board", covered: "5 of today's 6 are covered", open: 'Open them',
   howH: 'How it works',
   steps: (games: number, places: number, draws: number): [string, string][] => [
@@ -550,7 +554,7 @@ export function straightRows(ctx: Ctx, most: number, codes?: string[]): MatchRow
   const from = dayMinus(ctx.today, 30), seen = new Set<string>();
   return ctx.data.matches
     .filter(m => m.scope === 'allday' && m.match_type === 'straight' && !m.after_draw && m.slate_date >= from && (!codes || codes.includes(m.jurisdiction))
-      && isFinal(ctx.data, m.slate_date, 'allday') && onTime(rowsFor(ctx.data, m.slate_date, 'allday'), ctx.data.cutoffs))
+      && onTime(rowsFor(ctx.data, m.slate_date, 'allday'), ctx.data.cutoffs))   // not only fully graded days: a straight match shows once its draw is in (operator, 2026-12-16)
     .sort((a, b) => b.slate_date.localeCompare(a.slate_date) || a.session.localeCompare(b.session) || a.rank - b.rank || a.jurisdiction.localeCompare(b.jurisdiction))
     .filter(m => { const k = `${m.slate_date}|${m.rank}|${m.jurisdiction}|${m.session}`; return !seen.has(k) && !!seen.add(k); })
     .slice(0, most);
@@ -558,7 +562,7 @@ export function straightRows(ctx: Ctx, most: number, codes?: string[]): MatchRow
 /** One gold row. It opens that day's whole graded board in place, matches and misses the same size. Works with scripts off. */
 function straightRow(ctx: Ctx, m: MatchRow): string {
   const s = shownOn(ctx, m.slate_date);
-  return `<details class="pm"><summary>${STAR}<b class="pn" aria-label="${spaced(m.posted_order)}, straight match">${esc(m.posted_order)}</b><span class="pw"><b>${esc(streamByCode(m.jurisdiction)?.name ?? streamLabel(m.jurisdiction))} ${SESSION[m.session]}</b><small>${fmtShort(m.slate_date)}, ${WELCOME.proofOn}</small></span><i class="pv" aria-hidden="true"></i></summary>
+  return `<details class="pm"><summary>${STAR}<b class="pn" aria-label="${spaced(m.posted_order)}, straight match">${esc(m.posted_order)}</b><span class="pw"><b>${esc(streamByCode(m.jurisdiction)?.name ?? streamLabel(m.jurisdiction))} ${SESSION[m.session]}</b><small>${m.slate_date === ctx.today ? WELCOME.proofToday : `${fmtShort(m.slate_date)}, ${WELCOME.proofOn}`}</small></span><i class="pv" aria-hidden="true"></i></summary>
 <div class="bcard">${cardHead(s, boardSetAt(s.rows, ctx.data.cutoffs), ctx.today).replace(' data-bt', '')}${tiles(s).replace(' data-tiles', '')}</div></details>`;
 }
 /** Two doors: today's six (the email box, or the board itself where the box is closed), then the web app. `away` = from a page with no board card. */

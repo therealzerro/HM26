@@ -333,6 +333,8 @@ function fmtET(d: Date): string {
   // for this kind; the app keeps the capture-gated param).
   await page.goto(BASE + '/track-record?capture=1', { waitUntil: 'networkidle', timeout: 180_000 });
   await page.getByText('Verified Track Record').waitFor({ timeout: 60_000 });
+  // The title is there before the rows are. 2026-12-16: a slow first load took over 4 s and the run stopped with nothing to scroll.
+  await page.locator('[data-tr-day]').first().waitFor({ timeout: 60_000 });
   await page.waitForTimeout(4_000);     // queries fully settle (count-up snaps under capture=1)
 
   // Locate yesterday's day group and the following group in the rendered DOM.

@@ -118,11 +118,19 @@ export function applyLateRule<T extends Pick<SiteData, 'boards' | 'matches' | 'd
  * posted 1st leaves this file: rows 2 to 6 of that board, and any match they made, are dropped HERE,
  * before a single page is drawn. No page, script or published file can then carry them, because the
  * build never holds them. A member's device gets them from the site-board function, never from a page.
+ * ONE EXCEPTION (operator, 2026-12-16 evening, over this gate): a number that has made a STRAIGHT match on a graded draw, from a
+ * board set before that draw, opens at once with its straight matches. The board's other numbers, and any-order matches, stay
+ * out until the day is graded.
  */
+export const struckKey = (r: { slate_date: string; scope: Scope; rank: number | null }) => `${r.slate_date}|${r.scope}|${r.rank}`;
+export function struckRows(matches: readonly Pick<MatchRow, 'slate_date' | 'scope' | 'rank' | 'match_type' | 'after_draw'>[]): Set<string> {
+  return new Set(matches.filter(m => m.match_type === 'straight' && !m.after_draw && m.rank != null).map(struckKey));
+}
 export function hardGate<T extends Pick<SiteData, 'boards' | 'matches' | 'days'>>(d: T): T {
   const graded = new Set(d.days.filter(x => x.graded_final).map(x => `${x.slate_date}|${x.scope}`));
-  const open = (r: { slate_date: string; scope: Scope; rank: number }) => r.rank === 1 || graded.has(`${r.slate_date}|${r.scope}`);
-  return { ...d, boards: d.boards.filter(open), matches: d.matches.filter(open) };
+  const struck = struckRows(d.matches);
+  const whole = (r: { slate_date: string; scope: Scope; rank: number }) => r.rank === 1 || graded.has(`${r.slate_date}|${r.scope}`);
+  return { ...d, boards: d.boards.filter(b => whole(b) || struck.has(struckKey(b))), matches: d.matches.filter(m => whole(m) || (m.match_type === 'straight' && !m.after_draw && struck.has(struckKey(m)))) };
 }
 
 function fromFixtures(now: Date, file: string): SiteData {

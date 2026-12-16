@@ -16,7 +16,7 @@ import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { SCOPES, SITE, assertBotSiteKey, boardStillPath, type PageType, type Scope } from './config';
-import { etClock, etDate, isReleased, loadData, readProBriefFromDatabase, releaseInstant, type ResultRow, type SiteData } from './data';
+import { etClock, etDate, isReleased, loadData, struckKey, struckRows, readProBriefFromDatabase, releaseInstant, type ResultRow, type SiteData } from './data';
 import { lintPage, VERBATIM, type SiteFinding } from './lint';
 import { SOCIAL_SPRITE, boardSetAt, onTime, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamMonthPage, resultsIndexPage, gamePage, aboutPage, gradePage, GAME_PAGES, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
 import { PAGE_ONLY, STREAMS } from './streams';
@@ -239,8 +239,9 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     if (/postgres(ql)?:\/\/|service_role|eyJhbGciOi|supabase\.co/i.test(p.html.split(SITE.lead.endpoint).join('').split(SITE.lead.boardEndpoint).join(''))) findings.push({ page: p.path, where: 'html', rule: 'no-secret-in-output', term: '' });
   }
   // MKT-111 hard gate, checked once more on what the pages were drawn from: an ungraded board never holds a row past the 1st.
+  const struck = struckRows(data.matches);   // the one exception: a number with a straight match (site/data.ts hardGate)
   for (const b of data.boards) {
-    if (b.rank > 1 && !data.days.some(x => x.slate_date === b.slate_date && x.scope === b.scope && x.graded_final)) findings.push({ page: '*', where: 'board', rule: 'ungraded-board-past-first', term: `${b.scope}:${b.slate_date}` });
+    if (b.rank > 1 && !struck.has(struckKey(b)) && !data.days.some(x => x.slate_date === b.slate_date && x.scope === b.scope && x.graded_final)) findings.push({ page: '*', where: 'board', rule: 'ungraded-board-past-first', term: `${b.scope}:${b.slate_date}` });
   }
   for (const id of ['definition'] as const) {
     if (!pages[0].html.includes(VERBATIM[id])) findings.push({ page: '/', where: 'body', rule: `verbatim-${id}-missing`, term: '' });

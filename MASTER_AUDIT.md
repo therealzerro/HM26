@@ -341,6 +341,14 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 - **Live check 4:20 PM ET:** site, join and web app all serve `b125937`; `check:results-table` on the live site 33 of 33; the bar opens the web app's sign-in; both join pages carry their bot-check keys; all three still noindex.
 
+### SITE-STRAIGHT-NOW — A STRAIGHT MATCH SHOWS ON THE SITE AS SOON AS ITS DRAW IS GRADED (operator 2026-12-16 ~4:40 PM ET, over the MKT-111 hard gate) — ON main (2026-12-16)
+
+- **Found:** after the midday import the site republished (4:23 PM ET) but today's straight match (248, New Mexico Midday, 5th on the All-Day board) was on neither home nor the New Mexico page. Two causes: the strip waited for the whole day to be graded, and the hard gate keeps numbers 2 to 6 of an ungraded board out of the build.
+- **Operator's choice (asked, three options):** "Show it, number open". A number that has made a STRAIGHT match on a graded draw, from a board set before that draw, now opens at once on home, its state page and the board card, with "Today, on this morning's board". The other numbers and any-order matches stay out of the build until the day is graded; the card's line counts them ("4 of today's 6 are covered").
+- **Where:** `site/data.ts` `hardGate` + `struckRows`, `site/build.ts` re-check, `site/render.ts` (`straightRows`, `tiles`, `shownOn`, `coveredLine`). Test in `__tests__/siteGate.test.ts`: the struck row opens, an any-order match on it does not, a match on a board set after its draw does not.
+- **Checked on a sample build at 4:40 PM:** New Mexico page shows 248 open with its straight stamp and four covered tiles; no any-order match leaks; 0 build findings; no overflow at 390.
+- **Ledger's gate is overridden for this one case on the operator's word.** Said so on the channel.
+
 ### TRIPLE-PAST — THE TRIPLE MARK AFTER THE DAY IS OVER (Ledger 12/16 9:57 AM, section 4; queue item 3) — BUILT, live at the next web app publish (2026-12-16)
 
 - **Results day view:** a finished day that had a Triple Board Signal shows the ember mark, the name and the number (a tap opens its page), and its tile on the board strip gets an ember frame. Also on each such day in a state's past results.

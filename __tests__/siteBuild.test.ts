@@ -226,7 +226,7 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
   it('carries the h1, sub, board card, stamp, field and gold button, in that order', () => {
     const h = home(at('09:00'));
     expect(h).toContain("<title>Today's 6 Pick 3 numbers, free before the draw | HitMaster ZK6</title>".replace("'", '&#39;').replace('&#39;', "'"));
-    const order = ["<h1>Today's 6 Pick 3 numbers. Free, before the draw.</h1>", 'One is open. Your email opens the other five, today and every morning.', 'class="bcard"', 'class="stamp"', '>Email address</label>', '>Open all six, free</button>', 'or join the free group on Facebook', 'No password. No card.', '<main']
+    const order = ["<h1>Today's 6 Pick 3 numbers. Free, before the draw.</h1>", 'Enter your email to open the other five now. A free account keeps them open every morning.', 'class="bcard"', 'class="stamp"', '>Email address</label>', '>Open all six, free</button>', 'or join the free group on Facebook', 'No password. No card.', '<main']
       .map(x => h.indexOf(x));
     expect(order.every(i => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);

@@ -310,6 +310,15 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Verify reel** (`scripts/render-verification-reel.ts`): films the new record screen; reads marks (`data-tr-day`, `data-tr-row`, `data-tr-number`) instead of guessing from text. **Found while building: digits are now one tile each, so the public cut's three-digit mask would have let them through. Tiles are masked and the audit fails closed if it finds no marks or any digit left.** Both cuts rendered locally for 12/15, exit 0, nothing published. `verify_midday` not run (needs a same-day board).
 - Pictures: `docs/phone_results_shots/`.
 
+### PART 1 OWED ITEMS (Ledger 12/16 9:53 AM) — CLOSED EXCEPT TWO PICTURES (2026-12-16)
+
+- **Words:** Results says "No match on the draws graded. More draws today."; the site welcome says "Enter your email to open the other five now. A free account keeps them open every morning." The Slates line and the privacy sentence are quoted on issue #3 for a ruling.
+- **Record block:** still off. Picture on round made-up counts: `docs/m5_review_shots/record_block_sample.png`.
+- **Speed, Home, slow 4G and a slow phone:** first number at 4.4 s (4.4 to 4.5 over 3 runs; limit 4.5). Largest costs: the one script file (353 KB, about 2.1 s of download), running it (about 2.7 s of script time on the slowed phone, part of it overlapping), six font files (152 KB). Not fixed.
+- **Phone release:** needs a new native build. The app has no over-the-air update package.
+- **Owed:** real pictures of the site home before 8:45 AM ET and after the last draw is graded.
+- **Ledger 12/16 1:44 PM:** the deploy sitting and stage 2b wait until after launch; the Admin app change stays uncommitted until then. WEB-2 section 3 (ticker) replaced; WEB-2 stays queued behind the real domain.
+
 ### OPS-15 A — OPERATOR INVENTORY AND PROOF (2026-12-16) — REPORT, NOTHING CHANGED
 
 - `docs/operator_inventory.md`: every operator action, where it lives, and whether it works after the deploy sitting and after stage 2b.

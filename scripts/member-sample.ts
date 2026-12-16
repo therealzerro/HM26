@@ -102,6 +102,8 @@ function sampleAnswer0(fn: string | undefined, body: any, pro: boolean): unknown
   if (fn === 'pro_entitlements') return (pro ? [{ source: 'sample', starts_at: day(-30) + 'T00:00:00Z', expires_at: null, status: 'active' }] : []);
   if (fn === 'member_triple') return pro ? { n: TRIPLES, rows: TRIPLE_AT.slice(0, TRIPLES).map((places, i) => ({ digits: ['573', '046'][i], places })) } : { n: TRIPLES };
   if (fn === 'triple_board_days') return { days: 17, of: 197, from: '2026-04-09', through: day(-1) };
+  // Round made-up counts, so a picture of the record block is never taken for the real one.
+  if (fn === 'member_record_counts') return { from: '2026-04-09', through: day(-1), boards: 100, straight: 10, any_order: 20, no_match: 70 };
   if (fn === 'profiles') return ([{ home_stream: 'FL' }]);
   return ([]);
 }

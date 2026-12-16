@@ -40,7 +40,7 @@ export const RESULTS_COPY = {
   progress: 'In progress: {n} of {m} draws in.', graded: 'Graded {day}',
   onRecord: '{n} of {m} draws on record.',                             // MINE: a past day with a draw never entered
   matchesH: 'Matches', matchesNone: 'No match on this day.',           // M5-R2 3d
-  matchesWait: 'No match so far. Draws are still to come.',              // MINE: the day is not over
+  matchesWait: 'No match on the draws graded. More draws today.',   // Ledger 12/16; the day is not over
   tableNote: 'This table shows what was drawn. It does not show what will be drawn.',
   pickDay: 'Choose a day',                                             // MINE
 } as const;

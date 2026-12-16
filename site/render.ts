@@ -489,7 +489,7 @@ const help = `<p class="small"><strong>${COPY.straight}:</strong> ${COPY.straigh
 // ── Home (2.2, 3.2) ─────────────────────────────────────────────────────────
 const HOME = {
   h1: "Today's 6 Pick 3 numbers. Free, before the draw.",
-  sub: 'One is open. Your email opens the other five, today and every morning.',
+  sub: 'Enter your email to open the other five now. A free account keeps them open every morning.',
   button: "Get tomorrow's numbers free",
   proofH: "Yesterday's board, graded", recordLink: 'See the last 7 days on the record',
   pickerH: 'Results and numbers for your state',

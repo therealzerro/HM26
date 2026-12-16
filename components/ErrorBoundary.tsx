@@ -1,3 +1,4 @@
+import { takeFirstView } from '@/lib/memberFirst';
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
@@ -37,6 +38,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   }
 
   componentDidCatch(error: unknown, errorInfo: unknown) {
+    takeFirstView(); // the member web page's early view must never sit on top of an error
     console.error('[ErrorBoundary] Caught error:', error, errorInfo);
   }
 

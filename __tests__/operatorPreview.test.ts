@@ -281,13 +281,13 @@ describe('P0 (Ledger 2026-12-15 4:26 PM): speed and the stray operator file', ()
     expect(metro).toContain("if (r.filePath === bandRates) return { type: 'sourceFile', filePath: noBandRates };");
     expect(read('components/member/NoBandRates.ts').replace(/\/\*[\s\S]*?\*\//, '')).not.toMatch(/fetch|rest\/v1|useQuery/);
   });
-  it('P0.1: member fonts are six subset WOFF2 files, never waited for; the logo and background are small files', () => {
+  it('P0.1: member fonts are three subset WOFF2 files (six until SPEED-01 step D), never waited for; the logo and background are small files', () => {
     const fonts = read('lib/memberFonts.ts');
-    expect((fonts.match(/\.woff2'\)/g) ?? []).length).toBe(6);
+    expect((fonts.match(/\.woff2'\)/g) ?? []).length).toBe(3);
     expect(fonts).toContain("display: 'swap'");
     let total = 0;
     for (const f of fs.readdirSync(path.join(__dirname, '..', 'assets/member'))) if (f.endsWith('.woff2')) total += fs.statSync(path.join(__dirname, '..', 'assets/member', f)).size;
-    expect(total).toBeLessThan(170 * 1024);
+    expect(total).toBeLessThan(80 * 1024);
     expect(fs.statSync(path.join(__dirname, '..', 'assets/member/brand-mark.webp')).size).toBeLessThan(10 * 1024);
     expect(fs.statSync(path.join(__dirname, '..', 'assets/member/background.webp')).size).toBeLessThan(60 * 1024);
     expect(read('app/_layout.tsx')).toContain('const fontsLoaded = fontsOk || WEB_MEMBER;');

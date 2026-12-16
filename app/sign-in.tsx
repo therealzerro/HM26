@@ -8,13 +8,14 @@
  * Copy is ruled (constants/memberCopy.ts): no other text on this page.
  * Bot check (lib/botCheck.ts): adds no wording of ours; a refused check reads as the ruled "couldn't send" line.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MEMBER_COPY as C } from '@/constants/memberCopy';
 import { MemberPage, m } from '@/components/member/SignInPage';
 import { cleanEmail, getSession, MemberAuthError, requestSignInLink, validEmail } from '@/lib/memberAuth';
 import { BOT_CHECK_ELEMENT_ID, botCheckToken, loadBotCheck } from '@/lib/botCheck';
+import { afterPaint, takeFirstView } from '@/lib/memberFirst';
 import { MEMBER_HOME, WEB_MEMBER, rememberNext, seenBefore, signInMode, takeNext, type SignInMode } from '@/lib/webMember';
 
 /** LAUNCH-1 2a: a browser that is already signed in goes in, and no link is sent. */
@@ -32,7 +33,6 @@ export default function SignIn() {
   const [mode, setMode] = useState<SignInMode>('create');
   useEffect(() => { setMode(signInMode({ mode: typeof asked === 'string' ? asked : null, out: typeof out === 'string' ? out : null, seen: seenBefore() })); }, [asked, out]);
   // Runs after the effect above, so the address asked for is already remembered.
-  useEffect(() => { void goInIfSignedIn(); }, []);
   const creating = mode === 'create';
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
@@ -53,6 +53,22 @@ export default function SignIn() {
       setSent(cleanEmail(to));
     } catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
   };
+
+  // SPEED-01 step A: the early view in the page hands over what was typed, and a press of the button made before the app was ready.
+  const field = useRef<TextInput>(null);
+  useEffect(() => {
+    void goInIfSignedIn().then(went => {
+      if (went) return;
+      afterPaint(() => {
+        const first = takeFirstView();
+        if (!first) return;
+        if (first.mode) setMode(first.mode);
+        if (first.email) setEmail(first.email);
+        if (first.send) void send(first.email); else if (first.focused) field.current?.focus();
+      });
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <MemberPage title={creating ? C.createTitle : C.signInTitle} intro={sent ? undefined : (
@@ -88,7 +104,7 @@ export default function SignIn() {
           {creating ? <Text style={[m.p, { fontWeight: '700' }]}>{C.createWhat}</Text> : null}
           <Text style={m.label} nativeID="email-label">{C.emailLabel}</Text>
           <TextInput
-            value={email} onChangeText={setEmail} onSubmitEditing={() => { void send(email); }}
+            ref={field} value={email} onChangeText={setEmail} onSubmitEditing={() => { void send(email); }}
             accessibilityLabel={C.emailLabel} accessibilityLabelledBy="email-label"
             onFocus={() => { void loadBotCheck()?.catch(() => {}); }}
             keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" inputMode="email" returnKeyType="send"

@@ -9,6 +9,7 @@ import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Slot, router, usePathname } from 'expo-router';
 import { getSession } from '@/lib/memberAuth';
+import { afterPaint, takeFirstView } from '@/lib/memberFirst';
 import { MEMBER_HOME, isPublicPath, signInAddress } from '@/lib/webMember';
 
 export function MemberGate({ children }: { children: React.ReactNode }) {
@@ -33,6 +34,9 @@ export function MemberGate({ children }: { children: React.ReactNode }) {
 
   // The member build has no route at "/": a signed-in member lands on the member home.
   useEffect(() => { if (verdict === true && path === '/') router.replace(MEMBER_HOME as never); }, [verdict, path]);
+
+  // SPEED-01 step A: the early frame in the page goes once a signed-in screen is drawn. (The sign-in page takes its own, with what was typed.)
+  useEffect(() => { if (!open && verdict === true) afterPaint(() => { takeFirstView(); }); }, [open, verdict]);
 
   if (open) return <Slot />;
   if (verdict !== true) return <View style={{ flex: 1 }} />;

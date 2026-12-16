@@ -341,11 +341,16 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 - **Live check 4:20 PM ET:** site, join and web app all serve `b125937`; `check:results-table` on the live site 33 of 33; the bar opens the web app's sign-in; both join pages carry their bot-check keys; all three still noindex.
 
-### SPEED-01 — THE SPEED PLAN (Ledger 12/16) — REPORTED, nothing built (2026-12-16)
+### SPEED-01 — WEB APP SPEED, STEPS A, C, D (Ledger go 12/16 3:35 PM ET) — BUILT, live at the next web app publish; B held until after 12/18 (2026-12-16)
 
 - **Cause:** the web app's page is empty until 361 KB of compressed script has arrived and run. Same phone settings, median of 3: web app sign-in readable at 3.8 s (slow 4G) and 1.8 s (fast 4G); the plain join log-in page at 0.4 s and 0.3 s.
 - **Trimming alone is small:** the framework is most of the script. Splitting by screen saves about 7%; unused parts about 22 KB more (estimate). Fonts are 155 KB in six files and already do not hold the first view.
 - **Plan on issue #3:** the first view in the page itself, then the trims, then fonts.
+- **A, the first view in the page itself:** the built page carries the sign-in page word for word (from `constants/memberCopy.ts`) with a working email box, or the frame and tab bar for a signed-in browser. When the app is drawn it takes over: typed text and focus carry across, and a press of the button made early is sent once, by the app. A signed-out visitor at any other address is still sent to sign-in. Nothing early on the link's return page. Files: `scripts/member-first-view.ts`, `lib/memberFirst.ts`.
+- **C, parts left out of the member web build only:** the drawing library and its byte helper (`lib/memberSvg.tsx`), the long-list components (`lib/memberNoList.tsx`; the Frequency table now grows as it is scrolled, 220 rows at most), the colour helper (`lib/memberColor.ts`). `MEMBER_KEEP_PARTS=1` builds with them.
+- **D, fonts:** three of the six files went. No member screen asked for Inter 400, 500 or 600.
+- **Measured on local builds, sample rows, middle of 3 (sign-in) and 5 (Home) runs:** sign-in readable 3.5 s to 0.3 to 0.4 s on slow 4G, 1.7 s to about 0.3 s on fast 4G. Home's first number 4.5 s to 4.1 s on slow 4G, 2.7 s to 2.5 s on fast. Script 361 KB to 326 KB, fonts 155 KB to 70 KB. The sign-in button still needs the script to send.
+- **Looks unchanged:** every screen on Free and Pro at 390 px compared dot for dot, with and without C and D: 0 differences, no page errors. Held by `__tests__/memberFirst.test.ts` and `__tests__/memberTrims.test.ts`.
 
 ### OPS-18 — THE OPERATOR DOOR (step 4.3; Ledger 12/16 9:53 AM, Part 2 item 2; operator asked for it 12/16) — LIVE 4:14 PM ET (2026-12-16)
 

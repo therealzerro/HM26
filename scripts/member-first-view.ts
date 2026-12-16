@@ -1,0 +1,48 @@
+/**
+ * SPEED-01 step A — writes the member web app's first view into the built page, before the script.
+ *   npx tsx scripts/member-first-view.ts <built-dir>      (run by scripts/build-member-web.sh)
+ * Signed out: the sign-in page, word for word (constants/memberCopy.ts), with a working field. Signed in: the frame
+ * (background and tab bar). Nothing here knows a board, a result or a member; the sign-in wall is unchanged.
+ * The look copies components/member/SignInPage.tsx; __tests__/memberFirst.test.ts holds the words and the keys together.
+ */
+import fs from 'fs';
+import path from 'path';
+import { MEMBER_COPY as C } from '../constants/memberCopy';
+import { WELCOME_BACK, WELCOME_URL } from '../constants/searchSite';
+import { theme } from '../constants/theme';
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const TABS = ['Home', 'Slates', 'Results', 'Number Book', 'Profile'];
+
+export const FIRST_CSS = `#hmf{position:fixed;top:0;right:0;bottom:0;left:0;z-index:99;overflow-y:auto;overflow-x:hidden;background:#0A0A14;color:#F4F2FF;font:18px/28px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+#hmf *{box-sizing:border-box}#hmf p,#hmf h1{margin:0}#hmf .b{display:flex;align-items:center;background:#141228;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08)}#hmf .b a{display:flex;align-items:center;gap:10px;min-height:48px;color:#F4F2FF;font-weight:700;text-decoration:none;line-height:normal}#hmf .b img{width:36px;height:36px;border-radius:18px}
+#hmf .c{display:flex;flex-direction:column;max-width:520px;margin:0 auto;padding:16px 16px 48px}#hmf .i{margin-top:8px}#hmf .i p{font-size:16px;line-height:24px;margin-bottom:10px}#hmf .i div{display:flex;align-items:center;gap:10px;min-height:30px;font-size:16px;line-height:22px}#hmf .i s{width:6px;height:6px;border-radius:3px;background:#FBBF24}
+#hmf h1{font-size:28px;line-height:34px;font-weight:800;margin:16px 0 8px}#hmf .p{margin-bottom:12px}#hmf .w{font-weight:700}#hmf .o{font-weight:700;margin-top:16px}#hmf label{font-size:16px;font-weight:700;line-height:normal;margin:12px 0 6px}#hmf input{display:block;width:100%;border:2px solid rgba(255,255,255,.55);border-radius:12px;padding:0 14px;min-height:52px;font:inherit;line-height:normal;color:#15132E;background:#fff;margin:0}
+#hmf button{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border:0;border-radius:14px;padding:0 20px;background:#FBBF24;color:#15132E;font:inherit;font-weight:700;line-height:normal;cursor:pointer;margin-top:28px}#hmf[data-send="1"] form button{opacity:.6}#hmf .f{font-size:15px;line-height:22px;color:#C9C5E6;margin-top:12px}#hmf .e{margin-top:28px;padding-top:20px;border-top:1px solid rgba(255,255,255,.15)}#hmf .e button{background:#F4F2FF;margin-top:10px}#hmf .l{display:flex;align-items:center;align-self:flex-start;min-height:48px;margin-top:24px;color:#B9A6FF;text-decoration:underline;line-height:normal}
+#hmf form{display:flex;flex-direction:column;margin:0}#hmf[data-mode=create] .si,#hmf[data-mode=signin] .cr,#hmf:not([data-out]) .o,#hmf[data-in] .g,#hmf:not([data-in]) .t{display:none}
+#hmf[data-in]{background:${theme.colors.background}}#hmf .t{position:absolute;left:0;right:0;bottom:0;display:flex;height:64px;background:${theme.colors.surface2};border-top:1.5px solid rgba(168,85,247,.2)}#hmf .t span{flex:1;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;font-size:9px;line-height:12px;font-weight:700;text-transform:uppercase;color:${theme.colors.textTertiary}}`.replace(/\n/g, '');
+
+/** Runs at once, before the app. The keys are the app's own (lib/memberAuth.ts, lib/webMember.ts). */
+export const FIRST_JS = `(function(){var d=document,f=d.getElementById('hmf'),l=location,p=l.pathname.replace(/\\/+$/,'')||'/',q=new URLSearchParams(l.search),s='',n='';try{s=localStorage.getItem('hm:member-session')||'';n=localStorage.getItem('hm_member_seen')||''}catch(e){}
+if(p==='/auth-callback'){f.remove();return}if(!s&&p!=='/sign-in'){l.replace('/sign-in'+(p==='/'?'':'?next='+encodeURIComponent(l.pathname+l.search)));return}if(s){f.setAttribute('data-in','1');return}
+var m=q.get('mode');f.setAttribute('data-mode',m==='create'||m==='signin'?m:q.get('out')||n==='1'?'signin':'create');if(q.get('out'))f.setAttribute('data-out','1');
+f.querySelector('form').addEventListener('submit',function(e){e.preventDefault();f.setAttribute('data-send','1')});f.querySelector('input').addEventListener('input',function(){f.removeAttribute('data-send')});f.querySelector('.e button').addEventListener('click',function(){f.setAttribute('data-mode',f.getAttribute('data-mode')==='create'?'signin':'create')})})();`.replace(/\n/g, '');
+
+const both = (create: string, signin: string) => `<span class="cr">${esc(create)}</span><span class="si">${esc(signin)}</span>`;
+export const firstView = (helmet: string) => `<style>${FIRST_CSS}</style><div id="hmf" data-mode="create"><div class="g"><div class="b"><a href="${esc(WELCOME_URL)}" aria-label="HitMaster ZK6. ${esc(WELCOME_BACK)}"><img src="${helmet}" alt="">HitMaster ZK6</a></div><div class="c">
+<div class="i"><p>${esc(C.canonical)}</p>${C.inside.map(x => `<div><s></s>${esc(x)}</div>`).join('')}</div>
+<p class="o">${esc(C.signedOut)}</p><h1>${both(C.createTitle, C.signInTitle)}</h1><p class="p">${both(C.createSub, C.signInSub)}</p><p class="p w cr">${esc(C.createWhat)}</p>
+<form novalidate><label for="hmf-e">${esc(C.emailLabel)}</label><input id="hmf-e" type="email" autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" enterkeyhint="send"><button type="submit">${both(C.createButton, C.sendButton)}</button></form>
+<p class="f">${esc(C.finePrint)}</p><div class="e"><p>${both(C.haveAccountLead, C.newHereLead)}</p><button type="button">${both(C.haveAccount, C.newHere)}</button></div><a class="l" href="${esc(WELCOME_URL)}">${esc(WELCOME_BACK)}</a></div></div>
+<div class="t" aria-hidden="true">${TABS.map(t => `<span>${t}</span>`).join('')}</div></div><script>${FIRST_JS}</script>`;
+
+if (require.main === module) {
+  const out = process.argv[2];
+  const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+  const helmet = walk(path.join(out, 'assets')).find(f => /\/helmet\.[^/]*webp$/.test(f));
+  if (!helmet) throw new Error('first view: the helmet picture is not in the build');
+  const file = path.join(out, 'index.html'), html = fs.readFileSync(file, 'utf8');
+  if (html.split('<div id="root"></div>').length !== 2) throw new Error('first view: the page has no single empty root');
+  fs.writeFileSync(file, html.replace('<div id="root"></div>', () => `${firstView('/' + path.relative(out, helmet))}<div id="root"></div>`));
+  console.log(`✓ first view written into ${file} (${(fs.statSync(file).size / 1024).toFixed(1)} KB page)`);
+}

@@ -12,7 +12,7 @@
  */
 import { BoltLoader } from '@/components/member/Brand';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '@/lib/theme';
 import { Chip, ChipRow, RatioBar, fmtExpected, fmtRatio, useAnalyticsStyles } from '@/components/analytics/analyticsShared';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
@@ -24,6 +24,8 @@ const WINDOWS: [PatternWindow, keyof typeof C.patternWindow][] = [[30, 'd30'], [
 const SESSIONS: FreqSession[] = [null, 'midday', 'evening'];
 const MULTS: ('all' | FreqMult)[] = ['all', 'singles', 'doubles', 'triples'];
 const PAIR_MODES: PairMode[] = ['any', 'front', 'split', 'back'];
+/** Rows drawn at first, and added each time the end comes near (SPEED-01 step C: 220 rows at most, so no list component). */
+const ROWS = 40;
 const SORTS: FreqSort[] = ['observed', 'ratio', 'gap'];
 
 export default function MemberFrequency({ onNotPro }: { onNotPro: () => void }) {
@@ -62,6 +64,8 @@ export default function MemberFrequency({ onNotPro }: { onNotPro: () => void }) 
   }, [win, session, turn]);
 
   const rows = useMemo(() => (data ? frequencyRows(data, mode === 'sets' ? 'sets' : pairMode, mult, sort) : []), [data, mode, pairMode, mult, sort]);
+  const [shown, setShown] = useState(ROWS);
+  useEffect(() => { setShown(ROWS); }, [rows]);
   const loading = !data && !failed;
 
   const header = (
@@ -104,8 +108,8 @@ export default function MemberFrequency({ onNotPro }: { onNotPro: () => void }) 
     </View>
   );
 
-  const renderRow = ({ item }: { item: FreqRow }) => (
-    <View style={st.statRow}>
+  const renderRow = (item: FreqRow) => (
+    <View key={item.key} style={st.statRow}>
       <Text style={[st.mono, { width: 56 }]}>{item.key}</Text>
       <Text style={[st.cell, { width: 40, textAlign: 'right' }]}>{item.observed}</Text>
       <Text style={[st.cellDim, { width: 40, textAlign: 'right' }]}>{fmtExpected(item.expected)}</Text>
@@ -118,16 +122,15 @@ export default function MemberFrequency({ onNotPro }: { onNotPro: () => void }) 
   );
 
   return (
-    <FlatList
+    <ScrollView
       style={{ flex: 1 }}
       contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
-      data={rows}
-      keyExtractor={item => item.key}
-      renderItem={renderRow}
-      ListHeaderComponent={header}
-      ListFooterComponent={<Text style={{ fontSize: 10, lineHeight: 14, color: colors.textTertiary, marginTop: 12, marginBottom: 4 }}>{C.pastNote}</Text>}
-      initialNumToRender={30}
-      windowSize={10}
-    />
+      scrollEventThrottle={50}
+      onScroll={({ nativeEvent: e }) => { if (shown < rows.length && e.contentOffset.y + e.layoutMeasurement.height * 2 > e.contentSize.height) setShown(n => n + ROWS); }}
+    >
+      {header}
+      {rows.slice(0, shown).map(renderRow)}
+      <Text style={{ fontSize: 10, lineHeight: 14, color: colors.textTertiary, marginTop: 12, marginBottom: 4 }}>{C.pastNote}</Text>
+    </ScrollView>
   );
 }

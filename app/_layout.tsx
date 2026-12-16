@@ -24,6 +24,7 @@ import { installMemberWebCss } from "@/lib/memberWebCss";
 if (WEB_MEMBER) installMemberWebCss(); // member web build only: 44 px tap areas, reduced motion
 import { MemberGate } from "@/components/member/MemberGate";
 import { useFonts } from "expo-font";
+import { takeFirstView } from "@/lib/memberFirst";
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -152,9 +153,8 @@ function AppContent() {
 
   // WEB-LOAD-01: in the member web build a font that fails or times out must not hold the app on the loading frame for good.
   const [fontsOk, fontsFailed] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
+    // SPEED-01 step D: no member web screen asks for the three lighter Inter weights (held by __tests__/memberTrims.test.ts).
+    ...(WEB_MEMBER ? null : { Inter_400Regular, Inter_500Medium, Inter_600SemiBold }),
     Inter_700Bold,
     JetBrainsMono_400Regular,
     JetBrainsMono_700Bold,
@@ -190,6 +190,8 @@ function AppContent() {
       mounted = false;
     };
   }, [fontsLoaded]);
+
+  useEffect(() => { if (initError) takeFirstView(); }, [initError]); // the early view never hides an error
 
   if (initError) {
     return (

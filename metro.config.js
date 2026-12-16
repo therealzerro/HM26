@@ -52,6 +52,12 @@ if (process.env.EXPO_PUBLIC_WEB_MEMBER !== '1') {
     // The phone apps and the reel rig are other builds and keep them. MEMBER_KEEP_MOTION=1 builds with them, to compare.
     if (process.env.MEMBER_KEEP_MOTION !== '1' && /^(react-native-gesture-handler|react-native-reanimated|react-native-worklets)(\/|$)/.test(moduleName)) return { type: 'sourceFile', filePath: path.resolve(__dirname, 'lib/memberNoMotion.tsx') };
     if (moduleName === '@expo-google-fonts/inter' || moduleName === '@expo-google-fonts/jetbrains-mono') return { type: 'sourceFile', filePath: memberFonts };
+    // SPEED-01 step C: the browser draws svg itself, no member screen uses a long list, and only default tints ask for `color`.
+    // MEMBER_KEEP_PARTS=1 builds with the full packages, to compare.
+    if (process.env.MEMBER_KEEP_PARTS !== '1') {
+      if (moduleName === 'react-native-svg') return { type: 'sourceFile', filePath: path.resolve(__dirname, 'lib/memberSvg.tsx') };
+      if (moduleName === 'color') return { type: 'sourceFile', filePath: path.resolve(__dirname, 'lib/memberColor.ts') };
+    }
     const r = (prev ?? context.resolveRequest)(context, moduleName, platform);
     if (!r || r.type !== 'sourceFile') return r;
     if (r.filePath.startsWith(adminDir)) return { type: 'sourceFile', filePath: noAdmin };
@@ -60,6 +66,7 @@ if (process.env.EXPO_PUBLIC_WEB_MEMBER !== '1') {
     if (OPERATOR_FILES.includes(r.filePath) || OPERATOR_DIRS.some(d => r.filePath.startsWith(d))) {
       throw new Error(`MEMBER BUILD STOPPED: operator file ${path.relative(__dirname, r.filePath)} was imported by ${path.relative(__dirname, context.originModulePath)}. No operator file may reach the member bundle.`);
     }
+    if (process.env.MEMBER_KEEP_PARTS !== '1' && /react-native-web\/dist\/vendor\/react-native\/(FlatList|SectionList|VirtualizedList)\/index\.js$/.test(r.filePath)) return { type: 'sourceFile', filePath: path.resolve(__dirname, 'lib/memberNoList.tsx') };
     if (stubbed.has(r.filePath)) return { type: 'sourceFile', filePath: noData };
     return r;
   };

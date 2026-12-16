@@ -18,6 +18,7 @@ button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim);flex:1 1 180px}
 input{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#0f131b;color:var(--ink);font:inherit;width:100%}
+input[type=file]{padding:9px 10px}
 form.grant,form.find,form.reason{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
 form.reason{background:var(--card);border:1px solid var(--gold);border-radius:12px;padding:16px;margin-top:16px}
 .row{display:flex;gap:8px;flex-wrap:wrap}

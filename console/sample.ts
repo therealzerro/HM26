@@ -98,7 +98,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     links: async () => ({ cap: 300, today: 34, last_24h: 41, by_day: [34, 29, 18, 22, 11, 9, 4].map((n, i) => ({ key: iso(-i, now).slice(0, 10), n })) }),
     boards: async () => ({ from: '2026-04-09', through: iso(-1, now).slice(0, 10), on_time: 494, after_some: 14, after_all: 92, left_out: 3, matches_on_time: 851, matches_late: 175, straight_on_time: 142, straight_late: 30,
       by_day: [0, 0, 1, 0, 3, 0, 0].map((late, i) => ({ key: iso(-1 - i, now).slice(0, 10), on_time: 3 - late, late, matches_on_time: (3 - late) * 2, matches_late: late })) }),
-    roster: async () => ({ on_roster: listed, signed_in: 3, not_yet: listed - 3, claims_no_row: claims.filter(c => c.row === 'none').length, in_grace: 1, uploaded_at: uploaded, key: key?.key ?? null, key_made_at: key?.at ?? null,
+    roster: async () => ({ on_roster: listed, signed_in: Math.min(3, listed), not_yet: Math.max(0, listed - 3), claims_no_row: claims.filter(c => c.row === 'none').length, in_grace: 1, uploaded_at: uploaded, key: key?.key ?? null, key_made_at: key?.at ?? null,
       by_day: [4, 2, 5, 0, 1, 3, 2].map((n, i) => ({ key: iso(-i, now).slice(0, 10), n })) }),
     rosterUpload: async (rows, apply, reason) => {
       if (!rows.length) throw new Refused('The file has no subscriber rows. Nothing was changed.', 422);

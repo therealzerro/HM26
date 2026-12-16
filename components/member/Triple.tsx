@@ -3,13 +3,14 @@
  *  - TripleCard  Home: Pro sees the number and its place on each board; Free sees the same drawing covered, and one button.
  *                On the day after, Free sees yesterday's triple, whatever was drawn.
  *  - TripleSlim  Slates: one line, so the six picks of the grid still fit one screen.
+ * How often a triple is posted is said on the Pro sheet only, never here: Home shows today's match count (Ledger 2026-12-16).
  * Free is told HOW MANY by the server (member_triple) and nothing else. Until that function is there Free sees nothing new.
  * The sheet opens from a tap only. Nothing here is on the public site, the join page or a signed-out screen.
  */
 import React, { useEffect, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { TripleMark } from '@/components/TripleMark';
-import { TripleArt, TripleCovered, TripleDigits, rareLine, useEmber } from '@/components/member/TripleArt';
+import { TripleArt, TripleCovered, TripleDigits, useEmber } from '@/components/member/TripleArt';
 import { useProSheet } from '@/components/member/ProCovered';
 import { useBoardTimes } from '@/components/member/boardTimes';
 import { go } from '@/components/member/parts';
@@ -30,7 +31,7 @@ const readRare = async (): Promise<TripleDays | null> => {
   return rare.catch(() => { rare = null; return null; });
 };
 
-function useTriple({ pro, today, boards, at, showsSix = true }: TripleAsk): { mine: Triple[]; free: TripleFacts | null; days: TripleDays | null } {
+function useTriple({ pro, today, boards, at, showsSix = true }: TripleAsk): { mine: Triple[]; free: TripleFacts | null } {
   const [n, setN] = useState(0);
   const [days, setDays] = useState<TripleDays | null>(null);
   useEffect(() => {
@@ -40,10 +41,10 @@ function useTriple({ pro, today, boards, at, showsSix = true }: TripleAsk): { mi
     return () => { live = false; };
   }, [pro, today, at]);
   const mine = pro ? triplesOf(today, boards) : [];
-  const any = mine.length > 0 || n > 0;
+  const any = !pro && n > 0;
   useEffect(() => { let live = true; if (any) void readRare().then(d => { if (live) setDays(d); }); return () => { live = false; }; }, [any]);
   const near = showsSix && boards.filter(b => b.slate_date === today && b.scope === 'allday').length === 6;
-  return { mine, free: !pro && n > 0 ? { n, near, days } : null, days };
+  return { mine, free: !pro && n > 0 ? { n, near, days } : null };
 }
 const path = (t: Triple, date: string) => numberPath({ slate_date: date, scope: 'allday', rank: t.places.allday });
 
@@ -58,7 +59,7 @@ export function TripleCard(ask: TripleAsk & { inset?: number }) {
   const wide = useWide();
   const openPro = useProSheet();
   const times = useBoardTimes();
-  const { mine, free, days } = useTriple(ask);
+  const { mine, free } = useTriple(ask);
   const past = ask.pro ? [] : tripleYesterday(ask.today, ask.boards, times);
   if (!mine.length && !free && !past.length) return null;
   const box = { marginHorizontal: ask.inset ?? 0, marginTop: 10, borderRadius: 16, borderWidth: 1.5, borderColor: ember, backgroundColor: colors.surface, padding: 14, gap: 12 } as const;
@@ -72,7 +73,7 @@ export function TripleCard(ask: TripleAsk & { inset?: number }) {
           {head(T.title)}
           <View style={wide ? { flexDirection: 'row', gap: 24, alignItems: 'center' } : { gap: 14 }}>
             {mine.map(t => <TouchableOpacity key={t.digits} accessibilityRole="link" accessibilityLabel={`${T.open}: ${t.digits.split('').join(' ')}`} onPress={go(path(t, ask.today))} style={wide ? { width: 330 } : undefined}><TripleArt t={t} /></TouchableOpacity>)}
-            <View style={side}><Text style={line}>{nth(mine.length, T.pro, T.proMany)}</Text>{days ? <Text style={small}>{rareLine(days)}</Text> : null}</View>
+            <View style={side}><Text style={line}>{nth(mine.length, T.pro, T.proMany)}</Text></View>
           </View>
         </View>
       ) : free ? (
@@ -82,7 +83,6 @@ export function TripleCard(ask: TripleAsk & { inset?: number }) {
             <View style={wide ? { width: 330 } : undefined}><TripleCovered /></View>
             <View style={side}>
               <Text style={line}><Text style={{ fontWeight: '800' }}>{nth(free.n, T.free, T.freeMany)}</Text>{free.near ? ` ${nth(free.n, T.near, T.nearMany)}` : ''}</Text>
-              {free.days ? <Text style={small}>{rareLine(free.days)}</Text> : null}
               <Gold label={nth(free.n, T.button, T.buttonMany)} onPress={() => openPro('triple', free)} />
             </View>
           </View>

@@ -108,3 +108,8 @@ describe('where it is, and where it is not', () => {
     for (const f of [...walk('site'), ...walk('join'), 'app/sign-in.tsx']) expect([f, /tripleCopy|memberTriple|TRIPLE BOARD/i.test(read(f))]).toEqual([f, false]);
   });
 });
+
+it('how often a triple is posted never stands beside a match count: the sheet says it, Home and Slates do not', () => {
+  expect(read('components/member/Triple.tsx')).not.toContain('rareLine');
+  expect(read('components/member/TripleArt.tsx')).toMatch(/export function TripleTop[\s\S]*rareLine\(days\)/);
+});

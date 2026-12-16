@@ -52,7 +52,7 @@ export default function MemberClaim() {
         <>
           <Text style={m.p}>{C.line}</Text>
           <Text style={m.label}>{C.field}</Text>
-          <TextInput accessibilityLabel={C.field} value={name} onChangeText={setName} maxLength={80} autoComplete="name" autoCapitalize="words" onSubmitEditing={() => { void send(); }} style={m.input} />
+          <TextInput accessibilityLabel={C.field} value={name} onChangeText={t => { setName(t); setErr(''); }} maxLength={80} autoComplete="name" autoCapitalize="words" onSubmitEditing={() => { void send(); }} style={m.input} />
           {err ? <Text accessibilityRole="alert" style={m.err}>{err}</Text> : null}
           <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { void send(); }} style={[m.btn, busy && { opacity: 0.6 }]}><Text style={m.btnText}>{C.send}</Text></TouchableOpacity>
         </>

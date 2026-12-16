@@ -319,7 +319,7 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Owed:** real pictures of the site home before 8:45 AM ET and after the last draw is graded.
 - **Ledger 12/16 1:44 PM:** the deploy sitting and stage 2b wait until after launch; the Admin app change stays uncommitted until then. WEB-2 section 3 (ticker) replaced; WEB-2 stays queued behind the real domain.
 
-### SITE-FIX-1 — RESULTS TABLE, BOTTOM BAR, JOIN PAGE AFTER SIGN-UP (Ledger 12/16 2:57 PM ET) — BUILT, not published (2026-12-16)
+### SITE-FIX-1 — RESULTS TABLE, BOTTOM BAR, JOIN PAGE AFTER SIGN-UP (Ledger 12/16 2:57 PM ET) — LIVE 4:14 PM ET (2026-12-16)
 
 - **Fault:** on /results/ and the four game pages each draw was loose text (label, then tiles) in one wide cell, so a long label pushed its tiles to the next line.
 - **Fix:** State and game | Midday | Evening. A draw is one cell: three tiles that never wrap, the date under them. A part of the day with no draw is a dash. Every row is 72 px. Home has no such table; the state pages' day tables were already one line a draw and did not change.
@@ -328,12 +328,20 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Join page after sign-up:** "You're on the list. Today's board is open now." then "Log in free" (own /login/) and "Open the free group". The site's own after-sign-up line made the same email promise; it now reads "You're on the list. Today's numbers are on this page every morning." (flagged).
 - **Tests:** the suite checks that a draw's tiles and date share one cell; `npm run check:results-table` measures it in a browser at 320, 390 and 430 px, on the built site or a live address. Pictures (made-up draws on the right-hand side): `docs/site_fix_1/`.
 
-### OPS-18 — THE OPERATOR DOOR (step 4.3; Ledger 12/16 9:53 AM, Part 2 item 2; operator asked for it 12/16) — MIGRATION APPLIED, waits on a web app publish (2026-12-16)
+- **Live check 4:20 PM ET:** site, join and web app all serve `b125937`; `check:results-table` on the live site 33 of 33; the bar opens the web app's sign-in; both join pages carry their bot-check keys; all three still noindex.
+
+### SPEED-01 — THE SPEED PLAN (Ledger 12/16) — REPORTED, nothing built (2026-12-16)
+
+- **Cause:** the web app's page is empty until 361 KB of compressed script has arrived and run. Same phone settings, median of 3: web app sign-in readable at 3.8 s (slow 4G) and 1.8 s (fast 4G); the plain join log-in page at 0.4 s and 0.3 s.
+- **Trimming alone is small:** the framework is most of the script. Splitting by screen saves about 7%; unused parts about 22 KB more (estimate). Fonts are 155 KB in six files and already do not hold the first view.
+- **Plan on issue #3:** the first view in the page itself, then the trims, then fonts.
+
+### OPS-18 — THE OPERATOR DOOR (step 4.3; Ledger 12/16 9:53 AM, Part 2 item 2; operator asked for it 12/16) — LIVE 4:14 PM ET (2026-12-16)
 
 - **Account, operator only:** one row, "Operator console", under the Free / Pro switch; opens the console in a new tab, where its own sign-in stays. No address yet = "Console not set up yet". Members see neither.
 - **The address is not in the bundle, the repo or this file.** It is stored on the operator's own row of `internal_accounts` and goes out only in that account's answer from `operator_preview_state()`. The app opens it only if it is a plain https address.
-- **`2026_12_16_operator_door.sql` APPLIED 2026-12-16 4:10 PM ET on the operator's yes** (history row `20261216201031`; the stored function equals the file). Check passed on every value: the operator gets the address, a member gets nothing new, signed out cannot call it, a bad address is refused. The address is stored on the operator's row. **Owed:** a web app publish.
-- **Roster upload 12/16:** the operator's file went in through the older Admin import, not the console. New subscribers are on the roster, so they match at sign-in. That path does not take off people who left, starts no 7-day period and leaves no upload record: the same file is owed once more through the console's ROSTER tab.
+- **`2026_12_16_operator_door.sql` APPLIED 2026-12-16 4:10 PM ET on the operator's yes** (history row `20261216201031`; the stored function equals the file). Check passed on every value: the operator gets the address, a member gets nothing new, signed out cannot call it, a bad address is refused. The address is stored on the operator's row. Web app published from `b125937`; the operator's own look at the row is owed.
+- **Roster upload 12/16:** the operator's file went in through the older Admin import, not the console. New subscribers are on the roster, so they match at sign-in. That path does not take off people who left, starts no 7-day period and leaves no upload record. **Closed:** the operator uploaded the file through the console's ROSTER tab at 3:20 PM ET (one upload record, one log entry).
 
 ### DOMAIN-01 — THE REAL DOMAIN (operator's word 12/16, Ledger 1:50 PM ET) — ALL THREE ADDRESSES LIVE (2026-12-16)
 

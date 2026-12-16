@@ -1,12 +1,30 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-15 · v7.87
+Content Agent Handoff · 2026-12-16 · v7.90
 ================================================================================
 CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
+v7.90 (2026-12-16, late morning Eastern) — CAPTION CHANGE: THE 30-DAY RECORD FAMILY.
+  "Posted before the draw" is off every record_public caption and title (operator, 12/16): some past boards were
+  completed after their draws, and all graded boards now count. Do not put it back on any line about the record or a
+  total. It stays on today's board, and on yesterday's when that board was on time. Counts: every graded board, except
+  the three of June 15. Never say in a caption that a board was late or when it was set.
+
+v7.89 (2026-12-16, morning Eastern) — PUBLIC ALL-DAY CUT NOW HIDES CANADIAN PROVINCE CODES TOO. NO CAPTION CHANGE.
+  ON, QC, the other provinces and W.Canada are hidden like US state codes, and the render stops if one shows.
+  The 12/16 allday_public was made before this and still shows QC and ON; not rebuilt (operator).
+
+v7.88 (2026-12-16, about 3 AM Eastern) — VERIFY REEL FILMS THE NEW RECORD SCREEN; TWO THINGS BUILT AND OFF. NO CAPTION CHANGE.
+  1. Verify: the Track record is now the web app's screen: number tiles, gold STRAIGHT MATCH with a star, green BOX MATCH.
+     "BOX" in the figures reads "ANY ORDER". Public cut: every tile masked. The same-day midday cut is not test-run yet.
+  2. OFF: --surface=web films the web app's Slates grid and number pages for the board reels. Daily run unchanged
+     until the operator has seen the sample and says so.
+  3. OFF: "WEB APP OPEN" line (first 3 seconds) and three end-card lines, one switch (FB_SITE_LINK_LIVE), the operator's, 12/18.
+     Do not type the address into any caption: the caption lint still blocks it.
+
 v7.87 (2026-12-15, about 3:30 PM Eastern) — MKT-111 LANDING PAGES V3, STEP 1 BUILT LOCALLY. NO CAPTION CHANGE. NOTHING LIVE.
   The search site's pages now show ONE number (the one posted 1st) and cover the other five until the visitor gives an email;
   a fully graded day opens all six to everyone. Today's numbers 2-6 are dropped when the build loads its rows, so no page can

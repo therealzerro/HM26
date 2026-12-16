@@ -35,6 +35,7 @@
     "check:posted-order": "tsx scripts/check-posted-order.ts",
     "roster:reconcile": "tsx scripts/roster-reconcile.ts",
     "check:pro-offer": "tsx scripts/check-pro-offer.ts",
+    "digest": "tsx scripts/ledger-digest.ts",
     "check:search-site": "tsx scripts/check-search-site-link.ts",
     "site:build": "tsx site/build.ts",
     "join:build": "tsx join/build.ts",

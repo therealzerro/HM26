@@ -637,7 +637,8 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
         expect(cash).not.toContain('Florida');
         for (const one of ['/numbers/', '/dc-3/', '/quotidienne-3/']) expect(built.pages.some(p => p.path === one)).toBe(false);
         expect(text(page('/about/'))).toContain('Results are entered by hand each day from published results.');
-        expect(text(page('/how-we-grade/'))).toContain('A board is on the record only if it was set before its draws.');
+        // 2026-12-16: late boards are shown since 1b, so the page may not say they are left out.
+        expect(text(page('/how-we-grade/'))).not.toMatch(/only (if|when) (it|the board) was set before|not shown and not graded/);
       });
       it('6. every page: self canonical, lang, an Updated line from its data, sized images; titles and descriptions unique; sitemap index with lastmod', () => {
         const titles = new Map<string, string>(); const descs = new Map<string, string>();

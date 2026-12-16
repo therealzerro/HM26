@@ -1142,17 +1142,15 @@ export function aboutPage(ctx: Ctx): Page {
 export function gradePage(ctx: Ctx): Page {
   return layout(ctx, {
     path: '/how-we-grade/', type: 'grade', crumbs: [['How we grade', '/how-we-grade/']], updated: REVISED,
-    title: 'How HitMaster ZK6 grades a board, and when a board counts',
-    description: 'The rules behind the record: what counts as a match, which draws a board is graded against, and when a board that was set late is left off.',
+    title: 'How HitMaster ZK6 grades a board',
+    description: 'The rules behind the record: what counts as a match, which draws a board is graded against, and when a match is not shown.',
     body: `<h1>How we grade</h1>
 <h2>What counts as a match</h2>
 <p>${COPY.straight}: ${COPY.straightExplain} ${COPY.box}: ${COPY.boxExplain} A number that matched no draw is a miss. Misses are kept and shown the same as matches.</p>
 <h2>Which draws a board is graded against</h2>
 <p>The All-Day board is graded against every draw on record that day, midday and evening, in every state and province we follow. The Midday board is graded against that day's midday draws. The Evening board is graded against that day's evening draws.</p>
-<h2>When a board counts as posted</h2>
-<p>A board is on the record only if it was set before its draws. A board first written after its own date ended, Eastern time, or after that day's results were already stored, is not a posted board. It is not shown and not graded here.</p>
-<h2>Set before sales close</h2>
-<p>A match is shown only when the board was set before ticket sales closed for that state's draw on that day. Where a state holds more than one draw in the same part of the day, we use the latest of those closing times. Where we have no closing time on file for a draw, its match is not shown.</p>
+<h2>When a match is not shown</h2>
+<p>Where we have no closing time on file for a draw, its match is not shown. A board that could have been built with its own draw's result is given no marks.</p>
 <h2>When a day is final</h2>
 <p>A day is marked fully graded once its results are on record. Until then the record says the day is still being graded.</p>
 <h2>Where the results come from</h2>

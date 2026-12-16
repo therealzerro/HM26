@@ -1,0 +1,35 @@
+/** OPS-14 (Ledger 2026-12-15 8:57 PM, section 3): one sender constant, one reply-to, the daily caps, and nothing of ours touching the sign-in link. */
+import { execFileSync } from 'child_process';
+import * as fs from 'fs';
+import * as path from 'path';
+import { LIST_DAY_CAP, MAIL_DAY_CAP, MAIL_HOST, REPLY_TO, SENDER_NAME, SIGN_IN_RESERVE, SIGN_IN_SENDER, SIGN_IN_SENDER_FALLBACK, isMailSender } from '@/constants/mail';
+
+const root = path.join(__dirname, '..');
+const read = (f: string) => fs.readFileSync(path.join(root, f), 'utf8');
+
+it('the ruled values', () => {
+  expect([SIGN_IN_SENDER, SENDER_NAME, REPLY_TO]).toEqual(['signin@mail.hitmasterzk.com', 'HitMaster ZK6', 'zerro@hitmasterzk.com']);
+  expect(SIGN_IN_SENDER_FALLBACK).toBe('signin@auth.hitmasterzk.com');
+  expect([MAIL_DAY_CAP, SIGN_IN_RESERVE, LIST_DAY_CAP]).toEqual([300, 100, 200]);
+});
+it('a list sender must sit on the mail subdomain', () => {
+  expect(isMailSender(`board@${MAIL_HOST}`)).toBe(true);
+  for (const a of [SIGN_IN_SENDER_FALLBACK, REPLY_TO, 'board@mail.hitmasterzk.com.example.com', 'x@y@mail.hitmasterzk.com', '@mail.hitmasterzk.com', '']) expect(isMailSender(a)).toBe(false);
+});
+it('no code file spells a sender: the constants file is the only place', () => {
+  const files = execFileSync('git', ['ls-files', '*.ts', '*.tsx', '*.js', '*.mjs'], { cwd: root, maxBuffer: 1 << 26 }).toString().split('\n')
+    .filter(f => f && !f.startsWith('__tests__/') && !f.startsWith('HITMASTER5-main/') && fs.existsSync(path.join(root, f)));
+  const bad = files.filter(f => f !== 'constants/mail.ts' && /signin@|(?:auth|mail)\.(?:hitmasterzk|\$\{SEARCH_SITE_HOST\})/.test(read(f)));
+  expect(bad).toEqual([]);
+});
+it('the sign-in template carries the link as the service writes it, once, with no picture and no other link', () => {
+  const t = read('docs/signin_email_template.html');
+  expect(t.match(/href="[^"]*"/g)).toEqual(['href="{{ .ConfirmationURL }}"']);
+  expect(t).not.toMatch(/<img|https?:\/\/|utm_|src=/i);
+  expect(t).toContain(`Need help? Email ${REPLY_TO}`);
+});
+it('the request for a link adds nothing to the address but our own return page', () => {
+  const s = read('lib/memberAuth.ts');
+  expect(s.match(/\/auth\/v1\/otp/g)).toHaveLength(1);
+  expect(s).toContain('/auth/v1/otp?redirect_to=${encodeURIComponent(redirectTo)}`');
+});

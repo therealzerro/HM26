@@ -431,6 +431,8 @@ The list has no lead-in sentence of its own. Lottery, betting, casino, sweepstak
 
 **Still open from section 2:** MKT-107 R9 says "NO email of any kind until the postal address is settled." A sign-in email needs R9 amended in writing, or the postal address settled, before the first one is sent.
 
+> **OPS-14, 2026-12-15:** the sender below is now the fallback. The sender in use is in `constants/mail.ts`; the switch is in `docs/ops14_mail_switch_check.md`.
+
 ## 11. Addendum 2026-12-14 — rulings on section 10, and what the operator must end up with
 
 **Ruled (Ledger, 2026-12-14; the operator chose Amazon SES).**

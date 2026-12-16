@@ -1,0 +1,92 @@
+# OPS-13 — build the operator console and upload it to its OWN Cloudflare Pages project.
+#
+# OPERATOR-TRIGGERED ONLY. There is no `schedule:` block and there must never be one (OPS-01).
+# NEVER RUN YET. Before the first run the operator makes the Pages project and sets the repo VARIABLE
+# CONSOLE_PAGES_PROJECT to its name. This job never makes a project, and the name is not written in this
+# public repo.
+#
+# ONE ADDRESS ONLY, the project's standing one: console-pro answers a single address (its CONSOLE_ORIGIN
+# setting), so a preview address could not read anything.
+#
+# Always noindex. It never touches DNS. It deploys no function and changes no setting or database.
+#
+# Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID (the same two the other sites use) and
+# REEL_SUPABASE_URL, REEL_SUPABASE_ANON_KEY (the project address and its PUBLIC key, as member-deploy).
+# No service key or admin key is given to this job, so none can reach the build.
+name: console-deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: 'Why this build was started'
+        type: string
+        default: manual
+
+concurrency:
+  group: console-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PAGES_PROJECT: ${{ vars.CONSOLE_PAGES_PROJECT }}
+
+jobs:
+  console:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: The project is named
+        run: '[ -n "$PAGES_PROJECT" ] || { echo "ABORT: the repo variable CONSOLE_PAGES_PROJECT is not set."; exit 1; }'
+
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Tests (the gate, the walls, this job)
+        run: npx jest __tests__/console.test.ts __tests__/consoleProject.test.ts
+
+      - name: Build the live door
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.REEL_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.REEL_SUPABASE_ANON_KEY }}
+        run: npm run -s console:build
+
+      - name: Check the output (no private key, noindex)
+        run: bash scripts/check-member-build.sh console/dist
+
+      - name: Upload to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          for V in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            [ -n "${!V}" ] || { echo "ABORT: repo secret $V is not set."; exit 1; }
+          done
+          W="npx --yes wrangler@4"
+          $W pages project list > projects.txt || { echo "ABORT: the list of Pages projects could not be read."; exit 1; }
+          grep -qw -- "$PAGES_PROJECT" projects.txt || { echo "ABORT: there is no Pages project with that name. This job does not make one."; exit 1; }
+          $W pages deploy console/dist --project-name "$PAGES_PROJECT" --branch main --commit-dirty=true \
+            --commit-message "console build (run #${{ github.run_number }})"
+
+      - name: Run summary
+        if: always()
+        env:
+          REASON: ${{ inputs.reason }}
+        run: |
+          {
+            echo "### Operator console"
+            echo "- Started by: $REASON"
+            echo "- Upload: ${{ job.status }}"
+          } >> "$GITHUB_STEP_SUMMARY"

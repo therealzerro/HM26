@@ -1,5 +1,5 @@
 -- LAUNCH-1 section 2 (Ledger 2026-12-15 11:57 PM) — counting the sign-in links we send, against the provider's 300 a day.
--- DRAFT. NOT APPLIED. Applying it is the operator's own word. Needs 2026_12_15_ops13_console_pro.sql first.
+-- APPLIED 2026-12-16 on the operator's yes in the session; history row 20261216153051. Needs 2026_12_15_ops13_console_pro.sql first.
 --
 --   sign_in_link_hours     one row per hour, with a number. No account, address or device.
 --   the trigger            the sign-in service writes confirmation_sent_at / recovery_sent_at only AFTER the mail server took

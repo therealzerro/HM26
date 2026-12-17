@@ -1,0 +1,24 @@
+/**
+ * After a sign-in (the old link form, the 8c tap, or the 8c typed code): one way on, shared by /auth-callback and /sign-in.
+ */
+import { router } from 'expo-router';
+import { getHomeStream, getSession, saveSession, type MemberSession } from './memberAuth';
+import { MEMBER_HOME, WEB_MEMBER, markSeen, takeNext } from './webMember';
+
+/** Store the session, then on to the claim, the first-time state pick, or where the visitor was going. */
+export async function finishSignIn(s: MemberSession, claim: string | null, live: () => boolean = () => true): Promise<void> {
+  await saveSession(s);
+  markSeen(); // this browser has an account now: the sign-in page opens on "Sign in" next time
+  if (claim) { if (live()) router.replace(`/claim?k=${claim}` as never); return; }
+  // P5.1: no state chosen yet = the first sign-in. Pick one, then Home. A failed look never holds up the sign-in.
+  if (WEB_MEMBER && (await getHomeStream(s).catch(() => 'unknown')) === null) { takeNext(); if (live()) router.replace('/my-account?first=1' as never); return; }
+  // M5: in the member build, back to the address the visitor asked for, else home.
+  if (live()) router.replace((WEB_MEMBER ? takeNext() ?? MEMBER_HOME : '/my-account') as never);
+}
+
+/** LAUNCH-1 2a: a second tap on a used link, in a browser that is already signed in, goes in. No new link is needed. */
+export async function inIfSignedIn(live: () => boolean = () => true): Promise<boolean> {
+  const here = await getSession().catch(() => null);
+  if (here && live()) router.replace((WEB_MEMBER ? takeNext() ?? MEMBER_HOME : '/my-account') as never);
+  return !!here;
+}

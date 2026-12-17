@@ -87,6 +87,42 @@ export function sessionFromUrl(url: string, nowMs: number): MemberSession | null
   return { access_token, refresh_token, expires_at, user_id: String(claims.sub), email: typeof claims.email === 'string' ? claims.email : null };
 }
 
+/**
+ * ORDER 8c (scanner fix). The email's button carries a one-time token hash after the # of our own return page, and the
+ * email also shows the code. Neither signs anyone in by being opened: only a tap (or a typed code) spends it, here.
+ * Both are the same secret: spending one spends the other.
+ */
+export function tokenHashFromUrl(url: string): string | null {
+  const hash = url.includes('#') ? url.slice(url.indexOf('#') + 1) : '';
+  const query = url.includes('?') ? url.slice(url.indexOf('?') + 1).split('#')[0] : '';
+  for (const part of [hash, query]) {
+    const p = new URLSearchParams(part);
+    const t = p.get('token_hash');
+    if (t && /^[A-Za-z0-9_-]{8,128}$/.test(t)) return t;
+  }
+  return null;
+}
+async function verify(body: Record<string, string>, refused: string, d: Deps): Promise<MemberSession> {
+  let res: Response;
+  try {
+    res = await d.fetch(`${d.url}/auth/v1/verify`, { method: 'POST', headers: { apikey: d.anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } catch { throw new MemberAuthError(C.tapFailed); }
+  if (res.status >= 500 || res.status === 429) throw new MemberAuthError(res.status === 429 ? C.tooManyTries : C.tapFailed);
+  if (!res.ok) throw new MemberAuthError(refused);
+  const j: any = await res.json().catch(() => null);
+  if (!j?.access_token || !j?.refresh_token || !j?.user?.id) throw new MemberAuthError(refused);
+  return { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Number(j.expires_at) || Math.floor(d.now() / 1000) + Number(j.expires_in ?? 3600), user_id: String(j.user.id), email: typeof j.user.email === 'string' ? j.user.email : null };
+}
+/** The tap on the return page. Refused = the link was used or has expired. */
+export const sessionFromTokenHash = (tokenHash: string, d: Deps = defaultDeps()): Promise<MemberSession> =>
+  verify({ type: 'email', token_hash: tokenHash }, C.expired, d);
+/** The code typed under "Check your email". */
+export async function sessionFromCode(emailRaw: string, code: string, d: Deps = defaultDeps()): Promise<MemberSession> {
+  const token = code.replace(/\s+/g, '');
+  if (!validEmail(emailRaw) || !/^\d{6,10}$/.test(token)) throw new MemberAuthError(C.codeWrong);
+  return verify({ type: 'email', email: cleanEmail(emailRaw), token }, C.codeWrong, d);
+}
+
 export async function saveSession(s: MemberSession, d: Deps = defaultDeps()): Promise<void> { await d.storage.setItem(KEY, JSON.stringify(s)); }
 export async function clearSession(d: Deps = defaultDeps()): Promise<void> { await d.storage.removeItem(KEY); }
 

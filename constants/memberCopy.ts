@@ -43,6 +43,16 @@ export const MEMBER_COPY = {
   // LINK EXPIRED OR USED
   expired: 'That link has expired or was already used. Ask for a new one.',
   newLink: 'Send a new link',
+  // ORDER 8c, scanner fix (Ledger 12/16 11:57 PM): the email's button lands on a page that waits for a tap; the email also carries the code.
+  tapTitle: 'Tap to sign in',
+  tapButton: 'Sign me in',
+  codeLabel: 'Sign-in code',
+  /** LEDGER CHECK: no ruled words for a code that is not accepted; this one says what to do. */
+  codeWrong: "That code didn't work. Check it, or send a new link.",
+  /** LEDGER CHECK: a network failure on the tap; nothing was spent. */
+  tapFailed: "We couldn't reach the server. Tap again.",
+  /** LEDGER CHECK: the service's limit on tries (429). */
+  tooManyTries: 'Too many tries. Wait a few minutes, then try again.',
   // PICK YOUR STATE (first login)
   pickTitle: 'Pick your state',
   pickSub: "We'll show you this state first. You can change it any time.",

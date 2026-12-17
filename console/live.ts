@@ -45,6 +45,25 @@ export function takeSessionFromAddress(): Session | null {
   return s;
 }
 
+/**
+ * ORDER 8c (scanner fix): the new email's button carries a one-time token hash after the #. Read it and clear the address at
+ * once; nothing is spent until the operator taps (spendTokenHash). A mail scanner that opens the link spends nothing.
+ */
+export function takeTokenHashFromAddress(): string | null {
+  const p = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const t = p.get('token_hash');
+  if (!t || !/^[A-Za-z0-9_-]{8,128}$/.test(t)) return null;
+  history.replaceState(null, '', location.pathname);
+  return t;
+}
+export async function spendTokenHash(tokenHash: string): Promise<Session> {
+  const out = await auth<{ access_token?: string; refresh_token?: string }>('/verify', 'POST', { type: 'email', token_hash: tokenHash });
+  if (!out?.access_token || !out.refresh_token) throw new Refused('refused', 401);
+  const s = { access_token: out.access_token, refresh_token: out.refresh_token };
+  saveSession(s);
+  return s;
+}
+
 export interface Factor { id: string; status: string; factor_type: string }
 export const listFactors = async (s: Session) => ((await auth<{ factors?: Factor[] }>('/user', 'GET', undefined, s.access_token)).factors ?? []).filter(f => f.factor_type === 'totp');
 /** A set-up left half-way blocks the next one (same name), so it is cleared first. A verified authenticator is never touched here. */

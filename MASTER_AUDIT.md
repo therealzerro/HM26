@@ -424,6 +424,32 @@ The earlier gap in this same block — preflight probing file existence rather t
 - `lib/mail1Plan.ts` + `docs/plans/MAIL1_TRIGGERS.md`: operator-action triggers, today only (a missed day is skipped), list stop at 200 with a report and no queue, two a day, the taper, W replaces B, `MAIL1_ON` all false.
 - **Checks:** `__tests__/mail1.test.ts` 83, full suite 1121/1121 (every template: site copy law + headline rule, R-A/R-B, unsubscribe/settings/address, no board number in subject or preheader, lead mail holds only n1 of an ungraded board, no match total, the gates, two a day, the taper, W suppresses B, missed day skipped, cap stop). Previews: 42 pictures (21 × light and dark) at 390, `docs/mail1/`, 0 overflow; sample rows.
 
+### SCANNER-8C — THE SIGN-IN LINK WAITS FOR A TAP; THE EMAIL CARRIES A CODE (Ledger 12/16 11:57 PM, item 5; plan docs/ops14_link_scanner_plan.md) — ON main, NOT LIVE
+
+- **Risk fixed:** the email's button was the sign-in service's own link (`ConfirmationURL`), which signs in whoever opens it first, so a mail scanner could spend it.
+- **Email** (`docs/signin_email_template.html`; the old one kept as `signin_email_template_v1.html`): the button goes to our own return page, with the token hash after the `#`. The email adds "Or type this code: {{ .Token }}". "Nobody can sign in without the link" becomes "…without this email" (LEDGER CHECK: the code also signs in).
+  - Uses `#`, not the plan's `?`: the join page's return address already carries `?claim=`.
+  - A stray "1" after `</html>` in the working copy (not in git) is not carried over.
+- **App** (`lib/memberAuth.ts`):
+  - `tokenHashFromUrl`;
+  - `sessionFromTokenHash` (POST `/auth/v1/verify {type:'email', token_hash}`) and `sessionFromCode` (`{type:'email', email, token}`).
+  - Refusal lines: `C.expired` for a used or expired link, `codeWrong`, `tooManyTries` (429), `tapFailed` (network). LEDGER CHECK: the last three are my words.
+- **Return page** (`app/auth-callback.tsx`):
+  - the hash is read, cleared from the address, held in memory, and the route replaced without it;
+  - the page shows "Tap to sign in" / "Sign me in"; only the tap spends it;
+  - the old token-in-address form still works.
+- **Found in a real build:** expo-router keeps the `#` part and writes it back on the next render, so clearing the address bar alone did not hold. Hence `router.replace('/auth-callback')`.
+- **Scanner run in a browser, against a local build:**
+  - 0 verify calls after opening and waiting;
+  - 1 call after the tap;
+  - a used link shows the expired line and "Send a new link".
+- **Sign-in page:** under "Check your email", the "Sign-in code" box and "Sign me in", which stays dimmed until 6 digits are typed. "Send it again" is now the plain button. `lib/memberSignedIn.ts` holds the shared after-sign-in steps.
+- **Console** (`console/live.ts`/`app.ts`): the same tap page on its own return; the tap leads into the authenticator step. No code box (operator-only).
+- **Join page:** no change. LEDGER CHECK: a join-page visitor has no box to type the code into; the link's button page covers the scanner case.
+- **Tests:** `__tests__/scanner8c.test.ts` (9); the mailSender template pin updated.
+- **Pictures:** `docs/scanner_8c/` (tap page, code box, at 390).
+- **Owed, in this order:** S1 member-deploy + console-deploy (operator); then S2 the operator pastes the new template (a setting). The other order stops every sign-in.
+
 ### PAY-2 — TWO WAYS TO PAY, UNTIL CARDS ON THE SITE (Ledger 12/16 11:18 PM) — LIVE 2026-12-17 (member app 06:32 UTC, site 06:35 UTC)
 
 - Words in one file, `constants/payCopy.ts` (`PAY_COPY`): main button "Get Pro: pay by card through Facebook" → `SOCIAL_PRO_URL`, line under it "Card payments are handled by Facebook.", text link "or pay with crypto", roster line "Already subscribed on Facebook? Pro turns on when you sign in with the same email."

@@ -13,7 +13,8 @@ import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MEMBER_COPY as C } from '@/constants/memberCopy';
 import { MemberPage, m } from '@/components/member/SignInPage';
-import { cleanEmail, getSession, MemberAuthError, requestSignInLink, validEmail } from '@/lib/memberAuth';
+import { cleanEmail, getSession, MemberAuthError, requestSignInLink, sessionFromCode, validEmail } from '@/lib/memberAuth';
+import { finishSignIn } from '@/lib/memberSignedIn';
 import { BOT_CHECK_ELEMENT_ID, botCheckToken, loadBotCheck } from '@/lib/botCheck';
 import { afterPaint, takeFirstView } from '@/lib/memberFirst';
 import { MEMBER_HOME, WEB_MEMBER, rememberNext, seenBefore, signInMode, takeNext, type SignInMode } from '@/lib/webMember';
@@ -38,6 +39,15 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  // ORDER 8c: the code from the email, typed under "Check your email". Same secret as the link: either one signs in.
+  const [code, setCode] = useState('');
+  const [codeErr, setCodeErr] = useState<string | null>(null);
+  const signInWithCode = async () => {
+    if (busy || !sent) return;
+    setBusy(true); setCodeErr(null);
+    try { await finishSignIn(await sessionFromCode(sent, code), null); }
+    catch (e: any) { setCodeErr(e instanceof MemberAuthError ? e.message : C.tapFailed); } finally { setBusy(false); }
+  };
 
   const send = async (to: string) => {
     if (busy) return;
@@ -85,14 +95,26 @@ export default function SignIn() {
         <View>
           <Text accessibilityRole="header" style={m.h1}>{C.sentTitle}</Text>
           <Text style={m.p}>{(creating ? C.createSentBody : C.sentBody).replace('{email}', sent)}</Text>
-          <Text style={m.p}>{C.sentHelp}</Text>
+          {/* ORDER 8c: the code box. The email says "Or type this code: {code}". */}
+          <Text style={m.label} nativeID="code-label">{C.codeLabel}</Text>
+          <TextInput
+            value={code} onChangeText={t => setCode(t.replace(/[^0-9]/g, '').slice(0, 10))} onSubmitEditing={() => { void signInWithCode(); }}
+            accessibilityLabel={C.codeLabel} accessibilityLabelledBy="code-label"
+            keyboardType="number-pad" inputMode="numeric" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={10} returnKeyType="go"
+            style={m.input}
+          />
+          {codeErr ? <Text accessibilityRole="alert" style={m.err}>{codeErr}</Text> : null}
+          <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy || code.length < 6 }} disabled={busy || code.length < 6} onPress={() => { void signInWithCode(); }} style={[m.btn, (busy || code.length < 6) && { opacity: 0.6 }]}>
+            <Text style={m.btnText}>{C.tapButton}</Text>
+          </TouchableOpacity>
+          <Text style={[m.p, { marginTop: 20 }]}>{C.sentHelp}</Text>
           {err ? <Text accessibilityRole="alert" style={m.err}>{err}</Text> : null}
           {/* The bot check draws itself here, right above the button, only if Cloudflare needs the visitor to act. */}
           <View nativeID={BOT_CHECK_ELEMENT_ID} style={{ marginTop: 12 }} />
-          <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { void send(sent); }} style={[m.btn, busy && { opacity: 0.6 }]}>
+          <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { void send(sent); }} style={[m.btn, m.btnPlain, busy && { opacity: 0.6 }]}>
             <Text style={m.btnText}>{C.sendAgain}</Text>
           </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="link" onPress={() => { setSent(null); setEmail(''); setErr(null); }} style={m.linkRow}>
+          <TouchableOpacity accessibilityRole="link" onPress={() => { setSent(null); setEmail(''); setErr(null); setCode(''); setCodeErr(null); }} style={m.linkRow}>
             <Text style={m.link}>{C.differentEmail}</Text>
           </TouchableOpacity>
         </View>

@@ -23,9 +23,11 @@ it('no code file spells a sender: the constants file is the only place', () => {
   const bad = files.filter(f => f !== 'constants/mail.ts' && /signin@|(?:auth|mail|news)\.(?:hitmasterzk|\$\{SEARCH_SITE_HOST\})/.test(read(f)));
   expect(bad).toEqual([]);
 });
-it('the sign-in template carries the link as the service writes it, once, with no picture and no other link', () => {
+it('the sign-in template carries one link, to our own return page (8c: no sign-in on open), with no picture and no other link', () => {
   const t = read('docs/signin_email_template.html');
-  expect(t.match(/href="[^"]*"/g)).toEqual(['href="{{ .ConfirmationURL }}"']);
+  expect(t.match(/href="[^"]*"/g)).toEqual(['href="{{ .RedirectTo }}#token_hash={{ .TokenHash }}&amp;type=email"']);
+  // the way back keeps the service's own link
+  expect(read('docs/signin_email_template_v1.html').match(/href="[^"]*"/g)).toEqual(['href="{{ .ConfirmationURL }}"']);
   expect(t).not.toMatch(/<img|https?:\/\/|utm_|src=/i);
   expect(t).toContain(`Need help? Email ${REPLY_TO}`);
 });

@@ -1,4 +1,22 @@
-# Mail scanners and the one-time sign-in link — the fix plan, v2 (2026-12-17, queue item 8). Nothing is built.
+# Mail scanners and the one-time sign-in link — BUILT 2026-12-17 (order 8c, Ledger 12/16 11:57 PM). Not live.
+
+**Words (Ledger):** page heading "Tap to sign in", button "Sign me in", email line "Or type this code: {code}", code box label "Sign-in code".
+
+**Built, as planned, with one change:** the code goes after the `#` (`{{ .RedirectTo }}#token_hash={{ .TokenHash }}&type=email`), not `?`. The return address can already carry a query (`?claim=…` from the join page), and `?` would make it two. The part after `#` is never sent to any server.
+
+**Found while building:** the app's router keeps the `#` part and writes it back into the address on the next render. Clearing the address bar alone did not hold. The page now also replaces its own route without it. Checked in a real build: after load the address is `/auth-callback`; 0 sign-in calls after opening and waiting (a scanner); 1 after the tap.
+
+## Publish order (the template is shared; the wrong order stops every sign-in)
+
+| Step | What | Whose hand | Check | Way back |
+|---|---|---|---|---|
+| S1 | `member-deploy` and `console-deploy` | operator, browser | old links still sign in (both pages still read the old form) | re-run from the commit before |
+| S2 | paste `docs/signin_email_template.html` over today's text in every sign-in email template of the sign-in service where today's text is | operator (a setting) | a link to a Gmail address and to an Outlook address: the page shows "Sign me in"; one tap signs in; the typed code also works; a second tap says it was used | paste `docs/signin_email_template_v1.html` back |
+| S3 | record; tell Ledger | Claude Code | — | — |
+
+---
+
+## The fix plan, v2 (2026-12-17, queue item 8). Nothing is built.
 
 **What changed since v1 (12/15, below):**
 - The real domain is live: `launch:check` passes for the site, the web app and the join page.

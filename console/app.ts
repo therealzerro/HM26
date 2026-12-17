@@ -514,10 +514,11 @@ const closed = () => show(h('div', { class: 'gate' }, h('h1', null, C.gate.close
 
 async function start(): Promise<void> {
   if (__SAMPLE__) { const api = sampleApi(); shell(api, (await api.whoami()).account, () => location.reload(), closed); return; }
+  const tapHash = live.takeTokenHashFromAddress();   // 8c: read and cleared before anything else; spent only by the tap
   let ses = live.takeSessionFromAddress() ?? live.loadSession();
   const out = async () => { await live.signOut(ses); ses = null; closed(); };
   const api = live.liveApi(() => ses);
-  if (!ses) {
+  if (!ses && !tapHash) {
     const e = field(C.gate.email, { type: 'email', autocomplete: 'username', required: '' });
     const said = h('p', { class: 'said', role: 'status' });
     const f = h('form', { class: 'gate' }, h('h1', null, C.gate.signIn), e.el, h('div', { id: BOT_CHECK_ELEMENT_ID }), h('button', { type: 'submit', class: 'primary' }, C.gate.send), said);
@@ -550,6 +551,19 @@ async function start(): Promise<void> {
   };
   // A refused call later: an old second factor asks for a new code; anything else closes the page and signs out.
   const onClosed = () => { void api.whoami().then(() => undefined, e => (e instanceof Refused && e.message === 'second_factor_too_old' ? codeStep(C.gate.expired) : out())); };
+  // 8c: the tap page, after codeStep exists (the tap leads straight into it).
+  if (!ses && tapHash) {
+    const said = h('p', { class: 'said', role: 'status' });
+    const go = h('button', { type: 'submit', class: 'primary' }, C.gate.tapButton);
+    const f = h('form', { class: 'gate' }, h('h1', null, C.gate.tapTitle), go, said);
+    f.addEventListener('submit', async ev => {
+      ev.preventDefault(); (go as HTMLButtonElement).disabled = true; said.textContent = '';
+      try { ses = await live.spendTokenHash(tapHash); }
+      catch (e) { (go as HTMLButtonElement).disabled = false; said.textContent = e instanceof Refused && e.status >= 400 && e.status < 500 && e.status !== 429 ? C.gate.tapUsed : C.gate.tapRetry; return; }
+      await codeStep();
+    });
+    show(f); return;
+  }
   await codeStep();
 }
 void start();

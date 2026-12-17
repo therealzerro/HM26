@@ -34,5 +34,5 @@ it('Ledger\'s words; Mornings is on Account only; nothing about a streak or losi
   expect(read('lib/memberVisits.ts')).not.toMatch(/fetch\(|rpc/);
 });
 it('first sign-in goes to the state picker, then Home', () => {
-  expect(read('app/auth-callback.tsx')).toContain("router.replace('/my-account?first=1'"); expect(read('components/member/MemberAccount.tsx')).toContain("if (first === '1') { router.replace(MEMBER_HOME");
+  expect(read('lib/memberSignedIn.ts')).toContain("router.replace('/my-account?first=1'");   // 8c: the after-sign-in steps moved here, shared with the typed code expect(read('components/member/MemberAccount.tsx')).toContain("if (first === '1') { router.replace(MEMBER_HOME");
 });

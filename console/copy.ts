@@ -59,6 +59,8 @@ export const COPY = {
     enrol: 'Set up the authenticator', enrolHelp: 'Scan this with an authenticator app, or type the key in by hand. Then enter the code it shows.',
     closed: 'Closed.', closedHelp: 'This address is for the operator. You have been signed out.', signOut: 'Sign out',
     expired: 'Your 12-hour session has ended. Enter a new code.',
+    // ORDER 8c: the email's button lands here and waits for a tap (Ledger's words).
+    tapTitle: 'Tap to sign in', tapButton: 'Sign me in', tapUsed: 'That link has expired or was already used. Ask for a new one.', tapRetry: 'Could not reach the server. Tap again.',
   },
   pro: {
     totals: 'Pro now', leftOut: 'Left out of every count: {n} operator and test accounts, and preview rows.',

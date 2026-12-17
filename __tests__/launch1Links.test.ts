@@ -44,7 +44,8 @@ it('a signed-in browser is never sent a second link: the form checks before ever
   const page = read('app/sign-in.tsx');
   expect(page.indexOf('if (await goInIfSignedIn()) return;')).toBeGreaterThan(0);
   expect(page.indexOf('if (await goInIfSignedIn()) return;')).toBeLessThan(page.indexOf('await requestSignInLink('));
-  expect(read('app/auth-callback.tsx')).toMatch(/const here = await getSession\(\)[\s\S]*if \(here\) router\.replace/);
+  expect(read('lib/memberSignedIn.ts')).toMatch(/const here = await getSession\(\)[\s\S]*if \(here && live\(\)\) router\.replace/);   // 8c: moved from auth-callback
+  expect(read('app/auth-callback.tsx')).toContain('inIfSignedIn(live)');
 });
 
 it('2b, 2d: no server function can send an email; the sign-in service is the only sender', () => {

@@ -17,7 +17,7 @@ import { STREAMS } from '../site/streams';
 
 const [out, window = 'open', set] = process.argv.slice(2);
 if (!out) { console.error('usage: seo1-shots.ts <out> [open|closed]'); process.exit(1); }
-const BUTTONS = set === 'buttons', FULL = set === 'full';
+const BUTTONS = set === 'buttons', FULL = set === 'full', MOMENTS = set === 'moments';
 const PAGES: [string, string][] = FULL ? [['home', '/'], ['pro', '/pro/'], ['nc', '/north-carolina/'], ...['today', 'free', 'record', 'how-it-works', 'how-we-grade', 'about', 'number/482', 'pick-3-numbers-today', 'all-states-lottery-results', 'georgia'].map((x): [string, string] => ['_', `/${x}/`])] : BUTTONS ? [['home', '/'], ['pro', '/pro/'], ['nc', '/north-carolina/']] : [['numbers_today', '/pick-3-numbers-today/'], ['all_states', '/all-states-lottery-results/'], ['3_digit', '/3-digit-lottery/'], ['win3', '/win-3-today/'], ['nc', '/north-carolina/'], ['ga', '/georgia/'], ['ny', '/new-york/']];
 const TYPES: Record<string, string> = { '.html': 'text/html', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.png': 'image/png' };
 
@@ -45,7 +45,7 @@ const CONTRAST = `(() => {
     .flatMap(date => s.sessions.flatMap(session => Array.from({ length: maxFor(s.code, session) }, (_, n) => ({ jurisdiction: s.code, game: s.game, date_et: date, session, result_digits: String(Math.floor(rnd() * 1000)).padStart(3, '0'), comboset_sorted: '', checked: false, draw_no: n + 1 })))));
   raw.streams = STREAMS.map(s => ({ jurisdiction: s.code, checked_through: null, last_import_at: '2026-12-13T21:18:00Z' }));
   const fixtures = path.join(dir, 'f.json'); fs.writeFileSync(fixtures, JSON.stringify(raw));
-  const now = new Date('2026-12-13T17:00:00Z');
+  const now = new Date(MOMENTS ? '2026-12-14T14:00:00Z' : '2026-12-13T17:00:00Z');
   const built = buildSite({ now, fixtures, proWeek: { open: window === 'open', ends_at: null } });
   if (built.findings.length) { console.error(built.findings); process.exit(1); }
   const site = path.join(dir, 'site'); writeSite(built, site);
@@ -54,6 +54,21 @@ const CONTRAST = `(() => {
   await new Promise<void>(ok => srv.listen(0, ok)); const base = `http://localhost:${(srv.address() as { port: number }).port}`;
   fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch(); let bad = 0;
+  // CTA-2 item 6: one state page at four Eastern times (on 12/14, whose sample board is not graded yet). Wanted words follow list mail, which is off.
+  if (MOMENTS) {
+    for (const [name, p, at, want] of [['before', '/florida/', '2026-12-14T15:00:00Z', "See today's six"], ['before_cash3', '/georgia/', '2026-12-14T15:00:00Z', "See today's Cash 3 six"],
+      ['after', '/florida/', '2026-12-14T19:00:00Z', 'Open all six, free'], ['night', '/florida/', '2026-12-15T03:30:00Z', 'Open all six, free'], ['next_day', '/florida/', '2026-12-15T15:00:00Z', 'Open all six, free']] as const) {
+      const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5 });
+      await ctx.clock.setFixedTime(new Date(at)); await ctx.route(u => u.hostname !== 'localhost', r => r.abort());
+      const page = await ctx.newPage(); await page.goto(base + p, { waitUntil: 'load' }); await page.waitForTimeout(400);
+      const got = await page.locator('form[data-lead] button').textContent(), tag = await page.locator('form[data-lead]').getAttribute('data-mt');
+      if (got !== want) bad += 1;
+      console.log(`${got === want ? 'PASS' : 'FAIL'} ${name} ${p} button "${got}" tag ${tag}`);
+      await page.locator('#email').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.screenshot({ path: path.join(out, `moment_${name}_390.png`) });
+      await ctx.close();
+    }
+    await b.close(); srv.close(); process.exit(bad ? 1 : 0);
+  }
   for (const w of BUTTONS ? [390, 1280] : FULL ? [390] : [390, 320]) {
     const ctx = await b.newContext({ viewport: { width: w, height: 844 }, deviceScaleFactor: w === 390 ? 1.5 : 1 });
     await ctx.clock.setFixedTime(now);

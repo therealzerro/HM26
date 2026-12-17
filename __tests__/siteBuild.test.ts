@@ -183,7 +183,7 @@ describe('design v2', () => {
       for (const m of p.html.matchAll(/class="sig s-(straight|box)" role="img" aria-label="([^"]*)"/g)) {
         if (/^Signal/.test(m[2])) expect(m[2]).toMatch(new RegExp(`${m[1]} match in`));
       }
-      for (const b of p.html.matchAll(/<a class="btn"[^>]*>([^<]*)<\/a>/g)) expect(["Join the free group on Facebook", 'Open all six, free', 'Open them', 'Log in to the web app', 'Log in free. Your six stay open.', "See today's six free", 'Get Pro: pay by card through Facebook']).toContain(b[1]);
+      for (const b of p.html.matchAll(/<a class="btn"[^>]*>([^<]*)<\/a>/g)) expect(["Join the free group on Facebook", 'Open all six, free', 'Open them', 'Log in to the web app', 'Log in free. Your six stay open.', "See today's six free", 'Get Pro: pay by card through Facebook', "Get tomorrow's board before the draw"]).toContain(b[1]);
     }
     const samples = r.pages.filter(p => p.sample);
     expect(samples.map(p => p.path)).toEqual(['/florida/', expect.stringMatching(/^\/results\//), '/number/482/', '/minnesota/', '/tri-state/', '/connecticut/', expect.stringMatching(/^\/florida\/\d{4}-\d\d\/$/)]);

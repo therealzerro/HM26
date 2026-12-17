@@ -432,6 +432,12 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Samples:** 11 kinds rendered (allday_pro/free/public, midday/evening free+pro, verify_reel, verify_public, verify_midday, record_public). Sheets: `docs/reel_web_02/all_kinds_last_card.png`, `all_kinds_app_beat.png`.
 - **LEDGER CHECK:** "18+ only." wording; Pro room caption without the offer; Free group and Pro links leave the caption (one link); IG/YT texts carry no block; the old end-card overlay removed; the beat is cropped to the rows.
 
+### CTA-2 item 6 — WORDS BY MOMENT ON THE STATE PAGES (2026-12-17) — BUILT ON `day-1217`, NOT PUBLISHED
+- The state page's email box follows the visitor's clock in Eastern (`momentsOf`, `MOMENT_JS` in `site/render.ts`; first draw from the state's own times, `drawSpanET`). Before the first draw, with today's board on the page: "See today's six for {state}", and "Cash 3 six" where the game is Cash 3. The graded record's button is "Get tomorrow's board before the draw" (free account).
+- **"Email me {state} results" and "Get last night's results" are written but wait for `LIST_MAIL_LIVE`:** they promise an email and none is sent yet (STAT-01). Until then those hours keep the standing words.
+- **Counted apart:** a sign-up with no `?src=` of its own carries `m_before`, `m_after`, `m_night` or `m_plain` as its source tag. One that came by a tagged link keeps that tag, so it is not counted by moment. The record page's button goes to sign-in and is not counted apart yet.
+- Five clock times checked in a browser: `seo1-shots.ts <out> open moments`. LEDGER CHECK: the button words, and the two held variants.
+
 ### CTA-2 items 1 to 5, and the in-app alert of item 7 (Ledger 12/16 11:13 PM, order of 12/17 9:55 AM) — BUILT ON `day-1217`, MIGRATION NOT APPLIED, NOTHING PUBLISHED
 - **The ladder:** `constants/ladder.ts` (7 days of log, 3 tracked numbers, 45 days of search, Pro 50 tracked, trial 7 with a 14-day switch) and `member_ladder()` in `2026_12_17_cta2_ladder.sql` are held equal by `ladder.test.ts`. The server enforces every limit. This migration also closes the `member_results` read floor for Free (45 days).
 - **Free logs plays.** Plays older than 7 days are kept, never deleted, and open with Pro. Tracked numbers are a new table (`member_tracked`, RLS on, no policy, goes with the account); a draw of one is listed on Home.

@@ -6,6 +6,10 @@ import { REACHES, reachTop, type LadderFacts } from '@/lib/ladder';
 import { drawnAlerts, type Tracked } from '@/lib/memberTracked';
 import { PRO_WEEK_TIMELINE } from '@/constants/plainLines';
 import { buildSite } from '@/site/build';
+import { drawSpanET } from '@/site/drawTimes';
+import { momentsOf } from '@/site/render';
+import { streamByCode } from '@/site/streams';
+import { LIST_MAIL_LIVE } from '@/supabase/functions/_shared/webLead';
 
 const root = path.join(__dirname, '..');
 const read = (f: string) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -77,5 +81,30 @@ describe('item 5, one filled button', () => {
       expect([f, filled.length <= 1]).toEqual([f, true]);
       expect([f, (/<div class="sticky[\s\S]*?<\/div>/.exec(h)?.[0].match(/class="btn/g) ?? []).length <= 1]).toEqual([f, true]);
     }
+  });
+});
+
+describe('item 6, words by moment', () => {
+  const st = (c: string) => streamByCode(c)!;
+  const ctx = (today: string) => ({ today, data: { cutoffs: [{ cutoff_et: '09:53', no_sunday: false }] } }) as any;
+  it('the first draw is the state\'s own, in Eastern; Sunday follows the lottery', () => {
+    expect(drawSpanET('FL', new Date('2026-12-14T17:00:00Z'))).toEqual({ first: 13 * 60 + 30, last: 21 * 60 + 45 });
+    expect(drawSpanET('AR', new Date('2026-12-14T17:00:00Z'))!.first).toBe(13 * 60 + 59);   // 12:59 p.m. Central
+    expect(drawSpanET('AR', new Date('2026-12-13T17:00:00Z'))!.first).toBe(19 * 60 + 59);   // Sunday: the evening draw only
+    expect(drawSpanET('IN', new Date('2026-12-14T17:00:00Z'))).toBeNull();                  // one of its times is not on file
+  });
+  it('while list mail is off no words promise an email; the Cash 3 states are named as such', () => {
+    const m = momentsOf(ctx('2026-12-14'), st('FL')) as any;
+    expect(LIST_MAIL_LIVE).toBe(false);
+    expect(Object.keys(m)).toEqual(['f', 'before']);
+    expect(m.before).toEqual(['m_before', "See today's six for Florida", "See today's six", 'Posted this morning. Free by email.']);
+    for (const c of ['GA', 'MS', 'AR', 'TN']) expect((momentsOf(ctx('2026-12-14'), st(c)) as any).before[2]).toBe("See today's Cash 3 six");
+  });
+  it('with list mail on: three moments, each with its own tag; no "after" without a full set of times', () => {
+    const on = momentsOf(ctx('2026-12-14'), st('FL'), true) as any, part = momentsOf(ctx('2026-12-14'), st('IN'), true) as any;
+    expect([on.before[0], on.after[0], on.night[0]]).toEqual(['m_before', 'm_after', 'm_night']);
+    expect(on.after[1]).toBe('Email me Florida results');
+    expect(part.after).toBeUndefined(); expect(part.f).toBe(9 * 60 + 53);
+    for (const t of ['m_before', 'm_after', 'm_night', 'm_plain']) expect(t).toMatch(/^[A-Za-z0-9_]{1,24}$/);
   });
 });

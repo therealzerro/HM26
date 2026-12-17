@@ -99,6 +99,18 @@ function localNow(clock: string, now: Date): { day: number; date: string; min: n
  * The draw that comes next, for the app's state page: its name and the time as the lottery writes it. `when` is the weekday
  * when it is not today. Null where no time is shown, or where one of the stream's draws has no time (then "next" is not known).
  */
+/**
+ * CTA-2 item 6: the first and last draw of one day, in minutes after midnight Eastern. null = not known for sure (no time on file,
+ * a draw without a time, or no draw that day), and the page then keeps its standing words.
+ */
+export function drawSpanET(code: string, now: Date): { first: number; last: number } | null {
+  const x = DRAW_TIMES[code];
+  if (!x || x.untimed?.length) return null;
+  const here = localNow(x.clock, now), et = localNow('America/New_York', now);
+  const ahead = (Date.parse(et.date + 'T00:00:00Z') - Date.parse(here.date + 'T00:00:00Z')) / 60_000 + et.min - here.min;
+  const mins = x.draws.filter(d => !d.off?.includes(here.day) && !d.offDates?.includes(here.date.slice(5))).map(d => (d.except?.day === here.day ? d.except.min : d.min) + ahead);
+  return mins.length ? { first: Math.min(...mins), last: Math.max(...mins) } : null;
+}
 export function nextDraw(s: Pick<Stream, 'code'>, now: Date): { name: string; at: string; when: string | null } | null {
   const x = DRAW_TIMES[s.code];
   if (!x || x.untimed?.length) return null;

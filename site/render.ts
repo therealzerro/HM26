@@ -18,7 +18,7 @@ import { VERBATIM } from './lint';
 import { trimStyles } from './css';
 import { WELCOME_BACK } from '../constants/searchSite';
 import { LISTED_DRAWS, PAGE_ONLY, PAGE_ONLY_LINE, STREAMS, allDraws, drawName, streamByCode, streamLabel, titleDraws, type Stream } from './streams';
-import { partTime, timeAnswer } from './drawTimes';
+import { drawSpanET, partTime, timeAnswer } from './drawTimes';
 import { PLAIN_HELP_LINE, PLAIN_HELP_URL, PLAIN_PRO_LINE, PRO_WEEK_TIMELINE } from '../constants/plainLines';
 import { LADDER } from '../constants/ladder';
 import { VIDEO_CSS, VIDEO_JS } from './videos';
@@ -163,6 +163,25 @@ export const leadPrivacy = (live: boolean = LIST_MAIL_LIVE) => (live ? LEAD_PRIV
 export const LEAD_PRIVACY = leadPrivacy();
 /** Shown only while accounts are not open (the box replaces that door) AND the build was handed a bot-check key. No key = the pages stay as they were. */
 export const leadOpen = () => !!SITE.lead.siteKey;
+/**
+ * CTA-2 item 6 (Ledger 12/16 11:13 PM): the state page's email box speaks to the moment, by the visitor's own clock in Eastern.
+ *   before  today's board is on this page and the state's first draw has not run   "See today's six for {state}"
+ *   after   from the first draw on        "Email me {state} results"      ONLY while list mail is on: it promises an email
+ *   night   10 PM to 6 AM                 "Get last night's results ..."  ONLY while list mail is on
+ * Anything else, and scripts off: the standing words. A state with no full set of times on file uses the day's earliest bet cutoff for
+ * "before" and has no "after". Counted apart: a sign-up with no ?src= of its own carries the moment as its source tag.
+ * LEDGER CHECK: "after" and "night" wait for list mail, because no email is sent yet.
+ */
+export const MOMENTS = {
+  before: { tag: 'm_before', h: (s: Stream) => `See today's ${s.game === 'Cash 3' ? 'Cash 3 ' : ''}six for ${s.name}`, b: (s: Stream) => `See today's ${s.game === 'Cash 3' ? 'Cash 3 ' : ''}six`, p: 'Posted this morning. Free by email.' },
+  after: { tag: 'm_after', h: (s: Stream) => `Email me ${s.name} results`, b: () => 'Email me the results', p: 'Every draw, every day. Free.' },
+  night: { tag: 'm_night', h: () => "Get last night's results and today's six", b: () => 'Email me both', p: 'In your inbox each morning.' },
+} as const;
+export function momentsOf(ctx: Ctx, s: Stream, mail: boolean = LIST_MAIL_LIVE) {
+  const x = drawSpanET(s.code, new Date(ctx.today + 'T17:00:00Z')), w = (k: keyof typeof MOMENTS) => [MOMENTS[k].tag, MOMENTS[k].h(s), MOMENTS[k].b(s), MOMENTS[k].p];
+  return { f: x ? x.first : beforeLimit(ctx.today, ctx.data.cutoffs), before: w('before'), ...(mail ? { ...(x ? { after: w('after') } : {}), night: w('night') } : {}) };
+}
+const MOMENT_JS = String.raw`(function(){var d=document,f=d.querySelector('form[data-mo]');if(!f)return;var M;try{M=JSON.parse(f.getAttribute('data-mo'))}catch(e){return}var h=f.querySelector('.moh'),p=f.querySelector('.mop'),b=f.querySelector('button'),c=d.querySelector('[data-card]'),std=b.textContent;function go(){var q={};new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).forEach(function(x){q[x.type]=x.value});var m=+q.hour*60+ +q.minute,t=c&&c.querySelector('[data-board="allday:'+q.year+'-'+q.month+'-'+q.day+'"]'),k=t&&m<M.f&&c.getAttribute('data-st')==='b'?M.before:(m>=1320||m<360)?M.night:m>=M.f?M.after:null;f.setAttribute('data-mt',k?k[0]:'m_plain');h.hidden=p.hidden=!k;h.textContent=k?k[1]:'';p.textContent=k?k[3]:'';b.textContent=k?k[2]:std}go();setInterval(go,60000);if(c&&window.MutationObserver)new MutationObserver(go).observe(c,{attributes:true,attributeFilter:['data-st']})})();`;
 /** The field and its button (one a page). Scripts off: the one ruled line stands in its place (Q1). */
 export function emailBox(ctx: Ctx, page: SourcePage, type: PageType, o: { stream?: Stream; door?: boolean } = {}): string {
   const fb = esc(freeUrl(ctx, type, 'door2'));
@@ -172,7 +191,7 @@ export function emailBox(ctx: Ctx, page: SourcePage, type: PageType, o: { stream
   if (!leadOpen()) return `<a class="${cls}" data-hero-btn href="${esc(freeUrl(ctx, type, 'hero'))}" rel="noopener">${COPY.button}</a>\n<p class="note small">${COPY.note}</p>`;
   const app = SITE.siteDoors.freeAccountUrl;
   return `<div class="lead v3" id="email">
-${app ? `<p class="agn wl small"><a href="${esc(app)}">${LEAD.again}</a></p>\n` : ''}<form class="leadf" data-lead="${page}"${o.stream ? ` data-stream="${esc(o.stream.slug)}"` : ''} data-consent="${CONSENT_VERSION}" data-ep="${esc(SITE.lead.endpoint)}" data-key="${esc(SITE.lead.siteKey)}" data-bad="${esc(LEAD.bad)}" data-fail="${esc(LEAD.fail)}" novalidate>
+${app ? `<p class="agn wl small"><a href="${esc(app)}">${LEAD.again}</a></p>\n` : ''}<form class="leadf" data-lead="${page}"${o.stream ? ` data-stream="${esc(o.stream.slug)}" data-mo="${esc(JSON.stringify(momentsOf(ctx, o.stream)))}"` : ''} data-consent="${CONSENT_VERSION}" data-ep="${esc(SITE.lead.endpoint)}" data-key="${esc(SITE.lead.siteKey)}" data-bad="${esc(LEAD.bad)}" data-fail="${esc(LEAD.fail)}" novalidate>${o.stream ? '\n<p class="moh" hidden></p><p class="mop small" hidden></p>' : ''}
 <label for="lead-e">${LEAD.field}</label>
 <input id="lead-e" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
 <div data-ts></div>
@@ -183,7 +202,7 @@ ${o.door ? '' : `<p class="door2 small"><a href="${fb}" rel="noopener">${LEAD.do
 <p class="note small lcons">${esc(LEAD.consent)} ${LEAD.small}</p>
 <p class="lead-done" role="status" tabindex="-1" hidden>${esc(LEAD.done)}</p></div>`;
 }
-const LEAD_JS = String.raw`(function(){var d=document,f=d.querySelector('form[data-lead]');if(!f||!window.fetch)return;var g=function(n){return f.getAttribute(n)||''},ep=g('data-ep'),key=g('data-key'),box=f.querySelector('[data-ts]'),msg=f.querySelector('.lead-msg'),done=f.parentNode.querySelector('.lead-done'),btn=f.querySelector('button'),inp=f.querySelector('input'),tok='',wid=null,want=false,q='';try{q=new URLSearchParams(location.search).get('src')||''}catch(e){}var src=/^[A-Za-z0-9_]{1,24}$/.test(q)?q:'';function say(t){msg.textContent=t;msg.hidden=!t}function load(){if(!key||window.hmTs)return;window.hmTs=function(){wid=window.turnstile.render(box,{sitekey:key,callback:function(t){tok=t;if(want){want=false;send()}},'expired-callback':function(){tok=''},'error-callback':function(){tok='';if(want){want=false;btn.disabled=false;say(g('data-fail'))}}})};var s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=hmTs&render=explicit';s.async=true;s.onerror=function(){if(want){want=false;btn.disabled=false;say(g('data-fail'))}};d.head.appendChild(s)}function send(){btn.disabled=true;fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:inp.value.trim(),page:g('data-lead'),stream:g('data-stream')||null,src:src||null,consent:g('data-consent'),token:tok})}).then(function(r){return r.json()}).then(function(j){btn.disabled=false;if(j&&j.ok){f.hidden=true;var sh=function(){done.hidden=false;done.focus()};if(j.token&&window.hmIn){window.hmDone=sh;window.hmIn(j.token,g('data-stream'))}else sh()}else{say(j&&j.error==='email'?g('data-bad'):g('data-fail'));tok='';if(window.turnstile&&wid!==null)window.turnstile.reset(wid)}}).catch(function(){btn.disabled=false;say(g('data-fail'))})}inp.addEventListener('focus',load);f.addEventListener('submit',function(e){e.preventDefault();say('');if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(inp.value.trim())){say(g('data-bad'));return}if(!ep||!key){say(g('data-fail'));return}if(tok){send()}else{want=true;btn.disabled=true;load()}})})();`;
+const LEAD_JS = String.raw`(function(){var d=document,f=d.querySelector('form[data-lead]');if(!f||!window.fetch)return;var g=function(n){return f.getAttribute(n)||''},ep=g('data-ep'),key=g('data-key'),box=f.querySelector('[data-ts]'),msg=f.querySelector('.lead-msg'),done=f.parentNode.querySelector('.lead-done'),btn=f.querySelector('button'),inp=f.querySelector('input'),tok='',wid=null,want=false,q='';try{q=new URLSearchParams(location.search).get('src')||''}catch(e){}var src=/^[A-Za-z0-9_]{1,24}$/.test(q)?q:'';function say(t){msg.textContent=t;msg.hidden=!t}function load(){if(!key||window.hmTs)return;window.hmTs=function(){wid=window.turnstile.render(box,{sitekey:key,callback:function(t){tok=t;if(want){want=false;send()}},'expired-callback':function(){tok=''},'error-callback':function(){tok='';if(want){want=false;btn.disabled=false;say(g('data-fail'))}}})};var s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=hmTs&render=explicit';s.async=true;s.onerror=function(){if(want){want=false;btn.disabled=false;say(g('data-fail'))}};d.head.appendChild(s)}function send(){btn.disabled=true;fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:inp.value.trim(),page:g('data-lead'),stream:g('data-stream')||null,src:src||g('data-mt')||null,consent:g('data-consent'),token:tok})}).then(function(r){return r.json()}).then(function(j){btn.disabled=false;if(j&&j.ok){f.hidden=true;var sh=function(){done.hidden=false;done.focus()};if(j.token&&window.hmIn){window.hmDone=sh;window.hmIn(j.token,g('data-stream'))}else sh()}else{say(j&&j.error==='email'?g('data-bad'):g('data-fail'));tok='';if(window.turnstile&&wid!==null)window.turnstile.reset(wid)}}).catch(function(){btn.disabled=false;say(g('data-fail'))})}inp.addEventListener('focus',load);f.addEventListener('submit',function(e){e.preventDefault();say('');if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(inp.value.trim())){say(g('data-bad'));return}if(!ep||!key){say(g('data-fail'));return}if(tok){send()}else{want=true;btn.disabled=true;load()}})})();`;
 
 // ── Links and asks ──────────────────────────────────────────────────────────
 function freeUrl(ctx: Ctx, type: PageType, id: string): string {
@@ -355,7 +374,7 @@ ${SOCIAL_ROW}
 <p>${esc(VERBATIM.short)}</p>
 </div></footer>
 ${sticky}
-<script data-hm>${JS}${all.includes('data-vid=') ? VIDEO_JS : ''}${all.includes('data-card') || all.includes('data-gate') ? V3_JS : ''}${all.includes('data-lead=') ? LEAD_JS : ''}</script>
+<script data-hm>${JS}${all.includes('data-vid=') ? VIDEO_JS : ''}${all.includes('data-card') || all.includes('data-gate') ? V3_JS : ''}${all.includes('data-lead=') ? LEAD_JS : ''}${all.includes('data-mo=') ? MOMENT_JS : ''}</script>
 ${beacon}</body></html>
 `;
   return { path: p.path, html: trimStyles(html), type: p.type, index, sample: p.sample, title: p.title, description: p.description, lastmod: p.updated };
@@ -732,6 +751,13 @@ const RECORD = {
   all: 'All 45 days, matches and misses', full: 'The full record since April 9, 2026',
   noBoard: 'No board was posted this day.',
 } as const;
+/** CTA-2 item 6: the graded record's one button. A free account reads the All-Day board each morning, so the words are true of it. */
+function recordDoor(ctx: Ctx): string {
+  const app = SITE.siteDoors.freeAccountUrl;
+  return app ? `<div class="card"><p>We post the next board tomorrow morning.</p>
+<a class="btn" data-hero-btn href="${esc(app)}">Get tomorrow's board before the draw</a>
+<p class="note small">Free account. The All-Day six at ${COPY.release} Eastern.</p></div>` : askCard(ctx, 'record', 'We post the next board tomorrow morning.');
+}
 export function recordPage(ctx: Ctx): Page {
   const posted = boardDates(ctx.data, 'allday').filter(d => d < ctx.today && isFinal(ctx.data, d, 'allday'));
   // Every day from the first board shown to the last: a day with no posted board says so (late-board rule, B2b).
@@ -767,7 +793,7 @@ ${lines ? `<div class="rec"><table><thead><tr><th scope="col">Date</th><th scope
 ${rest ? `${gateRow(RECORD.all, 'rec45')}<div id="rec45" class="${GATED_CLASS}" data-h hidden>${rest}</div>` : ''}
 ${proRow(RECORD.full)}
 <p>${esc(VERBATIM.fairness)}</p>
-<div class="wrap" style="margin-left:0">${askCard(ctx, 'record', 'We post the next board tomorrow morning.')}</div>`,
+<div class="wrap" style="margin-left:0">${recordDoor(ctx)}</div>`,
   });
 }
 

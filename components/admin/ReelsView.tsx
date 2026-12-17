@@ -25,6 +25,8 @@ import * as Clipboard from 'expo-clipboard';
 import { useTheme } from '@/lib/theme';
 import { fetchFromSupabase } from '@/lib/supabase';
 import { lintCaption } from '@/lib/social/brandLint';
+import { FB_SITE_LINK_LIVE } from '@/constants/searchSite';
+import { stripWebApp } from '@/lib/social/webAppCaption';
 import { formatCaptionMeta } from '@/lib/social/captionAssembler';
 import { SURFACE_TIER } from '@/lib/social/captions';
 import { fbPublish } from '@/lib/social/fbPublishClient';
@@ -186,7 +188,7 @@ function PlatformHandoffRow({
     const jan1 = Date.UTC(d.getUTCFullYear(), 0, 1);
     return Math.floor((d.getTime() - jan1) / 86_400_000);
   }, [reel.reel_date]);
-  const shaped = platformCaption(p, caption, { dayNum, freeGroupUrl, kind: reel.kind });
+  const shaped = platformCaption(p, stripWebApp(caption), { dayNum, freeGroupUrl, kind: reel.kind });
   const lint = lintCaption(shaped.clipboard, p.tier);
   const gateOk = !p.requiresTwoQuestion || (q1No && q2No);
   // MKT-24: the audience gate is separate from `enabled` — the PLATFORM is fine,
@@ -370,7 +372,8 @@ function ReelCard({ reel, urls, onPosted, expanded, onToggle }: {
   const webCanShare = Platform.OS === 'web' && canWebShareVideo();
 
   const tier = SURFACE_TIER[target];
-  const lint = lintCaption(caption, tier);
+  // BUG-REELWEB-DL-01: a Facebook caption may carry the site's home address while the switch is on (as publish-reels.ts and the Page text allow).
+  const lint = lintCaption(caption, tier, { webApp: FB_SITE_LINK_LIVE });
   const videoUrl = reelPublicUrl(reel.video_path);
   const filename = reel.video_path.split('/').pop() ?? `${reel.kind}_${reel.reel_date}.mp4`;
   const crossBlocked = target === 'cross' && (!q1No || !q2No);

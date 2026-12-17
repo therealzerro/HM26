@@ -424,6 +424,8 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ### OPS-15 D1 — CONSOLE RESULTS IMPORT, PREVIEW ONLY (Ledger 12/16 9:53 AM, Part 3 D1) — ON main (2026-12-17), draft migration, not published
 
+- **MIGRATION APPLIED 2026-12-17 3:28 UTC (12/16 10:28 PM ET), on the operator's yes in session, PUBLISH BATCH step 7.** Applied alone through the management API with the operator's own CLI login; history `20261217032834 ops15d1_import_preview`. Checks after: service_role only; a non-operator is refused with 42501; the operator read for 2026-12-16 returns 33 stored rows and guard_on true (counts only looked at).
+
 - **IMPORT tab:** a paste box, the draw date and Midday or Evening, and Preview. The paste is parsed in the console with the app's own parser (`lib/parseLedger`) and typo guard (`lib/resultGuard`), through one shared module (`lib/importPreview.ts`). Only the date goes to the server, which answers with that date's stored results and whether the guard is on (`console_import_stored`: read only, operator only). Nothing is written. There is no write control and no generate control; the tab says "This screen never makes or changes a board".
 - **Shows:**
   - rows of the chosen draw by state: new and already stored;

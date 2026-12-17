@@ -424,7 +424,7 @@ The earlier gap in this same block — preflight probing file existence rather t
 - `lib/mail1Plan.ts` + `docs/plans/MAIL1_TRIGGERS.md`: operator-action triggers, today only (a missed day is skipped), list stop at 200 with a report and no queue, two a day, the taper, W replaces B, `MAIL1_ON` all false.
 - **Checks:** `__tests__/mail1.test.ts` 83, full suite 1121/1121 (every template: site copy law + headline rule, R-A/R-B, unsubscribe/settings/address, no board number in subject or preheader, lead mail holds only n1 of an ungraded board, no match total, the gates, two a day, the taper, W suppresses B, missed day skipped, cap stop). Previews: 42 pictures (21 × light and dark) at 390, `docs/mail1/`, 0 overflow; sample rows.
 
-### BUG-CONSOLE-SW-01 — CONSOLE SWITCHES / IMPORT WRITE / CORRECTION ANSWERED 400 LIVE (found 2026-12-17 at PW6) — FIX ON main, DEPLOY OWED
+### BUG-CONSOLE-SW-01 — CONSOLE SWITCHES / IMPORT WRITE / CORRECTION ANSWERED 400 LIVE (found 2026-12-17 at PW6) — FIXED, console-pro v5 DEPLOYED 2026-12-17 (operator's yes)
 
 - **Symptom:** SWITCHES tab "Could not load. Try again." (operator, PW6). Live request log: every `switches` call = 400, 05:13–05:19 UTC.
 - **Cause:** in `console-pro`, `switches`/`switch_set`/`import_write`/`result_correct` have their own handlers but were dispatched AFTER the `FUNCTIONS` lookup, which answers 400 for any name not in it. Since OPS-15 C (`24d2f64`) none of the four ever worked live. Not caused by PRO-WEEK-1 (v4 only added two table rows).

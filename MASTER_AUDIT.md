@@ -424,7 +424,7 @@ The earlier gap in this same block — preflight probing file existence rather t
 - `lib/mail1Plan.ts` + `docs/plans/MAIL1_TRIGGERS.md`: operator-action triggers, today only (a missed day is skipped), list stop at 200 with a report and no queue, two a day, the taper, W replaces B, `MAIL1_ON` all false.
 - **Checks:** `__tests__/mail1.test.ts` 83, full suite 1121/1121 (every template: site copy law + headline rule, R-A/R-B, unsubscribe/settings/address, no board number in subject or preheader, lead mail holds only n1 of an ungraded board, no match total, the gates, two a day, the taper, W suppresses B, missed day skipped, cap stop). Previews: 42 pictures (21 × light and dark) at 390, `docs/mail1/`, 0 overflow; sample rows.
 
-### PAY-2 — TWO WAYS TO PAY, UNTIL CARDS ON THE SITE (Ledger 12/16 11:18 PM) — ON main, PUBLISH OWED
+### PAY-2 — TWO WAYS TO PAY, UNTIL CARDS ON THE SITE (Ledger 12/16 11:18 PM) — LIVE 2026-12-17 (member app 06:32 UTC, site 06:35 UTC)
 
 - Words in one file, `constants/payCopy.ts` (`PAY_COPY`): main button "Get Pro: pay by card through Facebook" → `SOCIAL_PRO_URL`, line under it "Card payments are handled by Facebook.", text link "or pay with crypto", roster line "Already subscribed on Facebook? Pro turns on when you sign in with the same email."
 - Crypto link: `cryptoUrl(url)` = shown only with `PAYMENTS_LIVE` (code) AND a checkout address. Today both are off → not drawn anywhere (the site's disabled "Opening soon" crypto door and the "On the site: a prepaid pass" cost line are gone until then). LEDGER CHECK: a page cannot read the server `payments` switch at view time; the code value is flipped only after that switch (OPS-15 C), so both are on before the link shows.

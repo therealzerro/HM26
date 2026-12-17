@@ -424,8 +424,9 @@ The earlier gap in this same block — preflight probing file existence rather t
 - `lib/mail1Plan.ts` + `docs/plans/MAIL1_TRIGGERS.md`: operator-action triggers, today only (a missed day is skipped), list stop at 200 with a report and no queue, two a day, the taper, W replaces B, `MAIL1_ON` all false.
 - **Checks:** `__tests__/mail1.test.ts` 83, full suite 1121/1121 (every template: site copy law + headline rule, R-A/R-B, unsubscribe/settings/address, no board number in subject or preheader, lead mail holds only n1 of an ungraded board, no match total, the gates, two a day, the taper, W suppresses B, missed day skipped, cap stop). Previews: 42 pictures (21 × light and dark) at 390, `docs/mail1/`, 0 overflow; sample rows.
 
-### PW-CAL — PRO WEEK = 7 CALENDAR DAYS, ENDS 11:59 PM ET ON DAY 7 (Ledger 12/16 11:57 PM, PRO2 Q2) — DRAFT MIGRATION, NOT APPLIED
+### PW-CAL — PRO WEEK = 7 CALENDAR DAYS, ENDS 11:59 PM ET ON DAY 7 (Ledger 12/16 11:57 PM, PRO2 Q2) — APPLIED 2026-12-17
 
+- **APPLIED 2026-12-17 05:01 UTC on the operator's yes** (history 20261217050142): live body equals the file, the 7-day interval is gone, anon cannot run it, window closed, 0 Pro weeks. Same session: `console-pro` deployed v4 (verify_jwt on; signed-out 401) = PW2.
 - `supabase/migrations/2026_12_17_pro_week_calendar_days.sql` replaces only `member_trial_grant`: `expires_at = (sign-in date ET + 6) 23:59 ET` (was `now() + 7 days`). Day 1 = sign-in day. Must be applied **before the offer window opens** (PW5); applying is the operator's word.
 - Local check (throwaway docker): 34/34 PASS with it; the new check FAILS on the old grant alone (control).
 - App: `isProWeekFirstDay` = end date ET less 6 days; day-6 card unchanged (day before the end date). Test updated.

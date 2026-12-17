@@ -1,0 +1,119 @@
+/** MAIL-1 (Ledger 12/15 8:16 PM): the email set, files only. Nothing sends. */
+import { buildMail, MAIL1, COPY_CHANGES, EMAIL_IN_LINK, type MailId } from '../lib/mail1';
+import { MAIL1_ON, pickFor, planRun, type Recipient } from '../lib/mail1Plan';
+import { lintText } from '../site/lint';
+import { lintCaption } from '../lib/social/brandLint';
+import { LIST_DAY_CAP, SIGN_IN_SENDER } from '../constants/mail';
+import { sampleCtx } from '../scripts/mail1-sample';
+
+const IDS = MAIL1.map(d => d.id);
+const strip = (h: string) => h.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&middot;|&#9889;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"');
+
+describe('MAIL-1: the set', () => {
+  it('21 emails, as the order lists them (L1-L7, F1, B1-B6, W1/3/5/7/8, P1, P2)', () => {
+    expect(IDS).toEqual(['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'F1', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'W1', 'W3', 'W5', 'W7', 'W8', 'P1', 'P2']);
+  });
+  it.each(IDS)('%s: lint clean (site copy law, headline rule on subject, preheader and heading; R-A/R-B)', id => {
+    const m = buildMail(id as MailId, sampleCtx());
+    for (const [where, t] of [['subject', m.subject], ['preheader', m.preheader]] as const) expect(lintText('mail', `${id} ${where}`, t, { headline: true })).toEqual([]);
+    expect(lintText('mail', `${id} body`, m.text.replace(/https?:\/\/\S+/g, ' '))).toEqual([]);
+    const ra = lintCaption(`${m.subject}\n${m.preheader}`, 'free' as never).violations?.filter((v: { rule: string }) => /R-A|R-B|count|edge|hot|cold|due|overdue/i.test(v.rule)) ?? [];
+    expect(ra).toEqual([]);
+  });
+  it.each(IDS)('%s: unsubscribe, email settings and the postal address are in it; no tracker, no script; every link carries src=email', id => {
+    const m = buildMail(id as MailId, sampleCtx());
+    expect(m.html).toContain('Unsubscribe'); expect(m.html).toContain('Email settings');
+    expect(m.html).toContain('100 Sample Street'); expect(m.text).toContain('100 Sample Street');
+    expect(m.html).not.toMatch(/<script|<iframe|@import|utm_|pixel/i);
+    for (const [, href] of m.html.matchAll(/href="([^"]+)"/g)) { expect(href).toMatch(/src=email/); expect(href).not.toMatch(EMAIL_IN_LINK); }
+  });
+  it.each(IDS)('%s: no board number in the subject or preheader; no match total in subject, preheader or heading', id => {
+    const m = buildMail(id as MailId, sampleCtx());
+    for (const t of [m.subject, m.preheader]) { expect(t).not.toMatch(/\b\d{3}\b|\b\d-\d-\d\b/); expect(t).not.toMatch(/\d+\s+(match|matches|of \d)/i); }
+  });
+  it.each(IDS.filter(i => i.startsWith('L')))('%s: lead mail never holds numbers 2 to 6 of an ungraded board', id => {
+    const c = sampleCtx({ proWeekOpen: true });
+    const m = buildMail(id as MailId, c);
+    for (const n of c.today!.numbers.slice(1)) { expect(strip(m.html)).not.toMatch(new RegExp(`\\b${n}\\b`)); expect(m.text).not.toMatch(new RegExp(`\\b${n}\\b`)); }
+    expect(m.text).toContain(c.today!.numbers[0]);
+  });
+  it('a fully graded day may be shown in full in lead mail', () => {
+    const c = sampleCtx({ today: { numbers: ['418', '905', '273', '660', '137', '582'], graded: true } });
+    expect(buildMail('L1', c).text).toContain('582');
+  });
+  it('a link holding an email address is refused', () => {
+    const c = sampleCtx();
+    expect(() => buildMail('F1', { ...c, urls: { ...c.urls, app: 'https://app.example.com/?e=someone@example.com' } })).toThrow(/address/);
+  });
+  it('REFUSES without an unsubscribe link, the settings link, a postal address, or a list sender', () => {
+    const c = sampleCtx();
+    expect(() => buildMail('F1', { ...c, urls: { ...c.urls, unsubscribe: '' } })).toThrow(/unsubscribe/);
+    expect(() => buildMail('F1', { ...c, urls: { ...c.urls, settings: '' } })).toThrow(/settings/);
+    expect(() => buildMail('F1', { ...c, postalAddress: '' })).toThrow(/postal/);
+    expect(() => buildMail('F1', { ...c, sender: SIGN_IN_SENDER })).toThrow(/sender/);
+  });
+  it('emails about PRO2 tools refuse until the tool is live; L5 only while the offer window is open', () => {
+    for (const id of ['L4', 'B2', 'B3', 'B4', 'B5', 'W1', 'W3', 'W5'] as MailId[]) expect(() => buildMail(id, sampleCtx({ features: [] }))).toThrow(/not live/);
+    expect(() => buildMail('L5', sampleCtx({ proWeekOpen: false }))).toThrow(/window/);
+    expect(buildMail('L7', sampleCtx({ proWeekOpen: false })).text).not.toContain('Your first week is Pro');
+    expect(buildMail('L7', sampleCtx({ proWeekOpen: true })).text).toContain('Your first week is Pro. No card.');
+  });
+  it('the time on F1 and B1 comes from the board, never a fixed 8:30', () => {
+    expect(buildMail('F1', sampleCtx({ proAt: '9:12 AM' })).text).toContain('9:12 AM');
+    expect(() => buildMail('B1', sampleCtx({ proAt: undefined }))).toThrow(/Pro is required|went up to Pro/);
+  });
+  it('the state fallback; paused line first in B mail only when paused > 0; no countdown in W mail', () => {
+    expect(buildMail('L3', sampleCtx({ state: null })).subject).toBe("Your state's results, the way you already read them");
+    expect(buildMail('B6', sampleCtx({ paused: 4 })).text).toContain('You have 4 tracked numbers paused. Pro turns them back on.');
+    expect(buildMail('B6', sampleCtx({ paused: 0 })).text).not.toContain('paused');
+    for (const id of ['W1', 'W3', 'W5', 'W7', 'W8'] as MailId[]) expect(buildMail(id, sampleCtx()).subject).not.toMatch(/day \d+ of 7|\d+ days? left|hours?/i);
+    expect(COPY_CHANGES.length).toBeGreaterThan(0);
+  });
+});
+
+describe('MAIL-1: nothing sends', () => {
+  it('no file of the set sends, fetches or names a mail service', () => {
+    const fs = require('fs'), path = require('path');
+    for (const f of ['lib/mail1.ts', 'lib/mail1Plan.ts', 'scripts/mail1-sample.ts', 'scripts/mail1-previews.ts']) {
+      const code = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '');
+      expect(code).not.toMatch(/fetch\(|smtp|sendEmail|amazonaws|brevo|sendinblue/i);
+    }
+  });
+});
+
+describe('MAIL-1: the trigger plan', () => {
+  const on = { L: true, F1: true, B: true, W: true, P1: true, P2: true };
+  const lead = (o: Partial<Recipient> = {}): Recipient => ({ key: 'a', kind: 'lead', cadence: 'daily', sentToday: 0, daysSinceClick: 0, nextL: 3, ...o });
+  it('every sequence is OFF until Ledger says', () => {
+    expect(Object.values(MAIL1_ON).every(v => v === false)).toBe(true);
+    expect(pickFor(lead(), 'allday_post', '2026-12-17').id).toBeNull();
+  });
+  it('two a day per address; stop and weekly settings', () => {
+    expect(pickFor(lead({ sentToday: 2 }), 'allday_post', '2026-12-17', on).id).toBeNull();
+    expect(pickFor(lead({ cadence: 'stop' }), 'allday_post', '2026-12-17', on).id).toBeNull();
+    expect(pickFor({ key: 'p', kind: 'pro', cadence: 'weekly', sentToday: 0 }, 'pro_post', '2026-12-17', on).id).toBeNull();
+    expect(pickFor({ key: 'p', kind: 'pro', cadence: 'weekly', sentToday: 0 }, 'sunday_import', '2026-12-20', on).id).toBe('P2');
+  });
+  it('the taper: 14 days quiet -> Tuesday and Friday only; 30 days -> L7 once, then stop', () => {
+    expect(pickFor(lead({ daysSinceClick: 15 }), 'allday_post', '2026-12-17', on).id).toBeNull();      // Thursday
+    expect(pickFor(lead({ daysSinceClick: 15 }), 'allday_post', '2026-12-18', on).id).toBe('L3');      // Friday
+    expect(pickFor(lead({ daysSinceClick: 30 }), 'allday_post', '2026-12-17', on).id).toBe('L7');
+    expect(pickFor(lead({ daysSinceClick: 31, farewellSent: true }), 'allday_post', '2026-12-17', on).id).toBeNull();
+  });
+  it('W mail suppresses B mail while the Pro week runs; W8 the day after; B every third day otherwise', () => {
+    const free = (o: Partial<Recipient>): Recipient => ({ key: 'f', kind: 'free', cadence: 'daily', sentToday: 0, daysSinceBenefit: 5, nextB: 2, ...o });
+    expect(pickFor(free({ proWeekDay: 1 }), 'evening_import', '2026-12-17', on).id).toBe('W1');
+    expect(pickFor(free({ proWeekDay: 2 }), 'evening_import', '2026-12-17', on).id).toBeNull();
+    expect(pickFor(free({ proWeekDay: 6, proWeekLastDay: true }), 'evening_import', '2026-12-17', on).id).toBe('W7');
+    expect(pickFor(free({ proWeekEndedYesterday: true }), 'evening_import', '2026-12-17', on).id).toBe('W8');
+    expect(pickFor(free({}), 'evening_import', '2026-12-17', on).id).toBe('B2');
+    expect(pickFor(free({ daysSinceBenefit: 1 }), 'evening_import', '2026-12-17', on).id).toBeNull();
+  });
+  it('a missed day is skipped, never sent late; the list stops at the cap and queues nothing', () => {
+    expect(planRun('allday_post', '2026-12-16', '2026-12-17', [lead()], 0, on).sends).toEqual([]);
+    const many = Array.from({ length: 30 }, (_, i) => lead({ key: 'k' + i }));
+    const r = planRun('allday_post', '2026-12-17', '2026-12-17', many, LIST_DAY_CAP - 10, on);
+    expect(r.sends.length).toBe(10); expect(r.stopped).toBe(true); expect(r.report.join(' ')).toMatch(/not queued/);
+    expect(LIST_DAY_CAP).toBe(200);
+  });
+});

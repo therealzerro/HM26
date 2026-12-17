@@ -395,6 +395,24 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Way back:** set `SITE_INDEX` = 0 (or delete it), then publish the site.
 - **Side note from the build line:** the evening board shown was 2026-12-15 at 10:41 PM ET on 12/16. That is the data as it stood; not a search issue.
 
+### MAIL-1 — THE EMAIL SET (Ledger 12/15 8:16 PM; queue item 8b) — FILES ONLY (2026-12-17). Nothing sends; every sequence OFF
+- `lib/mail1.ts`: the 21 emails the order lists (L1–L7, F1, B1–B6, W1/W3/W5/W7/W8, P1, P2; the order's report line says 22). It is a pure builder on the welcome shell: night header with bolt and wordmark, the anchor once, a gold button, text tiles, stamps on graded days, the canonical line, the social row, Unsubscribe · Email settings, the postal address. Dark and light.
+- **Refuses to build:**
+  - without an unsubscribe link, an email-settings link, a postal address, or a sender on `news.` (`isListSender`);
+  - with a board number in a subject or preheader, or an email address in a link;
+  - lead mail with numbers 2–6 of an ungraded board (a fully graded day may be shown in full);
+  - L5 outside the Pro week window;
+  - any email about a PRO2 tool that is not live (L4, B2–B5, W1, W3, W5).
+- **Copy changed from Ledger's text** (`COPY_CHANGES`, each with its reason):
+  - W3/W5: "Day n of 7" → "Your Pro week: …" (no countdown, PRO-WEEK-1);
+  - W7: "ends tonight" → "ends tomorrow" (the built week is 7 × 24 h; PRO2 Q2 open);
+  - F1/B1: a fixed 8:30 → the time on the board;
+  - L5 and L7's line only while the window is open;
+  - L3: "Pick a state" → "Choose a state" (site word list);
+  - B6: cents worked out from the price (17).
+- `lib/mail1Plan.ts` + `docs/plans/MAIL1_TRIGGERS.md`: operator-action triggers, today only (a missed day is skipped), list stop at 200 with a report and no queue, two a day, the taper, W replaces B, `MAIL1_ON` all false.
+- **Checks:** `__tests__/mail1.test.ts` 83, full suite 1121/1121 (every template: site copy law + headline rule, R-A/R-B, unsubscribe/settings/address, no board number in subject or preheader, lead mail holds only n1 of an ungraded board, no match total, the gates, two a day, the taper, W suppresses B, missed day skipped, cap stop). Previews: 42 pictures (21 × light and dark) at 390, `docs/mail1/`, 0 overflow; sample rows.
+
 ### PRO-WEEK-1 — 7 DAYS OF PRO ON FIRST SIGN-IN, LAUNCH OFFER (Ledger 12/16 10:18 PM, migration freeze lifted for this order) — ON main (2026-12-17), MIGRATION APPLIED 2026-12-17 04:17 UTC (operator: "yes apply"), history 20261217041703; window CLOSED; nothing else published
 - **Applied (PW1):** file alone, then the history row. Before: live `member_access` = the file minus its two added lines; 3 entitlement rows, all `operator_preview`. After: source check lists `pass` and `trial`; all 6 functions equal the file; window closed, 1 offer row, 0 `trial` rows; signed-out cannot run the grant, the access function or the console functions; the offer table is closed to members; a signed-in access call (rolled back) answers with the 7 keys, `pro_week` null.
 - **Server (`2026_12_17_pro_week_1.sql`, not applied):** entitlement source `trial` added; one `trial` row per account ever (partial unique index, any status). One-row table `pro_week_offer` (start, end; closed to members). `pro_week_window()` is readable by everyone (site and join builds read it at publish). `member_trial_grant()` runs inside `member_access()` after the roster step: signed-in, window open, not an internal account, no Pro now → one row `trial`, 7 days from that sign-in. It never updates or deletes; any error is swallowed so sign-in never breaks. `member_access` gains one key, `pro_week` ({until} while running, {ended} after; null otherwise). Console: `console_pro_week` (counts only: started, running, ended, became paid Pro = a later non-trial non-preview entitlement; by day) and `console_pro_week_set` (open = now until ET date+7 at 11:59 PM; close early; reason required; operator_log `switch_changed`/`pro_week`).

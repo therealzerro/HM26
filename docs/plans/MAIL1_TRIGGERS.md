@@ -1,0 +1,47 @@
+# MAIL-1 — the trigger plan (files only; nothing sends)
+
+Order: LEDGER — ORDER MAIL-1, 12/15 8:16 PM ET, with OPS-14 (e). Code: `lib/mail1.ts` (the 21 emails), `lib/mail1Plan.ts` (this plan, pure), tests `__tests__/mail1.test.ts`, previews `docs/mail1/` (`npx tsx scripts/mail1-previews.ts`).
+
+## No timer (OPS-01)
+
+Each send would be fired by an operator action that already exists, at its end, for **today (Eastern) only**:
+
+| Operator action | Emails |
+|---|---|
+| Morning post, Pro boards (Daily Workflow) | P1 to Pro |
+| Morning post, All-Day | F1 to Free; the next L to leads |
+| Evening results import | W to members in a Pro week (days 1, 3, 5, the day before the end, the day after), otherwise B every third day |
+| Sunday import | P2 to Pro (and to anyone on "weekly") |
+
+**A missed day is skipped, never sent late.** `planRun` refuses any day but today. If a post or an import is late, that day's mail is simply not sent.
+
+## Caps (OPS-14 e)
+
+- One shared cap of 300 a day: sign-in links first, then welcome, then the board.
+- 100 are kept for sign-in, so list mail stops at **200** (`LIST_DAY_CAP`).
+- At 200 the run **stops and reports** how many were not sent. Nothing is queued to the next day.
+- At most two emails a day to one address. Pro-week mail replaces benefit mail while the week runs.
+- Lead taper: 14 days with no click → Tuesday and Friday only; 30 days → L7 once, then stop.
+- Email settings: daily, weekly (Sunday only) or stop.
+
+## Off until Ledger says
+
+`MAIL1_ON` is all false: L, F1, B, W, P1, P2. No list email names any sender but an address on `news.hitmasterzk.com` (the builder throws otherwise). That subdomain is not set up yet.
+
+## Gates before any send (unchanged)
+
+1. A list sender on `news.` with its own approval.
+2. The postal address.
+3. Unsubscribe and delete working.
+4. The real domain.
+5. The operator's go.
+
+The builder throws without an unsubscribe link, an email-settings link, a postal address or a list sender.
+
+## Not built here (needs a later order)
+
+- The sender itself.
+- The settings page (daily | weekly | stop).
+- Each recipient's state: last click, rotation place, Pro-week day.
+- The hook at the end of each operator action.
+- Emails that talk about PRO2 tools (L4, B2–B5, W1, W3, W5) refuse to build until that tool is live.

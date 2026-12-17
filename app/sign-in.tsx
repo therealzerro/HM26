@@ -9,12 +9,13 @@
  * Bot check (lib/botCheck.ts): adds no wording of ours; a refused check reads as the ruled "couldn't send" line.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Linking, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MEMBER_COPY as C } from '@/constants/memberCopy';
 import { MemberPage, m } from '@/components/member/SignInPage';
-import { cleanEmail, getSession, MemberAuthError, requestSignInLink, sessionFromCode, validEmail, weekOpen } from '@/lib/memberAuth';
+import { AccountClosed, CLOSED_ADDRESS, cleanEmail, getSession, MemberAuthError, requestSignInLink, sessionFromCode, validEmail, weekOpen } from '@/lib/memberAuth';
 import { finishSignIn } from '@/lib/memberSignedIn';
+import { MEMBER_HELP_EMAIL } from '@/constants/searchSite';
 import { BOT_CHECK_ELEMENT_ID, botCheckToken, loadBotCheck } from '@/lib/botCheck';
 import { afterPaint, takeFirstView } from '@/lib/memberFirst';
 import { MEMBER_HOME, WEB_MEMBER, rememberNext, rememberSrc, seenBefore, signUpSrc, signInMode, takeNext, type SignInMode } from '@/lib/webMember';
@@ -27,7 +28,7 @@ async function goInIfSignedIn(): Promise<boolean> {
 }
 
 export default function SignIn() {
-  const { out, next, mode: asked, src } = useLocalSearchParams<{ out?: string; next?: string; mode?: string; src?: string }>();
+  const { out, next, mode: asked, src, closed } = useLocalSearchParams<{ closed?: string; out?: string; next?: string; mode?: string; src?: string }>();
   useEffect(() => { if (WEB_MEMBER) rememberSrc(src); }, [src]);
   // M5: the address the visitor asked for, kept on this browser only (same host, checked in rememberNext).
   useEffect(() => { if (WEB_MEMBER && typeof next === 'string') rememberNext(next); }, [next]);
@@ -51,7 +52,7 @@ export default function SignIn() {
     if (busy || !sent) return;
     setBusy(true); setCodeErr(null);
     try { await finishSignIn(await sessionFromCode(sent, code), null); }
-    catch (e: any) { setCodeErr(e instanceof MemberAuthError ? e.message : C.tapFailed); } finally { setBusy(false); }
+    catch (e: any) { if (e instanceof AccountClosed) { router.replace(CLOSED_ADDRESS as never); return; } setCodeErr(e instanceof MemberAuthError ? e.message : C.tapFailed); } finally { setBusy(false); }
   };
 
   const send = async (to: string) => {
@@ -84,6 +85,16 @@ export default function SignIn() {
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // CONSOLE-2: a blocked account. One line and the way to write to us; signing in with another address is one tap away.
+  if (closed === '1') return (
+    <MemberPage title={C.closed}>
+      <Text accessibilityRole="header" style={m.h1}>{C.closed}</Text>
+      <TouchableOpacity accessibilityRole="link" onPress={() => { void Linking.openURL(`mailto:${MEMBER_HELP_EMAIL}`); }} style={m.linkRow}><Text style={m.link}>{C.closedHelp}</Text></TouchableOpacity>
+      <Text selectable style={m.p}>{MEMBER_HELP_EMAIL}</Text>
+      <TouchableOpacity accessibilityRole="button" onPress={() => router.replace('/sign-in?mode=signin' as never)} style={m.linkRow}><Text style={m.link}>{C.closedOther}</Text></TouchableOpacity>
+    </MemberPage>
+  );
 
   return (
     <MemberPage title={sent ? (creating ? C.createSentTitle : C.sentTitle) : creating ? C.createTitle : C.signInTitle} tag={creating ? 'new' : 'signin'}>

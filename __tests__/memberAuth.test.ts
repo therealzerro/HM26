@@ -78,7 +78,7 @@ describe('the link coming back', () => {
   });
   it('no session in the address is not an error; a refused link is', () => {
     expect(sessionFromUrl('https://app.example.test/auth-callback', NOW)).toBeNull();
-    expect(() => sessionFromUrl('https://app.example.test/auth-callback#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid', NOW)).toThrow('expired or was already used');
+    expect(() => sessionFromUrl('https://app.example.test/auth-callback#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid', NOW)).toThrow('Ask for a new one.');
     expect(() => sessionFromUrl('https://app.example.test/auth-callback#access_token=garbage&refresh_token=rt', NOW)).toThrow(MemberAuthError);
   });
 });

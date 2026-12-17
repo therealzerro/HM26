@@ -21,13 +21,16 @@
  *          · today (OPS-15 B: read-only; the site and app publishes are read from GitHub after the operator check passes)
  *          · plays (WEB-2 section 4) · where_play · where_play_set { url, words, on, paid, reason } (LAUNCH-1 7b: the one "Where to play" link; the link and the
  *            words are checked here by _shared/wherePlay.ts, and the https and own-domain rules again in the database)
+ *          · people { q, filter, page } · member_signout · member_block { on } · member_pro_give { until, kind } (CONSOLE-2 part A)
+ *          · member_link · member_email { next } · member_erase { email } · unfinished_erase { count, confirm }: their own handler, because each
+ *            also asks the sign-in or the storage service. The two deletes need an authenticator code typed in the last two minutes.
  * Logs: account id and action only. Never an email.
  */
-import { readClaims, secondFactorRefusal } from '../_shared/consoleGate.ts';
+import { freshCodeAt, readClaims, secondFactorRefusal, type TokenClaims } from '../_shared/consoleGate.ts';
 import { PASS_CATALOG } from '../_shared/passCatalog.ts';
 import { ADJUST, PAYMENTS_LIVE, testProvider } from '../_shared/payments.ts';
 import { urlRefusal, wordsRefusal } from '../_shared/wherePlay.ts';
-import { IMPORT_PROOF_DAYS, SWITCHES, launchChecks, type SwitchKey } from '../_shared/switches.ts';
+import { APP_ADDRESS, IMPORT_PROOF_DAYS, SWITCHES, launchChecks, type SwitchKey } from '../_shared/switches.ts';
 import { LIST_MAIL_LIVE } from '../_shared/webLead.ts';
 import { CONFLICT_REASONS, guardResults, keyOnly, type ResultRow } from '../_shared/resultGuard.ts';
 
@@ -139,6 +142,75 @@ async function grade(date: string, scopes: (string | null)[]): Promise<{ ok: boo
   return { ok: ok && errors === 0, hits, errors };
 }
 
+/** CONSOLE-2 part A. The steps that also need the sign-in or the storage service. The database checks the operator before anything is asked of either. */
+const service = (path: string, method: string, body: unknown) => fetch(`${SUPABASE_URL}${path}`, {
+  method, headers: { apikey: SERVICE_KEY, Authorization: 'Bearer ' + SERVICE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+async function memberAct(operator: string, b: Record<string, unknown>, claims: TokenClaims | null, json: (s: number, p: unknown) => Response): Promise<Response> {
+  const refused = (r: Extract<Rpc, { ok: false }>) =>
+    r.code === 'PGRST202' ? json(422, { error: 'Not here yet: its migration is not applied. Nothing was changed.' }) : r.code === '42501' ? json(403, { error: 'closed' })
+      : r.code === 'P0001' ? json(422, { error: r.message }) : json(500, { error: 'try again' });
+  const text = (k: string, max = 254) => (typeof b[k] === 'string' && (b[k] as string).length <= max ? (b[k] as string) : null);
+  const q = text('q'), reason = text('reason');
+
+  if (b.action === 'member_link') {
+    if (q === null) return json(400, { error: 'bad request' });
+    const to = await rpc('console_member_link', { p_operator: operator, p_q: q });
+    if (!to.ok) return refused(to);
+    // The server's own key passes the bot check. An account is never made here.
+    const sent = await service(`/auth/v1/otp?redirect_to=${encodeURIComponent(APP_ADDRESS + '/auth-callback')}`, 'POST', { email: (to.data as { email: string }).email, create_user: false });
+    console.log(`[console-pro] ${operator}: member_link ${sent.status}`);
+    if (sent.ok) return json(200, { ok: true });
+    return json(422, { error: sent.status === 429 ? 'A link was sent to this address less than a minute ago, or the hour is full. Try again soon.' : 'The link was not sent. Try again.' });
+  }
+
+  if (b.action === 'member_email') {
+    const next = text('next');
+    if (q === null || reason === null || next === null) return json(400, { error: 'bad request' });
+    const ok = await rpc('console_member_email_check', { p_operator: operator, p_q: q, p_new: next, p_reason: reason });
+    if (!ok.ok) return refused(ok);
+    const c = ok.data as { user: string; old: string; new: string; pinned: boolean };
+    const set = await service(`/auth/v1/admin/users/${c.user}`, 'PUT', { email: c.new, email_confirm: true });
+    if (!set.ok) {
+      console.error(`[console-pro] ${operator}: address change refused (${set.status})`);
+      return json(422, { error: 'The sign-in service refused the new address. Nothing was changed.' });
+    }
+    const done = await rpc('console_member_email_done', { p_operator: operator, p_user: c.user, p_old: c.old, p_reason: reason });
+    if (!done.ok) {
+      console.error(`[console-pro] ${operator}: address changed, not finished`);
+      return json(422, { error: 'The address was changed, but the log line and the email list were not updated. Tell Claude Code.' });
+    }
+    console.log(`[console-pro] ${operator}: address changed`);
+    return json(200, { email: c.new, pinned: c.pinned });
+  }
+
+  // The two deletes.
+  if (reason === null) return json(400, { error: 'bad request' });
+  const codeAt = freshCodeAt(claims, Math.floor(Date.now() / 1000));
+  if (!codeAt) return json(422, { error: 'Enter a new authenticator code.' });
+  if (b.action === 'unfinished_erase') {
+    const confirm = text('confirm', 40);
+    if (!Number.isInteger(b.count) || confirm === null) return json(400, { error: 'bad request' });
+    const r = await rpc('console_unfinished_erase', { p_operator: operator, p_count: b.count, p_confirm: confirm, p_reason: reason, p_code_at: codeAt });
+    if (!r.ok) return refused(r);
+    console.log(`[console-pro] ${operator}: unfinished_erase`);
+    return json(200, r.data);
+  }
+  const email = text('email');
+  if (q === null || email === null) return json(400, { error: 'bad request' });
+  const args = { p_operator: operator, p_q: q, p_email: email, p_reason: reason, p_code_at: codeAt };
+  const look = await rpc('console_member_erase', { ...args, p_dry: true });   // every check, and the photo's name; deletes nothing
+  if (!look.ok) return refused(look);
+  const photos = (look.data as { photos: string[] }).photos;
+  if (photos.length) {
+    const gone = await service('/storage/v1/object/member-photos', 'DELETE', { prefixes: photos });
+    if (!gone.ok) return json(422, { error: 'The photo was not removed. Nothing else was deleted. Try again.' });
+  }
+  const r = await rpc('console_member_erase', { ...args, p_dry: false });   // refuses while a photo is still there
+  if (!r.ok) return refused(r);
+  console.log(`[console-pro] ${operator}: member_erase`);
+  return json(200, r.data);
+}
+
 type ImportRow = ResultRow & { game: string };
 const isRow = (x: unknown): x is ImportRow => !!x && typeof x === 'object' && ['jurisdiction', 'game', 'date_et', 'session', 'result_digits'].every(k => typeof (x as Record<string, unknown>)[k] === 'string');
 
@@ -194,9 +266,14 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
   // PRO-WEEK-1: the launch offer window and its counts (counts only); open for 7 days or close early, with a reason.
   pro_week: () => ['console_pro_week', {}],
   pro_week_set: b => (typeof b.on === 'boolean' && typeof b.reason === 'string' ? ['console_pro_week_set', { p_on: b.on, p_reason: b.reason }] : null),
-  // OPS-15 E: one member's page (E3), delete a member (E1, typed account id + reason), one list address (E2).
+  // OPS-15 E: one member's page (E3), one list address (E2).
   member_page: b => (typeof b.q === 'string' && b.q.length <= 120 ? ['console_member_page', { p_q: b.q }] : null),
-  member_delete: b => (typeof b.q === 'string' && b.q.length <= 120 && typeof b.confirm === 'string' && typeof b.reason === 'string' ? ['console_member_delete', { p_q: b.q, p_confirm: b.confirm, p_reason: b.reason }] : null),
+  // CONSOLE-2 part A: the list, and the three actions the database does alone. (OPS-15 E's member_delete is gone: member_erase replaced it.)
+  people: b => (typeof b.q === 'string' && b.q.length <= 120 && typeof b.filter === 'string' && Number.isInteger(b.page) ? ['console_people', { p_q: b.q, p_filter: b.filter, p_page: b.page }] : null),
+  member_signout: b => (typeof b.q === 'string' && typeof b.reason === 'string' ? ['console_member_signout', { p_q: b.q, p_reason: b.reason }] : null),
+  member_block: b => (typeof b.q === 'string' && typeof b.on === 'boolean' && typeof b.reason === 'string' ? ['console_member_block', { p_q: b.q, p_on: b.on, p_reason: b.reason }] : null),
+  member_pro_give: b => (typeof b.q === 'string' && typeof b.until === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.until) && typeof b.kind === 'string' && typeof b.reason === 'string'
+    ? ['console_member_pro_give', { p_q: b.q, p_until: b.until, p_kind: b.kind, p_reason: b.reason }] : null),
   list_find: b => (typeof b.email === 'string' && b.email.length <= 200 ? ['console_list_find', { p_email: b.email }] : null),
   list_remove: b => (Number.isInteger(b.id) && (b.what === 'unsubscribe' || b.what === 'delete') && typeof b.reason === 'string' ? ['console_list_remove', { p_id: b.id, p_what: b.what, p_reason: b.reason }] : null),
   // PROFILE-1: the member app's Contact support messages; mark one answered.
@@ -237,7 +314,8 @@ Deno.serve(async (req: Request) => {
   if (!user?.id) return json(401, { error: 'sign in first' });
 
   // 2. The second factor, fresh. Read from the token only now that the auth server has accepted it.
-  const refusal = secondFactorRefusal(readClaims(bearer), Math.floor(Date.now() / 1000));
+  const claims = readClaims(bearer);
+  const refusal = secondFactorRefusal(claims, Math.floor(Date.now() / 1000));
   if (refusal) return json(401, { error: refusal });
 
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
@@ -248,6 +326,9 @@ Deno.serve(async (req: Request) => {
   if (body?.action === 'import_write' || body?.action === 'result_correct') return await writeResults(user.id, body, json);
   // OPS-15 C. The operator check (console_switches) runs before any launch check opens a door.
   if (body?.action === 'switches' || body?.action === 'switch_set') return await switches(user.id, body, json);
+
+  // CONSOLE-2 part A: these four also ask the sign-in or the storage service.
+  if (body?.action === 'member_link' || body?.action === 'member_email' || body?.action === 'member_erase' || body?.action === 'unfinished_erase') return await memberAct(user.id, body, claims, json);
 
   const make = body && typeof body.action === 'string' && Object.hasOwn(FUNCTIONS, body.action) ? FUNCTIONS[body.action] : undefined;
   const call = make ? await make(body!) : null;
@@ -264,7 +345,7 @@ Deno.serve(async (req: Request) => {
   if (!res.ok) {
     const said = (() => { try { return JSON.parse(text) as { code?: string; message?: string }; } catch { return {}; } })();
     // The funnel and the link count are later migrations: until each is applied the MEMBERS tab still opens, and says it is not counted yet.
-    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'pro_week')) return json(200, null);
+    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week')) return json(200, null);
     if (said.code === '42501') { console.warn(`[console-pro] ${user.id}: not an operator (${body!.action})`); return json(403, { error: 'closed' }); }
     console.error(`[console-pro] ${user.id}: ${body!.action} refused (${res.status})`);
     // P0001 = a rule the function states in plain words ("A reason is required."): safe to show the operator.

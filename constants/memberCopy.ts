@@ -46,10 +46,15 @@ export const MEMBER_COPY = {
   wrongAddress: 'Wrong address?',
   differentEmail: 'Change it',
   // LINK EXPIRED OR USED
-  /** LEDGER CHECK: this screen had no headline. */
-  expiredTitle: 'Get a new sign-in link',
-  expired: 'That link has expired or was already used. Ask for a new one.',
-  newLink: 'Send a new link',
+  // Screen 8, Ledger's words.
+  expiredTitle: 'This sign-in link has been used or has expired',
+  expired: 'Ask for a new one. It takes a few seconds.',
+  newLink: 'Email me a new link',
+  // CONSOLE-2 (Ledger 12/17 12:55 PM): what a blocked member sees. The second part is the link to our help address.
+  closed: 'This account is closed.',
+  closedHelp: 'Contact support.',
+  /** LEDGER CHECK: the way on for someone with another address. */
+  closedOther: 'Sign in with a different email',
   // ORDER 8c, scanner fix (Ledger 12/16 11:57 PM): the email's button lands on a page that waits for a tap; the email also carries the code.
   tapTitle: 'Tap to sign in',
   tapButton: 'Sign me in',

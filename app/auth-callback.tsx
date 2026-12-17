@@ -12,7 +12,7 @@ import { Text, TouchableOpacity, View } from 'react-native';
 import { router } from 'expo-router';
 import { MEMBER_COPY as C } from '@/constants/memberCopy';
 import { MemberPage, m } from '@/components/member/SignInPage';
-import { claimKeyFromUrl, getSession, MemberAuthError, sessionFromTokenHash, sessionFromUrl } from '@/lib/memberAuth';
+import { AccountClosed, CLOSED_ADDRESS, claimKeyFromUrl, getSession, MemberAuthError, sessionFromTokenHash, sessionFromUrl } from '@/lib/memberAuth';
 import { finishSignIn as finish, inIfSignedIn } from '@/lib/memberSignedIn';
 import { clearPendingTap, pendingTap, takeReturnCode, type PendingTap } from '@/lib/memberReturn';
 import { WEB_MEMBER } from '@/lib/webMember';
@@ -44,8 +44,9 @@ export default function AuthCallback() {
         // BUG-191: a reload after a finished sign-in has nothing in the address; someone already in goes in, not to "expired".
         if (!s) { if (!(await inIfSignedIn(live)) && live()) setFailed(true); return; }
         await finish(s, claim, live);
-      } catch {
+      } catch (e) {
         try { window.history.replaceState(null, '', window.location.pathname); } catch { /* ignore */ }
+        if (e instanceof AccountClosed) { if (live()) router.replace(CLOSED_ADDRESS as never); return; }
         if (!(await inIfSignedIn(live)) && live()) setFailed(true);
       }
     })();
@@ -60,6 +61,7 @@ export default function AuthCallback() {
       clearPendingTap();
       await finish(s, tap.claim, live);
     } catch (e) {
+      if (e instanceof AccountClosed) { clearPendingTap(); if (live()) router.replace(CLOSED_ADDRESS as never); return; }
       const msg = e instanceof MemberAuthError ? e.message : C.tapFailed;
       if (msg === C.expired) { clearPendingTap(); if (!(await inIfSignedIn(live)) && live()) { setTap(null); setFailed(true); } }
       else if (live()) setSaid(msg);   // a network fault or too many tries: nothing was spent, the button stays

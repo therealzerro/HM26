@@ -5,7 +5,7 @@
  */
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY } from '../constants/wherePlay';
 import { SWITCHES } from '../supabase/functions/_shared/switches';   // sample only: the real text of each switch
-import { Refused, type WherePlayRow, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberRow, type OrderRow } from './types';
+import { Refused, type WherePlayRow, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberPage, type MemberRow, type OrderRow, type PeopleFilter, type Person, type ProKind } from './types';
 
 const day = 86_400_000;
 const iso = (offsetDays: number, now: number) => new Date(now + offsetDays * day).toISOString();
@@ -35,6 +35,9 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
   for (let i = 0; i < 53; i++) full.push({ id: i + 1, at: iso(-60 + i, now), by: 'SAMPLE00', action: ['claim_approved', 'pro_granted', 'pro_ended'][i % 3], account: member(1 + (i % 5)).account, reason: ['Facebook subscription confirmed', 'support: missed week', 'asked to stop'][i % 3], meta: {} });
   const STATES = ['FL', 'TX', 'NY', 'GA', 'PA', null], TAGS = ['fb_group', 'fb_page', 'email', null];
   const everyone = (): MemberRow[] => Array.from({ length: 64 }, (_, i) => i + 1).map(n => ({ ...member(n), joined: iso(-n * 0.9, now), seen: n % 6 === 0 ? iso(-20 - n, now) : iso(-(n % 9), now), stream: STATES[n % 6], tag: TAGS[n % 4], pro: rows.some(x => x.user === n && live(x)) }));
+  const gone = new Set<string>(), shut = new Set<string>();
+  const folk = (): Person[] => everyone().map((m, i) => ({ email: m.email, account: m.account, source: m.pro ? (rows.find(r => r.user === i + 1)?.source ?? 'facebook') : i % 7 === 5 ? 'trial' : null, created: m.joined,
+    last_sign_in: i % 8 === 6 ? null : m.seen, never: i % 8 === 6, blocked: shut.has(m.account), state: i % 8 === 6 ? null : m.stream, tag: m.tag }));
   const count = (xs: (string | null)[], none: string): Count[] => [...xs.reduce((m, x) => m.set(x ?? none, (m.get(x ?? none) ?? 0) + 1), new Map<string, number>())].map(([key, n]) => ({ key, n })).sort((a, b) => b.n - a.n || a.key.localeCompare(b.key));
   const byDay = (xs: string[]) => count(xs.filter(x => Date.parse(x) > now - 30 * day).map(x => new Date(x).toLocaleDateString('en-CA', { timeZone: 'America/New_York' })), '').sort((a, b) => b.key.localeCompare(a.key));
   // Invented passes, so the screen can be exercised. The real catalog is empty.
@@ -126,17 +129,42 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
       return { ...sampleWeek };
     },
     // OPS-15 E, sample: one made-up member; nothing is deleted.
-    memberPage: async (q: string) => (!q.trim() || /nobody/.test(q) ? { found: false as const } : { found: true as const, account: 'A1B2C3D4', email: member(0).email, internal: false, tier: 'pro' as const,
-      source: 'fbreel', state: 'FL', first_seen: '2026-11-20T15:00:00Z', last_seen: '2026-12-16T22:10:00Z',
-      pro_history: [{ source: 'facebook', status: 'active', starts_at: '2026-12-01T00:00:00Z', expires_at: '2027-01-01T00:00:00Z', created_at: '2026-12-01T14:00:00Z', note: null }],
-      list: { id: 41, joined: '2026-11-19T12:00:00Z', unsubscribed_at: null, source_page: 'join' },
-      stored: { profiles: 1, pro_entitlements: 1, pro_claims: 1, member_signal_checks: 6, member_signup_source: 1, orders: 0, member_plays: 3, member_play_prefs: 1, web_leads: 1 } }),
-    memberDelete: async (_q: string, confirm: string, reason: string) => {
-      need(reason); if (confirm.trim().toUpperCase() !== 'A1B2C3D4') throw new Refused('Type the account id A1B2C3D4 to confirm. Nothing was deleted.', 422);
-      return { account: 'A1B2C3D4', removed: { profiles: 1, pro_entitlements: 1, member_plays: 3, web_leads: 1 } };
+    // CONSOLE-2 part A: 64 invented people. The numbers follow from the rows, as on the server.
+    people: async (q: string, filter: PeopleFilter, page: number) => {
+      const s = q.trim().toLowerCase(), all = folk().filter(p => !gone.has(p.account));
+      const is: Record<PeopleFilter, (p: Person) => boolean> = { all: () => true, free: p => !p.source, trial: p => p.source === 'trial', pro: p => !!p.source && p.source !== 'trial', never: p => p.never, week: p => Date.parse(p.created) > now - 7 * day, blocked: p => p.blocked };
+      const hit = all.filter(p => (!s || p.email.includes(s) || p.account.toLowerCase() === s) && is[filter](p));
+      return { new_today: 2, never: all.filter(p => p.never).length, never_old: all.filter(p => p.never && Date.parse(p.created) < now - 7 * day).length, found: hit.length, page, rows: hit.slice(page * 50, page * 50 + 50) };
+    },
+    memberPage: async (q: string): Promise<MemberPage> => {
+      const s = q.trim().toLowerCase(), p = folk().find(x => !gone.has(x.account) && (x.email === s || x.account.toLowerCase() === s)); if (!p) return { found: false as const };
+      const trial = p.source === 'trial';
+      return { found: true as const, account: p.account, email: p.email, internal: false, tier: p.source ? 'pro' as const : 'free' as const, pro_source: p.source, pinned: false, source: p.tag, state: p.state,
+        first_seen: p.created, last_seen: p.last_sign_in, last_sign_in: p.last_sign_in, never: p.never, blocked: p.blocked, plays: p.never ? 0 : 12, photo: !p.never,
+        messages: p.never ? [] : [{ id: 2, topic: 'email_change', created_at: '2026-12-17T12:40:00Z', status: 'open' as const }],
+        pro_history: p.source ? [{ id: id(900), source: p.source, status: 'active', starts_at: p.created, expires_at: trial ? iso(4, now) : null, created_at: p.created, note: null }] : [],
+        list: p.never ? null : { id: 41, joined: p.created, unsubscribed_at: null, source_page: 'join' },
+        stored: p.never ? { profiles: 0 } : { profiles: 1, pro_entitlements: p.source ? 1 : 0, member_plays: 12, member_tracked: 3, member_support: 1, web_leads: 1 } };
+    },
+    memberLink: async () => ({ ok: true }),
+    memberSignout: async (_q: string, reason: string) => { need(reason); return { sessions: 2 }; },
+    memberEmail: async (_q: string, next: string, reason: string) => { need(reason); if (!/@/.test(next)) throw new Refused('Type one full email address.', 422); return { email: next.trim().toLowerCase(), pinned: true }; },
+    memberProGive: async (_q: string, until: string, _kind: ProKind, reason: string) => { need(reason); return { until: until + 'T04:59:00Z' }; },
+    memberBlock: async (q: string, on: boolean, reason: string) => { need(reason); if (on) shut.add(q.toUpperCase()); else shut.delete(q.toUpperCase()); return { blocked: on }; },
+    freshCode: async (code: string) => { if (!/^\d{6}$/.test(code.trim())) throw new Refused('That code was not accepted. Nothing was deleted.', 422); },
+    memberErase: async (q: string, email: string, reason: string) => {
+      need(reason); const p = folk().find(x => x.account === q.toUpperCase());
+      if (!p || p.email !== email.trim().toLowerCase()) throw new Refused("That is not this member's email. Nothing was deleted.", 422);
+      gone.add(p.account); return { removed: { profiles: 1, member_plays: 12, member_tracked: 3, member_support: 1, web_leads: 1 } };
+    },
+    unfinishedErase: async (count: number, confirm: string, reason: string) => {
+      need(reason); const old = folk().filter(p => !gone.has(p.account) && p.never && Date.parse(p.created) < now - 7 * day);
+      if (count !== old.length || confirm.trim().toUpperCase() !== `DELETE ${old.length}`) throw new Refused(`Type DELETE ${old.length} to confirm. Nothing was deleted.`, 422);
+      old.forEach(p => gone.add(p.account)); return { deleted: old.length };
     },
     listFind: async (email: string) => (/@/.test(email) ? { found: true as const, id: 41, email: email.trim().toLowerCase(), joined: '2026-11-19T12:00:00Z', unsubscribed_at: null, source_page: 'join', source_tag: null } : { found: false as const }),
     supportList: async () => [
+      { id: 4, created_at: '2026-12-17T14:20:00Z', topic: 'delete_account' as const, body: 'Please delete my account.', email: member(12).email, account: member(12).account, status: 'open' as const, done_at: null },
       { id: 3, created_at: '2026-12-17T13:05:00Z', topic: 'signin' as const, body: 'The link opens but I am not signed in.', email: member(1).email, account: 'B2C3D4E5', status: 'open' as const, done_at: null },
       { id: 2, created_at: '2026-12-17T12:40:00Z', topic: 'email_change' as const, body: 'Please change my email to the new address I use now.', email: member(0).email, account: 'A1B2C3D4', status: 'open' as const, done_at: null },
       { id: 1, created_at: '2026-12-16T20:10:00Z', topic: 'results' as const, body: 'Ohio evening is missing.', email: member(2).email, account: 'C3D4E5F6', status: 'done' as const, done_at: '2026-12-16T21:00:00Z' },

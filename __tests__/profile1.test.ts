@@ -19,7 +19,7 @@ describe('Contact support', () => {
     expect(a).toContain("L.rowHelp, () => setSupport({ topic: 'other' })");
   });
   it('the ordered topics, 1,000 characters, and the confirmation without a reply time', () => {
-    expect(PROFILE_COPY.topics.map(t => t[1])).toEqual(['Sign-in', 'Pro or payment', 'Results', 'Something else']);
+    expect(PROFILE_COPY.topics.map(t => t[1])).toEqual(['Sign-in', 'Pro or payment', 'Results', 'Something else', 'Delete my account']);
     expect(PROFILE_COPY.sent).toBe("Sent. We'll reply to {email}.");
     expect(JSON.stringify(PROFILE_COPY)).not.toMatch(/\b(hours?|within|business days?)\b/i);
     expect(read('components/member/ProfileParts.tsx')).toContain('maxLength={1000}');
@@ -49,7 +49,7 @@ describe('Contact support', () => {
   });
   it('the console reads it through console-pro, operator only', () => {
     expect(read('supabase/functions/console-pro/index.ts')).toContain("support_list: () => ['console_support_list', {}],");
-    expect(read('console/app.ts')).toContain('first ? supportPart(api) : \'\',');
+    expect(read('console/app.ts')).toContain('supportPart(api, people.open)');
   });
 });
 

@@ -30,6 +30,9 @@ export const defaultDeps = (): Deps => ({
 });
 
 export class MemberAuthError extends Error {}
+/** CONSOLE-2: the sign-in service's answer for a blocked account. */
+export class AccountClosed extends MemberAuthError { constructor() { super(C.closed); } }
+export const CLOSED_ADDRESS = '/sign-in?closed=1';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const cleanEmail = (raw: string) => raw.trim().toLowerCase();
 export const validEmail = (raw: string) => EMAIL.test(cleanEmail(raw)) && cleanEmail(raw).length <= 254;
@@ -85,6 +88,7 @@ export function sessionFromUrl(url: string, nowMs: number): MemberSession | null
   const hash = url.includes('#') ? url.slice(url.indexOf('#') + 1) : '';
   const query = url.includes('?') ? url.slice(url.indexOf('?') + 1).split('#')[0] : '';
   const p = new URLSearchParams(hash || query);
+  if (p.get('error_code') === 'user_banned') throw new AccountClosed();
   if (p.get('error') || p.get('error_code') || p.get('error_description')) throw new MemberAuthError(C.expired);
   const access_token = p.get('access_token'), refresh_token = p.get('refresh_token');
   if (!access_token || !refresh_token) return null;
@@ -116,7 +120,10 @@ async function verify(body: Record<string, string>, refused: string, d: Deps): P
     res = await d.fetch(`${d.url}/auth/v1/verify`, { method: 'POST', headers: { apikey: d.anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   } catch { throw new MemberAuthError(C.tapFailed); }
   if (res.status >= 500 || res.status === 429) throw new MemberAuthError(res.status === 429 ? C.tooManyTries : C.tapFailed);
-  if (!res.ok) throw new MemberAuthError(refused);
+  if (!res.ok) {
+    const why: any = await res.json().catch(() => null);
+    throw why?.error_code === 'user_banned' ? new AccountClosed() : new MemberAuthError(refused);
+  }
   const j: any = await res.json().catch(() => null);
   if (!j?.access_token || !j?.refresh_token || !j?.user?.id) throw new MemberAuthError(refused);
   return { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Number(j.expires_at) || Math.floor(d.now() / 1000) + Number(j.expires_in ?? 3600), user_id: String(j.user.id), email: typeof j.user.email === 'string' ? j.user.email : null };

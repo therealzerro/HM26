@@ -19,7 +19,10 @@ export const PROFILE_COPY = {
   photoFailed: 'The photo did not save. Try again.',
   supportTitle: 'Contact support',
   topicLabel: 'Topic',
-  topics: [['signin', 'Sign-in'], ['pro', 'Pro or payment'], ['results', 'Results'], ['other', 'Something else']] as const,
+  topics: [['signin', 'Sign-in'], ['pro', 'Pro or payment'], ['results', 'Results'], ['other', 'Something else'], ['delete_account', 'Delete my account']] as const,
+  // CONSOLE-2. LEDGER CHECK: the topic's own note.
+  deleteNote: 'We delete the account by hand, and it is final. It does not cancel a Facebook subscription: do that in Facebook.',
+  deleteStart: 'Please delete my account.',
   emailChangeTopic: 'Change email',
   messageLabel: 'Message',
   messageHint: 'Up to 1,000 characters.',
@@ -29,4 +32,4 @@ export const PROFILE_COPY = {
   limit: 'You have sent 5 messages today. Try again tomorrow.',
   sendFailed: 'The message did not send. Try again.',
 } as const;
-export type SupportTopic = 'signin' | 'pro' | 'results' | 'other' | 'email_change';
+export type SupportTopic = 'signin' | 'pro' | 'results' | 'other' | 'email_change' | 'delete_account';

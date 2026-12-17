@@ -35,7 +35,7 @@ describe('the gate: a second factor at most 12 hours old (Ledger 3:59 PM, answer
 describe('console-pro function, as written', () => {
   const f = read('supabase/functions/console-pro/index.ts');
   it('asks the auth server, then checks the second factor, and only then touches the database', () => {
-    const who = f.indexOf('/auth/v1/user'), gate = f.indexOf('secondFactorRefusal(readClaims'), db = f.indexOf('/rest/v1/rpc/', f.indexOf('Deno.serve('));   // helpers above the handler only run from inside it, after the gate
+    const who = f.indexOf('/auth/v1/user'), gate = f.indexOf('const claims = readClaims(bearer)'), db = f.indexOf('/rest/v1/rpc/', f.indexOf('Deno.serve('));   // helpers above the handler only run from inside it, after the gate
     expect(who).toBeGreaterThan(0); expect(gate).toBeGreaterThan(who); expect(db).toBeGreaterThan(gate);
     expect(f).toContain("bearer === ANON_KEY");
     expect(f).toContain('p_operator: user.id');                       // the caller's id comes from the auth server, never from the body
@@ -241,7 +241,7 @@ describe('console-pro: every action the page calls is handled', () => {
     expect(inTable || (early > 0 && early < lookup)).toBe(true);
   });
   it('the four own-handler actions are among them', () => {
-    expect(names).toEqual(expect.arrayContaining(['switches', 'switch_set', 'import_write', 'result_correct']));
+    expect(names).toEqual(expect.arrayContaining(['switches', 'switch_set', 'import_write', 'result_correct', 'member_link', 'member_email', 'member_erase', 'unfinished_erase']));
   });
 });
 

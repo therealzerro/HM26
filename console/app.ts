@@ -10,7 +10,7 @@ import { FB_SITE_LINK_LIVE, JOIN_HOST, JOIN_LINK_LIVE } from '../constants/searc
 import { parseSubscriberEmailExport } from '../lib/subscriberEmailParser';
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY, WHERE_PLAY_URL_MAX, WHERE_PLAY_WORDS_MAX } from '../constants/wherePlay';
 import { COPY as C } from './copy';
-import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type LogRow, type OrderRow, type Overview, type SwitchRow } from './types';
+import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type LogRow, type OrderRow, type Overview, type People, type PeopleFilter, type ProKind, type SwitchRow } from './types';
 import { sampleApi } from './sample';
 import { faultWords, lastFaults, todayLines, todayStamp } from './today';
 import { correctionTouches, previewImport } from '../lib/importPreview';
@@ -113,45 +113,34 @@ async function load<T>(get: () => Promise<T>, host: HTMLElement, onClosed: () =>
   }
 }
 
-async function membersTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void, q = '', page = 0): Promise<void> {
+async function membersTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
   const M = C.members;
-  const first = q === '' && page === 0;
-  const got = await load(() => Promise.all([api.members(q, page), first ? api.funnel(30) : null, first ? api.links() : null, first ? api.boards() : null, first ? api.plays() : null, first ? api.invites() : null]), host, onClosed); if (!got) return;
+  const got = await load(() => Promise.all([api.members('', 0), api.funnel(30), api.links(), api.boards(), api.plays(), api.invites()]), host, onClosed); if (!got) return;
   const [m, u, k, b, pl, iv] = got;
-  const f = field(M.q, { type: 'search', autocomplete: 'off' }); f.i.value = q;
-  const form = h('form', { class: 'find' }, f.el, h('button', { type: 'submit' }, M.search));
-  form.addEventListener('submit', ev => { ev.preventDefault(); void membersTab(api, host, onClosed, f.i.value.trim(), 0); });
-  const to = (p: number) => () => { void membersTab(api, host, onClosed, q, p); };
-  host.replaceChildren(
+  const people = peoplePart(api);
+  host.replaceChildren(people.el, supportPart(api, people.open), listAddressPart(api),
     h('section', null, h('h2', null, M.totals), h('p', { class: 'totals' }, total(m.total, M.total), total(m.free, M.free), total(m.pro, M.pro), total(m.active_7, M.active7), total(m.active_30, M.active30)),
       h('p', { class: 'fine' }, P.leftOut.replace('{n}', String(m.left_out))), h('p', { class: 'fine' }, M.neverOpened.replace('{n}', String(m.never_opened))), h('p', { class: 'fine' }, M.activeNote)),
-    (first && (k ? h('section', null, h('h2', null, M.links.replace('{n}', String(k.today)).replace('{cap}', String(k.cap))), h('p', { class: 'fine' }, M.linksMore.replace('{n}', String(k.last_24h)).replace('{cap}', String(k.cap))))
+    ((k ? h('section', null, h('h2', null, M.links.replace('{n}', String(k.today)).replace('{cap}', String(k.cap))), h('p', { class: 'fine' }, M.linksMore.replace('{n}', String(k.last_24h)).replace('{cap}', String(k.cap))))
       : h('section', null, h('p', { class: 'fine' }, M.linksOff)))) || '',
-    (first && (u ? h('section', null, h('h2', null, M.funnel.replace('{n}', String(u.days))),
+    ((u ? h('section', null, h('h2', null, M.funnel.replace('{n}', String(u.days))),
       table([M.step, M.count], (Object.keys(M.steps) as (keyof typeof M.steps)[]).map(k => [M.steps[k], u[k].toLocaleString('en-US')]), ''),
       h('p', { class: 'fine' }, M.also.replace('{a}', String(u.numbers_saved)).replace('{b}', String(u.states_picked))), h('p', { class: 'fine' }, M.funnelNote),
       h('h2', null, M.byOrigin), table([M.originCol.where, M.originCol.opens, M.originCol.facebook, M.originCol.site, M.originCol.claims],
         u.by_origin.map(o => [M.origin[o.origin] ?? o.origin, String(o.opens), String(o.facebook), String(o.site), String(o.claims)]), C.list.none))
       : h('section', null, h('p', { class: 'fine' }, M.funnelOff)))) || '',
-    (first && (b ? h('section', null, h('h2', null, M.boards), table([M.boardsCol.kind, M.boardsCol.n], (['on_time', 'after_some', 'after_all'] as const).map(x => [M.boardsRow[x], b[x].toLocaleString('en-US')]), ''),
+    ((b ? h('section', null, h('h2', null, M.boards), table([M.boardsCol.kind, M.boardsCol.n], (['on_time', 'after_some', 'after_all'] as const).map(x => [M.boardsRow[x], b[x].toLocaleString('en-US')]), ''),
       h('p', { class: 'fine' }, M.boardsMatches.replace('{a}', String(b.matches_on_time)).replace('{b}', String(b.straight_on_time)).replace('{c}', String(b.matches_late)).replace('{d}', String(b.straight_late))),
       h('p', { class: 'fine' }, M.boardsNote.replace('{from}', b.from).replace('{through}', b.through).replace('{n}', String(b.left_out))),
       h('h2', null, M.boardsDay), table([M.boardsCol.day, M.boardsCol.on, M.boardsCol.late, M.boardsCol.mOn, M.boardsCol.mLate], b.by_day.map(x => [x.key, String(x.on_time), String(x.late), String(x.matches_on_time), String(x.matches_late)]), C.list.none))
       : h('section', null, h('p', { class: 'fine' }, M.boardsOff)))) || '',
-    (first && (pl ? h('section', null, h('h2', null, M.plays), h('p', { class: 'fine' }, M.playsNote.replace('{m}', String(pl.members)).replace('{s}', String(pl.sharing))),
+    ((pl ? h('section', null, h('h2', null, M.plays), h('p', { class: 'fine' }, M.playsNote.replace('{m}', String(pl.members)).replace('{s}', String(pl.sharing))),
       table([M.playsCol.day, M.playsCol.logged, M.playsCol.matched, M.playsCol.straight], pl.by_day.filter(x => x.logged > 0).map(x => [x.key, String(x.logged), String(x.matched), String(x.straight)]), C.list.none))
       : h('section', null, h('p', { class: 'fine' }, M.playsOff)))) || '',
-    (first && (iv ? h('section', null, h('h2', null, M.invites), table([M.step, M.count], (Object.keys(M.invitesCol) as (keyof typeof M.invitesCol)[]).map(x => [M.invitesCol[x], iv[x].toLocaleString('en-US')]), ''), h('p', { class: 'fine' }, M.invitesNote))
+    ((iv ? h('section', null, h('h2', null, M.invites), table([M.step, M.count], (Object.keys(M.invitesCol) as (keyof typeof M.invitesCol)[]).map(x => [M.invitesCol[x], iv[x].toLocaleString('en-US')]), ''), h('p', { class: 'fine' }, M.invitesNote))
       : h('section', null, h('p', { class: 'fine' }, M.invitesOff)))) || '',
-    h('section', null, h('h2', null, M.find), form),
-    first ? proWeekCounts(api) : '',
-    first ? supportPart(api) : '',
-    first ? requestsPart(api) : '',
-    h('section', null, h('h2', null, M.list), h('p', { class: 'fine' }, M.found.replace('{n}', String(m.found))),
-      table([M.col.email, M.col.id, M.col.tier, M.col.joined, M.col.seen, M.col.stream, M.col.tag],
-        m.rows.map(r => [r.email, r.account, r.pro ? M.pro : M.free, when(r.joined), r.seen ? when(r.seen) : '', r.stream ?? '', r.tag ?? '']), M.none),
-      (m.page > 0 || (m.page + 1) * 50 < m.found) && h('div', { class: 'row pager' }, m.page > 0 && button(M.newer, to(m.page - 1)), (m.page + 1) * 50 < m.found && button(M.older, to(m.page + 1)))),
-    h('div', { class: 'grid' }, (first && k && counts(M.linksByDay, k.by_day, C.list.none)) || '', counts(M.byDay, m.by_day, C.list.none), counts(M.byStream, m.by_stream, C.list.none), counts(M.byTag, m.by_tag, C.list.none)));
+    proWeekCounts(api),
+    h('div', { class: 'grid' }, (k && counts(M.linksByDay, k.by_day, C.list.none)) || '', counts(M.byDay, m.by_day, C.list.none), counts(M.byStream, m.by_stream, C.list.none), counts(M.byTag, m.by_tag, C.list.none)));
 }
 
 /** PRO-WEEK-1: Pro weeks started, ended, still running and become paid Pro (roster match), by day. Counts only. */
@@ -167,50 +156,127 @@ function proWeekCounts(api: ConsoleApi): HTMLElement {
 }
 
 /** PROFILE-1: the member app's Contact support messages, open first. Done marks one answered (logged by the server). */
-function supportPart(api: ConsoleApi): HTMLElement {
+function supportPart(api: ConsoleApi, open: (q: string, del?: boolean) => void): HTMLElement {
   const S = C.support, box = h('section', null, h('h2', null, S.title), h('p', { class: 'fine' }, C.loading));
   const show = () => void api.supportList().then(list => {
     if (!list) { box.replaceChildren(h('h2', null, S.title), h('p', { class: 'empty' }, S.off)); return; }
     box.replaceChildren(h('h2', null, S.title), h('p', { class: 'fine' }, S.help),
-      table([S.col.when, S.col.who, S.col.topic, S.col.message, S.col.status], list.map(m => [when(m.created_at), `${m.email} · ${m.account}`, S.topic[m.topic] ?? m.topic, m.body,
-        m.status === 'open' ? button(S.done, async () => { try { await api.supportDone(m.id); } catch { /* shown again below */ } show(); }) : S.doneAt.replace('{date}', m.done_at ? when(m.done_at) : '')]), S.none));
+      table([S.col.when, S.col.who, S.col.topic, S.col.message, S.col.status], list.map(m => [h('span', { id: 'message-' + m.id, tabindex: '-1' }, when(m.created_at)), button(m.email, () => open(m.account), 'link'), S.topic[m.topic] ?? m.topic, m.body,
+        m.status === 'open' ? h('div', { class: 'row' }, m.topic === 'delete_account' && button(C.people.del, () => open(m.account, true), 'danger'), button(S.done, async () => { try { await api.supportDone(m.id); } catch { /* shown again below */ } show(); })) : S.doneAt.replace('{date}', m.done_at ? when(m.done_at) : '')]), S.none));
   }).catch(() => box.replaceChildren(h('h2', null, S.title), h('p', { class: 'said' }, C.failed)));
   show();
   return box;
 }
 
-/** OPS-15 E. One member's page (E3), delete a member (E1), one list address (E2). Each change: a reason, logged by the server. */
-function requestsPart(api: ConsoleApi): HTMLElement {
+/** A step that changes something: a plain confirm in the page, what it does, then what happened. */
+type Ask = { title: string; help?: readonly string[]; extra?: HTMLElement[]; go: string; danger?: boolean; ready?: () => string | null; run: () => Promise<string>; busy?: string };
+function confirmBox(a: Ask, close: () => void, done: (said: string) => void): HTMLElement {
+  const said = h('p', { class: 'said', role: 'status' });
+  const go = h('button', { type: 'submit', class: a.danger ? 'danger' : 'primary' }, a.go), no = button(P.cancel, close);
+  const f = h('form', { class: 'reason act' }, h('h4', null, a.title), ...(a.help ?? []).map(t => h('p', { class: 'fine' }, t)), ...(a.extra ?? []), h('div', { class: 'row' }, go, no), said);
+  f.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const bad = a.ready?.(); if (bad) { said.textContent = bad; return; }
+    go.disabled = no.disabled = true; said.textContent = a.busy ?? C.loading;
+    try { done(await a.run()); } catch (e) { said.textContent = e instanceof Refused ? e.message : C.failed; go.disabled = no.disabled = false; }
+  });
+  setTimeout(() => f.querySelector<HTMLElement>('input,select,button')?.focus(), 0);
+  return f;
+}
+const reasonField = (label: string = P.reason) => field(label, { type: 'text', maxlength: '180', autocomplete: 'off' });
+const needReason = (i: HTMLInputElement) => (i.value.trim().length < 3 ? P.needReason : null);
+const codeField = () => field(C.people.code, { type: 'text', inputmode: 'numeric', pattern: '[0-9]{6}', maxlength: '6', autocomplete: 'one-time-code', required: '' });
+
+/** CONSOLE-2 part A: the list, one member's page and its actions. `open` is what a message's shortcut calls. */
+function peoplePart(api: ConsoleApi): { el: HTMLElement; open: (q: string, del?: boolean) => void } {
+  const M = C.people, R = C.requests;
+  const el = h('section', { class: 'people' }, h('h2', null, M.title), h('p', { class: 'fine' }, C.loading));
+  const put = (...kids: (Kid | undefined)[]) => el.replaceChildren(...kids.filter((k): k is Node | string => !!k));
+  let q = '', filter: PeopleFilter = 'all', turn = 0;   // a slow answer never replaces a newer one
+  const plan = (src: string | null | undefined) => (!src ? M.plan.free : src === 'trial' ? M.plan.trial : M.plan.pro);
+  const fail = (e: unknown) => h('p', { class: 'said', role: 'alert' }, e instanceof Refused ? e.message : C.failed);
+
+  const list = async (page = 0, note = ''): Promise<void> => {
+    const mine = ++turn;
+    let p: People | null; try { p = await api.people(q, filter, page); } catch (e) { if (mine === turn) el.replaceChildren(h('h2', null, M.title), fail(e)); return; }
+    if (mine !== turn) return;
+    if (!p) { el.replaceChildren(h('h2', null, M.title), h('p', { class: 'empty' }, M.off)); return; }
+    const f = field(M.q, { type: 'search', autocomplete: 'off' }); f.i.value = q;
+    const form = h('form', { class: 'find' }, f.el, h('button', { type: 'submit' }, M.search));
+    form.addEventListener('submit', ev => { ev.preventDefault(); q = f.i.value.trim(); void list(); });
+    const chips = h('div', { class: 'row chips', role: 'group', 'aria-label': M.filters }, ...(Object.keys(M.filter) as PeopleFilter[]).map(k => {
+      const b = button(M.filter[k], () => { filter = k; void list(); }); b.setAttribute('aria-pressed', String(k === filter)); return b; }));
+    const slot = h('div', null), old = p.never_old;
+    const clean = button(M.clean, () => {
+      if (!old) { slot.replaceChildren(h('p', { class: 'empty', role: 'status' }, M.cleanNone)); return; }
+      const c = field(M.cleanConfirm.replace('{n}', String(old)), { type: 'text', autocomplete: 'off', autocapitalize: 'characters' }), why = reasonField(M.delReason), code = codeField();
+      slot.replaceChildren(confirmBox({ title: M.cleanCount.replace('{n}', String(old)), help: M.cleanHelp, extra: [c.el, why.el, code.el], go: M.delGo, danger: true, busy: M.working, ready: () => needReason(why.i),
+        run: async () => { await api.freshCode(code.i.value); return M.cleanDone.replace('{n}', String((await api.unfinishedErase(old, c.i.value, why.i.value)).deleted)); } }, () => slot.replaceChildren(), said => void list(0, said)));
+    }, 'danger');
+    put(h('h2', null, M.title), note && h('p', { class: 'said', role: 'status' }, note),
+      h('p', { class: 'totals' }, total(p.new_today, M.today), total(p.never, M.never)), h('p', { class: 'fine' }, M.neverNote),
+      form, chips, h('p', { class: 'fine', role: 'status' }, M.found.replace('{n}', String(p.found))),
+      table([M.col.email, M.col.plan, M.col.from, M.col.created, M.col.last, M.col.state, M.col.tag], p.rows.map(r => [button(r.email, () => void open(r.account), 'link'),
+        h('span', null, plan(r.source), r.blocked && h('b', { class: 'bad' }, ' ' + M.blocked)), r.source ? M.from[r.source] ?? r.source : '', when(r.created), r.never || !r.last_sign_in ? M.neverIn : when(r.last_sign_in), r.state ?? '', r.tag ?? '']), M.none),
+      (p.page > 0 || (p.page + 1) * 50 < p.found) && h('div', { class: 'row pager' }, p.page > 0 && button(M.newer, () => void list(p!.page - 1)), (p.page + 1) * 50 < p.found && button(M.older, () => void list(p!.page + 1))),
+      h('div', { class: 'clean' }, clean, slot));
+  };
+
+  const open = async (who: string, del = false, note = ''): Promise<void> => {
+    const mine = ++turn;
+    let m; try { m = await api.memberPage(who); } catch (e) { if (mine === turn) el.replaceChildren(h('h2', null, M.title), button(M.back, () => void list()), fail(e)); return; }
+    if (mine !== turn) return;
+    const back = button(M.back, () => void list());
+    if (!m || !m.found) { el.replaceChildren(h('h2', null, M.title), back, h('p', { class: 'empty', role: 'status' }, m ? R.notFound : R.off)); return; }
+    const id = m.account, email = m.email, slot = h('div', { class: 'slot' });
+    const close = () => slot.replaceChildren();
+    const ask = (a: Ask, done: (said: string) => void = said => void open(id, false, said)) => { slot.replaceChildren(confirmBox(a, close, done)); slot.scrollIntoView({ block: 'nearest' }); };
+    const withReason = (title: string, help: readonly string[], go: string, run: (why: string) => Promise<string>, danger = false, extra: HTMLElement[] = []) => {
+      const why = reasonField(M.delReason); ask({ title, help, extra: [...extra, why.el], go, danger, ready: () => needReason(why.i), run: () => run(why.i.value) }); };
+    const erase = () => {
+      const e = field(M.delEmail, { type: 'email', autocomplete: 'off', required: '' }), why = reasonField(M.delReason), code = codeField();
+      ask({ title: M.delTitle, help: M.delHelp, extra: [e.el, why.el, code.el], go: M.delGo, danger: true, busy: M.working, ready: () => needReason(why.i),
+        run: async () => {
+          await api.freshCode(code.i.value);
+          const r = await api.memberErase(id, e.i.value, why.i.value);
+          return M.delDone.replace('{rows}', Object.entries(r.removed).filter(([, n]) => n > 0).map(([k, n]) => `${R.storedNames[k] ?? k} ${n}`).join(', ') || R.none);
+        } }, said => void list(0, said));
+    };
+    const acts = m.internal ? h('p', { class: 'fine' }, M.internal) : h('div', { class: 'row acts' },
+      button(M.link, () => ask({ title: M.linkAsk.replace('{email}', email), go: M.link, run: async () => { await api.memberLink(id); return M.linkSent.replace('{email}', email); } }), 'primary'),
+      button(M.email, () => { const n = field(M.emailNew, { type: 'email', autocomplete: 'off', required: '' }); withReason(M.email, [M.emailHelp], M.email, async why => M.emailDone.replace('{email}', (await api.memberEmail(id, n.i.value, why)).email), false, [n.el]); }),
+      button(M.give, () => {
+        const until = field(M.giveUntil, { type: 'date', required: '' }), kind = h('select', null, ...(Object.keys(M.kind) as ProKind[]).map(k => h('option', { value: k }, M.kind[k])));
+        withReason(M.give, [M.giveHelp], M.give, async why => M.giveDone.replace('{date}', when((await api.memberProGive(id, until.i.value, kind.value as ProKind, why)).until)), false, [until.el, h('label', null, h('span', null, M.giveKind), kind)]);
+      }),
+      button(M.out, () => withReason(M.out, [M.outHelp], M.out, async why => M.outDone.replace('{n}', String((await api.memberSignout(id, why)).sessions)))),
+      button(m.blocked ? M.unblock : M.block, () => withReason(m.blocked ? M.unblock : M.block, m.blocked ? [] : [M.blockHelp], m.blocked ? M.unblock : M.block, async why => ((await api.memberBlock(id, !m.blocked, why)).blocked ? M.blockDone : M.unblockDone), !m.blocked)),
+      button(M.del, erase, 'danger'));
+    const fact = (k: string, v: string) => [h('dt', null, k), h('dd', null, v)];
+    const live = (e: { status: string; expires_at: string | null }) => e.status === 'active' && (!e.expires_at || Date.parse(e.expires_at) > Date.now());
+    put(h('h2', null, M.title), back, note && h('p', { class: 'said', role: 'status' }, note),
+      h('h3', null, email), h('p', { class: 'totals' }, h('span', null, h('b', null, m.internal ? R.tier.internal : plan(m.pro_source)), m.pro_source ? ' ' + (M.from[m.pro_source] ?? m.pro_source) : ''), m.blocked ? h('span', { class: 'bad' }, h('b', null, M.blocked)) : null),
+      h('dl', { class: 'facts' }, ...fact(P.col.id, id), ...fact(M.facts.created, when(m.first_seen)), ...fact(M.facts.last, m.never || !m.last_sign_in ? M.neverIn : stamp(m.last_sign_in)), ...fact(M.facts.state, m.state ?? R.none), ...fact(M.facts.tag, m.source ?? R.none),
+        ...fact(M.facts.plays, String(m.plays ?? 0)), ...fact(M.facts.tracked, String(m.stored.member_tracked ?? 0)), ...fact(M.facts.photo, m.photo ? M.yes : M.no)),
+      m.pinned && h('p', { class: 'fine' }, M.facts.pin + '.'),
+      acts, slot,
+      h('h4', null, M.messages), m.messages?.length ? h('ul', null, ...m.messages.map(x => h('li', null, `${when(x.created_at)} · ${C.support.topic[x.topic] ?? x.topic} · ${x.status} `, button(M.see, () => {
+        const row = document.getElementById('message-' + x.id); row?.scrollIntoView({ block: 'center' }); row?.focus(); }, 'link')))) : h('p', { class: 'empty' }, M.noMessages),
+      h('h4', null, R.proHistory),
+      table([R.proCol.source, R.proCol.status, R.proCol.starts, R.proCol.ends, ''], m.pro_history.map(e => [M.from[e.source] ?? e.source, e.status, e.starts_at ? when(e.starts_at) : '', when(e.expires_at),
+        e.id && !m.internal && live(e) ? button(M.end, () => withReason(M.end, [M.endHelp], M.end, async why => { await api.end(e.id!, why); return M.endDone; }, true)) : '']), R.noPro),
+      h('p', { class: 'fine' }, m.list ? R.onList.replace('{date}', when(m.list.joined)) + (m.list.unsubscribed_at ? R.unsubscribed.replace('{date}', when(m.list.unsubscribed_at)) : '') : R.offList),
+      h('h4', null, R.stored), h('ul', null, ...Object.entries(m.stored).filter(([, n]) => n > 0).map(([k, n]) => h('li', null, `${R.storedNames[k] ?? k}: ${n}`))));
+    if (del && !m.internal) erase();
+  };
+  void list();
+  return { el, open: (who, del) => { void open(who, del).then(() => el.scrollIntoView({ block: 'start' })); } };
+}
+
+/** OPS-15 E2: one list address. Each change: a reason, logged by the server. */
+function listAddressPart(api: ConsoleApi): HTMLElement {
   const R = C.requests;
   const said = (e: unknown) => h('p', { class: 'said', role: 'status' }, e instanceof Refused ? e.message : C.failed);
-  const f = field(R.q, { type: 'search', autocomplete: 'off' });
-  const out = h('div', { role: 'status' });
-  const form = h('form', { class: 'find' }, f.el, h('button', { type: 'submit' }, R.open));
-  form.addEventListener('submit', async ev => {
-    ev.preventDefault();
-    let m; try { m = await api.memberPage(f.i.value.trim()); } catch (e) { out.replaceChildren(said(e)); return; }
-    if (!m) { out.replaceChildren(h('p', { class: 'empty' }, R.off)); return; }
-    if (!m.found) { out.replaceChildren(h('p', { class: 'empty' }, R.notFound)); return; }
-    const q = f.i.value.trim();
-    const stored = Object.entries(m.stored).filter(([, n]) => n > 0);
-    const slot = h('div', null);
-    const del = m.internal ? h('p', { class: 'fine' }, R.internalNo) : button(R.del, () => {
-      const c = field(R.delConfirm.replace('{tag}', m.account), { type: 'text', maxlength: '8', autocomplete: 'off', autocapitalize: 'characters' });
-      slot.replaceChildren(h('p', { class: 'said' }, R.delHelp), c.el, askReason(R.del, async why => {
-        const r = await api.memberDelete(q, c.i.value, why);
-        const rows = Object.entries(r.removed).filter(([, n]) => n > 0).map(([k, n]) => `${R.storedNames[k] ?? k} ${n}`).join(', ') || R.none;
-        out.replaceChildren(h('p', null, h('b', null, R.deleted.replace('{tag}', r.account).replace('{rows}', rows))));
-      }, () => undefined));
-    });
-    out.replaceChildren(h('section', { class: 'member' },
-      h('h3', null, `${m.email} · ${m.account} · ${R.tier[m.tier]}`),
-      table([R.source, R.state, R.first, R.last], [[m.source ?? R.none, m.state ?? R.none, when(m.first_seen), m.last_seen ? when(m.last_seen) : R.none]], ''),
-      h('h4', null, R.proHistory),
-      table([R.proCol.source, R.proCol.status, R.proCol.starts, R.proCol.ends], m.pro_history.map(e => [e.source, e.status, e.starts_at ? when(e.starts_at) : '', when(e.expires_at)]), R.noPro),
-      h('p', { class: 'fine' }, m.list ? R.onList.replace('{date}', when(m.list.joined)) + (m.list.unsubscribed_at ? R.unsubscribed.replace('{date}', when(m.list.unsubscribed_at)) : '') : R.offList),
-      h('h4', null, R.stored), h('ul', null, ...stored.map(([k, n]) => h('li', null, `${R.storedNames[k] ?? k}: ${n}`))),
-      del, slot));
-  });
   const lf = field(R.listQ, { type: 'email', autocomplete: 'off' });
   const lout = h('div', { role: 'status' });
   const lform = h('form', { class: 'find' }, lf.el, h('button', { type: 'submit' }, R.find));
@@ -226,7 +292,7 @@ function requestsPart(api: ConsoleApi): HTMLElement {
     lout.replaceChildren(h('p', null, a.email), h('p', { class: 'fine' }, R.listLine.replace('{date}', when(a.joined)).replace('{page}', a.source_page) + (a.unsubscribed_at ? R.unsubscribed.replace('{date}', when(a.unsubscribed_at)) : '')),
       h('div', { class: 'row' }, a.unsubscribed_at ? '' : act('unsubscribe', R.unsub, R.unsubDone), act('delete', R.remove, R.removeDone)), slot);
   });
-  return h('section', null, h('h2', null, R.title), h('p', { class: 'fine' }, R.help), form, out, h('h3', null, R.list), h('p', { class: 'fine' }, R.listHelp), lform, lout);
+  return h('section', null, h('h2', null, R.list), h('p', { class: 'fine' }, R.listHelp), lform, lout);
 }
 
 /** LAUNCH-1 6. The file is read here, in the operator's own browser; its rows go only to the one server call, and are never shown or kept. */
@@ -537,7 +603,7 @@ async function start(): Promise<void> {
   const tapHash = live.takeTokenHashFromAddress();   // 8c: read and cleared before anything else; spent only by the tap
   let ses = live.takeSessionFromAddress() ?? live.loadSession();
   const out = async () => { await live.signOut(ses); ses = null; closed(); };
-  const api = live.liveApi(() => ses);
+  const api = live.liveApi(() => ses, next => { ses = next; });
   if (!ses && !tapHash) {
     const e = field(C.gate.email, { type: 'email', autocomplete: 'username', required: '' });
     const said = h('p', { class: 'said', role: 'status' });

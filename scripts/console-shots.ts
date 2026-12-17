@@ -66,18 +66,25 @@ const types: Record<string, string> = { html: 'text/html', js: 'text/javascript'
     await page.getByText('Free now').or(page.getByText('Pro now').last()).first().waitFor();
     await shot('03_after_approve_and_history');
     const tab = async (name: string, wait: string) => { await page.getByRole('tab', { name }).click(); await page.getByText(wait, { exact: true }).first().waitFor(); };
-    await tab('MEMBERS', 'Member list'); await shot('04_members');
-    // OPS-15 E: one member's page, the delete confirm, one list address.
-    await page.getByLabel('Email or account id (8 characters)').fill('member@example.com'); await page.getByRole('button', { name: 'Open', exact: true }).click();
-    await page.getByText('Stored for this account').waitFor(); await page.getByText('Stored for this account').scrollIntoViewIfNeeded(); await shot('04e_member_page');
-    await page.getByRole('button', { name: 'Delete this member' }).click(); await page.getByLabel('Type the account id A1B2C3D4 to confirm').fill('A1B2C3D4');
-    await page.getByLabel(/^Reason/).last().fill('asked by email'); await page.getByRole('button', { name: 'Confirm' }).click();
-    await page.getByText(/^Deleted A1B2C3D4/).waitFor(); await shot('04f_member_deleted');
-    await page.getByLabel('Email address').fill('someone@example.com'); await page.getByRole('button', { name: 'Find', exact: true }).click();
+    await tab('MEMBERS', 'Last sign-in'); await shot('04_members');
+    // CONSOLE-2 part A: filters, search, one member's page, its actions, the two-step delete, the clean-up.
+    const filter = async (n: string) => { await page.getByRole('button', { name: n, exact: true }).click(); await page.locator(`button[aria-pressed=true]`, { hasText: n }).waitFor(); };
+    await filter('Never signed in'); await shot('04b_members_never');
+    await filter('All'); await page.getByLabel('Part of an email, or the 8-character account id').fill('member4@'); await page.getByRole('button', { name: 'Search' }).click();
+    await page.getByText('1 found').waitFor(); await shot('04c_members_search');
+    await page.getByRole('button', { name: 'member4@example.com' }).first().click(); await page.getByText('Stored for this account').waitFor(); await shot('04e_member_page');
+    const act = async (n: string, file: string) => { await page.locator('.acts').getByRole('button', { name: n }).click(); await page.locator('form.act').waitFor(); await shot(file); await page.getByRole('button', { name: 'Cancel' }).click(); };
+    await act('Change email', '04f_change_email'); await act('Give Pro', '04g_give_pro'); await act('Block sign-in', '04h_block');
+    await page.locator('.acts').getByRole('button', { name: 'Delete this member' }).click(); await shot('04i_delete_confirm');
+    await page.getByLabel("Type the member's email to confirm").fill('member4@example.com'); await page.getByLabel(/^Reason/).fill('asked by message'); await page.getByLabel('A new 6-digit authenticator code').fill('123456');
+    await page.getByRole('button', { name: 'Delete for good' }).click(); await page.getByText(/^Deleted\. Removed:/).waitFor(); await shot('04j_member_deleted');
+    await page.getByLabel('Part of an email, or the 8-character account id').fill(''); await page.getByRole('button', { name: 'Search' }).click();
+    await page.getByRole('button', { name: /^Delete accounts that never signed in/ }).click(); await page.getByText(/^Accounts this would delete now/).waitFor(); await shot('04k_clean_up');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    // the shortcut beside a "Delete my account" message
+    await page.getByRole('button', { name: 'Delete this member' }).first().click(); await page.getByLabel("Type the member's email to confirm").waitFor(); await shot('04l_from_message');
+    await page.getByLabel('Email address', { exact: true }).fill('someone@example.com'); await page.getByRole('button', { name: 'Find', exact: true }).click();
     await page.getByRole('button', { name: 'Mark unsubscribed' }).click(); await page.getByRole('button', { name: 'Mark unsubscribed' }).scrollIntoViewIfNeeded(); await shot('04g_list_address');
-    await page.getByRole('button', { name: 'Older' }).click(); await page.getByRole('button', { name: 'Newer' }).waitFor();
-    await page.getByLabel('Part of an email, or the 8-character account id').fill('member4@'); await page.getByRole('button', { name: 'Search' }).click();
-    await page.getByText('1 found').waitFor(); await shot('05_members_search');
     await tab('LIST', 'Daily email list'); await shot('06_list');
     await tab('LOG', 'Every operator action'); await page.getByRole('button', { name: 'Older' }).click(); await page.getByRole('button', { name: 'Older' }).waitFor({ state: 'detached' }); await shot('07_log_all');
     await tab('PAYMENTS', 'Pass catalog'); await page.getByRole('button', { name: 'Mark paid' }).first().click(); await shot('08_payments_reason');

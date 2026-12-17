@@ -92,11 +92,12 @@ export function SupportForm({ session, colors, topic: start, body: startBody, on
       <Text style={{ color: colors.textSecondary, fontSize: 12, marginBottom: 6 }}>{P.topicLabel}</Text>
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
         {topics.map(([k, l]) => (
-          <TouchableOpacity key={k} accessibilityRole="radio" accessibilityState={{ checked: topic === k }} onPress={() => setTopic(k)} style={chip(topic === k)}>
+          <TouchableOpacity key={k} accessibilityRole="radio" accessibilityState={{ checked: topic === k }} onPress={() => { setTopic(k); if (k === 'delete_account' && !body.trim()) setBody(P.deleteStart); }} style={chip(topic === k)}>
             <Text style={{ color: colors.text, fontWeight: '700' }}>{l}</Text>
           </TouchableOpacity>
         ))}
       </View>
+      {topic === 'delete_account' ? <Text style={{ color: colors.textSecondary, marginBottom: 12 }}>{P.deleteNote}</Text> : null}
       <Text style={{ color: colors.textSecondary, fontSize: 12, marginBottom: 6 }}>{P.messageLabel}</Text>
       <TextInput accessibilityLabel={P.messageLabel} value={body} onChangeText={t => setBody(t.slice(0, 1000))} maxLength={1000} multiline numberOfLines={5}
         style={{ minHeight: 110, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 10, color: colors.text, textAlignVertical: 'top', fontSize: 16 }} />

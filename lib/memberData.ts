@@ -6,7 +6,7 @@
  *
  * The helpers below the fetchers are pure and only describe what came back.
  */
-import { defaultDeps, type Deps, type MemberSession } from './memberAuth';
+import { CLOSED_ADDRESS, clearSession, defaultDeps, type Deps, type MemberSession } from './memberAuth';
 import { localSource } from './memberSource';
 import { addDays, easternClock, freeReleased } from './memberClock';
 import { setProWeek, type ProWeek } from './proWeek';
@@ -38,19 +38,31 @@ export interface MemberAccess {
   pro_week?: ProWeek | null;
 }
 
-export class MemberDataError extends Error { constructor(public status: number) { super(`member data ${status}`); } }
+export class MemberDataError extends Error { constructor(public status: number, /** the server's one word, when it sent one */ public why: string = '') { super(`member data ${status}`); } }
 
 async function rpc<T>(s: MemberSession, fn: string, args: Record<string, unknown>, d: Deps): Promise<T> {
   const local = localSource(); if (local) return (await local.answer(fn, args)) as T;   // the phone app
   const res = await d.fetch(`${d.url}/rest/v1/rpc/${fn}`, {
     method: 'POST', headers: { apikey: d.anonKey, Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args),
   });
-  if (!res.ok) throw new MemberDataError(res.status);
+  if (!res.ok) throw new MemberDataError(res.status, String(((await res.json().catch(() => null)) as { message?: unknown } | null)?.message ?? ''));
   return (await res.json()) as T;
 }
 export const memberRpc = <T>(s: MemberSession, fn: string, args: Record<string, unknown>, d: Deps = defaultDeps()): Promise<T> => rpc<T>(s, fn, args, d);   // lib/ladder.ts, lib/memberTracked.ts
 export const getAccess = (s: MemberSession, d: Deps = defaultDeps()) => rpc<MemberAccess | null>(s, 'member_access', {}, d)
-  .then(a => { setProWeek(a?.pro_week); return a; });
+  .then(a => { setProWeek(a?.pro_week); return a; }, (e: unknown) => leaveIfEnded(e, d));
+/**
+ * CONSOLE-2: the operator signed this member out everywhere, or blocked or deleted the account. Only the server's own two words count
+ * (member_seen): any other 401 or 403 keeps the session, so a passing fault never costs a member a new email.
+ */
+async function leaveIfEnded(e: unknown, d: Deps): Promise<never> {
+  const why = e instanceof MemberDataError ? e.why : '';
+  if (why !== 'signed_out' && why !== 'account_closed') throw e;
+  await clearSession(d);
+  if (typeof window === 'undefined' || !window.location) throw e;
+  window.location.replace(why === 'account_closed' ? CLOSED_ADDRESS : '/sign-in?mode=signin');
+  return new Promise<never>(() => {});   // the page is leaving: nothing more is drawn on this one
+}
 /**
  * OPS-12 — the operator's Free / Pro preview. The SERVER decides who is an operator (a stored list of
  * account ids) and what that account is served; a member gets { operator: false } and a refused switch.

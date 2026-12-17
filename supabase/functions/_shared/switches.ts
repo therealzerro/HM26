@@ -21,6 +21,8 @@ export const SWITCHES: readonly SwitchDef[] = [
 
 /** The doors the fb_site_link and join_link checks open (the same three as `npm run launch:check`). Server allow-list, never a caption. */
 export const SITE_HOST = 'hitmasterzk.com';
+/** CONSOLE-2: where a sign-in link sent from the console returns. */
+export const APP_ADDRESS = `https://app.${SITE_HOST}`;
 export const DOORS = [
   { what: 'the site', url: `https://${SITE_HOST}/`, has: 'HitMaster' },
   { what: 'the web app', url: `https://app.${SITE_HOST}/sign-in`, has: 'id="root"' },

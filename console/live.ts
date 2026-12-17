@@ -81,7 +81,7 @@ export async function signOut(s: Session | null): Promise<void> {
   saveSession(null);
 }
 
-export function liveApi(s: () => Session | null): ConsoleApi {
+export function liveApi(s: () => Session | null, keep: (next: Session) => void): ConsoleApi {
   const call = async <T>(action: string, body: Record<string, unknown> = {}): Promise<T> => {
     const ses = s();
     if (!ses) throw new Refused('sign in first', 401);
@@ -108,7 +108,22 @@ export function liveApi(s: () => Session | null): ConsoleApi {
     proWeek: () => call('pro_week'),
     proWeekSet: (on, reason) => call('pro_week_set', { on, reason }),
     memberPage: q => call('member_page', { q }),
-    memberDelete: (q, confirm, reason) => call('member_delete', { q, confirm, reason }),
+    people: (q, filter, page) => call('people', { q, filter, page }),
+    memberLink: q => call('member_link', { q }),
+    memberSignout: (q, reason) => call('member_signout', { q, reason }),
+    memberEmail: (q, next, reason) => call('member_email', { q, next, reason }),
+    memberProGive: (q, until, kind, reason) => call('member_pro_give', { q, until, kind, reason }),
+    memberBlock: (q, on, reason) => call('member_block', { q, on, reason }),
+    freshCode: async code => {
+      const ses = s(); if (!ses) throw new Refused('sign in first', 401);
+      const f = (await listFactors(ses)).find(x => x.status === 'verified'); if (!f) throw new Refused('sign in first', 401);
+      try { keep(await verifyCode(ses, f.id, code)); } catch (e) {
+        if (e instanceof Refused && (e.status === 401 || e.status === 403)) throw e;
+        throw new Refused('That code was not accepted. Nothing was deleted.', 422);
+      }
+    },
+    memberErase: (q, email, reason) => call('member_erase', { q, email, reason }),
+    unfinishedErase: (count, confirm, reason) => call('unfinished_erase', { count, confirm, reason }),
     listFind: email => call('list_find', { email }),
     listRemove: (id, what, reason) => call('list_remove', { id, what, reason }),
     supportList: () => call('support_list'),

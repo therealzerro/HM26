@@ -38,7 +38,7 @@ describe('E2/E3 and the console', () => {
     expect(MIG).toContain('SELECT public.web_lead_delete($1)');
   });
   it('console-pro maps each request to its database call, operator first; closed to members', () => {
-    for (const [a, f] of [['member_page', 'console_member_page'], ['member_delete', 'console_member_delete'], ['list_find', 'console_list_find'], ['list_remove', 'console_list_remove']])
+    for (const [a, f] of [['member_page', 'console_member_page'], ['list_find', 'console_list_find'], ['list_remove', 'console_list_remove']])
       expect(fn).toMatch(new RegExp(`${a}: b => .*'${f}'`));
     expect(MIG).toMatch(/REVOKE ALL ON FUNCTION[\s\S]*FROM PUBLIC, anon, authenticated;/);
     for (const f of ['console_member_page', 'console_member_delete', 'console_list_find', 'console_list_remove'])

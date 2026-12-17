@@ -88,3 +88,9 @@ form.import select { min-height: 44px; background: var(--card); color: var(--ink
 .opband img{border-radius:50%}.optag{margin-left:auto;padding:4px 10px;border-radius:6px;background:#fff;color:#0b4f4a;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
 .gate{border-top:4px solid #14b8a6}.opband+.gate{margin-top:6vh}.gate p{margin:0}.gate button.primary{background:#14b8a6;border-color:#14b8a6;color:#04211f}
 body:has(.opband){overflow-x:hidden}
+button.link{border:0;background:none;padding:0;color:var(--focus);text-decoration:underline;text-align:left;overflow-wrap:anywhere;font-weight:600}
+.chips{margin:12px 0}.chips button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.people h3{font-size:18px;margin:14px 0 4px;overflow-wrap:anywhere}.people h4{margin:20px 0 6px}
+.facts{grid-template-columns:minmax(120px,auto) 1fr;max-height:none;margin:8px 0 14px}.facts dt{color:var(--dim)}
+.bad,.bad b{color:var(--red)}.clean{margin-top:18px}
+form.act{flex-direction:column;align-items:stretch;gap:10px;max-width:560px}form.act label{flex:0 0 auto}form.act h4{margin:0}

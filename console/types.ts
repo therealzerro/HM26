@@ -19,12 +19,15 @@ export interface ProWeekCounts {
 export type MemberPage = { found: false } | {
   found: true; account: string; email: string; internal: boolean; tier: 'free' | 'pro' | 'internal'; source: string | null; state: string | null;
   first_seen: string; last_seen: string | null;
-  pro_history: { source: string; status: string; starts_at: string | null; expires_at: string | null; created_at: string | null; note: string | null }[];
+  /** CONSOLE-2. Missing until its migration is applied. `pinned` = Pro follows the account, whatever its email. */
+  pro_source?: string | null; pinned?: boolean; last_sign_in?: string | null; never?: boolean; blocked?: boolean; plays?: number; photo?: boolean;
+  messages?: { id: number; topic: string; created_at: string; status: 'open' | 'done' }[];
+  pro_history: { id?: string; source: string; status: string; starts_at: string | null; expires_at: string | null; created_at: string | null; note: string | null }[];
   list: { id: number; joined: string; unsubscribed_at: string | null; source_page: string } | null;
   stored: Record<string, number>;
 };
 /** PROFILE-1: one Contact support message from the member app. */
-export interface SupportMessage { id: number; created_at: string; topic: 'signin' | 'pro' | 'results' | 'other' | 'email_change'; body: string; email: string; account: string; status: 'open' | 'done'; done_at: string | null }
+export interface SupportMessage { id: number; created_at: string; topic: 'signin' | 'pro' | 'results' | 'other' | 'email_change' | 'delete_account'; body: string; email: string; account: string; status: 'open' | 'done'; done_at: string | null }
 export type ListAddress = { found: false; no_list?: boolean } | { found: true; id: number; email: string; joined: string; unsubscribed_at: string | null; source_page: string; source_tag: string | null };
 export interface Grading { ok: boolean; hits: number; errors: number }
 export interface ImportWritten { import_id: string | null; written: number; held: number; page_only: number; repeats: number; conflicts?: number; other_holds?: number; grading: Grading & { skipped?: boolean } }
@@ -53,6 +56,11 @@ export interface ConsoleToday {
 }
 /** WEB-2 section 4: the Played log, counts only. */
 export interface ConsolePlays { members: number; sharing: number; by_day: { key: string; logged: number; matched: number; straight: number }[] }
+/** CONSOLE-2 part A: one line of the MEMBERS list. `source` null = Free. `never` = asked for a link and never opened one. */
+export interface Person { email: string; account: string; source: string | null; created: string; last_sign_in: string | null; never: boolean; blocked: boolean; state: string | null; tag: string | null }
+export type PeopleFilter = 'all' | 'free' | 'trial' | 'pro' | 'never' | 'week' | 'blocked';
+export interface People { new_today: number; never: number; never_old: number; found: number; page: number; rows: Person[] }
+export type ProKind = 'comp' | 'refund' | 'test';
 export interface MemberRow { email: string; account: string; joined: string; seen: string | null; stream: string | null; tag: string | null; pro: boolean }
 export interface Members { total: number; pro: number; free: number; active_7: number; active_30: number; never_opened: number; left_out: number; by_day: Count[]; by_stream: Count[]; by_tag: Count[]; found: number; page: number; rows: MemberRow[] }
 export interface FunnelOrigin { origin: string; opens: number; facebook: number; site: number; claims: number }
@@ -86,7 +94,17 @@ export interface ConsoleApi {
   proWeekSet(on: boolean, reason: string): Promise<{ open: boolean; starts_at: string | null; ends_at: string | null }>;
   /** OPS-15 E. null = migration not applied. */
   memberPage(q: string): Promise<MemberPage | null>;
-  memberDelete(q: string, confirm: string, reason: string): Promise<{ account: string; removed: Record<string, number> }>;
+  /** CONSOLE-2 part A. people: null = migration not applied. Every other one is refused in plain words until then. */
+  people(q: string, filter: PeopleFilter, page: number): Promise<People | null>;
+  memberLink(q: string): Promise<unknown>;
+  memberSignout(q: string, reason: string): Promise<{ sessions: number }>;
+  memberEmail(q: string, next: string, reason: string): Promise<{ email: string; pinned: boolean }>;
+  memberProGive(q: string, until: string, kind: ProKind, reason: string): Promise<{ until: string }>;
+  memberBlock(q: string, on: boolean, reason: string): Promise<{ blocked: boolean }>;
+  /** Proves the authenticator again, now. The two deletes below are refused without it. */
+  freshCode(code: string): Promise<void>;
+  memberErase(q: string, email: string, reason: string): Promise<{ removed: Record<string, number> }>;
+  unfinishedErase(count: number, confirm: string, reason: string): Promise<{ deleted: number }>;
   listFind(email: string): Promise<ListAddress | null>;
   listRemove(id: number, what: 'unsubscribe' | 'delete', reason: string): Promise<{ done: string; id: number }>;
   /** PROFILE-1. Null until its migration is applied. */

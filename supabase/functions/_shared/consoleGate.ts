@@ -23,6 +23,15 @@ export function readClaims(token: string): TokenClaims | null {
   } catch { return null; }
 }
 
+/** CONSOLE-2: a delete asks for a code typed for it. Two minutes is the time from the code to the last tap. */
+export const FRESH_CODE_SECONDS = 120;
+/** When the newest authenticator code was accepted, as the sign-in service signed it; null = none, or older than two minutes. */
+export function freshCodeAt(claims: TokenClaims | null, nowSeconds: number): string | null {
+  if (secondFactorRefusal(claims, nowSeconds)) return null;
+  const newest = Math.max(...(claims!.amr ?? []).filter(a => a.method === 'totp' && typeof a.timestamp === 'number').map(a => a.timestamp as number));
+  return nowSeconds - newest <= FRESH_CODE_SECONDS ? new Date(newest * 1000).toISOString() : null;
+}
+
 export type GateRefusal = 'no_second_factor' | 'second_factor_too_old';
 
 /** null = the second factor is present and fresh. */

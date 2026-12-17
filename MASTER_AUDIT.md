@@ -391,6 +391,8 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ### OPS-15 E — CONSOLE MEMBER REQUESTS (Ledger 12/16 9:53 AM, Part 3 E) — ON main (2026-12-17), draft migration, not published
 
+- **MIGRATION APPLIED 2026-12-17 3:32 UTC (12/16 10:32 PM ET), on the operator's yes in session, PUBLISH BATCH step 9.** Applied alone through the management API with the operator's own CLI login; history `20261217033207 ops15e_member_requests`. Before: every column it reads is live. After: service_role only (members and anon closed, including `member_personal_counts`); `member_deletions` empty and closed; a non-operator is refused with 42501; a member page and a list lookup for a made-up address both return found false. Nothing deleted.
+
 - **E3, one member's page** (`console_member_page`, by full email or 8-character id). Shows tier (Free, Pro, or operator/test), source tag, home state, first and last seen, Pro history (each entitlement row), email-list status, and a count of every personal row stored.
 - **E1, delete a member** (`console_member_delete`). The operator types the account id and a reason. Operator and test accounts are refused.
   - One transaction: a tally row in the new `member_deletions` (joined month, state, source tag, ever Pro; no email, id or name) so counts stay right; the rows with no cascade (`member_plays`, `member_play_prefs`, the `web_leads` address for that email); then the `auth.users` row, which cascades to profiles, pro_entitlements, pro_claims (with the Facebook name), member_signal_checks, member_signup_source, orders and order_events, internal_accounts, and the auth schema's own identities and sessions.

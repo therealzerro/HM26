@@ -432,16 +432,38 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Samples:** 11 kinds rendered (allday_pro/free/public, midday/evening free+pro, verify_reel, verify_public, verify_midday, record_public). Sheets: `docs/reel_web_02/all_kinds_last_card.png`, `all_kinds_app_beat.png`.
 - **LEDGER CHECK:** "18+ only." wording; Pro room caption without the offer; Free group and Pro links leave the caption (one link); IG/YT texts carry no block; the old end-card overlay removed; the beat is cropped to the rows.
 
-### PROFILE-1 — CONTACT SUPPORT, EMAIL, PHOTO, MEMBER SINCE, PLAN LINE (Ledger 12/17 2:35 AM, item 2) — BUILT, PUSHED. PHOTO STORAGE MIGRATION APPLIED 2026-12-17 08:35 UTC (operator pre-cleared, history 20261217083550). SUPPORT MIGRATION APPLIED 2026-12-17 12:04 UTC on the operator's word (history 20261217120430; checks pass). CONSOLE-PRO v7 DEPLOYED (verify_jwt on, signed-out 401). MEMBER AND CONSOLE NOT YET PUBLISHED (T3, T4).
+### DAY-1217 — THE DAY BRANCH (operator, by Ledger 12/17 9:55 AM: no deploys today unless urgent or off-peak) — ON BRANCH `day-1217`, NOTHING PUBLISHED
+- Carries the `seo-1` merge (`7c50283`), `scripts/reel-web-board.ts` (missing from `7b62d9f`: a clean checkout of main cannot build the reel tail), and the entries below. Push to main = tonight's sitting, on the operator's word.
+- **Full-width gold button:** `site/v3.ts`, the two-button row is one column. Pictures at 390 and 1280: `docs/day1217/buttons/`.
+- **Found in those pictures, open:** `/pro/` shows no Pro week button while the offer window is open, only the Facebook card door; the violet links on the dark home card are hard to read.
+
+### REELS-TIMER-1 — "THE TIMER" ON THE ADMIN REELS SCREEN (Ledger 12/17 9:55 AM, item 1) — REPORTED, NOTHING REMOVED
+- The screen has no countdown: with a run going, its text does not change over 8 s. Clock-like things on it: the red 9:15 / 9:30 AM posting alert pinned above every Admin screen (`PostingAlertBanner`), "started N min ago" under Last run, and the posting schedule's deadlines (closed by default). In the video itself, the full boards carry a bar that drains across the still grid (`notationTimerFilter`).
+- Ledger's rule for "more than one, or none" is report first. Pictures (sample rows): `docs/day1217/reels_screen/`, script `scripts/reels-screen-shots.ts`.
+
+### BRIEF-WEB-01 — MORNING BRIEF CAPTIONS LEAD TO THE WEB APP (operator 2026-12-17: "objective is web app cta") — ON `day-1217`
+- `lib/social/briefWebApp.ts`: three rotating texts each for Free, Pro and the public Page. Line one = the reason, line two = the door, one link at most (public: none, the first comment is the door). Offer line only while the Pro week window is open, never in the Pro room. Used while `FB_SITE_LINK_LIVE` is on; off = the old texts.
+- Replaces the Free brief's Pro subscribe line (accepted by Ledger 12/17 9:55 AM). The Publish screen now reads the window too (`lib/social/proWeekWindow.ts`; unreadable = closed).
+- **No 18+ line in any reel-system caption** (operator 2026-12-17, replaces that part of REEL-WEB-02). The web app, site and join page keep theirs.
+
+### BUG-REELWEB-DL-01 — REELS SCREEN LOCKED EVERY DOWNLOAD (2026-12-17) — FIXED, ON `day-1217`
+- **Seen:** first morning with REEL-WEB-02 captions: all nine reels listed, Save/Share and Download disabled.
+- **Cause:** every caption now carries the site address; `publish-reels.ts` allows it while the switch is on, `ReelsView.tsx` still ran the strict check.
+- **Fix:** the Facebook lane follows the same switch; the other platforms' text is built from `stripWebApp(caption)` and stays strict. Test in `reelWeb02.test.ts`.
+
+### BUG-MEMBER-BACK-01 — CLOSE AND BACK WENT TO HOME (found 2026-12-16) — FIXED, ON `day-1217`
+- In the web app, Close and the browser's Back on an inner page always went to Home (the tab bar's default). `backBehavior="history"` in `app/(member)/_layout.tsx`. Reaches members at the next member-deploy, with the Pro card line "Every state: how to play, and where to play online".
+
+### PROFILE-1 — CONTACT SUPPORT, EMAIL, PHOTO, MEMBER SINCE, PLAN LINE (Ledger 12/17 2:35 AM, item 2) — BUILT, PUSHED. PHOTO STORAGE MIGRATION APPLIED 2026-12-17 08:35 UTC (operator pre-cleared, history 20261217083550). SUPPORT MIGRATION APPLIED 2026-12-17 12:04 UTC on the operator's word (history 20261217120430; checks pass). CONSOLE-PRO v7 DEPLOYED (verify_jwt on, signed-out 401). MEMBER AND CONSOLE PUBLISHED 2026-12-17 (T3 run 50049568475, T4 run 50049990553, both `f21404b`).
 - **Live fault fixed by this:** Profile's Contact Support was a mail link, which does nothing in a browser with no mail program. It now opens a form.
 - **Contact support:** topic (Sign-in / Pro or payment / Results / Something else), message ≤1,000, "We reply to {email}", "Sent. We'll reply to {email}." No reply time. Server: `2026_12_17_profile1_support.sql` (DRAFT): table `member_support` (kind `support`, cascade on account delete, closed to browser roles), `member_support_send` (signed in, 5 per Eastern day, email read from the account), `console_support_list` / `console_support_done` (operator only, logged by number). `member_personal_counts` re-made with `member_support`. Console REQUESTS shows "Messages from members" with Done; console-pro gets `support_list` / `support_done`. Until the migration is applied the form says it could not send.
 - **Email:** see-only plus "Change email", which opens the same form with topic `email_change` (the ruled fallback; the roster matches Pro by email, so a change is done by hand). LEDGER CHECK.
 - **Photo:** crop to a square in the browser, 256 px, WebP (JPEG where the browser can't make WebP; LEDGER CHECK), 5 MB in, ≤64 KB stored; bucket `member-photos` private, folder per account, four owner-only policies, signed address 1 h. Shown on Profile only (the member app has no header bar; LEDGER CHECK). Initials on a color from the account id; Remove photo.
 - **Also:** "Member since {Month Year}", "Plan: Free / Pro trial, ends {date} / Pro"; sign out stays last.
-- **Checks:** full suite 1232/1232 (85 suites); local SQL check `supabase/tests/profile1_local_check.sql` 23/23 PASS on throwaway Postgres, control run with the owner check removed fails 3; member web and console builds pass the bundle check; pictures at 390 in `docs/profile1/` (sample rows, a drawn stand-in photo). Live after apply: bucket private, 65536, webp/jpeg, 4 policies all `authenticated` with the owner check.
+- **Checks:** full suite 1232/1232 (85 suites) on the working copy, which held four test files not in the commit (corrected 2026-12-17); local SQL check `supabase/tests/profile1_local_check.sql` 23/23 PASS on throwaway Postgres, control run with the owner check removed fails 3; member web and console builds pass the bundle check; pictures at 390 in `docs/profile1/` (sample rows, a drawn stand-in photo). Live after apply: bucket private, 65536, webp/jpeg, 4 policies all `authenticated` with the owner check.
 - **Test change:** P3 3.3 pinned the helmet as the profile picture; PROFILE-1 replaces it with the photo or initials (newer ruling); the no-trophy check stays.
 
-### SEO-1 — STATE PAGES FROM THE KEYWORD DATA; FOUR SEARCH PAGES (Ledger 12/16 11:18 PM, item 6) — ON BRANCH `seo-1` (1dccf08), HELD FOR LEDGER'S REVIEW
+### SEO-1 — STATE PAGES FROM THE KEYWORD DATA; FOUR SEARCH PAGES (Ledger 12/16 11:18 PM, item 6) — ACCEPTED 2026-12-17, MERGED ON BRANCH `day-1217`, NOT ON main (waits for the evening sitting)
 
 - **Not on main** because main republishes the site after every import or board run. Merge to main = publish.
 - **1. Lead phrase** (`site/keywords.ts`, Ledger's list for NC SC NJ KY GA FL NY VA TX PA IL OH MI TN MD):

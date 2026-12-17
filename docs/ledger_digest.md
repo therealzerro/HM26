@@ -18,7 +18,15 @@ Standing rule (operator's word, Ledger 12/16 5:15 PM ET): work is pushed when th
 | T3 | ✅ PUBLISHED 12/17 12:10 UTC (run 50049568475, `f21404b`, operator in the browser). Signed-out checks pass; Profile pieces in the live build, no mail link; signed-out send refused. Signed-in look = operator's phone. `member-deploy` from `main`, target test (PROFILE-1 Profile screen) | operator, browser | Profile: photo/initials, Member since, plan line; Contact Support opens the form; no mail link | re-run from `5408751` |
 | T4 | ✅ PUBLISHED 12/17 12:12 UTC (run 50049990553, `f21404b`, operator in the browser). Live console carries Messages from members + support_list/support_done; signed-out console-pro 401. `console-deploy` from `main` (REQUESTS: Messages from members) | operator, browser | the section lists messages (or says its migration is not applied) | re-run from `9f1251d` |
 | T5 | Reels: nothing to publish. The operator's next `reel:daily` run carries the caption block, the app beat and the last card | operator, as always | captions: one link, 18+ line; last card on each reel | revert the REEL-WEB-02 commit; `FB_SITE_LINK_LIVE` off removes them with the other Facebook site lines |
-| T6 | SE1: merge `seo-1` into `main` after FIX-1/FIX-2 pass at 390 (operator pre-cleared); the site republishes from main | Claude Code, then `site-deploy` by the operator | four search pages: Pro-week door + Facebook group as the second link | revert the merge |
+| T6 | SE1: FIX-1/FIX-2 accepted by Ledger 12/17 9:30 AM. The merge is on branch `day-1217`, NOT on main: no publish in peak hours (operator 12/17 9:39 AM). See TONIGHT'S SITTING | — | — | — |
+
+**TONIGHT'S SITTING, 12/17 (off-peak, after the evening draws are graded; the operator names the time). Each on his word.**
+
+| Step | What | Whose hand | Check after it | Way back |
+|---|---|---|---|---|
+| N1 | Push `day-1217` to `main` (the `seo-1` merge, the full-width gold button, reel and brief captions, web app Back and Pro card line) | Claude Code, on his yes | main = the branch; suite green on the commit | revert the merge |
+| N2 | `site-deploy` from `main` | operator, browser | the four search pages, NC, GA and NY match the pictures | re-run from `08b20a7` |
+| N3 | `member-deploy` from `main` | operator, browser | Close on a number opened from Slates returns to Slates; Pro card line reads "where to play online" | re-run from `f21404b` |
 | — | Templates to paste: none new tonight | — | — | — |
 
 | Step | What | Needed by | Check after it |
@@ -64,7 +72,7 @@ Standing rule (operator's word, Ledger 12/16 5:15 PM ET): work is pushed when th
 | SC1 | ✅ PUBLISHED 12/17 06:54 UTC: `member-deploy` run 49995952165 from `fc28cbe`, green; host check passed; live tap page: "Tap to sign in" shown, address cleared to `/auth-callback`, 0 sign-in service calls on open (scanner-style, made-up code, no tap) | done | — | re-run from `5a9ce45` |
 | SC2 | ✅ PUBLISHED 12/17 06:57 UTC: `console-deploy` run 49996335442 from `a0227e5`, green; live: noindex, live build, tap page in the script | done | — | re-run from `5a9ce45` |
 | SC3 | ✅ PASTED by the operator 12/17 ~06:57 UTC, after SC1 and SC2: "Confirm signup" and "Magic link" both equal `docs/signin_email_template.html` (checked live, word for word; no ConfirmationURL left). Operator: "signins work". **SCANNER FIX 8c COMPLETE** | done | — | paste `docs/signin_email_template_v1.html` back into both |
-| SE1 | SEO-1: Ledger reviews the pictures (`docs/seo1/` on branch `seo-1`), then merge `seo-1` into main = the site publishes at the next run | Ledger, then Claude Code on the operator's word | the live NC, GA, NY pages and `/pick-3-numbers-today/` match the pictures | revert the merge commit |
+| SE1 | Accepted by Ledger 12/17. Now step N1 of tonight's sitting | — | — | — |
 | SE2 | ✅ APPLIED 12/17 07:23 UTC on the operator's yes (history 20261217072330): `page_only_results` + `site_public_page_only_results`; MD in histories 0; no other reader; RLS on; anon/authenticated no read; site_build reads the view; 0 rows | done | — | drop the view and table (file's rollback block) |
 | SE3 | SEO-1 Maryland: store Maryland rows with `npm run import:results` (a paste that includes the Maryland blocks) or the console IMPORT tab once its write switch is on. NOT the Admin wizard: live admin-ops is v17 (July) without the page-only write; its redeploy is in the held deploy sitting. Then site-deploy | operator | `/maryland/` live | — |
 | PW9 | After the window closes: `site-deploy` and `join-deploy` once more (an import publish also does it for the site) | operator, browser | doors back to today's words | none needed |

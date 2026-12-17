@@ -23,6 +23,9 @@ import { LoadingPhrase } from '@/components/LoadingPhrase';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { MatchCard, MatchMark, tagged } from '@/components/member/Match';
 import { MATCH_WORDS, matchLook, stripOrder } from '@/lib/memberMatch';
+import { ShareBoard } from '@/components/member/Invite';
+import { readBoardTimes } from '@/components/member/boardTimes';
+import { boardPicture } from '@/lib/boardImage';
 import { LoadFailed, useMemberLoad } from '@/components/member/parts';
 import { addDays, boardState, clampDate, fmtShort, getBoards, getMatches, getResults, numberPath, waitingLine } from '@/lib/memberData';
 
@@ -44,8 +47,8 @@ export default function MemberReplay() {
   const { state, failed, reload } = useMemberLoad(async (ses, a) => {
     const to = clampDate(addDays(clampDate(asked, a.history_from, a.today_et), step * 7), a.history_from, a.today_et);
     const from = addDays(to, -6) < a.history_from ? a.history_from : addDays(to, -6);
-    const [boards, matches, draws] = await Promise.all([getBoards(ses, from, to), getMatches(ses, from, to), getResults(ses, from, to)]);
-    return { from, to, step, boards, matches, draws };
+    const [boards, matches, draws, times] = await Promise.all([getBoards(ses, from, to), getMatches(ses, from, to), getResults(ses, from, to), readBoardTimes().catch(() => null)]);
+    return { from, to, step, boards, matches, draws, times };
   }, [asked, step]);
 
   const a = state?.access;
@@ -120,6 +123,7 @@ export default function MemberReplay() {
                               {P.drew}{drew.slice(0, 6).map(r => `${r.jurisdiction} ${r.result_digits}`).join(' · ')}{drew.length > 6 ? P.more.replace('{n}', String(drew.length - 6)) : ''}
                             </Text>
                           ) : <Text style={s.drawsLineEmpty}>{P.noDraws}</Text>}
+                          <ShareBoard picture={boardPicture(scope, date, { boards: d.boards, matches: d.matches, results: d.draws, times: d.times }, state.at)} />
                         </>
                       ) : date === today && waitingLine(st, a.boards_today?.[scope]) !== 'before' ? (
                         // rulings item 1: today's line is the one that is true (not posted yet / none posted)

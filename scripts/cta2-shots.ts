@@ -39,6 +39,9 @@ const SHOTS: Shot[] = [
   { name: '10_home_free', path: '/home', full: true },
   { name: '11_pro_sheet_from_pill', path: '/home', act: tap('Free · See Pro') },
   { name: '12_i_played_this_free', path: `/number?date=${today}&board=allday&n=2`, act: async p => { await p.getByText('Action', { exact: false }).first().click(); await tap('I played this')(p); } },
+  { name: '13_invite_card', path: '/my-account', act: async p => { await p.getByTestId('invite-card').scrollIntoViewIfNeeded(); } },
+  { name: '14_past_boards_share', path: '/replay', act: async p => { await p.getByText('Share this board').first().scrollIntoViewIfNeeded(); } },
+  { name: '15_share_tapped', path: '/replay', act: async p => { const b = p.getByText('Share this board').nth(1); await b.scrollIntoViewIfNeeded(); const [d] = await Promise.all([p.waitForEvent('download'), b.click()]); await d.saveAs(path.join(out, '15b_board_picture.png')); } },
 ];
 const ROUTES = ['/home', '/slates', '/numbers', '/results', '/results/states', '/results/florida', '/track-record', '/my-account', '/my-plays', '/check?n=580', '/draws?n=580', '/patterns', '/budget', '/how-to-play', '/learn', '/replay', `/number?date=${today}&board=allday&n=2`];
 

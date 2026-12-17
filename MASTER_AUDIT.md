@@ -432,6 +432,14 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Samples:** 11 kinds rendered (allday_pro/free/public, midday/evening free+pro, verify_reel, verify_public, verify_midday, record_public). Sheets: `docs/reel_web_02/all_kinds_last_card.png`, `all_kinds_app_beat.png`.
 - **LEDGER CHECK:** "18+ only." wording; Pro room caption without the offer; Free group and Pro links leave the caption (one link); IG/YT texts carry no block; the old end-card overlay removed; the beat is cropped to the rows.
 
+### CTA-2 item 9 (2026-12-17) — BUILT ON `day-1217`, MIGRATION IS A DRAFT, NOTHING PUBLISHED
+- **Invites** (`supabase/migrations/2026_12_17_cta2_invites.sql`, needs the ladder migration first). One link per member, on My account: the sign-in page with the member's tag. The tag rides on the sign-up, so only a NEW account counts. When the friend has opened the app on 3 separate days (Eastern), both get 30 days of Pro. Nothing in it reads plays or matches.
+- The month starts after any Pro time already held. A Facebook subscriber's Pro has no end, so theirs waits and starts when that ends. Operator and test accounts neither give nor get one. The friend's days are deleted once counted; nobody else's are kept.
+- One fault caught by the check: the console count took in friends of a test account's link. Fixed before commit. `cta2_invites_local_check.sql` 29 of 29.
+- **Console, MEMBERS:** links made, friends joined, reached 3 days, months started, months waiting. The source list reads "invite", never a code.
+- **Share this board** (Past boards): one picture, all six tiles, every stamp with its state, the date, hitmasterzk.com. Only when the board is whole, graded, open to everyone and was on time; if the times cannot be read there is no button. A board with no match can be shared too. No total.
+- LEDGER CHECK: 12 free months a year to one member (said on the card); "opens the app on 3 days" is how "signs in on 3 separate days" is counted, since a sign-in lasts; the picture's words; the picture names the main site as ordered, and a member may post it on Facebook.
+
 ### CTA-2 item 7 (the rest) AND item 8 (2026-12-17) — BUILT ON `day-1217`, NOTHING SENT, NOTHING PUBLISHED
 - **State at sign-up:** one optional list in the site's email box, on pages that are not a state's own. A state page sends its own state, as before. The join page already asked.
 - **Daily subject:** "{ST}: {midday number} midday. Today's six inside." on F1. The number is a drawn one, yesterday's or today's, and the mail's first line gives its date; with none on file the old subject stands. The number is the newest midday at sending, so a morning mail carries yesterday's.

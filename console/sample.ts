@@ -193,6 +193,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
       };
     },
     plays: async () => ({ members: 3, sharing: 1, by_day: Array.from({ length: 31 }, (_, i) => ({ key: new Date(now + (1 - i) * day).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), logged: i < 1 ? 0 : (i * 7) % 5, matched: i % 9 === 3 ? 1 : 0, straight: 0 })) }),
+    invites: async () => ({ links: 9, joined: 4, finished: 2, months: 3, waiting: 1 }),
     wherePlay: async () => ({ ...where }),
     wherePlaySet: async (v, reason) => {
       need(reason);

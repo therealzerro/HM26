@@ -26,11 +26,12 @@ Standing rule (operator's word, Ledger 12/16 5:15 PM ET): work is pushed when th
 |---|---|---|---|---|
 | N0 | ✅ DONE 12/17: `067def4` (the `seo-1` merge and the day branch up to it) pushed to `main` on the operator's word in the session. Nothing published by the push. An import or a reel hand-off publishes the site from `main` | — | the four search pages, NC, GA and NY match the pictures after the first site publish | revert the merge |
 | N1 | **Apply `2026_12_17_cta2_ladder.sql` FIRST** (the Free and Pro limits, Played log for Free, tracked numbers, search by number). Safe under the live web app | Claude Code, on his yes | `SELECT public.member_ladder()` = 7, 3, 50, 45, 7; signed-out calls refused | rollback block at the foot of the file |
+| N1b | **Then apply `2026_12_17_cta2_invites.sql`** (invite links and free months; needs N1). Safe under the live web app: nothing calls it until N4 | Claude Code, on his yes | `SELECT count(*) FROM member_invites` = 0; signed-out calls refused | rollback block at the foot of the file |
 | N2 | Optional, same sitting: `2026_12_16_p4_member_events.sql` (the counts of what opens the Pro sheet; the five new origins are in it) | Claude Code, on his yes | the console's origin rows fill | rollback block in the file |
 | N3 | Push the CTA-2 commits of `day-1217` to `main` | Claude Code, on his yes | suite green on the commit | revert the commits |
 | N4 | `member-deploy` from `main`, right after N3 | operator, browser | My plays opens for Free; Track a number saves; a 4th opens the Pro sheet | re-run from `067def4` |
 | N5 | `site-deploy` from `main`, after N4: the new `/pro/` names the log limits and tracked numbers, so it must not go out before N1 and N4. No import or reel hand-off between N3 and N4 | operator, browser | `/pro/` H1 "Keep your log. Track your numbers. Search every state."; one gold button a page | re-run from `067def4` |
-| N6 | `console-deploy` from `main` (labels of the new origins) | operator, browser | MEMBERS names them | re-run from `f21404b` |
+| N6 | Deploy the function `console-pro` (adds `invites`; sign-in check stays on), then `console-deploy` from `main` (labels of the new origins, the Invites counts) | Claude Code on his yes; then operator, browser | MEMBERS names them and shows Invites | re-run from `f21404b` |
 | — | Templates to paste: none new tonight | — | — | — |
 
 | Step | What | Needed by | Check after it |

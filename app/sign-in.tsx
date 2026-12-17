@@ -17,7 +17,7 @@ import { cleanEmail, getSession, MemberAuthError, requestSignInLink, sessionFrom
 import { finishSignIn } from '@/lib/memberSignedIn';
 import { BOT_CHECK_ELEMENT_ID, botCheckToken, loadBotCheck } from '@/lib/botCheck';
 import { afterPaint, takeFirstView } from '@/lib/memberFirst';
-import { MEMBER_HOME, WEB_MEMBER, rememberNext, seenBefore, signInMode, takeNext, type SignInMode } from '@/lib/webMember';
+import { MEMBER_HOME, WEB_MEMBER, rememberNext, rememberSrc, seenBefore, signUpSrc, signInMode, takeNext, type SignInMode } from '@/lib/webMember';
 
 /** LAUNCH-1 2a: a browser that is already signed in goes in, and no link is sent. */
 async function goInIfSignedIn(): Promise<boolean> {
@@ -27,7 +27,8 @@ async function goInIfSignedIn(): Promise<boolean> {
 }
 
 export default function SignIn() {
-  const { out, next, mode: asked } = useLocalSearchParams<{ out?: string; next?: string; mode?: string }>();
+  const { out, next, mode: asked, src } = useLocalSearchParams<{ out?: string; next?: string; mode?: string; src?: string }>();
+  useEffect(() => { if (WEB_MEMBER) rememberSrc(src); }, [src]);
   // M5: the address the visitor asked for, kept on this browser only (same host, checked in rememberNext).
   useEffect(() => { if (WEB_MEMBER && typeof next === 'string') rememberNext(next); }, [next]);
   // The first draw (and the static file) is always "Create"; a returning browser flips to "Sign in" as the page wakes.
@@ -59,7 +60,7 @@ export default function SignIn() {
       // A bad address is refused before the visitor is asked to prove anything.
       let token: string | null = null;
       if (validEmail(to)) { try { token = await botCheckToken(); } catch { throw new MemberAuthError(C.sendFailed); } }
-      await requestSignInLink(to, back, undefined, token);
+      await requestSignInLink(to, back, undefined, token, WEB_MEMBER ? signUpSrc() : null);
       setSent(cleanEmail(to));
     } catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
   };

@@ -50,6 +50,8 @@ import { ProBlock } from '@/components/member/ProCovered';
 import { FollowRows } from '@/components/member/Social';
 import { VIDEO_COPY } from '@/constants/social';
 import { ProWeekTimeline } from '@/components/member/ProWeek';
+import { InviteCard } from '@/components/member/Invite';
+import { INVITE_COPY } from '@/lib/memberInvite';
 import { ProfilePhoto, SupportForm } from '@/components/member/ProfileParts';
 import { PROFILE_COPY as PC, type SupportTopic } from '@/constants/profileCopy';
 import { accountCreatedAt, memberSince, planLine } from '@/lib/memberProfile';
@@ -235,6 +237,11 @@ export default function MemberAccount() {
           {!isPro ? <View style={{ marginTop: 12 }}><ProBlock origin="account" /></View> : null}
           {/* A5 (Ledger 12/16 11:02 PM): every day a Pro week runs, the timeline. */}
           <ProWeekTimeline inset={0} />
+        </View>
+
+        <View style={s.section}>
+          <Text style={s.sectionLabel}>{INVITE_COPY.title.toUpperCase()}</Text>
+          <InviteCard session={session} />
         </View>
 
         <View style={s.section}>

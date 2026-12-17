@@ -131,6 +131,8 @@ function sampleAnswer0(fn: string | undefined, body: any, pro: boolean): unknown
     { id: 't3', digits: '233', jurisdiction: 'FL', since: `${day(-2)}T15:00:00Z`, active: true, draws: [] },
     ...(pro ? [{ id: 't4', digits: '904', jurisdiction: null, since: `${day(-2)}T15:00:00Z`, active: true, draws: [] }] : [])];
   if (fn === 'member_track_add') return pro ? { ok: true } : body?.p_stream === 'FL' ? (none ? { ok: true } : { ok: false, why: 'count' }) : { ok: false, why: 'state' };
+  if (fn === 'member_invite') return { tag: 'inv_sample12', joined: none ? 0 : 2, months: none ? 0 : 1, waiting: 0 };
+  if (fn === 'member_invite_day') return { started: false };
   if (fn === 'member_track_remove') return { ok: true };
   if (fn === 'member_number_draws') {
     const set = (d: string) => d.split('').sort().join(''), from = day(pro ? -44 : -44);

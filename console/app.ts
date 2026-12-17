@@ -115,8 +115,8 @@ async function load<T>(get: () => Promise<T>, host: HTMLElement, onClosed: () =>
 async function membersTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void, q = '', page = 0): Promise<void> {
   const M = C.members;
   const first = q === '' && page === 0;
-  const got = await load(() => Promise.all([api.members(q, page), first ? api.funnel(30) : null, first ? api.links() : null, first ? api.boards() : null, first ? api.plays() : null]), host, onClosed); if (!got) return;
-  const [m, u, k, b, pl] = got;
+  const got = await load(() => Promise.all([api.members(q, page), first ? api.funnel(30) : null, first ? api.links() : null, first ? api.boards() : null, first ? api.plays() : null, first ? api.invites() : null]), host, onClosed); if (!got) return;
+  const [m, u, k, b, pl, iv] = got;
   const f = field(M.q, { type: 'search', autocomplete: 'off' }); f.i.value = q;
   const form = h('form', { class: 'find' }, f.el, h('button', { type: 'submit' }, M.search));
   form.addEventListener('submit', ev => { ev.preventDefault(); void membersTab(api, host, onClosed, f.i.value.trim(), 0); });
@@ -140,6 +140,8 @@ async function membersTab(api: ConsoleApi, host: HTMLElement, onClosed: () => vo
     (first && (pl ? h('section', null, h('h2', null, M.plays), h('p', { class: 'fine' }, M.playsNote.replace('{m}', String(pl.members)).replace('{s}', String(pl.sharing))),
       table([M.playsCol.day, M.playsCol.logged, M.playsCol.matched, M.playsCol.straight], pl.by_day.filter(x => x.logged > 0).map(x => [x.key, String(x.logged), String(x.matched), String(x.straight)]), C.list.none))
       : h('section', null, h('p', { class: 'fine' }, M.playsOff)))) || '',
+    (first && (iv ? h('section', null, h('h2', null, M.invites), table([M.step, M.count], (Object.keys(M.invitesCol) as (keyof typeof M.invitesCol)[]).map(x => [M.invitesCol[x], iv[x].toLocaleString('en-US')]), ''), h('p', { class: 'fine' }, M.invitesNote))
+      : h('section', null, h('p', { class: 'fine' }, M.invitesOff)))) || '',
     h('section', null, h('h2', null, M.find), form),
     first ? proWeekCounts(api) : '',
     first ? supportPart(api) : '',

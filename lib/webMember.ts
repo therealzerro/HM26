@@ -66,6 +66,12 @@ export function takeNext(): string | null {
   try { const n = safeNext(window.localStorage.getItem(AFTER_KEY)); window.localStorage.removeItem(AFTER_KEY); return n; } catch { return null; }
 }
 
+/** CTA-2 item 9: where a new member came from (?src=, an invite's tag). Kept on this browser until the sign-up link is asked for; the server keeps it for a new account only. */
+const SRC_KEY = 'hm:signup-src';
+export const safeSrc = (raw: unknown): string | null => (typeof raw === 'string' && /^[A-Za-z0-9_]{1,24}$/.test(raw) ? raw : null);
+export function rememberSrc(raw: unknown): void { const v = safeSrc(raw); if (v) try { window.localStorage.setItem(SRC_KEY, v); } catch { /* private mode: not counted */ } }
+export function signUpSrc(): string | null { try { return safeSrc(window.localStorage.getItem(SRC_KEY)); } catch { return null; } }
+
 // ── Create account or sign in (operator order 2026-12-15) ───────────────────────
 // One request does both: the email link makes the account on first use and signs a member in after
 // that. The page used to say only "Sign in", so a new visitor saw no way to join. It now opens on

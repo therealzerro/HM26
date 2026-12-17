@@ -64,7 +64,7 @@ export const COPY = {
   },
   pro: {
     totals: 'Pro now', leftOut: 'Left out of every count: {n} operator and test accounts, and preview rows.',
-    source: { facebook: 'Facebook', pass: 'Pass', admin: 'By hand', crypto: 'Crypto', iap: 'Store' } as Record<string, string>,
+    source: { facebook: 'Facebook', pass: 'Pass', admin: 'By hand', crypto: 'Crypto', iap: 'Store', trial: 'Pro week', invite: 'Invite' } as Record<string, string>,
     claims: 'Claims queue', noClaims: 'No open claims.', approve: 'Approve', reject: 'Reject',
     approveReason: 'Facebook subscription confirmed',   // Ledger 2026-12-15 6:33 PM: pre-filled, editable, one tap to accept, still logged
     grant: 'Grant by hand', account: 'Email or 8-character account id', days: 'Days', reason: 'Reason', grantBtn: 'Grant Pro',
@@ -112,7 +112,7 @@ export const COPY = {
     proHistory: 'Pro history', proCol: { source: 'From', status: 'Status', starts: 'Starts', ends: 'Ends' }, noPro: 'Never Pro.',
     onList: 'On the email list since {date}', offList: 'Not on the email list.', unsubscribed: ' (unsubscribed {date})',
     stored: 'Stored for this account', storedNames: { profiles: 'Home state', pro_entitlements: 'Pro history rows', pro_claims: 'Pro claims (with the Facebook name)',
-      member_signal_checks: 'Daily check counts', member_signup_source: 'Sign-up source', orders: 'Orders', member_plays: 'Played log entries', member_play_prefs: 'Played log settings', member_support: 'Messages to support',
+      member_signal_checks: 'Daily check counts', member_signup_source: 'Sign-up source', orders: 'Orders', member_plays: 'Played log entries', member_play_prefs: 'Played log settings', member_support: 'Messages to support', member_tracked: 'Tracked numbers', member_invites: 'Invite link', member_visit_days: 'Invited: days opened', member_free_months: 'Free months',
       web_leads: 'Email list address' } as Record<string, string>,
     del: 'Delete this member', delHelp: 'Removes the account, its sign-in, and every row above. Keeps counts: one line with the month joined, state, source and whether ever Pro, with no email, id or name. Cannot be undone.',
     delConfirm: 'Type the account id {tag} to confirm', deleted: 'Deleted {tag}. Removed: {rows}.', internalNo: 'Operator and test accounts are not deleted here.',
@@ -135,6 +135,8 @@ export const COPY = {
     boardsRow: { on_time: 'On time', after_some: 'Set between draws', after_all: 'Set after all its draws' }, boardsCol: { kind: 'Boards', n: 'Count', day: 'Day', on: 'On time', late: 'Late', mOn: 'Matches, on time', mLate: 'Matches, late' },
     boardsMatches: 'Matches from draws the board came before: {a} ({b} straight). From draws it came after: {c} ({d} straight).',
     plays: 'Played log, last 30 days', playsOff: 'Played log: not counted yet. Its migration is not applied.',
+    invites: 'Invites', invitesOff: 'Invites: not counted yet. Its migration is not applied.', invitesNote: 'Both get one free Pro month when the friend has opened the app on 3 separate days.',
+    invitesCol: { links: 'Links made', joined: 'Friends joined', finished: 'Reached 3 days', months: 'Months started', waiting: 'Months waiting' },
     playsNote: '{m} members have logged a play; {s} share their matches in the ticker. Counts only: no member, number or state is shown here.',
     playsCol: { day: 'Draw day', logged: 'Plays logged', matched: 'Matched', straight: 'Straight' },
     funnel: 'Funnel, last {n} days', funnelOff: 'Not counted yet: the tap counter is not applied.',

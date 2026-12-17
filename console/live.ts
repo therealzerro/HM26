@@ -125,6 +125,7 @@ export function liveApi(s: () => Session | null): ConsoleApi {
     resultFind: (stream, date) => call('result_find', { stream, date }),
     resultCorrect: (id, old, next, reason) => call('result_correct', { id, old, new: next, reason }),
     plays: () => call('plays'),
+    invites: () => call('invites'),
     wherePlay: () => call('where_play'),
     wherePlaySet: (v, reason) => call('where_play_set', { ...v, reason }),
   };

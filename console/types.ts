@@ -121,6 +121,8 @@ export interface ConsoleApi {
   today(): Promise<ConsoleToday | null>;
   /** WEB-2 section 4: plays logged and matched per day. Null until its migration is applied. */
   plays(): Promise<ConsolePlays | null>;
+  /** CTA-2 item 9. Counts only. Null until its migration is applied. */
+  invites(): Promise<{ links: number; joined: number; finished: number; months: number; waiting: number } | null>;
   /** LAUNCH-1 7b. Null until its migration is applied. */
   wherePlay(): Promise<WherePlayRow | null>;
   wherePlaySet(v: { url: string; words: string; on: boolean; paid: boolean }, reason: string): Promise<WherePlayRow>;

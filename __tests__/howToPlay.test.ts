@@ -60,7 +60,7 @@ describe('How to play', () => {
     for (const f of outside) { const t = read(f); expect([f, /how-to-play|howToPlay|HOW_COPY/.test(t)]).toEqual([f, false]); }
   });
   it('the Pro sheet lists it, and More and Profile open it', () => {
-    expect(read('components/member/ProCovered.tsx')).toContain("'Every state: how to play, and where to play online'");
+    expect(read('constants/ladder.ts')).toContain('how to play in every state');   // CTA-2 item 1: the sheet's lines live in the ladder
     expect(read('components/member/MemberHome.tsx')).toContain("go('/how-to-play')");
     expect(read('components/member/MemberAccount.tsx')).toContain("go('/how-to-play')");
   });

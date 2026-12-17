@@ -3,6 +3,7 @@
  * Pure: dates only, in Eastern time. No countdown: a weekday and a date, never hours or minutes left.
  */
 import { PRO_WEEK_COPY as W } from '@/constants/proWeekCopy';
+import { LADDER } from '@/constants/ladder';
 
 export interface ProWeek { until?: string | null; ended?: string | null }
 const ET = 'America/New_York';
@@ -23,7 +24,7 @@ export function isProWeekLastDay(w: ProWeek | null | undefined, todayEt: string)
 export function isProWeekFirstDay(w: ProWeek | null | undefined, todayEt: string): boolean {
   if (!w?.until) return false;
   let d = dateEt(w.until);
-  for (let i = 0; i < 6; i++) d = dayBefore(d);
+  for (let i = 0; i < LADDER.trialDays - 1; i++) d = dayBefore(d);
   return d === todayEt;
 }
 /** The Pro sheet's one extra line after the week ended; null otherwise. */

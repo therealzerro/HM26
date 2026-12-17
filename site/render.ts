@@ -19,7 +19,8 @@ import { trimStyles } from './css';
 import { WELCOME_BACK } from '../constants/searchSite';
 import { LISTED_DRAWS, PAGE_ONLY, PAGE_ONLY_LINE, STREAMS, allDraws, drawName, streamByCode, streamLabel, titleDraws, type Stream } from './streams';
 import { partTime, timeAnswer } from './drawTimes';
-import { PLAIN_HELP_LINE, PLAIN_HELP_URL, PLAIN_PRO_LINE } from '../constants/plainLines';
+import { PLAIN_HELP_LINE, PLAIN_HELP_URL, PLAIN_PRO_LINE, PRO_WEEK_TIMELINE } from '../constants/plainLines';
+import { LADDER } from '../constants/ladder';
 import { VIDEO_CSS, VIDEO_JS } from './videos';
 import { SOCIAL_ICON_PATHS, VIDEO_COPY, YOUTUBE_SUBSCRIBE_URL, publicAccounts } from '../constants/social';
 import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
@@ -89,7 +90,7 @@ p{margin:0 0 16px}.small{font-size:16px;line-height:24px;color:var(--small)}.nig
 .stamp{margin:24px auto 24px;max-width:340px;text-align:center}.stamp::before{content:"";display:block;width:96px;height:2px;background:var(--violet);margin:0 auto 12px}
 .center{text-align:center}
 .btn{display:flex;align-items:center;justify-content:center;min-height:56px;padding:8px 20px;border-radius:14px;background:var(--gold);color:var(--ink);font-weight:700;text-decoration:none;text-align:center;width:100%;max-width:440px;margin:0 auto}
-.btn.pro{background:var(--paper);border:2px solid var(--ink)}
+.tb{display:flex;align-items:center;justify-content:center;min-height:44px;margin:8px 0 0;font-weight:700;text-decoration:underline;text-align:center}
 .note{text-align:center;margin:10px 0 0}
 .first h1{font-size:24px;line-height:28px;margin:0 0 8px}.first .sub{font-size:15px;line-height:21px;margin:0 0 4px}.first .notice{margin:10px 0 0;font-weight:700}.first h2{font-size:18px;line-height:22px;margin:10px 0 0;text-align:center}
 .board.b3{grid-template-columns:repeat(3,max-content);gap:10px 14px;margin:12px auto 4px}.b3 .sig{gap:4px}.hero.b3 .sig b{width:30px;height:38px;font-size:22px;border-radius:8px}.b3 .pick{gap:3px}.b3 .lab{font-size:11px;line-height:14px;min-height:14px;letter-spacing:0}
@@ -120,7 +121,7 @@ details.more{margin:0 0 16px}details.more summary{min-height:48px;line-height:48
 footer{border-top:1px solid var(--rule);padding:32px 16px 96px;font-size:16px;line-height:24px;color:var(--small)}
 footer nav a{display:inline-block;min-height:48px;line-height:48px;margin-right:18px}footer nav.sts{margin-top:8px}
 .sticky{position:fixed;left:0;right:0;bottom:0;height:64px;background:var(--night);box-shadow:0 -2px 10px rgba(10,10,15,.35);display:flex;align-items:center;padding:0 16px;z-index:5}
-.sticky{gap:8px}.sticky[hidden]{display:none}.sticky .btn{min-height:48px;margin:0;padding:4px 10px;max-width:none;font-size:15px;line-height:18px}.sticky .btn.app{flex:0 0 auto;width:auto;padding:4px 14px;white-space:nowrap}.sticky .btn.fb{flex:1 1 0;width:auto;min-width:0;background:none;color:var(--paper);border:2px solid var(--paper)}
+.sticky{gap:8px}.sticky[hidden]{display:none}.sticky .btn{min-height:48px;margin:0;padding:4px 10px;max-width:none;font-size:15px;line-height:18px}.sticky .btn.app{flex:0 0 auto;width:auto;padding:4px 14px;white-space:nowrap}.sticky .tb{flex:1 1 0;min-width:0;min-height:48px;margin:0;font-size:15px;line-height:18px;color:var(--paper)}
 .res.lat{table-layout:fixed;width:100%}.res.lat th,.res.lat td{padding:6px 0;vertical-align:middle;white-space:normal}.res.lat tbody tr{height:72px}.res.lat th:first-child{width:35%;padding-right:6px}.res.lat td:nth-child(2),.res.lat thead th:nth-child(2){padding-right:16px}.res.lat td:nth-child(3),.res.lat thead th:nth-child(3){padding-left:0;padding-right:16px}.res.lat tbody th{font-size:clamp(14px,4.4vw,18px);line-height:20px}.lat .gm,.lat .dt{display:block;font-weight:400;font-size:13px;line-height:17px;color:var(--small);white-space:nowrap}
 .res.lat td .sig{display:flex;flex-wrap:nowrap;gap:3px;margin:0}.res.lat td .sig b{flex:0 1 34px;width:auto;min-width:0;height:36px;font-size:20px;border-radius:8px}.lat .dt{margin-top:3px;font-size:clamp(11px,3.5vw,13px)}.lat .none{font-size:20px;color:var(--small)}
 .sample{background:var(--ink);color:var(--paper);text-align:center;font-weight:700;padding:6px}
@@ -285,7 +286,28 @@ function openStreams(ctx: Ctx): Stream[] {
 const SOCIAL_ROW = `<nav class="soc" aria-label="HitMaster elsewhere">${publicAccounts().map(a => `<a href="${a.url}" target="_blank" rel="noopener" aria-label="${a.name} (new tab)"><svg><use href="/soc.svg#${a.icon}"/></svg></a>`).join('')}</nav>`;
 /** The icons, one small file the browser keeps, so a state page near its size limit does not carry them. */
 export const SOCIAL_SPRITE = `<svg xmlns="http://www.w3.org/2000/svg">${publicAccounts().map(a => `<symbol id="${a.icon}" viewBox="0 0 24 24"><path d="${SOCIAL_ICON_PATHS[a.icon]}"/></symbol>`).join('')}</svg>`;
-function layout(ctx: Ctx, p: LayoutIn): Page {
+/**
+ * CTA-2 item 5: ONE filled button per page. The page's own main button (data-hero-btn) keeps its fill, or the first button when none is
+ * marked; every other link becomes a text link and every other form control an outline. Applied here, to every page, so no page can
+ * grow a second one. The bar at the foot shows only while the main button is off screen; its second door is a text link.
+ */
+const BTN = /<(a|button)\b([^>]*?)class="([^"]*)"([^>]*)>/g;
+const isBtn = (cls: string) => cls.split(' ').includes('btn');
+export function oneButton(html: string): string {
+  const all = [...html.matchAll(BTN)].filter(m => isBtn(m[3]));
+  if (!all.length) return html;
+  const main = all.find(m => m[0].includes('data-hero-btn')) ?? all[0];
+  return html.replace(BTN, (m0, tag: string, a: string, cls: string, b: string, at: number) => {
+    if (!isBtn(cls)) return m0;
+    const rest = cls.split(' ').filter(c => c !== 'o' && c !== 'pro' && c !== 'btn');
+    const out = at === main.index ? ['btn', ...rest] : tag === 'a' ? ['tb', ...rest] : ['btn', 'o', ...rest];
+    return `<${tag}${a}class="${out.join(' ')}"${b}>`;
+  });
+}
+
+function layout(ctx: Ctx, raw: LayoutIn): Page {
+  const CUT = '<!--cut-->', [hero, body] = oneButton(`${raw.hero ?? ''}${CUT}${raw.body}`).split(CUT);
+  const p: LayoutIn = { ...raw, hero: raw.hero === undefined ? undefined : hero, body };
   const canonical = SITE.origin + p.path;
   const index = (p.index ?? true) && !ctx.noindex && !p.sample;
   const crumbs = [['Home', '/'] as [string, string], ...(p.crumbs ?? [])];
@@ -305,7 +327,7 @@ function layout(ctx: Ctx, p: LayoutIn): Page {
     ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(ctx.analyticsToken)}"}'></script>` : '';
   const app = SITE.siteDoors.freeAccountUrl;
   const sticky = p.sticky === false ? ''
-    : `<div class="sticky" hidden>${app ? `<a class="btn app" href="${esc(app)}">${STICKY.app}</a>` : ''}<a class="btn${app ? ' fb' : ''}" href="${esc(freeUrl(ctx, p.type, 'sticky'))}" rel="noopener">${COPY.button}</a></div>`;
+    : `<div class="sticky" hidden>${app ? `<a class="btn app" href="${esc(app)}">${STICKY.app}</a>` : ''}<a class="${app ? 'tb' : 'btn'}" href="${esc(freeUrl(ctx, p.type, 'sticky'))}" rel="noopener">${COPY.button}</a></div>`;
   const html = `<!doctype html>
 <html lang="en"${p.st ? ` data-st="${p.st}"` : ''}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -538,8 +560,9 @@ const WELCOME = {
     ['Posts six, then grades them.', 'Six of the top scores post each morning, with limits on repeats and doubles. Once the results are in, each is marked: straight match, any-order match, or no match.'],
   ],
   planH: 'Free and Pro',
-  free: [`Today's All-Day six at ${COPY.release} Eastern`, 'Results for every state', 'The graded record: every match and every miss'],
-  pro: ['All three boards at 8:30 AM Eastern', '18 signals a day', 'The Triple Board Signal'],
+  free: [`Today's All-Day six at ${COPY.release} Eastern`, 'Results for every state, and the graded record', `Your log, the last ${LADDER.logDays} days`, `${LADDER.trackedFree} tracked numbers in your own state`],
+  /** CTA-2 item 1: the ladder's order. */
+  pro: ['Your whole log, every play you logged', `Up to ${LADDER.trackedPro} tracked numbers, in any state`, 'Search every state, the full history', 'All three boards at 8:30 AM Eastern, and the Triple Board Signal'],
   proMore: 'See what Pro includes',
   statesH: 'Find your state',
   topLine: (name: string) => `${name}: today's board and results.`,
@@ -808,41 +831,42 @@ function proBriefBlock(ctx: Ctx): string {
 }
 
 /**
- * /pro/ — Ledger's final copy of 2026-12-14 (docs/mkt108_pro_page_copy.md),
- * written from what a member receives today. Rules that came with it: the page
- * states the schedule, never a promise of delivery; app tools are named only in
- * the "Opening with the member app" section until the server enforces them (M5);
- * tier names are Free and Pro only; the price comes from config.
+ * /pro/ — CTA-2 item 1 (Ledger 12/16 11:13 PM): Pro is keeping and extending the member's own records. The order is the Pro
+ * sheet's (constants/ladder.ts). Was Ledger's copy of 2026-12-14 (docs/mkt108_pro_page_copy.md), whose rules stand: the page states
+ * the schedule, never a promise of delivery; tier names are Free and Pro only; the price comes from config.
+ * LEDGER CHECK (wording): title, headline, the line under it, "What Pro keeps for you". "Opening with the member app" is gone: the web
+ * app is open, so its tools stand in the comparison.
  */
 const PRO = {
-  title: 'HitMaster ZK6 Pro: all 18 numbers before the draws',
-  h1: '18 numbers a day, before the draws. Free gets 6.',
-  sub: 'Pro members get all three boards at 8:30 AM Eastern: Midday, Evening and All-Day, six numbers each.',
+  title: 'HitMaster ZK6 Pro: your log, your numbers, every state',
+  h1: 'Keep your log. Track your numbers. Search every state.',
+  sub: 'Pro keeps every play you log, shows you when a number you track is drawn, and searches the full history. All three boards at 8:30 AM Eastern come with it.',
+  /** CTA-2 item 1: the member's own records first, the boards last. Every limit is read from constants/ladder.ts. */
   compare: [
-    ['Numbers before the draws', '6', '18'],
+    ['Your log', `The last ${LADDER.logDays} days. Older plays are kept.`, 'Every play you logged'],
+    ['Tracked numbers', `${LADDER.trackedFree}, in your own state`, `Up to ${LADDER.trackedPro}, in any state or every state`],
+    ['Search by number', `Your own state, the last ${LADDER.searchDays} days`, 'Every state, the full history'],
     ['Boards you can read', 'All-Day', 'Midday, Evening and All-Day'],
     ['When you get them', '8:45 AM Eastern', '8:30 AM Eastern'],
     ['Midday board', 'Covered until 4:30 PM Eastern, after its draws', 'Open at 8:30 AM'],
     ['Evening board', 'Covered until 8:30 AM the next day', 'Open at 8:30 AM'],
-    ['Morning brief', 'The All-Day six', 'All 18 on one screen'],
-    ['Yesterday, graded', 'Yes', 'Yes, with the states and exact-order matches written out'],
+    ['Triple Board Signal', 'How many there are today', 'Which numbers they are'],
   ],
   covered: 'If you are in the free group, you see the Midday and Evening boards with the numbers covered. In Pro they are open at 8:30 AM Eastern, before either one\'s draws.',
+  keepH: 'What Pro keeps for you',
+  keep: [
+    ['Your log.', 'Tap "I played this" on any number. Each play is graded when its draw is in, and stays on your log.'],
+    ['Your tracked numbers.', 'When one is drawn, it is on your Home screen with the state and the date.'],
+    ['Search.', 'Type any number and see each time it was drawn, in every state we follow.'],
+    ['Pattern Explorer and the Budget Planner.', 'Past draws by pattern, and a limit you set split across the numbers on a board.'],
+  ],
   morning: [
-    ['8:30 AM Eastern.', 'The Pro Brief: all 18 numbers on one screen, with yesterday\'s matches under them.'],
+    ['8:30 AM Eastern.', 'The Pro Brief: the three boards on one screen, with yesterday\'s matches under them.'],
     ['The three boards.', 'Midday, Evening and All-Day, each posted in the Pro room with its six numbers typed out, in the exact order we post them.'],
     ['The next morning.', 'Yesterday\'s boards graded against the draws, with the states and the exact-order matches written out.'],
   ],
-  appSub: 'These are built and will switch on for Pro when sign-in opens on the site.',
-  /** Remove an item the day it is live and move it into the comparison. The full record line is in by the operator's match-history ruling of 2026-12-14.
-   *  "Unlimited Signal Checks" was taken out 2026-12-14 (Ledger ruling 3c): the check has no limit at launch, for Free or Pro. */
-  app: [
-    'Pattern Explorer. Search past draws by pattern across every state we track.',
-    'The full record back to April 9, 2026.',
-    'Budget Planner. Set what you want to spend and split it across the numbers on your board.',
-  ],
   noChange: [
-    'Pro gives you more boards, earlier. It does not change how likely any combination is to draw. Every combination is equally likely on every draw.',
+    'Pro keeps more of your own record and opens more boards, earlier. It does not change how likely any combination is to draw. Every combination is equally likely on every draw.',
     'The order and rank on a board are how we post it. No ranking makes any combination more likely.',
   ],
   record: 'Every board is graded the same day. Matches and misses both stay on the record.',
@@ -850,6 +874,14 @@ const PRO = {
   costSite: 'On the site: a prepaid pass, paid once. It does not renew by itself.',
 } as const;
 
+/** CTA-2 items 1 and 5: while the offer window is open the Pro week is the page's one filled button; paying is the text link under it. */
+function proTop(ctx: Ctx): string {
+  const app = SITE.siteDoors.freeAccountUrl;
+  if (!ctx.proWeek || !app) return proDoorPair(ctx, 'doors');
+  return `<a class="btn" data-hero-btn href="${esc(app)}">${WELCOME.doorProWeek}</a>
+${PRO_WEEK_TIMELINE.map(l => `<p class="pwl small">${esc(l)}</p>`).join('')}
+${proDoorPair(ctx, 'doors')}`;
+}
 function proDoorPair(ctx: Ctx, campaign: string): string {
   return `${payDoors(ctx, campaign)}
 <p class="note small">${esc(PAY_COPY.roster)}</p>
@@ -862,20 +894,19 @@ export function proPage(ctx: Ctx): Page {
   return layout(ctx, {
     path: '/pro/', type: 'pro', updated: REVISED, crumbs: [['Pro', '/pro/']], sticky: false,
     title: PRO.title,
-    description: `Pro members get all three Pick 3 boards at 8:30 AM Eastern: Midday, Evening and All-Day, six numbers each. Free gets six.${price ? ` ${price}.` : ''}`,
+    description: `Pro keeps your full log, tracks up to ${LADDER.trackedPro} numbers in any state, searches the full history, and opens all three Pick 3 boards at 8:30 AM Eastern.${price ? ` ${price}.` : ''}`,
     body: `<section class="doors"><h1>${esc(PRO.h1)}</h1>
 <p>${esc(PRO.sub)}${priceLine}</p>
-${proDoorPair(ctx, 'doors')}</section>
+${proTop(ctx)}</section>
 <h2>Free and Pro, side by side</h2>
 <div class="cmp"><div class="cmp-h" aria-hidden="true"><span></span><span>Free</span><span>Pro</span></div>
 ${PRO.compare.map(([k, f, p]) => `<div class="cmp-r"><h3>${esc(k)}</h3><p><span class="who">Free</span> ${esc(f)}</p><p><span class="who">Pro</span> ${esc(p)}</p></div>`).join('\n')}</div>
+<h2>${PRO.keepH}</h2>
+<ul class="list">${PRO.keep.map(([k, v]) => `<li><strong>${esc(k)}</strong> ${esc(v)}</li>`).join('')}</ul>
 ${proBriefBlock(ctx)}<h2>The two boards you see covered</h2>
 <p>${esc(PRO.covered)}</p>
 <h2>A Pro morning</h2>
 <ul class="list">${PRO.morning.map(([k, v]) => `<li><strong>${esc(k)}</strong> ${esc(v)}</li>`).join('')}</ul>
-<h2>Opening with the member app</h2>
-<p class="small">${esc(PRO.appSub)}</p>
-<ul class="list" data-app-items>${PRO.app.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
 <h2>What Pro does not change</h2>
 ${PRO.noChange.map(x => `<p>${esc(x)}</p>`).join('\n')}
 <h2>Graded in the open</h2>

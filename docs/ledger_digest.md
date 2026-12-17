@@ -18,15 +18,19 @@ Standing rule (operator's word, Ledger 12/16 5:15 PM ET): work is pushed when th
 | T3 | ✅ PUBLISHED 12/17 12:10 UTC (run 50049568475, `f21404b`, operator in the browser). Signed-out checks pass; Profile pieces in the live build, no mail link; signed-out send refused. Signed-in look = operator's phone. `member-deploy` from `main`, target test (PROFILE-1 Profile screen) | operator, browser | Profile: photo/initials, Member since, plan line; Contact Support opens the form; no mail link | re-run from `5408751` |
 | T4 | ✅ PUBLISHED 12/17 12:12 UTC (run 50049990553, `f21404b`, operator in the browser). Live console carries Messages from members + support_list/support_done; signed-out console-pro 401. `console-deploy` from `main` (REQUESTS: Messages from members) | operator, browser | the section lists messages (or says its migration is not applied) | re-run from `9f1251d` |
 | T5 | Reels: nothing to publish. The operator's next `reel:daily` run carries the caption block, the app beat and the last card | operator, as always | captions: one link, 18+ line; last card on each reel | revert the REEL-WEB-02 commit; `FB_SITE_LINK_LIVE` off removes them with the other Facebook site lines |
-| T6 | SE1: FIX-1/FIX-2 accepted by Ledger 12/17 9:30 AM. The merge is on branch `day-1217`, NOT on main: no publish in peak hours (operator 12/17 9:39 AM). See TONIGHT'S SITTING | — | — | — |
+| T6 | SE1: FIX-1/FIX-2 accepted by Ledger 12/17 9:30 AM. ✅ The merge is on `main` (`067def4`, operator's word 12/17). See TONIGHT'S SITTING | — | — | — |
 
 **TONIGHT'S SITTING, 12/17 (off-peak, after the evening draws are graded; the operator names the time). Each on his word.**
 
 | Step | What | Whose hand | Check after it | Way back |
 |---|---|---|---|---|
-| N1 | Push `day-1217` to `main` (the `seo-1` merge, the full-width gold button, reel and brief captions, web app Back and Pro card line) | Claude Code, on his yes | main = the branch; suite green on the commit | revert the merge |
-| N2 | `site-deploy` from `main` | operator, browser | the four search pages, NC, GA and NY match the pictures | re-run from `08b20a7` |
-| N3 | `member-deploy` from `main` | operator, browser | Close on a number opened from Slates returns to Slates; Pro card line reads "where to play online" | re-run from `f21404b` |
+| N0 | ✅ DONE 12/17: `067def4` (the `seo-1` merge and the day branch up to it) pushed to `main` on the operator's word in the session. Nothing published by the push. An import or a reel hand-off publishes the site from `main` | — | the four search pages, NC, GA and NY match the pictures after the first site publish | revert the merge |
+| N1 | **Apply `2026_12_17_cta2_ladder.sql` FIRST** (the Free and Pro limits, Played log for Free, tracked numbers, search by number). Safe under the live web app | Claude Code, on his yes | `SELECT public.member_ladder()` = 7, 3, 50, 45, 7; signed-out calls refused | rollback block at the foot of the file |
+| N2 | Optional, same sitting: `2026_12_16_p4_member_events.sql` (the counts of what opens the Pro sheet; the five new origins are in it) | Claude Code, on his yes | the console's origin rows fill | rollback block in the file |
+| N3 | Push the CTA-2 commits of `day-1217` to `main` | Claude Code, on his yes | suite green on the commit | revert the commits |
+| N4 | `member-deploy` from `main`, right after N3 | operator, browser | My plays opens for Free; Track a number saves; a 4th opens the Pro sheet | re-run from `067def4` |
+| N5 | `site-deploy` from `main`, after N4: the new `/pro/` names the log limits and tracked numbers, so it must not go out before N1 and N4. No import or reel hand-off between N3 and N4 | operator, browser | `/pro/` H1 "Keep your log. Track your numbers. Search every state."; one gold button a page | re-run from `067def4` |
+| N6 | `console-deploy` from `main` (labels of the new origins) | operator, browser | MEMBERS names them | re-run from `f21404b` |
 | — | Templates to paste: none new tonight | — | — | — |
 
 | Step | What | Needed by | Check after it |

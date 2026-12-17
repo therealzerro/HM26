@@ -121,7 +121,22 @@ function sampleAnswer0(fn: string | undefined, body: any, pro: boolean): unknown
     const close = (d: string, hhmm: string) => new Date(`${d}T${hhmm}:00-05:00`).toISOString();
     return [[today, 'midday', '12:33'], [today, 'evening', '22:33'], [day(1), 'midday', '12:33'], [day(1), 'evening', '22:33']].map(([d, se, t]) => ({ draw_date: d, session: se, close_at: close(d, t), open: true, refusal: null }));
   }
-  if (fn === 'member_plays') return pro ? samplePlays() : [];
+  // CTA-2: Free logs too and reads 7 days back; SAMPLE_PLAYS=0 is a member with nothing logged or tracked yet.
+  const none = process.env.SAMPLE_PLAYS === '0';
+  if (fn === 'member_plays') return none ? [] : samplePlays().filter(x => pro || x.draw_date > day(-7));
+  if (fn === 'member_ladder_facts') return none ? { plays_week: 0, week_state: null, week_state_n: null, plays_kept: 0, tracked: 0, home: 'FL' } : { plays_week: 5, week_state: 'FL', week_state_n: 2, plays_kept: 1, tracked: 3, home: 'FL' };
+  if (fn === 'member_tracked_list') return none ? [] : [
+    { id: 't1', digits: '580', jurisdiction: 'FL', since: `${day(-12)}T15:00:00Z`, active: true, draws: [{ date: day(-1), stream: 'FL', session: 'evening', digits: '058' }] },
+    { id: 't2', digits: '471', jurisdiction: 'FL', since: `${day(-9)}T15:00:00Z`, active: true, draws: [{ date: day(-3), stream: 'FL', session: 'midday', digits: '471' }] },
+    { id: 't3', digits: '233', jurisdiction: 'FL', since: `${day(-2)}T15:00:00Z`, active: true, draws: [] },
+    ...(pro ? [{ id: 't4', digits: '904', jurisdiction: null, since: `${day(-2)}T15:00:00Z`, active: true, draws: [] }] : [])];
+  if (fn === 'member_track_add') return pro ? { ok: true } : body?.p_stream === 'FL' ? (none ? { ok: true } : { ok: false, why: 'count' }) : { ok: false, why: 'state' };
+  if (fn === 'member_track_remove') return { ok: true };
+  if (fn === 'member_number_draws') {
+    const set = (d: string) => d.split('').sort().join(''), from = day(pro ? -44 : -44);
+    const rows = (results(from, today, pro ? null : 'FL') as { date_et: string; jurisdiction: string; session: string; result_digits: string }[]).filter(r => set(r.result_digits) === set(body.p_digits));
+    return { pro, stream: pro ? null : 'FL', from: pro ? '2026-01-01' : from, n: rows.length, rows };
+  }
   if (fn === 'member_play_prefs') return { share: !process.env.SHOT_PLAY_ASK, asked: !process.env.SHOT_PLAY_ASK, tag: '7c' };
   if (fn === 'member_play_share') return { share: !!body?.p_on, asked: true, tag: '7c' };
   if (fn === 'ticker_plays') return body?.p_date === day(-1) ? [{ tag: '7c', digits: '471', grade: 'straight', jurisdiction: 'NJ', session: 'evening', draw_date: day(-1) }] : [];

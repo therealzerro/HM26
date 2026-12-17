@@ -304,7 +304,7 @@ function Past({ stream, ym }: { stream: Stream; ym?: string }) {
                 })}
               </View>
             ))}
-            {d.cut ? <CoveredRow origin="check" line={PRO_COPY.where.check} />
+            {d.cut ? <CoveredRow reach="search_days" line={PRO_COPY.where.check} />
               : monthEnd(before) >= d.floor ? <TextLink label={R.monthBefore.replace('{Month}', monthLabel(before))} path={`/results/${stream.slug}/past/${before}`} /> : null}
             <Foot />
           </>
@@ -364,7 +364,7 @@ function Calendar({ stream, ym }: { stream: Stream; ym?: string }) {
             <MatchLegend />
             {marked.size > 0 ? <TripleLegend /> : null}
             <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 10, overflow: 'hidden' }}><MonthGrid ym={d.month} day={day} /></View>
-            {d.cut ? <CoveredRow origin="check" line={PRO_COPY.where.check} />
+            {d.cut ? <CoveredRow reach="search_days" line={PRO_COPY.where.check} />
               : monthEnd(before) >= d.floor ? <TextLink label={R.monthBefore.replace('{Month}', monthLabel(before))} path={`/results/${stream.slug}/calendar/${before}`} /> : null}
             <Foot />
           </>

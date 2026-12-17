@@ -9,6 +9,7 @@ import { PLAY_COPY, nextOpenSlot, playDigits, playTotals, playsByState, slotOpen
 import { tickerLines, type TickerAsk } from '@/lib/memberTicker';
 import { PRO_ORIGINS } from '@/lib/memberCount';
 import { COPY } from '@/console/copy';
+import { REACHES } from '@/lib/ladder';
 
 const root = path.join(__dirname, '..');
 const read = (f: string) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -51,18 +52,18 @@ describe('Played log: storage', () => {
     expect(table).not.toMatch(/\bgrade\b|price|amount|stake|cents|dollar|payout/i);
     expect(MIG).toMatch(/FUNCTION public\.member_plays[\s\S]*public\.play_grade\(/);
   });
-  it('writes are Pro only; nothing is open to the public key; the inner functions are the server\'s', () => {
-    expect(MIG).toMatch(/member_play_save[\s\S]*IF NOT public\.is_pro\(v_user\)/);
-    expect(MIG).toMatch(/member_play_delete[\s\S]*NOT public\.is_pro\(auth\.uid\(\)\)/);
+  it('CTA-2 item 2: every signed-in member writes (the ladder migration takes the Pro rule out and puts the 7 days in); nothing is open to the public key; the inner functions are the server\'s', () => {
+    const L = read('supabase/migrations/2026_12_17_cta2_ladder.sql');
+    for (const f of ['member_play_save(', 'member_play_delete(', 'member_plays(']) { const b = L.slice(L.indexOf(`FUNCTION public.${f}`)); const body = b.slice(0, b.indexOf('$f$;')); expect(body).not.toContain('is_pro'); expect(body).toContain('auth.uid()'); }
+    expect(L).toContain('p.draw_date BETWEEN greatest(p_from, public.member_log_from()) AND p_to');
     expect(MIG).toContain('REVOKE ALL ON public.member_plays FROM PUBLIC, anon, authenticated;');
     const grantAuth = MIG.slice(MIG.indexOf('GRANT EXECUTE ON FUNCTION public.member_play_slots'), MIG.indexOf('TO authenticated, service_role;'));
     expect(grantAuth).not.toMatch(/play_close_at|play_draw_refusal|play_grade|console_plays/);
     expect(MIG).not.toMatch(/TO[^;]*\banon\b/);
   });
-  it('the Pro sheet origin is counted and labelled', () => {
-    expect(PRO_ORIGINS).toContain('played');
-    expect(read('supabase/migrations/2026_12_16_p4_member_events.sql')).toContain('|home|howto|played)');
-    expect(COPY.members.origin.played).toBeTruthy();
+  it('the moments that open the Pro sheet are counted and labelled (CTA-2 item 3)', () => {
+    for (const r of REACHES) { expect(PRO_ORIGINS).toContain(r); expect(COPY.members.origin[r]).toBeTruthy(); }
+    expect(PRO_ORIGINS as readonly string[]).not.toContain('played');
   });
 });
 
@@ -93,11 +94,11 @@ describe('Played log: the app', () => {
     expect(text).not.toMatch(/\$\s?\d|\bdollars?\b|\bodds\b|\bwin(s|ner|ning)?\b|\bhits?\b|\bluck(y)?\b|jackpot|guarantee|\bbet(s|ting)?\b|\bpayout\b/i);
     expect(PLAY_COPY.matched).toBe('Your played number matched.');
   });
-  it('Free taps open the Pro sheet; nothing is saved for Free', () => {
+  it('CTA-2 item 2: the button logs a play for every member; it never opens the Pro sheet', () => {
     const t = read('components/member/PlaySheet.tsx');
-    expect(t).toContain("onPress={() => (pro ? setOpen(true) : openPro('played'))}");
-    expect(read('components/member/MemberNumber.tsx')).toContain('<PlayedButton digits={digits} source="signal" pro={state.access.pro}');
-    expect(read('components/member/MemberNumbers.tsx')).toContain('<PlayedButton digits={item.combo} source="number_book" pro={!!state?.access.pro}');
+    expect(t).toContain('onPress={() => setOpen(true)}'); expect(t).not.toMatch(/useProSheet|useReach|\bpro\b *\?/);
+    expect(read('components/member/MemberNumber.tsx')).toContain('<PlayedButton digits={digits} source="signal"');
+    expect(read('components/member/MemberNumbers.tsx')).toContain('<PlayedButton digits={item.combo} source="number_book"');
   });
   it('member-only route; never on the site, the join page or an email', () => {
     expect(fs.existsSync(path.join(root, 'app/(member)/my-plays.tsx'))).toBe(true);
@@ -111,12 +112,12 @@ describe('Played log: ticker line 6', () => {
   const base: TickerAsk = { pro: false, today: '2026-12-17', now: Date.parse('2026-12-17T15:00:00Z'), matches: [], boards: [], times: [], home: null, results: [], triples: [], triplesCovered: 0 };
   const tp = (o: Partial<TickerPlay>): TickerPlay => ({ tag: 'a1', digits: '312', grade: 'straight', jurisdiction: 'FL', session: 'evening', draw_date: '2026-12-16', ...o });
   const lines = (a: Partial<TickerAsk>) => tickerLines({ ...base, ...a }).filter(l => l.key.startsWith('p|'));
-  it('a shared match shows as Member ••tag with the draw and the number; Free\'s door is the Pro sheet', () => {
+  it('a shared match shows as Member ••tag with the draw and the number; the door is that day\'s results, Free and Pro', () => {
     // two more real lines (a number drawn in two states yesterday, and the next moment), so the ticker runs at all
     const r = (j: string) => ({ date_et: '2026-12-16', jurisdiction: j, game: null, session: 'midday' as const, result_digits: '111', comboset_sorted: '111' });
     const l = lines({ plays: [tp({})], results: [r('GA'), r('TX')] });
     expect(l).toHaveLength(1);
-    expect(l[0]).toMatchObject({ tone: 'straight', lead: 'PLAYED NUMBER', door: { pro: 'played' } });
+    expect(l[0]).toMatchObject({ tone: 'straight', lead: 'PLAYED NUMBER', door: { to: '/results/all?date=2026-12-16' } });
     expect(l[0].text).toMatch(/^Member ••a1 · Florida .+ · 312 · Dec 16$/);
   });
   it('at most two; exact order first; no line for no match, a bad tag or an old day; Pro opens that day\'s results', () => {

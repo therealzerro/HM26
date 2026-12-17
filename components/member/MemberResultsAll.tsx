@@ -219,7 +219,7 @@ export default function MemberResultsAll() {
                 );
               }} />
               {marked.size > 0 ? <TripleLegend /> : null}
-              {!a.pro && `${picking}-01` < d.floor ? <CoveredRow origin="check" line={PRO_COPY.where.check} /> : null}
+              {!a.pro && `${picking}-01` < d.floor ? <CoveredRow reach="search_days" line={PRO_COPY.where.check} /> : null}
               <TouchableOpacity accessibilityRole="button" onPress={() => setPicking(null)} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 14, fontWeight: '800', color: colors.textSecondary }}>{R.close}</Text></TouchableOpacity>
             </Pressable>
           ) : null}

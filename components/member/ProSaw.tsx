@@ -111,8 +111,9 @@ export function SawCard({ date, today, scopes, rows, now, onSeePro, own, compact
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>{shownScopes.map(s => <View key={s} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 280, maxWidth: 520 }}><SawBoard scope={s} date={date} rows={rows} now={now} tripled={tripled} compact={compact} noHead={one} /></View>)}</View>
       {tripled.size > 0 ? <TripleLegend label={TRIPLE_COPY.number} /> : null}
       {onSeePro ? (
-        <TouchableOpacity accessibilityRole="button" onPress={onSeePro} style={{ minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.premium }}>
-          <Text style={{ fontSize: 15, fontWeight: '900', color: scheme === 'light' ? '#FFFFFF' : '#1A1200' }}>{C.seePro}</Text>
+        <TouchableOpacity accessibilityRole="button" onPress={onSeePro} style={{ minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: compact ? 'transparent' : colors.premium }}>
+          {/* CTA-2 item 5: on Home (compact) the offer at the foot is the one filled button, so this is a text link. */}
+          <Text style={{ fontSize: 15, fontWeight: '900', color: compact ? colors.text : scheme === 'light' ? '#FFFFFF' : '#1A1200', textDecorationLine: compact ? 'underline' : 'none' }}>{C.seePro}</Text>
         </TouchableOpacity>
       ) : null}
     </View>

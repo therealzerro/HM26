@@ -1,14 +1,15 @@
 /**
- * WEB-2 section 4 — the Played log (Pro). Plan docs/plans/WEB2_S4_PLAYED_LOG.md, accepted by Ledger 12/16 7:06 PM with change 2:
+ * WEB-2 section 4 — the Played log. CTA-2 item 2: Free logs too and reads back 7 days; older plays are kept (constants/ladder.ts). Plan docs/plans/WEB2_S4_PLAYED_LOG.md, accepted by Ledger 12/16 7:06 PM with change 2:
  * a play closes at its draw's bet cutoff (the server's play_close_at), never when the result is entered.
  *
- * The SERVER decides every rule (migration 2026_12_17_web2_s4_played_log.sql): who may write (Pro), which draws are open, the
+ * The SERVER decides every rule (migrations 2026_12_17_web2_s4_played_log.sql and 2026_12_17_cta2_ladder.sql): how far back a member reads, which draws are open, the
  * close, the grade. Nothing here widens it. The helpers below only describe what came back, and refuse early what the server
  * would refuse anyway, so a member is told at once.
  * Words: no money, no win, hit or luck; a match is "Your played number matched."
  */
 import { defaultDeps, type Deps, type MemberSession } from './memberAuth';
 import { localSource } from './memberSource';
+import { LADDER } from '@/constants/ladder';
 import { STREAMS } from '@/site/streams';
 import { drawOf } from './memberMatch';
 
@@ -37,7 +38,10 @@ export const PLAY_COPY = {
   allClosed: 'Every draw you can log for this state is closed now.',
   needDigits: 'Enter three digits.', needState: 'Choose your state first.', failed: 'Could not save. Try again.',
   notHere: 'The Played log is in the web app.', notYet: 'The Played log is not open yet.',
-  freeTop: 'Pro members log their own numbers, and the record grades them.',
+  about: 'Log the numbers you play. The record grades them.',
+  kept: (n: number) => `${n} older ${n === 1 ? 'play is' : 'plays are'} kept`,
+  keptLine: `Free shows the last ${LADDER.logDays} days. Pro opens all of it.`,
+  weekStarted: 'Your Pro week started with this play.',
   title: 'My plays', empty: 'No plays yet. Tap "I played this" on a number to log one.',
   views: { list: 'List', calendar: 'Calendar', states: 'By state' },
   grade: { straight: 'STRAIGHT MATCH', any_order: 'ANY-ORDER MATCH', none: 'NO MATCH', pending: 'WAITING FOR THE DRAW' } as Record<PlayGrade, string>,
@@ -79,7 +83,7 @@ async function call<T>(s: MemberSession, fn: string, args: Record<string, unknow
 
 export const getPlaySlots = (s: MemberSession, stream: string, d: Deps = defaultDeps()) => call<PlaySlot[] | null>(s, 'member_play_slots', { p_stream: stream }, d);
 export const savePlay = (s: MemberSession, p: { id?: string | null; digits: string; kind: PlayKind; stream: string; session: PlaySession; date: string; source: PlaySource }, d: Deps = defaultDeps()) =>
-  call<{ id: string; close_at: string }>(s, 'member_play_save', { p_id: p.id ?? null, p_digits: p.digits, p_kind: p.kind, p_stream: p.stream, p_session: p.session, p_date: p.date, p_source: p.source }, d);
+  call<{ id: string; close_at: string; pro_week?: boolean }>(s, 'member_play_save', { p_id: p.id ?? null, p_digits: p.digits, p_kind: p.kind, p_stream: p.stream, p_session: p.session, p_date: p.date, p_source: p.source }, d);
 export const deletePlay = (s: MemberSession, id: string, d: Deps = defaultDeps()) => call<null>(s, 'member_play_delete', { p_id: id }, d);
 export const getPlays = (s: MemberSession, from: string, to: string, d: Deps = defaultDeps()) => call<Play[]>(s, 'member_plays', { p_from: from, p_to: to }, d);
 export const getPlayPrefs = (s: MemberSession, d: Deps = defaultDeps()) => call<PlayPrefs | null>(s, 'member_play_prefs', {}, d);

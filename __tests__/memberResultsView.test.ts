@@ -77,9 +77,9 @@ describe('R3 and R4: months', () => {
     expect(w.every(x => x.length === 7)).toBe(true); expect(w[0]).toEqual([null, null, '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05']);
     expect(w.flat().filter(Boolean)).toHaveLength(31);
   });
-  it('Free opens the last 30 days, Pro the whole record', () => {
-    expect(freeFloor('2026-12-15')).toBe('2026-11-16');
-    expect(openFrom(false, '2026-12-15', '2026-04-09')).toBe('2026-11-16'); expect(openFrom(true, '2026-12-15', '2026-04-09')).toBe('2026-04-09');
+  it('Free opens the last 45 days (CTA-2 item 2), Pro the whole record', () => {
+    expect(freeFloor('2026-12-15')).toBe('2026-11-01');
+    expect(openFrom(false, '2026-12-15', '2026-04-09')).toBe('2026-11-01'); expect(openFrom(true, '2026-12-15', '2026-04-09')).toBe('2026-04-09');
     expect(openFrom(false, '2026-04-20', '2026-04-09')).toBe('2026-04-09');
   });
 });

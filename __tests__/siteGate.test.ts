@@ -196,7 +196,7 @@ describe('copy and look', () => {
       for (const p of on.pages) expect(p.html).toContain('<a class="t" href="https://webapp.example/sign-in">Log in</a></header>');
       const after = /<section class="after" data-after hidden>[\s\S]*?<\/section>/.exec(on.pages[0].html)![0];
       for (const line of ['Your free account is ready', '<h2>The whole record lives in the web app</h2>', 'The 45-day record: every match and every miss', 'Save numbers and check any number',
-        '<a class="btn" href="https://webapp.example/sign-in">Log in to the web app</a>', 'Use this email. We send a one-time link, no password.']) expect(after).toContain(line);
+        '<a class="tb" href="https://webapp.example/sign-in">Log in to the web app</a>', 'Use this email. We send a one-time link, no password.']) expect(after).toContain(line);
       expect(after.indexOf('Your free account is ready')).toBeLessThan(after.indexOf('Two more boards were posted this morning'));
     } finally { if (keep === undefined) delete process.env.SITE_WEB_APP_URL; else process.env.SITE_WEB_APP_URL = keep; }
   });

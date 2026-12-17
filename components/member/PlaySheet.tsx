@@ -1,6 +1,5 @@
 /**
- * WEB-2 section 4 — "I played this" (Pro). The button and the small sheet that logs one played number.
- * Free: the button opens the Pro sheet (origin 'played'); nothing is saved.
+ * WEB-2 section 4, CTA-2 item 2 — "I played this", Free and Pro. The button and the small sheet that logs one played number.
  * The server decides every rule (lib/memberPlays.ts): which draws are open, the close (the draw's bet cutoff), the grade.
  * The sheet offers only the draws the server calls open, and only the parts of the day the state draws (site/streams.ts).
  */
@@ -10,17 +9,16 @@ import ClipboardPen from 'lucide-react-native/dist/esm/icons/clipboard-pen';
 import { useTheme, type ColorTokens } from '@/lib/theme';
 import { STREAMS, streamByCode } from '@/site/streams';
 import { getHomeStream, getSession } from '@/lib/memberAuth';
-import { useProSheet } from '@/components/member/ProCovered';
+import { PRO_WEEK_TIMELINE } from '@/constants/plainLines';
 import { PLAY_COPY as P, PlayRefused, deletePlay, getPlaySlots, nextOpenSlot, playDigits, savePlay, slotOpen, type Play, type PlayKind, type PlaySlot, type PlaySource } from '@/lib/memberPlays';
 
-/** The button. `pro` false = the Pro sheet. */
-export function PlayedButton({ digits, source, pro, style, textStyle, compact }: { digits: string; source: PlaySource; pro: boolean; style?: object; textStyle?: object; compact?: boolean }) {
+/** The button. Every member logs; what Free reads back is the server's 7 days (constants/ladder.ts). */
+export function PlayedButton({ digits, source, style, textStyle, compact }: { digits: string; source: PlaySource; style?: object; textStyle?: object; compact?: boolean }) {
   const { colors } = useTheme();
-  const openPro = useProSheet();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <TouchableOpacity onPress={() => (pro ? setOpen(true) : openPro('played'))} style={style} accessibilityRole="button" accessibilityLabel={`${P.button} ${digits}`}>
+      <TouchableOpacity onPress={() => setOpen(true)} style={style} accessibilityRole="button" accessibilityLabel={`${P.button} ${digits}`}>
         <ClipboardPen size={17} color={colors.success} />
         {compact ? null : <Text style={textStyle}>{P.button}</Text>}
       </TouchableOpacity>
@@ -44,6 +42,7 @@ export function PlaySheet({ digits, source, play, onClose, onSaved }: { digits: 
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState('');
   const [done, setDone] = useState(false);
+  const [week, setWeek] = useState(false);   // CTA-2 item 4: this play started the member's Pro week
 
   // The member's own state first.
   useEffect(() => { if (play) return; void (async () => { const ses = await getSession(); if (!ses) return; const h = await getHomeStream(ses).catch(() => null); setStream(x => x ?? (h && streamByCode(h) ? h : null)); })(); }, [play]);
@@ -72,8 +71,8 @@ export function PlaySheet({ digits, source, play, onClose, onSaved }: { digits: 
     const ses = await getSession(); if (!ses) return;
     setBusy(true); setSaid(P.saving);
     try {
-      await savePlay(ses, { id: play?.id ?? null, digits: d, kind, stream, session: chosen.session, date: chosen.draw_date, source: play?.source ?? source });
-      setSaid(P.saved); setDone(true); onSaved?.();
+      const kept = await savePlay(ses, { id: play?.id ?? null, digits: d, kind, stream, session: chosen.session, date: chosen.draw_date, source: play?.source ?? source });
+      setSaid(P.saved); setDone(true); setWeek(kept.pro_week === true); onSaved?.();
     } catch (e) { setSaid(e instanceof PlayRefused ? e.message : P.failed); } finally { setBusy(false); }
   };
   const remove = async () => {
@@ -141,6 +140,7 @@ export function PlaySheet({ digits, source, play, onClose, onSaved }: { digits: 
             ) : null}
             <Text style={s.note}>{P.closeRule}</Text>
             {said ? <Text style={[s.said, done && { color: colors.success }]} accessibilityLiveRegion="polite">{said}</Text> : null}
+            {week ? <View style={{ gap: 2 }}><Text style={s.value}>{P.weekStarted}</Text>{PRO_WEEK_TIMELINE.map(l => <Text key={l} style={s.note}>{l}</Text>)}</View> : null}
             <View style={s.row}>
               {done ? (
                 <TouchableOpacity onPress={onClose} style={[s.primary, { flex: 1 }]} accessibilityRole="button"><Text style={s.primaryText}>{P.done}</Text></TouchableOpacity>

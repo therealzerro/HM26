@@ -103,7 +103,7 @@ describe('P2 (Ledger 2026-12-15 4:26 PM): one Pro block, the covered states', ()
   const src = read('components/member/ProCovered.tsx');
   const code = (f: string) => read('components/member/' + f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   it('2.1 the block: ruled lines, price from the price file, Facebook is the gold primary, the claim is a text button, the ruled foot', () => {
-    for (const l of ['All 18 numbers at 8:30 AM Eastern: Midday, Evening and All-Day', 'Pattern Explorer and the Budget Planner', 'The full record back to April 9, 2026',
+    for (const l of ['lines: PRO_LADDER_LINES,',
       "facebook: PAY_COPY.main", "site: PAY_COPY.crypto", "claim: 'Subscribed with a different email? Ask for Pro'", 'foot: C.scoreNote']) expect(src).toContain(l);   // PAY-2
     expect(src).toContain('price: PRO_PRICE_DISPLAY,');
     expect(src).toContain('perDay: `about ${Math.round((PRO_PRICE_USD / 30) * 100)} cents a day`');
@@ -111,7 +111,7 @@ describe('P2 (Ledger 2026-12-15 4:26 PM): one Pro block, the covered states', ()
     expect(src).not.toMatch(/\$\s?\d/);                                       // no typed-in price
     const block = /export function ProBlock[\s\S]*?\n}\n/.exec(src)![0];
     expect(block.indexOf('PRO_COPY.facebook')).toBeLessThan(block.indexOf('PRO_COPY.claim'));   // Facebook first
-    expect(block).toMatch(/s\.btnGold\]}>\s*<Text[^>]*>\{PRO_COPY\.facebook\}/);            // gold primary
+    expect(block).toMatch(/s\.btnGold\]}>\s*<Text[^>]*>\{top \? top\.button : PRO_COPY\.facebook\}/);            // gold primary
     expect(block).toMatch(/s\.textBtn[\s\S]{0,80}>\s*<Text style=\{s\.textBtnText\}>\{PRO_COPY\.claim\}/); // the claim is never the primary
     expect(fs.readFileSync(path.join(__dirname, '..', 'constants', 'proOffer.ts'), 'utf8')).toContain("export const PRO_SITE_CHECKOUT_URL: string = '';");   // PAY-2: moved to the one Pro-link file
     expect(src).toContain('const crypto = cryptoUrl(PRO_SITE_CHECKOUT_URL);');   // PAY-2: shown only while payments are live
@@ -228,7 +228,8 @@ describe('Ledger 2026-12-15 5:48 PM rulings', () => {
     for (const f of ['MemberNumber.tsx', 'MemberCheck.tsx']) expect(read('components/member/' + f)).toMatch(/go\(`\/draws\?n=\$\{(res\.)?digits\}`\)/);
     const d = read('components/member/MemberDraws.tsx');
     expect(d).toContain("addDays(a.today_et, -29)");                               // the last 30 days
-    expect(d).toContain('<CoveredRow origin="check" line={PRO_COPY.where.check} />');
+    expect(d).toContain('getNumberDraws(ses, digits)');                              // CTA-2 item 2: the server's own search, with the ladder's limits
+    expect(d).toContain('<CoveredRow reach="search_state" label={D.everyTitle} line={PRO_COPY.where.check} />');
     expect(d).not.toMatch(/fetchFromSupabase|rest\/v1/);                           // through the member function only
   });
   it('the Appearance line names the selected option, with no "Always"; the quiet line is on Midday and Evening only', () => {

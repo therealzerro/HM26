@@ -1,8 +1,8 @@
 /**
- * WEB-2 section 4 — My plays (Pro). The member's own log: List, Calendar, By state. Grades come from the server, read each time
+ * WEB-2 section 4 — My plays, Free and Pro (CTA-2 item 2). The member's own log: List, Calendar, By state. Grades come from the server, read each time
  * (graded against the record's results; a late result re-grades by itself). The member's own totals show here only, on their own
  * page, never as a selling line. Sharing to the ticker is asked once, at the first match, and is off by default.
- * Free: the Pro sheet's line for this screen; nothing is read.
+ * Free reads the last 7 days; older plays are kept, counted in one covered row, and return with Pro. Tracked numbers stand on top.
  */
 import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
@@ -12,7 +12,9 @@ import ChevronLeft from 'lucide-react-native/dist/esm/icons/chevron-left';
 import { theme } from '@/constants/theme';
 import { useTheme, type ColorTokens } from '@/lib/theme';
 import { LoadFailed, useMemberLoad } from '@/components/member/parts';
-import { useProSheet } from '@/components/member/ProCovered';
+import { CoveredRow } from '@/components/member/ProCovered';
+import { TrackedCard } from '@/components/member/Tracked';
+import { getLadderFacts } from '@/lib/ladder';
 import { PlaySheet } from '@/components/member/PlaySheet';
 import { getSession } from '@/lib/memberAuth';
 import { addDays, fmtShort } from '@/lib/memberData';
@@ -24,19 +26,17 @@ const back = () => { if (router.canGoBack()) router.back(); else router.replace(
 export default function MemberPlays() {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
-  const openPro = useProSheet();
   const [view, setView] = useState<ViewKind>('list');
   const [editing, setEditing] = useState<Play | null>(null);
   const [prefs, setPrefs] = useState<PlayPrefs | null>(null);
   const [asking, setAsking] = useState(false);
   const { state, failed, reload } = useMemberLoad(async (ses, a) => {
-    if (!a.pro) return { plays: [] as Play[], prefs: null as PlayPrefs | null, closed: null as string | null };
     try {
-      const [plays, pr] = await Promise.all([getPlays(ses, addDays(a.today_et, -120), addDays(a.today_et, 1)), getPlayPrefs(ses).catch(() => null)]);
-      return { plays, prefs: pr, closed: null as string | null };
+      const [plays, pr, facts] = await Promise.all([getPlays(ses, addDays(a.today_et, -120), addDays(a.today_et, 1)), getPlayPrefs(ses).catch(() => null), a.pro ? null : getLadderFacts(ses).catch(() => null)]);
+      return { plays, prefs: pr, kept: facts?.plays_kept ?? 0, closed: null as string | null };
     } catch (e) {
       // not set up yet (web) or not here (phone app): say so plainly; any other failure is the usual retry
-      if (e instanceof PlayRefused && e.status === 404) return { plays: [] as Play[], prefs: null, closed: e.message };
+      if (e instanceof PlayRefused && e.status === 404) return { plays: [] as Play[], prefs: null, kept: 0, closed: e.message };
       throw e;
     }
   }, []);
@@ -45,7 +45,7 @@ export default function MemberPlays() {
   const pr = prefs ?? state?.data.prefs ?? null;
   const firstMatch = plays.some(p => isMatch(p.grade));
   // Asked once, at the first match.
-  React.useEffect(() => { if (pro && pr && !pr.asked && firstMatch) setAsking(true); }, [pro, pr, firstMatch]);
+  React.useEffect(() => { if (pr && !pr.asked && firstMatch) setAsking(true); }, [pr, firstMatch]);
   const share = async (on: boolean) => { const ses = await getSession(); if (!ses) return; try { setPrefs(await setPlayShare(ses, on)); } catch { /* left as it was */ } setAsking(false); };
 
   const header = (
@@ -56,19 +56,14 @@ export default function MemberPlays() {
   );
   if (failed) return <SafeAreaView style={s.container} edges={['top']}>{header}<LoadFailed retry={() => { void reload(); }} /></SafeAreaView>;
   if (!state) return <SafeAreaView style={s.container} edges={['top']}>{header}</SafeAreaView>;
-  if (!pro) return (
-    <SafeAreaView style={s.container} edges={['top']}>{header}
-      <View style={s.content}><View style={s.card}><Text style={s.body}>{P.freeTop}</Text>
-        <TouchableOpacity onPress={() => openPro('played')} style={s.primary} accessibilityRole="button"><Text style={s.primaryText}>{P.button}</Text></TouchableOpacity></View></View>
-    </SafeAreaView>
-  );
-
   if (state.data.closed) return <SafeAreaView style={s.container} edges={['top']}>{header}<View style={s.content}><View style={s.card}><Text style={s.body}>{state.data.closed}</Text></View></View></SafeAreaView>;
   const t = playTotals(plays);
   return (
     <SafeAreaView style={s.container} edges={['top']}>
       {header}
       <ScrollView contentContainerStyle={s.content}>
+        {/* CTA-2 item 7: the tracked numbers and where each was drawn. */}
+        <TrackedCard />
         {plays.length ? (
           <View style={s.card}>
             <Text style={s.totals}>{P.totals(t.n, t.straight, t.anyOrder)}</Text>
@@ -88,6 +83,8 @@ export default function MemberPlays() {
           : playsByState(plays).map(x => (
             <View key={x.code} style={s.row}><Text style={[s.rowMain, { flex: 1 }]}>{x.name}</Text><Text style={s.small}>{P.ofState(x.n, x.matched)}</Text></View>
           ))}
+        {/* CTA-2 item 3: the 8th day. Only for a Free member who has older plays, with their own count. */}
+        {!pro && state.data.kept > 0 ? <CoveredRow reach="log" label={P.kept(state.data.kept)} line={P.keptLine} /> : null}
         <View style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
           <View style={{ flex: 1 }}>
             <Text style={s.rowMain}>{P.shareSetting}</Text>

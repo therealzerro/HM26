@@ -1,7 +1,8 @@
 /**
  * SEO-1 pictures at 390, from SAMPLE rows: no sign-in, no server, nothing leaves this machine.
  *   SITE_TURNSTILE_SITE_KEY=sample npx tsx scripts/seo1-shots.ts <out> [open|closed] [buttons]
- * `buttons`: home, /pro/ and one state page instead, each at its main button, 390 and 1280.
+ * `buttons`: home, /pro/ and one state page instead, each at its main button, 390 and 1280. `full`: the same three, whole page, 390;
+ *   it also measures every visible link against the colour behind it and fails under 4.5 to 1 (CTA-2, the violet links on the dark card).
  * The whole site is written to a folder first, files and all, so a picture shows what the site ships (FIX-1: an earlier
  * run took pages without their files and the logo was missing). Fails if any image on a page does not load.
  */
@@ -16,9 +17,25 @@ import { STREAMS } from '../site/streams';
 
 const [out, window = 'open', set] = process.argv.slice(2);
 if (!out) { console.error('usage: seo1-shots.ts <out> [open|closed]'); process.exit(1); }
-const BUTTONS = set === 'buttons';
-const PAGES: [string, string][] = BUTTONS ? [['home', '/'], ['pro', '/pro/'], ['nc', '/north-carolina/']] : [['numbers_today', '/pick-3-numbers-today/'], ['all_states', '/all-states-lottery-results/'], ['3_digit', '/3-digit-lottery/'], ['win3', '/win-3-today/'], ['nc', '/north-carolina/'], ['ga', '/georgia/'], ['ny', '/new-york/']];
+const BUTTONS = set === 'buttons', FULL = set === 'full';
+const PAGES: [string, string][] = FULL ? [['home', '/'], ['pro', '/pro/'], ['nc', '/north-carolina/'], ...['today', 'free', 'record', 'how-it-works', 'how-we-grade', 'about', 'number/482', 'pick-3-numbers-today', 'all-states-lottery-results', 'georgia'].map((x): [string, string] => ['_', `/${x}/`])] : BUTTONS ? [['home', '/'], ['pro', '/pro/'], ['nc', '/north-carolina/']] : [['numbers_today', '/pick-3-numbers-today/'], ['all_states', '/all-states-lottery-results/'], ['3_digit', '/3-digit-lottery/'], ['win3', '/win-3-today/'], ['nc', '/north-carolina/'], ['ga', '/georgia/'], ['ny', '/new-york/']];
 const TYPES: Record<string, string> = { '.html': 'text/html', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.png': 'image/png' };
+
+/** Runs in the page. Links on a picture or a gradient have no single colour behind them and are skipped. */
+const CONTRAST = `(() => {
+  const rgb = s => { const m = /rgba?\\(([^)]+)\\)/.exec(s); return m ? m[1].split(',').map(Number) : [0, 0, 0, 0]; };
+  const lum = c => { const f = c.slice(0, 3).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
+  const out = [];
+  for (const a of document.querySelectorAll('a,summary')) {
+    const r = a.getBoundingClientRect(); if (!r.width || !r.height || !a.textContent.trim() || getComputedStyle(a).visibility === 'hidden') continue;
+    let e = a, bg = null;
+    while (e) { const s = getComputedStyle(e); if (s.backgroundImage !== 'none') break; const c = rgb(s.backgroundColor); if (c[3] === undefined || c[3] > 0.95) { bg = c; break; } e = e.parentElement; }
+    if (!bg) continue;
+    const x = lum(rgb(getComputedStyle(a).color)), y = lum(bg), k = (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+    if (k < 4.5) out.push(a.textContent.trim().slice(0, 40) + ' ' + k.toFixed(1) + ' in .' + (a.closest('[class]:not(a)') || {}).className);
+  }
+  return [...new Set(out)];
+})()`;
 
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'seo1-site-'));
@@ -37,7 +54,7 @@ const TYPES: Record<string, string> = { '.html': 'text/html', '.jpg': 'image/jpe
   await new Promise<void>(ok => srv.listen(0, ok)); const base = `http://localhost:${(srv.address() as { port: number }).port}`;
   fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch(); let bad = 0;
-  for (const w of BUTTONS ? [390, 1280] : [390, 320]) {
+  for (const w of BUTTONS ? [390, 1280] : FULL ? [390] : [390, 320]) {
     const ctx = await b.newContext({ viewport: { width: w, height: 844 }, deviceScaleFactor: w === 390 ? 1.5 : 1 });
     await ctx.clock.setFixedTime(now);
     await ctx.route(u => u.hostname !== 'localhost', r => r.abort());
@@ -52,6 +69,13 @@ const TYPES: Record<string, string> = { '.html': 'text/html', '.jpg': 'image/jpe
         if (await btn.count()) { await btn.evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(200);
           const row = await btn.evaluate(e => [Math.round(e.getBoundingClientRect().width), Math.round(e.parentElement!.getBoundingClientRect().width)]); console.log(`     button ${row[0]} of ${row[1]}px`); }
         await page.screenshot({ path: path.join(out, `${name}_button_${w}.png`) });
+        continue;
+      }
+      if (FULL) {
+        const low = await page.evaluate(CONTRAST) as string[];
+        if (low.length) bad += 1;
+        console.log(low.length ? `FAIL low contrast: ${low.join(' | ')}` : 'PASS every visible link at 4.5 to 1 or more');
+        if (!name.startsWith('_')) await page.screenshot({ path: path.join(out, `${name}_${window}_full_390.png`), fullPage: true });
         continue;
       }
       if (w !== 390) continue;

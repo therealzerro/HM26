@@ -432,7 +432,19 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Samples:** 11 kinds rendered (allday_pro/free/public, midday/evening free+pro, verify_reel, verify_public, verify_midday, record_public). Sheets: `docs/reel_web_02/all_kinds_last_card.png`, `all_kinds_app_beat.png`.
 - **LEDGER CHECK:** "18+ only." wording; Pro room caption without the offer; Free group and Pro links leave the caption (one link); IG/YT texts carry no block; the old end-card overlay removed; the beat is cropped to the rows.
 
-### DAY-1217 — THE DAY BRANCH (operator, by Ledger 12/17 9:55 AM: no deploys today unless urgent or off-peak) — ON BRANCH `day-1217`, NOTHING PUBLISHED
+### CTA-2 items 1 to 5, and the in-app alert of item 7 (Ledger 12/16 11:13 PM, order of 12/17 9:55 AM) — BUILT ON `day-1217`, MIGRATION NOT APPLIED, NOTHING PUBLISHED
+- **The ladder:** `constants/ladder.ts` (7 days of log, 3 tracked numbers, 45 days of search, Pro 50 tracked, trial 7 with a 14-day switch) and `member_ladder()` in `2026_12_17_cta2_ladder.sql` are held equal by `ladder.test.ts`. The server enforces every limit. This migration also closes the `member_results` read floor for Free (45 days).
+- **Free logs plays.** Plays older than 7 days are kept, never deleted, and open with Pro. Tracked numbers are a new table (`member_tracked`, RLS on, no policy, goes with the account); a draw of one is listed on Home.
+- **The Pro sheet opens at the moment of reaching** (`lib/ladder.ts`, five origins): the 8th day of log, the 4th tracked number, another state, older results, search in every state. The line uses the member's own counts. No grade, miss or near miss is among the facts, and no timer opens it (tests). The old `played` origin is gone.
+- **After the offer window closes** the Pro week starts at the first logged play, once per account, and the member is told when it starts.
+- **Pro in the ladder's order** on the sheet, the site's plans and `/pro/` (rewritten; "Opening with the member app" removed).
+- **One filled button per page:** the site enforces it in `layout()` (`oneButton`), tested on every generated page, window open and closed. The web app is counted by `scripts/cta2-shots.ts --count` on 17 screens, Free and Pro.
+- **Fixed on the way:** `/pro/` had no Pro week button while the window is open; links on dark cards were 2.3 to 1, now 4.5 or more (`seo1-shots.ts ... full` measures them); "Get Pro" wrapped off centre on Home.
+- **Checks:** SQL 41 of 41 on a throwaway Postgres (`supabase/tests/cta2_ladder_local_check.sql`). Pictures at 390, sample rows: `docs/cta2/`, `docs/cta2/site/`.
+- **Order matters:** migration, then member-deploy, then site-deploy. `/pro/` names tools that exist only after the first two.
+- LEDGER CHECK: the sheet shows the offer before the graded boards; results by day stay open to Free for every state, 45 days, while search by number is the home state; the Number Book stays a separate list on the device; the limit of 50 for Pro; the wording.
+
+### DAY-1217 — THE DAY BRANCH (operator, by Ledger 12/17 9:55 AM: no deploys today unless urgent or off-peak) — `067def4` ON main (operator's word 12/17); LATER COMMITS ON THE BRANCH ONLY; NOTHING PUBLISHED
 - Carries the `seo-1` merge (`7c50283`), `scripts/reel-web-board.ts` (missing from `7b62d9f`: a clean checkout of main cannot build the reel tail), and the entries below. Push to main = tonight's sitting, on the operator's word.
 - **Full-width gold button:** `site/v3.ts`, the two-button row is one column. Pictures at 390 and 1280: `docs/day1217/buttons/`.
 - **Found in those pictures, open:** `/pro/` shows no Pro week button while the offer window is open, only the Facebook card door; the violet links on the dark home card are hard to read.
@@ -463,7 +475,7 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Checks:** full suite 1232/1232 (85 suites) on the working copy, which held four test files not in the commit (corrected 2026-12-17); local SQL check `supabase/tests/profile1_local_check.sql` 23/23 PASS on throwaway Postgres, control run with the owner check removed fails 3; member web and console builds pass the bundle check; pictures at 390 in `docs/profile1/` (sample rows, a drawn stand-in photo). Live after apply: bucket private, 65536, webp/jpeg, 4 policies all `authenticated` with the owner check.
 - **Test change:** P3 3.3 pinned the helmet as the profile picture; PROFILE-1 replaces it with the photo or initials (newer ruling); the no-trophy check stays.
 
-### SEO-1 — STATE PAGES FROM THE KEYWORD DATA; FOUR SEARCH PAGES (Ledger 12/16 11:18 PM, item 6) — ACCEPTED 2026-12-17, MERGED ON BRANCH `day-1217`, NOT ON main (waits for the evening sitting)
+### SEO-1 — STATE PAGES FROM THE KEYWORD DATA; FOUR SEARCH PAGES (Ledger 12/16 11:18 PM, item 6) — ACCEPTED 2026-12-17, ON main (`067def4`, operator's word 12/17); goes live at the next site publish
 
 - **Not on main** because main republishes the site after every import or board run. Merge to main = publish.
 - **1. Lead phrase** (`site/keywords.ts`, Ledger's list for NC SC NJ KY GA FL NY VA TX PA IL OH MI TN MD):

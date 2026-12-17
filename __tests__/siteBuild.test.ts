@@ -5,6 +5,7 @@
  *  - The copy law passes on every page, with sample rows and with none.
  *  - Nothing of Meta's, no client script, no secret, noindex until launch.
  */
+import { LADDER } from '@/constants/ladder';
 import { join } from 'node:path';
 import { DRAW_TIMES } from '@/site/drawTimes';
 import { PRO_PRICE_DISPLAY } from '../constants/proOffer';
@@ -233,7 +234,7 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
     expect(order.every(i => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect((h.match(/<h1/g) ?? []).length).toBe(1);
-    expect(h).toMatch(/<div class="sticky" hidden><a class="btn app" href="https:\/\/app\.hitmasterzk\.com\/sign-in">Log in free<\/a><a class="btn fb" href="https:\/\/www\.facebook\.com\/groups\/[^"]*" rel="noopener">Join the free group on Facebook<\/a><\/div>/);
+    expect(h).toMatch(/<div class="sticky" hidden><a class="btn app" href="https:\/\/app\.hitmasterzk\.com\/sign-in">Log in free<\/a><a class="tb" href="https:\/\/www\.facebook\.com\/groups\/[^"]*" rel="noopener">Join the free group on Facebook<\/a><\/div>/);
     expect(h).toContain('<html lang="en" data-st="b">');
   });
   it('before 8:45 (state A) says when the board posts and shows yesterday\'s graded board, all six, with the field', () => {
@@ -310,7 +311,7 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
     const h = home(at('09:00')), t = text(h);
     const price = JSON.parse(require('fs').readFileSync(fixtures, 'utf8')).config.pro_price_display;
     for (const line of ['Reads every draw.', 'Results from every daily game we follow go in each day.', 'Scores every combination.', 'Posts six, then grades them.', 'straight match, any-order match, or no match.',
-      'It is an entry on the record, not a prediction.', "Today's All-Day six at 8:45 AM Eastern", 'Results for every state', 'All three boards at 8:30 AM Eastern', '18 signals a day', 'The Triple Board Signal', 'Get Pro: pay by card through Facebook', 'See what Pro includes']) expect(t).toContain(line);
+      'It is an entry on the record, not a prediction.', "Today's All-Day six at 8:45 AM Eastern", 'Results for every state, and the graded record', 'Your whole log, every play you logged', 'Search every state, the full history', 'All three boards at 8:30 AM Eastern, and the Triple Board Signal', 'Get Pro: pay by card through Facebook', 'See what Pro includes']) expect(t).toContain(line);
     expect(t).not.toMatch(/daily games in|draws on record since/);   // not every game has results here: the figures are left out, never typed
     expect(h).not.toContain('$0');
     expect(t.split(price).length - 1).toBe(2);   // the plans, and the covered Pro boards after the email
@@ -364,23 +365,25 @@ describe('two doors (MKT-108 6.1 / 6.2)', () => {
     expect(h).toContain('Same six numbers either way, posted before the draw.');
     expect(h).not.toMatch(/<a [^>]*>Create a free account/);
   });
-  it('pro (Ledger final copy 12/14): H1, price from config, both doors, comparison, sections in order, no crypto link yet', () => {
+  it('pro (CTA-2 item 1; was the copy of 12/14): H1, price from config, the pay door, comparison in the ladder\'s order, sections in order, no crypto link yet', () => {
     const h = page('/pro/');
     const t = h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-    expect(h).toContain('<title>HitMaster ZK6 Pro: all 18 numbers before the draws</title>');
-    expect(h).toContain('<h1>18 numbers a day, before the draws. Free gets 6.</h1>');
+    expect(h).toContain('<title>HitMaster ZK6 Pro: your log, your numbers, every state</title>');
+    expect(h).toContain('<h1>Keep your log. Track your numbers. Search every state.</h1>');
     const price = JSON.parse(require('fs').readFileSync(fixtures, 'utf8')).config.pro_price_display; // from config, never typed here
-    expect(t).toContain(`Pro members get all three boards at 8:30 AM Eastern: Midday, Evening and All-Day, six numbers each. ${price}.`);
+    expect(t).toContain(`Pro keeps every play you log, shows you when a number you track is drawn, and searches the full history. All three boards at 8:30 AM Eastern come with it. ${price}.`);
     // PAY-2: one main button (card, through Facebook) + its line + the roster line; the crypto link is not drawn while payments are off
-    expect(h).toMatch(/<a class="btn pro" href="https:\/\/www\.facebook\.com\/HitMasterapp\/subscribe\/[^"]*" rel="noopener">Get Pro: pay by card through Facebook<\/a>\n<p class="note small">Card payments are handled by Facebook\.<\/p>/);
+    expect(h).toMatch(/<a class="btn" href="https:\/\/www\.facebook\.com\/HitMasterapp\/subscribe\/[^"]*" rel="noopener">Get Pro: pay by card through Facebook<\/a>\n<p class="note small">Card payments are handled by Facebook\.<\/p>/);
     expect(h).toContain('Already subscribed on Facebook? Pro turns on when you sign in with the same email.');
     expect(h).not.toMatch(/pay with crypto|Opening soon|Pick the way you like to pay|On the site: a prepaid pass/);
-    const order = ['Free and Pro, side by side', 'The two boards you see covered', 'A Pro morning', 'Opening with the member app', 'What Pro does not change', 'Graded in the open', 'What it costs'].map(x => h.indexOf(`<h2>${x}</h2>`));
+    const order = ['Free and Pro, side by side', 'What Pro keeps for you', 'The two boards you see covered', 'A Pro morning', 'What Pro does not change', 'Graded in the open', 'What it costs'].map(x => h.indexOf(`<h2>${x}</h2>`));
     expect(order.every(i => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    // the comparison: seven rows, Free then Pro in each
-    expect((h.match(/<div class="cmp-r">/g) ?? []).length).toBe(7);
-    expect(t).toContain('Numbers before the draws Free 6 Pro 18');
+    // the comparison: eight rows, Free then Pro in each; the member's own records first, every limit from the ladder
+    expect((h.match(/<div class="cmp-r">/g) ?? []).length).toBe(8);
+    expect([...h.matchAll(/<div class="cmp-r"><h3>([^<]*)/g)].map(m => m[1]).slice(0, 4)).toEqual(['Your log', 'Tracked numbers', 'Search by number', 'Boards you can read']);
+    expect(t).toContain(`Your log Free The last ${LADDER.logDays} days. Older plays are kept. Pro Every play you logged`);
+    expect(t).toContain(`Tracked numbers Free ${LADDER.trackedFree}, in your own state Pro Up to ${LADDER.trackedPro}, in any state or every state`);
     expect(t).toContain('Midday board Free Covered until 4:30 PM Eastern, after its draws Pro Open at 8:30 AM');
     expect(t).toContain('Evening board Free Covered until 8:30 AM the next day Pro Open at 8:30 AM');
     expect(t).toContain('It does not change how likely any combination is to draw. Every combination is equally likely on every draw.');
@@ -390,20 +393,19 @@ describe('two doors (MKT-108 6.1 / 6.2)', () => {
     expect(t).not.toContain('On the site: a prepaid pass');   // PAY-2: the crypto way is not shown until payments are live
     expect(h).toContain('<a href="/free/">New here? Start with the free group.</a>');
   });
-  it('pro: no match counts, no delivery promise, no old tier names; app items carry no price and no door', () => {
+  it('pro: no match counts, no delivery promise, no old tier names; one filled button, the Pro week while it is offered', () => {
     const h = page('/pro/');
     // MKT-111: the footer band now carries the definition paragraph (a whitelisted block that says what a signal is NOT); it is set aside here as the build's own check does.
     const t = h.replace(/<(style|script)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').split(VERBATIM.definition).join(' ');
     expect(t).not.toMatch(/every morning|never miss|without fail|optimal|\bbest\b|guarantee|\bwin|system|secret|predict/i);
     expect(t).not.toMatch(/\d+ (of \d+ )?(match|matches|matched)\b|\d+%/i);
     expect(t).not.toMatch(/Seeker|Oracle|Mystic/);
-    const app = /<ul class="list" data-app-items>([\s\S]*?)<\/ul>/.exec(h)![1];
-    expect((app.match(/<li>/g) ?? []).length).toBe(3); // Pattern Explorer, the full record, Budget Planner (Ledger ruling 3c, 2026-12-14)
-    expect(h).not.toMatch(/Signal Check/i);
-    expect(app).toContain('Budget Planner. Set what you want to spend and split it across the numbers on your board.');
-    expect(app).not.toMatch(/chance|odds|likel|improve|better|more often/i);
-    expect(app).toContain('The full record back to April 9, 2026.');
-    expect(app).not.toMatch(/<a |\$|class="btn/);
+    expect(h).not.toMatch(/Signal Check|Opening with the member app|data-app-items/i);
+    // CTA-2 item 5: while the offer window is open the Pro week is the one filled button and paying is the text link; closed, paying is the button
+    const open = buildSite({ fixtures, proWeek: { open: true, ends_at: null } }).pages.find((x: any) => x.path === '/pro/')!.html;
+    expect([...open.matchAll(/class="btn"[^>]*>([^<]*)</g)].map(m => m[1])).toEqual(['Get 7 days of Pro free']);
+    expect(open).toContain('No card, nothing to cancel.');
+    expect([...h.matchAll(/class="btn"[^>]*>([^<]*)</g)].map(m => m[1])).toEqual(['Get Pro: pay by card through Facebook']);
     // 18 and 6 are counts of numbers posted, never of matches
     for (const m of t.matchAll(/\b(18|6)\b[^.]{0,40}/g)) expect(m[0]).not.toMatch(/match/i);
     const { lintPage, lintText } = require('../site/lint');
@@ -816,7 +818,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     expect(rec).toMatch(/aria-controls="r45"><span>All 45 days, matches and misses<\/span>/);
     expect(rec).toContain('<ul class="recl mg" id="r45" data-h hidden>');
     expect(rec).toMatch(/<a class="grow" href="\/pro\/"><span>The full record since April 9, 2026<\/span>/);
-    expect(h).toContain('<div class="card close"><h2>One email opens all of it</h2><a class="btn" href="#email" data-open>Open all six, free</a></div>');
+    expect(h).toContain('<div class="card close"><h2>One email opens all of it</h2><a class="tb" href="#email" data-open>Open all six, free</a></div>');
     // how to read, verbatim
     for (const l of ['Straight match: our number came up in the exact order drawn.', 'Box match: the same three digits came up in any order.', 'Midday and evening are the two parts of the day a state draws in. Some states draw more than once in each.', 'Counts show what was drawn. They do not show what will be drawn.']) expect(text(h)).toContain(l);
     expect(text(h)).not.toMatch(/Draw times|Checked against|unchecked/i);
@@ -833,7 +835,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     expect((card.match(/<b>\d{3}<\/b>/g) ?? []).length).toBe(1);                      // one number, and no other digits in the card's tiles
     expect(text(card)).toContain("Set before today's Florida draws. One is open; your email opens the other five.");
     expect(card).toContain('data-lead="site_stream" data-stream="florida"');
-    expect(h).toMatch(/<div class="sticky" hidden><a class="btn app" href="https:\/\/app\.hitmasterzk\.com\/sign-in">Log in free<\/a><a class="btn fb" href="https:\/\/www\.facebook\.com\/groups\/[^"]*" rel="noopener">Join the free group on Facebook<\/a><\/div>/);
+    expect(h).toMatch(/<div class="sticky" hidden><a class="btn app" href="https:\/\/app\.hitmasterzk\.com\/sign-in">Log in free<\/a><a class="tb" href="https:\/\/www\.facebook\.com\/groups\/[^"]*" rel="noopener">Join the free group on Facebook<\/a><\/div>/);
     const early = buildSite({ now: at('08:00'), fixtures: withResults(40, ['FL']) }).pages.find(x => x.path === '/florida/')!.html;
     const c2 = early.slice(early.indexOf('<section class="bc" data-card'), early.indexOf('<nav class="jump"'));
     expect(text(c2)).toContain("Today's board posts at 8:45 AM Eastern.");
@@ -1002,7 +1004,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
         for (const p of off.pages) expect([p.path, /<form|data-lead=|challenges\.cloudflare|functions\/v1\/web-lead/.test(p.html)]).toEqual([p.path, false]);
         const fl = off.pages.find(x => x.path === '/florida/')!.html;
         expect((fl.match(/<div class="tl cv">/g) ?? []).length).toBe(5);
-        expect(fl).toMatch(/<a class="btn o" data-hero-btn href="https:\/\/www\.facebook\.com\/groups\/[^"]*" rel="noopener">Join the free group on Facebook<\/a>/);
+        expect(fl).toMatch(/<a class="(?:btn|tb)" data-hero-btn href="https:\/\/www\.facebook\.com\/groups\/[^"]*" rel="noopener">Join the free group on Facebook<\/a>/);
         expect(fl).not.toContain('<section class="after"');
         expect(text(off.pages.find(x => x.path === '/privacy/')!.html)).not.toContain('daily email list');
       } finally { process.env.SITE_TURNSTILE_SITE_KEY = keep; }

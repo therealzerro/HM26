@@ -48,6 +48,7 @@ import { PLAY_COPY, getTickerPlays, type TickerPlay } from '@/lib/memberPlays';
 import { HOW_COPY } from '@/lib/howToPlay';
 import { tickerLines } from '@/lib/memberTicker';
 import { Ticker } from '@/components/member/Ticker';
+import { DrawnAlerts } from '@/components/member/Tracked';
 import { ProWeekLastDay, ProWeekLine, ProWeekTimeline } from '@/components/member/ProWeek';
 import { scoreSeries, toPickItem } from '@/lib/memberBoardView';
 import { dismissHomeLine, gradedSince, isInstalled, isPhone, recordVisit, showFirstLine, showHomeLine } from '@/lib/memberVisits';
@@ -233,6 +234,8 @@ export default function MemberHome() {
             <ProWeekTimeline todayEt={state.access.today_et} inset={theme.layout.screenInset} />
             {/* WEB-2 section 3: the ticker, real rows only; hidden under three lines. */}
             <Ticker lines={ticker} inset={theme.layout.screenInset} />
+            {/* CTA-2 item 7: "tell me when my number draws", in the app. Absent when no tracked number was drawn. */}
+            <DrawnAlerts inset={theme.layout.screenInset} />
 
             {/* WEB-2 section 2 (Ledger 12/16 1:36 PM), Home in this order: matches (today's graded, then yesterday's graded board), the Triple banner,
                 the six signal cards, the 30-day score chart, the video, and for Free the Pro offer. */}

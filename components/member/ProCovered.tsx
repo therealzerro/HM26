@@ -16,7 +16,7 @@
 import { VideoPlayer } from '@/components/member/Social';
 import { PRO_SHEET_VIDEO_ID } from '@/constants/social';
 import { AnchorFrame } from '@/components/member/Brand';
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Lock from 'lucide-react-native/dist/esm/icons/lock';
 import X from 'lucide-react-native/dist/esm/icons/x';
@@ -34,6 +34,8 @@ import { PAY_COPY, cryptoUrl } from '@/constants/payCopy';
 import { MatchTiles } from '@/components/member/Match';
 import { TripleTop } from '@/components/member/TripleArt';
 import { TRIPLE_COPY } from '@/constants/tripleCopy';
+import { PRO_LADDER_LINES } from '@/constants/ladder';
+import { getLadderFacts, reachTop, type Reach, type ReachTop } from '@/lib/ladder';
 import type { TripleFacts } from '@/lib/memberTriple';
 import { RECORD_BLOCK_ON, RecordBlock, SawDay, SawInSheet } from '@/components/member/ProSaw';
 
@@ -43,12 +45,7 @@ export { PRO_SITE_CHECKOUT_URL };
 
 export const PRO_COPY = {
   title: 'Pro',
-  lines: [
-    'All 18 numbers at 8:30 AM Eastern: Midday, Evening and All-Day',
-    'Pattern Explorer and the Budget Planner',
-    'The full record back to April 9, 2026',
-    'Every state: how to play, and where to play online',   // LAUNCH-1 section 7
-  ],
+  lines: PRO_LADDER_LINES,   // CTA-2 item 1: the member's own records first, the boards last (constants/ladder.ts)
   // The price comes from the price file; the per-day figure is worked out from it, never typed.
   price: PRO_PRICE_DISPLAY,
   perDay: `about ${Math.round((PRO_PRICE_USD / 30) * 100)} cents a day`,
@@ -81,6 +78,9 @@ export const COVER_COPY = { patterns: PRO_COPY.where.patterns, budget: PRO_COPY.
 const GOLD_INK = '#1A1200'; // text on the gold button and the gold pill, both modes
 
 // ── the sheet ────────────────────────────────────────────────────────────────────────────────────
+const ReachCtx = createContext<(r: Reach) => void>(() => {});
+/** CTA-2 item 3: `reach(trigger)` opens the sheet with that trigger's own line, in the member's own counts. From a tap handler only. */
+export const useReach = () => useContext(ReachCtx);
 const SheetCtx = createContext<(origin: ProOrigin, triple?: TripleFacts) => void>(() => {});
 /** `open(origin)` opens the Pro sheet. Call it from a tap handler only. */
 export const useProSheet = () => useContext(SheetCtx);
@@ -97,11 +97,20 @@ export function ProSheetProvider({ children }: { children: React.ReactNode }) {
   const [origin, setOrigin] = useState<ProOrigin | null>(null);
   const [saw, setSaw] = useState<{ date: string; scope: Scope } | null>(null);
   const [triple, setTriple] = useState<TripleFacts | null>(null);   // a count, never a number
-  const open = useCallback((o: ProOrigin, t?: TripleFacts) => { proEvent('block_open', o); setSaw(null); setTriple(o === 'triple' && t ? t : null); setOrigin(o); }, []);
+  const [top, setTop] = useState<ReachTop | null>(null);
+  const open = useCallback((o: ProOrigin, t?: TripleFacts) => { proEvent('block_open', o); setSaw(null); setTop(null); setTriple(o === 'triple' && t ? t : null); setOrigin(o); }, []);
+  // The member's own counts are asked for first, for at most a second and a half; without them the line says only what Pro adds.
+  const reaching = useRef(false);
+  const reach = useCallback((r: Reach) => {
+    if (reaching.current) return;
+    reaching.current = true;
+    const facts = getSession().then(s => (s ? getLadderFacts(s) : null)).catch(() => null);
+    void Promise.race([facts, new Promise<null>(ok => setTimeout(() => ok(null), 1500))]).then(f => { reaching.current = false; open(r); setTop(reachTop(r, f)); });
+  }, [open]);
   const openSaw = useCallback((date: string, scope: Scope) => setSaw({ date, scope }), []);
-  const close = () => { setOrigin(null); setSaw(null); };
+  const close = () => { setOrigin(null); setSaw(null); setTop(null); };
   return (
-    <SheetCtx.Provider value={open}><SawCtx.Provider value={openSaw}>
+    <SheetCtx.Provider value={open}><ReachCtx.Provider value={reach}><SawCtx.Provider value={openSaw}>
       {children}
       <Modal visible={origin !== null || saw !== null} transparent animationType="fade" onRequestClose={close}>
         <Pressable style={s.scrim} onPress={close} accessibilityLabel={PRO_COPY.close} />
@@ -110,22 +119,24 @@ export function ProSheetProvider({ children }: { children: React.ReactNode }) {
             <TouchableOpacity onPress={close} style={s.sheetClose} accessibilityRole="button" accessibilityLabel={PRO_COPY.close}>
               <X size={18} color={colors.textSecondary} />
             </TouchableOpacity>
-            {/* 4c: the graded card, then the seven days, then the offer, then (once its wording is ruled) the record block. */}
+            {/* CTA-2 item 1: what the member builds comes first, the boards last: the offer, then the graded card and the seven days (4c), then (once its wording is ruled) the record block. A reach for a tool shows the offer alone. */}
             <ScrollView contentContainerStyle={{ padding: 4, paddingTop: 40 }}>
               {origin && triple ? <><TripleTop facts={triple} /><ProBlock origin={origin} bare short /><View style={{ paddingHorizontal: 12, paddingBottom: 12 }}><SawInSheet /></View></>
-                : origin ? <><View style={{ paddingHorizontal: 12, paddingBottom: 8 }}><SawInSheet /></View><ProBlock origin={origin} bare />{RECORD_BLOCK_ON ? <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}><RecordBlock /></View> : null}</>
+                : origin && top ? <ProBlock origin={origin} bare top={top} />
+                : origin ? <><ProBlock origin={origin} bare /><View style={{ paddingHorizontal: 12, paddingBottom: 12 }}><SawInSheet /></View>{RECORD_BLOCK_ON ? <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}><RecordBlock /></View> : null}</>
                 : saw ? <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}><SawDay key={`${saw.date}-${saw.scope}`} date={saw.date} scope={saw.scope} onSeePro={() => open('board')} /></View> : null}
             </ScrollView>
           </View>
         </View>
       </Modal>
-    </SawCtx.Provider></SheetCtx.Provider>
+    </SawCtx.Provider></ReachCtx.Provider></SheetCtx.Provider>
   );
 }
 
 // ── the block (2.1) ──────────────────────────────────────────────────────────────────────────────
 /** `short`: the triple's own lines stand above it, so the price and the button come straight away. */
-export function ProBlock({ origin, bare, short }: { origin: ProOrigin; bare?: boolean; short?: boolean }) {
+/** `top`: the line and the button of the moment that opened it (CTA-2 item 3). */
+export function ProBlock({ origin, bare, short, top }: { origin: ProOrigin; bare?: boolean; short?: boolean; top?: ReachTop }) {
   const { colors, scheme } = useTheme();
   const ink = scheme === 'light' ? '#FFFFFF' : GOLD_INK; // the gold is deep in Light: white reads on it
   const s = useMemo(() => makeS(colors), [colors]);
@@ -144,7 +155,7 @@ export function ProBlock({ origin, bare, short }: { origin: ProOrigin; bare?: bo
     <View style={[s.block, bare && s.blockBare]}>
       {/* PRO-WEEK-1: after a member's Pro week ended, one line above the sheet as it is today. */}
       <ProWeekEnded />
-      {short ? null : <Text accessibilityRole="header" style={s.title}>{PRO_COPY.title}</Text>}
+      {top ? <Text accessibilityRole="header" style={s.reach}>{top.line}</Text> : short ? null : <Text accessibilityRole="header" style={s.title}>{PRO_COPY.title}</Text>}
       {short ? null : <View style={{ gap: 6 }}>
         {PRO_COPY.lines.map(l => (
           <View key={l} style={s.lineRow}><View style={s.dot} /><Text style={s.line}>{l}</Text></View>
@@ -154,10 +165,10 @@ export function ProBlock({ origin, bare, short }: { origin: ProOrigin; bare?: bo
       {PRO_SHEET_VIDEO_ID && !short ? <View style={{ width: 200, alignSelf: 'center' }}><VideoPlayer id={PRO_SHEET_VIDEO_ID} /></View> : null}
       <Text style={s.price}>{PRO_COPY.price}<Text style={s.perDay}>{'  ·  '}{PRO_COPY.perDay}</Text></Text>
       <TouchableOpacity accessibilityRole="link" onPress={door('door_facebook', SOCIAL_PRO_URL)} style={[s.btn, s.btnGold]}>
-        <Text style={[s.btnText, { color: ink }]}>{PRO_COPY.facebook}</Text>
+        <Text style={[s.btnText, { color: ink }]}>{top ? top.button : PRO_COPY.facebook}</Text>
       </TouchableOpacity>
       {/* PAY-2: the line under the main button; the crypto text link only while payments are live. */}
-      <Text style={s.note}>{PAY_COPY.cardLine}</Text>
+      <Text style={s.note}>{top ? `${PRO_COPY.facebook}. ` : ''}{PAY_COPY.cardLine}</Text>
       {crypto ? (
         <TouchableOpacity accessibilityRole="link" onPress={door('door_site', crypto)} style={s.textBtn}>
           <Text style={s.textBtnText}>{PRO_COPY.site}</Text>
@@ -187,12 +198,14 @@ const Tag = ({ s, colors }: { s: ReturnType<typeof makeS>; colors: ColorTokens }
 );
 
 /** A covered row or control. `label` is the row's own label when it has one (never a value). */
-export function CoveredRow({ line, origin, label }: { line: string; origin: ProOrigin; label?: string }) {
+/** `reach`: the row is one of CTA-2 item 3's moments; it opens the sheet with that moment's own line and is counted under it. */
+export function CoveredRow({ line, origin, label, reach }: { line: string; label?: string } & ({ origin: ProOrigin; reach?: undefined } | { reach: Reach; origin?: undefined })) {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
   const open = useProSheet();
+  const toReach = useReach();
   return (
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${PRO_COPY.tag}. ${line}`} onPress={() => open(origin)} style={s.covRow}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${PRO_COPY.tag}. ${line}`} onPress={() => (reach ? toReach(reach) : open(origin))} style={s.covRow}>
       <View style={{ flex: 1, gap: 4 }}>
         <Tag s={s} colors={colors} />
         <Text style={s.covLine}>{label ?? line}</Text>
@@ -276,12 +289,13 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   lineRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.premium, marginTop: 8 },
   line: { flex: 1, fontSize: 15, lineHeight: 22, color: colors.text },
+  reach: { fontSize: 20, lineHeight: 27, fontWeight: '900', color: colors.text, paddingRight: 36 },
   price: { fontSize: 18, fontWeight: '900', color: colors.text },
   perDay: { fontSize: 14, fontWeight: '600', color: colors.textSecondary },
   btn: { minHeight: 50, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   btnGold: { backgroundColor: colors.premium },
   btnGhost: { borderWidth: 1.5, borderColor: colors.border },
-  btnText: { fontSize: 16, fontWeight: '900' },
+  btnText: { fontSize: 16, fontWeight: '900', textAlign: 'center' },
   textBtn: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   textBtnText: { fontSize: 14, fontWeight: '700', color: colors.textSecondary, textDecorationLine: 'underline', textAlign: 'center' },
   note: { fontSize: 13, lineHeight: 19, color: colors.textSecondary },

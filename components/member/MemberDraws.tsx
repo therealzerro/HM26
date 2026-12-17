@@ -1,8 +1,8 @@
 /**
  * "See every draw of N", inside the app (Ledger ruling 2026-12-15 5:48 PM, P2 flag 4): no member control opens the
- * site in a new tab. The list is the last 30 days of draws of this number, in any order, read through the member
- * results function the app already uses (a week at a time: one answer holds at most 1,000 rows). Under it, for Free,
- * one covered row: "Full history since April 9, 2026". Pro goes on to Pattern Explorer, which holds the full record.
+ * site in a new tab. CTA-2 item 2: the server's own search by number (member_number_draws). Free: the member's own state, the last
+ * 45 days (constants/ladder.ts); one covered row under it, "Search every state". Pro: every state, the full history, and on to Pattern
+ * Explorer. Where that function is not there (the phone app, or before its migration) the list is the last 30 days of every state, as before.
  * Counts show what was drawn. They do not show what will be drawn (STAT-01).
  */
 import { BoltLoader } from '@/components/member/Brand';
@@ -17,9 +17,11 @@ import { useTheme, type ColorTokens } from '@/lib/theme';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { LoadFailed, go, streamName, useMemberLoad } from '@/components/member/parts';
 import { CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
-import { addDays, fmtShort, getResults, threeDigits, type ResultRow } from '@/lib/memberData';
+import { MemberDataError, addDays, fmtDay, fmtShort, getResults, threeDigits, type ResultRow } from '@/lib/memberData';
+import { getNumberDraws, type NumberDraws } from '@/lib/memberTracked';
 
 const D = C.draws;
+type Row = Pick<ResultRow, 'date_et' | 'jurisdiction' | 'session' | 'result_digits'>;
 const setOf = (d: string) => d.split('').sort().join('');
 
 export default function MemberDraws() {
@@ -29,17 +31,20 @@ export default function MemberDraws() {
   const digits = threeDigits(typeof n === 'string' ? n : '');
 
   const { state, failed, reload } = useMemberLoad(async (ses, a) => {
-    if (!digits) return { rows: [] as ResultRow[] };
+    if (!digits) return { rows: [] as Row[], search: null as NumberDraws | null };
+    try { const search = await getNumberDraws(ses, digits); return { rows: search.rows ?? [], search }; } catch (e) { if (!(e instanceof MemberDataError && e.status === 404)) throw e; }
     const first = addDays(a.today_et, -29);
     const weeks: [string, string][] = [];
     for (let to = a.today_et; to >= first; to = addDays(to, -7)) weeks.push([addDays(to, -6) < first ? first : addDays(to, -6), to]);
     const all = (await Promise.all(weeks.map(([from, to]) => getResults(ses, from, to)))).flat();
     const key = setOf(digits);
-    return { rows: all.filter(r => setOf(r.result_digits) === key).sort((x, y) => y.date_et.localeCompare(x.date_et) || x.jurisdiction.localeCompare(y.jurisdiction) || y.session.localeCompare(x.session)) };
+    return { search: null as NumberDraws | null, rows: all.filter(r => setOf(r.result_digits) === key).sort((x, y) => y.date_et.localeCompare(x.date_et) || x.jurisdiction.localeCompare(y.jurisdiction) || y.session.localeCompare(x.session)) };
   }, [digits]);
 
   const back = () => { if (router.canGoBack()) router.back(); else router.replace(appPath('/home') as never); };
   const rows = state?.data.rows ?? [];
+  const q = state?.data.search ?? null, pro = !!state?.access.pro;
+  const count = q?.n ?? rows.length;
   const shown = digits ? digits.split('').join('-') : '';
 
   return (
@@ -50,14 +55,16 @@ export default function MemberDraws() {
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text accessibilityRole="header" style={s.title}>{digits ? D.title.replace('{number}', shown) : D.noNumber}</Text>
-          <Text style={s.subtitle}>{D.sub}</Text>
+          <Text style={s.subtitle}>{!q ? D.sub : q.need_state ? D.needState : D.subIn.replace('{place}', q.stream ? streamName(q.stream) : D.everyState).replace('{date}', fmtDay(q.from ?? state!.access.today_et))}</Text>
         </View>
       </View>
       {failed ? <LoadFailed retry={() => { void reload(); }} /> : !state ? (
         <View style={{ padding: 32, alignItems: 'center' }}><BoltLoader /></View>
       ) : (
         <ScrollView contentContainerStyle={s.scroll}>
-          {digits ? <Text style={s.count}>{rows.length === 0 ? D.none : rows.length === 1 ? D.one : D.many.replace('{n}', String(rows.length))}</Text> : null}
+          {digits && !q?.need_state ? <Text style={s.count}>{!q ? (rows.length === 0 ? D.none : rows.length === 1 ? D.one : D.many.replace('{n}', String(rows.length))) : count === 0 ? D.noneIn : count === 1 ? D.oneIn : D.manyIn.replace('{n}', count.toLocaleString('en-US'))}</Text> : null}
+          {count > rows.length ? <Text style={s.note}>{D.newest.replace('{n}', String(rows.length))}</Text> : null}
+          {q?.need_state ? <TouchableOpacity accessibilityRole="link" onPress={go('/my-account')} style={s.link}><Text style={s.linkText}>{D.chooseState}</Text></TouchableOpacity> : null}
           {rows.length > 0 ? (
             <View style={s.card}>
               {rows.map((r, i) => (
@@ -70,9 +77,9 @@ export default function MemberDraws() {
               ))}
             </View>
           ) : null}
-          {digits && state.access.pro
+          {digits && pro
             ? <TouchableOpacity accessibilityRole="link" onPress={go(`/patterns?n=${digits}`)} style={s.link}><Text style={s.linkText}>{C.detailPattern}</Text></TouchableOpacity>
-            : digits ? <CoveredRow origin="check" line={PRO_COPY.where.check} /> : null}
+            : digits ? <CoveredRow reach="search_state" label={D.everyTitle} line={PRO_COPY.where.check} /> : null}
           <Text style={s.note}>{C.pastNote}</Text>
         </ScrollView>
       )}

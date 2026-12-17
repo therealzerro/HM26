@@ -19,7 +19,7 @@ import { addDays, easternClock, freeReleased, type BoardRow, type BoardTime, typ
 
 export type TickerTone = 'straight' | 'box' | 'triple' | 'board' | 'plain';
 /** Where a tap goes: a screen, the Pro sheet (with its origin), or nowhere. */
-export type TickerDoor = { to: string } | { pro: 'board' | 'triple' | 'played' } | null;
+export type TickerDoor = { to: string } | { pro: 'board' | 'triple' } | null;
 export interface TickerLine { key: string; tone: TickerTone; lead?: string; text: string; mine?: boolean; door: TickerDoor }
 
 export const TICKER_COPY = {
@@ -101,7 +101,7 @@ function playLines(a: TickerAsk): TickerLine[] {
       tone: p.grade === 'straight' ? 'straight' as const : 'box' as const,
       lead: PLAY_COPY.tickerLead,
       text: `${PLAY_COPY.tickerLine(p.tag, drawOf(p), p.digits)} · ${shortDate(p.draw_date)}`,
-      door: a.pro ? { to: `/results/all?date=${p.draw_date}` } : { pro: 'played' as const },
+      door: { to: `/results/all?date=${p.draw_date}` },
     }));
 }
 

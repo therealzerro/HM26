@@ -48,6 +48,7 @@ async function rpc<T>(s: MemberSession, fn: string, args: Record<string, unknown
   if (!res.ok) throw new MemberDataError(res.status);
   return (await res.json()) as T;
 }
+export const memberRpc = <T>(s: MemberSession, fn: string, args: Record<string, unknown>, d: Deps = defaultDeps()): Promise<T> => rpc<T>(s, fn, args, d);   // lib/ladder.ts, lib/memberTracked.ts
 export const getAccess = (s: MemberSession, d: Deps = defaultDeps()) => rpc<MemberAccess | null>(s, 'member_access', {}, d)
   .then(a => { setProWeek(a?.pro_week); return a; });
 /**

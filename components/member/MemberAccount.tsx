@@ -254,7 +254,7 @@ export default function MemberAccount() {
           {navRow(<Receipt size={22} color={colors.gold} />, C.ledger.record, C.tools.record, go('/track-record'))}
           {navRow(<History size={22} color={colors.cyan} />, C.slates.past, C.slates.pastSub, go('/replay'))}
           {navRow(<BookOpen size={22} color={colors.primary} />, C.book.learn, C.book.learnSub, go('/learn'))}
-          {navRow(<ClipboardPen size={22} color={colors.success} />, PLAY_COPY.title, PLAY_COPY.freeTop, go('/my-plays'))}
+          {navRow(<ClipboardPen size={22} color={colors.success} />, PLAY_COPY.title, PLAY_COPY.about, go('/my-plays'))}
           {navRow(<MapPin size={22} color={colors.cyan} />, HOW_COPY.title, HOW_COPY.subtitle, go('/how-to-play'), true)}
         </View>
 

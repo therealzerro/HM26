@@ -1,0 +1,43 @@
+/**
+ * CTA-2 items 2 and 7: tracked numbers ("Tell me when my number draws"). The list lives on the account; the SERVER decides the limits
+ * and which rows are on (supabase/migrations/2026_12_17_cta2_ladder.sql). The alert is a list in the app, on Home and in My plays; no
+ * email is sent. A draw is listed only when it came after the member began tracking, and only as a fact: drawn, where, when.
+ * The Number Book (lib/myNumbers.ts, lists on the device) is unchanged and is not this.
+ */
+import { defaultDeps, type Deps, type MemberSession } from './memberAuth';
+import { memberRpc } from './memberData';
+import { STREAMS } from '@/site/streams';
+
+export interface TrackedDraw { date: string; stream: string; session: 'midday' | 'evening'; digits: string }
+/** jurisdiction null = every state (Pro). active false = over what Free has, kept and paused. */
+export interface Tracked { id: string; digits: string; jurisdiction: string | null; since: string; active: boolean; draws: TrackedDraw[] }
+export type TrackAnswer = { ok: true; already?: boolean } | { ok: false; why: 'count' | 'state' | 'home' | 'full' };
+export interface NumberDraws { pro: boolean; need_state?: boolean; stream?: string | null; from?: string; n?: number; rows?: { date_et: string; jurisdiction: string; session: 'midday' | 'evening'; result_digits: string }[] }
+
+export const getTracked = (s: MemberSession, d: Deps = defaultDeps()) => memberRpc<Tracked[]>(s, 'member_tracked_list', {}, d);
+export const addTracked = (s: MemberSession, digits: string, stream: string | null, d: Deps = defaultDeps()) => memberRpc<TrackAnswer>(s, 'member_track_add', { p_digits: digits, p_stream: stream }, d);
+export const removeTracked = (s: MemberSession, id: string, d: Deps = defaultDeps()) => memberRpc<{ ok: boolean }>(s, 'member_track_remove', { p_id: id }, d);
+export const getNumberDraws = (s: MemberSession, digits: string, d: Deps = defaultDeps()) => memberRpc<NumberDraws>(s, 'member_number_draws', { p_digits: digits }, d);
+
+export const TRACK_COPY = {
+  button: 'Track this number', more: 'Track a number', title: 'Track a number', sub: 'You see it here and on Home when it is drawn.',
+  list: 'Tracked numbers', none: 'No tracked numbers yet. Type one to see here when it is drawn.', add: 'Track', everyState: 'Every state',
+  change: 'Change', state: 'State', number: 'Number', saved: 'Tracked.', already: 'Already tracked.', needDigits: 'Enter three digits.', needState: 'Choose your state on My account first.',
+  full: 'Your list is full. Remove one first.', failed: 'Could not save. Try again.', notYet: 'Tracked numbers are not open yet.',
+  remove: 'Stop tracking', done: 'Done', close: 'Close', paused: 'Kept, not checked on Free.',
+  alerts: 'Your tracked numbers', drawn: 'Drawn', exact: 'in this order', anyOrder: 'any order', quiet: 'Not drawn in the last 7 days.',
+} as const;
+
+const name = (code: string | null) => (code === null ? TRACK_COPY.everyState : STREAMS.find(s => s.code === code)?.name ?? code);
+export const trackedPlace = (t: Pick<Tracked, 'jurisdiction'>): string => name(t.jurisdiction);
+export interface DrawnAlert { key: string; tracked: string; draw: TrackedDraw; place: string; exact: boolean }
+/** Every draw of a tracked number, newest first; one line per draw even when a number is tracked for a state and for every state. */
+export function drawnAlerts(list: readonly Tracked[]): DrawnAlert[] {
+  const out = new Map<string, DrawnAlert>();
+  for (const t of list) if (t.active) for (const [i, d] of t.draws.entries()) {
+    const key = `${t.digits}|${d.date}|${d.stream}|${d.session}|${d.digits}|${t.draws.slice(0, i).filter(x => x.date === d.date && x.stream === d.stream && x.session === d.session && x.digits === d.digits).length}`;
+    const typed = t.digits; // the member's own number, not an engine row
+    if (!out.has(key)) out.set(key, { key, tracked: typed, draw: d, place: name(d.stream), exact: d.digits === typed });
+  }
+  return [...out.values()].sort((a, b) => b.draw.date.localeCompare(a.draw.date) || (a.draw.session === b.draw.session ? a.place.localeCompare(b.place) : a.draw.session === 'evening' ? -1 : 1));
+}

@@ -410,7 +410,7 @@ export default function MemberNumbers() {
                     </TouchableOpacity>
                   ) : <Text style={s.comboNote} numberOfLines={1}>{item.note || B.noNote}</Text>}
                 </View>
-                <PlayedButton digits={item.combo} source="number_book" pro={!!state?.access.pro} style={s.iconBtn} compact />
+                <PlayedButton digits={item.combo} source="number_book" style={s.iconBtn} compact />
                 <TouchableOpacity onPress={go('/check')} style={s.iconBtn} accessibilityRole="link" accessibilityLabel={C.sheet.check}><Search size={17} color={colors.primary} /></TouchableOpacity>
                 <TouchableOpacity onPress={() => setCombos(l, l.combos.filter(c => c.combo !== item.combo))} style={s.iconBtn} accessibilityRole="button" accessibilityLabel={C.removeLabel.replace('{number}', item.combo)}><Trash2 size={16} color={colors.textTertiary} /></TouchableOpacity>
               </View>

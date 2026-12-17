@@ -235,7 +235,9 @@ export const HOME_COPY = {
   detailPattern: 'Look it up in Pattern Explorer',
   detailSite: 'See every draw of {number}',
   // In-app list behind that control (Ledger 2026-12-15 5:48 PM). NOT RULED word for word: flagged.
-  draws: { title: 'Every draw of {number}', sub: 'last 30 days · any order · every state we track', none: 'Not drawn in the last 30 days.', one: 'Drawn once in the last 30 days.', many: 'Drawn {n} times in the last 30 days.', noNumber: 'No number to look up' },
+  draws: { title: 'Every draw of {number}', sub: 'last 30 days · any order · every state we track', none: 'Not drawn in the last 30 days.', one: 'Drawn once in the last 30 days.', many: 'Drawn {n} times in the last 30 days.', noNumber: 'No number to look up',
+    // CTA-2 item 2, the server's own search. LEDGER CHECK (wording).
+    subIn: '{place} · any order · since {date}', everyState: 'Every state', noneIn: 'Not drawn in that time.', oneIn: 'Drawn once.', manyIn: 'Drawn {n} times.', newest: 'The newest {n} are listed.', needState: 'Any order', chooseState: 'Choose your state to search it', everyTitle: 'Search every state' },
   detailBack: 'Back to the board',
   nav: { home: 'Home', results: 'Results', replay: 'Boards', record: 'Our record', account: 'Account' },
   // TRACK RECORD

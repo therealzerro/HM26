@@ -109,7 +109,7 @@ export function TripleCard(ask: TripleAsk & { inset?: number }) {
  * One banner at a time: today's for Pro (the number opens), today's covered for Free (the Pro sheet), else yesterday's for Free.
  */
 export function TripleBanner(ask: TripleAsk & { inset?: number }) {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const { ember } = useEmber();
   const openPro = useProSheet();
   const times = useBoardTimes();
@@ -118,8 +118,9 @@ export function TripleBanner(ask: TripleAsk & { inset?: number }) {
   if (!mine.length && !free && !past.length) return null;
   const title = past.length ? nth(past.length, T.yesterday.head, T.yesterday.headMany) : T.title;
   const line = mine.length ? nth(mine.length, T.pro, T.proMany) : free ? nth(free.n, T.free, T.freeMany) : nth(past.length, T.yesterday.line, T.yesterday.lineMany);
-  const gold = { minHeight: 44, borderRadius: 10, backgroundColor: colors.premium, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' } as const;
-  const goldText = { fontSize: 14, fontWeight: '900', color: scheme === 'light' ? '#FFFFFF' : '#1A1200' } as const;
+  // CTA-2 item 5: Home's one filled button is the offer at its foot, so this one is outlined.
+  const gold = { minHeight: 44, borderRadius: 10, borderWidth: 1.5, borderColor: colors.premium, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' } as const;
+  const goldText = { fontSize: 14, fontWeight: '900', color: colors.text } as const;
   return (
     <View style={{ marginHorizontal: ask.inset ?? 0, marginTop: 10, borderRadius: 14, borderWidth: 1.5, borderColor: ember, backgroundColor: colors.surface, paddingHorizontal: 12, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>

@@ -67,7 +67,7 @@ main .bc{margin:24px 0}
 .pcov .six{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.pcov .six s{display:block;height:26px;border-radius:6px;background:#2A2550}.pcov u{text-decoration:none;font:700 10px/14px "JBM",ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;margin-top:8px;text-transform:uppercase}
 .lnk,.mine{display:inline-block;min-height:44px;line-height:44px}
 .close{background:var(--night);color:var(--paper);border-color:var(--night)}.close h2{margin:0 0 12px;font-size:22px;line-height:28px}
-footer{background:var(--deep);color:var(--paper);border-top:0}footer a{color:#C4B5FD}footer a:focus-visible{outline-color:var(--gold)}
+footer{background:var(--deep);color:var(--paper);border-top:0}footer a{color:#C4B5FD}.night a:not(.btn),.card.close a:not(.btn),.hero a:not(.btn),.lad .fm a:not(.btn){color:#C4B5FD}footer a:focus-visible{outline-color:var(--gold)}
 .soc{display:flex;gap:4px;margin:8px 0 12px -10px}footer nav.soc a{width:48px;height:48px;min-height:48px;margin:0;display:flex;align-items:center;justify-content:center}.soc svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ft{display:flex;align-items:center;gap:8px;font-weight:700;margin:0 0 12px}.ft svg,.sl svg{color:var(--gold);flex:none}
 

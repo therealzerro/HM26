@@ -5,6 +5,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STREAMS, allDraws, drawName, type Stream } from '@/site/streams';
+import { LADDER } from '@/constants/ladder';
 import { maxFor } from '@/lib/resultGuard';
 import { stripOrder } from '@/lib/memberMatch';
 import type { MatchRow, ResultRow } from '@/lib/memberData';
@@ -103,8 +104,8 @@ export function monthWeeks(ym: string): (string | null)[][] {
   while (cells.length % 7) cells.push(null);
   return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
 }
-/** Free sees the last 30 days (today and the 29 before it); Pro every day since the record began. */
-export const freeFloor = (today: string) => new Date(Date.parse(today + 'T00:00:00Z') - 29 * 86_400_000).toISOString().slice(0, 10);
+/** Free opens the last 45 days (today and the 44 before it; constants/ladder.ts, CTA-2 item 2); Pro every day since the record began. */
+export const freeFloor = (today: string) => new Date(Date.parse(today + 'T00:00:00Z') - (LADDER.searchDays - 1) * 86_400_000).toISOString().slice(0, 10);
 export const openFrom = (pro: boolean, today: string, recordFrom: string) => (pro ? recordFrom : freeFloor(today) > recordFrom ? freeFloor(today) : recordFrom);
 
 // ── R5: the all-states table ──────────────────────────────────────────────────

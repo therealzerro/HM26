@@ -424,7 +424,7 @@ The earlier gap in this same block — preflight probing file existence rather t
 - `lib/mail1Plan.ts` + `docs/plans/MAIL1_TRIGGERS.md`: operator-action triggers, today only (a missed day is skipped), list stop at 200 with a report and no queue, two a day, the taper, W replaces B, `MAIL1_ON` all false.
 - **Checks:** `__tests__/mail1.test.ts` 83, full suite 1121/1121 (every template: site copy law + headline rule, R-A/R-B, unsubscribe/settings/address, no board number in subject or preheader, lead mail holds only n1 of an ungraded board, no match total, the gates, two a day, the taper, W suppresses B, missed day skipped, cap stop). Previews: 42 pictures (21 × light and dark) at 390, `docs/mail1/`, 0 overflow; sample rows.
 
-### SCANNER-8C — THE SIGN-IN LINK WAITS FOR A TAP; THE EMAIL CARRIES A CODE (Ledger 12/16 11:57 PM, item 5; plan docs/ops14_link_scanner_plan.md) — ON main, NOT LIVE
+### SCANNER-8C — THE SIGN-IN LINK WAITS FOR A TAP; THE EMAIL CARRIES A CODE (Ledger 12/16 11:57 PM, item 5; plan docs/ops14_link_scanner_plan.md) — LIVE 2026-12-17: member app 06:54 UTC, console 06:57 UTC, template pasted by the operator into "Confirm signup" + "Magic link" (live = file, checked); operator: "signins work"
 
 - **Risk fixed:** the email's button was the sign-in service's own link (`ConfirmationURL`), which signs in whoever opens it first, so a mail scanner could spend it.
 - **Email** (`docs/signin_email_template.html`; the old one kept as `signin_email_template_v1.html`): the button goes to our own return page, with the token hash after the `#`. The email adds "Or type this code: {{ .Token }}". "Nobody can sign in without the link" becomes "…without this email" (LEDGER CHECK: the code also signs in).

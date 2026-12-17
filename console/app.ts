@@ -141,12 +141,25 @@ async function membersTab(api: ConsoleApi, host: HTMLElement, onClosed: () => vo
       table([M.playsCol.day, M.playsCol.logged, M.playsCol.matched, M.playsCol.straight], pl.by_day.filter(x => x.logged > 0).map(x => [x.key, String(x.logged), String(x.matched), String(x.straight)]), C.list.none))
       : h('section', null, h('p', { class: 'fine' }, M.playsOff)))) || '',
     h('section', null, h('h2', null, M.find), form),
+    first ? proWeekCounts(api) : '',
     first ? requestsPart(api) : '',
     h('section', null, h('h2', null, M.list), h('p', { class: 'fine' }, M.found.replace('{n}', String(m.found))),
       table([M.col.email, M.col.id, M.col.tier, M.col.joined, M.col.seen, M.col.stream, M.col.tag],
         m.rows.map(r => [r.email, r.account, r.pro ? M.pro : M.free, when(r.joined), r.seen ? when(r.seen) : '', r.stream ?? '', r.tag ?? '']), M.none),
       (m.page > 0 || (m.page + 1) * 50 < m.found) && h('div', { class: 'row pager' }, m.page > 0 && button(M.newer, to(m.page - 1)), (m.page + 1) * 50 < m.found && button(M.older, to(m.page + 1)))),
     h('div', { class: 'grid' }, (first && k && counts(M.linksByDay, k.by_day, C.list.none)) || '', counts(M.byDay, m.by_day, C.list.none), counts(M.byStream, m.by_stream, C.list.none), counts(M.byTag, m.by_tag, C.list.none)));
+}
+
+/** PRO-WEEK-1: Pro weeks started, ended, still running and become paid Pro (roster match), by day. Counts only. */
+function proWeekCounts(api: ConsoleApi): HTMLElement {
+  const W = C.proWeek, box = h('section', null, h('h2', null, W.countsTitle), h('p', { class: 'fine' }, C.loading));
+  void api.proWeek().then(c => {
+    if (!c) { box.replaceChildren(h('h2', null, W.countsTitle), h('p', { class: 'empty' }, W.off)); return; }
+    box.replaceChildren(h('h2', null, W.countsTitle),
+      h('p', { class: 'totals' }, W.totals.replace('{s}', String(c.started)).replace('{r}', String(c.running)).replace('{e}', String(c.ended)).replace('{p}', String(c.paid))),
+      table([W.col.day, W.col.started, W.col.ended, W.col.paid], c.by_day.map(d => [d.day, String(d.started), String(d.ended), String(d.paid)]), W.none));
+  }).catch(() => box.replaceChildren(h('h2', null, W.countsTitle), h('p', { class: 'said' }, C.failed)));
+  return box;
 }
 
 /** OPS-15 E. One member's page (E3), delete a member (E1), one list address (E2). Each change: a reason, logged by the server. */
@@ -437,6 +450,7 @@ async function switchesTab(api: ConsoleApi, host: HTMLElement, onClosed: () => v
   const again = () => { void switchesTab(api, host, onClosed); };
   const codeValue = (r: SwitchRow) => r.key === 'fb_site_link' ? FB_SITE_LINK_LIVE : r.key === 'join_link' ? JOIN_LINK_LIVE : r.in_code;
   host.replaceChildren(h('section', { class: 'switches' }, h('h2', null, S.title), h('p', { class: 'fine' }, S.intro),
+    await proWeekCard(api, again),
     ...got.v.rows.map(r => {
       const slot = h('div', null);
       const arrived = h('input', { type: 'checkbox' });
@@ -455,6 +469,20 @@ async function switchesTab(api: ConsoleApi, host: HTMLElement, onClosed: () => v
         h('p', { class: 'fine' }, r.changed_at ? S.changed.replace('{at}', stamp(r.changed_at)).replace('{by}', r.changed_by ?? '') : S.never),
         change, slot);
     })));
+}
+
+/** PRO-WEEK-1: the offer card on SWITCHES. Open (7 days, closes 11:59 PM ET) or close early, each with a reason; logged by the server. */
+async function proWeekCard(api: ConsoleApi, again: () => void): Promise<HTMLElement | string> {
+  const W = C.proWeek;
+  let c; try { c = await api.proWeek(); } catch { return ''; }
+  if (!c) return h('article', { class: 'switch off' }, h('h3', null, W.title), h('p', { class: 'empty' }, W.off));
+  const w = c.window, slot = h('div', null);
+  const change = button(w.open ? W.close : W.open, () => slot.replaceChildren(askReason(W.what[w.open ? 'off' : 'on'], why => api.proWeekSet(!w.open, why), again)), w.open ? '' : 'primary');
+  return h('article', { class: 'switch ' + (w.open ? 'on' : 'off') },
+    h('h3', null, h('span', { class: 'state' }, C.switches.state[w.open ? 'on' : 'off']), ' ', W.title),
+    h('p', null, W.does),
+    h('p', null, h('b', null, w.starts_at && w.ends_at ? (w.open ? W.window : W.closedSince).replace('{from}', stamp(w.starts_at)).replace('{to}', stamp(w.ends_at)) : W.never)),
+    h('p', { class: 'fine' }, W.reads), change, slot);
 }
 
 const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void) => Promise<void>> = { today: todayTab, import: importTab, switches: switchesTab, pro: proTab, members: membersTab, roster: rosterTab, list: listTab, log: logTab, payments: paymentsTab, howto: howtoTab };

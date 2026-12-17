@@ -69,7 +69,10 @@ jobs:
           JOIN_TURNSTILE_SITE_KEY: ${{ vars.JOIN_TURNSTILE_SITE_KEY }}
           JOIN_LOGIN_TURNSTILE_SITE_KEY: ${{ vars.JOIN_LOGIN_TURNSTILE_SITE_KEY }}
           JOIN_ORIGIN: ${{ vars.JOIN_ORIGIN }}
+          # PRO-WEEK-1: the site's read-only login, only to read the offer window (public.pro_week_window). Absent = closed.
+          SITE_DB_URL: ${{ secrets.SITE_DB_URL }}
         run: |
+          if [ -n "$SITE_DB_URL" ]; then command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }; fi
           npm run -s join:build
           grep -q "X-Robots-Tag: noindex" join/dist/_headers || { echo "ABORT: the noindex header is missing."; exit 1; }
 

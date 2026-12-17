@@ -1,0 +1,49 @@
+/**
+ * ORDER PRO-WEEK-1 (Ledger 2026-12-16 10:18 PM ET): what a member sees of the Pro week.
+ *  - ProWeekLine   the small header line while it runs: "Pro week: ends {weekday}, {Mon d}." Never a countdown timer.
+ *  - ProWeekLastDay  Home, the day before the end date: one card, the live price, the existing Facebook Pro link.
+ *  - ProWeekEnded  the Pro sheet, after it ended: one line.
+ * Each reads the last member_access answer (lib/proWeek.ts); none makes a call or runs a timer.
+ */
+import React, { useSyncExternalStore } from 'react';
+import { Linking, Text, TouchableOpacity, View } from 'react-native';
+import { useTheme } from '@/lib/theme';
+import { SOCIAL_PRO_URL } from '@/constants/proOffer';
+import { PRO_WEEK_COPY as W } from '@/constants/proWeekCopy';
+import { getProWeek, isProWeekLastDay, proWeekEndedLine, proWeekHeader, subscribeProWeek } from '@/lib/proWeek';
+import { countEvent } from '@/lib/memberCount';
+
+export const useProWeek = () => useSyncExternalStore(subscribeProWeek, getProWeek, getProWeek);
+
+export function ProWeekLine({ inset = 16 }: { inset?: number }) {
+  const { colors } = useTheme();
+  const line = proWeekHeader(useProWeek());
+  if (!line) return null;
+  return (
+    <View accessibilityRole="text" style={{ paddingHorizontal: inset, paddingVertical: 6, backgroundColor: colors.surface2, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+      <Text style={{ color: colors.gold, fontSize: 14, lineHeight: 20, fontWeight: '700' }}>{line}</Text>
+    </View>
+  );
+}
+
+export function ProWeekLastDay({ todayEt, inset = 16 }: { todayEt: string; inset?: number }) {
+  const { colors, scheme } = useTheme();
+  const w = useProWeek();
+  if (!isProWeekLastDay(w, todayEt)) return null;
+  const ink = scheme === 'light' ? '#FFFFFF' : colors.background;
+  return (
+    <View style={{ marginHorizontal: inset, marginTop: 12, padding: 16, borderRadius: 16, borderWidth: 1.5, borderColor: colors.gold, backgroundColor: colors.card }}>
+      <Text style={{ color: colors.text, fontSize: 17, lineHeight: 25, fontWeight: '700' }}>{W.daySix}</Text>
+      <TouchableOpacity accessibilityRole="link" onPress={() => { void countEvent('door_facebook.home'); void Linking.openURL(SOCIAL_PRO_URL); }}
+        style={{ marginTop: 12, minHeight: 48, borderRadius: 12, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
+        <Text style={{ color: ink, fontSize: 17, fontWeight: '700' }}>{W.daySixButton}</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+export function ProWeekEnded() {
+  const { colors } = useTheme();
+  const line = proWeekEndedLine(useProWeek());
+  return line ? <Text style={{ color: colors.text, fontSize: 16, lineHeight: 23, marginBottom: 10 }}>{line}</Text> : null;
+}

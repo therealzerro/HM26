@@ -48,6 +48,7 @@ import { PLAY_COPY, getTickerPlays, type TickerPlay } from '@/lib/memberPlays';
 import { HOW_COPY } from '@/lib/howToPlay';
 import { tickerLines } from '@/lib/memberTicker';
 import { Ticker } from '@/components/member/Ticker';
+import { ProWeekLastDay, ProWeekLine } from '@/components/member/ProWeek';
 import { scoreSeries, toPickItem } from '@/lib/memberBoardView';
 import { dismissHomeLine, gradedSince, isInstalled, isPhone, recordVisit, showFirstLine, showHomeLine } from '@/lib/memberVisits';
 
@@ -212,6 +213,8 @@ export default function MemberHome() {
         >
           {wide ? null : <ScopeSegment value={scope as any} onChange={setScope as any} size="compact" />}
         </ScreenHeader>
+        {/* PRO-WEEK-1: the small header line while a member's Pro week runs. */}
+        <ProWeekLine inset={theme.layout.screenInset} />
 
         {!state ? (failed ? <LoadFailed retry={() => { void reload(); }} /> : <View style={s.loadingCard}><LoadingPhrase style={s.loadingText} phrases={[...C.loading]} /></View>) : (
           <View style={wide ? wideCol : undefined}>
@@ -224,6 +227,8 @@ export default function MemberHome() {
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={C.visit.dismiss} onPress={() => { setLineGone(true); if (state) void dismissHomeLine(state.data.user); }} style={s.homeLineX}><X size={18} color={colors.textSecondary} /></TouchableOpacity>
               </View>
             ) : null}
+            {/* PRO-WEEK-1: the day before a Pro week ends, one card. */}
+            <ProWeekLastDay todayEt={state.access.today_et} inset={theme.layout.screenInset} />
             {/* WEB-2 section 3: the ticker, real rows only; hidden under three lines. */}
             <Ticker lines={ticker} inset={theme.layout.screenInset} />
 

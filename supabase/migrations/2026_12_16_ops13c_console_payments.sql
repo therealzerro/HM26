@@ -11,7 +11,7 @@
 
 ALTER TABLE public.pro_entitlements DROP CONSTRAINT IF EXISTS pro_entitlements_source_check;
 ALTER TABLE public.pro_entitlements ADD CONSTRAINT pro_entitlements_source_check
-  CHECK (source IN ('crypto', 'facebook', 'admin', 'iap', 'operator_preview', 'pass'));
+  CHECK (source IN ('crypto', 'facebook', 'admin', 'iap', 'operator_preview', 'pass', 'trial'));  -- 'trial': PRO-WEEK-1 (2026_12_17_pro_week_1.sql)
 
 CREATE TABLE IF NOT EXISTS public.orders (
   id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),

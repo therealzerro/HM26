@@ -11,6 +11,11 @@ export interface HistoryRow { id: string; source: string; status: string; starts
 export type History = { found: false } | { found: true; account: string; email: string; internal: boolean; pro_now: boolean; rows: HistoryRow[] };
 
 export interface Count { key: string; n: number }
+export interface ProWeekCounts {
+  window: { open: boolean; starts_at: string | null; ends_at: string | null };
+  started: number; running: number; ended: number; paid: number;
+  by_day: { day: string; started: number; ended: number; paid: number }[];
+}
 export type MemberPage = { found: false } | {
   found: true; account: string; email: string; internal: boolean; tier: 'free' | 'pro' | 'internal'; source: string | null; state: string | null;
   first_seen: string; last_seen: string | null;
@@ -74,6 +79,9 @@ export interface ConsoleApi {
   grant(account: string, days: number, reason: string): Promise<unknown>;
   end(entitlement: string, reason: string): Promise<unknown>;
   members(q: string, page: number): Promise<Members>;
+  /** PRO-WEEK-1. null = migration not applied. */
+  proWeek(): Promise<ProWeekCounts | null>;
+  proWeekSet(on: boolean, reason: string): Promise<{ open: boolean; starts_at: string | null; ends_at: string | null }>;
   /** OPS-15 E. null = migration not applied. */
   memberPage(q: string): Promise<MemberPage | null>;
   memberDelete(q: string, confirm: string, reason: string): Promise<{ account: string; removed: Record<string, number> }>;

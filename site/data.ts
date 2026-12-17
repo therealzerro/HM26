@@ -195,6 +195,23 @@ export function readProBriefFromDatabase(dir: string): { date: string; file: str
   } catch { return undefined; }
 }
 
+/**
+ * PRO-WEEK-1: the launch offer's window, read once at build time (public.pro_week_window(), granted to the site's
+ * read-only login). Open = the first door offers the Pro week. No SITE_DB_URL, no function yet, or any error → closed. Never throws.
+ */
+export function readProWeekFromDatabase(): { open: boolean; ends_at: string | null } {
+  const url = process.env.SITE_DB_URL;
+  if (!url) return { open: false, ends_at: null };
+  try {
+    const out = execFileSync('psql', ['-X', '-At', '-v', 'ON_ERROR_STOP=1', '-c', 'select public.pro_week_window()'], {
+      env: { ...process.env, PGDATABASE: undefined, DATABASE_URL: undefined, PGCONNECT_TIMEOUT: '20', PGAPPNAME: 'site-build', PGSERVICEFILE: '/dev/null', ...pgEnv(url) } as NodeJS.ProcessEnv,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).toString().trim();
+    const j = out ? JSON.parse(out) as { open?: boolean; ends_at?: string | null } : null;
+    return { open: j?.open === true, ends_at: j?.ends_at ?? null };
+  } catch { return { open: false, ends_at: null }; }
+}
+
 function pgEnv(url: string): Record<string, string> {
   const u = new URL(url);
   return {

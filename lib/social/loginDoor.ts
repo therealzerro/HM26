@@ -10,11 +10,14 @@ import { FB_SITE_LINK_LIVE, JOIN_HOST, JOIN_LINK_ON } from '../../constants/sear
 
 /** Ledger's words, exactly. */
 export const LOGIN_DOOR_TEXT = 'See the HitMaster Web App. Log in now.';
+/** PRO-WEEK-1 (Ledger 12/16 10:18 PM): the line while the launch offer window is open (public.pro_week_window). Brand-lint clean. */
+export const PRO_WEEK_CAPTION = 'The web app is open. 7 days of everything, free.';
 export type LoginDoorSource = 'fb_group' | 'fb_page';
 export const loginDoorUrl = (src: LoginDoorSource) => `https://${JOIN_HOST}/login/?src=${src}`;
-/** The line for a Facebook post, or null while the switch is off. `live` is a parameter only so the rule can be tested both ways. */
-export function loginDoorLine(src: LoginDoorSource, live: boolean = JOIN_LINK_ON): string | null {
-  return live ? `${LOGIN_DOOR_TEXT} ${loginDoorUrl(src)}` : null;
+/** The line for a Facebook post, or null while the switch is off. `live` is a parameter only so the rule can be tested both ways.
+ *  `proWeek`: the offer window is open, so the line is the Pro week line (still only with the switch on). */
+export function loginDoorLine(src: LoginDoorSource, live: boolean = JOIN_LINK_ON, proWeek = false): string | null {
+  return live ? `${proWeek ? PRO_WEEK_CAPTION : LOGIN_DOOR_TEXT} ${loginDoorUrl(src)}` : null;
 }
 
 const FREE_GROUP = String.raw`https?:\/\/(?:www\.|m\.)?facebook\.com\/groups\/3851453614997541\/?(?:\?[^\s]*)?`;

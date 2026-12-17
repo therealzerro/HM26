@@ -11,6 +11,7 @@ import { darkColors as D } from '@/lib/theme/palettes';
 import React, { useEffect } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Redirect, Stack } from 'expo-router';
+import { ProWeekLine } from '@/components/member/ProWeek';
 
 export const INK = D.text, PAPER = D.background, GOLD = D.gold, NIGHT = D.surface2, LINK = D.cyan;
 /** Text that sits on gold or on a white chip. */
@@ -31,6 +32,7 @@ export function MemberPage({ title, children, bar }: { title: string; children: 
     <View style={m.root}>
       <Stack.Screen options={{ headerShown: false, title }} />
       <View style={[m.bar, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}><Text style={m.brand}>HitMaster ZK6</Text>{bar}</View>
+      <ProWeekLine />
       <ScrollView contentContainerStyle={m.col}>{children}</ScrollView>
     </View>
   );

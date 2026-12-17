@@ -74,6 +74,12 @@ export const LOGIN = {
   ogLine: 'Log in with your email. No password.',
 } as const;
 
+/**
+ * PRO-WEEK-1 (Ledger 12/16 10:18 PM): while the offer window is open at build time, the join page's first door. "Pro" is banned
+ * on this host, so: everything. The plain line is Ledger's; join/lint.ts lets "card" through in this one sentence only.
+ */
+export const PRO_WEEK_DOOR = { button: 'Get 7 days of everything free', line: 'No card. Ends by itself after 7 days.' } as const;
+
 /** LAUNCH-1 5d: what /login/ says once the Facebook switch is on (constants/searchSite.ts). Ledger's words. It shows from the next join publish. */
 export const LOGIN_OPEN = { on: FB_SITE_LINK_LIVE, h1: 'The wait is over. The HitMaster web app is open.', line: 'Log in free. No card.' } as const;
 

@@ -194,7 +194,9 @@ export function proRoomCards(dayISO: string, cfg: BriefCfg, anchorQuestion: stri
 // group / free group / public page). Same generator as the Publish console
 // (lib/social/captions.ts 'brief'), variant deterministic on the date,
 // tier-lint-checked at build; a blocking violation prints on the card.
-interface BriefCfg { freeGroupUrl?: string; proUrl?: string; proPrice?: string }
+interface BriefCfg { freeGroupUrl?: string; proUrl?: string; proPrice?: string; proWeekOpen?: boolean }
+/** PRO-WEEK-1: the launch offer window, read once per run (public.pro_week_window). Closed on any error. */
+let PRO_WEEK_OPEN = false;
 async function fetchBriefCfg(url: string, key: string): Promise<BriefCfg> {
   const r = await fetch(`${url}/rest/v1/app_config?key=in.(social_free_group_url,social_pro_url,pro_price_display)&select=key,value`,
     { headers: { apikey: key, Authorization: `Bearer ${key}` } });
@@ -206,10 +208,15 @@ async function fetchBriefCfg(url: string, key: string): Promise<BriefCfg> {
     if (row.key === 'social_pro_url') cfg.proUrl = v;
     if (row.key === 'pro_price_display') cfg.proPrice = v;
   }
+  try {
+    const w = await fetch(`${url}/rest/v1/rpc/pro_week_window`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: '{}' });
+    cfg.proWeekOpen = w.ok && ((await w.json()) as { open?: boolean } | null)?.open === true;
+  } catch { cfg.proWeekOpen = false; }
+  PRO_WEEK_OPEN = cfg.proWeekOpen === true;
   return cfg;
 }
 /** LAUNCH-1 5a: the web app line, as the first comment, on a Facebook text that used to carry the Free group link. Empty while the switch is off. */
-const doorComment = (src: LoginDoorSource): string => { const l = FB_SITE_LINK_LIVE ? loginDoorLine(src) : null; return l ? `<div class="tag">FIRST COMMENT, BY HAND. Never in the post itself.</div><pre class="big">${esc(l)}</pre>` : ''; };
+const doorComment = (src: LoginDoorSource): string => { const l = FB_SITE_LINK_LIVE ? loginDoorLine(src, undefined, PRO_WEEK_OPEN) : null; return l ? `<div class="tag">FIRST COMMENT, BY HAND. Never in the post itself.</div><pre class="big">${esc(l)}</pre>` : ''; };
 function briefCaptionCards(dayISO: string, cfg: BriefCfg): string {
   const [y, m, d] = dayISO.split('-').map(n => parseInt(n, 10));
   const variant = Math.floor(Date.UTC(y, m - 1, d) / 86_400_000) % 3;

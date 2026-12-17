@@ -16,7 +16,7 @@ import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { SCOPES, SITE, assertBotSiteKey, boardStillPath, type PageType, type Scope } from './config';
-import { etClock, etDate, isReleased, loadData, struckKey, struckRows, readProBriefFromDatabase, releaseInstant, type ResultRow, type SiteData } from './data';
+import { etClock, etDate, isReleased, loadData, struckKey, struckRows, readProBriefFromDatabase, readProWeekFromDatabase, releaseInstant, type ResultRow, type SiteData } from './data';
 import { lintPage, VERBATIM, type SiteFinding } from './lint';
 import { SOCIAL_SPRITE, boardSetAt, onTime, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamMonthPage, resultsIndexPage, gamePage, aboutPage, gradePage, GAME_PAGES, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
 import { PAGE_ONLY, STREAMS } from './streams';
@@ -29,6 +29,8 @@ export interface BuildOptions {
   now?: Date; fixtures?: string; empty?: boolean; index?: boolean; analyticsToken?: string;
   /** A released Pro Brief image already on disk: its board date and file. */
   proBrief?: { date: string; file: string };
+  /** PRO-WEEK-1: the offer window as read at build time (readProWeekFromDatabase). Absent = closed. */
+  proWeek?: { open: boolean; ends_at: string | null };
   /** Also build one stream, one date and one number page from MADE-UP rows, marked SAMPLE. Never uploaded. */
   samples?: boolean;
   /** Where the email's board stills are (board_allday_<date>.jpg). Default: assets/marketing/email. */
@@ -145,7 +147,8 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     && (['midday', 'evening', 'allday'] as const).every(s => onTime(data.boards.filter(x => x.scope === s && x.slate_date === opts.proBrief!.date), data.cutoffs)) ? opts.proBrief : undefined;
   const ctx: Ctx = { data, today, publishedClock: etClock(now), noindex: !index, analyticsToken: opts.analyticsToken,
     alldayDue: releaseInstant(today, 'allday').getTime() <= now.getTime(),
-    proBrief: brief ? { date: brief.date, src: `/img/pro-brief-${brief.date}.png` } : undefined };
+    proBrief: brief ? { date: brief.date, src: `/img/pro-brief-${brief.date}.png` } : undefined,
+    proWeek: opts.proWeek?.open === true };
 
   // MKT-107 A2 (12/13): every stream with a row on record has its page, rebuilt on every import.
   const withRows = new Set(data.results.map(r => r.jurisdiction));
@@ -326,6 +329,7 @@ if (require.main === module) {
       samples: has('samples'),
       fixtures: has('fixtures') ? join(__dirname, 'fixtures', 'sample.json') : undefined,
       index: process.env.SITE_INDEX === '1',
+      proWeek: has('empty') || has('fixtures') ? undefined : readProWeekFromDatabase(),
       analyticsToken: process.env.SITE_CF_ANALYTICS_TOKEN || undefined,
     });
     console.log(summaryLine(result));

@@ -34,6 +34,8 @@ export interface Ctx {
   proBrief?: { date: string; src: string };
   /** True once today's All-Day release time (8:45 AM ET) has passed. */
   alldayDue?: boolean;
+  /** PRO-WEEK-1: the launch offer's window was open at build time. The first door offers the Pro week. */
+  proWeek?: boolean;
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -90,7 +92,7 @@ p{margin:0 0 16px}.small{font-size:16px;line-height:24px;color:var(--small)}.nig
 .board.b3{grid-template-columns:repeat(3,max-content);gap:10px 14px;margin:12px auto 4px}.b3 .sig{gap:4px}.hero.b3 .sig b{width:30px;height:38px;font-size:22px;border-radius:8px}.b3 .pick{gap:3px}.b3 .lab{font-size:11px;line-height:14px;min-height:14px;letter-spacing:0}
 .first .stamp{margin:8px auto 12px;font-size:15px;line-height:21px;max-width:none}.first .stamp::before{margin-bottom:8px}.first .btn{min-height:52px}.first .note{margin-top:8px}
 .proof{display:block;text-align:center;margin:14px 0 0;color:var(--paper);font-weight:700;font-size:16px;line-height:22px}.night{padding-top:16px}
-.brief{margin:16px 0 0}.brief img{display:block;width:100%;height:auto;border-radius:14px}.brief figcaption{margin-top:8px}.doors{margin-bottom:28px}.doors .btn{margin-top:12px}.btn.door{background:var(--paper);border:2px solid var(--ink)}.btn.soon{flex-direction:column;opacity:.6;cursor:default;border-style:dashed}.btn.soon small{font-weight:400;font-size:14px;line-height:18px}
+.brief{margin:16px 0 0}.brief img{display:block;width:100%;height:auto;border-radius:14px}.brief figcaption{margin-top:8px}.doors{margin-bottom:28px}.pwl{margin:10px 0 0}.doors .btn{margin-top:12px}.btn.door{background:var(--paper);border:2px solid var(--ink)}.btn.soon{flex-direction:column;opacity:.6;cursor:default;border-style:dashed}.btn.soon small{font-weight:400;font-size:14px;line-height:18px}
 .notice{border:2px solid var(--paper);border-radius:16px;padding:12px 16px;margin:0 0 8px}
 .lead{border:2px solid var(--ink);border-radius:16px;padding:20px 16px;margin:24px 0}.lead h2,.lead h3{font-size:20px;line-height:26px;margin:0 0 12px}.leadf{display:none}.js .leadf{display:block}.leadf[hidden],.js .leadf[hidden]{display:none}.leadf label{display:block;font-weight:700;margin:0 0 6px}.leadf input{display:block;width:100%;box-sizing:border-box;min-height:52px;padding:8px 14px;border:2px solid var(--ink);border-radius:12px;font:inherit;color:var(--ink);background:#fff;margin:0 0 12px}.leadf [data-ts]:not(:empty){margin:0 0 12px}.leadf button{width:100%;border:0;cursor:pointer;font:inherit;font-weight:700}.leadf button[disabled]{opacity:.6}.lead-msg{font-weight:700;margin:12px 0 0}.lead-done{font-weight:700;margin:12px 0 0}.night .lead{border-color:var(--paper);margin:16px 0 0}.night .lead-msg,.night .lead-done,.night .leadf label{color:var(--paper)}
 .card{border:2px solid var(--ink);border-radius:16px;padding:24px;margin:32px 0}.card p:first-child{margin-bottom:16px}
@@ -504,6 +506,8 @@ const WELCOME = {
   /** EXACT: was "then posts the six with the top scores". Limits on repeats and doubles also decide which six post. */
   sub: (places: number) => `Each morning the ZK6 engine scores every three-digit combination against the draws from ${places} states and provinces, then posts six of the top scores. Free.`,
   doorSix: "See today's six free", doorApp: 'Log in free',
+  /** PRO-WEEK-1 (Ledger 12/16 10:18 PM), while the offer window is open: the first door, and one plain line under the doors. */
+  doorProWeek: 'Get 7 days of Pro free', proWeekLine: 'No card. Ends by itself after 7 days.',
   proofH: 'Recent straight matches', proofOn: "on that morning's board", proofToday: "Today, on this morning's board", proofNote: 'Every match and every miss is on the record.',
   boardH: "Today's board", covered: "5 of today's 6 are covered", open: 'Open them',
   howH: 'How it works',
@@ -567,8 +571,10 @@ function straightRow(ctx: Ctx, m: MatchRow): string {
 <div class="bcard">${cardHead(s, boardSetAt(s.rows, ctx.data.cutoffs), ctx.today).replace(' data-bt', '')}${tiles(s).replace(' data-tiles', '')}</div></details>`;
 }
 /** Two doors: today's six (the email box, or the board itself where the box is closed), then the web app. `away` = from a page with no board card. */
-function welcomeDoors(away = false): string {
+function welcomeDoors(away = false, proWeek = false): string {
   const app = SITE.siteDoors.freeAccountUrl, to = leadOpen() ? '#email' : '#board';
+  // PRO-WEEK-1: the Pro week door goes first (to sign-in), then today's six; the plain line under both.
+  if (proWeek && app) return `<div class="wd"><a class="btn" data-hero-btn href="${esc(app)}">${WELCOME.doorProWeek}</a><a class="btn o" href="${away ? '/' : ''}${to}"${leadOpen() && !away ? ' data-open' : ''}>${WELCOME.doorSix}</a></div>\n<p class="pwl small">${WELCOME.proWeekLine}</p>`;
   return `<div class="wd"><a class="btn" data-hero-btn href="${away ? '/' : ''}${to}"${leadOpen() && !away ? ' data-open' : ''}>${WELCOME.doorSix}</a>${app ? `<a class="btn o" href="${esc(app)}">${WELCOME.doorApp}</a>` : ''}</div>`;
 }
 /** WELCOME-2 E: the compact top of a state page and a game page, above the results. */
@@ -577,7 +583,7 @@ function compactTop(ctx: Ctx, name: string, codes: string[], away = false): stri
   return `<section class="wtop"><p class="wh">${esc(WELCOME.topLine(name))}</p>
 <p>${esc(WELCOME.topText(PLACES))}</p>
 ${m ? straightRow(ctx, m) : ''}
-${welcomeDoors(away)}</section>`;
+${welcomeDoors(away, ctx.proWeek)}</section>`;
 }
 const gradedHead = (ctx: Ctx, date: string) => (date === dayBefore(ctx.today) ? HOME.proofH : `The board for ${fmtShort(date)}, graded`);
 
@@ -592,7 +598,7 @@ ${strip.map(m => straightRow(ctx, m)).join('\n')}
 <p class="pnote">${WELCOME.proofNote}</p>` : '';
   return `<div class="first w2"><h1>${esc(WELCOME.h1(PLACES))}</h1>
 <p class="sub">${esc(WELCOME.sub(PLACES))}</p>
-${welcomeDoors()}
+${welcomeDoors(false, ctx.proWeek)}
 ${proof}</div>`;
 }
 /** The proof: the last fully graded board, the one ruled proof line, and the plain count of that day's misses. */

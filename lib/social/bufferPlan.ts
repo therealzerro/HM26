@@ -192,7 +192,7 @@ export function lintPageText(text: string): FieldLint {
 }
 
 // ── Text builders ────────────────────────────────────────────────────────────
-export interface BufferCfg { freeGroupUrl?: string; proUrl?: string; proPrice?: string }
+export interface BufferCfg { freeGroupUrl?: string; proUrl?: string; proPrice?: string; /** PRO-WEEK-1: the offer window is open (read at run time). */ proWeekOpen?: boolean }
 export interface BufferReel { kind: string; reel_date: string; caption: string; video_path?: string | null }
 
 const isLinkLine = (l: string) => URL_RE.test(l);
@@ -245,7 +245,7 @@ export function buildBufferTexts(r: BufferReel, cfg: BufferCfg, postDay: string,
   const ytDescription = yt ? [body, '', `Free board every morning: ${free}`, '', `#Shorts ${HASHTAGS}`].join('\n') : null;
 
   const proComment = `Pro reads every board first — ${price} 👇 ${proUrl}`;
-  const firstComment = webOpen && !isPro ? [loginDoorLine('fb_page', true), ...(isVerify ? [proComment] : [])].join('\n')
+  const firstComment = webOpen && !isPro ? [loginDoorLine('fb_page', true, cfg.proWeekOpen === true), ...(isVerify ? [proComment] : [])].join('\n')
     : yt ? `Free board every morning 👇 ${free}`
     : isVerify || isPro ? proComment
       : `Free board every morning 👇 ${free}`;

@@ -38,7 +38,7 @@ export function readable(html: string): string {
 }
 
 /** Ledger's own line for the log-in page (LAUNCH-1 5d). "card" stays banned in every other sentence. */
-const RULED = /\bLog in free\. No card\./g;
+const RULED = /\bLog in free\. No card\.|\bNo card\. Ends by itself after 7 days\./g;   // the second: PRO-WEEK-1, Ledger 12/16 10:18 PM
 
 export function lintWords(file: string, raw: string): JoinFinding[] {
   const text = raw.replace(RULED, ' ');

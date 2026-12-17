@@ -28,6 +28,7 @@ import { claimFacebook, getSession } from '@/lib/memberAuth';
 import { localSource } from '@/lib/memberSource';
 import { countEvent, type ProEvent, type ProOrigin } from '@/lib/memberCount';
 import type { MatchRow, Scope } from '@/lib/memberData';
+import { ProWeekEnded } from '@/components/member/ProWeek';
 import { MatchTiles } from '@/components/member/Match';
 import { TripleTop } from '@/components/member/TripleArt';
 import { TRIPLE_COPY } from '@/constants/tripleCopy';
@@ -137,6 +138,8 @@ export function ProBlock({ origin, bare, short }: { origin: ProOrigin; bare?: bo
   const door = (name: 'door_facebook' | 'door_site', url: string) => () => { proEvent(name, origin); void Linking.openURL(url); };
   return (
     <View style={[s.block, bare && s.blockBare]}>
+      {/* PRO-WEEK-1: after a member's Pro week ended, one line above the sheet as it is today. */}
+      <ProWeekEnded />
       {short ? null : <Text accessibilityRole="header" style={s.title}>{PRO_COPY.title}</Text>}
       {short ? null : <View style={{ gap: 6 }}>
         {PRO_COPY.lines.map(l => (

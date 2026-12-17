@@ -9,6 +9,7 @@
 import { defaultDeps, type Deps, type MemberSession } from './memberAuth';
 import { localSource } from './memberSource';
 import { addDays, easternClock, freeReleased } from './memberClock';
+import { setProWeek, type ProWeek } from './proWeek';
 export { addDays, easternClock, freeReleased };
 
 export type Scope = 'allday' | 'midday' | 'evening';
@@ -33,6 +34,8 @@ export interface MemberAccess {
    * Free is told about the All-Day board only. Absent until migration m5f is applied.
    */
   boards_today?: Partial<Record<Scope, BoardToday>>;
+  /** PRO-WEEK-1: { until } while the member's Pro week runs, { ended } after it; null otherwise. Absent until its migration. */
+  pro_week?: ProWeek | null;
 }
 
 export class MemberDataError extends Error { constructor(public status: number) { super(`member data ${status}`); } }
@@ -45,7 +48,8 @@ async function rpc<T>(s: MemberSession, fn: string, args: Record<string, unknown
   if (!res.ok) throw new MemberDataError(res.status);
   return (await res.json()) as T;
 }
-export const getAccess = (s: MemberSession, d: Deps = defaultDeps()) => rpc<MemberAccess | null>(s, 'member_access', {}, d);
+export const getAccess = (s: MemberSession, d: Deps = defaultDeps()) => rpc<MemberAccess | null>(s, 'member_access', {}, d)
+  .then(a => { setProWeek(a?.pro_week); return a; });
 /**
  * OPS-12 — the operator's Free / Pro preview. The SERVER decides who is an operator (a stored list of
  * account ids) and what that account is served; a member gets { operator: false } and a refused switch.

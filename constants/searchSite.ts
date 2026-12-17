@@ -33,6 +33,8 @@ export const FB_SITE_LINK_LIVE: boolean = false;
 export const JOIN_LINK_ON: boolean = JOIN_LINK_LIVE || FB_SITE_LINK_LIVE;
 export const REEL_OPEN_LINE = `WEB APP OPEN · ${SEARCH_SITE_HOST.toUpperCase()}`;
 export const REEL_CARD_LINES = ['THE WEB APP IS OPEN', SEARCH_SITE_HOST.toUpperCase(), 'LOG IN FREE'] as const;
+/** PRO-WEEK-1 (Ledger 12/16 10:18 PM): the end card's last line while the launch offer window is open. */
+export const REEL_CARD_PRO_WEEK = '7 DAYS OF EVERYTHING, FREE';
 
 /** Any pages.dev address of ours (member app, site preview, join test address). Never on a Meta or YouTube surface. */
 export const OWN_TEST_HOST_RE = /hitmasterzk[a-z0-9-]*\s*\.\s*pages\s*\.\s*dev/i;

@@ -8,14 +8,15 @@ import { JOIN } from './config';
 import { assertBotSiteKey } from '../site/config';
 import { lintCode, lintPage, lintWords, type JoinFinding } from './lint';
 import { joinPage, loginPage, privacyPage } from './render';
+import { readProWeekFromDatabase } from '../site/data';
 
 export interface JoinBuild { files: Record<string, string>; assets: Record<string, string>; findings: JoinFinding[]; bytes: number; loginBytes: number }
 
-export function buildJoin(o: { index?: boolean } = {}): JoinBuild {
+export function buildJoin(o: { index?: boolean; proWeek?: boolean } = {}): JoinBuild {
   assertBotSiteKey('JOIN_TURNSTILE_SITE_KEY', JOIN.siteKey);
   assertBotSiteKey('JOIN_LOGIN_TURNSTILE_SITE_KEY', JOIN.loginSiteKey);
   const index = !!o.index;
-  const files: Record<string, string> = { 'index.html': joinPage(index), 'login/index.html': loginPage(index), 'privacy/index.html': privacyPage() };
+  const files: Record<string, string> = { 'index.html': joinPage(index, o.proWeek === true), 'login/index.html': loginPage(index), 'privacy/index.html': privacyPage() };
   files['robots.txt'] = index ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n';
   if (index && JOIN.origin) files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${JOIN.origin}/</loc></url><url><loc>${JOIN.origin}/login/</loc></url></urlset>\n`;
   // The browser is told the same thing the lint checks: our own files, the bot check, and nothing else.
@@ -34,7 +35,8 @@ export function buildJoin(o: { index?: boolean } = {}): JoinBuild {
 }
 
 if (require.main === module) {
-  const r = buildJoin({ index: process.argv.includes('--index') });
+  // PRO-WEEK-1: the offer window, read with the site's read-only login (SITE_DB_URL); none or any error = closed.
+  const r = buildJoin({ index: process.argv.includes('--index'), proWeek: readProWeekFromDatabase().open });
   const out = path.join(__dirname, 'dist');
   if (r.findings.length) {
     console.error(`JOIN BUILD: lint FAILED (${r.findings.length})`);

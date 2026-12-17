@@ -173,7 +173,7 @@ describe('PAYMENTS: built ready and OFF', () => {
   });
   it('the database draft: operator only, locks the order, a repeat changes nothing, no browser grant, the page and the rule agree', () => {
     const m = read('supabase/migrations/2026_12_16_ops13c_console_payments.sql');
-    expect(m).toContain("CHECK (source IN ('crypto', 'facebook', 'admin', 'iap', 'operator_preview', 'pass'))");
+    expect(m).toContain("CHECK (source IN ('crypto', 'facebook', 'admin', 'iap', 'operator_preview', 'pass', 'trial'))");   // 'trial' kept: PRO-WEEK-1, so applying this draft later cannot drop it
     expect(m).not.toMatch(/TO (anon|authenticated)/); expect(m.match(/FOR UPDATE/g)!.length).toBe(2);
     expect(m).toContain("IF v_event IS NULL THEN RETURN 'repeat'; END IF;");
     for (const n of ['order_create', 'console_orders', 'console_order_adjust']) expect(m.slice(m.indexOf(`FUNCTION public.${n}(`))).toMatch(/^[\s\S]*?BEGIN\n  PERFORM public\.console_require_operator\(p_operator\);/);

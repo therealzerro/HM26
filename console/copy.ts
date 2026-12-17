@@ -73,6 +73,7 @@ export const COPY = {
     col: { asked: 'Asked', name: 'Facebook name', fits: 'Roster', member: 'Member', id: 'Account', source: 'Source', from: 'From', until: 'Until', state: 'State', by: 'By', note: 'Note' },
   },
   failed: 'Could not load. Try again.',
+  loading: 'Reading...',
   roster: {
     off: 'The roster is not set up yet: its migration is not applied.',
     title: 'Pro roster', on: 'on the roster', signedIn: 'signed in', notYet: 'not yet signed in', noRow: 'claims that fit no roster row', grace: 'in their last 7 days',
@@ -84,6 +85,15 @@ export const COPY = {
     link: 'Claim link for the Pro room', linkNote: 'For a member who uses a different email. They sign in, type their Facebook name, and the claim waits in the PRO tab for you. Post it in the Pro room only, and only after the join link is turned on.',
     none: 'No link yet.', made: 'Made {at}.', make: 'Make the link', change: 'Change the link', changeNote: 'Changing it stops the old link at once.', copy: 'Copy', copied: 'Copied.', linkReason: 'New claim link',
     byDay: 'Accounts created per day',
+  },
+  proWeek: {
+    title: 'Pro week offer', does: 'Every account that signs in while it is open, with no Pro now, gets 7 days of Pro from that sign-in. Once per account. Facebook Pro, roster, operator and test accounts are not touched.',
+    window: 'Open {from} until {to}.', closedSince: 'Closed. Last window: {from} until {to}.', never: 'Never opened.',
+    open: 'Open the offer (7 days, closes 11:59 PM ET)', close: 'Close the offer now',
+    what: { on: 'opening the Pro week offer', off: 'closing the Pro week offer' },
+    reads: 'Read by the app at each sign-in; by the site and join page at their next publish; by the caption sheet at its next run.',
+    countsTitle: 'Pro weeks', totals: 'Started {s} · still running {r} · ended {e} · became paid Pro {p}',
+    col: { day: 'Day', started: 'Started', ended: 'Ended', paid: 'Became paid' }, off: 'Not here yet: its migration is not applied.', none: 'None yet.',
   },
   requests: {
     title: 'Member requests', help: 'One member at a time: their page, delete the account, or take an address off the list. Every change needs a reason and is logged.',

@@ -46,6 +46,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
   // LAUNCH-1 7b: off and empty, as the migration leaves it. The same rules as console-pro and the database.
   let where: WherePlayRow = { url: null, words: WHERE_PLAY_COPY.wordsDefault, on: false, paid: false, changed_at: null, changed_by: null };
   const switchesOn = new Set<string>();   // OPS-15 C
+  const sampleWeek: { open: boolean; starts_at: string | null; ends_at: string | null } = { open: false, starts_at: null, ends_at: null };   // PRO-WEEK-1
   return {
     writes,
     whoami: async () => ({ operator: true, account: 'SAMPLE00' }),
@@ -113,6 +114,17 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
       return l;
     },
     claimKey: async reason => { need(reason); key = { key: String(full.length).padStart(24, '0'), at: new Date(now).toISOString() }; write('claim_link_changed', '', reason, null); return { key: key.key }; },
+    // PRO-WEEK-1, sample: invented counts; opening sets a 7-day window in the sample only.
+    proWeek: async () => ({ window: { ...sampleWeek }, started: 41, running: 38, ended: 3, paid: 2,
+      by_day: [{ day: '2026-12-18', started: 29, ended: 0, paid: 1 }, { day: '2026-12-17', started: 12, ended: 0, paid: 1 }] }),
+    proWeekSet: async (on: boolean, reason: string) => {
+      need(reason);
+      if (on === sampleWeek.open) throw new Refused(on ? 'The Pro week offer is already open.' : 'The Pro week offer is already closed.', 422);
+      const now = new Date();
+      sampleWeek.open = on; sampleWeek.starts_at = on ? now.toISOString() : sampleWeek.starts_at;
+      sampleWeek.ends_at = on ? new Date(now.getTime() + 7 * 86400000).toISOString() : now.toISOString();
+      return { ...sampleWeek };
+    },
     // OPS-15 E, sample: one made-up member; nothing is deleted.
     memberPage: async (q: string) => (!q.trim() || /nobody/.test(q) ? { found: false as const } : { found: true as const, account: 'A1B2C3D4', email: member(0).email, internal: false, tier: 'pro' as const,
       source: 'fbreel', state: 'FL', first_seen: '2026-11-20T15:00:00Z', last_seen: '2026-12-16T22:10:00Z',

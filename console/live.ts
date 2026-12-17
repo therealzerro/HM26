@@ -6,6 +6,7 @@
  * and asks for a fresh one for a delete, a switch and an import write. No token is ever written to a log or a URL.
  */
 import { botCheckToken } from '../lib/botCheck';
+import { CONSOLE_SESSION_SECONDS, readClaims } from '../supabase/functions/_shared/consoleGate';
 import { Refused, type ConsoleApi } from './types';
 
 declare const __SUPABASE_URL__: string;
@@ -146,7 +147,7 @@ export function liveApi(s: () => Session | null, keep: (next: Session) => void):
     claimKey: reason => call('claim_key', { reason }),
     list: () => call('list'),
     proWeek: () => call('pro_week'),
-    proWeekSet: (on, reason) => call('pro_week_set', { on, reason }),
+    proWeekSet: (on, reason, confirm) => call('pro_week_set', { on, reason, confirm }),
     memberPage: q => call('member_page', { q }),
     people: (q, filter, page) => call('people', { q, filter, page }),
     memberLink: q => call('member_link', { q }),
@@ -169,12 +170,20 @@ export function liveApi(s: () => Session | null, keep: (next: Session) => void):
     listRemove: (id, what, reason) => call('list_remove', { id, what, reason }),
     supportList: () => call('support_list'),
     supportDone: id => call('support_done', { id }),
+    supportUndo: id => call('support_undo', { id }),
+    todayMore: () => call('today_more'),
+    importMore: () => call('import_more'),
+    importPreviewLog: a => call('import_preview_log', a),
+    codeUntil: () => {
+      const at = (readClaims(s()?.access_token ?? '')?.amr ?? []).filter(a => a.method === 'totp' && typeof a.timestamp === 'number').map(a => a.timestamp as number);
+      return at.length ? (Math.max(...at) + CONSOLE_SESSION_SECONDS) * 1000 : null;
+    },
     log: before => call('log', { before }),
     orders: () => call('orders'),
     orderCreate: (account, pass) => call('order_create', { account, pass }),
     orderAdjust: (order, what, reason) => call('order_adjust', { order, what, reason }),
     switches: () => call('switches'),
-    switchSet: (key, on, reason, linkArrived) => call('switch_set', { key, on, reason, link_arrived: linkArrived }),
+    switchSet: (key, on, reason, linkArrived, confirm) => call('switch_set', { key, on, reason, link_arrived: linkArrived, confirm }),
     today: () => call('today'),
     importStored: date => call('import_stored', { date }),
     importWrite: a => call('import_write', a),

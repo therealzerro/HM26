@@ -39,13 +39,14 @@ describe('console TODAY lines', () => {
       claims: 3, links: { today: Math.ceil(300 * LINKS_WARN), cap: 300 }, faults: [{ at: iso(2), what: 'grading', date: '2026-12-17', errors: 1, first: 'x' }],
     });
     const l = by(t);
-    for (const k of ['b|allday', 'r|midday', 'g|midday', 'p|app', 'claims', 'links', 'faults']) expect([k, l[k].state]).toEqual([k, 'check']);
+    for (const k of ['r|midday', 'g|midday', 'p|app', 'claims', 'links', 'faults']) expect([k, l[k].state]).toEqual([k, 'check']);
+    expect(l['b|allday'].state).toBe('note');   // CONSOLE-2 part B: red only for what the operator must act on
     expect(l['r|midday'].said).toMatch(/2 with no result: AR, WI\. Draw count differs: TX 1\/2\./);
   });
   it('grading waits for a result after the last run; a running publish is "not yet"; unread GitHub is "check"', () => {
     const l = by(base({ imports: [{ ...base().imports[0], graded: false }, base().imports[1]], publishes: { ...base().publishes!, site: { at: iso(0.1), status: 'in_progress', conclusion: null, sha: 'abc1234' } } }));
     expect([l['g|midday'].state, l['p|site'].state]).toEqual(['not_yet', 'not_yet']);
-    expect(by(base({ publishes: null }))['p|site'].state).toBe('check');
+    expect(by(base({ publishes: null }))['p|site'].state).toBe('note');
   });
   it('a part not yet migrated says so and is "not yet"', () => {
     const l = by(base({ links: null, roster: null }));
@@ -69,7 +70,7 @@ describe('console TODAY: read-only and no timer', () => {
     expect(body).toContain('REVOKE ALL ON FUNCTION public.console_today(uuid) FROM PUBLIC, anon, authenticated;');
   });
   it('the screen has no timer and no control but Refresh', () => {
-    const tab = app.slice(app.indexOf('async function todayTab'), app.indexOf('/** OPS-15 D1. Preview'));
+    const tab = app.slice(app.indexOf('async function todayTab'), app.indexOf('/** CONSOLE-2 part B: under the lines'));
     expect(tab).not.toMatch(/setInterval|setTimeout|requestAnimationFrame/);
     expect((tab.match(/button\(/g) ?? []).length).toBe(1);
     expect(tab).toContain('T.refresh');

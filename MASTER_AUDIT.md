@@ -458,6 +458,16 @@ The earlier gap in this same block — preflight probing file existence rather t
 - Delete confirm now says "Lists saved on the member's own phone are not removed."
 - Tests: `fbPlan1.test.ts`. Handoff v7.94.
 
+### CONSOLE-2 PART B — THE CONSOLE'S OTHER TABS (Ledger 12/17 12:55 PM) — BUILT 2026-12-17, NOT APPLIED, NOT PUBLISHED
+- **TODAY** opens with one line: "Everything is fine" or what needs the operator. Red ("needs you") is kept for that; a late board or GitHub not answering is a "note". New lines: reels handed off (red only after 10:00 AM ET with none), site behind `main`, new accounts, unfinished sign-ins, unread messages, sign-in mail. Below: today's addresses to help, a likely typo named, and 14 days of counts by day of sign-up.
+- **Mail delivered and bounced: left unconnected** (Ledger 12/17 4:55 PM: no new key). The line says "Not connected". Instead, today's addresses that were sent a link and never came in are listed, with the likely right address where one is mistyped, a link to the member and a "Send a new link" button that asks first.
+- **REQUESTS** is its own tab: count on the tab, newest first, topic filter, plan, link to the member, replies to copy, Done and Undo (both logged). The console sends no mail.
+- **SWITCHES:** FB link, join link, payments, list mail and opening the Pro week ask for a typed word, checked again by the server. The Pro week card names the two publishes owed after it closes and whether each is done.
+- **IMPORT:** each preview's parsed rows are kept (never the pasted text), so proven days are counted from real rows: both parts of a day, row for row. The count replaces the fixed 0 in code for the import write switch's check; turning it on stays the operator's. Held rows still open are in one list; they are closed in Admin.
+- **HOW TO PLAY** says LIVE or NOT LIVE first, and shows no button while off. **Every tab:** a teal "Signed in as operator" bar with the time to the next code; checked at 390, 820 and 1280.
+- **Found while checking, fixed:** a form moved the cursor to its first box a moment after it opened, so text typed at once could land in the wrong box. It now leaves a cursor that is already in the form (0 of 60 after, failing now and then before).
+- Migration `2026_12_17_console2b.sql` (draft, after `console2_members`): 5 functions, 1 table. `sh scripts/sqlcheck/console2b.sh` 19 of 19. Tests: `console2b.test.ts`. Pictures: `docs/console2b`.
+
 ### ONTIME-1 STEP 1 — WHAT "ON TIME" MEASURES TODAY (Ledger 12/17 3:55 PM) — READ ONLY, 2026-12-17
 - The record is decided by one server rule (`board_before_draw`, `board_after_draw`): the board's stored time against each draw's bet cutoff. No Facebook posting or hand-off time enters it. Pro sees a board the moment it is stored; Free sees All-Day from 8:45 AM ET, an hour before the earliest cutoff (9:48 AM).
 - Under the operator's new definition no past board changes, either way, so no dividing line is needed. Counts: `docs/private`.

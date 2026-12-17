@@ -104,7 +104,7 @@ describe('the PRO tab rules, on sample data', () => {
     expect(c).not.toMatch(/\bCOMMIT\b|u\.email|\.email\b/i);
     for (const f of ['console_whoami', 'console_pro_overview', 'console_pro_history', 'console_pro_decide', 'console_pro_grant', 'console_pro_end', 'console_find_member']) expect(c).toContain(`public.${f}(`);
   });
-  it('sample accounts are invented: example.com only', () => { expect(read('console/sample.ts').match(/@[a-z0-9.-]+\.[a-z]+/g)).toEqual(['@example.com']); });
+  it('sample accounts are invented: example.com, and one mistyped address that is nobody', () => { const s = read('console/sample.ts'); expect([...new Set(s.match(/@[a-z0-9.-]+\.[a-z]+/g))].sort()).toEqual(['@example.com', '@gmial.com']); expect(s.match(/[\w.]+@gmial\.com/g)).toEqual(['sample.typo@gmial.com']); });
 });
 
 describe('MEMBERS, LIST and LOG (Ledger 2026-12-15 8:57 PM, Q5)', () => {
@@ -207,7 +207,7 @@ describe('walls', () => {
   it('the console imports nothing from the app but the sign-in bot check and its key guard, and never writes markup from data', () => {
     for (const f of files) {
       const c = read('console/' + f);
-      for (const m of c.matchAll(/from '([^']+)'/g)) expect(`${f}: ${/^(\.\/|esbuild$|fs$|path$|\.\.\/lib\/(botCheck|subscriberEmailParser|importPreview)$|\.\.\/constants\/searchSite$|\.\.\/constants\/wherePlay$|\.\.\/supabase\/functions\/_shared\/switches$|\.\.\/site\/config$)/.test(m[1])}`).toBe(`${f}: true`);
+      for (const m of c.matchAll(/from '([^']+)'/g)) expect(`${f}: ${/^(\.\/|esbuild$|fs$|path$|\.\.\/lib\/(botCheck|subscriberEmailParser|importPreview)$|\.\.\/constants\/searchSite$|\.\.\/constants\/wherePlay$|\.\.\/supabase\/functions\/_shared\/(switches|consoleGate)$|\.\.\/site\/config$)/.test(m[1])}`).toBe(`${f}: true`);
       expect(`${f}: ${/innerHTML|insertAdjacentHTML|document\.write|eval\(/.test(c)}`).toBe(`${f}: false`);
       // SESSION-1 (Ledger 12/17 3:45 PM): the operator's own session is the one thing kept on the device, and only live.ts keeps it.
       expect(`${f}: ${[...c.matchAll(/localStorage\.\w+\((\w+)/g)].every(m => f === 'live.ts' && m[1] === 'STORE') && (f === 'live.ts' || !/localStorage/.test(c))}`).toBe(`${f}: true`);

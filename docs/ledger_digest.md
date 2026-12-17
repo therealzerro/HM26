@@ -43,6 +43,14 @@ Standing rule (operator's word, Ledger 12/16 5:15 PM ET): work is pushed when th
 | N7 | `join-deploy` from `main` (the front leads with the account, the list second; AUTH-ID-1's log-in page with a sign-in side). N4 and N6 carry the web app's and the console's new screens | operator, browser | `/login/` shows the New account label; `/login/?mode=signin` the Sign in label; a link asked for there arrives | re-run from `067def4` |
 | N8 | Paste the two sign-in emails in the sign-in service. **"Confirm signup"** = `docs/signup_email_template.html`, subject "Welcome to HitMaster: confirm your email". **"Magic link"** = `docs/signin_email_template.html`, subject "Your HitMaster sign-in link". Sender name "HitMaster ZK6" | operator (a setting) | Claude Code checks both word for word; then the operator signs in once as a new address, once as a returning one: the email's button opens our page with "Sign me in", one tap signs in, and the typed code works | paste `docs/signin_email_template_v2.html` in both |
 
+**NEXT SITTING — CONSOLE-2 part B (with ONTIME-1 step 2 when it is built). Not in tonight's batch unless Ledger and the operator say so. After N1c and N6.**
+
+| Step | What | Whose hand | Check after it | Way back |
+|---|---|---|---|---|
+| B1 | Apply `2026_12_17_console2b.sql` (5 operator-only functions, 1 table for previews; no member screen touched). Needs N1c | Claude Code, on his yes | signed-out calls refused; `SELECT count(*) FROM console_import_previews` = 0 | rollback block in the file |
+| B2 | Push the part B commits to `main` | Claude Code, on his yes | suite green on the commit | revert the commits |
+| B3 | Deploy the function `console-pro`, then `console-deploy` from `main` straight after (the switches ask for a typed word on both sides) | Claude Code on his yes, then operator in the browser | TODAY opens with its one line; REQUESTS has its tab; a switch asks for TURN ON | redeploy the previous version; re-run the previous publish |
+
 | Step | What | Needed by | Check after it |
 |---|---|---|---|
 | 1 | Facebook lines and the join link ON, on his word the evening of 12/17. He asks for a sign-in link on the join page and opens it on his phone; then Claude Code runs `npm run launch:check -- --link-arrived --sent=<console count> --turn-on`, which flips the switch only if every line passes, and pushes. Comes first so steps 3 and 4 carry it. | launch | `npm run check:search-site` passes; `facebookDoor.test.ts` green; the 12/18 morning captions carry the join address only |

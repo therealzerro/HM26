@@ -18,6 +18,8 @@
  *            · result_correct { id, old, new, reason } (OPS-15 D2/D3: write only while the import_write switch is on; the typo guard runs
  *            again here on the server; then the same run-hit-detection the app calls; never a board)
  *          · import_stored { date } (OPS-15 D1: preview only; the paste is parsed in the console and never sent)
+ *          · today_more · import_more · import_preview_log { date, session, rows, new_rows, held } · support_undo { id } (CONSOLE-2 part B: the log keeps the
+ *            parsed rows of a preview, to count the days it matched; never the pasted text and never a result row)
  *          · today (OPS-15 B: read-only; the site and app publishes are read from GitHub after the operator check passes)
  *          · plays (WEB-2 section 4) · where_play · where_play_set { url, words, on, paid, reason } (LAUNCH-1 7b: the one "Where to play" link; the link and the
  *            words are checked here by _shared/wherePlay.ts, and the https and own-domain rules again in the database)
@@ -30,7 +32,7 @@ import { emailTooOld, freshCodeAt, readClaims, secondFactorRefusal, type TokenCl
 import { PASS_CATALOG } from '../_shared/passCatalog.ts';
 import { ADJUST, PAYMENTS_LIVE, testProvider } from '../_shared/payments.ts';
 import { urlRefusal, wordsRefusal } from '../_shared/wherePlay.ts';
-import { APP_ADDRESS, IMPORT_PROOF_DAYS, SWITCHES, launchChecks, type SwitchKey } from '../_shared/switches.ts';
+import { APP_ADDRESS, IMPORT_PROOF_DAYS, SWITCHES, TYPE_ON, TYPE_OPEN, launchChecks, type SwitchKey } from '../_shared/switches.ts';
 import { LIST_MAIL_LIVE } from '../_shared/webLead.ts';
 import { CONFLICT_REASONS, guardResults, keyOnly, type ResultRow } from '../_shared/resultGuard.ts';
 
@@ -42,7 +44,17 @@ const CONSOLE_ORIGIN = Deno.env.get('CONSOLE_ORIGIN') ?? '';
 /** OPS-15 B. The token site-publish already uses (Actions read on the repo). Only read here; nothing is started. */
 const GH_TOKEN = Deno.env.get('REEL_GH_TOKEN') ?? '';
 const GH_REPO = Deno.env.get('REEL_GH_REPO') ?? 'therealzerro/HM26';
-const PUBLISH_RUNS = { site: 'site-deploy.yml', app: 'member-deploy.yml', console: 'console-deploy.yml' } as const;
+const PUBLISH_RUNS = { site: 'site-deploy.yml', app: 'member-deploy.yml', join: 'join-deploy.yml', console: 'console-deploy.yml' } as const;
+
+/** How many commits `main` has that the last good site publish did not. Null = not known. */
+async function behindMain(sha: string | undefined): Promise<number | null> {
+  if (!sha) return null;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${GH_REPO}/compare/${sha}...main`, { headers: { Authorization: 'Bearer ' + GH_TOKEN, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'console-pro-edge' } });
+    const n = r.ok ? (await r.json() as { ahead_by?: number }).ahead_by : undefined;
+    return typeof n === 'number' ? n : null;
+  } catch { return null; }
+}
 
 /** The newest finished-or-running publish of the site and the app, and failed publish runs. Null = GitHub not read. */
 async function publishes(): Promise<unknown> {
@@ -55,11 +67,12 @@ async function publishes(): Promise<unknown> {
       if (!res.ok) throw new Error(String(res.status));
       const runs = ((await res.json())?.workflow_runs ?? []) as { status: string; conclusion: string | null; head_sha: string; updated_at: string; run_started_at?: string }[];
       const pub = (r: (typeof runs)[number]) => ({ at: r.status === 'completed' ? r.updated_at : (r.run_started_at ?? r.updated_at), status: r.status, conclusion: r.conclusion, sha: String(r.head_sha).slice(0, 7) });
-      return { what, last: runs[0] ? pub(runs[0]) : null,
+      const good = runs.find(r => r.status === 'completed' && r.conclusion === 'success');
+      return { what, last: runs[0] ? pub(runs[0]) : null, good: good ? pub(good) : null,
                failed: runs.filter(r => r.status === 'completed' && r.conclusion === 'failure').slice(0, 5).map(r => ({ at: r.updated_at, what })) };
     }));
     const by = Object.fromEntries(got.map(g => [g.what, g]));
-    return { site: by.site.last, app: by.app.last, failed: got.flatMap(g => g.failed) };
+    return { site: by.site.last, app: by.app.last, join: by.join.last, good: { site: by.site.good, join: by.join.good }, behind: await behindMain(by.site.good?.sha), failed: got.flatMap(g => g.failed) };
   } catch (e) {
     console.warn(`[console-pro] publishes not read: ${(e as Error).message}`);
     return null;
@@ -102,6 +115,12 @@ async function rpc(fn: string, args: Record<string, unknown>): Promise<Rpc> {
   return { ok: false, status: res.status, code: said.code, message: said.message };
 }
 
+/** Days on which the console's preview matched the stored rows, row for row. 0 while its migration is not applied. */
+async function provenDays(operator: string): Promise<number> {
+  const r = await rpc('console_import_more', { p_operator: operator });
+  return r.ok ? Number((r.data as { proven?: number } | null)?.proven ?? 0) : 0;
+}
+
 /** OPS-15 C. Read: every switch with its line, where it is read, the value in code (where this function can see it) and its check. */
 async function switches(operator: string, b: Record<string, unknown>, json: (s: number, p: unknown) => Response): Promise<Response> {
   const refused = (r: Extract<Rpc, { ok: false }>) =>
@@ -109,11 +128,12 @@ async function switches(operator: string, b: Record<string, unknown>, json: (s: 
   const got = await rpc('console_switches', { p_operator: operator });   // the operator check
   if (!got.ok) return refused(got);
   const db = got.data as { rows: { key: SwitchKey; on: boolean; changed_at: string | null; changed_by: string | null }[]; links_today: number | null };
-  const facts = { linksToday: db.links_today, linkArrived: b.link_arrived === true, catalogSize: PASS_CATALOG.length, importProofDays: IMPORT_PROOF_DAYS };
+  const facts = { linksToday: db.links_today, linkArrived: b.link_arrived === true, catalogSize: PASS_CATALOG.length, importProofDays: Math.max(IMPORT_PROOF_DAYS, await provenDays(operator)) };
   const code: Partial<Record<SwitchKey, boolean>> = { payments: PAYMENTS_LIVE, list_mail: LIST_MAIL_LIVE };
   if (b.action === 'switch_set') {
     const key = b.key as SwitchKey;
     if (!SWITCHES.some(s => s.key === key) || typeof b.on !== 'boolean' || typeof b.reason !== 'string') return json(400, { error: 'bad request' });
+    if (b.on && SWITCHES.find(s => s.key === key)!.once && b.confirm !== TYPE_ON) return json(422, { error: `Type ${TYPE_ON} to confirm. Nothing was changed.` });
     const lines = b.on ? await launchChecks(key, facts, fetch) : [];
     if (lines.some(l => !l.ok)) return json(422, { error: 'The switch stays off: its launch check did not pass.', lines });
     const set = await rpc('console_switch_set', { p_operator: operator, p_key: key, p_on: b.on, p_checked: b.on, p_reason: b.reason });
@@ -265,7 +285,7 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
   list: () => ['console_list', {}],
   // PRO-WEEK-1: the launch offer window and its counts (counts only); open for 7 days or close early, with a reason.
   pro_week: () => ['console_pro_week', {}],
-  pro_week_set: b => (typeof b.on === 'boolean' && typeof b.reason === 'string' ? ['console_pro_week_set', { p_on: b.on, p_reason: b.reason }] : null),
+  pro_week_set: b => (b.on === true && b.confirm !== TYPE_OPEN ? `Type ${TYPE_OPEN} to confirm. Nothing was changed.` : typeof b.on === 'boolean' && typeof b.reason === 'string' ? ['console_pro_week_set', { p_on: b.on, p_reason: b.reason }] : null),
   // OPS-15 E: one member's page (E3), one list address (E2).
   member_page: b => (typeof b.q === 'string' && b.q.length <= 120 ? ['console_member_page', { p_q: b.q }] : null),
   // CONSOLE-2 part A: the list, and the three actions the database does alone. (OPS-15 E's member_delete is gone: member_erase replaced it.)
@@ -279,6 +299,13 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
   // PROFILE-1: the member app's Contact support messages; mark one answered.
   support_list: () => ['console_support_list', {}],
   support_done: b => (Number.isInteger(b.id) ? ['console_support_done', { p_id: b.id }] : null),
+  support_undo: b => (Number.isInteger(b.id) ? ['console_support_undo', { p_id: b.id }] : null),
+  // CONSOLE-2 part B: the rest of TODAY; the days proven, the last preview and the held rows; and one preview's parsed rows (never its text).
+  today_more: () => ['console_today_more', {}],
+  import_more: () => ['console_import_more', {}],
+  import_preview_log: b => (typeof b.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.date) && (b.session === 'midday' || b.session === 'evening') && Array.isArray(b.rows) && b.rows.length <= 500 && b.rows.every(r => typeof r === 'string')
+    && !!b.new_rows && typeof b.new_rows === 'object' && !Array.isArray(b.new_rows) && Number.isInteger(b.held)
+    ? ['console_import_preview_log', { p_date: b.date, p_session: b.session, p_rows: b.rows, p_new: b.new_rows, p_held: b.held }] : null),
   log: b => (b.before === null || Number.isInteger(b.before) ? ['console_log', { p_before: b.before }] : null),
   // LAUNCH-1 6: the rows are the operator's own file, read in his browser. They go to the database and nowhere else: never to a log.
   roster: () => ['console_roster', {}],
@@ -348,7 +375,7 @@ Deno.serve(async (req: Request) => {
   if (!res.ok) {
     const said = (() => { try { return JSON.parse(text) as { code?: string; message?: string }; } catch { return {}; } })();
     // The funnel and the link count are later migrations: until each is applied the MEMBERS tab still opens, and says it is not counted yet.
-    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week')) return json(200, null);
+    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week' || body!.action === 'today_more' || body!.action === 'import_more' || body!.action === 'import_preview_log')) return json(200, null);
     if (said.code === '42501') { console.warn(`[console-pro] ${user.id}: not an operator (${body!.action})`); return json(403, { error: 'closed' }); }
     console.error(`[console-pro] ${user.id}: ${body!.action} refused (${res.status})`);
     // P0001 = a rule the function states in plain words ("A reason is required."): safe to show the operator.

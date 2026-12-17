@@ -56,7 +56,9 @@ describe('import preview: no write, no board', () => {
   const tab = app.slice(app.indexOf('async function importTab'), app.indexOf('/** OPS-15 C. One card per switch'));
   it('the IMPORT tab reads with the date; it writes only through importWrite and resultCorrect (D2/D3, behind the switch); no generate control', () => {
     expect(tab).toContain('api.importStored(date.i.value)');
-    expect([...tab.matchAll(/api\.(\w+)\(/g)].map(m => m[1]).sort()).toEqual(['freshCode', 'importStored', 'importWrite', 'resultCorrect', 'resultFind']);
+    expect([...tab.matchAll(/api\.(\w+)\(/g)].map(m => m[1]).sort()).toEqual(['freshCode', 'importMore', 'importPreviewLog', 'importStored', 'importWrite', 'resultCorrect', 'resultFind']);
+    // CONSOLE-2 part B: the log of a preview gets the parsed rows and counts, never the paste.
+    expect(tab.slice(tab.indexOf('api.importPreviewLog('), tab.indexOf('.then(readMore)'))).not.toContain('text.value');
     expect(tab).not.toMatch(/generate|compute|regen|slate/i);
     expect(read('console/copy.ts')).toContain('This screen never makes or changes a board.');
   });

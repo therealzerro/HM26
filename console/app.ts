@@ -10,9 +10,11 @@ import { FB_SITE_LINK_LIVE, JOIN_HOST, JOIN_LINK_LIVE } from '../constants/searc
 import { parseSubscriberEmailExport } from '../lib/subscriberEmailParser';
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY, WHERE_PLAY_URL_MAX, WHERE_PLAY_WORDS_MAX } from '../constants/wherePlay';
 import { COPY as C } from './copy';
-import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type LogRow, type OrderRow, type Overview, type People, type PeopleFilter, type ProKind, type SwitchRow } from './types';
+import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type LogRow, type OrderRow, type Overview, type ImportMore, type People, type PeopleFilter, type ProKind, type SupportMessage, type SwitchRow, type TodayMore } from './types';
 import { sampleApi } from './sample';
-import { faultWords, lastFaults, todayLines, todayStamp } from './today';
+import { faultWords, lastFaults, todayLines, todayStamp, todaySummary } from './today';
+import { likelyTypo } from './typo';
+import { TYPE_ON, TYPE_OPEN } from '../supabase/functions/_shared/switches';
 import { correctionTouches, previewImport } from '../lib/importPreview';
 import * as live from './live';
 
@@ -36,22 +38,26 @@ const table = (head: string[], rows: Kid[][], empty: string) => rows.length === 
 
 /** Every write asks for a reason first, in the page (no browser prompt), and says what it is about to do. */
 /** `fresh`: the actions that ask for a code typed for them (SESSION-1). The server refuses them without one. */
-function askReason(what: string, run: (reason: string) => Promise<unknown>, after: () => void, prefill = '', fresh?: ConsoleApi): HTMLElement {
+function askReason(what: string, run: (reason: string) => Promise<unknown>, after: () => void, prefill = '', fresh?: ConsoleApi, typed?: { word: string; note: string }): HTMLElement {
   const code = fresh ? codeField() : null;
   const r = field(P.reasonFor.replace('{what}', what), { type: 'text', maxlength: '200', autocomplete: 'off' });
   r.i.value = prefill;
+  // CONSOLE-2 part B: a one-way step also asks for its word to be typed. The server asks for it again.
+  const word = typed ? field(C.switches.typeIt.replace('{word}', typed.word), { type: 'text', maxlength: '12', autocomplete: 'off', autocapitalize: 'characters' }) : null;
   const said = h('p', { class: 'said', role: 'status' });
-  const box = h('form', { class: 'reason' }, r.el, code ? code.el : '');
+  const box = h('form', { class: 'reason' }, typed ? h('p', { class: 'said once' }, C.switches.once.replace('{what}', typed.note)) : '', r.el, word ? word.el : '', code ? code.el : '');
   const go = h('button', { type: 'submit', class: 'primary' }, P.confirm);
   box.append(h('div', { class: 'row' }, go, button(P.cancel, () => box.remove())), said);
   box.addEventListener('submit', async ev => {
     ev.preventDefault();
     if (r.i.value.trim().length < 3) { said.textContent = P.needReason; return; }
+    if (word && word.i.value.trim().toUpperCase() !== typed!.word) { said.textContent = C.switches.typeWrong.replace('{word}', typed!.word); return; }
     go.disabled = true;
     try { if (fresh) await fresh.freshCode(code!.i.value); await run(r.i.value); after(); } catch (e) { said.textContent = e instanceof Refused ? e.message : 'Try again.'; go.disabled = false; }
   });
   // A pre-filled reason (approve): the focus is on Confirm, so one tap accepts it; the text stays editable.
-  setTimeout(() => (prefill ? go : r.i).focus(), 0);
+  // It never takes the cursor from someone already typing in the form.
+  setTimeout(() => { if (!box.contains(document.activeElement)) (prefill ? go : r.i).focus(); }, 0);
   return box;
 }
 
@@ -117,12 +123,12 @@ async function load<T>(get: () => Promise<T>, host: HTMLElement, onClosed: () =>
   }
 }
 
-async function membersTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
+async function membersTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void, nav: Nav, arg?: NavArg): Promise<void> {
   const M = C.members;
   const got = await load(() => Promise.all([api.members('', 0), api.funnel(30), api.links(), api.boards(), api.plays(), api.invites()]), host, onClosed); if (!got) return;
   const [m, u, k, b, pl, iv] = got;
-  const people = peoplePart(api);
-  host.replaceChildren(people.el, supportPart(api, people.open), listAddressPart(api),
+  const people = peoplePart(api, nav, arg);
+  host.replaceChildren(people, listAddressPart(api),
     h('section', null, h('h2', null, M.totals), h('p', { class: 'totals' }, total(m.total, M.total), total(m.free, M.free), total(m.pro, M.pro), total(m.active_7, M.active7), total(m.active_30, M.active30)),
       h('p', { class: 'fine' }, P.leftOut.replace('{n}', String(m.left_out))), h('p', { class: 'fine' }, M.neverOpened.replace('{n}', String(m.never_opened))), h('p', { class: 'fine' }, M.activeNote)),
     ((k ? h('section', null, h('h2', null, M.links.replace('{n}', String(k.today)).replace('{cap}', String(k.cap))), h('p', { class: 'fine' }, M.linksMore.replace('{n}', String(k.last_24h)).replace('{cap}', String(k.cap))))
@@ -159,17 +165,42 @@ function proWeekCounts(api: ConsoleApi): HTMLElement {
   return box;
 }
 
-/** PROFILE-1: the member app's Contact support messages, open first. Done marks one answered (logged by the server). */
-function supportPart(api: ConsoleApi, open: (q: string, del?: boolean) => void): HTMLElement {
-  const S = C.support, box = h('section', null, h('h2', null, S.title), h('p', { class: 'fine' }, C.loading));
-  const show = () => void api.supportList().then(list => {
-    if (!list) { box.replaceChildren(h('h2', null, S.title), h('p', { class: 'empty' }, S.off)); return; }
-    box.replaceChildren(h('h2', null, S.title), h('p', { class: 'fine' }, S.help),
-      table([S.col.when, S.col.who, S.col.topic, S.col.message, S.col.status], list.map(m => [h('span', { id: 'message-' + m.id, tabindex: '-1' }, when(m.created_at)), button(m.email, () => open(m.account), 'link'), S.topic[m.topic] ?? m.topic, m.body,
-        m.status === 'open' ? h('div', { class: 'row' }, m.topic === 'delete_account' && button(C.people.del, () => open(m.account, true), 'danger'), button(S.done, async () => { try { await api.supportDone(m.id); } catch { /* shown again below */ } show(); })) : S.doneAt.replace('{date}', m.done_at ? when(m.done_at) : '')]), S.none));
-  }).catch(() => box.replaceChildren(h('h2', null, S.title), h('p', { class: 'said' }, C.failed)));
-  show();
-  return box;
+/** Moving between tabs: a message opens its member, a member opens its message, and REQUESTS wears its count. */
+type NavArg = { member?: string; del?: boolean; message?: number };
+interface Nav { go(tab: string, arg?: NavArg): void; unread(n: number): void }
+
+/** CONSOLE-2 part B. REQUESTS: the member app's Contact support messages, newest first. Done and Undo are logged by the server. The console sends no mail: replies are copied. */
+async function requestsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void, nav: Nav, arg?: NavArg): Promise<void> {
+  const S = C.support, M = C.people;
+  const got = await load(() => api.supportList().then(v => ({ v })), host, onClosed); if (!got) return;
+  if (!got.v) { host.replaceChildren(h('section', null, h('h2', null, S.title), h('p', { class: 'empty' }, S.off))); return; }
+  const list = [...got.v].sort((x, y) => Date.parse(y.created_at) - Date.parse(x.created_at));
+  let topic = 'all';
+  const said = h('p', { class: 'said', role: 'status' });
+  const copy = (text: string) => { void navigator.clipboard.writeText(text).then(() => { said.textContent = S.copied; }, () => { said.textContent = C.failed; }); };
+  const plan = (m: SupportMessage) => (m.pro_source === undefined ? '' : !m.pro_source ? M.plan.free : `${m.pro_source === 'trial' ? M.plan.trial : M.plan.pro} (${M.from[m.pro_source] ?? m.pro_source})`);
+  const card = (m: SupportMessage): HTMLElement => {
+    const act = async (run: () => Promise<unknown>) => { said.textContent = ''; try { await run(); m.status = m.status === 'open' ? 'done' : 'open'; m.done_at = m.status === 'done' ? new Date().toISOString() : null; draw(); } catch (e) { said.textContent = e instanceof Refused ? e.message : C.failed; } };
+    return h('article', { class: 'msg ' + m.status, id: 'message-' + m.id, tabindex: '-1' },
+      h('p', { class: 'msg-top' }, h('b', null, S.topic[m.topic] ?? m.topic), h('span', { class: 'at' }, stamp(m.created_at)), h('span', { class: 'state' }, m.status === 'open' ? S.open : S.doneAt.replace('{date}', m.done_at ? when(m.done_at) : ''))),
+      h('p', null, button(m.email, () => nav.go('members', { member: m.account }), 'link'), plan(m) && ` · ${S.plan}: ${plan(m)}`),
+      h('p', { class: 'msg-body' }, m.body),
+      h('div', { class: 'row' }, m.status === 'open' ? button(S.done, () => void act(() => api.supportDone(m.id)), 'primary') : button(S.undo, () => void act(() => api.supportUndo(m.id))),
+        button(S.copyTo, () => copy(m.email)), m.topic === 'delete_account' && m.status === 'open' && button(M.del, () => nav.go('members', { member: m.account, del: true }), 'danger')),
+      h('details', null, h('summary', null, S.replies), ...(S.reply[m.topic] ?? S.reply.other).map(([name, text]) => h('div', { class: 'reply' }, h('b', null, name), h('p', { class: 'msg-body' }, text), button(S.copy, () => copy(text))))));
+  };
+  const rows = h('div', { class: 'msgs' }), chips = h('div', { class: 'row chips', role: 'group', 'aria-label': S.filter }), waiting = h('p', { class: 'totals' });
+  const draw = () => {
+    const open = list.filter(m => m.status === 'open').length;
+    nav.unread(open); waiting.textContent = S.unread.replace('{n}', String(open));
+    chips.replaceChildren(...['all', ...Object.keys(S.topic).filter(t => list.some(m => m.topic === t))].map(t => {
+      const b = button(t === 'all' ? S.all : S.topic[t], () => { topic = t; draw(); }); b.setAttribute('aria-pressed', String(t === topic)); return b; }));
+    const mine = list.filter(m => topic === 'all' || m.topic === topic);
+    rows.replaceChildren(...(mine.length ? mine.map(card) : [h('p', { class: 'empty' }, S.none)]));
+  };
+  draw();
+  host.replaceChildren(h('section', null, h('h2', null, S.title), waiting, h('p', { class: 'fine' }, S.help), chips, said, rows));
+  if (arg?.message) { const row = document.getElementById('message-' + arg.message); row?.scrollIntoView({ block: 'center' }); row?.focus(); }
 }
 
 /** A step that changes something: a plain confirm in the page, what it does, then what happened. */
@@ -184,15 +215,15 @@ function confirmBox(a: Ask, close: () => void, done: (said: string) => void): HT
     go.disabled = no.disabled = true; said.textContent = a.busy ?? C.loading;
     try { done(await a.run()); } catch (e) { said.textContent = e instanceof Refused ? e.message : C.failed; go.disabled = no.disabled = false; }
   });
-  setTimeout(() => f.querySelector<HTMLElement>('input,select,button')?.focus(), 0);
+  setTimeout(() => { if (!f.contains(document.activeElement)) f.querySelector<HTMLElement>('input,select,button')?.focus(); }, 0);
   return f;
 }
 const reasonField = (label: string = P.reason) => field(label, { type: 'text', maxlength: '180', autocomplete: 'off' });
 const needReason = (i: HTMLInputElement) => (i.value.trim().length < 3 ? P.needReason : null);
 const codeField = () => field(C.people.code, { type: 'text', inputmode: 'numeric', pattern: '[0-9]{6}', maxlength: '6', autocomplete: 'one-time-code', required: '' });
 
-/** CONSOLE-2 part A: the list, one member's page and its actions. `open` is what a message's shortcut calls. */
-function peoplePart(api: ConsoleApi): { el: HTMLElement; open: (q: string, del?: boolean) => void } {
+/** CONSOLE-2 part A: the list, one member's page and its actions. `arg` opens one member at once: a message's or an address's shortcut. */
+function peoplePart(api: ConsoleApi, nav: Nav, arg?: NavArg): HTMLElement {
   const M = C.people, R = C.requests;
   const el = h('section', { class: 'people' }, h('h2', null, M.title), h('p', { class: 'fine' }, C.loading));
   const put = (...kids: (Kid | undefined)[]) => el.replaceChildren(...kids.filter((k): k is Node | string => !!k));
@@ -264,8 +295,7 @@ function peoplePart(api: ConsoleApi): { el: HTMLElement; open: (q: string, del?:
         ...fact(M.facts.plays, String(m.plays ?? 0)), ...fact(M.facts.tracked, String(m.stored.member_tracked ?? 0)), ...fact(M.facts.photo, m.photo ? M.yes : M.no)),
       m.pinned && h('p', { class: 'fine' }, M.facts.pin + '.'),
       acts, slot,
-      h('h4', null, M.messages), m.messages?.length ? h('ul', null, ...m.messages.map(x => h('li', null, `${when(x.created_at)} · ${C.support.topic[x.topic] ?? x.topic} · ${x.status} `, button(M.see, () => {
-        const row = document.getElementById('message-' + x.id); row?.scrollIntoView({ block: 'center' }); row?.focus(); }, 'link')))) : h('p', { class: 'empty' }, M.noMessages),
+      h('h4', null, M.messages), m.messages?.length ? h('ul', null, ...m.messages.map(x => h('li', null, `${when(x.created_at)} · ${C.support.topic[x.topic] ?? x.topic} · ${x.status} `, button(M.see, () => nav.go('requests', { message: x.id }), 'link')))) : h('p', { class: 'empty' }, M.noMessages),
       h('h4', null, R.proHistory),
       table([R.proCol.source, R.proCol.status, R.proCol.starts, R.proCol.ends, ''], m.pro_history.map(e => [M.from[e.source] ?? e.source, e.status, e.starts_at ? when(e.starts_at) : '', when(e.expires_at),
         e.id && !m.internal && live(e) ? button(M.end, () => withReason(M.end, [M.endHelp], M.end, async why => { await api.end(e.id!, why); return M.endDone; }, true)) : '']), R.noPro),
@@ -273,8 +303,8 @@ function peoplePart(api: ConsoleApi): { el: HTMLElement; open: (q: string, del?:
       h('h4', null, R.stored), h('ul', null, ...Object.entries(m.stored).filter(([, n]) => n > 0).map(([k, n]) => h('li', null, `${R.storedNames[k] ?? k}: ${n}`))));
     if (del && !m.internal) erase();
   };
-  void list();
-  return { el, open: (who, del) => { void open(who, del).then(() => el.scrollIntoView({ block: 'start' })); } };
+  if (arg?.member) void open(arg.member, arg.del); else void list();
+  return el;
 }
 
 /** OPS-15 E2: one list address. Each change: a reason, logged by the server. */
@@ -395,13 +425,14 @@ async function howtoTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
   const on = box(W.on, r.on), paid = box(W.paid, r.paid);
   const said = h('p', { class: 'said', role: 'status' }), slot = h('div', null);
   const preview = h('div', { class: 'preview' });
+  /** Exactly what a member gets: no button at all while it is off. */
+  const look = (v: { on: boolean; words: string; paid: boolean }): HTMLElement[] => (v.on ? [h('p', { class: 'button-look' }, v.words.trim() || WHERE_PLAY_COPY.wordsDefault), h('p', { class: 'fine' }, WHERE_PLAY_COPY.availability), ...(v.paid ? [h('p', { class: 'fine' }, WHERE_PLAY_COPY.paidLine)] : [])] : []);
+  const live = r.on && !!r.url;
   const draw = () => {
     const bad = (url.i.value.trim() || on.i.checked ? urlRefusal(url.i.value) : null) ?? wordsRefusal(words.i.value);
     said.textContent = bad ?? '';
     preview.replaceChildren(h('p', null, h('b', null, on.i.checked ? W.stateOn : W.stateOff)),
-      h('p', { class: 'button-look' }, words.i.value.trim() || WHERE_PLAY_COPY.wordsDefault),
-      h('p', { class: 'fine' }, WHERE_PLAY_COPY.availability),
-      ...(paid.i.checked ? [h('p', { class: 'fine' }, WHERE_PLAY_COPY.paidLine)] : []));
+      ...look({ on: on.i.checked, words: words.i.value, paid: paid.i.checked }));
     return bad;
   };
   for (const x of [url.i, words.i, on.i, paid.i]) x.addEventListener('input', () => { draw(); });
@@ -414,31 +445,52 @@ async function howtoTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
     slot.replaceChildren(askReason(W.title, why => api.wherePlaySet(v, why), again, W.reason)); slot.scrollIntoView({ block: 'nearest' });
   });
   draw();
-  host.replaceChildren(h('section', null, h('h2', null, W.title), h('p', { class: 'fine' }, W.note),
+  host.replaceChildren(h('section', { class: 'switches' }, h('h2', null, W.now), h('article', { class: 'switch ' + (live ? 'on' : 'off') }, h('h3', null, h('span', { class: 'state' }, live ? W.live : W.notLive)), h('p', null, live ? W.liveSaid.replace('{url}', r.url!) : W.notLiveSaid), ...look({ on: live, words: r.words, paid: r.paid }))),
+    h('section', null, h('h2', null, W.title), h('p', { class: 'fine' }, W.note),
     h('p', { class: 'fine' }, r.changed_at ? W.changed.replace('{at}', stamp(r.changed_at)).replace('{by}', r.changed_by ?? '') : W.never), form, slot,
     h('h2', null, W.preview), preview,
     h('p', { class: 'fine' }, W.always.replace('{line}', WHERE_PLAY_COPY.availability)), h('p', { class: 'fine' }, W.paidNote.replace('{line}', WHERE_PLAY_COPY.paidLine))));
 }
 
 /** OPS-15 B: one read when opened and on Refresh. No timer. Read-only: no control here changes anything. */
-async function todayTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
+async function todayTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void, nav: Nav): Promise<void> {
   const T = C.today;
-  const got = await load(() => api.today().then(v => ({ v })), host, onClosed); if (!got) return;   // failed: load has said so
-  const t = got.v;
+  // The two reads are apart on purpose: if the second one fails, the first is still shown.
+  const got = await load(() => Promise.all([api.today(), api.todayMore().catch(() => undefined)]).then(([v, more]) => ({ v, more })), host, onClosed); if (!got) return;   // failed: load has said so
+  const t = got.v, more = got.more;
+  if (more) nav.unread(more.unread);
   // Refresh reads again into this same panel (the tab bar owns the panel; switching tabs detaches it, so a late answer lands nowhere).
-  const again = button(T.refresh, () => { host.replaceChildren(h('p', { class: 'fine', role: 'status' }, T.reading)); void todayTab(api, host, onClosed); });
+  const again = button(T.refresh, () => { host.replaceChildren(h('p', { class: 'fine', role: 'status' }, T.reading)); void todayTab(api, host, onClosed, nav); });
   if (!t) { host.replaceChildren(h('section', null, h('h2', null, T.title), h('p', { class: 'empty' }, T.off), again)); return; }
-  const lines = todayLines(t, Date.now());
+  const lines = todayLines(t, Date.now(), more), sum = todaySummary(lines);
   const faults = lastFaults(t);
-  host.replaceChildren(h('section', { class: 'today' }, h('h2', null, T.title),
+  host.replaceChildren(h('section', { class: 'today' }, h('h2', null, T.title), h('p', { class: 'answer ' + (sum.fine ? 'fine-day' : 'needs'), role: 'status' }, sum.said), more === undefined && h('p', { class: 'said' }, T.moreFailed),
     h('ul', { class: 'lines' }, ...lines.map(l => h('li', { class: 'line ' + l.state },
       h('span', { class: 'state' }, T.state[l.state]), h('span', { class: 'what' }, h('b', null, l.label), h('span', null, l.said))))),
     h('h2', null, T.lastFive),
     faults.length ? h('ul', { class: 'faults' }, ...faults.map(f => h('li', null, h('b', null, todayStamp(f.at)), ' ', faultWords(f)))) : h('p', { class: 'empty' }, T.noFaults),
-    h('p', { class: 'fine' }, T.read.replace('{at}', todayStamp(t.read_at))), again));
+    h('p', { class: 'fine' }, T.read.replace('{at}', todayStamp(t.read_at))), again), ...(more ? todayMoreParts(more, api, nav) : []));
 }
 
-/** OPS-15 D1. Preview: the paste is parsed here with the app's parser and typo guard; only the date is sent to read. D2/D3 write only behind the import_write switch. No generate control. */
+/** CONSOLE-2 part B: under the lines, the addresses to help and 14 days of counts. One action: a new sign-in link, asked first and logged by the server as on the member's page. */
+function todayMoreParts(m: TodayMore, api: ConsoleApi, nav: Nav): HTMLElement[] {
+  const T = C.today, K = T.whoCol;
+  const sum = (k: 'made' | 'came' | 'week' | 'pro') => m.counts.reduce((n, d) => n + d[k], 0);
+  const line = (a: string, d: { made: number; came: number; week: number; pro: number }) => h('tr', null, h('th', { scope: 'row' }, a), ...[d.made, d.came, d.week, d.pro].map(n => h('td', null, String(n))));
+  const out: HTMLElement[] = [];
+  const send = (w: TodayMore['waiting'][number]) => {
+    const slot = h('div', { class: 'send' }), rest = () => slot.replaceChildren(button(T.sendLink, ask));
+    const ask = () => slot.replaceChildren(confirmBox({ title: T.sendAsk.replace('{email}', w.email), go: T.sendGo, run: async () => { await api.memberLink(w.account); return C.people.linkSent.replace('{email}', w.email); } }, rest, said => slot.replaceChildren(h('p', { class: 'said', role: 'status' }, said))));
+    rest(); return slot;
+  };
+  if (m.waiting.length) out.push(h('section', null, h('h2', null, T.waitingTitle), h('p', { class: 'fine' }, T.waitingHelp), table([K.email, K.at, K.typo, ''], m.waiting.map(w => [button(w.email, () => nav.go('members', { member: w.account }), 'link'), todayStamp(w.sent_at), likelyTypo(w.email) ?? '', send(w)]), '')));
+  out.push(h('section', null, h('h2', null, T.countsTitle), h('p', { class: 'fine' }, T.countsHelp), h('table', { class: 'tight' },
+    h('thead', null, h('tr', null, ...[T.countsCol.day, T.countsCol.made, T.countsCol.came, T.countsCol.week, T.countsCol.pro].map(x => h('th', { scope: 'col' }, x)))),
+    h('tbody', null, line(T.countsTotal, { made: sum('made'), came: sum('came'), week: sum('week'), pro: sum('pro') }), ...m.counts.map(d => line(d.day.slice(5), d))))));
+  return out;
+}
+
+/** OPS-15 D1. Preview: the paste is parsed here with the app's parser and typo guard; only the date is sent to read, and after it the parsed rows (never the text), to count the days the preview matched. D2/D3 write only behind the import_write switch. No generate control. */
 async function importTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
   const I = C.importer;
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
@@ -456,6 +508,7 @@ async function importTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
     if (!got.v) { out.replaceChildren(h('p', { class: 'empty' }, I.off)); return; }
     const session = ses.value as 'midday' | 'evening';
     const p = previewImport(text.value, { date: date.i.value, session }, got.v.rows, got.v.guard_on, today);
+    if (p.keep.length) void api.importPreviewLog({ date: p.draw.date, session, rows: p.keep.map(r => `${r.jurisdiction}|${r.game}|${r.result_digits}`), new_rows: Object.fromEntries(p.byState.filter(r => r.new).map(r => [r.state, r.new])), held: p.held.length }).then(readMore).catch(() => undefined);
     const S = session === 'midday' ? I.midday : I.evening;
     const list = (title: string, items: string[]) => h('section', null, h('h3', null, title), items.length ? h('ul', null, ...items.map(x => h('li', null, x))) : h('p', { class: 'empty' }, I.none));
     out.replaceChildren(
@@ -532,8 +585,26 @@ async function importTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
       return h('div', null, pick, slot);
     }));
   });
-  host.replaceChildren(h('section', null, h('h2', null, I.title), h('p', { class: 'said' }, I.previewOnly), h('p', { class: 'fine' }, I.noBoards), form, out),
+  const more = h('div', null);
+  const readMore = () => api.importMore().then(m => { more.replaceChildren(...importMoreParts(m)); }).catch(() => { more.replaceChildren(h('section', null, h('p', { class: 'said' }, C.failed))); });
+  host.replaceChildren(h('section', null, h('h2', null, I.title), h('p', { class: 'said' }, I.previewOnly), h('p', { class: 'fine' }, I.noBoards), form, out), more,
     h('section', null, h('h2', null, I.fix), h('p', { class: 'fine' }, I.fixHelp), fixForm, fixOut));
+  void readMore();
+}
+
+/** CONSOLE-2 part B: days proven toward three, the last preview, and every held row still open, in one list. Read only. */
+function importMoreParts(m: ImportMore | null): HTMLElement[] {
+  const I = C.importer;
+  if (!m) return [h('section', null, h('h2', null, I.proof), h('p', { class: 'empty' }, I.proofOff))];
+  const name = (s: string) => (s === 'midday' ? I.midday : I.evening);
+  const part = (d: ImportMore['days'][number], s: string) => { const p = d.parts.find(x => x.session === s); return !p ? I.proofNoPart : !p.only_preview && !p.only_stored && p.stored ? I.proofSame.replace('{n}', String(p.stored)) : I.proofDiff.replace('{n}', String(p.kept)).replace('{of}', String(p.stored)).replace('{a}', String(p.only_preview)).replace('{b}', String(p.only_stored)); };
+  const l = m.last, made = Object.entries(l?.new_rows ?? {}), n = made.reduce((t, [, x]) => t + x, 0);
+  return [h('section', null, h('h2', null, I.proof), h('p', { class: 'totals' }, h('b', null, I.proofCount.replace('{n}', String(Math.min(m.proven, m.needed))).replace('{of}', String(m.needed)))), h('p', { class: 'fine' }, I.proofHelp.replace('{of}', String(m.needed))),
+      table([I.proofCol.day, I.proofCol.midday, I.proofCol.evening, I.proofCol.proven], m.days.map(d => [d.day, part(d, 'midday'), part(d, 'evening'), d.proven ? I.yes : I.no]), I.proofNone)),
+    h('section', null, h('h2', null, I.last), ...(l ? [h('p', null, I.lastSaid.replace('{at}', stamp(l.at)).replace('{date}', l.day).replace('{session}', name(l.session)).replace('{rows}', String(l.kept)).replace('{held}', String(l.held))),
+      h('p', null, n ? I.lastNew.replace('{n}', String(n)).replace('{list}', made.map(([s, x]) => (x > 1 ? `${s} ${x}` : s)).join(', ')) : I.lastNothing)] : [h('p', { class: 'empty' }, I.lastNone)])),
+    h('section', null, h('h2', null, I.heldAll), ...(m.held.length ? [h('ul', null, ...m.held.map(x => h('li', null, I.heldAllLine.replace('{date}', x.day).replace('{session}', name(x.session)).replace('{state}', x.state).replace('{digits}', x.digits).replace('{detail}', x.detail)))),
+      m.held_total > m.held.length && h('p', { class: 'fine' }, I.heldMore.replace('{n}', String(m.held.length)).replace('{of}', String(m.held_total))), h('p', { class: 'fine' }, I.heldWhere)] : [h('p', { class: 'empty' }, I.heldNone)]))];
 }
 
 /** OPS-15 C. One card per switch: what it does, where it is read, on or off, its launch check, and one change control. */
@@ -550,11 +621,11 @@ async function switchesTab(api: ConsoleApi, host: HTMLElement, onClosed: () => v
       const arrived = h('input', { type: 'checkbox' });
       const name = r.code;
       const change = button(r.on ? S.turnOff : S.turnOn, () => slot.replaceChildren(
-        askReason(S.what[r.on ? 'off' : 'on'].replace('{name}', name), why => api.switchSet(r.key, !r.on, why, arrived.checked), again, '', api)), r.on ? '' : 'primary');
+        askReason(S.what[r.on ? 'off' : 'on'].replace('{name}', name), why => api.switchSet(r.key, !r.on, why, arrived.checked, !r.on && r.once ? TYPE_ON : ''), again, '', api, !r.on && r.once ? { word: TYPE_ON, note: r.once } : undefined)), r.on ? '' : 'primary');
       const cv = codeValue(r);
       return h('article', { class: 'switch ' + (r.on ? 'on' : 'off') },
         h('h3', null, h('span', { class: 'state' }, S.state[r.on ? 'on' : 'off']), ' ', name),
-        h('p', null, r.does),
+        h('p', null, r.does), r.once ? h('p', { class: 'fine' }, S.once.replace('{what}', r.once)) : '',
         h('p', { class: 'fine' }, S[r.read].replace('{where}', r.where)),
         cv === null ? '' : h('p', { class: 'fine' }, (r.read === 'run' ? S.codeLid : S.codeSays).replace('{v}', cv ? S.state.on : S.state.off)),
         h('h4', null, S.check),
@@ -571,31 +642,44 @@ async function proWeekCard(api: ConsoleApi, again: () => void): Promise<HTMLElem
   let c; try { c = await api.proWeek(); } catch { return ''; }
   if (!c) return h('article', { class: 'switch off' }, h('h3', null, W.title), h('p', { class: 'empty' }, W.off));
   const w = c.window, slot = h('div', null);
-  const change = button(w.open ? W.close : W.open, () => slot.replaceChildren(askReason(W.what[w.open ? 'off' : 'on'], why => api.proWeekSet(!w.open, why), again)), w.open ? '' : 'primary');
+  const change = button(w.open ? W.close : W.open, () => slot.replaceChildren(askReason(W.what[w.open ? 'off' : 'on'], why => api.proWeekSet(!w.open, why, w.open ? '' : TYPE_OPEN), again, '', undefined, w.open ? undefined : { word: TYPE_OPEN, note: W.once })), w.open ? '' : 'primary');
+  // CONSOLE-2 part B: the site and the join page read the offer when they are built, so each owes one publish after it closes.
+  const pub = w.ends_at ? await api.today().then(t => t?.publishes?.good ?? null, () => null) : null;
+  const owed = (k: 'site' | 'join') => { const at = pub?.[k]?.at; return Date.now() < Date.parse(w.ends_at!) ? W.owedWait : !pub ? W.owedUnknown : at && Date.parse(at) > Date.parse(w.ends_at!) ? W.owedDone.replace('{at}', stamp(at)) : W.owedNow; };
   return h('article', { class: 'switch ' + (w.open ? 'on' : 'off') },
     h('h3', null, h('span', { class: 'state' }, C.switches.state[w.open ? 'on' : 'off']), ' ', W.title),
     h('p', null, W.does),
     h('p', null, h('b', null, w.starts_at && w.ends_at ? (w.open ? W.window : W.closedSince).replace('{from}', stamp(w.starts_at)).replace('{to}', stamp(w.ends_at)) : W.never)),
+    w.ends_at ? h('div', null, h('p', { class: 'fine' }, W.owedTitle + ':'), h('ul', { class: 'check' }, ...(['site', 'join'] as const).map(k => h('li', { class: owed(k) === W.owedNow ? 'fail' : '' }, h('b', null, owed(k)), ' ' + W.owed[k])))) : '',
     h('p', { class: 'fine' }, W.reads), change, slot);
 }
 
-const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void) => Promise<void>> = { today: todayTab, import: importTab, switches: switchesTab, pro: proTab, members: membersTab, roster: rosterTab, list: listTab, log: logTab, payments: paymentsTab, howto: howtoTab };
+const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void, nav: Nav, arg?: NavArg) => Promise<void>> = { today: todayTab, requests: requestsTab, import: importTab, switches: switchesTab, pro: proTab, members: membersTab, roster: rosterTab, list: listTab, log: (a, b, c) => logTab(a, b, c), payments: paymentsTab, howto: howtoTab };
 function shell(api: ConsoleApi, account: string, onSignOut: (everywhere: boolean) => void, onClosed: () => void): void {
   let body = h('main', null);
-  const tabs = Object.entries(C.tabs).map(([k, label]) => {
-    const b = button(label, () => {
-      tabs.forEach(t => t.setAttribute('aria-selected', String(t === b)));
-      // A fresh panel each time, so a slow answer for one tab can never land in another.
-      const next = h('main', null); body.replaceWith(next); body = next;
-      void TABS[k](api, next, onClosed);
-    });
+  const names = Object.keys(C.tabs) as (keyof typeof C.tabs)[];
+  const go = (k: string, arg?: NavArg) => {
+    tabs.forEach((t, i) => t.setAttribute('aria-selected', String(names[i] === k)));
+    tabs[names.indexOf(k as typeof names[number])]?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    // A fresh panel each time, so a slow answer for one tab can never land in another.
+    const next = h('main', null); body.replaceWith(next); body = next;
+    void TABS[k](api, next, onClosed, nav, arg);
+  };
+  const tabs = names.map(k => {
+    const b = button(C.tabs[k], () => go(k));
     b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === 'today'));
     return b;
   });
-  show(__SAMPLE__ && h('p', { class: 'sample', role: 'note' }, C.sample),
-    h('header', null, h('h1', null, C.title), h('span', { class: 'who' }, account), button(C.gate.signOut, () => onSignOut(false)), button(C.gate.signOutAll, () => onSignOut(true))),
+  const nav: Nav = { go, unread: n => { const b = tabs[names.indexOf('requests')]; b.replaceChildren(C.tabs.requests, n ? h('span', { class: 'count' }, String(n)) : ''); } };
+  // CONSOLE-2 part B: who is signed in, and when the second step is asked again. Read from the token on this device; no call to the server.
+  const left = h('span', { class: 'left' });
+  const tick = () => { const ms = (api.codeUntil() ?? 0) - Date.now(), m = Math.floor(ms / 60000);
+    left.textContent = api.codeUntil() === null ? '' : m < 1 ? C.gate.codeSoon : C.gate.codeIn.replace('{t}', C.gate.hm.replace('{h}', String(Math.floor(m / 60))).replace('{m}', String(m % 60))); };
+  tick(); const timer = setInterval(() => { if (left.isConnected) tick(); else clearInterval(timer); }, 30_000);
+  show(h('div', { class: 'opbar' }, h('b', null, C.gate.asOperator), h('span', { class: 'who' }, account), left), __SAMPLE__ && h('p', { class: 'sample', role: 'note' }, C.sample),
+    h('header', null, h('h1', null, C.title), button(C.gate.signOut, () => onSignOut(false)), button(C.gate.signOutAll, () => onSignOut(true))),
     h('nav', { role: 'tablist' }, ...tabs), body);
-  void todayTab(api, body, onClosed);
+  void todayTab(api, body, onClosed, nav);
 }
 
 const closed = () => gate(h('div', { class: 'gate' }, h('h1', null, C.gate.closed), h('p', null, C.gate.closedHelp)));

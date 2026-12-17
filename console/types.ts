@@ -27,7 +27,20 @@ export type MemberPage = { found: false } | {
   stored: Record<string, number>;
 };
 /** PROFILE-1: one Contact support message from the member app. */
-export interface SupportMessage { id: number; created_at: string; topic: 'signin' | 'pro' | 'results' | 'other' | 'email_change' | 'delete_account'; body: string; email: string; account: string; status: 'open' | 'done'; done_at: string | null }
+export interface SupportMessage { id: number; created_at: string; topic: 'signin' | 'pro' | 'results' | 'other' | 'email_change' | 'delete_account'; body: string; email: string; account: string; status: 'open' | 'done'; done_at: string | null;
+  /** CONSOLE-2 part B. Missing until its migration is applied; null = Free. */ pro_source?: string | null }
+/** CONSOLE-2 part B: the rest of TODAY. Addresses are for the operator's own screen only. */
+export interface TodayMore {
+  reels: { ready: number; posted: number; last_at: string | null }; accounts: { made: number; came: number };
+  waiting: { email: string; account: string; sent_at: string }[]; unread: number;
+  counts: { day: string; made: number; came: number; week: number; pro: number }[];
+}
+export interface ImportMore {
+  proven: number; needed: number;
+  days: { day: string; proven: boolean; parts: { session: 'midday' | 'evening'; kept: number; stored: number; only_preview: number; only_stored: number }[] }[];
+  last: { at: string; day: string; session: 'midday' | 'evening'; kept: number; new_rows: Record<string, number>; held: number } | null;
+  held_total: number; held: { at: string; state: string; day: string; session: string; digits: string; detail: string }[];
+}
 export type ListAddress = { found: false; no_list?: boolean } | { found: true; id: number; email: string; joined: string; unsubscribed_at: string | null; source_page: string; source_tag: string | null };
 export interface Grading { ok: boolean; hits: number; errors: number }
 export interface ImportWritten { import_id: string | null; written: number; held: number; page_only: number; repeats: number; conflicts?: number; other_holds?: number; grading: Grading & { skipped?: boolean } }
@@ -39,7 +52,7 @@ export interface ResultFound {
 }
 /** OPS-15 C: one switch as console-pro reports it. `in_code` = the value in code where the server can see it (null = it cannot). */
 export interface SwitchRow {
-  key: 'fb_site_link' | 'join_link' | 'payments' | 'list_mail' | 'import_write'; code: string; does: string; read: 'build' | 'run'; where: string;
+  key: 'fb_site_link' | 'join_link' | 'payments' | 'list_mail' | 'import_write'; code: string; does: string; read: 'build' | 'run'; where: string; once?: string;
   on: boolean; changed_at: string | null; changed_by: string | null; in_code: boolean | null; check: { what: string; ok: boolean; note: string }[];
 }
 /** OPS-15 B: the TODAY read. Publishes come from GitHub through console-pro; null when it could not read them. */
@@ -52,7 +65,8 @@ export interface ConsoleToday {
              last_at: string | null; graded_at: string | null; graded: boolean; grade_errors: boolean }[];
   links: { today: number; cap: number } | null; claims: number; roster: { on_roster: number; signed_in: number } | null;
   faults: TodayFault[];
-  publishes: { site: PubRun | null; app: PubRun | null; failed: TodayFault[] } | null;
+  /** `join`, `good` and `behind` (commits on main since the last good site publish) came with CONSOLE-2 part B. */
+  publishes: { site: PubRun | null; app: PubRun | null; failed: TodayFault[]; join?: PubRun | null; good?: { site: PubRun | null; join: PubRun | null }; behind?: number | null } | null;
 }
 /** WEB-2 section 4: the Played log, counts only. */
 export interface ConsolePlays { members: number; sharing: number; by_day: { key: string; logged: number; matched: number; straight: number }[] }
@@ -91,7 +105,7 @@ export interface ConsoleApi {
   members(q: string, page: number): Promise<Members>;
   /** PRO-WEEK-1. null = migration not applied. */
   proWeek(): Promise<ProWeekCounts | null>;
-  proWeekSet(on: boolean, reason: string): Promise<{ open: boolean; starts_at: string | null; ends_at: string | null }>;
+  proWeekSet(on: boolean, reason: string, confirm: string): Promise<{ open: boolean; starts_at: string | null; ends_at: string | null }>;
   /** OPS-15 E. null = migration not applied. */
   memberPage(q: string): Promise<MemberPage | null>;
   /** CONSOLE-2 part A. people: null = migration not applied. Every other one is refused in plain words until then. */
@@ -110,6 +124,14 @@ export interface ConsoleApi {
   /** PROFILE-1. Null until its migration is applied. */
   supportList(): Promise<SupportMessage[] | null>;
   supportDone(id: number): Promise<{ done: number }>;
+  /** CONSOLE-2 part B. */
+  supportUndo(id: number): Promise<{ open: number }>;
+  todayMore(): Promise<TodayMore | null>;
+  importMore(): Promise<ImportMore | null>;
+  /** Keeps the parsed rows of one preview ('state|game|digits'), so the days it matched can be counted. Never the pasted text. */
+  importPreviewLog(a: { date: string; session: 'midday' | 'evening'; rows: string[]; new_rows: Record<string, number>; held: number }): Promise<unknown>;
+  /** When the authenticator code will be asked for again, ms; null = not known. */
+  codeUntil(): number | null;
   /** P4. Null until its migration is applied. */
   funnel(days: number): Promise<Funnel | null>;
   /** LAUNCH-1 2e. Null until its migration is applied. */
@@ -134,7 +156,7 @@ export interface ConsoleApi {
   resultCorrect(id: string, old: string, next: string, reason: string): Promise<{ date: string; session: string; grading: Grading }>;
   /** OPS-15 C. Null until its migration is applied. */
   switches(): Promise<{ rows: SwitchRow[] } | null>;
-  switchSet(key: SwitchRow['key'], on: boolean, reason: string, linkArrived: boolean): Promise<unknown>;
+  switchSet(key: SwitchRow['key'], on: boolean, reason: string, linkArrived: boolean, confirm: string): Promise<unknown>;
   /** OPS-15 B. Null until its migration is applied. */
   today(): Promise<ConsoleToday | null>;
   /** WEB-2 section 4: plays logged and matched per day. Null until its migration is applied. */

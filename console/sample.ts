@@ -4,8 +4,8 @@
  * screens can be exercised. It is compiled into the SAMPLE build only (console/build.ts --sample).
  */
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY } from '../constants/wherePlay';
-import { SWITCHES } from '../supabase/functions/_shared/switches';   // sample only: the real text of each switch
-import { Refused, type WherePlayRow, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberPage, type MemberRow, type OrderRow, type PeopleFilter, type Person, type ProKind } from './types';
+import { SWITCHES, TYPE_ON, TYPE_OPEN } from '../supabase/functions/_shared/switches';   // sample only: the real text of each switch
+import { Refused, type WherePlayRow, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberPage, type MemberRow, type OrderRow, type PeopleFilter, type Person, type ProKind, type SupportMessage } from './types';
 
 const day = 86_400_000;
 const iso = (offsetDays: number, now: number) => new Date(now + offsetDays * day).toISOString();
@@ -49,6 +49,13 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
   // LAUNCH-1 7b: off and empty, as the migration leaves it. The same rules as console-pro and the database.
   let where: WherePlayRow = { url: null, words: WHERE_PLAY_COPY.wordsDefault, on: false, paid: false, changed_at: null, changed_by: null };
   const switchesOn = new Set<string>();   // OPS-15 C
+  const TYPO = 'sample.typo@gmial.com';   // invented: the one mistyped address, so the screen can point at it
+  const messages: SupportMessage[] = [
+      { id: 4, created_at: '2026-12-17T14:20:00Z', topic: 'delete_account' as const, body: 'Please delete my account.', email: member(12).email, account: member(12).account, status: 'open' as const, done_at: null, pro_source: null },
+      { id: 3, created_at: '2026-12-17T13:05:00Z', topic: 'signin' as const, body: 'The link opens but I am not signed in.', email: member(1).email, account: 'B2C3D4E5', status: 'open' as const, done_at: null, pro_source: null },
+      { id: 2, created_at: '2026-12-17T12:40:00Z', topic: 'email_change' as const, body: 'Please change my email to the new address I use now.', email: member(0).email, account: 'A1B2C3D4', status: 'open' as const, done_at: null, pro_source: null },
+      { id: 1, created_at: '2026-12-16T20:10:00Z', topic: 'results' as const, body: 'Ohio evening is missing.', email: member(2).email, account: 'C3D4E5F6', status: 'done' as const, done_at: '2026-12-16T21:00:00Z', pro_source: null },
+  ];
   const sampleWeek: { open: boolean; starts_at: string | null; ends_at: string | null } = { open: false, starts_at: null, ends_at: null };   // PRO-WEEK-1
   return {
     writes,
@@ -120,8 +127,8 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     // PRO-WEEK-1, sample: invented counts; opening sets a 7-day window in the sample only.
     proWeek: async () => ({ window: { ...sampleWeek }, started: 41, running: 38, ended: 3, paid: 2,
       by_day: [{ day: '2026-12-18', started: 29, ended: 0, paid: 1 }, { day: '2026-12-17', started: 12, ended: 0, paid: 1 }] }),
-    proWeekSet: async (on: boolean, reason: string) => {
-      need(reason);
+    proWeekSet: async (on: boolean, reason: string, confirm: string) => {
+      need(reason); if (on && confirm !== TYPE_OPEN) throw new Refused(`Type ${TYPE_OPEN} to confirm. Nothing was changed.`, 422);
       if (on === sampleWeek.open) throw new Refused(on ? 'The Pro week offer is already open.' : 'The Pro week offer is already closed.', 422);
       const now = new Date();
       sampleWeek.open = on; sampleWeek.starts_at = on ? now.toISOString() : sampleWeek.starts_at;
@@ -163,13 +170,21 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
       old.forEach(p => gone.add(p.account)); return { deleted: old.length };
     },
     listFind: async (email: string) => (/@/.test(email) ? { found: true as const, id: 41, email: email.trim().toLowerCase(), joined: '2026-11-19T12:00:00Z', unsubscribed_at: null, source_page: 'join', source_tag: null } : { found: false as const }),
-    supportList: async () => [
-      { id: 4, created_at: '2026-12-17T14:20:00Z', topic: 'delete_account' as const, body: 'Please delete my account.', email: member(12).email, account: member(12).account, status: 'open' as const, done_at: null },
-      { id: 3, created_at: '2026-12-17T13:05:00Z', topic: 'signin' as const, body: 'The link opens but I am not signed in.', email: member(1).email, account: 'B2C3D4E5', status: 'open' as const, done_at: null },
-      { id: 2, created_at: '2026-12-17T12:40:00Z', topic: 'email_change' as const, body: 'Please change my email to the new address I use now.', email: member(0).email, account: 'A1B2C3D4', status: 'open' as const, done_at: null },
-      { id: 1, created_at: '2026-12-16T20:10:00Z', topic: 'results' as const, body: 'Ohio evening is missing.', email: member(2).email, account: 'C3D4E5F6', status: 'done' as const, done_at: '2026-12-16T21:00:00Z' },
-    ],
-    supportDone: async (id: number) => ({ done: id }),
+    supportList: async () => messages.map(m => ({ ...m })),
+    supportDone: async (id: number) => { const m = messages.find(x => x.id === id && x.status === 'open'); if (!m) throw new Refused('That message is not open. Nothing was changed.', 422); m.status = 'done'; m.done_at = new Date(now).toISOString(); return { done: id }; },
+    supportUndo: async (id: number) => { const m = messages.find(x => x.id === id && x.status === 'done'); if (!m) throw new Refused('That message is not done. Nothing was changed.', 422); m.status = 'open'; m.done_at = null; return { open: id }; },
+    // CONSOLE-2 part B, sample: invented counts and addresses.
+    todayMore: async () => ({ reels: { ready: 6, posted: 4, last_at: new Date(now - 2 * 3600e3).toISOString() }, accounts: { made: 6, came: 21 },
+      waiting: [{ email: TYPO, account: member(3).account, sent_at: new Date(now - 1800e3).toISOString() }, { email: 'member4@example.com', account: member(4).account, sent_at: new Date(now - 5400e3).toISOString() }],
+      unread: messages.filter(m => m.status === 'open').length,
+      counts: [6, 9, 4, 7, 5, 3, 8, 2, 4, 1, 3, 2, 0, 1].map((made, i) => ({ day: iso(-i, now).slice(0, 10), made, came: Math.max(0, made - 1 - (i % 2)), week: Math.max(0, made - 2 - (i % 2)), pro: made > 5 ? 1 : 0 })) }),
+    importMore: async () => ({ proven: 1, needed: 3, days: [
+        { day: iso(-1, now).slice(0, 10), proven: true, parts: [{ session: 'midday' as const, kept: 35, stored: 35, only_preview: 0, only_stored: 0 }, { session: 'evening' as const, kept: 41, stored: 41, only_preview: 0, only_stored: 0 }] },
+        { day: iso(-2, now).slice(0, 10), proven: false, parts: [{ session: 'midday' as const, kept: 34, stored: 35, only_preview: 0, only_stored: 1 }] }],
+      last: { at: new Date(now - 3600e3).toISOString(), day: iso(0, now).slice(0, 10), session: 'midday' as const, kept: 34, new_rows: { AR: 1, WI: 1 }, held: 1 },
+      held_total: 2, held: [{ at: iso(0, now), state: 'GA', day: iso(0, now).slice(0, 10), session: 'midday', digits: '654', detail: 'stored value is 456' }, { at: iso(-1, now), state: 'OH', day: iso(-1, now).slice(0, 10), session: 'evening', digits: '118', detail: 'stored value is 181' }] }),
+    importPreviewLog: async () => ({ kept: true }),
+    codeUntil: () => now + (23 * 60 + 10) * 60e3,
     listRemove: async (id: number, what: 'unsubscribe' | 'delete', reason: string) => { need(reason); return { done: what, id }; },
     list: async () => {
       const n = Array.from({ length: 41 }, (_, i) => i);
@@ -182,7 +197,8 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
       check: s.key === 'join_link' ? [{ what: 'the join page is on the real domain', ok: true, note: '' }]
         : s.key === 'fb_site_link' ? [{ what: 'the site is on the real domain', ok: false, note: 'no answer' }, { what: 'a sign-in link arrives', ok: false, note: 'ask for one on the join page, open it on your phone, then tick the box' }]
         : [{ what: 'the launch check', ok: false, note: 'not ruled yet' }] })) }),
-    switchSet: async (key: string, on: boolean, reason: string) => {
+    switchSet: async (key: string, on: boolean, reason: string, _arrived: boolean, confirm: string) => {
+      if (on && SWITCHES.find(x => x.key === key)?.once && confirm !== TYPE_ON) throw new Refused(`Type ${TYPE_ON} to confirm. Nothing was changed.`, 422);
       if (reason.trim().length < 3) throw new Refused('A reason is required.', 422);
       if (on && key !== 'join_link') throw new Refused('The switch stays off: its launch check did not pass.', 422);
       if (on) switchesOn.add(key); else switchesOn.delete(key); return { ok: true };
@@ -216,7 +232,8 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
         ],
         links: { today: 41, cap: 300 }, claims: 2, roster: { on_roster: 120, signed_in: 87 },
         faults: [{ at: t(50), what: 'grading' as const, date: '2026-12-15', errors: 1, first: 'scope evening: timeout' }],
-        publishes: { site: { at: t(3), status: 'completed', conclusion: 'success', sha: 'c0ffee1' }, app: { at: t(20), status: 'completed', conclusion: 'success', sha: '328746a' },
+        publishes: { site: { at: t(3), status: 'completed', conclusion: 'success', sha: 'c0ffee1' }, app: { at: t(20), status: 'completed', conclusion: 'success', sha: '328746a' }, join: { at: t(20), status: 'completed', conclusion: 'success', sha: '328746a' }, behind: 3,
+          good: { site: { at: t(3), status: 'completed', conclusion: 'success', sha: 'c0ffee1' }, join: { at: t(20), status: 'completed', conclusion: 'success', sha: '328746a' } },
                      failed: [{ at: t(30), what: 'site' as const }] },
       };
     },

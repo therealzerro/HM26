@@ -49,7 +49,7 @@ describe('Contact support', () => {
   });
   it('the console reads it through console-pro, operator only', () => {
     expect(read('supabase/functions/console-pro/index.ts')).toContain("support_list: () => ['console_support_list', {}],");
-    expect(read('console/app.ts')).toContain('supportPart(api, people.open)');
+    expect(read('console/app.ts')).toContain('requests: requestsTab');
   });
 });
 

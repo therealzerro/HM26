@@ -55,7 +55,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Tests (the gate, the walls, this job)
-        run: npx jest __tests__/console.test.ts __tests__/consoleProject.test.ts
+        run: npx jest __tests__/console.test.ts __tests__/consoleProject.test.ts __tests__/consoleToday.test.ts __tests__/console2b.test.ts
 
       - name: Build the live door
         env:

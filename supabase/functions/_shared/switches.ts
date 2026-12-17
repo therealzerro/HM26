@@ -5,16 +5,23 @@
  * Pure, except `launchChecks`, which is given its own fetch so tests never touch the network.
  */
 export type SwitchKey = 'fb_site_link' | 'join_link' | 'payments' | 'list_mail' | 'import_write';
-export interface SwitchDef { key: SwitchKey; code: string; does: string; read: 'build' | 'run'; where: string }
+/** `once` (CONSOLE-2 part B): what turning it ON sends out that turning it off does not take back. These ask for TURN ON to be typed. */
+export interface SwitchDef { key: SwitchKey; code: string; does: string; read: 'build' | 'run'; where: string; once?: string }
+export const TYPE_ON = 'TURN ON';
+export const TYPE_OPEN = 'OPEN';
 export const SWITCHES: readonly SwitchDef[] = [
   { key: 'fb_site_link', code: 'FB_SITE_LINK_LIVE', read: 'build', where: 'reels, captions and the join page',
-    does: 'Opens the web app on Facebook: the reel line and end card, the web app line as first comment, the join address as a link.' },
+    does: 'Opens the web app on Facebook: the reel line and end card, the web app line as first comment, the join address as a link.',
+    once: 'Posts already made with the link stay out.' },
   { key: 'join_link', code: 'JOIN_LINK_LIVE', read: 'build', where: 'the join page and captions',
-    does: 'Allows the join page address as a link on Facebook and YouTube text. Nothing else.' },
+    does: 'Allows the join page address as a link on Facebook and YouTube text. Nothing else.',
+    once: 'Posts already made with the link stay out.' },
   { key: 'payments', code: 'PAYMENTS_LIVE', read: 'run', where: 'order-confirm, on every call',
-    does: 'Lets order-confirm accept payment confirmations and grant Pro. Off: it answers every caller "not found".' },
+    does: 'Lets order-confirm accept payment confirmations and grant Pro. Off: it answers every caller "not found".',
+    once: 'Money taken and Pro given while it was on stay so.' },
   { key: 'list_mail', code: 'LIST_MAIL_LIVE', read: 'build', where: 'the site and join pages, and web-lead',
-    does: 'Starts the daily board email to the list and shows the consent line that says so.' },
+    does: 'Starts the daily board email to the list and shows the consent line that says so.',
+    once: 'A sent email cannot be called back.' },
   { key: 'import_write', code: 'import write (OPS-15 D2)', read: 'run', where: 'the console results import, on every write',
     does: 'Lets the console results import write rows and run grading. Off: the import only previews.' },
 ] as const;
@@ -28,7 +35,7 @@ export const DOORS = [
   { what: 'the web app', url: `https://app.${SITE_HOST}/sign-in`, has: 'id="root"' },
   { what: 'the join page', url: `https://join.${SITE_HOST}/login/`, has: 'data-ep="/login-link"' },
 ] as const;
-/** OPS-15 D1 writes this: real days on which the console preview equalled what the app's import wrote, row for row. */
+/** The floor only. Since CONSOLE-2 part B the proven days are counted in the database (console_import_more), from real previews and real rows. */
 export const IMPORT_PROOF_DAYS = 0;
 /** The same limit as launch:check: fewer sign-in links than this sent today. */
 export const SENT_LIMIT = 150;

@@ -11,7 +11,7 @@ const types: Record<string, string> = { html: 'text/html', js: 'text/javascript'
   mkdirSync(out, { recursive: true });
   const b = await chromium.launch();
   const report: Record<string, unknown>[] = [];
-  for (const [w, hgt] of [[1280, 900], [390, 844]] as const) {
+  for (const [w, hgt] of [[1280, 900], [820, 1180], [390, 844]] as const) {
     const ctx = await b.newContext({ viewport: { width: w, height: hgt }, deviceScaleFactor: w === 390 ? 2 : 1 });
     await ctx.clock.setFixedTime(new Date('2026-12-15T15:00:00Z'));
     const page = await ctx.newPage();
@@ -31,10 +31,16 @@ const types: Record<string, string> = { html: 'text/html', js: 'text/javascript'
     };
     await page.goto('http://console.test/');
     // OPS-15 B: TODAY opens first
-    await page.getByText('Last five faults').waitFor(); await shot('00_today');
+    await page.getByText('Last 14 days, by day of sign-up').waitFor(); await shot('00_today');
+    await page.getByRole('button', { name: 'Send a new link' }).first().click(); await page.getByRole('button', { name: 'Send it' }).click(); await page.getByText(/^Sent to sample\.typo/).waitFor(); await shot('00s_today_link_sent');
+    // CONSOLE-2 part B: REQUESTS. A filter, done and undo, a reply opened, and a message's way to its member.
+    await page.getByRole('tab', { name: /^REQUESTS/ }).click(); await page.getByText('3 waiting').waitFor(); await page.locator('summary').first().click(); await shot('00r_requests');
+    await page.getByRole('button', { name: 'Done', exact: true }).first().click(); await page.getByText('2 waiting').waitFor(); await page.getByRole('button', { name: 'Undo' }).first().click(); await page.getByText('3 waiting').waitFor();
+    await page.getByRole('button', { name: 'Results', exact: true }).click(); await page.getByText('Ohio evening is missing.').waitFor(); await shot('00r2_requests_filter');
+    await page.getByRole('tab', { name: 'TODAY' }).click(); await page.getByText('Last five faults').waitFor();
     await page.getByRole('button', { name: 'Refresh' }).click(); await page.getByText('Last five faults').waitFor();
     // OPS-15 D1: IMPORT preview over an invented paste (one repeat, one Maryland row, one dropped line, one other draw).
-    await page.getByRole('tab', { name: 'IMPORT' }).click(); await page.getByText('Preview only. Nothing is written.', { exact: false }).waitFor();
+    await page.getByRole('tab', { name: 'IMPORT' }).click(); await page.getByText('Preview only. No result is written.', { exact: false }).waitFor();
     const d = await page.getByLabel('Draw date').first().inputValue();
     const us = new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
     await page.getByLabel('Paste the results').fill(['Florida', `Pick 3 Midday\t${us}\t1-2-3`, `Pick 3 Evening\t${us}\t6-5-6`, 'Georgia', `Cash 3 Midday\t${us}\t4-5-6`,
@@ -45,12 +51,15 @@ const types: Record<string, string> = { html: 'text/html', js: 'text/javascript'
     await page.getByRole('button', { name: /Pick 3 · 123/ }).click(); await page.getByText(/^Writing is off/).last().waitFor(); await shot('00a2_import_correct_off');
     // OPS-15 C: SWITCHES. A refused turn-on, then a turn-on that passes (join link, sample), then off again.
     await page.getByRole('tab', { name: 'SWITCHES' }).click(); await page.getByText('Launch check').first().waitFor(); await shot('00b_switches');
-    await page.getByRole('button', { name: 'Turn on' }).first().click(); await page.getByLabel(/^Reason for/).fill('launch day'); await page.getByLabel('A new 6-digit authenticator code').fill('123456'); await page.getByRole('button', { name: 'Confirm' }).click();
+    await page.getByRole('button', { name: 'Turn on' }).first().click(); await page.getByLabel(/^Reason for/).fill('launch day'); await page.getByLabel('A new 6-digit authenticator code').fill('123456'); await page.getByRole('button', { name: 'Confirm' }).click(); await page.getByText('Type TURN ON to confirm. Nothing was changed.').waitFor(); await shot('00b2_switch_typed'); await page.getByLabel('Type TURN ON to confirm').fill('turn on'); await page.getByLabel('A new 6-digit authenticator code').fill('123456'); await page.getByRole('button', { name: 'Confirm' }).click();
     await page.getByText('The switch stays off: its launch check did not pass.').waitFor(); await shot('00c_switch_refused');
     await page.getByRole('button', { name: 'Cancel' }).click();
-    await page.getByRole('button', { name: 'Turn on' }).nth(1).click(); await page.getByLabel(/^Reason for/).fill('join page is up'); await page.getByLabel('A new 6-digit authenticator code').fill('123456'); await page.getByRole('button', { name: 'Confirm' }).click();
+    await page.getByRole('button', { name: 'Turn on' }).nth(1).click(); await page.getByLabel(/^Reason for/).fill('join page is up'); await page.getByLabel('Type TURN ON to confirm').fill('TURN ON'); await page.getByLabel('A new 6-digit authenticator code').fill('123456'); await page.getByRole('button', { name: 'Confirm' }).click();
     await page.getByText(/^Last changed/).first().waitFor(); await shot('00d_switch_on');
-    await page.getByRole('tab', { name: 'PRO' }).click();
+    // CONSOLE-2 part B: the Pro week opened (sample), with its closing time and the two publishes owed after it.
+    await page.getByRole('button', { name: /^Open the offer/ }).click(); await page.getByLabel(/^Reason for/).fill('launch'); await page.getByLabel('Type OPEN to confirm').fill('open'); await page.getByRole('button', { name: 'Confirm' }).click();
+    await page.getByText('After it closes, two publishes are owed:').waitFor(); await shot('00e_pro_week_open');
+    await page.getByRole('tab', { name: 'PRO', exact: true }).click();
     await page.getByText('Claims queue').waitFor();
     await shot('01_pro');
     await page.getByRole('button', { name: 'Reject' }).first().click();
@@ -82,7 +91,7 @@ const types: Record<string, string> = { html: 'text/html', js: 'text/javascript'
     await page.getByRole('button', { name: /^Delete accounts that never signed in/ }).click(); await page.getByText(/^Accounts this would delete now/).waitFor(); await shot('04k_clean_up');
     await page.getByRole('button', { name: 'Cancel' }).click();
     // the shortcut beside a "Delete my account" message
-    await page.getByRole('button', { name: 'Delete this member' }).first().click(); await page.getByLabel("Type the member's email to confirm").waitFor(); await shot('04l_from_message');
+    await page.getByRole('tab', { name: /^REQUESTS/ }).click(); await page.getByRole('button', { name: 'Delete this member' }).first().click(); await page.getByLabel("Type the member's email to confirm").waitFor(); await shot('04l_from_message');
     await page.getByLabel('Email address', { exact: true }).fill('someone@example.com'); await page.getByRole('button', { name: 'Find', exact: true }).click();
     await page.getByRole('button', { name: 'Mark unsubscribed' }).click(); await page.getByRole('button', { name: 'Mark unsubscribed' }).scrollIntoViewIfNeeded(); await shot('04g_list_address');
     await tab('ROSTER', 'Pro roster'); await shot('05_roster');

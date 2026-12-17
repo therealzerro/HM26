@@ -65,8 +65,11 @@ label.check input{width:44px;height:44px;min-height:0;margin:0;accent-color:var(
 .today li.line .what { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .today li.done .state { color: #3ccf6e; }
 .today li.not_yet .state { color: var(--dim); }
-.today li.check .state { color: #ffb340; }
-.today li.check { border-color: #ffb340; }
+.today li.check .state { color: var(--red); }
+.today li.check { border-color: var(--red); }
+.today li.note .state { color: var(--dim); }
+.today .answer { margin: 0 0 14px; padding: 12px 14px; border: 2px solid var(--red); border-radius: 8px; font-size: 17px; font-weight: 700; }
+.today .answer.fine-day { border-color: #3ccf6e; }
 .today ul.faults { padding-left: 18px; overflow-wrap: anywhere; }
 
 /* OPS-15 C: SWITCHES. The word ON / OFF and PASS / FAIL is always there; colour only repeats it. */
@@ -96,3 +99,19 @@ button.link{border:0;background:none;padding:0;color:var(--focus);text-decoratio
 form.act{flex-direction:column;align-items:stretch;gap:10px;max-width:560px}form.act label{flex:0 0 auto}form.act h4{margin:0}
 
 .at{white-space:nowrap}
+
+/* CONSOLE-2 part B. The operator bar: the gate's teal, used on no member screen. */
+.opbar{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin:0 calc(50% - 50vw);padding:8px max(16px,calc(50vw - 544px));background:#0f766e;color:#fff;font-size:14px}
+.opbar .who{color:#fff}.opbar .left{margin-left:auto}
+body:has(.opbar){overflow-x:hidden}
+nav .count{display:inline-block;min-width:22px;margin-left:6px;padding:1px 6px;border-radius:11px;background:var(--red);color:#1a0000;font-size:13px;letter-spacing:0;text-align:center}
+.msgs{display:grid;gap:12px;margin-top:12px}
+.msg{border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-wrap:anywhere}.msg.open{border-left:4px solid var(--gold)}.msg p{margin:0 0 8px}
+.msg-top{display:flex;flex-wrap:wrap;gap:2px 12px}.msg-top .at,.msg-top .state{color:var(--dim);font-size:13px}.msg-top .state{margin-left:auto}
+.msg-body{white-space:pre-wrap}.msg summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--dim)}.msg summary::before{content:'+';width:20px;color:var(--gold);font-weight:800}.msg details[open] summary::before{content:'\2212'}.reply{border-top:1px solid var(--line);padding:10px 0}
+table.tight{min-width:0;table-layout:fixed}table.tight thead{position:static;width:auto;height:auto;overflow:visible;clip-path:none}table.tight tr{display:table-row}
+table.tight td,table.tight th{display:table-cell;padding:6px 4px;border-bottom:1px solid var(--line);min-width:0;white-space:normal;text-align:right;font-variant-numeric:tabular-nums}table.tight th:first-child{text-align:left}
+table.tight td:not([data-label]){padding-top:6px}
+form.reason .once{flex-basis:100%}
+@media (min-width:701px){nav{flex-wrap:wrap;overflow-x:visible}}
+.switches article.switch{font-weight:400}

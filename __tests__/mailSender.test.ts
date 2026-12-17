@@ -23,13 +23,24 @@ it('no code file spells a sender: the constants file is the only place', () => {
   const bad = files.filter(f => f !== 'constants/mail.ts' && /signin@|(?:auth|mail|news)\.(?:hitmasterzk|\$\{SEARCH_SITE_HOST\})/.test(read(f)));
   expect(bad).toEqual([]);
 });
-it('the sign-in template carries one link, to our own return page (8c: no sign-in on open), with no picture and no other link', () => {
-  const t = read('docs/signin_email_template.html');
-  expect(t.match(/href="[^"]*"/g)).toEqual(['href="{{ .RedirectTo }}#token_hash={{ .TokenHash }}&amp;type=email"']);
-  // the way back keeps the service's own link
+it('both sign-in emails: the button to our own return page (8c: no sign-in on open), the site in the foot, one hosted mark, nothing else', () => {
+  const words: Record<string, string[]> = {
+    signup: ['<title>Welcome to HitMaster: confirm your email</title>', 'One tap finishes your free account.</div>', '>Welcome to HitMaster</h1>', "One tap finishes your free account. Then: today's six, every state's results, and your own record.", '>Confirm and sign me in</a>', '>New account</td>'],
+    signin: ['<title>Your HitMaster sign-in link</title>', 'One tap and you are in.</div>', '>Sign in to HitMaster</h1>', 'Welcome back. Tap the button on the phone or computer where you want to sign in.', '>Sign me in</a>', '>Sign in</td>'],
+  };
+  for (const [f, lines] of Object.entries(words)) {
+    const t = read(`docs/${f}_email_template.html`);
+    for (const l of lines) expect(t).toContain(l);
+    expect(t.match(/href="[^"]*"/g)).toEqual(['href="{{ .RedirectTo }}#token_hash={{ .TokenHash }}&amp;type=email"', 'href="https://hitmasterzk.com"']);
+    expect(t.match(/src="[^"]*"/g)).toEqual(['src="https://hitmasterzk.com/anchor.jpg"']);
+    expect(t).not.toMatch(/ConfirmationURL|utm_|<script|\bPro\b|7 days|unsubscribe/i);
+    expect(t).toContain("If it wasn't you, ignore this email and nothing happens.");
+    expect(t).toContain(`Need help? Email ${REPLY_TO}`); expect(t).toContain('18+ only.');
+    expect(read(`docs/${f}_email_template.txt`)).toContain('{{ .RedirectTo }}#token_hash={{ .TokenHash }}&type=email');
+  }
+  // the ways back: the 12/17 text, and the service's own link before it
+  expect(read('docs/signin_email_template_v2.html')).toContain('{{ .TokenHash }}');
   expect(read('docs/signin_email_template_v1.html').match(/href="[^"]*"/g)).toEqual(['href="{{ .ConfirmationURL }}"']);
-  expect(t).not.toMatch(/<img|https?:\/\/|utm_|src=/i);
-  expect(t).toContain(`Need help? Email ${REPLY_TO}`);
 });
 it('the request for a link adds nothing to the address but our own return page', () => {
   const s = read('lib/memberAuth.ts');

@@ -28,15 +28,15 @@ describe('B1/B2: the log-in page', () => {
     expect(lintPage('login/index.html', buildJoin({ index: true }).files['login/index.html'], { index: true })).toEqual([]);
   });
   it("carries Ledger's copy, word for word", () => {
-    expect(html).toContain('<title>HitMaster ZK6 web app: log in</title>');
-    expect(html).toContain('<h1>The wait is over. The HitMaster web app is open.</h1>');   // PW8 2026-12-17: the operator turned both Facebook switches on.
-    expect(loginPage(false, false)).toContain('<h1>The HitMaster web app</h1>');
-    expect(html).toContain(`<p class="sub">${COPY.sub}</p>`);
-    expect(html).toContain('<p>Enter your email. We send a one-time link, no password.</p>');
+    expect(html).toContain('<title>HitMaster ZK6: create your free account</title>');
+    // AUTH-ID-1 (Ledger 12/17 11:20 AM): the web app's own words for the same job, on both faces.
+    expect(html).toContain('<span class="cr">Create your free HitMaster account</span><span class="si">Welcome back. Sign in to HitMaster.</span>');
+    expect(html).toContain("Today's six, every state's draws, and your own record. We email you a sign-in link. No password.");
+    expect(html).toContain('Enter your email. We send you a sign-in link. No password.');
     expect(html).toContain('<label for="e">Email address</label>');
-    expect(html).toContain('<button type="submit">Email me a login link</button>');
+    expect(html).toContain('<button type="submit"><span class="cr">Create my free account</span><span class="si">Email me a sign-in link</span></button>');
     expect(html).toContain('Also send me the daily board email.</label>');
-    expect(html).toContain('>Check your email. The link works once and expires in one hour.</p>');
+    expect(html).toContain('<span class="cr">Check your email to finish your account</span><span class="si">Check your email to sign in</span></p>');
     expect(html).toContain(`<p class="below">${COPY.below}</p>`);
     expect(html).toContain(`<footer><p>${COPY.footer}</p><p><a href="/privacy/">Privacy</a></p></footer>`);
     expect(html).toContain(`data-bad="${COPY.bad.replace(/'/g, "'")}"`);
@@ -61,8 +61,12 @@ describe('B1/B2: the log-in page', () => {
     expect(html).toContain("/^[A-Za-z0-9_]{1,24}$/.test(q)?q:''");
     expect(html).toContain("inp.addEventListener('focus',load)");
   });
+  it("the page's scripts run: each one parses, and the cross link only changes the words", () => {
+    for (const f of Object.values(r.files)) for (const m of f.matchAll(/<script>([\s\S]*?)<\/script>/g)) expect(() => new Function(m[1])).not.toThrow();
+    expect((html.match(/fetch\(/g) ?? []).length).toBe(1);   // one request, whichever face
+  });
   it('has its own share tags and its own share image', () => {
-    expect(html).toContain('<meta property="og:title" content="HitMaster ZK6 web app: log in">');
+    expect(html).toContain('<meta property="og:title" content="HitMaster ZK6: create your free account">');
     expect(html).toMatch(/<meta property="og:image" content="[^"]*\/og-login\.png">/);
     expect(r.files['index.html']).toMatch(/<meta property="og:image" content="[^"]*\/og\.png">/);
     expect(r.assets['og-login.png']).toBeTruthy();

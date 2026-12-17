@@ -432,6 +432,17 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Samples:** 11 kinds rendered (allday_pro/free/public, midday/evening free+pro, verify_reel, verify_public, verify_midday, record_public). Sheets: `docs/reel_web_02/all_kinds_last_card.png`, `all_kinds_app_beat.png`.
 - **LEDGER CHECK:** "18+ only." wording; Pro room caption without the offer; Free group and Pro links leave the caption (one link); IG/YT texts carry no block; the old end-card overlay removed; the beat is cropped to the rows.
 
+### AUTH-ID-1 — EVERY WAY-IN SCREEN SAYS WHAT IT IS FOR; TWO SIGN-IN EMAILS (Ledger 12/17 11:20 AM, OPS-11) — BUILT 2026-12-17, NOT PUBLISHED
+- **Operator:** "The sign up, sign in, operator sign in and create account pages are nearly indistinguishable from each other, they don't state their purpose."
+- **Words and looks only.** The requests, the code after the `#`, the one-time code, the bot check, the return addresses and the roster match are unchanged. Inventory and pictures: `docs/authid1/before`, `docs/authid1/after` (`scripts/authid-shots.ts`, sample only).
+- **Member screens** (`app/sign-in.tsx`, `components/member/SignInPage.tsx`, the early view in `scripts/member-first-view.ts`, `constants/memberCopy.ts`): the mark, "On the record since Apr 9, 2026", six covered tiles, a label (New account / Sign in), its own headline and line, a plain cross link. One filled button; on "check your email" none until a code is typed. The used-link screen has a headline.
+- **Offer:** "Get 7 days of Pro free" on the create button only while the operator's window is open (`weekOpen`, asked after the page is drawn; any doubt = the plain button).
+- **Join page `/login/`** does the same job as the web app's create screen, so it has the same words and a sign-in side (`?mode=signin`). The front page still joins the email list only, and says so; it links to both.
+- **Operator console:** teal band, "Operator" tag and teal buttons on every screen before the console opens; "For HitMaster staff." No offer, no link.
+- **Emails:** `docs/signup_email_template.html` (first) and `docs/signin_email_template.html` (returning). The 12/17 text is kept as `signin_email_template_v2.html`. Plain-text copies are beside them.
+- **Found on the way:** the two join-page share descriptions said "posted before the draw" of every day; reworded (R-C).
+- **8c tests:** pass as they were, but for one line: the email's list of links now also holds the site address in the foot, which this order asks for.
+
 ### CAPTION-FIX-1 — "BEFORE THE DRAW" IS SAID OF TODAY'S BOARD ONLY; 42, NEVER "40+" (Ledger 12/17 11:25 AM, operator's yes) — DONE 2026-12-17
 - **R-C sweep.** Every reel caption, YouTube set, brief text, weekly caption, the caption bank and the captions PDF: no line says it of every day, every board or the record. Lines about yesterday's board drop it too: a template cannot know that board was on time. The record reel's second body line reads as the first (graded the same day).
 - **"40+" is now 42** in all of them, the hook cards and the verify reel's two tiles ("42 STATES + PROVINCES").

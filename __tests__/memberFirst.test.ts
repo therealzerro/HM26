@@ -22,7 +22,7 @@ const IN = { 'hm:member-session': '{"access_token":"x"}' };
 test('it carries the sign-in page word for word', () => {
   const html = firstView('/h.webp');
   const text = html.replace(/<style>.*?<\/style>|<script>.*?<\/script>/gs, '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
-  for (const w of [C.canonical, ...C.inside, C.createTitle, C.createSub, C.createWhat, C.signInTitle, C.signInSub, C.emailLabel, C.createButton, C.sendButton, C.finePrint, C.haveAccountLead, C.haveAccount, C.newHereLead, C.newHere, C.signedOut]) expect(text).toContain(w);
+  for (const w of [C.since, C.tagNew, C.tagSignIn, C.createTitle, C.createSub, C.signInTitle, C.signInSub, C.emailLabel, C.createButton, C.sendButton, C.finePrint, C.haveAccountLead, C.haveAccount, C.newHereLead, C.newHere, C.signedOut]) expect(text).toContain(w);
 });
 
 test('the keys it reads are the app\'s own', () => {

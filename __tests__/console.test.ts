@@ -244,3 +244,17 @@ describe('console-pro: every action the page calls is handled', () => {
     expect(names).toEqual(expect.arrayContaining(['switches', 'switch_set', 'import_write', 'result_correct']));
   });
 });
+
+// AUTH-ID-1 (Ledger 12/17): the operator's screens are told apart at a glance.
+describe('AUTH-ID-1: the operator gate', () => {
+  const fs = require('fs') as typeof import('fs'), path = require('path') as typeof import('path');
+  const rd = (f: string) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  it('every screen before the console wears the operator band; no offer, no link', () => {
+    const app = rd('console/app.ts'), copy = rd('console/copy.ts');
+    const start = app.slice(app.indexOf('async function start()'));
+    expect(start).not.toMatch(/\bshow\(/); expect((start.match(/\bgate\(f\)/g) ?? []).length).toBe(3);
+    const g = copy.slice(copy.indexOf('  gate: {'), copy.indexOf('  pro: {'));
+    for (const w of ["'Operator console'", "'For HitMaster staff. Members sign in at app.hitmasterzk.com.'", "'Sign in to the console'", "'Enter your 6-digit authenticator code'", "'From the authenticator app on your phone.'", "'Operator'"]) expect(g).toContain(w);
+    expect(g).not.toMatch(/\bPro\b|free|https?:/i);
+  });
+});

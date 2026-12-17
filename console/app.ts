@@ -4,6 +4,7 @@
  * Where to play rules from constants/wherePlay.ts); and the member build cannot import this folder (metro stops it).
  * Every text goes on the page through textContent: nothing a member typed is ever read as markup.
  */
+import MARK from './mark.webp';
 import { BOT_CHECK_ELEMENT_ID, loadBotCheck } from '../lib/botCheck';
 import { FB_SITE_LINK_LIVE, JOIN_HOST, JOIN_LINK_LIVE } from '../constants/searchSite';
 import { parseSubscriberEmailExport } from '../lib/subscriberEmailParser';
@@ -526,7 +527,10 @@ function shell(api: ConsoleApi, account: string, onSignOut: () => void, onClosed
   void todayTab(api, body, onClosed);
 }
 
-const closed = () => show(h('div', { class: 'gate' }, h('h1', null, C.gate.closed), h('p', null, C.gate.closedHelp)));
+const closed = () => gate(h('div', { class: 'gate' }, h('h1', null, C.gate.closed), h('p', null, C.gate.closedHelp)));
+
+/** AUTH-ID-1: every screen before the console opens wears the operator band, so it can't be taken for a member screen. */
+const gate = (...kids: Kid[]) => show(h('div', { class: 'opband' }, h('img', { alt: '', width: '36', height: '36', src: MARK }), h('b', null, C.gate.brand), h('span', { class: 'optag' }, C.gate.tag)), ...kids);
 
 async function start(): Promise<void> {
   if (__SAMPLE__) { const api = sampleApi(); shell(api, (await api.whoami()).account, () => location.reload(), closed); return; }
@@ -537,10 +541,10 @@ async function start(): Promise<void> {
   if (!ses && !tapHash) {
     const e = field(C.gate.email, { type: 'email', autocomplete: 'username', required: '' });
     const said = h('p', { class: 'said', role: 'status' });
-    const f = h('form', { class: 'gate' }, h('h1', null, C.gate.signIn), e.el, h('div', { id: BOT_CHECK_ELEMENT_ID }), h('button', { type: 'submit', class: 'primary' }, C.gate.send), said);
+    const f = h('form', { class: 'gate' }, h('h1', null, C.gate.signIn), h('p', null, C.gate.staff), e.el, h('div', { id: BOT_CHECK_ELEMENT_ID }), h('button', { type: 'submit', class: 'primary' }, C.gate.send), said);
     e.i.addEventListener('focus', () => { void loadBotCheck()?.catch(() => undefined); }, { once: true });
     f.addEventListener('submit', async ev => { ev.preventDefault(); said.textContent = C.gate.sending; said.textContent = await live.sendLink(e.i.value) ? C.gate.sent : C.gate.botCheck; });
-    show(f); return;
+    gate(f); return;
   }
   // Signed in by email link. No console data is asked for until the authenticator code is accepted.
   const codeStep = async (note = '') => {
@@ -557,13 +561,13 @@ async function start(): Promise<void> {
     }
     const c = field(C.gate.code, { type: 'text', inputmode: 'numeric', pattern: '[0-9]{6}', maxlength: '6', autocomplete: 'one-time-code', required: '' });
     const said = h('p', { class: 'said', role: 'status' }, note);
-    const f = h('form', { class: 'gate' }, h('h1', null, extra.length ? C.gate.enrol : C.gate.code), ...extra, h('p', null, C.gate.codeHelp), c.el, h('button', { type: 'submit', class: 'primary' }, C.gate.verify), said);
+    const f = h('form', { class: 'gate' }, h('h1', null, extra.length ? C.gate.enrol : C.gate.codeTitle), ...extra, h('p', null, C.gate.codeHelp), c.el, h('button', { type: 'submit', class: 'primary' }, C.gate.verify), said);
     f.addEventListener('submit', async ev => {
       ev.preventDefault();
       try { ses = await live.verifyCode(s0, factor!, c.i.value); } catch { said.textContent = 'That code was not accepted.'; return; }
       try { const w = await api.whoami(); shell(api, w.account, () => { void out(); }, onClosed); } catch { await out(); }
     });
-    show(f);
+    gate(f);
   };
   // A refused call later: an old second factor asks for a new code; anything else closes the page and signs out.
   const onClosed = () => { void api.whoami().then(() => undefined, e => (e instanceof Refused && e.message === 'second_factor_too_old' ? codeStep(C.gate.expired) : out())); };
@@ -578,7 +582,7 @@ async function start(): Promise<void> {
       catch (e) { (go as HTMLButtonElement).disabled = false; said.textContent = e instanceof Refused && e.status >= 400 && e.status < 500 && e.status !== 429 ? C.gate.tapUsed : C.gate.tapRetry; return; }
       await codeStep();
     });
-    show(f); return;
+    gate(f); return;
   }
   await codeStep();
 }

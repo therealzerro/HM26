@@ -200,14 +200,13 @@ describe('P3 (Ledger 2026-12-15 4:26 PM): brand', () => {
     const more = sl.slice(sl.indexOf("{tab === 'more' && ("), sl.indexOf('{/* Slate display controls'));
     expect(more).not.toMatch(/\p{Extended_Pictographic}/u); expect(more.match(/\{action\(</g)!.length).toBe(3);
   });
-  it('3.7 the sign-in page: night page, helmet, wordmark, the canonical line word for word, three lines, no board number', () => {
+  it('3.7 the sign-in page (AUTH-ID-1): night page, helmet, wordmark, the record line, six covered tiles, the label; no board number', () => {
     const { MEMBER_COPY } = require('../constants/memberCopy'); const { COPY } = require('../join/config');
     expect(MEMBER_COPY.canonical).toBe(COPY.sub);
-    expect(MEMBER_COPY.inside).toEqual(["Today's board", 'The 45-day record', 'Your saved numbers']);
     const shell = read('components/member/SignInPage.tsx'); const page = read('app/sign-in.tsx');
     expect(shell).toContain("PAPER = '#0A0A14'"); expect(shell).toContain('<Helmet size={36} />'); expect(shell).toContain('HitMaster ZK6');
-    expect(page.indexOf('{C.canonical}')).toBeGreaterThan(0); expect(page.indexOf('C.inside.map')).toBeGreaterThan(page.indexOf('{C.canonical}'));
-    expect(page).not.toMatch(/getBoards|BoardRow|posted_order|SlatePosterCard/);
+    expect(shell).toContain('{MEMBER_COPY.since}'); expect(shell).toContain('<CoveredSix />'); expect(page).toContain("tag={creating ? 'new' : 'signin'}");
+    expect(page + shell).not.toMatch(/getBoards|BoardRow|posted_order|SlatePosterCard/);
   });
   it('3.8 a Learn topic gets a header picture only where a panel fits, and the topic exists', () => {
     const l = read('components/member/MemberLearn.tsx'); const { HOME_COPY } = require('../constants/memberHomeCopy');

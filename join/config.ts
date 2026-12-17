@@ -9,8 +9,10 @@
 import { CONSENT_TEXT, CONSENT_VERSION, LIST_MAIL_LIVE, LOGIN_CONSENT_TEXT, LOGIN_CONSENT_VERSION } from '../supabase/functions/_shared/webLead';
 import { LEAD_COPY_NEXT } from '../constants/leadCopyNext';
 import { STREAMS } from '../site/streams';
-import { FB_SITE_LINK_LIVE, MEMBER_HELP_EMAIL } from '../constants/searchSite';
+import { MEMBER_HELP_EMAIL } from '../constants/searchSite';
 import { MEMBER_COPY } from '../constants/memberCopy';
+
+export const SINCE = MEMBER_COPY.since;
 
 export const JOIN = {
   /** Empty until the host is attached on the operator's word. Then exactly the join host: it is used for og:image and the canonical only. */
@@ -55,22 +57,30 @@ export const CONSENT = CONSENT_VERSION;
  * `sub` is the canonical line (the join page's), `below` and the footer are the join page's, the two error lines are the join page's.
  */
 export const LOGIN = {
-  title: 'HitMaster ZK6 web app: log in',
-  h1: 'The HitMaster web app',
-  sub: COPY.sub,
-  line: 'Enter your email. We send a one-time link, no password.',
+  // AUTH-ID-1 (Ledger 2026-12-17 11:20 AM): this page does the web app's create-account job, so it carries the same words, with a
+  // sign-in side (?mode=signin). Two are this host's own (LEDGER CHECK): "draws" (its law bans "results"), and no code is
+  // promised (this host has no place to type one).
+  title: 'HitMaster ZK6: create your free account',
+  h1: MEMBER_COPY.createTitle,
+  sub: "Today's six, every state's draws, and your own record. We email you a sign-in link. No password.",
+  h1In: MEMBER_COPY.signInTitle,
+  subIn: 'Enter your email. We send you a sign-in link. No password.',
+  tagNew: MEMBER_COPY.tagNew, tagIn: MEMBER_COPY.tagSignIn,
+  lead: MEMBER_COPY.haveAccountLead, cross: MEMBER_COPY.haveAccount, leadIn: MEMBER_COPY.newHereLead, crossIn: MEMBER_COPY.newHere,
   email: 'Email address',
-  button: 'Email me a login link',
+  button: MEMBER_COPY.createButton,
+  buttonIn: MEMBER_COPY.sendButton,
   also: LOGIN_CONSENT_TEXT,
   alsoVersion: LOGIN_CONSENT_VERSION,
-  after: 'Check your email. The link works once and expires in one hour.',
+  after: MEMBER_COPY.createSentTitle, afterIn: MEMBER_COPY.sentTitle, sent: MEMBER_COPY.sentBody, life: MEMBER_COPY.sentHelp,
+  again: MEMBER_COPY.sendAgain, wrong: MEMBER_COPY.wrongAddress, change: MEMBER_COPY.differentEmail,
   bad: COPY.bad,
   fail: COPY.fail,
   /** Ledger 9:36 PM wording, ruled for this page in LAUNCH-1 section 0; and LAUNCH-1 2c. The same two lines as the app. */
   many: MEMBER_COPY.tooMany,
   day: MEMBER_COPY.dayFull,
   /** Not in the order: the share-preview sentence and the image's gold line. Drafts for Ledger. */
-  description: 'Six signals a day, posted before the draw and graded the same day. Log in with your email: a one-time link, no password.',
+  description: "Today's six, every state's draws, and your own record. Free. We email you a sign-in link, no password.",
   ogLine: 'Log in with your email. No password.',
 } as const;
 
@@ -79,9 +89,6 @@ export const LOGIN = {
  * on this host, so: everything. The plain line is Ledger's; join/lint.ts lets "card" through in this one sentence only.
  */
 export const PRO_WEEK_DOOR = { button: 'Get 7 days of everything free', line: 'No card. Ends by itself after 7 days.' } as const;
-
-/** LAUNCH-1 5d: what /login/ says once the Facebook switch is on (constants/searchSite.ts). Ledger's words. It shows from the next join publish. */
-export const LOGIN_OPEN = { on: FB_SITE_LINK_LIVE, h1: 'The wait is over. The HitMaster web app is open.', line: 'Log in free. No card.' } as const;
 
 /** The privacy page of this host (Part 3). DRAFT until Ledger has read the paragraph. `{email}` = the contact address. `live` = email is being sent (MKT-110 C2 drafts). */
 const WHAT: [string, string] = ['What this page collects', 'If you put your email address in the form, we keep the address, the state or province you chose (if any), which page the form was on, a short tag from the link that brought you (if it had one), the wording you agreed to, and the date and time.'];

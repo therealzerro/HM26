@@ -16,7 +16,7 @@ export function buildJoin(o: { index?: boolean; proWeek?: boolean } = {}): JoinB
   assertBotSiteKey('JOIN_TURNSTILE_SITE_KEY', JOIN.siteKey);
   assertBotSiteKey('JOIN_LOGIN_TURNSTILE_SITE_KEY', JOIN.loginSiteKey);
   const index = !!o.index;
-  const files: Record<string, string> = { 'index.html': joinPage(index, o.proWeek === true), 'login/index.html': loginPage(index), 'privacy/index.html': privacyPage() };
+  const files: Record<string, string> = { 'index.html': joinPage(index, o.proWeek === true), 'login/index.html': loginPage(index, o.proWeek === true), 'privacy/index.html': privacyPage() };
   files['robots.txt'] = index ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n';
   if (index && JOIN.origin) files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${JOIN.origin}/</loc></url><url><loc>${JOIN.origin}/login/</loc></url></urlset>\n`;
   // The browser is told the same thing the lint checks: our own files, the bot check, and nothing else.

@@ -1,0 +1,12 @@
+Welcome to HitMaster
+
+One tap finishes your free account. Then: today's six, every state's results, and your own record.
+
+Confirm and sign me in:
+{{ .RedirectTo }}#token_hash={{ .TokenHash }}&type=email
+
+Or type this code: {{ .Token }}
+
+You asked for this at hitmasterzk.com. If it wasn't you, ignore this email and nothing happens.
+Need help? Email zerro@hitmasterzk.com
+HitMaster ZK6. 18+ only.

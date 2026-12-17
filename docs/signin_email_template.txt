@@ -1,0 +1,12 @@
+Sign in to HitMaster
+
+Welcome back. Tap the button on the phone or computer where you want to sign in.
+
+Sign me in:
+{{ .RedirectTo }}#token_hash={{ .TokenHash }}&type=email
+
+Or type this code: {{ .Token }}
+
+You asked for this at hitmasterzk.com. If it wasn't you, ignore this email and nothing happens.
+Need help? Email zerro@hitmasterzk.com
+HitMaster ZK6. 18+ only.

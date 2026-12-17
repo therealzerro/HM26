@@ -62,6 +62,14 @@ async function linksFull(d: Deps): Promise<boolean> {
   } catch { return false; }
 }
 
+/** AUTH-ID-1: is the operator's Pro week window open now? Words only: it decides which label the create button carries. Any doubt = no. */
+export async function weekOpen(d: Deps = defaultDeps()): Promise<boolean> {
+  try {
+    const r = await d.fetch(`${d.url}/rest/v1/rpc/pro_week_window`, { method: 'POST', headers: { apikey: d.anonKey, 'Content-Type': 'application/json' }, body: '{}' });
+    return r.ok && ((await r.json()) as { open?: boolean } | null)?.open === true;
+  } catch { return false; }
+}
+
 function b64urlJson(part: string): any {
   const b = part.replace(/-/g, '+').replace(/_/g, '/');
   const pad = b + '==='.slice((b.length + 3) % 4);

@@ -70,21 +70,24 @@ describe('create account or sign in', () => {
     expect(signInMode({ mode: 'anything' })).toBe('create');
   });
   it('the page says what is happening and always offers the other way', () => {
-    expect(C.createTitle).toBe('Create your HitMaster ZK6 account');
-    expect(C.createButton).toBe('Create my account');
-    for (const k of ['createTitle', 'createSub', 'createWhat', 'createButton', 'haveAccount', 'newHere', 'createSentBody']) expect(page).toContain(`C.${k}`);
+    expect(C.createTitle).toBe('Create your free HitMaster account');
+    expect(C.createButton).toBe('Create my free account');
+    for (const k of ['createTitle', 'createSub', 'createButton', 'haveAccount', 'newHere', 'createSentTitle', 'sentTitle']) expect(page).toContain(`C.${k}`);
     expect(page).toContain("setMode(creating ? 'signin' : 'create')");
   });
-  it('the sign-in words ruled on 12/14 are untouched', () => {
-    expect(C.signInTitle).toBe('Sign in to HitMaster ZK6');
-    expect(C.signInSub).toBe("Enter your email and we'll send you a sign-in link. No password.");
+  it('the sign-in words are the AUTH-ID-1 table of 12/17', () => {
+    expect(C.signInTitle).toBe('Welcome back. Sign in to HitMaster.');
+    expect(C.signInSub).toBe('Enter your email. We send you a sign-in link and a code. No password.');
     expect(C.sendButton).toBe('Email me a sign-in link');
-    expect(C.sentBody).toBe('We sent a sign-in link to {email}. It works once and expires in one hour.');
+    expect(C.sentBody).toBe('We sent a link to {email}. Open it on this phone or computer.');
+    expect([C.createSentTitle, C.sentTitle]).toEqual(['Check your email to finish your account', 'Check your email to sign in']);
   });
   it('the new words promise only what the account does today: the web app, free, no password', () => {
-    const words = ['createTitle', 'createSub', 'createWhat', 'createButton', 'haveAccount', 'haveAccountLead', 'newHere', 'newHereLead', 'createSentBody'].map(k => C[k]).join(' ');
+    const words = ['createTitle', 'createSub', 'createButton', 'haveAccount', 'haveAccountLead', 'newHere', 'newHereLead', 'createSentTitle'].map(k => C[k]).join(' ');
     expect(words).not.toMatch(/\bwin|guarantee|system|secret|formula|prediction|mobile|phone app|\$|Pro\b/i);
-    expect(C.createWhat).toBe('Your account opens the HitMaster ZK6 web app.');
+    // the offer's words show only while the operator's window is open, and only on the create side
+    expect(page).toContain('creating ? (week ? C.weekButton : C.createButton) : C.sendButton');
+    expect(page).toContain('creating && week ?');
   });
   it('one request serves both faces: the page still makes a single kind of call', () => {
     expect((page.match(/requestSignInLink\(/g) ?? []).length).toBe(1);

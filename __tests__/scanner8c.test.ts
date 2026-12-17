@@ -112,7 +112,7 @@ describe('8c: the email', () => {
   const t = read('docs/signin_email_template.html');
   it('no ConfirmationURL (that signs in on open); one link to our page with the hash after the #; the code; the way back kept', () => {
     expect(t).not.toContain('ConfirmationURL');
-    expect(t.match(/href="[^"]*"/g)).toEqual(['href="{{ .RedirectTo }}#token_hash={{ .TokenHash }}&amp;type=email"']);
+    expect(t.match(/href="[^"]*"/g)).toEqual(['href="{{ .RedirectTo }}#token_hash={{ .TokenHash }}&amp;type=email"', 'href="https://hitmasterzk.com"']);   // AUTH-ID-1 adds the site in the foot
     expect(t).toContain('{{ .Token }}');
     expect(t).not.toMatch(/<\/html>\s*\S/);   // nothing after the document
     expect(read('docs/signin_email_template_v1.html')).toContain('{{ .ConfirmationURL }}');

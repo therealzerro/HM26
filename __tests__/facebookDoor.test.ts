@@ -7,6 +7,7 @@ import { buildBufferTexts } from '@/lib/social/bufferPlan';
 import { loginDoorLine, withoutFreeLink } from '@/lib/social/loginDoor';
 import { lintPage, lintWords, readable } from '@/join/lint';
 import { loginPage } from '@/join/render';
+import { LOGIN } from '@/join/config';
 import { webLine, webLineGraph } from '@/scripts/reel-web-line';
 import { DOORS, RECORD, doors, said, turnOn } from '@/scripts/launch-switch';
 
@@ -79,12 +80,14 @@ describe('5a: the Free group link leaves the post; the web app line goes in the 
   });
 });
 
-describe('5d: /login/ once the switch is on', () => {
-  test('carries the ruled words and passes the join lint; off, it is as before', () => {
-    const on = loginPage(false, true);
-    expect(readable(on)).toContain('The wait is over. The HitMaster web app is open.'); expect(readable(on)).toContain('Log in free. No card.');
-    expect(lintPage('login/index.html', on, { index: false })).toEqual([]);
-    expect(loginPage(false)).toBe(loginPage(false, FB_SITE_LINK_LIVE)); expect(loginPage(false, false)).not.toContain('The wait is over');
+describe('5d, replaced by AUTH-ID-1 (Ledger 12/17): /login/ says it makes a free account, with a sign-in side', () => {
+  test('both faces pass the join lint, with and without the offer', () => {
+    for (const week of [false, true]) {
+      const on = loginPage(false, week);
+      for (const w of [LOGIN.h1, LOGIN.h1In, LOGIN.cross, LOGIN.crossIn]) expect(readable(on)).toContain(w);
+      expect(readable(on).includes('Get 7 days of everything free')).toBe(week); expect(readable(on)).not.toContain('The wait is over');
+      expect(lintPage('login/index.html', on, { index: false })).toEqual([]);
+    }
     expect(lintWords('x', 'Pay by card. No card needed.').map(f => f.rule)).toContain('no-payment');
   });
 });

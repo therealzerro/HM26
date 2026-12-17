@@ -54,8 +54,10 @@ export const COPY = {
     faultGrading: 'Grading for {date}, errors: {n}. {first}', faultRun: '{what} run failed.',
   },
   gate: {
-    signIn: 'Sign in', email: 'Email', send: 'Email me a sign-in link', sent: 'If that address may sign in here, a link is on its way. Open it in this browser.', sending: 'Checking...', botCheck: 'The bot check did not pass. Nothing was sent. Try again.',
-    code: 'Authenticator code', codeHelp: 'Enter the 6-digit code from your authenticator app.', verify: 'Verify',
+    // AUTH-ID-1 (Ledger 12/17): the gate says whose it is. No offer, no member link; the member address is plain text.
+    brand: 'HitMaster ZK6', tag: 'Operator', staff: 'For HitMaster staff. Members sign in at app.hitmasterzk.com.',
+    signIn: 'Operator console', email: 'Email', send: 'Sign in to the console', sent: 'If that address may sign in here, a link is on its way. Open it in this browser.', sending: 'Checking...', botCheck: 'The bot check did not pass. Nothing was sent. Try again.',
+    codeTitle: 'Enter your 6-digit authenticator code', code: 'Authenticator code', codeHelp: 'From the authenticator app on your phone.', verify: 'Verify',
     enrol: 'Set up the authenticator', enrolHelp: 'Scan this with an authenticator app, or type the key in by hand. Then enter the code it shows.',
     closed: 'Closed.', closedHelp: 'This address is for the operator. You have been signed out.', signOut: 'Sign out',
     expired: 'Your 12-hour session has ended. Enter a new code.',

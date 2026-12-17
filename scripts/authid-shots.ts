@@ -17,6 +17,7 @@ const wide = process.argv.includes('--wide');
 const consoleDir = path.join(__dirname, '..', 'console', 'dist');
 const TYPES: Record<string, string> = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.json': 'application/json' };
 const EMAIL = 'you@example.com', HASH = 'sample_0123456789abcdef0123456789abcdef';
+process.env.JOIN_LOGIN_TURNSTILE_SITE_KEY = 'sample000000000000000000';
 const join = (proWeek: boolean) => buildJoin({ proWeek });
 
 type Host = 'member' | 'join' | 'joinweek' | 'console';
@@ -25,7 +26,11 @@ const sendMember = async (p: Page) => { await p.getByLabel('Email address').last
 export const SHOTS: Shot[] = [
   { name: '01_join_list', title: 'Join page: the email list', host: 'join', path: '/' },
   { name: '02_join_login', title: 'Join page: the web app door', host: 'join', path: '/login/' },
+  { name: '02b_join_login_signin', title: 'Join page: sign-in side', host: 'join', path: '/login/?mode=signin' },
+  { name: '02c_join_login_week', title: 'Join page, offer open', host: 'joinweek', path: '/login/' },
+  { name: '02d_join_sent', title: 'Join page: check your email', host: 'join', path: '/login/', act: async p => { await p.locator('#e').fill(EMAIL); await p.locator('form button[type=submit]').click(); await p.getByText('Send it again').waitFor(); } },
   { name: '03_app_create', title: 'Web app: create account', host: 'member', path: '/sign-in' },
+  { name: '03b_app_create_week', title: 'Create account, offer open', host: 'member', path: '/sign-in', week: true },
   { name: '04_app_signin', title: 'Web app: sign in', host: 'member', path: '/sign-in', seen: true },
   { name: '05_sent_new', title: 'Check your email, new', host: 'member', path: '/sign-in', act: sendMember },
   { name: '06_sent_returning', title: 'Check your email, returning', host: 'member', path: '/sign-in', seen: true, act: sendMember },
@@ -50,6 +55,9 @@ async function shoot(b: Browser, s: Shot, w: number): Promise<string> {
   await p.route('**/*', async r => {
     const u = new URL(r.request().url());
     const json = (body: unknown) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, body: JSON.stringify(body) });
+    if (u.pathname === '/login-link') return json({ ok: true });
+    // The bot check, pretend: it passes at once.
+    if (u.hostname === 'challenges.cloudflare.com') return r.fulfill({ contentType: 'text/javascript', body: 'window.turnstile={render:function(b,o){setTimeout(function(){o.callback("t")},50);return 1},reset:function(){}};window.hmTs&&window.hmTs();' });
     if (u.origin !== host) {
       if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' } });
       if (u.pathname.endsWith('/rpc/pro_week_window')) return json({ open: s.week === true });
@@ -93,6 +101,20 @@ if (require.main === module) void (async () => {
   const done: { title: string; file: string }[] = [];
   for (const s of SHOTS) done.push({ title: s.title, file: await shoot(b, s, 390) });
   await sheet(b, done, 390, path.join(out, 'sheet_390.png'));
+  // The two emails: light, dark, pictures off, at 390 and 600.
+  const mails: { title: string; file: string }[] = [];
+  for (const [f, label] of [['signup_email_template', 'First sign-in'], ['signin_email_template', 'Returning']] as const) for (const w of [390, 600]) for (const look of ['light', 'dark', 'pictures off'] as const) {
+    const p = await b.newPage({ viewport: { width: w, height: 400 }, deviceScaleFactor: 2, colorScheme: look === 'dark' ? 'dark' : 'light' });
+    await p.route('**/anchor.jpg', r => look === 'pictures off' ? r.abort() : r.fulfill({ contentType: 'image/jpeg', body: fs.readFileSync(path.join(__dirname, '..', 'join/assets/anchor.jpg')) }));
+    await p.setContent(fs.readFileSync(path.join(__dirname, '..', 'docs', f + '.html'), 'utf8').replace('{{ .Token }}', '123456').replace('{{ .RedirectTo }}', 'https://way-in.test/'));
+    await p.waitForTimeout(200);
+    const file = path.join(out, `mail_${f.split('_')[0]}_${look.replace(' ', '_')}__${w}.png`);
+    await p.screenshot({ path: file, fullPage: true });
+    console.log(`mail ${f} ${look} @${w}: sideways ${await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)}`);
+    mails.push({ title: `${label}, ${look}, ${w}`, file }); await p.close();
+  }
+  await sheet(b, mails.filter(x => x.title.endsWith('390')), 390, path.join(out, 'sheet_mail_390.png'));
+  await sheet(b, mails.filter(x => x.title.endsWith('600')), 600, path.join(out, 'sheet_mail_600.png'));
   if (wide) { const ws = []; for (const s of SHOTS.filter(x => ['03_app_create', '04_app_signin', '09_console_signin'].includes(x.name))) ws.push({ title: s.title, file: await shoot(b, s, 1280) }); await sheet(b, ws, 1280, path.join(out, 'sheet_1280.png')); }
   await b.close();
 })();

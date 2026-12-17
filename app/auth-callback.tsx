@@ -76,7 +76,7 @@ export default function AuthCallback() {
   };
 
   return (
-    <MemberPage title={tap ? C.tapTitle : C.signInTitle}>
+    <MemberPage title={tap ? C.tapTitle : failed ? C.expiredTitle : C.signInTitle}>
       {tap ? (
         <View>
           <Text accessibilityRole="header" style={m.h1}>{C.tapTitle}</Text>
@@ -88,7 +88,8 @@ export default function AuthCallback() {
       ) : null}
       {failed ? (
         <View>
-          <Text accessibilityRole="alert" style={[m.p, { marginTop: 24 }]}>{C.expired}</Text>
+          <Text accessibilityRole="header" style={m.h1}>{C.expiredTitle}</Text>
+          <Text accessibilityRole="alert" style={m.p}>{C.expired}</Text>
           <TouchableOpacity accessibilityRole="button" onPress={() => router.replace('/sign-in' as never)} style={m.btn}>
             <Text style={m.btnText}>{C.newLink}</Text>
           </TouchableOpacity>

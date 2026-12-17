@@ -22,7 +22,7 @@ if (!sample && (!url || !key)) { console.error('console build stopped: the proje
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-buildSync({ entryPoints: [join(__dirname, 'app.ts')], bundle: true, minify: true, format: 'iife', target: 'es2020', outfile: join(out, 'console.js'),
+buildSync({ entryPoints: [join(__dirname, 'app.ts')], bundle: true, minify: true, loader: { '.webp': 'dataurl' }, format: 'iife', target: 'es2020', outfile: join(out, 'console.js'),
   define: { __SAMPLE__: String(sample), __SUPABASE_URL__: JSON.stringify(url), __SUPABASE_ANON_KEY__: JSON.stringify(key), 'process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY': JSON.stringify(bot) } });
 
 const js = readFileSync(join(out, 'console.js'), 'utf8');

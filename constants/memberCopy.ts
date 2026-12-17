@@ -8,9 +8,13 @@
 import { MEMBER_HELP_EMAIL } from './searchSite';
 
 export const MEMBER_COPY = {
+  // AUTH-ID-1 (Ledger 2026-12-17 11:20 AM): every way-in screen says what it is for. Ledger's table, word for word, unless marked.
+  since: 'On the record since Apr 9, 2026',
+  tagNew: 'New account',
+  tagSignIn: 'Sign in',
   // SIGN IN
-  signInTitle: 'Sign in to HitMaster ZK6',
-  signInSub: "Enter your email and we'll send you a sign-in link. No password.",
+  signInTitle: 'Welcome back. Sign in to HitMaster.',
+  signInSub: 'Enter your email. We send you a sign-in link and a code. No password.',
   emailLabel: 'Email address',
   sendButton: 'Email me a sign-in link',
   finePrint: '18 and over. We email you only to sign you in and about your own orders.',
@@ -19,28 +23,31 @@ export const MEMBER_COPY = {
   /** LAUNCH-1 2c (Ledger 2026-12-15 11:57 PM), word for word: the provider's 300 a day are used up. */
   dayFull: "Today's sign-in links are all sent. Yours will work tomorrow morning.",
   sendFailed: "We couldn't send the link. Try again in a minute.",
-  // CREATE ACCOUNT — OPERATOR ORDER 2026-12-15 ("there is no sign-up on the member page, only SIGN IN … repair
-  // this path"). His order overrides the 12/14 "stay exactly as ruled" line for the sign-in page only. The words
-  // below are drafted to his order and are NOT yet read by Ledger. The SIGN IN lines above are unchanged.
-  createTitle: 'Create your HitMaster ZK6 account',
-  createSub: "It's free. Enter your email and we'll send you a link. Tap it and your account is ready. No password.",
-  createWhat: 'Your account opens the HitMaster ZK6 web app.',
-  // P3 3.7 (Ledger 2026-12-15 4:26 PM): the canonical line (the join page's, word for word) and three lines of what is inside. No numbers on this page.
+  // CREATE ACCOUNT (the same form; the link makes the account on first use)
+  createTitle: 'Create your free HitMaster account',
+  createSub: "Today's six, every state's results, and your own record. We email you a sign-in link. No password.",
+  /** The canonical line. The daily mail's foot (lib/mail1.ts) carries it. */
   canonical: 'Six signals a day. Graded the same day across 42 states and provinces. Every match and every miss on the record.',
-  inside: ["Today's board", 'The 45-day record', 'Your saved numbers'],
-  createButton: 'Create my account',
-  haveAccount: 'I already have an account',
-  haveAccountLead: 'Been here before?',
+  createButton: 'Create my free account',
+  /** Only while the operator's offer window is open (public.pro_week_window, asked after the page is drawn). */
+  weekButton: 'Get 7 days of Pro free',
+  weekLine: 'No card. Ends by itself after 7 days.',
+  haveAccountLead: 'Already have an account?',
+  haveAccount: 'Sign in',
+  newHereLead: 'New here?',
   newHere: 'Create a free account',
-  newHereLead: 'New to HitMaster ZK6?',
-  createSentBody: "We sent a link to {email}. Tap it and you're in. It works once and expires in one hour.",
   // LINK SENT
-  sentTitle: 'Check your email',
-  sentBody: 'We sent a sign-in link to {email}. It works once and expires in one hour.',
-  sentHelp: "Didn't get it? Check your spam folder, or send it again.",
+  createSentTitle: 'Check your email to finish your account',
+  sentTitle: 'Check your email to sign in',
+  sentBody: 'We sent a link to {email}. Open it on this phone or computer.',
+  /** LEDGER CHECK: the ruled lines leave no place for the link's life and the spam folder; both stay here, under the code. */
+  sentHelp: "Didn't get it? Check your spam folder. The link works once and expires in one hour.",
   sendAgain: 'Send it again',
-  differentEmail: 'Use a different email',
+  wrongAddress: 'Wrong address?',
+  differentEmail: 'Change it',
   // LINK EXPIRED OR USED
+  /** LEDGER CHECK: this screen had no headline. */
+  expiredTitle: 'Get a new sign-in link',
   expired: 'That link has expired or was already used. Ask for a new one.',
   newLink: 'Send a new link',
   // ORDER 8c, scanner fix (Ledger 12/16 11:57 PM): the email's button lands on a page that waits for a tap; the email also carries the code.

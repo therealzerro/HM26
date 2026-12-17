@@ -36,7 +36,7 @@ describe('the join page', () => {
   });
   it('links only to the free group (once, shown after submit) and to its own front, log-in and privacy pages', () => {
     const hrefs = [...html.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1]);
-    expect(hrefs.sort()).toEqual(['/', '/login/', '/privacy/', JOIN.freeGroup].sort());
+    expect(hrefs.sort()).toEqual(['/', '/login/', '/login/', '/login/?mode=signin', '/privacy/', JOIN.freeGroup].sort());   // AUTH-ID-1: a way across for new and returning
     expect(html).toMatch(/<div data-done hidden>[\s\S]*<a class="btn" href="\/login\/">Log in free<\/a>\s*<a class="btn two" [^>]*>Open the free group<\/a><\/div>/); // the web app first
     expect(html).not.toMatch(/daily email starts|starts soon/);
   });

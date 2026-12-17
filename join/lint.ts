@@ -78,7 +78,7 @@ export function lintPage(file: string, html: string, o: { index: boolean }): Joi
   const out = [...lintWords(file, readable(html)), ...lintCode(file, html)];
   const hrefs = [...html.matchAll(/<a\b[^>]*href="([^"]*)"/gi)].map(m => m[1]);
   // The log-in page links to its own privacy page and, by its wordmark, this host's front page (LAUNCH-1 3d). Never the free group.
-  const allowed = file === 'index.html' ? [JOIN.freeGroup, PLAIN_HELP_URL, '/login/', '/privacy/', '/'] : file === 'login/index.html' ? ['/privacy/', '/'] : ['/'];
+  const allowed = file === 'index.html' ? [JOIN.freeGroup, PLAIN_HELP_URL, '/login/', '/login/?mode=signin', '/privacy/', '/'] : file === 'login/index.html' ? ['/privacy/', '/'] : ['/'];
   for (const h of hrefs) if (!allowed.includes(h)) out.push({ file, rule: 'no-other-link', term: h });
   if (file === 'index.html' && hrefs.filter(h => h === JOIN.freeGroup).length !== 1) out.push({ file, rule: 'one-free-group-link', term: String(hrefs.length) });
   if ((html.match(/<h1\b/g) ?? []).length !== 1) out.push({ file, rule: 'one-h1', term: '' });

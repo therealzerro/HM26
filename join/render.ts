@@ -1,5 +1,5 @@
 /** MKT-109 — the join page and its privacy page. Two files of HTML, one inline style, one inline script, no font file. */
-import { COPY, CONSENT, JOIN, LOGIN, LOGIN_OPEN, PRIVACY, PRO_WEEK_DOOR, STATES } from './config';
+import { COPY, CONSENT, JOIN, LOGIN, PRIVACY, PRO_WEEK_DOOR, SINCE, STATES } from './config';
 import { PLAIN_HELP_LINE, PLAIN_HELP_URL, PLAIN_JOIN_LINE } from '../constants/plainLines';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -11,12 +11,14 @@ label{display:block;font-weight:700;font-size:15px;line-height:20px;margin:0 0 4
 button,.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:8px 20px;border:0;border-radius:14px;background:#FBBF24;color:#15132E;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}.btn.two{margin-top:12px;background:none;color:#F7F6FC;border:2px solid #F7F6FC}button[disabled]{opacity:.6}
 [data-ts]:not(:empty){margin:0 0 10px}.consent{font-size:14px;line-height:20px;text-align:center;margin:8px 0 0}.msg{font-weight:700;margin:10px 0 0}.done{font-weight:700;font-size:19px;line-height:27px;margin:8px 0 16px}
 .below{font-size:14px;line-height:21px;margin:18px 0 0;opacity:.92}footer{padding-top:14px;padding-bottom:24px;font-size:13px;line-height:19px;opacity:.85}footer p{margin:0 0 6px}a{color:#F7F6FC}
-a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #FBBF24;outline-offset:2px}[hidden]{display:none!important}.nojs{font-weight:700}.js .nojs{display:none}form{display:none}.js form{display:block}.chk{display:flex;align-items:center;gap:12px;font-weight:400;font-size:16px;line-height:22px;min-height:48px;margin:0 0 10px}.chk input{display:inline-block;flex:none;width:24px;height:24px;min-height:0;padding:0;margin:0;border:0;accent-color:#FBBF24}`;
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #FBBF24;outline-offset:2px}[hidden]{display:none!important}.nojs{font-weight:700}.js .nojs{display:none}form{display:none}.js form{display:block}.chk{display:flex;align-items:center;gap:12px;font-weight:400;font-size:16px;line-height:22px;min-height:48px;margin:0 0 10px}.chk input{display:inline-block;flex:none;width:24px;height:24px;min-height:0;padding:0;margin:0;border:0;accent-color:#FBBF24}
+header small{display:block;font-size:13px;line-height:18px;font-weight:400;opacity:.85}.six{display:flex;gap:6px;margin:4px 0 14px}.six i{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;height:34px;border:1px solid rgba(251,191,36,.45);border-radius:8px;background:#141228}.six s{width:7px;height:10px;border-radius:2px;background:rgba(244,242,255,.28)}
+.tag{display:inline-block;font-size:14px;line-height:20px;font-weight:800;padding:3px 10px;border-radius:8px;color:#15132E;background:#B9A6FF}.tag.n{background:#6EE7B7}[data-mode=create] .si,[data-mode=signin] .cr{display:none}.x{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;margin:10px 0 0}.x a,button.l{display:inline-flex;align-items:center;width:auto;min-height:48px;padding:0;background:none;color:#B9A6FF;font-weight:700;text-decoration:underline}`;
 
 /** The one script: reads ?src=, loads the bot check when a field is first touched, posts to this host's own /lead, swaps the form for the message in place. */
 const JS = String.raw`document.documentElement.className='js';(function(){var d=document,f=d.querySelector('form'),done=d.querySelector('[data-done]');if(!f||!window.fetch)return;var g=function(n){return f.getAttribute(n)||''},key=g('data-key'),box=f.querySelector('[data-ts]'),msg=f.querySelector('.msg'),btn=f.querySelector('button'),inp=f.querySelector('input'),sel=f.querySelector('select'),tok='',wid=null,want=false,q='';try{q=new URLSearchParams(location.search).get('src')||''}catch(e){}var src=/^[A-Za-z0-9_]{1,24}$/.test(q)?q:'';function say(t){msg.textContent=t;msg.hidden=!t}function stop(){want=false;btn.disabled=false;say(g('data-fail'))}function load(){if(!key||window.hmTs)return;window.hmTs=function(){wid=window.turnstile.render(box,{sitekey:key,callback:function(t){tok=t;if(want){want=false;send()}},'expired-callback':function(){tok=''},'error-callback':function(){tok='';if(want)stop()}})};var s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=hmTs&render=explicit';s.async=true;s.onerror=function(){if(want)stop()};d.head.appendChild(s)}function send(){btn.disabled=true;fetch(g('data-ep'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:inp.value.trim(),page:'join',stream:sel.value||null,src:src||null,consent:g('data-consent'),token:tok})}).then(function(r){return r.json()}).then(function(j){btn.disabled=false;if(j&&j.ok){d.querySelector('[data-form]').hidden=true;done.hidden=false;done.querySelector('p').focus();window.scrollTo(0,0)}else{say(j&&j.error==='email'?g('data-bad'):g('data-fail'));tok='';if(window.turnstile&&wid!==null)window.turnstile.reset(wid)}}).catch(function(){btn.disabled=false;say(g('data-fail'))})}inp.addEventListener('focus',load);sel.addEventListener('focus',load);f.addEventListener('submit',function(e){e.preventDefault();say('');if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(inp.value.trim())){say(g('data-bad'));return}if(!key){say(g('data-fail'));return}if(tok){send()}else{want=true;btn.disabled=true;load()}})})();`;
 
-const DESCRIPTION = 'Six signals a day, posted before the draw and graded the same day. Get on the list for the daily board email.';
+const DESCRIPTION = 'Six signals a day, graded the same day. Get on the list for the daily board email.';
 
 function shell(o: { path: string; title: string; description: string; body: string; index: boolean; script?: string; og?: string }): string {
   const abs = (p: string) => (JOIN.origin ? JOIN.origin + p : p);
@@ -33,8 +35,9 @@ ${o.index ? '' : '<meta name="robots" content="noindex">\n'}${JOIN.origin ? `<li
 <link rel="icon" href="/anchor.jpg">
 <style>${CSS}</style>
 </head><body>
-<header><a href="/"><img src="/anchor.jpg" alt="" width="32" height="32">HitMaster ZK6</a></header>
+<header><a href="/"><img src="/anchor.jpg" alt="" width="32" height="32"><span>HitMaster ZK6<small>${esc(SINCE)}</small></span></a></header>
 <main>
+<div class="six" aria-hidden="true">${'<i><s></s><s></s><s></s></i>'.repeat(6)}</div>
 ${o.body}
 </main>
 <footer><p>${esc(COPY.footer)}</p><p>${o.path === '/privacy/' ? '<a href="/">Back</a>' : '<a href="/privacy/">Privacy</a>'}</p></footer>
@@ -54,10 +57,12 @@ export function joinPage(index: boolean, proWeek = false): string {
 <label for="s">${COPY.state}</label>
 <select id="s" name="state"><option value=""></option>${STATES.map(s => `<option value="${s.slug}">${esc(s.name)}</option>`).join('')}</select>
 <div data-ts></div>
-<button type="submit">${COPY.button}</button>
+<button type="submit"${proWeek ? ' class="two btn"' : ''}>${COPY.button}</button>
 <p class="msg" role="alert" hidden></p>
 </form>
-<p class="consent">${esc(COPY.consent)}</p></div>
+<p class="consent">${esc(COPY.consent)}</p>
+<p class="x">${esc(LOGIN.leadIn)} <a href="/login/">${esc(LOGIN.crossIn)}</a></p>
+<p class="x" style="margin:0">${esc(LOGIN.lead)} <a href="/login/?mode=signin">${esc(LOGIN.cross)}</a></p></div>
 <div data-done hidden><p class="done" role="status" tabindex="-1">${esc(COPY.done)}</p>
 <a class="btn" href="/login/">${COPY.doneLogin}</a>
 <a class="btn two" href="${esc(JOIN.freeGroup)}" rel="noopener noreferrer">${COPY.doneButton}</a></div>
@@ -69,25 +74,33 @@ export function joinPage(index: boolean, proWeek = false): string {
  * The log-in page's one script (Part B). Same shape as the join page's: reads ?src=, loads the bot check when the
  * field is first touched, posts to this host's own /login-link, swaps the form for the message in place.
  */
-const LOGIN_JS = String.raw`document.documentElement.className='js';(function(){var d=document,f=d.querySelector('form'),done=d.querySelector('[data-done]');if(!f||!window.fetch)return;var g=function(n){return f.getAttribute(n)||''},key=g('data-key'),box=f.querySelector('[data-ts]'),msg=f.querySelector('.msg'),btn=f.querySelector('button'),inp=f.querySelector('input[type=email]'),chk=f.querySelector('input[type=checkbox]'),tok='',wid=null,want=false,q='',k='';try{var u=new URLSearchParams(location.search);q=u.get('src')||'';k=u.get('k')||''}catch(e){}var src=/^[A-Za-z0-9_]{1,24}$/.test(q)?q:'';function say(t){msg.textContent=t;msg.hidden=!t}function stop(){want=false;btn.disabled=false;say(g('data-fail'))}function load(){if(!key||window.hmTs)return;window.hmTs=function(){wid=window.turnstile.render(box,{sitekey:key,callback:function(t){tok=t;if(want){want=false;send()}},'expired-callback':function(){tok=''},'error-callback':function(){tok='';if(want)stop()}})};var s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=hmTs&render=explicit';s.async=true;s.onerror=function(){if(want)stop()};d.head.appendChild(s)}function send(){btn.disabled=true;fetch(g('data-ep'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:inp.value.trim(),src:src||null,k:k||null,also:!!chk.checked,consent:chk.checked?g('data-consent'):null,token:tok})}).then(function(r){return r.json()}).then(function(j){btn.disabled=false;if(j&&j.ok){d.querySelector('[data-form]').hidden=true;done.hidden=false;done.querySelector('p').focus();window.scrollTo(0,0)}else{say(g({email:'data-bad',many:'data-many',day:'data-day'}[j&&j.error]||'data-fail'));tok='';if(window.turnstile&&wid!==null)window.turnstile.reset(wid)}}).catch(function(){btn.disabled=false;say(g('data-fail'))})}inp.addEventListener('focus',load);f.addEventListener('submit',function(e){e.preventDefault();say('');if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(inp.value.trim())){say(g('data-bad'));return}if(!key){say(g('data-fail'));return}if(tok){send()}else{want=true;btn.disabled=true;load()}})})();`;
+const LOGIN_JS = String.raw`document.documentElement.className='js';(function(){var d=document,f=d.querySelector('form'),done=d.querySelector('[data-done]');if(!f||!window.fetch)return;var g=function(n){return f.getAttribute(n)||''},key=g('data-key'),box=f.querySelector('[data-ts]'),msg=f.querySelector('.msg'),btn=f.querySelector('button'),inp=f.querySelector('input[type=email]'),chk=f.querySelector('input[type=checkbox]'),tok='',wid=null,want=false,q='',k='';try{var u=new URLSearchParams(location.search);q=u.get('src')||'';k=u.get('k')||''}catch(e){}var src=/^[A-Za-z0-9_]{1,24}$/.test(q)?q:'';function say(t){msg.textContent=t;msg.hidden=!t}function stop(){want=false;btn.disabled=false;say(g('data-fail'))}function load(){if(!key||window.hmTs)return;window.hmTs=function(){wid=window.turnstile.render(box,{sitekey:key,callback:function(t){tok=t;if(want){want=false;send()}},'expired-callback':function(){tok=''},'error-callback':function(){tok='';if(want)stop()}})};var s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=hmTs&render=explicit';s.async=true;s.onerror=function(){if(want)stop()};d.head.appendChild(s)}function send(){btn.disabled=true;fetch(g('data-ep'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:inp.value.trim(),src:src||null,k:k||null,also:!!chk.checked,consent:chk.checked?g('data-consent'):null,token:tok})}).then(function(r){return r.json()}).then(function(j){btn.disabled=false;if(j&&j.ok){d.querySelector('[data-form]').hidden=true;done.hidden=false;var w=d.querySelector('[data-sent]');w.textContent=w.getAttribute('data-sent').replace('{email}',inp.value.trim());done.querySelector('p').focus();window.scrollTo(0,0)}else{say(g({email:'data-bad',many:'data-many',day:'data-day'}[j&&j.error]||'data-fail'));tok='';if(window.turnstile&&wid!==null)window.turnstile.reset(wid)}}).catch(function(){btn.disabled=false;say(g('data-fail'))})}inp.addEventListener('focus',load);f.addEventListener('submit',function(e){e.preventDefault();say('');if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(inp.value.trim())){say(g('data-bad'));return}if(!key){say(g('data-fail'));return}if(tok){send()}else{want=true;btn.disabled=true;load()}});var M=d.querySelector('[data-mode]');if(/[?&]mode=signin(&|$)/.test(location.search))M.setAttribute('data-mode','signin');d.querySelector('[data-x]').addEventListener('click',function(){M.setAttribute('data-mode',M.getAttribute('data-mode')==='create'?'signin':'create');say('')});function back(clear){done.hidden=true;d.querySelector('[data-form]').hidden=false;tok='';if(window.turnstile&&wid!==null)window.turnstile.reset(wid);if(clear)inp.value='';inp.focus()}d.querySelector('[data-again]').addEventListener('click',function(){back(false)});d.querySelector('[data-change]').addEventListener('click',function(){back(true)})})();`;
 
-/** /login/ — the Facebook door to the web app (Part B). It names and links nothing but this host: no main site, no app, no free group. */
-export function loginPage(index: boolean, open: boolean = LOGIN_OPEN.on): string {
+const both = (create: string, signin: string) => `<span class="cr">${esc(create)}</span><span class="si">${esc(signin)}</span>`;
+/**
+ * /login/ — the Facebook door to the web app (Part B). It names and links nothing but this host: no main site, no app, no free group.
+ * AUTH-ID-1: two faces of one form. It opens on "create"; ?mode=signin or the cross link shows "sign in". The request is the same.
+ */
+export function loginPage(index: boolean, proWeek = false): string {
   return shell({
     path: '/login/', title: LOGIN.title, description: LOGIN.description, index, script: LOGIN_JS, og: '/og-login.png',
-    body: `<div data-form><h1>${esc(open ? LOGIN_OPEN.h1 : LOGIN.h1)}</h1>
-${open ? `<p><b>${esc(LOGIN_OPEN.line)}</b></p>\n` : ''}<p class="sub">${esc(LOGIN.sub)}</p>
+    body: `<div data-mode="create"><span class="tag n cr">${esc(LOGIN.tagNew)}</span><span class="tag si">${esc(LOGIN.tagIn)}</span>
+<div data-form><h1>${both(LOGIN.h1, LOGIN.h1In)}</h1>
+<p class="sub">${both(LOGIN.sub, LOGIN.subIn)}</p>
 <p class="nojs">This form needs JavaScript turned on.</p>
 <form data-ep="${esc(JOIN.loginEndpoint)}" data-key="${esc(JOIN.loginSiteKey)}" data-consent="${LOGIN.alsoVersion}" data-bad="${esc(LOGIN.bad)}" data-fail="${esc(LOGIN.fail)}" data-many="${esc(LOGIN.many)}" data-day="${esc(LOGIN.day)}" novalidate>
-<p>${esc(LOGIN.line)}</p>
 <label for="e">${LOGIN.email}</label>
 <input id="e" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
 <label class="chk" for="a"><input id="a" name="also" type="checkbox">${esc(LOGIN.also)}</label>
 <div data-ts></div>
-<button type="submit">${LOGIN.button}</button>
+<button type="submit">${both(proWeek ? PRO_WEEK_DOOR.button : LOGIN.button, LOGIN.buttonIn)}</button>
 <p class="msg" role="alert" hidden></p>
-</form></div>
-<div data-done hidden><p class="done" role="status" tabindex="-1">${esc(LOGIN.after)}</p></div>
+${proWeek ? `<p class="consent cr">${esc(PRO_WEEK_DOOR.line)}</p>\n` : ''}</form>
+<p class="x">${both(LOGIN.lead, LOGIN.leadIn)} <button class="l" type="button" data-x>${both(LOGIN.cross, LOGIN.crossIn)}</button></p></div>
+<div data-done hidden><p class="done" role="status" tabindex="-1">${both(LOGIN.after, LOGIN.afterIn)}</p>
+<p data-sent="${esc(LOGIN.sent)}"></p><p>${esc(LOGIN.life)}</p>
+<p class="x"><button class="l" type="button" data-again>${esc(LOGIN.again)}</button></p>
+<p class="x">${esc(LOGIN.wrong)} <button class="l" type="button" data-change>${esc(LOGIN.change)}</button></p></div></div>
 <p class="below">${esc(COPY.below)}</p>`,
   });
 }

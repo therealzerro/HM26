@@ -32,7 +32,8 @@ Standing rule (operator's word, Ledger 12/16 5:15 PM ET): work is pushed when th
 | N4 | `member-deploy` from `main`, right after N3 | operator, browser | My plays opens for Free; Track a number saves; a 4th opens the Pro sheet | re-run from `067def4` |
 | N5 | `site-deploy` from `main`, after N4: the new `/pro/` names the log limits and tracked numbers, so it must not go out before N1 and N4. No import or reel hand-off between N3 and N4 | operator, browser | `/pro/` H1 "Keep your log. Track your numbers. Search every state."; one gold button a page | re-run from `067def4` |
 | N6 | Deploy the function `console-pro` (adds `invites`; sign-in check stays on), then `console-deploy` from `main` (labels of the new origins, the Invites counts) | Claude Code on his yes; then operator, browser | MEMBERS names them and shows Invites | re-run from `f21404b` |
-| — | Templates to paste: none new tonight | — | — | — |
+| N7 | `join-deploy` from `main` (AUTH-ID-1: the log-in page is now "Create your free HitMaster account" with a sign-in side; the front page links to both). N4 and N6 carry the web app's and the console's new screens | operator, browser | `/login/` shows the New account label; `/login/?mode=signin` the Sign in label; a link asked for there arrives | re-run from `067def4` |
+| N8 | Paste the two sign-in emails in the sign-in service. **"Confirm signup"** = `docs/signup_email_template.html`, subject "Welcome to HitMaster: confirm your email". **"Magic link"** = `docs/signin_email_template.html`, subject "Your HitMaster sign-in link". Sender name "HitMaster ZK6" | operator (a setting) | Claude Code checks both word for word; then the operator signs in once as a new address, once as a returning one: the email's button opens our page with "Sign me in", one tap signs in, and the typed code works | paste `docs/signin_email_template_v2.html` in both |
 
 | Step | What | Needed by | Check after it |
 |---|---|---|---|

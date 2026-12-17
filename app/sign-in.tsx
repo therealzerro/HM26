@@ -13,7 +13,7 @@ import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MEMBER_COPY as C } from '@/constants/memberCopy';
 import { MemberPage, m } from '@/components/member/SignInPage';
-import { cleanEmail, getSession, MemberAuthError, requestSignInLink, sessionFromCode, validEmail } from '@/lib/memberAuth';
+import { cleanEmail, getSession, MemberAuthError, requestSignInLink, sessionFromCode, validEmail, weekOpen } from '@/lib/memberAuth';
 import { finishSignIn } from '@/lib/memberSignedIn';
 import { BOT_CHECK_ELEMENT_ID, botCheckToken, loadBotCheck } from '@/lib/botCheck';
 import { afterPaint, takeFirstView } from '@/lib/memberFirst';
@@ -36,12 +36,16 @@ export default function SignIn() {
   useEffect(() => { setMode(signInMode({ mode: typeof asked === 'string' ? asked : null, out: typeof out === 'string' ? out : null, seen: seenBefore() })); }, [asked, out]);
   // Runs after the effect above, so the address asked for is already remembered.
   const creating = mode === 'create';
+  // AUTH-ID-1: the offer's words, only while the operator's window is open. Asked after the page is drawn; any doubt = the plain button.
+  const [week, setWeek] = useState(false);
+  useEffect(() => { if (WEB_MEMBER) afterPaint(() => { void weekOpen().then(setWeek); }); }, []);
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   // ORDER 8c: the code from the email, typed under "Check your email". Same secret as the link: either one signs in.
   const [code, setCode] = useState('');
+  const typed = code.length >= 6;
   const [codeErr, setCodeErr] = useState<string | null>(null);
   const signInWithCode = async () => {
     if (busy || !sent) return;
@@ -82,20 +86,12 @@ export default function SignIn() {
   }, []);
 
   return (
-    <MemberPage title={creating ? C.createTitle : C.signInTitle} intro={sent ? undefined : (
-      <View style={{ marginTop: 8 }}>
-        <Text style={[m.p, { fontSize: 16, lineHeight: 24, marginBottom: 10 }]}>{C.canonical}</Text>
-        {C.inside.map(line => (
-          <View key={line} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 30 }}>
-            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#FBBF24' }} /><Text style={[m.p, { fontSize: 16, lineHeight: 22, marginBottom: 0 }]}>{line}</Text>
-          </View>
-        ))}
-      </View>
-    )}>
+    <MemberPage title={sent ? (creating ? C.createSentTitle : C.sentTitle) : creating ? C.createTitle : C.signInTitle} tag={creating ? 'new' : 'signin'}>
       {sent ? (
         <View>
-          <Text accessibilityRole="header" style={m.h1}>{C.sentTitle}</Text>
-          <Text style={m.p}>{(creating ? C.createSentBody : C.sentBody).replace('{email}', sent)}</Text>
+          <Text accessibilityRole="header" style={m.h1}>{creating ? C.createSentTitle : C.sentTitle}</Text>
+          <Text style={m.p}>{C.sentBody.replace('{email}', sent)}</Text>
+          {/* Nothing is filled until a code is typed (AUTH-ID-1). */}
           {/* ORDER 8c: the code box. The email says "Or type this code: {code}". */}
           <Text style={m.label} nativeID="code-label">{C.codeLabel}</Text>
           <TextInput
@@ -105,26 +101,28 @@ export default function SignIn() {
             style={m.input}
           />
           {codeErr ? <Text accessibilityRole="alert" style={m.err}>{codeErr}</Text> : null}
-          <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy || code.length < 6 }} disabled={busy || code.length < 6} onPress={() => { void signInWithCode(); }} style={[m.btn, (busy || code.length < 6) && { opacity: 0.6 }]}>
-            <Text style={m.btnText}>{C.tapButton}</Text>
+          <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy || code.length < 6 }} disabled={busy || code.length < 6} onPress={() => { void signInWithCode(); }} style={[m.btn, !typed && m.btnLine, busy && m.dim]}>
+            <Text style={[m.btnText, !typed && m.btnLineText]}>{C.tapButton}</Text>
           </TouchableOpacity>
           <Text style={[m.p, { marginTop: 20 }]}>{C.sentHelp}</Text>
           {err ? <Text accessibilityRole="alert" style={m.err}>{err}</Text> : null}
           {/* The bot check draws itself here, right above the button, only if Cloudflare needs the visitor to act. */}
           <View nativeID={BOT_CHECK_ELEMENT_ID} style={{ marginTop: 12 }} />
-          <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { void send(sent); }} style={[m.btn, m.btnPlain, busy && { opacity: 0.6 }]}>
-            <Text style={m.btnText}>{C.sendAgain}</Text>
+          <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { void send(sent); }} style={[m.linkRow, busy && { opacity: 0.6 }]}>
+            <Text style={m.link}>{C.sendAgain}</Text>
           </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="link" onPress={() => { setSent(null); setEmail(''); setErr(null); setCode(''); setCodeErr(null); }} style={m.linkRow}>
-            <Text style={m.link}>{C.differentEmail}</Text>
-          </TouchableOpacity>
+          <View style={m.cross}>
+            <Text style={[m.p, { marginBottom: 0 }]}>{C.wrongAddress}</Text>
+            <TouchableOpacity accessibilityRole="button" onPress={() => { setSent(null); setEmail(''); setErr(null); setCode(''); setCodeErr(null); }} style={m.linkRow}>
+              <Text style={m.link}>{C.differentEmail}</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       ) : (
         <View>
           {out ? <Text accessibilityRole="alert" style={[m.p, { marginTop: 16, marginBottom: 0, fontWeight: '700' }]}>{C.signedOut}</Text> : null}
           <Text accessibilityRole="header" style={m.h1}>{creating ? C.createTitle : C.signInTitle}</Text>
           <Text style={m.p}>{creating ? C.createSub : C.signInSub}</Text>
-          {creating ? <Text style={[m.p, { fontWeight: '700' }]}>{C.createWhat}</Text> : null}
           <Text style={m.label} nativeID="email-label">{C.emailLabel}</Text>
           <TextInput
             ref={field} value={email} onChangeText={setEmail} onSubmitEditing={() => { void send(email); }}
@@ -137,14 +135,15 @@ export default function SignIn() {
           {/* The bot check draws itself here, right above the button, only if Cloudflare needs the visitor to act. */}
           <View nativeID={BOT_CHECK_ELEMENT_ID} style={{ marginTop: 12 }} />
           <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { void send(email); }} style={[m.btn, busy && { opacity: 0.6 }]}>
-            <Text style={m.btnText}>{creating ? C.createButton : C.sendButton}</Text>
+            <Text style={m.btnText}>{creating ? (week ? C.weekButton : C.createButton) : C.sendButton}</Text>
           </TouchableOpacity>
+          {creating && week ? <Text style={[m.small, { textAlign: 'center' }]}>{C.weekLine}</Text> : null}
           <Text style={m.small}>{C.finePrint}</Text>
           {/* The other face of the same form. It only changes the words: either way the email link does the right thing. */}
-          <View style={{ marginTop: 28, paddingTop: 20, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.15)' }}>
+          <View style={[m.cross, { marginTop: 20, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.15)' }]}>
             <Text style={[m.p, { marginBottom: 0 }]}>{creating ? C.haveAccountLead : C.newHereLead}</Text>
-            <TouchableOpacity accessibilityRole="button" onPress={() => { setMode(creating ? 'signin' : 'create'); setErr(null); }} style={[m.btn, m.btnPlain, { marginTop: 10 }]}>
-              <Text style={m.btnText}>{creating ? C.haveAccount : C.newHere}</Text>
+            <TouchableOpacity accessibilityRole="button" onPress={() => { setMode(creating ? 'signin' : 'create'); setErr(null); }} style={m.linkRow}>
+              <Text style={[m.link, { fontWeight: '700' }]}>{creating ? C.haveAccount : C.newHere}</Text>
             </TouchableOpacity>
           </View>
         </View>

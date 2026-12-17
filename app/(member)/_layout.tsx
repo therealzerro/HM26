@@ -57,7 +57,9 @@ export default function MemberTabs() {
   const { colors } = useTheme();
   return (
     <ProSheetProvider>
+    {/* Close and the browser's Back return to the screen a member came from, not always to Home (found 2026-12-16). */}
     <Tabs
+      backBehavior="history"
       screenOptions={{
         animation: REDUCED ? 'none' : 'fade',
         sceneStyle: { backgroundColor: colors.background },

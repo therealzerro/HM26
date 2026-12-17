@@ -383,6 +383,18 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Never public:** test: no site, join, email or reel file names it; the only server function that does is `console-pro`. `__tests__/wherePlay.test.ts`, 10 tests. Pictures: `docs/launch1_s7b/`.
 - **Rides:** migration, `console-pro` deploy, `console-deploy` (PUBLISH BATCH steps 5 to 7); member side with member-deploy (step 4).
 
+### SEARCH ON — SITE_INDEX = 1 (PUBLISH BATCH step 12, operator's word in session 12/16 ~10:40 PM ET; Ledger 12/16 10:08 PM) — LIVE 2026-12-17 3:42 UTC
+
+- **Before:** read-only checks on the three addresses (posted on #3). Site closed (noindex header and tag, no sitemap line); join page Disallow plus noindex; web app noindex, nofollow.
+- **The operator set the repo variable `SITE_INDEX` = 1 and started site-deploy in the browser:** run 49969528910 from `100ecf8`, build line "1658 pages … 1655 indexable; lint clean".
+- **After:**
+  - Home, `/florida/` and `/texas/` have no noindex header or tag.
+  - robots.txt carries `Sitemap: https://hitmasterzk.com/sitemap.xml`.
+  - The sitemap index lists 4 sitemaps: 13 + 390 + 252 + 1000 = 1655 addresses, none outside the site.
+  - The join page still has Disallow plus noindex; the web app still has `noindex, nofollow` on every page.
+- **Way back:** set `SITE_INDEX` = 0 (or delete it), then publish the site.
+- **Side note from the build line:** the evening board shown was 2026-12-15 at 10:41 PM ET on 12/16. That is the data as it stood; not a search issue.
+
 ### OPS-15 F — GETTING BACK IN (Ledger 12/16 9:53 AM, Part 3 F) — written 2026-12-17, docs/private only (git-ignored, not committed)
 
 - One page, `docs/private/console_getting_back_in.md`: how the operator gets the console back after losing the authenticator device, using only his own Supabase dashboard sign-in. He removes his own authenticator, logs the reset in operator_log, signs in with the email link, and the console's existing set-up step enrols a new authenticator. It also covers keeping a spare and what to do if the email or the dashboard sign-in is lost.

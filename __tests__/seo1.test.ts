@@ -124,3 +124,35 @@ describe('SEO-1 item 5: never the results site\'s name', () => {
   });
   it('leadOf falls back to the state and its game for unlisted states', () => expect(leadOf(by('AR'))).toBe('Arkansas Cash 3'));
 });
+
+describe('SEO-1 FIX-1 and FIX-2 (Ledger 12/17 2:24 AM)', () => {
+  const PATHS = ['/pick-3-numbers-today/', '/all-states-lottery-results/', '/3-digit-lottery/', '/win-3-today/'];
+  const pagesOf = (b: ReturnType<typeof buildSite>) => PATHS.map(p => [p, b.pages.find(x => x.path === p)!.html] as const);
+  const build = (open: boolean) => buildSite({ now: new Date('2026-12-13T17:00:00Z'), fixtures: withResults(), proWeek: { open, ends_at: null } });
+  const card = (h: string) => h.slice(h.indexOf('<section class="bc" data-card'), h.indexOf('<table class="res lat">'));
+  const check = (h: string, open: boolean) => {
+    const c = card(h);
+    const door = c.indexOf(open ? '>Get 7 days of Pro free</a>' : '>Create a free account</a>'), fb = c.indexOf('>Join the free group on Facebook</a>');
+    expect(door > 0 && door < fb).toBe(true);
+    expect((c.match(/class="btn"/g) ?? []).length).toBe(1);                                     // one filled button
+    expect((c.match(/Join the free group on Facebook<\/a>/g) ?? []).length).toBe(1);
+    expect(c).not.toMatch(/class="btn"[^>]*facebook\.com/);
+    expect(c.includes('No card. Ends by itself after 7 days.')).toBe(open);
+    expect(/Pro free/.test(c)).toBe(open);
+  };
+  it('the logo every page asks for is a file the build ships', () => {
+    const imgs = new Set(out.pages.flatMap(p => [...p.html.matchAll(/<img[^>]* src="\/([^"]+)"/g)].map(m => m[1])));
+    expect(imgs.has('anchor.jpg')).toBe(true);
+    for (const i of imgs) expect([i, i in out.files || (i in out.assets && fs.existsSync(out.assets[i]))]).toEqual([i, true]);
+  });
+  it.each([true, false])('offer window open = %s: the door to the web app first, the Facebook group second', open => {
+    const b = build(open);
+    expect(b.findings).toEqual([]);
+    for (const [, h] of pagesOf(b)) check(h, open);
+  });
+  it('with the email box open, the door stays the one filled button', () => {
+    const was = process.env.SITE_TURNSTILE_SITE_KEY; process.env.SITE_TURNSTILE_SITE_KEY = '0x4AAAAAAASAMPLESAMPLE00';
+    try { const b = build(true); expect(b.findings).toEqual([]); for (const [, h] of pagesOf(b)) { check(h, true); expect(card(h)).toContain('data-lead='); } }
+    finally { if (was === undefined) delete process.env.SITE_TURNSTILE_SITE_KEY; else process.env.SITE_TURNSTILE_SITE_KEY = was; }
+  });
+});

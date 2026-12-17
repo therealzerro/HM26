@@ -95,7 +95,7 @@ p{margin:0 0 16px}.small{font-size:16px;line-height:24px;color:var(--small)}.nig
 .board.b3{grid-template-columns:repeat(3,max-content);gap:10px 14px;margin:12px auto 4px}.b3 .sig{gap:4px}.hero.b3 .sig b{width:30px;height:38px;font-size:22px;border-radius:8px}.b3 .pick{gap:3px}.b3 .lab{font-size:11px;line-height:14px;min-height:14px;letter-spacing:0}
 .first .stamp{margin:8px auto 12px;font-size:15px;line-height:21px;max-width:none}.first .stamp::before{margin-bottom:8px}.first .btn{min-height:52px}.first .note{margin-top:8px}
 .proof{display:block;text-align:center;margin:14px 0 0;color:var(--paper);font-weight:700;font-size:16px;line-height:22px}.night{padding-top:16px}
-.brief{margin:16px 0 0}.brief img{display:block;width:100%;height:auto;border-radius:14px}.brief figcaption{margin-top:8px}.doors{margin-bottom:28px}.pwl{margin:10px 0 0}.wl{margin:10px 0 0}.wl a,.tlink{font-weight:700;text-decoration:underline}.plain{margin:10px 0 0;opacity:.85}.doors .btn{margin-top:12px}.btn.door{background:var(--paper);border:2px solid var(--ink)}.btn.soon{flex-direction:column;opacity:.6;cursor:default;border-style:dashed}.btn.soon small{font-weight:400;font-size:14px;line-height:18px}
+.brief{margin:16px 0 0}.brief img{display:block;width:100%;height:auto;border-radius:14px}.brief figcaption{margin-top:8px}.doors{margin-bottom:28px}.sdoor{margin:12px 0 20px}.pwl{margin:10px 0 0}.wl{margin:10px 0 0}.wl a,.tlink{font-weight:700;text-decoration:underline}.plain{margin:10px 0 0;opacity:.85}.doors .btn{margin-top:12px}.btn.door{background:var(--paper);border:2px solid var(--ink)}.btn.soon{flex-direction:column;opacity:.6;cursor:default;border-style:dashed}.btn.soon small{font-weight:400;font-size:14px;line-height:18px}
 .notice{border:2px solid var(--paper);border-radius:16px;padding:12px 16px;margin:0 0 8px}
 .lead{border:2px solid var(--ink);border-radius:16px;padding:20px 16px;margin:24px 0}.lead h2,.lead h3{font-size:20px;line-height:26px;margin:0 0 12px}.leadf{display:none}.js .leadf{display:block}.leadf[hidden],.js .leadf[hidden]{display:none}.leadf label{display:block;font-weight:700;margin:0 0 6px}.leadf input{display:block;width:100%;box-sizing:border-box;min-height:52px;padding:8px 14px;border:2px solid var(--ink);border-radius:12px;font:inherit;color:var(--ink);background:#fff;margin:0 0 12px}.leadf [data-ts]:not(:empty){margin:0 0 12px}.leadf button{width:100%;border:0;cursor:pointer;font:inherit;font-weight:700}.leadf button[disabled]{opacity:.6}.lead-msg{font-weight:700;margin:12px 0 0}.lead-done{font-weight:700;margin:12px 0 0}.night .lead{border-color:var(--paper);margin:16px 0 0}.night .lead-msg,.night .lead-done,.night .leadf label{color:var(--paper)}
 .card{border:2px solid var(--ink);border-radius:16px;padding:24px;margin:32px 0}.card p:first-child{margin-bottom:16px}
@@ -163,10 +163,11 @@ export const LEAD_PRIVACY = leadPrivacy();
 /** Shown only while accounts are not open (the box replaces that door) AND the build was handed a bot-check key. No key = the pages stay as they were. */
 export const leadOpen = () => !!SITE.lead.siteKey;
 /** The field and its button (one a page). Scripts off: the one ruled line stands in its place (Q1). */
-export function emailBox(ctx: Ctx, page: SourcePage, type: PageType, o: { stream?: Stream } = {}): string {
+export function emailBox(ctx: Ctx, page: SourcePage, type: PageType, o: { stream?: Stream; door?: boolean } = {}): string {
   const fb = esc(freeUrl(ctx, type, 'door2'));
   // Ledger 12/16 11:02 PM A3: on a state page the door above is the one filled button; this one is drawn in outline.
-  const cls = o.stream ? 'btn o' : 'btn';
+  const cls = o.stream || o.door ? 'btn o' : 'btn';
+  if (!leadOpen() && o.door) return '';   // FIX-2: the door above already carries the Facebook group
   if (!leadOpen()) return `<a class="${cls}" data-hero-btn href="${esc(freeUrl(ctx, type, 'hero'))}" rel="noopener">${COPY.button}</a>\n<p class="note small">${COPY.note}</p>`;
   const app = SITE.siteDoors.freeAccountUrl;
   return `<div class="lead v3" id="email">
@@ -176,8 +177,7 @@ ${app ? `<p class="agn wl small"><a href="${esc(app)}">${LEAD.again}</a></p>\n` 
 <div data-ts></div>
 <button class="${cls}" data-hero-btn type="submit">${LEAD.button}</button>
 <p class="lead-msg" role="alert" hidden></p>
-<p class="door2 small"><a href="${fb}" rel="noopener">${LEAD.door}</a></p>
-</form>
+${o.door ? '' : `<p class="door2 small"><a href="${fb}" rel="noopener">${LEAD.door}</a></p>\n`}</form>
 <noscript><p class="ns">${LEAD.noScript[0]}<a href="${fb}" rel="noopener">${LEAD.noScript[1]}</a>${LEAD.noScript[2]}</p></noscript>
 <p class="note small lcons">${esc(LEAD.consent)} ${LEAD.small}</p>
 <p class="lead-done" role="status" tabindex="-1" hidden>${esc(LEAD.done)}</p></div>`;
@@ -425,7 +425,7 @@ export function cardState(ctx: Ctx): CardState {
   if (dates.includes(ctx.today)) { const today = shownOn(ctx, ctx.today); return { st: today.final ? 'd' : 'b', today, last }; }
   return { st: ctx.alldayDue ? 'e' : 'a', today: null, last };
 }
-export function boardCard(ctx: Ctx, page: SourcePage, type: PageType, o: { stream?: Stream } = {}): string {
+export function boardCard(ctx: Ctx, page: SourcePage, type: PageType, o: { stream?: Stream; door?: boolean } = {}): string {
   const k = cardState(ctx);
   const shown = k.today ?? (k.st === 'a' ? k.last : null);
   const set = shown ? boardSetAt(shown.rows, ctx.data.cutoffs) : null;
@@ -445,7 +445,7 @@ ${old ? `<p class="bn" data-old>${k.st === 'a' ? CARD.notYet : CARD.notPosted}</
 ${shown ? tiles(shown) : '<div class="tiles" data-tiles></div>'}${old ? `<template>${coveredTile(2)}</template>` : ''}</div>
 <p class="stamp" data-stamp${stampText ? '' : ' hidden'}>${esc(stampText)}</p>
 ${leadOpen() ? `<p class="covl"><span>${BOLT}${coveredLine(k.today)}</span><a class="tlink" href="#email" data-open>${WELCOME.open}</a></p>` : ''}
-${emailBox(ctx, page, type, o)}</section>`;
+${o.door ? searchDoor(ctx, type) : ''}${emailBox(ctx, page, type, o)}</section>`;
 }
 /** How many of today's six are still covered: 5, less any number already opened by a straight match. ONE figure for every line that says it. */
 export const coveredN = (s: Shown | null): number => (s && !s.final ? 6 - new Set([1, ...s.matches.filter(m => m.match_type === 'straight').map(m => m.rank)]).size : 5);
@@ -602,6 +602,17 @@ function welcomeDoors(away = false, proWeek = false): string {
 <p class="wl small"><a ${six}>${WELCOME.doorSix}</a></p>
 ${PLAIN_HTML}`;
   return `<div class="wd"><a class="btn" data-hero-btn ${six}>${WELCOME.doorSix}</a></div>${app ? `\n<p class="wl small"><a href="${esc(app)}">${WELCOME.doorApp}</a></p>` : ''}`;
+}
+/**
+ * SEO-1 FIX-2 (Ledger 12/17 2:24 AM): the four search pages' main button is the site's current door, to the web app:
+ * the Pro week while the offer window is open, the free account after. The Facebook group is the second link under it.
+ */
+function searchDoor(ctx: Ctx, type: PageType): string {
+  const app = SITE.siteDoors.freeAccountUrl;
+  return `<div class="sdoor"><a class="btn" data-hero-btn href="${esc(app)}">${ctx.proWeek ? WELCOME.doorProWeek : DOORS.free.a}</a>
+${ctx.proWeek ? `<p class="pwl small">${WELCOME.proWeekLine}</p>\n` : ''}<p class="wl small"><a href="${esc(freeUrl(ctx, type, 'door2'))}" rel="noopener">${COPY.button}</a></p>
+${ctx.proWeek ? PLAIN_HTML : ''}</div>
+`;
 }
 /** WELCOME-2 E: the compact top of a state page and a game page, above the results. */
 function compactTop(ctx: Ctx, name: string, codes: string[], away = false): string {
@@ -1273,7 +1284,7 @@ export function searchPages(ctx: Ctx): Page[] {
       title: P.title, description: P.description,
       body: `<h1>${esc(P.h1)}</h1>
 <p>${esc(P.first)}</p>
-${boardCard(ctx, src, 'guide', o)}
+${boardCard(ctx, src, 'guide', { ...o, door: !!SITE.siteDoors.freeAccountUrl })}
 ${rest}
 ${ref}`,
     });

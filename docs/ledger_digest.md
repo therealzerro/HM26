@@ -43,7 +43,7 @@ Standing rule (operator's word, Ledger 12/16 5:15 PM ET): work is pushed when th
 | N7 | `join-deploy` from `main` (the front leads with the account, the list second; AUTH-ID-1's log-in page with a sign-in side). N4 and N6 carry the web app's and the console's new screens | operator, browser | `/login/` shows the New account label; `/login/?mode=signin` the Sign in label; a link asked for there arrives | re-run from `067def4` |
 | N8 | Paste the two sign-in emails in the sign-in service. **"Confirm signup"** = `docs/signup_email_template.html`, subject "Welcome to HitMaster: confirm your email". **"Magic link"** = `docs/signin_email_template.html`, subject "Your HitMaster sign-in link". Sender name "HitMaster ZK6" | operator (a setting) | Claude Code checks both word for word; then the operator signs in once as a new address, once as a returning one: the email's button opens our page with "Sign me in", one tap signs in, and the typed code works | paste `docs/signin_email_template_v2.html` in both |
 
-**NEXT SITTING — CONSOLE-2 part B (with ONTIME-1 step 2 when it is built). Not in tonight's batch unless Ledger and the operator say so. After N1c and N6.**
+**IN TONIGHT'S BATCH (Ledger 12/17 5:40 PM: "bring both in") — CONSOLE-2 part B and ONTIME-1 step 2.** The one numbered list is the FINAL PUBLISH BATCH comment on issue #3, 18 steps, code = the tip of `day-1217`. B1 goes right after N1c; O1 after N1d; B2 is N3 (one push); B3 is N6 (one `console-pro` deploy, one `console-deploy`). Fallback if the operator wants tonight small: the 16-step batch at `af45f73`, and these four the next sitting.
 
 | Step | What | Whose hand | Check after it | Way back |
 |---|---|---|---|---|

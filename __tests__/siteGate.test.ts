@@ -155,7 +155,8 @@ describe('copy and look', () => {
   it('after the email (state c): Ledger\'s words; the Pro boards are blank blocks; both release lines are the release clock\'s', () => {
     const h = r.pages[0].html;
     const after = /<section class="after" data-after hidden>[\s\S]*?<\/section>/.exec(h)![0];
-    for (const line of ["You're in. All six are open.", 'Pro · 8:30 AM Eastern', 'Two more boards were posted this morning', 'Pro members get Midday and Evening before their draws. Free sees them after their draws.',
+    expect(after).not.toContain('Two more boards were posted this morning');   // ONTIME-1: the build cannot see today's Midday and Evening boards
+    for (const line of ["You're in. All six are open.", 'Pro · 8:30 AM Eastern', 'Pro members get Midday and Evening before their draws. Free sees them after their draws.',
       'Opens to Free at 4:30 PM Eastern, after the midday draws.', 'Opens to Free at 8:30 AM tomorrow, after the evening draws.', `Pro gets all 18 numbers at 8:30 AM Eastern, plus Pattern Explorer and the full record. ${PRO_PRICE_DISPLAY}, about 17 cents a day.`, 'Get Pro: pay by card through Facebook']) expect(text(after)).toContain(line);
     const { RELEASE } = require('../site/config');
     expect(RELEASE.midday).toEqual({ dayOffset: 0, hour: 16, minute: 30 });
@@ -197,7 +198,7 @@ describe('copy and look', () => {
       const after = /<section class="after" data-after hidden>[\s\S]*?<\/section>/.exec(on.pages[0].html)![0];
       for (const line of ['Your free account is ready', '<h2>The whole record lives in the web app</h2>', 'The 45-day record: every match and every miss', 'Save numbers and check any number',
         '<a class="tb" href="https://webapp.example/sign-in">Log in to the web app</a>', 'Use this email. We send a one-time link, no password.']) expect(after).toContain(line);
-      expect(after.indexOf('Your free account is ready')).toBeLessThan(after.indexOf('Two more boards were posted this morning'));
+      expect(after.indexOf('Your free account is ready')).toBeLessThan(after.indexOf('Pro members get Midday and Evening before their draws'));
     } finally { if (keep === undefined) delete process.env.SITE_WEB_APP_URL; else process.env.SITE_WEB_APP_URL = keep; }
   });
   it('header and footer band on every page', () => {

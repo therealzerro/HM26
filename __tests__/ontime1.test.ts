@@ -57,6 +57,14 @@ describe('no fixed clock time is said of a board already posted (a plain schedul
     const hits = read(f).split('\n').filter(l => !/^\s*(\/\/|\*|\/\*)/.test(l) && PAST.test(l) && !/Tomorrow's boards|tomorrow's boards/.test(l));
     expect(hits).toEqual([]);
   });
+  it('reels: plain "before the draw", never "hours" (Ledger 12/17 5:40 PM, check 3)', () => {
+    for (const f of ['scripts/reel-captions.ts', 'scripts/render-captions-pdf.ts']) { expect(read(f)).not.toMatch(/hours before/i); expect(read(f)).toMatch(/uncovered,? before (the draw|it drew|they drew)/); }
+  });
+  it('site: "were posted this morning" only when the build can see today\'s Midday and Evening boards (check 4)', () => {
+    const t = read('site/render.ts');
+    expect(t).toMatch(/const bothPosted = \(\['midday', 'evening'\] as const\)\.every\(sc => ctx\.data\.boards\.some\(b => b\.slate_date === ctx\.today && b\.scope === sc\)\);/);
+    expect(t).toContain("${bothPosted ? `<h2>${AFTER.proH}</h2>` : ''}<p>${AFTER.proP}</p>");
+  });
   it('the app says "before the draws" where it said 8:30 AM', () => {
     expect(read('lib/memberMatch.ts')).toContain('Posted to Pro before the draws.');
     expect(read('lib/memberTicker.ts')).toContain('posted to Pro before the draws');

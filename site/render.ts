@@ -540,6 +540,9 @@ function afterBlock(ctx: Ctx, type: PageType, built: Stream[]): string {
   const crypto = cryptoUrl(site);   // PAY-2: the card door first; crypto only while payments are live
   const doors = [fb ? `<a class="lnk" href="${esc(withUtm(fb, type, 'after'))}" rel="noopener">${esc(PAY_COPY.main)}</a>` : '', crypto ? `<a class="lnk" href="${esc(crypto)}">${esc(PAY_COPY.crypto)}</a>` : ''].filter(Boolean).join(' &middot; ');
   const briefIsYesterday = ctx.proBrief?.date === dayBefore(ctx.today);
+  // ONTIME-1 (Ledger 12/17 5:40 PM): "were posted this morning" only when this build can see today's Midday and Evening boards. The build is
+  // sent a board only after its release to Free, so today that is never the case and the heading stays out.
+  const bothPosted = (['midday', 'evening'] as const).every(sc => ctx.data.boards.some(b => b.slate_date === ctx.today && b.scope === sc));
   return `<section class="after" data-after hidden>
 <div class="gband" data-just hidden><h2>${AFTER.in}</h2>${LIST_MAIL_LIVE ? `<p>${AFTER.tomorrow}</p>` : ''}</div>
 ${open.length ? `<p><a class="mine" data-mystate hidden></a></p>
@@ -548,7 +551,7 @@ ${open.length ? `<p><a class="mine" data-mystate hidden></a></p>
 <button class="btn" type="button" data-save>${AFTER.save}</button></div>` : ''}
 ${app ? `<div><p class="eyebrow mono">${AFTER.accountEyebrow}</p><h2>${AFTER.accountH}</h2><ul class="list">${AFTER.accountItems.map(x => `<li>${x}</li>`).join('')}</ul>
 <a class="btn" href="${esc(app)}">${AFTER.accountButton}</a><p class="note small">${AFTER.accountNote}</p></div>` : ''}
-<div class="pb"><p class="eb mono">${AFTER.proEyebrow}</p><h2>${AFTER.proH}</h2><p>${AFTER.proP}</p>
+<div class="pb"><p class="eb mono">${AFTER.proEyebrow}</p>${bothPosted ? `<h2>${AFTER.proH}</h2>` : ''}<p>${AFTER.proP}</p>
 <div class="pcov">${sixBlank}<p>${AFTER.midday}</p></div>
 <div class="pcov">${sixBlank}<p>${AFTER.evening}</p></div>
 <p>${esc(AFTER.proLine(price))}</p>

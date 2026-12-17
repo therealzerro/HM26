@@ -383,7 +383,7 @@ export const MIDDAY_VERIFY_CTA = `Pro had this morning's session boards uncovere
  * day, naming the board the exact order sat on (structural gate on
  * `sd.straights` + `sd.straightBoard`, the same gate as the lead line — a
  * false claim cannot render). The truth it sells is still WHEN, never WHAT:
- * Pro saw the same six uncovered hours before the draw; an All-Day
+ * Pro saw the same six uncovered before the draw; an All-Day
  * straight went up in full for everyone, so that branch sells the covered
  * session boards instead of pretending free never saw it. Discipline: no
  * urgency-hype phrases (`no-urgency-hype` is universal and blocking), no
@@ -402,16 +402,16 @@ export function samedayProCta(sd: SamedayCtx | null): string {
   let open: string;
   if (n === 1) {
     open = sd.straightBoard === 'allday'
-      ? `That exact order went up in full this morning, for everyone. The Midday and Evening boards did not: they went up covered, and Pro read them uncovered hours before the draw.`
-      : `That exact order went up COVERED in here this morning. Pro read it uncovered hours before it drew.`;
+      ? `That exact order went up in full this morning, for everyone. The Midday and Evening boards did not: they went up covered, and Pro read them uncovered before the draw.`
+      : `That exact order went up COVERED in here this morning. Pro read it uncovered before it drew.`;
   } else if (sd.straightBoard === 'both') {
     open = n === 2
-      ? `Two exact orders today, one on each board. The Midday one went up COVERED in here this morning; Pro read it uncovered hours before it drew. The All-Day one went up in full, for everyone.`
-      : `${N} exact orders today, across both boards. The Midday board went up COVERED in here this morning; Pro read it uncovered hours before the draw. The All-Day board went up in full, for everyone.`;
+      ? `Two exact orders today, one on each board. The Midday one went up COVERED in here this morning; Pro read it uncovered before it drew. The All-Day one went up in full, for everyone.`
+      : `${N} exact orders today, across both boards. The Midday board went up COVERED in here this morning; Pro read it uncovered before the draw. The All-Day board went up in full, for everyone.`;
   } else if (sd.straightBoard === 'allday') {
-    open = `${N} exact orders on this morning's All-Day board, in full, for everyone. The Midday and Evening boards did not go up that way: they went up covered, and Pro read them uncovered hours before the draw.`;
+    open = `${N} exact orders on this morning's All-Day board, in full, for everyone. The Midday and Evening boards did not go up that way: they went up covered, and Pro read them uncovered before the draw.`;
   } else {
-    open = `${N} exact orders on one board this morning, and the free room saw every one of them COVERED. Pro read them uncovered hours before they drew.`;
+    open = `${N} exact orders on one board this morning, and the free room saw every one of them COVERED. Pro read them uncovered before they drew.`;
   }
   const next = n === 1
     ? `Tomorrow's boards go up at 8:30 AM. Pro reads all three then, uncovered. Free waits for the cover to come off.`

@@ -336,13 +336,13 @@ function proPushBlock(r: Row, cfg: BriefCfg): string {
     ? `Both of this morning's boards, graded the same afternoon, in the open. Pro read the covered one uncovered before the draw.`
     : n === 1
       ? (board === 'allday'
-        ? `That exact order was on this morning's All-Day board, in full, for everyone. The Midday and Evening boards went up covered. Pro read them uncovered hours before the draw.`
-        : `That exact order was on the board this morning, covered in here. Pro read it uncovered. Hours before it drew.`)
+        ? `That exact order was on this morning's All-Day board, in full, for everyone. The Midday and Evening boards went up covered. Pro read them uncovered before the draw.`
+        : `That exact order was on the board this morning, covered in here. Pro read it uncovered, before it drew.`)
       : board === 'both'
-        ? `${N} exact orders today, one on each board. The Midday one was covered in here this morning; Pro read it uncovered, hours before it drew. The All-Day one went up in full, for everyone.`
+        ? `${N} exact orders today, one on each board. The Midday one was covered in here this morning; Pro read it uncovered, before it drew. The All-Day one went up in full, for everyone.`
         : board === 'allday'
-          ? `${N} exact orders on this morning's All-Day board, in full, for everyone. The Midday and Evening boards went up covered. Pro read them uncovered hours before the draw.`
-          : `${N} exact orders on one board this morning, every one of them covered in here. Pro read them uncovered. Hours before they drew.`;
+          ? `${N} exact orders on this morning's All-Day board, in full, for everyone. The Midday and Evening boards went up covered. Pro read them uncovered before the draw.`
+          : `${N} exact orders on one board this morning, every one of them covered in here. Pro read them uncovered, before they drew.`;
   const first = `${openLine}\n${tail}`;
   const reply = `Pro reads tomorrow's boards uncovered at 8:30 AM: ${link} — ${price}.`;
   return `<div class="pushhead">${straight ? (n >= 2 ? `⚡ STRAIGHT DAY ×${n} — ` : '⚡ STRAIGHT DAY — ') : ''}💎 PRO PUSH · the reel's caption above already closes on the Pro link; these two lines are posted BY HAND</div>

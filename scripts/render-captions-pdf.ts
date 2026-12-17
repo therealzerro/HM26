@@ -227,8 +227,9 @@ function briefCaptionCards(dayISO: string, cfg: BriefCfg): string {
     { surface: 'public', label: 'PUBLIC PAGE — with the framed 📡 Public brief', img: 'hm-brief-public-framed-…png' },
   ];
   const blocks = tiers.map(t => {
+    // lib/social/briefWebApp.ts: the Pro and Free texts carry the one link; the public text points to its first comment.
     const text = generateCaption('brief', t.surface, data, variant);
-    const lint = lintCaption(text, SURFACE_TIER[t.surface]);
+    const lint = lintCaption(text, SURFACE_TIER[t.surface], { webApp: t.surface !== 'public' && FB_SITE_LINK_LIVE });
     const bad = lint.violations.filter(v => v.blocking);
     const note = bad.length ? `<div class="tag" style="color:#b91c1c">⛔ LINT BLOCK (tier ${SURFACE_TIER[t.surface]}): ${esc(bad.map(v => `${v.rule}:"${v.term}"`).join(' · '))} — do not post as-is</div>` : '';
     console.log(`[captions-pdf] brief caption ${t.surface} (tier ${SURFACE_TIER[t.surface]}): ${bad.length ? 'BLOCK ' + bad.map(v => v.term).join(',') : 'lint PASS'}`);

@@ -33,6 +33,8 @@ import { useTheme } from '@/lib/theme';
 import { fetchFromSupabase } from '@/lib/supabase';
 import { getTodayET, getYesterdayET } from '@/lib/dateUtils';
 import { lintCaption, LintResult, type SocialTier } from '@/lib/social/brandLint';
+import { FB_SITE_LINK_LIVE } from '@/constants/searchSite';
+import { fetchProWeekOpen } from '@/lib/social/proWeekWindow';
 import { buildBriefModel } from '@/lib/social/briefCopy';
 import { lintBrief, formatBriefLint } from '@/lib/social/briefLint';
 import type { BriefFit } from '@/components/social/SocialBriefCard';
@@ -201,7 +203,7 @@ function PublishInner({ initialPreset, onPresetConsumed }: PublishInnerProps) {
   const [chainReady, setChainReady] = useState(false);
 
   const tier = surface ? SURFACE_TIER[surface] : 1;
-  const lint: LintResult = useMemo(() => lintCaption(caption, tier), [caption, tier]);
+  const lint: LintResult = useMemo(() => lintCaption(caption, tier, { webApp: FB_SITE_LINK_LIVE && surface !== 'public' }), [caption, tier, surface]);
   const crossTwoQMissing = surface === 'cross' && images.length > 0 && (!q1No || !q2No);
   const isApiLane = surface === 'public';
   const validContents = surface ? CONTENTS.filter(c => CONTENT_SURFACES[c].includes(surface)) : [];
@@ -266,6 +268,8 @@ function PublishInner({ initialPreset, onPresetConsumed }: PublishInnerProps) {
       allDay: cnt === 'slate_drop' && srf === 'free' && sess === 'allday',
       session: cnt === 'slate_drop' ? sess : undefined,
     };
+    // The offer line follows the same window the site reads; asked at each build, so a closed window drops it at once.
+    if (cnt === 'brief' && FB_SITE_LINK_LIVE && srf !== 'pro') data.proWeekOpen = await fetchProWeekOpen();
     if (cnt === 'report_card' || cnt === 'brief') {
       const yesterday = getYesterdayET();
       const rc = await fetchReportCardData(yesterday);
@@ -721,7 +725,7 @@ function PublishInner({ initialPreset, onPresetConsumed }: PublishInnerProps) {
     setResultMsg('⏳ Re-targeting the kit at the Pro group…');
     try {
       const { text } = await composeCaption('pro', content, 0, session);
-      const proLint = lintCaption(text, SURFACE_TIER.pro);
+      const proLint = lintCaption(text, SURFACE_TIER.pro, { webApp: FB_SITE_LINK_LIVE });
       setSurface('pro');
       setCaption(text);
       setQ1No(false); setQ2No(false);

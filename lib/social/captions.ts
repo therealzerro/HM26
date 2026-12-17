@@ -27,6 +27,8 @@ import type { SocialTier } from './brandLint';
 import { PRO_PRICE_DISPLAY } from '../../constants/proOffer';
 import type { Surface } from './publishImages';
 import { withoutFreeLink } from './loginDoor';
+import { briefWebApp } from './briefWebApp';
+import { FB_SITE_LINK_LIVE } from '../../constants/searchSite';
 
 export type ContentKind =
   | 'report_card'      // yesterday's verification
@@ -66,6 +68,7 @@ export interface CaptionData {
   freeGroupUrl?: string;
   proUrl?: string;
   proPrice?: string;            // config-driven (app_config.pro_price_display)
+  proWeekOpen?: boolean;        // the launch offer window is open (public.pro_week_window); unset = closed
   allDay?: boolean;             // §6 FREE exception: All-Day = pure value, no Pro pitch
   session?: string;             // midday | evening | allday (slate drops)
 }
@@ -250,6 +253,8 @@ function slateDrop(d: CaptionData, surface: Surface, variant: number): string {
 function briefCaption(d: CaptionData, surface: Surface, variant: number): string {
   const seed = `br-${surface}-${d.dateLabel}`;
   const e = pick(LIVE_EMOJI, seed, variant);
+  // Operator 2026-12-17: while the web app switch is on, the brief's one job is the web app.
+  if (FB_SITE_LINK_LIVE && surface !== 'cross') return briefWebApp(surface, d, variant, e);
   if (surface === 'public') {
     // MKT-74 law: the public caption's LINE ONE is the free-group link, so a
     // stranger lands on the board without hunting a bio (operator, 10/10).

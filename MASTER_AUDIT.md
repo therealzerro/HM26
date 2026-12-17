@@ -381,6 +381,23 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Never public:** test: no site, join, email or reel file names it; the only server function that does is `console-pro`. `__tests__/wherePlay.test.ts`, 10 tests. Pictures: `docs/launch1_s7b/`.
 - **Rides:** migration, `console-pro` deploy, `console-deploy` (PUBLISH BATCH steps 5 to 7); member side with member-deploy (step 4).
 
+### OPS-15 B — CONSOLE TODAY (Ledger 12/16 9:53 AM, Part 3 B) — ON main (2026-12-17), draft migration, not published
+
+- **One read-only screen, the console's first tab.** It reads once when opened and again on Refresh. There is no timer, and Refresh is its only control. 13 lines, each "done", "not yet" or "check", then the last five faults.
+- **What each line reads:**
+  - Each board's set time: the first row of a whole six-number board in `adaptive_tracking`, the rule members already see. "Check" when a result of that part of the day was already in.
+  - Results for Midday and Evening: rows, states against the states with a cutoff that day (Sunday-dark draws left out), and states with no result. "Check" when a state is missing or its draw count differs from its cutoffs; TX Morning and Midday count as two.
+  - Grading: "done" only when a run with no errors came after the last result row.
+  - Site and app publish: the newest `site-deploy` / `member-deploy` run (time and short commit), read from GitHub by console-pro only after the operator check passes, with the token site-publish already uses, read only.
+  - Sign-in links today against 300: "check" at 240 or more.
+  - Claims waiting.
+  - Roster signed in against roster size.
+  - Faults: grading runs with errors, plus failed site, app or console publish runs.
+- **Server:** `console_today(p_operator)` is STABLE, writes nothing, operator only and service role only. Sign-in link and roster parts are read only when their tables exist; otherwise the line says "not counted yet".
+- **Checks:** `supabase/tests/console_today_local_check.sql` on a throwaway Postgres: 18 of 18. `__tests__/consoleToday.test.ts`: 9 tests. Pictures: `docs/ops15b/` (390 and 1280, sample data; no overflow, no target under 44 px).
+- **LEDGER CHECK:** (1) "faults" = grading runs with errors plus failed publish runs, nothing else yet; (2) app publish = the newest `member-deploy` run, whether to preview or test; (3) a part of the day partly in reads "check", even before its last draw.
+- **Rides:** PUBLISH BATCH 6c (migration), 6 (`console-pro`), 7 (`console-deploy`).
+
 ### WEB-2 SECTION 4 — THE PLAYED LOG, BUILT (Ledger 12/16 7:06 PM: plan accepted with change 2, "build it next") — ON main (2026-12-17), draft migration, not published
 
 - **Change 2, the close.** A play closes at its draw's BET CUTOFF (`draw_cutoffs`), never when the result is entered. When one part of the day holds two draws (TX Morning and Midday, GA Evening and Night, ...), the EARLIER cutoff closes it, because a play is graded against every draw in it. No cutoff on file: Midday 11:00 AM ET, Evening 6:00 PM ET. Ledger's rule: 12:00 / 6:00, or the earliest known draw time for the slot in any state, whichever is earlier. Texas Morning is 11:00 AM ET; the earliest Evening draw is 6:59 PM ET. A test recomputes both from `site/drawTimes.ts`. Checked 12/17: every stream has a cutoff on file for every part of the day it draws, so the fallback only covers a missing row or a new stream.

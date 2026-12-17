@@ -11,6 +11,18 @@ export interface HistoryRow { id: string; source: string; status: string; starts
 export type History = { found: false } | { found: true; account: string; email: string; internal: boolean; pro_now: boolean; rows: HistoryRow[] };
 
 export interface Count { key: string; n: number }
+/** OPS-15 B: the TODAY read. Publishes come from GitHub through console-pro; null when it could not read them. */
+export interface PubRun { at: string; status: string; conclusion: string | null; sha: string }
+export interface TodayFault { at: string; what: 'grading' | 'site' | 'app' | 'console'; date?: string; errors?: number; first?: string }
+export interface ConsoleToday {
+  today: string; read_at: string; sunday: boolean;
+  boards: { scope: 'allday' | 'midday' | 'evening'; set_at: string | null; late: boolean }[];
+  imports: { session: 'midday' | 'evening'; rows: number; states: number; expected: number; missing: string[]; odd: { stream: string; n: number; draws: number }[];
+             last_at: string | null; graded_at: string | null; graded: boolean; grade_errors: boolean }[];
+  links: { today: number; cap: number } | null; claims: number; roster: { on_roster: number; signed_in: number } | null;
+  faults: TodayFault[];
+  publishes: { site: PubRun | null; app: PubRun | null; failed: TodayFault[] } | null;
+}
 /** WEB-2 section 4: the Played log, counts only. */
 export interface ConsolePlays { members: number; sharing: number; by_day: { key: string; logged: number; matched: number; straight: number }[] }
 export interface MemberRow { email: string; account: string; joined: string; seen: string | null; stream: string | null; tag: string | null; pro: boolean }
@@ -56,6 +68,8 @@ export interface ConsoleApi {
   orders(): Promise<Orders>;
   orderCreate(account: string, pass: string): Promise<unknown>;
   orderAdjust(order: string, what: AdjustWhat, reason: string): Promise<unknown>;
+  /** OPS-15 B. Null until its migration is applied. */
+  today(): Promise<ConsoleToday | null>;
   /** WEB-2 section 4: plays logged and matched per day. Null until its migration is applied. */
   plays(): Promise<ConsolePlays | null>;
   /** LAUNCH-1 7b. Null until its migration is applied. */

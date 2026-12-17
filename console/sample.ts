@@ -116,6 +116,22 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
       return { total: 41, on_list: 38, unsubscribed: 3, members: 12, by_day: byDay(n.map(i => iso(-i * 0.6, now))), by_stream: count(n.map(i => ['florida', 'texas', 'georgia', null][i % 4]), 'none given'), by_page: count(n.map(i => ['site_home', 'join', 'site_stream'][i % 3]), ''), by_tag: count(n.map(i => TAGS[i % 4]), 'no tag') };
     },
     // Invented counts, so the screen can be exercised.
+    // OPS-15 B. An invented afternoon: boards set, midday in with two states missing, evening not yet, one failed site run.
+    today: async () => {
+      const t = (h: number) => new Date(now - h * 3600e3).toISOString();
+      return {
+        today: new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), read_at: t(0), sunday: false,
+        boards: [{ scope: 'allday' as const, set_at: t(7), late: false }, { scope: 'midday' as const, set_at: t(7), late: false }, { scope: 'evening' as const, set_at: t(1), late: false }],
+        imports: [
+          { session: 'midday' as const, rows: 34, states: 31, expected: 33, missing: ['AR', 'WI'], odd: [], last_at: t(2), graded_at: t(1.5), graded: true, grade_errors: false },
+          { session: 'evening' as const, rows: 0, states: 0, expected: 38, missing: [], odd: [], last_at: null, graded_at: t(1.5), graded: false, grade_errors: false },
+        ],
+        links: { today: 41, cap: 300 }, claims: 2, roster: { on_roster: 120, signed_in: 87 },
+        faults: [{ at: t(50), what: 'grading' as const, date: '2026-12-15', errors: 1, first: 'scope evening: timeout' }],
+        publishes: { site: { at: t(3), status: 'completed', conclusion: 'success', sha: 'c0ffee1' }, app: { at: t(20), status: 'completed', conclusion: 'success', sha: '328746a' },
+                     failed: [{ at: t(30), what: 'site' as const }] },
+      };
+    },
     plays: async () => ({ members: 3, sharing: 1, by_day: Array.from({ length: 31 }, (_, i) => ({ key: new Date(now + (1 - i) * day).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), logged: i < 1 ? 0 : (i * 7) % 5, matched: i % 9 === 3 ? 1 : 0, straight: 0 })) }),
     wherePlay: async () => ({ ...where }),
     wherePlaySet: async (v, reason) => {

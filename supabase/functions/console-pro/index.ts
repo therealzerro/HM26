@@ -12,6 +12,7 @@
  *          · end { entitlement, reason } · members { q, page } · funnel { days } · links · boards · list · log { before } · orders
  *          · roster · roster_upload { rows, apply, reason } (apply false = counts only) · claim_key { reason }
  *          · order_create { account, pass } (refused while the catalog is empty) · order_adjust { order, what, reason }
+ *          · today (OPS-15 B: read-only; the site and app publishes are read from GitHub after the operator check passes)
  *          · plays (WEB-2 section 4) · where_play · where_play_set { url, words, on, paid, reason } (LAUNCH-1 7b: the one "Where to play" link; the link and the
  *            words are checked here by _shared/wherePlay.ts, and the https and own-domain rules again in the database)
  * Logs: account id and action only. Never an email.
@@ -26,6 +27,32 @@ const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 /** The console's own address. Empty = no browser origin is allowed (the function then answers no page at all). */
 const CONSOLE_ORIGIN = Deno.env.get('CONSOLE_ORIGIN') ?? '';
+/** OPS-15 B. The token site-publish already uses (Actions read on the repo). Only read here; nothing is started. */
+const GH_TOKEN = Deno.env.get('REEL_GH_TOKEN') ?? '';
+const GH_REPO = Deno.env.get('REEL_GH_REPO') ?? 'therealzerro/HM26';
+const PUBLISH_RUNS = { site: 'site-deploy.yml', app: 'member-deploy.yml', console: 'console-deploy.yml' } as const;
+
+/** The newest finished-or-running publish of the site and the app, and failed publish runs. Null = GitHub not read. */
+async function publishes(): Promise<unknown> {
+  if (!GH_TOKEN) return null;
+  try {
+    const got = await Promise.all(Object.entries(PUBLISH_RUNS).map(async ([what, wf]) => {
+      const res = await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/${wf}/runs?per_page=10`, {
+        headers: { Authorization: 'Bearer ' + GH_TOKEN, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'console-pro-edge' },
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      const runs = ((await res.json())?.workflow_runs ?? []) as { status: string; conclusion: string | null; head_sha: string; updated_at: string; run_started_at?: string }[];
+      const pub = (r: (typeof runs)[number]) => ({ at: r.status === 'completed' ? r.updated_at : (r.run_started_at ?? r.updated_at), status: r.status, conclusion: r.conclusion, sha: String(r.head_sha).slice(0, 7) });
+      return { what, last: runs[0] ? pub(runs[0]) : null,
+               failed: runs.filter(r => r.status === 'completed' && r.conclusion === 'failure').slice(0, 5).map(r => ({ at: r.updated_at, what })) };
+    }));
+    const by = Object.fromEntries(got.map(g => [g.what, g]));
+    return { site: by.site.last, app: by.app.last, failed: got.flatMap(g => g.failed) };
+  } catch (e) {
+    console.warn(`[console-pro] publishes not read: ${(e as Error).message}`);
+    return null;
+  }
+}
 
 const cors = (origin: string | null) => ({
   ...(CONSOLE_ORIGIN && origin === CONSOLE_ORIGIN ? { 'Access-Control-Allow-Origin': CONSOLE_ORIGIN, Vary: 'Origin' } : {}),
@@ -72,6 +99,7 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
   orders: () => ['console_orders', {}],
   order_create: orderCreate,
   order_adjust: b => (typeof b.order === 'string' && typeof b.what === 'string' && b.what in ADJUST && typeof b.reason === 'string' ? ['console_order_adjust', { p_order: b.order, p_what: b.what, p_reason: b.reason }] : null),
+  today: () => ['console_today', {}],
   plays: () => ['console_plays', {}],   // WEB-2 section 4: plays logged and matched per day; no member detail
   where_play: () => ['console_where_to_play', {}],
   where_play_set: wherePlaySet,
@@ -112,7 +140,7 @@ Deno.serve(async (req: Request) => {
   if (!res.ok) {
     const said = (() => { try { return JSON.parse(text) as { code?: string; message?: string }; } catch { return {}; } })();
     // The funnel and the link count are later migrations: until each is applied the MEMBERS tab still opens, and says it is not counted yet.
-    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays')) return json(200, null);
+    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'today')) return json(200, null);
     if (said.code === '42501') { console.warn(`[console-pro] ${user.id}: not an operator (${body!.action})`); return json(403, { error: 'closed' }); }
     console.error(`[console-pro] ${user.id}: ${body!.action} refused (${res.status})`);
     // P0001 = a rule the function states in plain words ("A reason is required."): safe to show the operator.
@@ -121,5 +149,7 @@ Deno.serve(async (req: Request) => {
   console.log(`[console-pro] ${user.id}: ${body!.action}`);
   // The PAYMENTS tab also shows the switch and the catalog, which live in code.
   if (body!.action === 'orders') return json(200, { ...JSON.parse(text), live: PAYMENTS_LIVE, catalog: PASS_CATALOG });
+  // TODAY: the database part passed the operator check above; only now is GitHub read.
+  if (body!.action === 'today') return json(200, { ...JSON.parse(text), publishes: await publishes() });
   return new Response(text || 'null', { status: 200, headers });
 });

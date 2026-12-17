@@ -57,3 +57,14 @@ label.check input{width:44px;height:44px;min-height:0;margin:0;accent-color:var(
 .preview{display:flex;flex-direction:column;gap:6px;max-width:420px;padding:12px;border:1px dashed var(--line);border-radius:10px;margin-bottom:10px}
 .preview p{margin:0}
 .button-look{min-height:44px;display:flex;align-items:center;padding:0 14px;border-radius:10px;border:1.5px solid var(--gold);color:var(--gold);font-weight:800}
+
+/* OPS-15 B: TODAY. One line per fact, its state first. Colour is never the only sign: the word is always there. */
+.today ul.lines { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
+.today li.line { display: grid; grid-template-columns: 5.5em 1fr; gap: 12px; align-items: start; padding: 10px 12px; border: 1px solid var(--line, #333); border-radius: 8px; }
+.today li.line .state { font-weight: 700; text-transform: uppercase; font-size: 0.85em; letter-spacing: 0.04em; padding-top: 2px; }
+.today li.line .what { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.today li.done .state { color: #3ccf6e; }
+.today li.not_yet .state { color: var(--dim); }
+.today li.check .state { color: #ffb340; }
+.today li.check { border-color: #ffb340; }
+.today ul.faults { padding-left: 18px; overflow-wrap: anywhere; }

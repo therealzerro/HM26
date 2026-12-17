@@ -11,6 +11,7 @@ import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY, WHERE_PLAY_URL_MAX, WHERE_PL
 import { COPY as C } from './copy';
 import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type LogRow, type OrderRow, type Overview } from './types';
 import { sampleApi } from './sample';
+import { faultWords, lastFaults, todayLines, todayStamp } from './today';
 import * as live from './live';
 
 declare const __SAMPLE__: boolean;
@@ -267,7 +268,25 @@ async function howtoTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
     h('p', { class: 'fine' }, W.always.replace('{line}', WHERE_PLAY_COPY.availability)), h('p', { class: 'fine' }, W.paidNote.replace('{line}', WHERE_PLAY_COPY.paidLine))));
 }
 
-const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void) => Promise<void>> = { pro: proTab, members: membersTab, roster: rosterTab, list: listTab, log: logTab, payments: paymentsTab, howto: howtoTab };
+/** OPS-15 B: one read when opened and on Refresh. No timer. Read-only: no control here changes anything. */
+async function todayTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
+  const T = C.today;
+  const got = await load(() => api.today().then(v => ({ v })), host, onClosed); if (!got) return;   // failed: load has said so
+  const t = got.v;
+  // Refresh reads again into this same panel (the tab bar owns the panel; switching tabs detaches it, so a late answer lands nowhere).
+  const again = button(T.refresh, () => { host.replaceChildren(h('p', { class: 'fine', role: 'status' }, T.reading)); void todayTab(api, host, onClosed); });
+  if (!t) { host.replaceChildren(h('section', null, h('h2', null, T.title), h('p', { class: 'empty' }, T.off), again)); return; }
+  const lines = todayLines(t, Date.now());
+  const faults = lastFaults(t);
+  host.replaceChildren(h('section', { class: 'today' }, h('h2', null, T.title),
+    h('ul', { class: 'lines' }, ...lines.map(l => h('li', { class: 'line ' + l.state },
+      h('span', { class: 'state' }, T.state[l.state]), h('span', { class: 'what' }, h('b', null, l.label), h('span', null, l.said))))),
+    h('h2', null, T.lastFive),
+    faults.length ? h('ul', { class: 'faults' }, ...faults.map(f => h('li', null, h('b', null, todayStamp(f.at)), ' ', faultWords(f)))) : h('p', { class: 'empty' }, T.noFaults),
+    h('p', { class: 'fine' }, T.read.replace('{at}', todayStamp(t.read_at))), again));
+}
+
+const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void) => Promise<void>> = { today: todayTab, pro: proTab, members: membersTab, roster: rosterTab, list: listTab, log: logTab, payments: paymentsTab, howto: howtoTab };
 function shell(api: ConsoleApi, account: string, onSignOut: () => void, onClosed: () => void): void {
   let body = h('main', null);
   const tabs = Object.entries(C.tabs).map(([k, label]) => {
@@ -277,13 +296,13 @@ function shell(api: ConsoleApi, account: string, onSignOut: () => void, onClosed
       const next = h('main', null); body.replaceWith(next); body = next;
       void TABS[k](api, next, onClosed);
     });
-    b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === 'pro'));
+    b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === 'today'));
     return b;
   });
   show(__SAMPLE__ && h('p', { class: 'sample', role: 'note' }, C.sample),
     h('header', null, h('h1', null, C.title), h('span', { class: 'who' }, account), button(C.gate.signOut, onSignOut)),
     h('nav', { role: 'tablist' }, ...tabs), body);
-  void proTab(api, body, onClosed);
+  void todayTab(api, body, onClosed);
 }
 
 const closed = () => show(h('div', { class: 'gate' }, h('h1', null, C.gate.closed), h('p', null, C.gate.closedHelp)));

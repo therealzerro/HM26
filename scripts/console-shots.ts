@@ -30,6 +30,10 @@ const types: Record<string, string> = { html: 'text/html', js: 'text/javascript'
       report.push({ name, w, ...m });
     };
     await page.goto('http://console.test/');
+    // OPS-15 B: TODAY opens first
+    await page.getByText('Last five faults').waitFor(); await shot('00_today');
+    await page.getByRole('button', { name: 'Refresh' }).click(); await page.getByText('Last five faults').waitFor();
+    await page.getByRole('tab', { name: 'PRO' }).click();
     await page.getByText('Claims queue').waitFor();
     await shot('01_pro');
     await page.getByRole('button', { name: 'Reject' }).first().click();

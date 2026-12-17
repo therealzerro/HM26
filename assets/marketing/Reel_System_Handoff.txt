@@ -1,12 +1,18 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-17 · v7.91
+Content Agent Handoff · 2026-12-17 · v7.92
 ================================================================================
 CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
+v7.92 (2026-12-17, late morning Eastern) — BOTH RED HAND-OFF ALERTS START AT 10:00 AM EASTERN. NO CAPTION CHANGE.
+  Operator: "Just reset the alerts to go off only after 10am." The "Nothing handed off today" alert (was 9:15 AM) and the "Pro not
+  posted today" alert (was 9:30 AM) both start at 10:00 AM ET; nothing shows before. The device reminder and the calendar alarm
+  follow the same time. A calendar alarm added to a phone earlier still rings at 9:15 until it is added again or deleted there.
+  Posting times, the run card and the videos are unchanged. (Supersedes the times in v7.50 and the E2 entry.)
+
 v7.91 (2026-12-17, early morning Eastern) — REEL-WEB-02: THE WEB APP IS OPEN. CAPTION CHANGE ON EVERY REEL. NOTHING POSTS ITSELF.
   CORRECTION TO THE RECORD: reels are not automatic. The operator runs assembly (npm run reel:daily) and posts every reel by
   hand. Nothing in this system posts a reel. "Automatic" below means only steps inside a run the operator started.

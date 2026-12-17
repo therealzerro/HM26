@@ -18,7 +18,7 @@ import { tmpdir } from 'node:os';
 import { SCOPES, SITE, assertBotSiteKey, boardStillPath, type PageType, type Scope } from './config';
 import { etClock, etDate, isReleased, loadData, struckKey, struckRows, readProBriefFromDatabase, readProWeekFromDatabase, releaseInstant, type ResultRow, type SiteData } from './data';
 import { lintPage, VERBATIM, type SiteFinding } from './lint';
-import { SOCIAL_SPRITE, boardSetAt, onTime, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamMonthPage, resultsIndexPage, gamePage, aboutPage, gradePage, GAME_PAGES, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
+import { SOCIAL_SPRITE, boardSetAt, onTime, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamMonthPage, resultsIndexPage, searchPages, gamePage, aboutPage, gradePage, GAME_PAGES, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
 import { PAGE_ONLY, STREAMS } from './streams';
 import { VIDEO_LIST_PATH, videoCoverPath } from '../constants/social';
 import { fetchVideos, latestJson, type SiteVideo } from './videos';
@@ -177,6 +177,8 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
       ms.forEach((m, i) => pages.push(streamMonthPage(ctx, st, m, mine.get(m)!, { prev: ms[i - 1], next: ms[i + 1], open })));
     }
     pages.push(resultsIndexPage(ctx));
+    // SEO-1 item 3: the search pages. Each answers the searcher first, then our board and results.
+    for (const sp of searchPages(ctx)) pages.push(sp);
     for (const g of GAME_PAGES) { const gp = gamePage(ctx, g); if (gp) pages.push(gp); }
     const coverage = new Set(since.map(r => r.jurisdiction)).size;
     for (let i = 0; i < 1000; i++) {
@@ -254,7 +256,7 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
   for (const p of pages) files[p.path.endsWith('/') ? `${p.path.slice(1)}index.html` : p.path.slice(1)] = p.html;
   const indexable = pages.filter(p => p.index);
   // SEO order 6: a sitemap index; each page carries lastmod from its own data date.
-  const GROUPS: [string, PageType[]][] = [['pages', ['home', 'today', 'record', 'results', 'game', 'how', 'grade', 'about', 'free', 'pro']], ['states', ['state', 'statemonth']], ['dates', ['date']], ['numbers', ['number']]];
+  const GROUPS: [string, PageType[]][] = [['pages', ['home', 'today', 'record', 'results', 'game', 'guide', 'how', 'grade', 'about', 'free', 'pro']], ['states', ['state', 'statemonth']], ['dates', ['date']], ['numbers', ['number']]];
   const maps = GROUPS.map(([name, types]) => [name, indexable.filter(p => types.includes(p.type))] as const).filter(([, ps]) => ps.length);
   for (const [name, ps] of maps) files[`sitemap-${name}.xml`] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${ps.map(p => `  <url><loc>${SITE.origin}${p.path}</loc>${p.lastmod ? `<lastmod>${p.lastmod}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`;
   files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${maps.map(([name, ps]) => `  <sitemap><loc>${SITE.origin}/sitemap-${name}.xml</loc>${ps.some(p => p.lastmod) ? `<lastmod>${ps.map(p => p.lastmod ?? '').sort().pop()}</lastmod>` : ''}</sitemap>`).join('\n')}\n</sitemapindex>\n`;

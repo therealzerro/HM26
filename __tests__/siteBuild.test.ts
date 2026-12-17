@@ -541,22 +541,25 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
         expect(`${s.code} ${streamMonthTitle(s, '2026-09').length <= 60}`).toBe(`${s.code} true`);
         expect(streamDescription(s)).toMatch(/winning numbers, updated after every draw, with 30 days of results.*Plus today's six HitMaster numbers, free\.$/);
       }
-      expect(streamTitle(by('CT'))).toBe('Connecticut Play3 Results: Day & Night Winning Numbers');
-      expect(streamTitle(by('MN'))).toBe('Minnesota Pick 3 Results & Winning Numbers');
-      expect(streamMonthTitle(by('CT'), '2026-12')).toBe('Connecticut Play3 Winning Numbers, December 2026');
+      // SEO-1 (Ledger 12/16 11:18 PM): every title opens with the phrase people type, then "Results Today"; month pages say "Past Winning Numbers".
+      expect(streamTitle(by('CT'))).toBe('Connecticut Play3 Results Today: Day & Night');
+      expect(streamTitle(by('MN'))).toBe('Minnesota Pick 3 Results Today & Winning Numbers');
+      expect(streamMonthTitle(by('CT'), '2026-12')).toBe('Connecticut Play3 Past Winning Numbers, December 2026');
       // Ledger 7:39 PM, B2 and B3.
-      expect(streamTitle(by('GA'))).toBe('Georgia Cash 3 Results: Midday, Evening & Night');
-      expect(streamTitle(by('DC'))).toBe('District of Columbia DC 3 Results: Day, Evening & Night');
-      expect(streamTitle(by('TX'))).toBe('Texas Pick 3 Results: Morning, Day, Evening & Night');
-      expect(streamTitle(by('NY'))).toBe('New York Numbers Results: Midday & Evening');
-      expect(streamMonthTitle(by('NY'), '2026-12')).toBe('New York Numbers Results, December 2026');
-      // A5: NC and SC keep the full state name, one-draw title.
-      expect(streamTitle(by('SC'))).toBe('South Carolina Pick 3 Results & Winning Numbers');
+      expect(streamTitle(by('GA'))).toBe('Georgia Lottery Cash 3 Results Today & Winning Numbers');   // Cash 3 first (SEO-1 ruling 4); the three draws no longer fit
+      expect(streamTitle(by('DC'))).toBe('District of Columbia DC 3 Results Today & Winning Numbers');
+      expect(streamTitle(by('TX'))).toBe('Texas Pick 3 Results Today: Morning, Day, Evening & Night');
+      expect(streamTitle(by('NY'))).toBe('Win 3 Evening & Midday Today: NY Numbers Results');   // B3 still holds: no "winning numbers" for Numbers
+      expect(streamMonthTitle(by('NY'), '2026-12')).toBe('Win 3 Past Results, December 2026');
+      // SEO-1 supersedes A5: NC and SC lead with the postal form people type.
+      expect(streamTitle(by('SC'))).toBe('SC Pick 3 Results Today: Midday & Evening');
+      expect(streamTitle(by('NC'))).toBe('NC Pick 3 Results Today: Day & Evening');
+      expect(streamTitle(by('TN'))).toBe('TN Lottery Cash 3 Results Today: Morning, Midday & Evening');
     });
     it('the page says the state\'s own draw names once, names the agency in the reference line, and gives a former name only with a year', () => {
       const pa = text(page('/pennsylvania/'));
       expect(pa.match(/Pennsylvania calls its draws Day and Evening\./g)).toHaveLength(1);
-      expect(pa).toContain('Pennsylvania Lottery PICK 3 results for the last 30 days.');
+      expect(pa).toContain('PA Pick 3 results for today and the past 30 days. Also called PA Lottery Pick 3.');   // SEO-1 item 2
       expect(pa).toContain('The numbers the Pennsylvania Lottery drew, Day and Evening.');
       expect(pa).toContain('PICK 3 was called The Daily Number until 2015.');
       expect(pa).toContain('Results shown for reference. Always confirm with the Pennsylvania Lottery.');
@@ -571,13 +574,13 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
       const st = (c: string) => STREAMS.find((x: { code: string }) => x.code === c);
       expect(Object.keys(LISTED_DRAWS).filter(c => c !== 'MD').sort()).toEqual([...NAMING_NOT_CONFIRMED].sort()); // MD is page-only (MD-PAGE-01), not one of the 39
       for (const c of NAMING_NOT_CONFIRMED) expect(st(c).naming).toBeUndefined();
-      expect(streamTitle(st('AZ'))).toBe('Arizona Pick 3 Results: Midday & Evening Winning Numbers');
-      expect(streamTitle(st('IL'))).toBe('Illinois Pick 3 Results: Midday & Evening Winning Numbers');
-      expect(streamTitle(st('KS'))).toBe('Kansas Pick 3 Results: Midday & Evening Winning Numbers');
-      expect(streamTitle(st('MO'))).toBe('Missouri Pick 3 Results: Midday & Evening Winning Numbers');
-      expect(streamTitle(st('TN'))).toBe('Tennessee Cash 3 Results: Morning, Midday & Evening');
+      expect(streamTitle(st('AZ'))).toBe('Arizona Pick 3 Results Today: Midday & Evening');
+      expect(streamTitle(st('IL'))).toBe('IL Pick 3 Results Today: Midday & Evening');
+      expect(streamTitle(st('KS'))).toBe('Kansas Pick 3 Results Today: Midday & Evening');
+      expect(streamTitle(st('MO'))).toBe('Missouri Pick 3 Results Today: Midday & Evening');
+      expect(streamTitle(st('TN'))).toBe('TN Lottery Cash 3 Results Today: Morning, Midday & Evening');
       expect(streamTitle(st('W.Canada'))).toBe('Western Canada Pick 3 Results & Winning Numbers');
-      expect(streamTitle(st('NC'))).toBe('North Carolina Pick 3 Results & Winning Numbers');   // the two-draw form is 64 characters: FLAGGED
+      expect(streamTitle(st('NC'))).toBe('NC Pick 3 Results Today: Day & Evening');
       expect(text(page('/north-carolina/'))).toContain('North Carolina calls its draws Daytime and Evening.');
       expect(text(page('/tennessee/'))).toContain('Tennessee holds three Cash 3 draws a day: Morning, Midday and Evening.');
       expect(titleDraws(st('NC'))).toEqual(['Daytime', 'Evening']); expect(drawName(st('NC'), 'midday')).toBe('Daytime');
@@ -790,11 +793,11 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
   });
   it('v3 order and copy: eyebrow, h1, two result cards, board card, results, at a glance, record, closing card, how to read', () => {
     const h = page('/florida/');
-    expect(h).toContain('<title>Florida Pick 3 Results: Midday &amp; Evening Winning Numbers</title>');
+    expect(h).toContain('<title>Florida Lottery Pick 3 Results Today: Midday &amp; Evening</title>');
     expect(h).toContain('<p class="eyebrow mono">FL Pick 3</p>');
-    expect(h).toContain("<h1>Florida Pick 3 results, and today's 6 numbers</h1>");
+    expect(h).toContain("<h1>Florida Lottery Pick 3 results today, and today's 6 numbers</h1>");
     expect(text(h)).toContain('Updated Dec 13, 4:18 PM Eastern');
-    const order = ['<div class="rcs"><div class="rc"><h3>Midday, ', '<div class="rc"><h3>Evening, ', '<section class="bc" data-card', '<nav class="jump"', '<h2 id="results" data-rl>Florida Pick 3 winning numbers</h2>', '<h2 id="glance">Florida at a glance</h2>', '<h2 id="record">HitMaster on the record in Florida</h2>', '<h2>One email opens all of it</h2>', '<h2 id="how">How to read this page</h2>'].map(x => h.indexOf(x));
+    const order = ['<div class="rcs"><div class="rc"><h3>Florida Pick 3 Midday, ', '<div class="rc"><h3>Florida Pick 3 Evening, ', '<section class="bc" data-card', '<nav class="jump"', '<h2 id="results" data-rl>Florida Pick 3 winning numbers</h2>', '<h2 id="glance">Florida at a glance</h2>', '<h2 id="record">HitMaster on the record in Florida</h2>', '<h2>One email opens all of it</h2>', '<h2 id="how">How to read this page</h2>'].map(x => h.indexOf(x));
     expect(order.every(i => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(text(h)).toContain('Results At a glance Our record How to read this page');
@@ -873,7 +876,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     expect(text(h)).toContain('Texas holds more than one draw in this part of the day. Each result is shown.');
     expect(text(h)).toContain('120 draws on record in the last 30 days: 60 at midday and 60 in the evening.');
     expect(text(h)).toContain('Across 120 draws, an even spread would be 12 per digit in each position.');
-    const latest = /<h3>Midday, [^<]*<\/h3>[\s\S]*?<p class="res">([\s\S]*?)<\/p>/.exec(h)![1];
+    const latest = /<h3>Texas Pick 3 Midday, [^<]*<\/h3>[\s\S]*?<p class="res">([\s\S]*?)<\/p>/.exec(h)![1];
     expect((latest.match(/class="sig"/g) ?? []).length).toBe(2);
     // Ledger 12/15 5:12 PM: the lottery's own draw names are said once, in one sentence; no result is labelled with one.
     expect(text(h)).toContain('The Texas Lottery holds four Pick 3 draws a day: Morning, Day, Evening and Night. This page groups them into midday and evening.');
@@ -971,7 +974,8 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
       }
     });
     it('is on no other page, and those pages carry no form script', () => {
-      for (const p of rr.pages.filter(x => !['/', '/today/', '/free/'].includes(x.path) && x.type !== 'state')) {
+      // SEO-1: the search pages show our board, and the board card carries the box (LEDGER CHECK).
+      for (const p of rr.pages.filter(x => !['/', '/today/', '/free/'].includes(x.path) && x.type !== 'state' && x.type !== 'guide')) {
         expect([p.path, /<form|data-lead=/.test(p.html)]).toEqual([p.path, false]);
         expect([p.path, p.html.includes('challenges.cloudflare.com')]).toEqual([p.path, false]);
       }

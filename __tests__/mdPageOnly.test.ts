@@ -135,7 +135,7 @@ describe('the site: a 40th page that is not a graded stream', () => {
     expect(Buffer.byteLength(md.html)).toBeLessThan(60 * 1024);
   });
   it('the ruled title and the ruled line near the board', () => {
-    expect(md.title).toBe('Maryland Pick 3 Results: Midday & Evening Winning Numbers');
+    expect(md.title).toBe('MD Pick 3 Results Today: Midday & Evening');   // SEO-1: "MD Pick 3" first
     expect(md.title.length).toBeLessThanOrEqual(60);
     const t = text(md.html);
     expect(t).toContain("HitMaster's six numbers are the same for every state. Maryland draws are not yet graded on our record.");
@@ -148,7 +148,7 @@ describe('the site: a 40th page that is not a graded stream', () => {
     expect(rows).toHaveLength(30); expect(rows.filter(r => !/mg/.test(r))).toHaveLength(7);
     const months = withMd.pages.filter(p => /^\/maryland\/\d{4}-\d\d\/$/.test(p.path));
     expect(months.length).toBe(2);
-    for (const m of months) { expect(m.html).not.toContain('/number/'); expect(m.title).toMatch(/^Maryland Pick 3 /); }
+    for (const m of months) { expect(m.html).not.toContain('/number/'); expect(m.title).toMatch(/^MD Pick 3 Past Winning Numbers, /); }
   });
   it('its board card makes no claim about the timing of Maryland draws (Ledger 2026-12-15 9:36 PM); a graded state keeps its line', () => {
     const card = (p: string) => /<section class="bc"[\s\S]*?<\/section>/.exec(withMd.pages.find(x => x.path === p)!.html)![0];

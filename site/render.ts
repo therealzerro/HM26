@@ -28,6 +28,7 @@ import { STATS_CSS, MIN_DRAWS, NOT_ENOUGH, count, digitsTable, pairsTable } from
 import { BOLT, LOCK, SYMBOLS, V3_CSS, V3_JS } from './v3';
 import { releaseInstant } from './data';
 import { PAY_COPY, cryptoUrl } from '../constants/payCopy';
+import { SEARCH, SEARCH_QUESTIONS, akaOf, leadOf, partOf } from './keywords';
 
 export interface Page { path: string; html: string; type: PageType; index: boolean; sample?: boolean; title: string; description: string; /** ISO instant or date of the page's own data (sitemap lastmod). */ lastmod?: string }
 export interface Ctx {
@@ -956,7 +957,23 @@ const refLine = (s: Stream) => (s.naming ? `Results shown for reference. Always 
   : CANADA.has(s.code) ? VERBATIM.reference.replace('state lottery', 'provincial lottery') : VERBATIM.reference);
 const COUNT_WORD = ['', 'one', 'two', 'three', 'four'];
 /** Title, 60 characters or fewer: the ruled form, then the one-draw form, then the postal form. */
+/** SEO-1: the part-of-day word players type ("Day" in North Carolina), else the page's own. */
+const partWord = (s: Stream, z: 'midday' | 'evening') => SEARCH[s.code]?.parts?.[z] ?? drawName(s, z);
+const searchDraws = (s: Stream) => { const d = titleDraws(s); return d.length ? [SEARCH[s.code]?.parts?.midday ?? d[0], SEARCH[s.code]?.parts?.evening ?? d[1]] : d; };
 export function streamTitle(s: Stream): string {
+  // SEO-1: the title opens with the phrase people type, then "Results Today".
+  if (SEARCH[s.code]?.title) return SEARCH[s.code].title!;
+  if (!s.covers) {
+    const lead = leadOf(s), d = searchDraws(s);
+    const multi = allDraws(s).length > 2 ? allDraws(s) : [];
+    const forms = [
+      ...(multi.length ? [`${lead} Results Today: ${multi.slice(0, -1).join(', ')} & ${multi[multi.length - 1]}`] : []),
+      ...(d.length ? [`${lead} Results Today: ${d[0]} & ${d[1]}`] : []),
+      ...(s.game === 'Numbers' ? [] : [`${lead} Results Today & Winning Numbers`]),
+      `${lead} Results Today`,
+    ];
+    return forms.find(t => t.length <= 60) ?? forms[forms.length - 1];
+  }
   const d = titleDraws(s);
   // Ledger 7:39 PM, B2: a stream with three or more draws a day (GA, DC, TX, TN) lists its draw names when the title fits.
   const multi = allDraws(s).length > 2 ? allDraws(s) : [];
@@ -972,16 +989,19 @@ export function streamTitle(s: Stream): string {
 }
 /** Meta description, 155 characters or fewer. */
 export function streamDescription(s: Stream): string {
-  const d = titleDraws(s);
-  const head = `${s.name} ${s.game} ${d.length ? `${d[0]} and ${d[1]} ` : ''}winning numbers, updated after every draw, with 30 days of results`;
-  const forms = [`${head} and statistics. Plus today's six HitMaster numbers, free.`, `${head}. Plus today's six HitMaster numbers, free.`];
+  const d = searchDraws(s);
+  // SEO-1: opens with the phrase people type.
+  const head = `${s.covers ? `${s.name} ${s.game}` : leadOf(s)} results today: ${d.length ? `${d[0]} and ${d[1]} ` : ''}winning numbers, updated after every draw, with 30 days of results`;
+  const short = `${s.covers ? `${s.name} ${s.game}` : leadOf(s)} results today: winning numbers, updated after every draw, with 30 days of results`;
+  const forms = [`${head} and statistics. Plus today's six HitMaster numbers, free.`, `${head}. Plus today's six HitMaster numbers, free.`, `${short}. Plus today's six HitMaster numbers, free.`, `${short}.`];
   return forms.find(t => t.length <= 155) ?? forms[forms.length - 1];
 }
 const fmtMonth = (ym: string) => new Date(ym + '-15T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', year: 'numeric' });
 const streamMonthHref = (s: Stream, ym: string) => `/${s.slug}/${ym}/`;
 /** Month-page title, 60 characters or fewer. */
 export function streamMonthTitle(s: Stream, ym: string): string {
-  const forms = [...(s.game === 'Numbers' ? [] : [`${s.name} ${s.game} Winning Numbers, ${fmtMonth(ym)}`]), ...(s.abbr && s.game !== 'Numbers' ? [`${s.abbr} ${s.game} Winning Numbers, ${fmtMonth(ym)}`] : []), `${s.name} ${s.game} Results, ${fmtMonth(ym)}`];
+  // SEO-1 item 2: "past winning numbers" on the archive. New York's game is Numbers (B3): "results", never "winning numbers".
+  const forms = [...(s.covers ? [] : [s.game === 'Numbers' ? `${leadOf(s)} Past Results, ${fmtMonth(ym)}` : `${leadOf(s)} Past Winning Numbers, ${fmtMonth(ym)}`]),...(s.game === 'Numbers' ? [] : [`${s.name} ${s.game} Winning Numbers, ${fmtMonth(ym)}`]), ...(s.abbr && s.game !== 'Numbers' ? [`${s.abbr} ${s.game} Winning Numbers, ${fmtMonth(ym)}`] : []), `${s.name} ${s.game} Results, ${fmtMonth(ym)}`];
   return forms.find(t => t.length <= 60) ?? forms[forms.length - 1];
 }
 /** The game-name pages (SEO order 5b): a name several lotteries use. A name one lottery uses has no page of its own. */
@@ -1046,7 +1066,8 @@ export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sampl
   const rs = results.filter(r => r.jurisdiction === s.code && s.sessions.includes(r.session))
     .sort((a, b) => (a.date_et !== b.date_et ? (a.date_et < b.date_et ? 1 : -1) : a.session !== b.session ? (a.session === 'midday' ? -1 : 1) : (a.draw_no ?? 1) - (b.draw_no ?? 1)));
   const state = s.covers ? s.covers.slice(0, -1).join(', ') + ' and ' + s.covers[s.covers.length - 1] : s.name;
-  const h1 = s.covers ? `${state} ${s.game} results, and today's 6 numbers (${s.name})` : `${s.name} ${s.game} results, and today's 6 numbers`;
+  // SEO-1: the first line opens with the phrase people type, then "results today".
+  const h1 = s.covers ? `${state} ${s.game} results, and today's 6 numbers (${s.name})` : SEARCH[s.code]?.h1 ?? `${leadOf(s)} results today, and today's 6 numbers`;
   const both = s.sessions.length === 2;
   /** MD-PAGE-01: results, the board card and the email gate, the results table and month pages. No statistics, no record section, no match or proof line. */
   const po = !!s.pageOnly;
@@ -1065,16 +1086,18 @@ export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sampl
   const gp = gamePageOf(s);
   const cap = `<caption class="small" data-rl>${esc(`${wnOf(s)}, by date`)}</caption>`;
   // First paragraph: the phrase players type, once; a shared draw names every member; Canada keeps its own wording.
+  // SEO-1 item 2: "results for today" in the first screen, and the other names people type, once.
+  const sd = searchDraws(s), aka = akaOf(s);
+  const opener = SEARCH[s.code] ? leadOf(s) : s.naming?.stateLottery ? `${s.naming.stateLottery} ${s.game}` : `${s.name} ${s.game}`;
   const intro = s.covers ? `${s.name} ${s.game} is one draw shared by ${state}.`
-    : s.naming?.stateLottery ? `${s.naming.stateLottery} ${s.game} results for the last 30 days${td.length && !drawNamesLine(s) ? `, ${td[0]} and ${td[1]}` : ''}.`
-    : `${s.name} ${s.game} results for the last 30 days${s.naming ? `, from ${theLottery(s)}` : ''}.`;
+    : `${opener} results for today and the past 30 days${sd.length && !drawNamesLine(s) ? `, ${sd[0]} and ${sd[1]}` : s.naming && !s.naming.stateLottery ? `, from ${theLottery(s)}` : ''}.${aka.length ? ` Also called ${listNames(aka)}.` : ''}`;
   const os = openStreams(ctx); const i = os.indexOf(s);
   const near = i < 0 || os.length < 3 ? [] : [os[(i + os.length - 1) % os.length], os[(i + 1) % os.length]];
 
   // Two result cards: the most recent date on record for each part of the day.
   const latest = s.sessions.map(sess => {
     const d = rs.find(r => r.session === sess)?.date_et;
-    return d ? `<div class="rc"><h3>${esc(SN(sess))}, ${fmtDay(d)}</h3>${multi(sess) ? `<p class="small">${esc(multiLine(s.name))}</p>` : ''}<p class="res">${cells(of(d, sess), d, sess)}</p></div>` : '';
+    return d ? `<div class="rc"><h3>${esc(s.covers ? SN(sess) : `${partOf(s)} ${partWord(s, sess)}`)}, ${fmtDay(d)}</h3>${multi(sess) ? `<p class="small">${esc(multiLine(s.name))}</p>` : ''}<p class="res">${cells(of(d, sess), d, sess)}</p></div>` : '';
   }).join('');
 
   // Results: all 30 draw days are in the page; a visitor sees the latest 7, the rest and the sort open for a member (soft gate, ruling Q3).
@@ -1142,7 +1165,8 @@ ${leadOpen() ? `<div class="card close"><h2>${STATE.closeH}</h2><a class="btn" h
 <ul class="list">${[...HOW_TO_READ, ...(s.naming?.former ? [`${s.game} was called ${s.naming.former.name} until ${s.naming.former.until}.`] : [])].map(l => `<li>${esc(l)}</li>`).join('')}</ul>
 <h2 id="questions">${esc(`Questions about ${s.name} ${s.game}`)}</h2>
 ${stateQuestions(s)}
-${months.length ? `<p class="small">By month: ${months.map(m => `<a href="${streamMonthHref(s, m)}">${fmtMonth(m)}</a>`).join(' &middot; ')}</p>` : ''}
+${months.length ? `<h2 id="past" data-rl>${esc(s.covers ? `Past ${s.name} ${s.game} winning numbers` : s.game === 'Numbers' ? `Past ${leadOf(s)} results` : `Past ${leadOf(s)} winning numbers`)}</h2>
+<p class="small">By month: ${months.map(m => `<a href="${streamMonthHref(s, m)}">${fmtMonth(m)}</a>`).join(' &middot; ')}</p>` : ''}
 <p class="small"><a href="/results/">Every state's latest results</a>${gp && !po ? ` &middot; <a href="/${gp.slug}/">${esc(`${gp.name} in every state`)}</a>` : ''}${near.length ? ` &middot; Next in the list: ${near.map(n => `<a href="/${n.slug}/">${esc(`${n.name} ${n.game}`)}</a>`).join(' &middot; ')}` : ''}</p>`,
   });
 }
@@ -1199,6 +1223,81 @@ ${os.length ? latestTable(ctx, os, 'Latest winning numbers, by state') : '<p>No 
 ${gameLinks(ctx) ? `<p>By game name: ${gameLinks(ctx)}</p>` : ''}
 <p><a href="/record/">HitMaster's record</a> &middot; <a href="/how-we-grade/">How we grade</a></p>`,
   });
+}
+
+/**
+ * ORDER SEO-1 item 3: four search pages. Each answers the searcher in its first line, then our board, then results.
+ * "Prediction" appears only as the searcher's question (SEARCH_QUESTIONS), with our answer after it.
+ */
+const SEARCH_PAGES = {
+  today: {
+    path: '/pick-3-numbers-today/', crumb: 'Pick 3 numbers for today',
+    title: 'Pick 3 Numbers for Today: 6 Free, Before the Draw',
+    description: "Pick 3 numbers for today: HitMaster's six, posted each morning before the draws, free. Pick 3 today in every state, and Pick 3 for today graded the same day.",
+    h1: 'Pick 3 numbers for today',
+    first: "Today's six Pick 3 numbers from HitMaster are below: posted before the draw, free, and graded the same day against every state's results.",
+    resultsH: 'Pick 3 today: the latest results',
+    answer: 'No. Every combination is equally likely on every draw, and nobody can tell which one will come up. Our six are entries on the record: posted before the draw and graded the same day, every match and every miss kept.',
+  },
+  all: {
+    path: '/all-states-lottery-results/', crumb: 'All states lottery results',
+    title: 'All States Lottery Results Today: Pick 3, Cash 3, Daily 3',
+    description: 'All states lottery results for the daily three-digit game: the latest midday and evening draw in every state we follow, in one table, with each state\'s past 30 days.',
+    h1: 'All states lottery results today',
+    first: 'The latest daily three-digit results in every state we follow, midday and evening, are in the table below. Each state links to its past 30 days.',
+  },
+  digit: {
+    path: '/3-digit-lottery/', crumb: '3 digit lottery',
+    title: '3 Digit Lottery: Pick 3, Cash 3 and Daily 3 Results Today',
+    description: 'A 3 digit lottery draws three digits, 0 to 9 each: 1,000 possible numbers. Pick 3, Cash 3, Daily 3, Play 3 and Numbers results today, by state.',
+    h1: '3 digit lottery',
+    first: 'A 3 digit lottery game draws three digits, each from 0 to 9, so there are 1,000 possible numbers. Each lottery we follow holds one under its own name: Pick 3, Cash 3, Daily 3, Play 3 or Numbers.',
+  },
+  win3: {
+    path: '/win-3-today/', crumb: 'Win 3 today',
+    title: 'Win 3 Today: Midday and Evening, NY Numbers Results',
+    description: "Win 3 today: New York Numbers results, midday and evening, updated after every draw, with the past 30 days. Plus today's six HitMaster numbers, free.",
+    h1: 'Win 3 today: midday and evening',
+    first: "Win 3 is what many players call New York's Numbers game. Today's New York Numbers results, midday and evening, are below.",
+  },
+} as const;
+
+export function searchPages(ctx: Ctx): Page[] {
+  const os = openStreams(ctx);
+  if (!os.length) return [];
+  const ref = `<p class="small">${esc(VERBATIM.reference)}</p>`;
+  const page = (k: keyof typeof SEARCH_PAGES, src: SourcePage, rest: string, o: { stream?: Stream } = {}): Page => {
+    const P = SEARCH_PAGES[k];
+    return layout(ctx, {
+      path: P.path, type: 'guide', crumbs: [[P.crumb, P.path]], wide: true, updated: dataAt(ctx),
+      title: P.title, description: P.description,
+      body: `<h1>${esc(P.h1)}</h1>
+<p>${esc(P.first)}</p>
+${boardCard(ctx, src, 'guide', o)}
+${rest}
+${ref}`,
+    });
+  };
+  const T = SEARCH_PAGES.today;
+  const out = [
+    page('today', 'site_today', `<h2>${esc(T.resultsH)}</h2>
+${latestTable(ctx, os, 'Latest winning numbers, by state')}
+<h2>${esc(SEARCH_QUESTIONS[0])}</h2>
+<p>${esc(T.answer)} <a href="/how-we-grade/">How we grade</a></p>
+<p><a href="/all-states-lottery-results/">All states lottery results</a> &middot; <a href="/record/">HitMaster's record</a></p>`),
+    page('all', 'site_today', `${latestTable(ctx, os, 'Latest winning numbers, by state')}
+${gameLinks(ctx) ? `<p>By game name: ${gameLinks(ctx)}</p>` : ''}
+<p><a href="/pick-3-numbers-today/">Pick 3 numbers for today</a> &middot; <a href="/3-digit-lottery/">3 digit lottery</a></p>`),
+    page('digit', 'site_today', `<h2>3 digit lottery results today, by state</h2>
+${latestTable(ctx, os, 'Latest winning numbers, by state')}
+${gameLinks(ctx) ? `<p>By game name: ${gameLinks(ctx)}</p>` : ''}
+<p>${esc(VERBATIM.fairness)}</p>
+<p><a href="/pick-3-numbers-today/">Pick 3 numbers for today</a> &middot; <a href="/all-states-lottery-results/">All states lottery results</a></p>`),
+  ];
+  const ny = os.find(x => x.code === 'NY');
+  if (ny) out.push(page('win3', 'site_stream', `${latestTable(ctx, [ny], 'New York Numbers results, latest')}
+<p><a href="/${ny.slug}/">${esc('New York Numbers results, past 30 days')}</a> &middot; <a href="/pick-3-numbers-today/">Pick 3 numbers for today</a></p>`, { stream: ny }));
+  return out;
 }
 
 /** SEO order 5b: one page per game NAME that more than one lottery uses. */

@@ -8,7 +8,7 @@ import { localSource } from './memberSource';
 import { defaultDeps, getSession, type Deps } from './memberAuth';
 
 /** Where the Pro block was opened from (2.3 a-f, account, and Slates "More"). */
-export const PRO_ORIGINS = ['board', 'pairs', 'patterns', 'budget', 'record', 'check', 'pill', 'account', 'more', 'triple', 'home', 'howto'] as const;   // 'home': the offer at the foot of Home (WEB-2 section 2); 'howto': another state's How to play, tapped by Free (LAUNCH-1 section 7)
+export const PRO_ORIGINS = ['board', 'pairs', 'patterns', 'budget', 'record', 'check', 'pill', 'account', 'more', 'triple', 'home', 'howto', 'played'] as const;   // 'home': the offer at the foot of Home (WEB-2 section 2); 'howto': another state's How to play, tapped by Free (LAUNCH-1 section 7); 'played': "I played this", tapped by Free (WEB-2 section 4)
 export type ProOrigin = typeof PRO_ORIGINS[number];
 export const PRO_EVENTS = ['block_open', 'door_facebook', 'door_site', 'claim'] as const;
 export type ProEvent = typeof PRO_EVENTS[number];

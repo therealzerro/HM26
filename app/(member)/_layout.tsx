@@ -50,7 +50,7 @@ const TABS: [string, string, ComponentType<LucideIconProps>][] = [
   ['numbers', 'Number Book', BookMarked],
   ['my-account', 'Profile', User],
 ];
-const HIDDEN = ['replay', 'learn', 'patterns', 'budget', 'track-record', 'draws', 'claim', 'how-to-play'];
+const HIDDEN = ['replay', 'learn', 'patterns', 'budget', 'track-record', 'draws', 'claim', 'how-to-play', 'my-plays'];
 
 export default function MemberTabs() {
   const insets = useSafeAreaInsets();

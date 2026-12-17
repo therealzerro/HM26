@@ -8,17 +8,18 @@
  * (3) the member's own state first, "Your state"; (4) a board posted to Pro that Free has not got yet, on-time boards only;
  * (5) the Triple Board Signal, ember, its number covered for Free; (8) a number drawn in more than one place yesterday,
  * from results alone; (9) the next moment.
- * Not built (no live source; on the PUBLISH BATCH list): (6) a sharing member's played number (needs the Played log, section 4),
- * (7) members joined today (needs a server count), (e) the live dot (needs the import time on a member read).
+ * (6) a sharing member's played number (WEB-2 section 4: only plays logged before their draw's cutoff, server-side), gold or green.
+ * Not built (no live source; on the PUBLISH BATCH list): (7) members joined today (needs a server count), (e) the live dot (needs the import time on a member read).
  */
 import { RELEASE } from '@/site/config';
 import { STREAMS } from '@/site/streams';
 import { drawOf } from '@/lib/memberMatch';
+import { PLAY_COPY, type TickerPlay } from '@/lib/memberPlays';
 import { addDays, easternClock, freeReleased, type BoardRow, type BoardTime, type MatchRow, type ResultRow, type Scope } from '@/lib/memberData';
 
 export type TickerTone = 'straight' | 'box' | 'triple' | 'board' | 'plain';
 /** Where a tap goes: a screen, the Pro sheet (with its origin), or nowhere. */
-export type TickerDoor = { to: string } | { pro: 'board' | 'triple' } | null;
+export type TickerDoor = { to: string } | { pro: 'board' | 'triple' | 'played' } | null;
 export interface TickerLine { key: string; tone: TickerTone; lead?: string; text: string; mine?: boolean; door: TickerDoor }
 
 export const TICKER_COPY = {
@@ -57,6 +58,8 @@ export interface TickerAsk {
   triples: readonly string[];
   /** Free: how many numbers are on all three boards today, as the server says (the digits are not sent to Free) */
   triplesCovered?: number;
+  /** ticker_plays for today and yesterday: matched plays of members who chose to share (line 6). */
+  plays?: readonly TickerPlay[];
   /** member_access.boards_today: which of today's boards are written (Free is not sent Pro's rows) */
   written?: Partial<Record<Scope, string>>;
 }
@@ -85,6 +88,21 @@ function matchLines(a: TickerAsk): TickerLine[] {
     // that day's whole graded board; a match from a board still covered for this member opens the Pro sheet
     door: m.rank == null && !a.pro ? { pro: 'board' } : { to: `/results/all?date=${m.slate_date}` },
   }));
+}
+
+/** (6) Played numbers that matched, from members who chose to share: at most two, exact order first, one line per number and draw. */
+function playLines(a: TickerAsk): TickerLine[] {
+  const seen = new Set<string>();
+  return [...(a.plays ?? [])].filter(p => (p.draw_date === a.today || p.draw_date === addDays(a.today, -1)) && (p.grade === 'straight' || p.grade === 'any_order') && /^\d{3}$/.test(p.digits) && /^[0-9a-f]{2}$/.test(p.tag))
+    .sort((x, y) => Number(y.grade === 'straight') - Number(x.grade === 'straight') || y.draw_date.localeCompare(x.draw_date))
+    .filter(p => { const k = `${p.draw_date}|${p.jurisdiction}|${p.session}|${p.digits}`; return !seen.has(k) && !!seen.add(k); })
+    .slice(0, 2).map(p => ({
+      key: `p|${p.draw_date}|${p.jurisdiction}|${p.session}|${p.digits}|${p.tag}`,
+      tone: p.grade === 'straight' ? 'straight' as const : 'box' as const,
+      lead: PLAY_COPY.tickerLead,
+      text: `${PLAY_COPY.tickerLine(p.tag, drawOf(p), p.digits)} · ${shortDate(p.draw_date)}`,
+      door: a.pro ? { to: `/results/all?date=${p.draw_date}` } : { pro: 'played' as const },
+    }));
 }
 
 /** (4) Today's boards Pro has and Free does not have yet, stored by 8:30 AM. */
@@ -130,7 +148,7 @@ function nextLine(a: TickerAsk, boards: readonly TickerLine[]): TickerLine[] {
  * Empty when fewer than TICKER_MIN real lines (i).
  */
 export function tickerLines(a: TickerAsk): TickerLine[] {
-  const matches = matchLines(a), boards = boardLines(a), triple = tripleLine(a);
+  const matches = [...matchLines(a), ...playLines(a)], boards = boardLines(a), triple = tripleLine(a);
   let lines: TickerLine[];
   if (a.pro) lines = [...matches, ...triple, ...boards];
   else {

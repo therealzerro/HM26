@@ -44,6 +44,7 @@ import { AnchorCrop } from '@/components/member/Brand';
 import { LoadFailed, go, useMemberLoad } from '@/components/member/parts';
 import { addDays, boardState, easternClock, getBoards, getMatches, getResults, numberPath, waitingLine, type ResultRow, type Scope } from '@/lib/memberData';
 import { getHomeStream, getSession } from '@/lib/memberAuth';
+import { PLAY_COPY, getTickerPlays, type TickerPlay } from '@/lib/memberPlays';
 import { HOW_COPY } from '@/lib/howToPlay';
 import { tickerLines } from '@/lib/memberTicker';
 import { Ticker } from '@/components/member/Ticker';
@@ -79,6 +80,7 @@ function OverflowSheet({ visible, onClose, scope, pro }: { visible: boolean; onC
           {row(C.tools.check, go('/check'))}
           {row(C.tools.record, go('/track-record'))}
           {row(C.tools.learn, go('/learn'))}
+          {row(PLAY_COPY.title, go('/my-plays'))}
           {row(HOW_COPY.title, go('/how-to-play'))}
           {row(C.proTools.patterns, go('/patterns'), pro ? undefined : C.proTag)}
           {row(C.proTools.budget, go('/budget'), pro ? undefined : C.proTag)}
@@ -158,7 +160,7 @@ export default function MemberHome() {
   const series = useMemo(() => (state ? scoreSeries(state.data.boards, scope) : []), [state, scope]);
   const tri = useTriple({ pro: !!state?.access.pro, today: state?.access.today_et ?? '', boards: state?.data.boards ?? [], at: state?.at ?? 0 });
   // WEB-2 section 3: the ticker's own small read (yesterday's results, the member's state), after Home has drawn.
-  const [extra, setExtra] = useState<{ results: ResultRow[]; home: string | null } | null>(null);
+  const [extra, setExtra] = useState<{ results: ResultRow[]; home: string | null; plays: TickerPlay[] } | null>(null);
   useEffect(() => {
     if (!state) return;
     let live = true;
@@ -166,13 +168,16 @@ export default function MemberHome() {
       try {
         const ses = await getSession(); if (!ses) return;
         const y = addDays(state.access.today_et, -1);
-        const [results, home] = await Promise.all([getResults(ses, y, y).catch(() => [] as ResultRow[]), getHomeStream(ses).catch(() => null)]);
-        if (live) setExtra({ results, home });
+        // WEB-2 section 4, ticker line 6: shared matched plays, today and yesterday. Not set up yet (or the phone app) = none.
+        const [results, home, playsT, playsY] = await Promise.all([getResults(ses, y, y).catch(() => [] as ResultRow[]), getHomeStream(ses).catch(() => null),
+          getTickerPlays(ses, state.access.today_et).catch(() => [] as TickerPlay[]), getTickerPlays(ses, y).catch(() => [] as TickerPlay[])]);
+        const plays = [...(Array.isArray(playsT) ? playsT : []), ...(Array.isArray(playsY) ? playsY : [])];
+        if (live) setExtra({ results, home, plays });
       } catch { /* the ticker runs on what Home holds */ }
     })();
     return () => { live = false; };
   }, [state?.access.today_et]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const ticker = useMemo(() => (state ? tickerLines({ pro: !!state.access.pro, today: state.access.today_et, now: state.at, matches: state.data.matches, boards: state.data.boards, times, home: extra?.home ?? null, results: extra?.results ?? [], triples: tri.mine.map(t => t.digits), triplesCovered: tri.free?.n ?? 0, written: state.access.boards_today }) : []), [state, times, extra, tri]);
+  const ticker = useMemo(() => (state ? tickerLines({ pro: !!state.access.pro, today: state.access.today_et, now: state.at, matches: state.data.matches, boards: state.data.boards, times, home: extra?.home ?? null, results: extra?.results ?? [], plays: extra?.plays ?? [], triples: tri.mine.map(t => t.digits), triplesCovered: tri.free?.n ?? 0, written: state.access.boards_today }) : []), [state, times, extra, tri]);
 
   const avgScore = items.length ? Math.round(items.reduce((a, x) => a + x.energy, 0) / items.length) : 0;
   const strong = items.filter(p => p.energy >= 70).length;

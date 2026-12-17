@@ -11,6 +11,8 @@ export interface HistoryRow { id: string; source: string; status: string; starts
 export type History = { found: false } | { found: true; account: string; email: string; internal: boolean; pro_now: boolean; rows: HistoryRow[] };
 
 export interface Count { key: string; n: number }
+/** WEB-2 section 4: the Played log, counts only. */
+export interface ConsolePlays { members: number; sharing: number; by_day: { key: string; logged: number; matched: number; straight: number }[] }
 export interface MemberRow { email: string; account: string; joined: string; seen: string | null; stream: string | null; tag: string | null; pro: boolean }
 export interface Members { total: number; pro: number; free: number; active_7: number; active_30: number; never_opened: number; left_out: number; by_day: Count[]; by_stream: Count[]; by_tag: Count[]; found: number; page: number; rows: MemberRow[] }
 export interface FunnelOrigin { origin: string; opens: number; facebook: number; site: number; claims: number }
@@ -54,6 +56,8 @@ export interface ConsoleApi {
   orders(): Promise<Orders>;
   orderCreate(account: string, pass: string): Promise<unknown>;
   orderAdjust(order: string, what: AdjustWhat, reason: string): Promise<unknown>;
+  /** WEB-2 section 4: plays logged and matched per day. Null until its migration is applied. */
+  plays(): Promise<ConsolePlays | null>;
   /** LAUNCH-1 7b. Null until its migration is applied. */
   wherePlay(): Promise<WherePlayRow | null>;
   wherePlaySet(v: { url: string; words: string; on: boolean; paid: boolean }, reason: string): Promise<WherePlayRow>;

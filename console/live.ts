@@ -90,6 +90,7 @@ export function liveApi(s: () => Session | null): ConsoleApi {
     orders: () => call('orders'),
     orderCreate: (account, pass) => call('order_create', { account, pass }),
     orderAdjust: (order, what, reason) => call('order_adjust', { order, what, reason }),
+    plays: () => call('plays'),
     wherePlay: () => call('where_play'),
     wherePlaySet: (v, reason) => call('where_play_set', { ...v, reason }),
   };

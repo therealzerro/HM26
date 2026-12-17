@@ -46,6 +46,7 @@ import { setOf, shapeOf, toPickItem } from '@/lib/memberBoardView';
 import { addNumbers, loadList, saveList } from '@/lib/myNumbers';
 import { countEvent } from '@/lib/memberCount';
 import { CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
+import { PlayedButton } from '@/components/member/PlaySheet';
 
 const S = C.sheet;
 type Tab = 'intel' | 'pairs' | 'action';
@@ -265,6 +266,7 @@ export default function MemberNumber() {
         <TouchableOpacity accessibilityRole="button" style={[s.actionBtn, { backgroundColor: D.gold + '18', borderColor: D.gold + '88' }]} onPress={() => { void save(); }}>
           <BookMarked size={17} color={D.gold} /><Text style={[s.actionBtnText, { color: D.gold }]}>{S.save}</Text>
         </TouchableOpacity>
+        <PlayedButton digits={digits} source="signal" pro={state.access.pro} style={[s.actionBtn, { backgroundColor: colors.success + '18', borderColor: colors.success + '88' }]} textStyle={[s.actionBtnText, { color: colors.success }]} />
         <TouchableOpacity accessibilityRole="button" style={[s.actionBtn, { backgroundColor: D.purple + '18', borderColor: D.purple + '88' }]} onPress={go('/check')}>
           <Zap size={17} color={D.purple} /><Text style={[s.actionBtnText, { color: D.purple }]}>{S.check}</Text>
         </TouchableOpacity>

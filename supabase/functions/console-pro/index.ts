@@ -12,7 +12,7 @@
  *          · end { entitlement, reason } · members { q, page } · funnel { days } · links · boards · list · log { before } · orders
  *          · roster · roster_upload { rows, apply, reason } (apply false = counts only) · claim_key { reason }
  *          · order_create { account, pass } (refused while the catalog is empty) · order_adjust { order, what, reason }
- *          · where_play · where_play_set { url, words, on, paid, reason } (LAUNCH-1 7b: the one "Where to play" link; the link and the
+ *          · plays (WEB-2 section 4) · where_play · where_play_set { url, words, on, paid, reason } (LAUNCH-1 7b: the one "Where to play" link; the link and the
  *            words are checked here by _shared/wherePlay.ts, and the https and own-domain rules again in the database)
  * Logs: account id and action only. Never an email.
  */
@@ -72,6 +72,7 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
   orders: () => ['console_orders', {}],
   order_create: orderCreate,
   order_adjust: b => (typeof b.order === 'string' && typeof b.what === 'string' && b.what in ADJUST && typeof b.reason === 'string' ? ['console_order_adjust', { p_order: b.order, p_what: b.what, p_reason: b.reason }] : null),
+  plays: () => ['console_plays', {}],   // WEB-2 section 4: plays logged and matched per day; no member detail
   where_play: () => ['console_where_to_play', {}],
   where_play_set: wherePlaySet,
 };
@@ -111,7 +112,7 @@ Deno.serve(async (req: Request) => {
   if (!res.ok) {
     const said = (() => { try { return JSON.parse(text) as { code?: string; message?: string }; } catch { return {}; } })();
     // The funnel and the link count are later migrations: until each is applied the MEMBERS tab still opens, and says it is not counted yet.
-    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play')) return json(200, null);
+    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays')) return json(200, null);
     if (said.code === '42501') { console.warn(`[console-pro] ${user.id}: not an operator (${body!.action})`); return json(403, { error: 'closed' }); }
     console.error(`[console-pro] ${user.id}: ${body!.action} refused (${res.status})`);
     // P0001 = a rule the function states in plain words ("A reason is required."): safe to show the operator.

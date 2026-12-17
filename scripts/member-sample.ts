@@ -63,6 +63,13 @@ const results = (from: string, to: string, stream?: string | null) => {
   return rows;
 };
 
+const samplePlays = () => {
+  const p = (i: number, digits: string, kind: string, j: string, se: string, d: string, grade: string, results: string[], open = false) =>
+    ({ id: `00000000-0000-4000-8000-${String(900 + i).padStart(12, '0')}`, digits, kind, jurisdiction: j, session: se, draw_date: d, source: 'signal', close_at: `${d}T17:33:00Z`, open, grade, results, created_at: `${d}T14:00:00Z` });
+  return [p(1, '580', 'straight', 'FL', 'evening', today, 'pending', [], true), p(2, '471', 'straight', 'NJ', 'evening', day(-1), 'straight', ['471']),
+    p(3, '233', 'any_order', 'GA', 'midday', day(-1), 'any_order', ['323']), p(4, '681', 'straight', 'FL', 'midday', day(-2), 'none', ['904']),
+    p(5, '580', 'straight', 'TX', 'evening', day(-5), 'none', ['112', '760']), p(6, '115', 'any_order', 'FL', 'evening', day(-8), 'none', ['388'])];
+};
 // The digit pairs of the number asked about (two sorted digits each), with made-up counts.
 const samplePairs = (d: string) => [...new Set([d[0] + d[1], d[1] + d[2], d[0] + d[2]].map(x => x.split('').sort().join('')))].sort().map((pair, i) => ({ pair, drawn: [983, 1011, 968][i], last: day(-1 - (i % 2)) }));
 /** The answer a signed-in member's call gets, by function or table name. */
@@ -106,6 +113,15 @@ function sampleAnswer0(fn: string | undefined, body: any, pro: boolean): unknown
   if (fn === 'member_record_counts') return { from: '2026-04-09', through: day(-1), boards: 100, straight: 10, any_order: 20, no_match: 70 };
   if (fn === 'profiles') return ([{ home_stream: 'FL' }]);
   // LAUNCH-1 7b: off unless SHOT_WHERE_PLAY=1; then an invented link on example.com, paid box ticked, so both lines show.
+  // WEB-2 section 4: the Played log. Invented plays on invented accounts; the pictures are taken at 10:00 AM Eastern.
+  if (fn === 'member_play_slots') {
+    const close = (d: string, hhmm: string) => new Date(`${d}T${hhmm}:00-05:00`).toISOString();
+    return [[today, 'midday', '12:33'], [today, 'evening', '22:33'], [day(1), 'midday', '12:33'], [day(1), 'evening', '22:33']].map(([d, se, t]) => ({ draw_date: d, session: se, close_at: close(d, t), open: true, refusal: null }));
+  }
+  if (fn === 'member_plays') return pro ? samplePlays() : [];
+  if (fn === 'member_play_prefs') return { share: !process.env.SHOT_PLAY_ASK, asked: !process.env.SHOT_PLAY_ASK, tag: '7c' };
+  if (fn === 'member_play_share') return { share: !!body?.p_on, asked: true, tag: '7c' };
+  if (fn === 'ticker_plays') return body?.p_date === day(-1) ? [{ tag: '7c', digits: '471', grade: 'straight', jurisdiction: 'NJ', session: 'evening', draw_date: day(-1) }] : [];
   if (fn === 'member_where_to_play') return process.env.SHOT_WHERE_PLAY ? { url: 'https://play.example.com/', words: 'Where to play online', paid: true } : null;
   return ([]);
 }

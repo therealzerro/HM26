@@ -115,6 +115,8 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
       const n = Array.from({ length: 41 }, (_, i) => i);
       return { total: 41, on_list: 38, unsubscribed: 3, members: 12, by_day: byDay(n.map(i => iso(-i * 0.6, now))), by_stream: count(n.map(i => ['florida', 'texas', 'georgia', null][i % 4]), 'none given'), by_page: count(n.map(i => ['site_home', 'join', 'site_stream'][i % 3]), ''), by_tag: count(n.map(i => TAGS[i % 4]), 'no tag') };
     },
+    // Invented counts, so the screen can be exercised.
+    plays: async () => ({ members: 3, sharing: 1, by_day: Array.from({ length: 31 }, (_, i) => ({ key: new Date(now + (1 - i) * day).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), logged: i < 1 ? 0 : (i * 7) % 5, matched: i % 9 === 3 ? 1 : 0, straight: 0 })) }),
     wherePlay: async () => ({ ...where }),
     wherePlaySet: async (v, reason) => {
       need(reason);

@@ -6,7 +6,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { PAY_COPY, cryptoUrl } from '@/constants/payCopy';
+import { PAY_COPY, PAYMENTS_LIVE_PAGES, cryptoUrl } from '@/constants/payCopy';
 import { PAYMENTS_LIVE } from '@/supabase/functions/_shared/payments';
 import { PRO_SITE_CHECKOUT_URL } from '@/constants/proOffer';
 import { PRO_WEEK_COPY } from '@/constants/proWeekCopy';
@@ -30,7 +30,12 @@ describe('PAY-2', () => {
     expect(cryptoUrl('https://x.example/pay', false)).toBeNull();
     expect(cryptoUrl('', true)).toBeNull();
     expect(PAYMENTS_LIVE).toBe(false);
+    expect(PAYMENTS_LIVE_PAGES).toBe(PAYMENTS_LIVE);   // the pages' mirror and the server switch move together
     expect(cryptoUrl(PRO_SITE_CHECKOUT_URL)).toBeNull();
+  });
+  it('no server file reaches the member bundle: payCopy imports nothing (metro.config.js stops the build otherwise)', () => {
+    expect(read('constants/payCopy.ts')).not.toMatch(/^import /m);
+    for (const f of ['constants/proWeekCopy.ts', 'constants/proOffer.ts']) expect(read(f)).not.toMatch(/from '[^']*supabase\//);
   });
   it('the app: Pro sheet and day-6 card draw the main button, the card line, the crypto link only via cryptoUrl; the sheet has the roster line', () => {
     const pc = read('components/member/ProCovered.tsx'), pw = read('components/member/ProWeek.tsx');

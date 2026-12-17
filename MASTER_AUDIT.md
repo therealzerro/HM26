@@ -434,6 +434,7 @@ The earlier gap in this same block — preflight probing file existence rather t
 - Emails (MAIL-1, lead email) keep their own Facebook wording: not in PAY-2's list.
 - Tests: `__tests__/pay2.test.ts` (words, the crypto rule, app sources, built site); old-word pins updated in siteBuild, siteGate, operatorPreview. Suite 1178/1178.
 - Owed (operator's word): member-deploy (app), site-deploy (site). No migration, no function.
+- **BUG-PAY2-BUNDLE-01 (fixed same hour):** member-deploy run 49991933898 FAILED at Build: `constants/payCopy.ts` imported `supabase/functions/_shared/payments.ts`, and metro.config.js stops any server file reaching the member bundle (the guard worked). Fix: `PAYMENTS_LIVE_PAGES` mirror in payCopy (no imports), pay2.test fails if it differs from `PAYMENTS_LIVE`, or if payCopy imports anything. Local `build-member-web.sh` with placeholder env passes. Lesson: run the member web build locally before asking for member-deploy when a constants file changes imports.
 
 ### IMPORT-INC-1 — PARTIAL RESULTS IMPORTS, IN INCREMENTS, SAFE TO REPEAT (Ledger 12/16 11:18 PM) — ON main; MIGRATION APPLIED (history 20261217060920) + console-pro v6 DEPLOYED 2026-12-17 (operator's yes); console published 06:10 UTC — COMPLETE
 

@@ -6,7 +6,12 @@
  *   link  "or pay with crypto" → the site checkout, shown ONLY when payments are live.
  * The plain lines (constants/plainLines.ts) stay under all of it.
  */
-import { PAYMENTS_LIVE } from '../supabase/functions/_shared/payments';
+/**
+ * The pages' copy of the code switch PAYMENTS_LIVE (supabase/functions/_shared/payments.ts). A server file may never reach the
+ * member bundle (metro.config.js stops the build), so this is a mirror, and __tests__/pay2.test.ts fails the moment the two differ:
+ * flip both in one commit.
+ */
+export const PAYMENTS_LIVE_PAGES: boolean = false;
 
 export const PAY_COPY = {
   main: 'Get Pro: pay by card through Facebook',
@@ -22,6 +27,6 @@ export const PAY_COPY = {
  * console turns it on only after its launch check. LEDGER CHECK: pages cannot read the server switch at view time, so they show
  * the link on the code value; both must be on before PAYMENTS_LIVE is flipped (OPS-15 C "Both this switch and the code value").
  */
-export function cryptoUrl(url: string, live: boolean = PAYMENTS_LIVE): string | null {
+export function cryptoUrl(url: string, live: boolean = PAYMENTS_LIVE_PAGES): string | null {
   return live && url ? url : null;
 }

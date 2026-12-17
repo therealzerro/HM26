@@ -26,6 +26,9 @@ export interface OrderRow { id: string; account: string; email: string; pass: st
 export interface PassRow { id: string; days: number; cents: number; currency: string }
 export interface Orders { by_state: Count[]; rows: OrderRow[]; live: boolean; catalog: readonly PassRow[] }
 export type AdjustWhat = 'mark_paid' | 'cancel' | 'refund_mark';
+/** LAUNCH-1 7b: the one "Where to play" link, as stored. */
+export type { WherePlayRow } from '../constants/wherePlay';
+import type { WherePlayRow } from '../constants/wherePlay';
 
 /** One door to the server. The live one calls console-pro; the sample one is in console/sample.ts. */
 export interface ConsoleApi {
@@ -51,6 +54,9 @@ export interface ConsoleApi {
   orders(): Promise<Orders>;
   orderCreate(account: string, pass: string): Promise<unknown>;
   orderAdjust(order: string, what: AdjustWhat, reason: string): Promise<unknown>;
+  /** LAUNCH-1 7b. Null until its migration is applied. */
+  wherePlay(): Promise<WherePlayRow | null>;
+  wherePlaySet(v: { url: string; words: string; on: boolean; paid: boolean }, reason: string): Promise<WherePlayRow>;
 }
 /** A refusal the operator may read as written ("A reason is required."). */
 export class Refused extends Error { constructor(message: string, readonly status: number) { super(message); } }

@@ -7,7 +7,7 @@ import { JOIN } from './config';
 export interface JoinFinding { file: string; rule: string; term: string }
 
 /** Words that never appear in what a visitor (or a link preview) can read. */
-const WORDS: { re: RegExp; rule: string }[] = [
+export const WORDS: { re: RegExp; rule: string }[] = [
   { re: /\b(lotter(y|ies)|lotto)\b/gi, rule: 'no-lottery' },
   { re: /\bpicks?\b/gi, rule: 'no-pick' },
   { re: /\bplay(s|ed|ing|er|ers)?\b/gi, rule: 'no-play' },

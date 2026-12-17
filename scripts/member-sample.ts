@@ -105,5 +105,7 @@ function sampleAnswer0(fn: string | undefined, body: any, pro: boolean): unknown
   // Round made-up counts, so a picture of the record block is never taken for the real one.
   if (fn === 'member_record_counts') return { from: '2026-04-09', through: day(-1), boards: 100, straight: 10, any_order: 20, no_match: 70 };
   if (fn === 'profiles') return ([{ home_stream: 'FL' }]);
+  // LAUNCH-1 7b: off unless SHOT_WHERE_PLAY=1; then an invented link on example.com, paid box ticked, so both lines show.
+  if (fn === 'member_where_to_play') return process.env.SHOT_WHERE_PLAY ? { url: 'https://play.example.com/', words: 'Where to play online', paid: true } : null;
   return ([]);
 }

@@ -3,6 +3,8 @@
  * Free: the member's own state (other states open the Pro sheet). Pro: every state.
  * Reads nothing but the member's own state; every fact comes from lib/howToPlay.ts (read on each lottery's own site).
  * The one outside link is the lottery's own address, plain, opened as is: no affiliate or tracking link, no ticket sale.
+ * LAUNCH-1 7b (Ledger 12/16 7:07 PM): plus ONE "Where to play" button, the same link on every state and at the top of the list,
+ * only while the operator has it on in the console. Under it always the availability line, and the paid line while the paid box is ticked.
  */
 import React, { useMemo, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -17,6 +19,8 @@ import { useTheme, type ColorTokens } from '@/lib/theme';
 import { LoadFailed, useMemberLoad } from '@/components/member/parts';
 import { useProSheet } from '@/components/member/ProCovered';
 import { getHomeStream } from '@/lib/memberAuth';
+import { getWherePlay } from '@/lib/memberData';
+import { WHERE_PLAY_COPY, wherePlayShown, type WherePlay } from '@/constants/wherePlay';
 import { HOW_COPY as H, howToPlayAll, howToPlayFor, mayOpen, type HowToPlay } from '@/lib/howToPlay';
 
 const back = () => { if (router.canGoBack()) router.back(); else router.replace('/home' as never); };
@@ -26,10 +30,13 @@ export default function MemberHowToPlay() {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
   const params = useLocalSearchParams<{ s?: string }>();
-  const { state, failed, reload } = useMemberLoad(async ses => ({ home: await getHomeStream(ses).catch(() => null) }), []);
+  const { state, failed, reload } = useMemberLoad(async ses => {
+    const [home, where] = await Promise.all([getHomeStream(ses).catch(() => null), getWherePlay(ses).catch(() => null)]);
+    return { home, where: wherePlayShown(where) };
+  }, []);
   const openPro = useProSheet();
   const [picked, setPicked] = useState<string | null>(null);
-  const pro = !!state?.access.pro, home = state?.data?.home ?? null;
+  const pro = !!state?.access.pro, home = state?.data?.home ?? null, where = state?.data?.where ?? null;
   const all = useMemo(() => howToPlayAll(), []);
   // Which state is open: the one tapped, else the one in the address, else (Free) the member's own.
   const want = picked ?? (typeof params.s === 'string' ? params.s : null) ?? (pro ? null : home);
@@ -51,7 +58,7 @@ export default function MemberHowToPlay() {
     <SafeAreaView style={s.container} edges={['top']}>
       {header(`${H.title}: ${shown.place}`, () => { if (pro && (picked || params.s)) { setPicked(null); router.setParams({ s: undefined } as never); } else back(); })}
       <ScrollView contentContainerStyle={s.content}>
-        <StatePage h={shown} mine={shown.code === home} s={s} colors={colors} />
+        <StatePage h={shown} mine={shown.code === home} where={where} s={s} colors={colors} />
         {pro ? null : <OthersList all={all} home={home} pro={pro} s={s} colors={colors} onOpen={c => mayOpen(pro, home, c) ? setPicked(c) : openPro('howto')} />}
       </ScrollView>
     </SafeAreaView>
@@ -62,6 +69,7 @@ export default function MemberHowToPlay() {
       {header(H.title, back)}
       <ScrollView contentContainerStyle={s.content}>
         <Text style={s.sub}>{H.subtitle}</Text>
+        {where ? <WhereToPlay w={where} s={s} colors={colors} /> : null}
         {!pro && !home ? (
           <View style={s.card}>
             <Text style={s.body}>{H.noState}</Text>
@@ -76,7 +84,21 @@ export default function MemberHowToPlay() {
 
 type S = ReturnType<typeof makeS>;
 
-function StatePage({ h, mine, s, colors }: { h: HowToPlay; mine: boolean; s: S; colors: ColorTokens }) {
+/** The one "Where to play" link. The two lines under it are fixed: no setting removes them. */
+function WhereToPlay({ w, s, colors }: { w: WherePlay; s: S; colors: ColorTokens }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <TouchableOpacity onPress={() => { void Linking.openURL(w.url); }} style={s.where} accessibilityRole="link" accessibilityLabel={w.words}>
+        <Text style={s.whereText}>{w.words}</Text>
+        <ExternalLink size={16} color={colors.background} />
+      </TouchableOpacity>
+      <Text style={s.small}>{WHERE_PLAY_COPY.availability}</Text>
+      {w.paid ? <Text style={s.small}>{WHERE_PLAY_COPY.paidLine}</Text> : null}
+    </View>
+  );
+}
+
+function StatePage({ h, mine, where, s, colors }: { h: HowToPlay; mine: boolean; where: WherePlay | null; s: S; colors: ColorTokens }) {
   const lottery = h.lottery;
   return (
     <View style={{ gap: 12 }}>
@@ -98,6 +120,7 @@ function StatePage({ h, mine, s, colors }: { h: HowToPlay; mine: boolean; s: S; 
           <View style={s.chips}>{h.plays.map(p => <View key={p} style={s.chip}><Text style={s.chipText}>{p}</Text></View>)}</View>
         </View>
       ) : null}
+      {where ? <WhereToPlay w={where} s={s} colors={colors} /> : null}
       {h.url ? (
         <TouchableOpacity onPress={() => { void Linking.openURL(h.url!); }} style={s.link} accessibilityRole="link">
           <Text style={s.linkText}>{lottery ? H.link(lottery) : H.linkPlain}</Text>
@@ -158,6 +181,8 @@ const makeS = (c: ColorTokens) => StyleSheet.create({
   chipText: { fontSize: 14, fontWeight: '700', color: c.text },
   link: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1.5, borderColor: c.cyan },
   linkText: { flex: 1, fontSize: 15, fontWeight: '800', color: c.cyan },
+  where: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 14, borderRadius: 12, backgroundColor: c.cyan },
+  whereText: { flex: 1, fontSize: 15, fontWeight: '800', color: c.background },
   button: { minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: c.gold },
   buttonText: { fontSize: 15, fontWeight: '800', color: c.background },
   item: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface },

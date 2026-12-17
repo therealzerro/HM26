@@ -2,7 +2,7 @@
 export const COPY = {
   title: 'HitMaster operator console',
   sample: 'SAMPLE DATA. Nothing on this page is a real member, and no button changes anything.',
-  tabs: { pro: 'PRO', members: 'MEMBERS', roster: 'ROSTER', list: 'LIST', log: 'LOG', payments: 'PAYMENTS' },
+  tabs: { pro: 'PRO', members: 'MEMBERS', roster: 'ROSTER', list: 'LIST', log: 'LOG', payments: 'PAYMENTS', howto: 'HOW TO PLAY' },
   gate: {
     signIn: 'Sign in', email: 'Email', send: 'Email me a sign-in link', sent: 'If that address may sign in here, a link is on its way. Open it in this browser.', sending: 'Checking...', botCheck: 'The bot check did not pass. Nothing was sent. Try again.',
     code: 'Authenticator code', codeHelp: 'Enter the 6-digit code from your authenticator app.', verify: 'Verify',
@@ -64,8 +64,20 @@ export const COPY = {
     title: 'Every operator action', none: 'No action yet.', older: 'Older',
     action: { claim_approved: 'Claim approved', claim_rejected: 'Claim rejected', pro_granted: 'Pro granted by hand', pro_ended: 'Pro ended',
       roster_uploaded: 'Roster uploaded', claim_link_changed: 'Claim link changed',
-      order_created: 'Test order made', order_paid: 'Order marked paid', order_cancelled: 'Order cancelled', order_refunded: 'Order marked refunded' } as Record<string, string>,
+      order_created: 'Test order made', order_paid: 'Order marked paid', order_cancelled: 'Order cancelled', order_refunded: 'Order marked refunded',
+      where_to_play_changed: 'Where to play link changed' } as Record<string, string>,
     col: { at: 'When', by: 'Operator', action: 'Action', id: 'Account', reason: 'Reason' },
+  },
+  howto: {
+    off: 'Not set up yet: its migration is not applied.',
+    title: 'Where to play link',
+    note: 'One link for the whole member app. It shows as a button on every state\'s How to play screen and once at the top of the list. Member app only: never on the site, the join page, an email or a reel.',
+    stateOn: 'ON: members see the button.', stateOff: 'OFF: members see only each lottery\'s own "Prizes and rules" link.',
+    url: 'Link (https only)', words: 'Button words', on: 'On', paid: 'Paid or affiliate link',
+    paidNote: 'While this is ticked, the line "{line}" shows under the button. It cannot be turned off while the box is ticked.',
+    always: 'Always under the button: "{line}"',
+    test: 'Test link', save: 'Save', changed: 'Last changed {at} by {by}.', never: 'Never changed.',
+    preview: 'What members see', reason: 'Where to play link',
   },
   payments: {
     off: 'PAYMENTS ARE OFF. No member can reach any of this. Only a test provider exists.', on: 'Payments are on.',

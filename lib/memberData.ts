@@ -78,6 +78,8 @@ export const getTripleDays = (s: MemberSession, d: Deps = defaultDeps()) => rpc<
 
 /** LAUNCH-1 4d: counts over every posted board since April 9, 2026, through the last day whose draws are surely in. The same answer for Free and Pro. */
 export interface RecordCounts { from: string; through: string; boards: number; straight: number; any_order: number; no_match: number }
+/** LAUNCH-1 7b: the one "Where to play" link, only while the operator has it on. Null when off or not set up (the screen then shows the lottery's own link only). */
+export const getWherePlay = (s: MemberSession, d: Deps = defaultDeps()) => rpc<unknown>(s, 'member_where_to_play', {}, d);
 export const getRecordCounts = (s: MemberSession, d: Deps = defaultDeps()) => rpc<RecordCounts | null>(s, 'member_record_counts', {}, d);
 
 export interface SignalCheck {

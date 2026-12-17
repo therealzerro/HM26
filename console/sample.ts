@@ -3,7 +3,8 @@
  * It keeps the same rules the database functions keep (a reason of 3 characters or more; days 1 to 366), so the
  * screens can be exercised. It is compiled into the SAMPLE build only (console/build.ts --sample).
  */
-import { Refused, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberRow, type OrderRow } from './types';
+import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY } from '../constants/wherePlay';
+import { Refused, type WherePlayRow, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberRow, type OrderRow } from './types';
 
 const day = 86_400_000;
 const iso = (offsetDays: number, now: number) => new Date(now + offsetDays * day).toISOString();
@@ -41,6 +42,8 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
   const grantPass = (o: OrderRow) => { const n = find(o.account); if (n !== undefined) rows.push({ user: n, id: id(next++), source: 'pass', status: 'active', starts_at: iso(0, now), expires_at: iso(o.days, now), created_at: iso(0, now), created_by: 'console:SAMPLE00', note: 'pass ' + o.pass }); };
   // Invented roster counts. Nothing here is the real roster.
   let key: { key: string; at: string } | null = null, uploaded: string | null = null, listed = 8;
+  // LAUNCH-1 7b: off and empty, as the migration leaves it. The same rules as console-pro and the database.
+  let where: WherePlayRow = { url: null, words: WHERE_PLAY_COPY.wordsDefault, on: false, paid: false, changed_at: null, changed_by: null };
   return {
     writes,
     whoami: async () => ({ operator: true, account: 'SAMPLE00' }),
@@ -111,6 +114,16 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     list: async () => {
       const n = Array.from({ length: 41 }, (_, i) => i);
       return { total: 41, on_list: 38, unsubscribed: 3, members: 12, by_day: byDay(n.map(i => iso(-i * 0.6, now))), by_stream: count(n.map(i => ['florida', 'texas', 'georgia', null][i % 4]), 'none given'), by_page: count(n.map(i => ['site_home', 'join', 'site_stream'][i % 3]), ''), by_tag: count(n.map(i => TAGS[i % 4]), 'no tag') };
+    },
+    wherePlay: async () => ({ ...where }),
+    wherePlaySet: async (v, reason) => {
+      need(reason);
+      const url = v.url.trim();
+      const no = (url || v.on ? urlRefusal(url) : null) ?? wordsRefusal(v.words);
+      if (no) throw new Refused(no, 422);
+      where = { url: url || null, words: v.words.trim(), on: v.on, paid: v.paid, changed_at: new Date(now).toISOString(), changed_by: 'SAMPLE00' };
+      write('where_to_play_changed', '', reason, null, { url: where.url, words: where.words, on: where.on, paid: where.paid });
+      return { ...where };
     },
     log: async before => [...full].sort((a, b) => b.id - a.id).filter(x => before === null || x.id < before).slice(0, 50),
     orders: async () => ({ live: false, catalog: passes, by_state: count(orders.map(o => o.state), ''), rows: [...orders].sort((a, b) => Number(['underpaid', 'late'].includes(b.state)) - Number(['underpaid', 'late'].includes(a.state)) || b.created_at.localeCompare(a.created_at)) }),

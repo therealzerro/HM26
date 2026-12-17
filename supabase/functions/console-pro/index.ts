@@ -12,11 +12,14 @@
  *          · end { entitlement, reason } · members { q, page } · funnel { days } · links · boards · list · log { before } · orders
  *          · roster · roster_upload { rows, apply, reason } (apply false = counts only) · claim_key { reason }
  *          · order_create { account, pass } (refused while the catalog is empty) · order_adjust { order, what, reason }
+ *          · where_play · where_play_set { url, words, on, paid, reason } (LAUNCH-1 7b: the one "Where to play" link; the link and the
+ *            words are checked here by _shared/wherePlay.ts, and the https and own-domain rules again in the database)
  * Logs: account id and action only. Never an email.
  */
 import { readClaims, secondFactorRefusal } from '../_shared/consoleGate.ts';
 import { PASS_CATALOG } from '../_shared/passCatalog.ts';
 import { ADJUST, PAYMENTS_LIVE, testProvider } from '../_shared/payments.ts';
+import { urlRefusal, wordsRefusal } from '../_shared/wherePlay.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
@@ -40,6 +43,15 @@ async function orderCreate(b: Record<string, unknown>): Promise<Make> {
   return ['order_create', { p_id: id, p_account: b.account, p_pass: pass.id, p_days: pass.days, p_cents: pass.cents, p_currency: pass.currency, p_provider: provider.name, p_ref: (await provider.createOrder(id)).ref }];
 }
 
+/** LAUNCH-1 7b. A link may be kept while off; turning on needs one. Every rule refused here is said in plain words. */
+function wherePlaySet(b: Record<string, unknown>): Make {
+  if (typeof b.url !== 'string' || typeof b.words !== 'string' || typeof b.on !== 'boolean' || typeof b.paid !== 'boolean' || typeof b.reason !== 'string') return null;
+  const url = b.url.trim();
+  if (url || b.on) { const no = urlRefusal(url); if (no) return no; }
+  const no = wordsRefusal(b.words); if (no) return no;
+  return ['console_where_to_play_set', { p_url: url || null, p_words: b.words.trim(), p_on: b.on, p_paid: b.paid, p_reason: b.reason }];
+}
+
 const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<Make>> = {
   whoami: () => ['console_whoami', {}],
   overview: () => ['console_pro_overview', {}],
@@ -60,6 +72,8 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
   orders: () => ['console_orders', {}],
   order_create: orderCreate,
   order_adjust: b => (typeof b.order === 'string' && typeof b.what === 'string' && b.what in ADJUST && typeof b.reason === 'string' ? ['console_order_adjust', { p_order: b.order, p_what: b.what, p_reason: b.reason }] : null),
+  where_play: () => ['console_where_to_play', {}],
+  where_play_set: wherePlaySet,
 };
 
 Deno.serve(async (req: Request) => {
@@ -97,7 +111,7 @@ Deno.serve(async (req: Request) => {
   if (!res.ok) {
     const said = (() => { try { return JSON.parse(text) as { code?: string; message?: string }; } catch { return {}; } })();
     // The funnel and the link count are later migrations: until each is applied the MEMBERS tab still opens, and says it is not counted yet.
-    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster')) return json(200, null);
+    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play')) return json(200, null);
     if (said.code === '42501') { console.warn(`[console-pro] ${user.id}: not an operator (${body!.action})`); return json(403, { error: 'closed' }); }
     console.error(`[console-pro] ${user.id}: ${body!.action} refused (${res.status})`);
     // P0001 = a rule the function states in plain words ("A reason is required."): safe to show the operator.

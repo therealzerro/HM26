@@ -370,6 +370,17 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Never public:** a test checks that `site/`, `join/`, email templates and edge functions hold no How to play. Pictures: `docs/launch1_s7/` (390, 1024, Free, Pro). `__tests__/howToPlay.test.ts` has 8 tests.
 - **Rides:** member-deploy (PUBLISH BATCH step 4).
 
+### LAUNCH-1 SECTION 7b — ONE "WHERE TO PLAY" LINK (Ledger 12/16 7:07 PM ET, operator's word; replaces the per-state 7:05 PM comment) — ON main (2026-12-17), OFF, not published
+
+- **What:** one link for the whole member app. A button on every state's How to play screen (above "Prizes and rules") and once at the top of the How to play list, the same link everywhere. Default words "Where to play online". Under it always: "Availability depends on the state you are in." While the paid box is ticked, also: "HitMaster may be paid if you use this link." No setting removes either line.
+- **Off by default:** nothing shows until the operator enters a link, ticks On and saves. While off, or before the migration is applied, the screens are as built: the lottery's own link only.
+- **Storage:** one row, `where_to_play` (draft migration `2026_12_17_launch1_s7b_where_to_play.sql`), no browser grant. Members read it through `member_where_to_play()` (signed in only; returns only while on). Operator writes go through `console-pro` → `console_where_to_play_set`, which writes `operator_log` (`where_to_play_changed`, with link, words, on, paid) in the same transaction; a reason is required.
+- **Rules, three places** (`constants/wherePlay.ts`, with a byte-identical server copy in `supabase/functions/_shared/wherePlay.ts` (test), read by console-pro, the console page and the member app; the database repeats the first two): https only, no name or password in the link; links to our own domains (hitmasterzk*, the test hosts, the database host) refused; the button words run the join page word list (`join/lint.ts`, now exported) less "play". A link may carry its own query string (an affiliate code needs one).
+- **Console:** new tab HOW TO PLAY, one card: link, words, On, paid box, Test link (opens it only if it passes), Save (asks a reason), a preview of what members see, last changed and by whom.
+- **LEDGER CHECK:** (1) the join list bans "play", and your default words contain it; I left out that one entry, so the rest of the list still applies. (2) The card is on a new HOW TO PLAY tab, because the console has no Switches area.
+- **Never public:** test: no site, join, email or reel file names it; the only server function that does is `console-pro`. `__tests__/wherePlay.test.ts`, 10 tests. Pictures: `docs/launch1_s7b/`.
+- **Rides:** migration, `console-pro` deploy, `console-deploy` (PUBLISH BATCH steps 5 to 7); member side with member-deploy (step 4).
+
 ### WEB-2 SECTION 4 PLAN — THE PLAYED LOG (Ledger 1:36 PM; 6:29 PM: plan only) — plan on main (2026-12-16), nothing built
 
 - `docs/plans/WEB2_S4_PLAYED_LOG.md`, one page: one table `member_plays` (no stored grade: plays are graded on read against `histories`, so corrections re-grade by themselves); 6 functions behind `is_pro()`; server cutoff = the draw's result is in (LEDGER CHECK: not a clock time, because some streams have no known draw time); "I played this" sheet on the signal detail and the Number Book; My plays (list, calendar, by state, own totals on the member's own page only); sharing asked once at the first match, off by default; Free taps open the Pro sheet; console row: plays logged and matched per day, no member detail.

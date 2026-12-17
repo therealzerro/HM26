@@ -1,11 +1,13 @@
 /**
  * OPS-13 — operator console, version 1: the gate and the five tabs. A plain web page; no framework.
- * It imports nothing from app/ or components/, and from lib/ only the sign-in bot check and the Facebook export reader; and the member build cannot import this folder (metro stops it).
+ * It imports nothing from app/ or components/, and from lib/ only the sign-in bot check and the Facebook export reader (plus the pure
+ * Where to play rules from constants/wherePlay.ts); and the member build cannot import this folder (metro stops it).
  * Every text goes on the page through textContent: nothing a member typed is ever read as markup.
  */
 import { BOT_CHECK_ELEMENT_ID, loadBotCheck } from '../lib/botCheck';
 import { JOIN_HOST } from '../constants/searchSite';
 import { parseSubscriberEmailExport } from '../lib/subscriberEmailParser';
+import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY, WHERE_PLAY_URL_MAX, WHERE_PLAY_WORDS_MAX } from '../constants/wherePlay';
 import { COPY as C } from './copy';
 import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type LogRow, type OrderRow, type Overview } from './types';
 import { sampleApi } from './sample';
@@ -222,7 +224,47 @@ async function paymentsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => v
     slot, ...(make ? [make] : []));
 }
 
-const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void) => Promise<void>> = { pro: proTab, members: membersTab, roster: rosterTab, list: listTab, log: logTab, payments: paymentsTab };
+/** LAUNCH-1 7b (Ledger 12/16 7:07 PM): the one "Where to play" link. One card; every save asks a reason and writes operator_log. */
+async function howtoTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
+  const W = C.howto;
+  const got = await load(async () => ({ r: await api.wherePlay() }), host, onClosed); if (!got) return;
+  const r = got.r;
+  if (!r) { host.replaceChildren(h('section', null, h('p', { class: 'fine' }, W.off))); return; }
+  const again = () => { void howtoTab(api, host, onClosed); };
+  const url = field(W.url, { type: 'url', inputmode: 'url', autocomplete: 'off', maxlength: String(WHERE_PLAY_URL_MAX), placeholder: 'https://' });
+  url.i.value = r.url ?? '';
+  const words = field(W.words, { type: 'text', autocomplete: 'off', maxlength: String(WHERE_PLAY_WORDS_MAX) });
+  words.i.value = r.words;
+  const box = (label: string, on: boolean) => { const i = h('input', { type: 'checkbox' }); i.checked = on; return { i, el: h('label', { class: 'check' }, i, h('span', null, label)) }; };
+  const on = box(W.on, r.on), paid = box(W.paid, r.paid);
+  const said = h('p', { class: 'said', role: 'status' }), slot = h('div', null);
+  const preview = h('div', { class: 'preview' });
+  const draw = () => {
+    const bad = (url.i.value.trim() || on.i.checked ? urlRefusal(url.i.value) : null) ?? wordsRefusal(words.i.value);
+    said.textContent = bad ?? '';
+    preview.replaceChildren(h('p', null, h('b', null, on.i.checked ? W.stateOn : W.stateOff)),
+      h('p', { class: 'button-look' }, words.i.value.trim() || WHERE_PLAY_COPY.wordsDefault),
+      h('p', { class: 'fine' }, WHERE_PLAY_COPY.availability),
+      ...(paid.i.checked ? [h('p', { class: 'fine' }, WHERE_PLAY_COPY.paidLine)] : []));
+    return bad;
+  };
+  for (const x of [url.i, words.i, on.i, paid.i]) x.addEventListener('input', () => { draw(); });
+  const test = button(W.test, () => { const u = url.i.value.trim(); const bad = urlRefusal(u); if (bad) { said.textContent = bad; return; } window.open(u, '_blank', 'noopener,noreferrer'); });
+  const form = h('form', { class: 'grant' }, url.el, words.el, on.el, paid.el, h('div', { class: 'row' }, h('button', { type: 'submit', class: 'primary' }, W.save), test), said);
+  form.addEventListener('submit', ev => {
+    ev.preventDefault();
+    if (draw()) return;
+    const v = { url: url.i.value.trim(), words: words.i.value.trim(), on: on.i.checked, paid: paid.i.checked };
+    slot.replaceChildren(askReason(W.title, why => api.wherePlaySet(v, why), again, W.reason)); slot.scrollIntoView({ block: 'nearest' });
+  });
+  draw();
+  host.replaceChildren(h('section', null, h('h2', null, W.title), h('p', { class: 'fine' }, W.note),
+    h('p', { class: 'fine' }, r.changed_at ? W.changed.replace('{at}', stamp(r.changed_at)).replace('{by}', r.changed_by ?? '') : W.never), form, slot,
+    h('h2', null, W.preview), preview,
+    h('p', { class: 'fine' }, W.always.replace('{line}', WHERE_PLAY_COPY.availability)), h('p', { class: 'fine' }, W.paidNote.replace('{line}', WHERE_PLAY_COPY.paidLine))));
+}
+
+const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void) => Promise<void>> = { pro: proTab, members: membersTab, roster: rosterTab, list: listTab, log: logTab, payments: paymentsTab, howto: howtoTab };
 function shell(api: ConsoleApi, account: string, onSignOut: () => void, onClosed: () => void): void {
   let body = h('main', null);
   const tabs = Object.entries(C.tabs).map(([k, label]) => {

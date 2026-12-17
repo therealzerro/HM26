@@ -2,6 +2,7 @@
 import { chromium } from 'playwright';
 import { mkdirSync, readFileSync } from 'fs';
 import { join } from 'path';
+import { JOIN_HOST } from '../constants/searchSite';
 
 const out = process.argv[2]; if (!out) { console.error('usage: console-shots.ts <out-dir>'); process.exit(1); }
 const dist = join(__dirname, '..', 'console', 'dist');
@@ -53,6 +54,12 @@ const types: Record<string, string> = { html: 'text/html', js: 'text/javascript'
     await tab('PAYMENTS', 'Pass catalog'); await page.getByRole('button', { name: 'Mark paid' }).first().click(); await shot('08_payments_reason');
     await page.getByLabel(/^Reason for/).fill('late but whole'); await page.getByRole('button', { name: 'Confirm' }).click(); await page.getByText('Reason for').waitFor({ state: 'detached' });
     await shot('09_payments_after');
+    // LAUNCH-1 7b: the one Where to play link. Off as the migration leaves it; then a sample link entered, paid box ticked, saved with a reason.
+    await tab('HOW TO PLAY', 'Where to play link'); await shot('10_howto_off');
+    await page.getByLabel('Link (https only)').fill(`https://${JOIN_HOST}/`); await page.getByText('A link to our own site or app is refused.').waitFor(); await shot('11_howto_own_domain_refused');
+    await page.getByLabel('Link (https only)').fill('https://play.example.com/'); await page.getByLabel('On', { exact: true }).check(); await page.getByLabel('Paid or affiliate link').check();
+    await page.getByRole('button', { name: 'Save' }).click(); await page.getByRole('button', { name: 'Confirm' }).click(); await page.getByText(/^Last changed/).waitFor();
+    await shot('12_howto_on_paid');
     report.push({ w, errors, outside });
     await ctx.close();
   }

@@ -52,3 +52,8 @@ td[data-label]::before{content:attr(data-label);flex:0 0 76px;color:var(--dim);f
 td:empty{display:none}
 td:not([data-label]){padding-top:8px}
 }
+label.check{flex-direction:row;align-items:center;gap:10px;flex:0 0 auto;min-height:44px;color:var(--ink);font-size:15px}
+label.check input{width:44px;height:44px;min-height:0;margin:0;accent-color:var(--gold)}
+.preview{display:flex;flex-direction:column;gap:6px;max-width:420px;padding:12px;border:1px dashed var(--line);border-radius:10px;margin-bottom:10px}
+.preview p{margin:0}
+.button-look{min-height:44px;display:flex;align-items:center;padding:0 14px;border-radius:10px;border:1.5px solid var(--gold);color:var(--gold);font-weight:800}

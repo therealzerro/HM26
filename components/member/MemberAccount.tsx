@@ -50,6 +50,7 @@ import { STREAMS } from '@/site/streams';
 import { ProBlock } from '@/components/member/ProCovered';
 import { FollowRows } from '@/components/member/Social';
 import { VIDEO_COPY } from '@/constants/social';
+import { ProWeekTimeline } from '@/components/member/ProWeek';
 
 // OPS-12: operator-only control. Not member copy: a member's server answer never turns it on.
 const PREVIEW = { label: 'Preview as:', free: 'Free', pro: 'Pro', note: 'Operator preview. The server serves this account as {tier}.' } as const;
@@ -214,6 +215,8 @@ export default function MemberAccount() {
           </View>
           {/* 2.5: for Free, the status line and then the one Pro block. The claim is its text button, never the primary. */}
           {!isPro ? <View style={{ marginTop: 12 }}><ProBlock origin="account" /></View> : null}
+          {/* A5 (Ledger 12/16 11:02 PM): every day a Pro week runs, the timeline. */}
+          <ProWeekTimeline inset={0} />
         </View>
 
         <View style={s.section}>

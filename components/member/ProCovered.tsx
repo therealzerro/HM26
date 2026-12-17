@@ -29,6 +29,7 @@ import { localSource } from '@/lib/memberSource';
 import { countEvent, type ProEvent, type ProOrigin } from '@/lib/memberCount';
 import type { MatchRow, Scope } from '@/lib/memberData';
 import { ProWeekEnded } from '@/components/member/ProWeek';
+import { PlainLines } from '@/components/member/PlainLines';
 import { MatchTiles } from '@/components/member/Match';
 import { TripleTop } from '@/components/member/TripleArt';
 import { TRIPLE_COPY } from '@/constants/tripleCopy';
@@ -157,6 +158,8 @@ export function ProBlock({ origin, bare, short }: { origin: ProOrigin; bare?: bo
           <Text style={[s.btnText, { color: colors.text }]}>{PRO_COPY.site}</Text>
         </TouchableOpacity>
       ) : null}
+      {/* Ledger 12/16 11:02 PM A4: the plain lines, small, under the button. */}
+      <PlainLines />
       {localSource() ? null : <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { void claim(); }} style={[s.textBtn, busy && { opacity: 0.5 }]}>
         <Text style={s.textBtnText}>{PRO_COPY.claim}</Text>
       </TouchableOpacity>}

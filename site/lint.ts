@@ -68,7 +68,9 @@ export const VERBATIM = {
  *  - "45-day record" names how far back a free member can read, not a count of matches (R-A is about counts).
  *  - "pick your state" is the verb, about choosing a state.
  */
-export const RULED_LINES = ['The 45-day record: every match and every miss', 'One more tap: pick your state'] as const;
+export const RULED_LINES = ['The 45-day record: every match and every miss', 'One more tap: pick your state',
+  // Ledger 12/16 11:02 PM A4: the plain lines under every Pro offer, word for word (constants/plainLines.ts).
+  'Pro keeps your records and tracks your numbers. It does not make any number likelier to draw.', '18+. Play responsibly.', 'Help: 1-800-GAMBLER'] as const;
 
 export function lintText(page: string, where: string, raw: string, opts: { headline?: boolean } = {}): SiteFinding[] {
   const out: SiteFinding[] = [];

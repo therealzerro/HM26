@@ -2,6 +2,7 @@
  * MKT-109 — the join host's own word and code law (Ledger order 2026-12-15, Part 2, "HARD RULES").
  * Every file the build would write passes here or nothing is written.
  */
+import { PLAIN_HELP_URL } from '../constants/plainLines';
 import { JOIN } from './config';
 
 export interface JoinFinding { file: string; rule: string; term: string }
@@ -38,7 +39,7 @@ export function readable(html: string): string {
 }
 
 /** Ledger's own line for the log-in page (LAUNCH-1 5d). "card" stays banned in every other sentence. */
-const RULED = /\bLog in free\. No card\.|\bNo card\. Ends by itself after 7 days\./g;   // the second: PRO-WEEK-1, Ledger 12/16 10:18 PM
+const RULED = /\bLog in free\. No card\.|\bNo card\. Ends by itself after 7 days\.|\b18\+\. Play responsibly\.|\bHelp: 1-800-GAMBLER\b/g;   // the second: PRO-WEEK-1, Ledger 12/16 10:18 PM; the last two: the plain help line, Ledger 12/16 11:02 PM A4
 
 export function lintWords(file: string, raw: string): JoinFinding[] {
   const text = raw.replace(RULED, ' ');
@@ -63,7 +64,7 @@ export function lintCode(file: string, body: string, o: { joinOrigin?: string } 
   // Every outside address in the file: only the free group (after submit) and the bot check (loaded on touch).
   for (const m of body.matchAll(/https?:\/\/[^\s"'<>)\\]+/gi)) {
     const u = m[0];
-    const ok = u === JOIN.freeGroup || u.startsWith('https://challenges.cloudflare.com/turnstile/') || (!!JOIN.origin && u.startsWith(JOIN.origin));
+    const ok = u === JOIN.freeGroup || u === PLAIN_HELP_URL || u.startsWith('https://challenges.cloudflare.com/turnstile/') || (!!JOIN.origin && u.startsWith(JOIN.origin));   // the help line's one address: Ledger 12/16 11:02 PM A4
     if (!ok) out.push({ file, rule: 'no-outside-address', term: u.slice(0, 80) });
   }
   if (/connect\.facebook\.net|fbq\(|fbevents|facebook\.com\/tr\b|googletagmanager|google-analytics|gtag\(|cloudflareinsights|hotjar|segment\.|sdk\.js|<iframe|<link[^>]+rel="(?:preconnect|dns-prefetch|stylesheet)"/i.test(body)) out.push({ file, rule: 'no-pixel-no-sdk', term: '' });
@@ -77,7 +78,7 @@ export function lintPage(file: string, html: string, o: { index: boolean }): Joi
   const out = [...lintWords(file, readable(html)), ...lintCode(file, html)];
   const hrefs = [...html.matchAll(/<a\b[^>]*href="([^"]*)"/gi)].map(m => m[1]);
   // The log-in page links to its own privacy page and, by its wordmark, this host's front page (LAUNCH-1 3d). Never the free group.
-  const allowed = file === 'index.html' ? [JOIN.freeGroup, '/login/', '/privacy/', '/'] : file === 'login/index.html' ? ['/privacy/', '/'] : ['/'];
+  const allowed = file === 'index.html' ? [JOIN.freeGroup, PLAIN_HELP_URL, '/login/', '/privacy/', '/'] : file === 'login/index.html' ? ['/privacy/', '/'] : ['/'];
   for (const h of hrefs) if (!allowed.includes(h)) out.push({ file, rule: 'no-other-link', term: h });
   if (file === 'index.html' && hrefs.filter(h => h === JOIN.freeGroup).length !== 1) out.push({ file, rule: 'one-free-group-link', term: String(hrefs.length) });
   if ((html.match(/<h1\b/g) ?? []).length !== 1) out.push({ file, rule: 'one-h1', term: '' });

@@ -10,8 +10,10 @@ import { Linking, Text, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '@/lib/theme';
 import { SOCIAL_PRO_URL } from '@/constants/proOffer';
 import { PRO_WEEK_COPY as W } from '@/constants/proWeekCopy';
-import { getProWeek, isProWeekLastDay, proWeekEndedLine, proWeekHeader, subscribeProWeek } from '@/lib/proWeek';
+import { getProWeek, isProWeekFirstDay, isProWeekLastDay, proWeekEndedLine, proWeekHeader, subscribeProWeek } from '@/lib/proWeek';
+import { PRO_WEEK_TIMELINE } from '@/constants/plainLines';
 import { countEvent } from '@/lib/memberCount';
+import { PlainLines } from '@/components/member/PlainLines';
 
 export const useProWeek = () => useSyncExternalStore(subscribeProWeek, getProWeek, getProWeek);
 
@@ -38,6 +40,22 @@ export function ProWeekLastDay({ todayEt, inset = 16 }: { todayEt: string; inset
         style={{ marginTop: 12, minHeight: 48, borderRadius: 12, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
         <Text style={{ color: ink, fontSize: 17, fontWeight: '700' }}>{W.daySixButton}</Text>
       </TouchableOpacity>
+      <PlainLines />
+    </View>
+  );
+}
+
+/**
+ * Ledger 12/16 11:02 PM A5: the Pro week in the report's words. `todayEt` given (Home): only on the week's first day.
+ * Without it (My account): every day the week runs. Plain text; no timer.
+ */
+export function ProWeekTimeline({ todayEt, inset = 16 }: { todayEt?: string; inset?: number }) {
+  const { colors } = useTheme();
+  const w = useProWeek();
+  if (!w?.until || (todayEt !== undefined && !isProWeekFirstDay(w, todayEt))) return null;
+  return (
+    <View accessibilityLabel={PRO_WEEK_TIMELINE.join(' ')} style={{ marginHorizontal: inset, marginTop: 12, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.gold, backgroundColor: colors.card, gap: 4 }}>
+      {PRO_WEEK_TIMELINE.map((l, i) => <Text key={l} style={{ color: colors.text, fontSize: 15, lineHeight: 22, fontWeight: i === 0 ? '700' : '400' }}>{l}</Text>)}
     </View>
   );
 }

@@ -74,6 +74,22 @@ export function timeAnswer(code: string): string {
   return x.draws.map(d => `${single ? '' : `${d.name}: `}${written(x, d.at).replace(/^./, c => (single ? c.toUpperCase() : c))}${d.days ? `, ${d.days}` : ''}${d.except ? `; ${WEEKDAYS[d.except.day]}, ${d.except.at}` : ''}.`.replace(/\.\.$/, '.')).join(' ');
 }
 
+/**
+ * Ledger 12/16 11:02 PM A2: the time one part of the day ('midday' | 'evening') is drawn on a date, as the lottery writes it,
+ * only where it is plain which draw that is: one draw, or two (first = midday, second = evening). Null for three or more draws
+ * in a day, an untimed draw, no time on file, or a day the draw is not held.
+ */
+export function partTime(code: string, session: 'midday' | 'evening', dateISO: string): string | null {
+  const x = DRAW_TIMES[code];
+  if (!x || x.untimed?.length || x.draws.length > 2) return null;
+  const sorted = [...x.draws].sort((a, b) => a.min - b.min);
+  const d = sorted.length === 1 ? sorted[0] : sorted[session === 'midday' ? 0 : 1];
+  const day = new Date(dateISO + 'T12:00:00Z').getUTCDay(), md = dateISO.slice(5);
+  if (!d || d.off?.includes(day) || d.offDates?.includes(md)) return null;
+  const e = d.except?.day === day ? d.except : d;
+  return written(x, e.at, e !== d);
+}
+
 /** Weekday, date and minute where the draw is held. */
 function localNow(clock: string, now: Date): { day: number; date: string; min: number } {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: clock, weekday: 'long', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(now).map(q => [q.type, q.value]));

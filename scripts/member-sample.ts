@@ -82,9 +82,9 @@ export function sampleAnswer(fn: string | undefined, body: any, pro: boolean): u
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function sampleAnswer0(fn: string | undefined, body: any, pro: boolean): unknown {
-  // PRO-WEEK-1 pictures: SAMPLE_PRO_WEEK = running (ends in 3 days) | last (ends tomorrow, the day-6 card) | ended (Free again).
+  // PRO-WEEK-1 pictures: SAMPLE_PRO_WEEK = first (its first day) | running (ends in 3 days) | last (ends tomorrow, the day-6 card) | ended (Free again).
   const pw = process.env.SAMPLE_PRO_WEEK, endsOn = (n: number) => `${day(n)}T04:00:00Z`;   // 11:00 PM ET the evening before day(n)
-  const proWeek = pw === 'running' ? { until: endsOn(4) } : pw === 'last' ? { until: endsOn(2) } : pw === 'ended' ? { ended: endsOn(-1) } : null;
+  const proWeek = pw === 'first' ? { until: endsOn(8) } : pw === 'running' ? { until: endsOn(4) } : pw === 'last' ? { until: endsOn(2) } : pw === 'ended' ? { ended: endsOn(-1) } : null;
   if (fn === 'member_access') return ({ pro: pw === 'ended' ? false : pw ? true : pro, history_from: day(-44), results_from: '2026-01-01', signal_checks_left: null, today_et: today, boards_today: pro ? { allday: 'written', midday: 'written', evening: 'written' } : { allday: 'written' }, pro_week: proWeek });
   if (fn === 'member_boards') return (boards(body.p_from, body.p_to, pro));
   if (fn === 'member_matches') return (matches(body.p_from, body.p_to, pro));

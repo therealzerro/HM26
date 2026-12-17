@@ -18,7 +18,8 @@ import { VERBATIM } from './lint';
 import { trimStyles } from './css';
 import { WELCOME_BACK } from '../constants/searchSite';
 import { LISTED_DRAWS, PAGE_ONLY, PAGE_ONLY_LINE, STREAMS, allDraws, drawName, streamByCode, streamLabel, titleDraws, type Stream } from './streams';
-import { timeAnswer } from './drawTimes';
+import { partTime, timeAnswer } from './drawTimes';
+import { PLAIN_HELP_LINE, PLAIN_HELP_URL, PLAIN_PRO_LINE } from '../constants/plainLines';
 import { VIDEO_CSS, VIDEO_JS } from './videos';
 import { SOCIAL_ICON_PATHS, VIDEO_COPY, YOUTUBE_SUBSCRIBE_URL, publicAccounts } from '../constants/social';
 import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
@@ -92,7 +93,7 @@ p{margin:0 0 16px}.small{font-size:16px;line-height:24px;color:var(--small)}.nig
 .board.b3{grid-template-columns:repeat(3,max-content);gap:10px 14px;margin:12px auto 4px}.b3 .sig{gap:4px}.hero.b3 .sig b{width:30px;height:38px;font-size:22px;border-radius:8px}.b3 .pick{gap:3px}.b3 .lab{font-size:11px;line-height:14px;min-height:14px;letter-spacing:0}
 .first .stamp{margin:8px auto 12px;font-size:15px;line-height:21px;max-width:none}.first .stamp::before{margin-bottom:8px}.first .btn{min-height:52px}.first .note{margin-top:8px}
 .proof{display:block;text-align:center;margin:14px 0 0;color:var(--paper);font-weight:700;font-size:16px;line-height:22px}.night{padding-top:16px}
-.brief{margin:16px 0 0}.brief img{display:block;width:100%;height:auto;border-radius:14px}.brief figcaption{margin-top:8px}.doors{margin-bottom:28px}.pwl{margin:10px 0 0}.doors .btn{margin-top:12px}.btn.door{background:var(--paper);border:2px solid var(--ink)}.btn.soon{flex-direction:column;opacity:.6;cursor:default;border-style:dashed}.btn.soon small{font-weight:400;font-size:14px;line-height:18px}
+.brief{margin:16px 0 0}.brief img{display:block;width:100%;height:auto;border-radius:14px}.brief figcaption{margin-top:8px}.doors{margin-bottom:28px}.pwl{margin:10px 0 0}.wl{margin:10px 0 0}.wl a,.tlink{font-weight:700;text-decoration:underline}.plain{margin:10px 0 0;opacity:.85}.doors .btn{margin-top:12px}.btn.door{background:var(--paper);border:2px solid var(--ink)}.btn.soon{flex-direction:column;opacity:.6;cursor:default;border-style:dashed}.btn.soon small{font-weight:400;font-size:14px;line-height:18px}
 .notice{border:2px solid var(--paper);border-radius:16px;padding:12px 16px;margin:0 0 8px}
 .lead{border:2px solid var(--ink);border-radius:16px;padding:20px 16px;margin:24px 0}.lead h2,.lead h3{font-size:20px;line-height:26px;margin:0 0 12px}.leadf{display:none}.js .leadf{display:block}.leadf[hidden],.js .leadf[hidden]{display:none}.leadf label{display:block;font-weight:700;margin:0 0 6px}.leadf input{display:block;width:100%;box-sizing:border-box;min-height:52px;padding:8px 14px;border:2px solid var(--ink);border-radius:12px;font:inherit;color:var(--ink);background:#fff;margin:0 0 12px}.leadf [data-ts]:not(:empty){margin:0 0 12px}.leadf button{width:100%;border:0;cursor:pointer;font:inherit;font-weight:700}.leadf button[disabled]{opacity:.6}.lead-msg{font-weight:700;margin:12px 0 0}.lead-done{font-weight:700;margin:12px 0 0}.night .lead{border-color:var(--paper);margin:16px 0 0}.night .lead-msg,.night .lead-done,.night .leadf label{color:var(--paper)}
 .card{border:2px solid var(--ink);border-radius:16px;padding:24px;margin:32px 0}.card p:first-child{margin-bottom:16px}
@@ -162,14 +163,16 @@ export const leadOpen = () => !!SITE.lead.siteKey;
 /** The field and its button (one a page). Scripts off: the one ruled line stands in its place (Q1). */
 export function emailBox(ctx: Ctx, page: SourcePage, type: PageType, o: { stream?: Stream } = {}): string {
   const fb = esc(freeUrl(ctx, type, 'door2'));
-  if (!leadOpen()) return `<a class="btn" data-hero-btn href="${esc(freeUrl(ctx, type, 'hero'))}" rel="noopener">${COPY.button}</a>\n<p class="note small">${COPY.note}</p>`;
+  // Ledger 12/16 11:02 PM A3: on a state page the door above is the one filled button; this one is drawn in outline.
+  const cls = o.stream ? 'btn o' : 'btn';
+  if (!leadOpen()) return `<a class="${cls}" data-hero-btn href="${esc(freeUrl(ctx, type, 'hero'))}" rel="noopener">${COPY.button}</a>\n<p class="note small">${COPY.note}</p>`;
   const app = SITE.siteDoors.freeAccountUrl;
   return `<div class="lead v3" id="email">
-${app ? `<p class="agn"><a class="btn" href="${esc(app)}">${LEAD.again}</a></p>\n` : ''}<form class="leadf" data-lead="${page}"${o.stream ? ` data-stream="${esc(o.stream.slug)}"` : ''} data-consent="${CONSENT_VERSION}" data-ep="${esc(SITE.lead.endpoint)}" data-key="${esc(SITE.lead.siteKey)}" data-bad="${esc(LEAD.bad)}" data-fail="${esc(LEAD.fail)}" novalidate>
+${app ? `<p class="agn wl small"><a href="${esc(app)}">${LEAD.again}</a></p>\n` : ''}<form class="leadf" data-lead="${page}"${o.stream ? ` data-stream="${esc(o.stream.slug)}"` : ''} data-consent="${CONSENT_VERSION}" data-ep="${esc(SITE.lead.endpoint)}" data-key="${esc(SITE.lead.siteKey)}" data-bad="${esc(LEAD.bad)}" data-fail="${esc(LEAD.fail)}" novalidate>
 <label for="lead-e">${LEAD.field}</label>
 <input id="lead-e" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
 <div data-ts></div>
-<button class="btn" data-hero-btn type="submit">${LEAD.button}</button>
+<button class="${cls}" data-hero-btn type="submit">${LEAD.button}</button>
 <p class="lead-msg" role="alert" hidden></p>
 <p class="door2 small"><a href="${fb}" rel="noopener">${LEAD.door}</a></p>
 </form>
@@ -210,7 +213,8 @@ export function proDoors(ctx: Ctx, level: 'h1' | 'h2' = 'h2'): string {
 <p>Midday, Evening and All-Day.${price ? ` ${esc(price)}.` : ''}</p>
 ${siteDoor(DOORS.pro.a, SITE.siteDoors.proCheckoutUrl, 'pro')}
 ${link ? `<a class="btn pro" href="${esc(withUtm(link, 'pro', 'doors'))}" rel="noopener">${DOORS.pro.b}</a>` : ''}
-<p class="note small">${DOORS.pro.note}</p></section>`;
+<p class="note small">${DOORS.pro.note}</p>
+${PLAIN_HTML}</section>`;
 }
 
 function askCard(ctx: Ctx, type: PageType, sentence: string, link?: [string, string]): string {
@@ -381,8 +385,8 @@ const CARD = {
   setBefore: "Set {t} Eastern, before the day's draws.",
   set: 'Set {t} Eastern.',
   graded: 'Set {t} Eastern. Graded after the draws.', gradedOnly: 'Graded after the draws.',
-  stateBefore: (state: string) => `Set before today's ${state} draws. One is open; your email opens the other five.`,
-  stateSet: 'Set {t} Eastern. One is open; your email opens the other five.', stateOpen: 'One is open; your email opens the other five.',
+  stateBefore: (state: string) => `Set before today's ${state} draws. {open}`,
+  stateSet: 'Set {t} Eastern. {open}', stateOpen: '{open}',
   memberBefore: (state: string) => `Set before today's ${state} draws.`,
 } as const;
 function openTile(r: BoardRow, m: MatchRow | undefined, graded: boolean): string {
@@ -424,7 +428,9 @@ export function boardCard(ctx: Ctx, page: SourcePage, type: PageType, o: { strea
   // Ledger 9:36 PM: a page-only state has no graded record, so its card says when the board was set and nothing about that state's draws.
   const po = !!o.stream?.pageOnly;
   // l1, m1 = the board is on time; l0, m0 = it is not, and no time is said.
-  const l1 = po ? CARD.stateSet : o.stream ? CARD.stateBefore(o.stream.name) : CARD.setBefore, l0 = o.stream ? CARD.stateOpen : '';
+  // A1 (Ledger 12/16 11:02 PM): the open/covered words come from coveredN, the same figure as the "{n} of today's 6 are covered" line.
+  const ol = openLine(coveredN(k.today));
+  const l1 = (po ? CARD.stateSet : o.stream ? CARD.stateBefore(o.stream.name) : CARD.setBefore).replace('{open}', ol), l0 = o.stream ? CARD.stateOpen.replace('{open}', ol) : '';
   const m1 = po ? CARD.set : o.stream ? CARD.memberBefore(o.stream.name) : CARD.setBefore;
   const stampText = shown && set ? (shown.final ? (set.before ? (po ? CARD.set : CARD.graded) : po ? '' : CARD.gradedOnly) : set.before ? l1 : l0).replace('{t}', set.clock) : '';
   const old = k.st === 'a' || k.st === 'e';
@@ -434,11 +440,19 @@ export function boardCard(ctx: Ctx, page: SourcePage, type: PageType, o: { strea
 ${old ? `<p class="bn" data-old>${k.st === 'a' ? CARD.notYet : CARD.notPosted}</p>` : ''}${k.st === 'a' && shown ? `<p class="by mono" data-old>${esc(label)}</p>` : ''}
 ${shown ? tiles(shown) : '<div class="tiles" data-tiles></div>'}${old ? `<template>${coveredTile(2)}</template>` : ''}</div>
 <p class="stamp" data-stamp${stampText ? '' : ' hidden'}>${esc(stampText)}</p>
-${leadOpen() ? `<p class="covl"><span>${BOLT}${coveredLine(k.today)}</span><a class="btn" href="#email" data-open>${WELCOME.open}</a></p>` : ''}
+${leadOpen() ? `<p class="covl"><span>${BOLT}${coveredLine(k.today)}</span><a class="tlink" href="#email" data-open>${WELCOME.open}</a></p>` : ''}
 ${emailBox(ctx, page, type, o)}</section>`;
 }
-/** "5 of today's 6 are covered", less any number already opened by a straight match. */
-const coveredLine = (s: Shown | null) => { const n = s && !s.final ? 6 - new Set([1, ...s.matches.filter(m => m.match_type === 'straight').map(m => m.rank)]).size : 5; return WELCOME.covered.replace('5', String(n)); };
+/** How many of today's six are still covered: 5, less any number already opened by a straight match. ONE figure for every line that says it. */
+export const coveredN = (s: Shown | null): number => (s && !s.final ? 6 - new Set([1, ...s.matches.filter(m => m.match_type === 'straight').map(m => m.rank)]).size : 5);
+/** "5 of today's 6 are covered" (Ledger 12/16 11:02 PM A1: from coveredN, always agreeing with openLine). */
+const coveredLine = (s: Shown | null) => WELCOME.covered.replace('5', String(coveredN(s)));
+const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six'];
+/** "One is open; your email opens the other five." from the same figure: open = 6 - covered. */
+export const openLine = (covered: number): string => {
+  const open = 6 - covered, cap = (w: string) => w[0].toUpperCase() + w.slice(1);
+  return `${cap(WORDS[open])} ${open === 1 ? 'is' : 'are'} open; your email opens the other ${WORDS[covered]}.`;
+};
 const gateRow = (label: string, id: string) => `<button class="grow" type="button" data-gate aria-expanded="false" aria-controls="${id}"><span>${esc(label)}</span><span class="tag">${LOCK}Free members</span></button>`;
 const proRow = (label: string) => `<a class="grow" href="/pro/"><span>${esc(label)}</span><span class="tag p">${LOCK}Pro</span></a>`;
 
@@ -571,11 +585,18 @@ function straightRow(ctx: Ctx, m: MatchRow): string {
 <div class="bcard">${cardHead(s, boardSetAt(s.rows, ctx.data.cutoffs), ctx.today).replace(' data-bt', '')}${tiles(s).replace(' data-tiles', '')}</div></details>`;
 }
 /** Two doors: today's six (the email box, or the board itself where the box is closed), then the web app. `away` = from a page with no board card. */
+/** Ledger 12/16 11:02 PM A4: the two plain lines, small, under a Pro offer's button. */
+export const PLAIN_HTML = `<p class="plain small">${esc(PLAIN_PRO_LINE)} ${esc(PLAIN_HELP_LINE.replace(/ Help: 1-800-GAMBLER\.$/, ''))} <a href="${esc(PLAIN_HELP_URL)}" rel="noopener">Help: 1-800-GAMBLER</a>.</p>`;
 function welcomeDoors(away = false, proWeek = false): string {
   const app = SITE.siteDoors.freeAccountUrl, to = leadOpen() ? '#email' : '#board';
-  // PRO-WEEK-1: the Pro week door goes first (to sign-in), then today's six; the plain line under both.
-  if (proWeek && app) return `<div class="wd"><a class="btn" data-hero-btn href="${esc(app)}">${WELCOME.doorProWeek}</a><a class="btn o" href="${away ? '/' : ''}${to}"${leadOpen() && !away ? ' data-open' : ''}>${WELCOME.doorSix}</a></div>\n<p class="pwl small">${WELCOME.proWeekLine}</p>`;
-  return `<div class="wd"><a class="btn" data-hero-btn href="${away ? '/' : ''}${to}"${leadOpen() && !away ? ' data-open' : ''}>${WELCOME.doorSix}</a>${app ? `<a class="btn o" href="${esc(app)}">${WELCOME.doorApp}</a>` : ''}</div>`;
+  const six = `href="${away ? '/' : ''}${to}"${leadOpen() && !away ? ' data-open' : ''}`;
+  // Ledger 12/16 11:02 PM A3: ONE filled button; the other door is a small text link under it.
+  // PRO-WEEK-1: while the offer is open the Pro week is the button (to sign-in), with its line and A4's plain lines under it.
+  if (proWeek && app) return `<div class="wd"><a class="btn" data-hero-btn href="${esc(app)}">${WELCOME.doorProWeek}</a></div>
+<p class="pwl small">${WELCOME.proWeekLine}</p>
+<p class="wl small"><a ${six}>${WELCOME.doorSix}</a></p>
+${PLAIN_HTML}`;
+  return `<div class="wd"><a class="btn" data-hero-btn ${six}>${WELCOME.doorSix}</a></div>${app ? `\n<p class="wl small"><a href="${esc(app)}">${WELCOME.doorApp}</a></p>` : ''}`;
 }
 /** WELCOME-2 E: the compact top of a state page and a game page, above the results. */
 function compactTop(ctx: Ctx, name: string, codes: string[], away = false): string {
@@ -618,7 +639,7 @@ function plans(ctx: Ctx): string {
   const list = (xs: readonly string[]) => `<ul>${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
   return `<h2>${WELCOME.planH}</h2>
 <div class="lad two"><div class="fm"><h3><span class="mono">Free</span></h3>${list(WELCOME.free)}${welcomeDoors().replace(' data-hero-btn', '')}</div>
-<div><h3><span class="mono">Pro</span>${price ? `<span>${esc(price)}</span>` : ''}</h3>${list(WELCOME.pro)}<div class="wd">${fb ? `<a class="btn" href="${esc(withUtm(fb, 'home', 'plans'))}" rel="noopener">${WELCOME.proDoor}</a>` : ''}<a class="btn o" href="/pro/">${WELCOME.proMore}</a></div></div></div>`;
+<div><h3><span class="mono">Pro</span>${price ? `<span>${esc(price)}</span>` : ''}</h3>${list(WELCOME.pro)}<div class="wd">${fb ? `<a class="btn" href="${esc(withUtm(fb, 'home', 'plans'))}" rel="noopener">${WELCOME.proDoor}</a>` : ''}<a class="btn o" href="/pro/">${WELCOME.proMore}</a></div>\n${PLAIN_HTML}</div></div>`;
 }
 
 export function homePage(ctx: Ctx, open: Stream[]): Page {
@@ -820,7 +841,8 @@ function proDoorPair(ctx: Ctx, campaign: string): string {
   const link = ctx.data.config.social_pro_url;
   return `<div class="pair">${link ? `<a class="btn pro" href="${esc(withUtm(link, 'pro', campaign))}" rel="noopener">${PRO.doorFacebook}</a>` : ''}
 ${siteDoor(PRO.doorSite, SITE.siteDoors.proCheckoutUrl, 'pro')}</div>
-<p class="note small">${PRO.doorNote}</p>`;
+<p class="note small">${PRO.doorNote}</p>
+${PLAIN_HTML}`;
 }
 
 export function proPage(ctx: Ctx): Page {
@@ -987,6 +1009,15 @@ function drawNamesLine(s: Stream): string {
  */
 /** Ruling 1f. MINE, flagged: the gate row's label and the line under it (a month page has no email box of its own). */
 const MONTH_GATE = { all: 'All of {Month}', how: 'One email opens every row.', where: 'Enter it on the {State} page.' } as const;
+/**
+ * Ledger 12/16 11:02 PM A2: what an empty results cell says. Never "Not on record" for a draw that has not happened or has not been
+ * entered yet: today with a time on file → "Draws at {time}"; today or yesterday otherwise → "Result coming". Older → "Not on record".
+ */
+export function noResult(ctx: Pick<Ctx, 'today'>, s: Pick<Stream, 'code'>, date: string, z: 'midday' | 'evening'): string {
+  if (date < dayBefore(ctx.today)) return 'Not on record';
+  const t = date === ctx.today ? partTime(s.code, z, date) : null;
+  return t ? `Draws at ${t}` : 'Result coming';
+}
 export function streamMonthPage(ctx: Ctx, s: Stream, ym: string, rows: ResultRow[], o: { sample?: boolean; prev?: string; next?: string; open?: ReadonlySet<string> } = {}): Page {
   const dates = [...new Set(rows.map(r => r.date_et))].sort().reverse();
   // Ruling 1f (Ledger 8:06 PM): month pages follow the state-page gate. The stream's last 7 draw days are open; older rows are in the HTML, soft gated.
@@ -994,7 +1025,7 @@ export function streamMonthPage(ctx: Ctx, s: Stream, ym: string, rows: ResultRow
   const anyShut = dates.some(shut);
   const of = (d: string, sess: 'midday' | 'evening') => rows.filter(r => r.date_et === d && r.session === sess).sort(byDraw);
   // MD-PAGE-01: a page-only state's draws are in no count, so its numbers do not link to the number pages (which would not list them).
-  const cell = (rs: ResultRow[]) => rs.map(r => (s.pageOnly ? cellRow(r) : `<a class="nl" href="/number/${r.result_digits}/">${cellRow(r)}</a>`)).join('') || '<span class="small">Not on record</span>';
+  const cell = (rs: ResultRow[], d: string, z: 'midday' | 'evening') => rs.map(r => (s.pageOnly ? cellRow(r) : `<a class="nl" href="/number/${r.result_digits}/">${cellRow(r)}</a>`)).join('') || `<span class="small">${esc(noResult(ctx, s, d, z))}</span>`;
   const nav = [o.prev ? `<a href="${streamMonthHref(s, o.prev)}">${fmtMonth(o.prev)}</a>` : '', o.next ? `<a href="${streamMonthHref(s, o.next)}">${fmtMonth(o.next)}</a>` : ''].filter(Boolean).join(' &middot; ');
   const g = gamePageOf(s);
   return layout(ctx, {
@@ -1003,7 +1034,7 @@ export function streamMonthPage(ctx: Ctx, s: Stream, ym: string, rows: ResultRow
     description: `${s.name} ${s.game} winning numbers for every draw in ${fmtMonth(ym)}${titleDraws(s).length ? `, ${titleDraws(s).join(' and ')}` : ''}. Shown for reference.`,
     body: `<p class="eyebrow mono">${esc(s.abbr ? `${s.abbr} ${s.game}` : `${s.name} · ${s.game}`)}</p>
 <h1>${esc(`${s.name} ${s.game} results, ${fmtMonth(ym)}`)}</h1>
-<div id="rs"><div class="tw"><table class="res"><caption class="small" data-rl>${esc(`${wnOf(s)}, ${fmtMonth(ym)}`)}</caption><thead><tr><th scope="col">Date</th>${s.sessions.map(z => `<th scope="col">${esc(drawName(s, z))}</th>`).join('')}</tr></thead><tbody>${dates.map(d => `<tr id="d${d.slice(8)}"${shut(d) ? ` class="x ${GATED_CLASS}"` : ''}><th scope="row">${dateLink(d)}</th>${s.sessions.map(z => `<td>${cell(of(d, z))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+<div id="rs"><div class="tw"><table class="res"><caption class="small" data-rl>${esc(`${wnOf(s)}, ${fmtMonth(ym)}`)}</caption><thead><tr><th scope="col">Date</th>${s.sessions.map(z => `<th scope="col">${esc(drawName(s, z))}</th>`).join('')}</tr></thead><tbody>${dates.map(d => `<tr id="d${d.slice(8)}"${shut(d) ? ` class="x ${GATED_CLASS}"` : ''}><th scope="row">${dateLink(d)}</th>${s.sessions.map(z => `<td>${cell(of(d, z), d, z)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
 ${anyShut ? `${gateRow(MONTH_GATE.all.replace('{Month}', fmtMonth(ym)), 'rs')}<p class="small">${esc(MONTH_GATE.how)} <a href="/${s.slug}/">${esc(MONTH_GATE.where.replace('{State}', s.name))}</a></p>` : ''}
 ${s.sessions.some(z => dates.some(d => of(d, z).length > 1)) ? `<p class="small">${esc(multiLine(s.name))}</p>` : ''}
 <p class="small">${esc(refLine(s))}</p>
@@ -1023,7 +1054,7 @@ export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sampl
   const multi = (sess: 'midday' | 'evening') => maxFor(s.code, sess) > 1;
   const anyMulti = s.sessions.some(multi);
   const info = ctx.data.streams?.find(x => x.jurisdiction === s.code);
-  const cells = (rows: ResultRow[]) => rows.map(cellRow).join('') || '<span class="small">Not on record</span>';
+  const cells = (rows: ResultRow[], d: string, z: 'midday' | 'evening') => rows.map(cellRow).join('') || `<span class="small">${esc(noResult(ctx, s, d, z))}</span>`;
   const of = (date: string, sess: 'midday' | 'evening') => rs.filter(r => r.date_et === date && r.session === sess);
   const dates = [...new Set(rs.map(r => r.date_et))];
   // The footer keeps the required line as written; in the page body a Canadian stream names its provincial lottery.
@@ -1044,15 +1075,15 @@ export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sampl
   // Two result cards: the most recent date on record for each part of the day.
   const latest = s.sessions.map(sess => {
     const d = rs.find(r => r.session === sess)?.date_et;
-    return d ? `<div class="rc"><h3>${esc(SN(sess))}, ${fmtDay(d)}</h3>${multi(sess) ? `<p class="small">${esc(multiLine(s.name))}</p>` : ''}<p class="res">${cells(of(d, sess))}</p></div>` : '';
+    return d ? `<div class="rc"><h3>${esc(SN(sess))}, ${fmtDay(d)}</h3>${multi(sess) ? `<p class="small">${esc(multiLine(s.name))}</p>` : ''}<p class="res">${cells(of(d, sess), d, sess)}</p></div>` : '';
   }).join('');
 
   // Results: all 30 draw days are in the page; a visitor sees the latest 7, the rest and the sort open for a member (soft gate, ruling Q3).
   const d30 = dates.slice(0, 30);
   const x = (d: string) => (d30.indexOf(d) >= STATE.openDays ? ` class="x ${GATED_CLASS}"` : '');
   const table = (ds: string[]) => (!ds.length ? '' : anyMulti
-    ? s.sessions.map(sess => `<h3>${esc(SN(sess))}</h3><div class="tw"><table class="res"><thead><tr><th scope="col">Date</th><th scope="col">${multi(sess) ? 'Results' : 'Result'}</th></tr></thead><tbody>${ds.filter(d => of(d, sess).length).map(d => `<tr${x(d)}><th scope="row">${sdLink(d)}</th><td>${cells(of(d, sess))}</td></tr>`).join('')}</tbody></table></div>`).join('')
-    : `<div class="tw"><table class="res">${cap}<thead><tr><th scope="col">Date</th>${s.sessions.map(z => `<th scope="col">${esc(SN(z))}</th>`).join('')}</tr></thead><tbody>${ds.map(d => `<tr${x(d)}><th scope="row">${sdLink(d)}</th>${s.sessions.map(z => `<td>${cells(of(d, z))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+    ? s.sessions.map(sess => `<h3>${esc(SN(sess))}</h3><div class="tw"><table class="res"><thead><tr><th scope="col">Date</th><th scope="col">${multi(sess) ? 'Results' : 'Result'}</th></tr></thead><tbody>${ds.filter(d => of(d, sess).length).map(d => `<tr${x(d)}><th scope="row">${sdLink(d)}</th><td>${cells(of(d, sess), d, sess)}</td></tr>`).join('')}</tbody></table></div>`).join('')
+    : `<div class="tw"><table class="res">${cap}<thead><tr><th scope="col">Date</th>${s.sessions.map(z => `<th scope="col">${esc(SN(z))}</th>`).join('')}</tr></thead><tbody>${ds.map(d => `<tr${x(d)}><th scope="row">${sdLink(d)}</th>${s.sessions.map(z => `<td>${cells(of(d, z), d, z)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
   const multiNote = anyMulti ? `<p class="small">${esc(multiLine(s.name))}</p>` : '';
   const resultsHtml = d30.length
     ? `<div id="rs">${multiNote}<p class="x"><button class="sbtn" type="button" data-sort="rs" data-alt="${STATE.newest}">${STATE.oldest}</button></p>${table(d30)}</div>${d30.length > STATE.openDays ? gateRow(STATE.all30, 'rs') : ''}`

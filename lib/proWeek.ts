@@ -19,6 +19,10 @@ export function proWeekHeader(w: ProWeek | null | undefined): string | null {
 export function isProWeekLastDay(w: ProWeek | null | undefined, todayEt: string): boolean {
   return !!w?.until && dayBefore(dateEt(w.until)) === todayEt;
 }
+/** Ledger 12/16 11:02 PM A5: today (Eastern) is the week's first day (the end, less 7 days). */
+export function isProWeekFirstDay(w: ProWeek | null | undefined, todayEt: string): boolean {
+  return !!w?.until && dateEt(new Date(Date.parse(w.until) - 7 * 86400000).toISOString()) === todayEt;
+}
 /** The Pro sheet's one extra line after the week ended; null otherwise. */
 export function proWeekEndedLine(w: ProWeek | null | undefined): string | null {
   return w?.ended ? W.ended.replace('{date}', monD(w.ended)) : null;

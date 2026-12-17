@@ -998,7 +998,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
         for (const p of off.pages) expect([p.path, /<form|data-lead=|challenges\.cloudflare|functions\/v1\/web-lead/.test(p.html)]).toEqual([p.path, false]);
         const fl = off.pages.find(x => x.path === '/florida/')!.html;
         expect((fl.match(/<div class="tl cv">/g) ?? []).length).toBe(5);
-        expect(fl).toMatch(/<a class="btn" data-hero-btn href="https:\/\/www\.facebook\.com\/groups\/[^"]*" rel="noopener">Join the free group on Facebook<\/a>/);
+        expect(fl).toMatch(/<a class="btn o" data-hero-btn href="https:\/\/www\.facebook\.com\/groups\/[^"]*" rel="noopener">Join the free group on Facebook<\/a>/);
         expect(fl).not.toContain('<section class="after"');
         expect(text(off.pages.find(x => x.path === '/privacy/')!.html)).not.toContain('daily email list');
       } finally { process.env.SITE_TURNSTILE_SITE_KEY = keep; }

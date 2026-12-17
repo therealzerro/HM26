@@ -48,7 +48,7 @@ import { PLAY_COPY, getTickerPlays, type TickerPlay } from '@/lib/memberPlays';
 import { HOW_COPY } from '@/lib/howToPlay';
 import { tickerLines } from '@/lib/memberTicker';
 import { Ticker } from '@/components/member/Ticker';
-import { ProWeekLastDay, ProWeekLine } from '@/components/member/ProWeek';
+import { ProWeekLastDay, ProWeekLine, ProWeekTimeline } from '@/components/member/ProWeek';
 import { scoreSeries, toPickItem } from '@/lib/memberBoardView';
 import { dismissHomeLine, gradedSince, isInstalled, isPhone, recordVisit, showFirstLine, showHomeLine } from '@/lib/memberVisits';
 
@@ -229,6 +229,8 @@ export default function MemberHome() {
             ) : null}
             {/* PRO-WEEK-1: the day before a Pro week ends, one card. */}
             <ProWeekLastDay todayEt={state.access.today_et} inset={theme.layout.screenInset} />
+            {/* A5 (Ledger 12/16 11:02 PM): the week's first day, the timeline. */}
+            <ProWeekTimeline todayEt={state.access.today_et} inset={theme.layout.screenInset} />
             {/* WEB-2 section 3: the ticker, real rows only; hidden under three lines. */}
             <Ticker lines={ticker} inset={theme.layout.screenInset} />
 

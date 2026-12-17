@@ -1,5 +1,6 @@
 /** MKT-109 — the join page and its privacy page. Two files of HTML, one inline style, one inline script, no font file. */
 import { COPY, CONSENT, JOIN, LOGIN, LOGIN_OPEN, PRIVACY, PRO_WEEK_DOOR, STATES } from './config';
+import { PLAIN_HELP_LINE, PLAIN_HELP_URL, PLAIN_JOIN_LINE } from '../constants/plainLines';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -44,7 +45,7 @@ ${o.script ? `<script>${o.script}</script>\n` : ''}</body></html>
 export function joinPage(index: boolean, proWeek = false): string {
   return shell({
     path: '/', title: COPY.title, description: DESCRIPTION, index, script: JS,
-    body: `<div data-form>${proWeek ? `<a class="btn" href="/login/">${esc(PRO_WEEK_DOOR.button)}</a>\n<p class="sub">${esc(PRO_WEEK_DOOR.line)}</p>\n` : ''}<h1>${esc(COPY.h1)}</h1>
+    body: `<div data-form>${proWeek ? `<a class="btn" href="/login/">${esc(PRO_WEEK_DOOR.button)}</a>\n<p class="sub">${esc(PRO_WEEK_DOOR.line)}</p>\n<p class="consent">${esc(PLAIN_JOIN_LINE)} ${esc(PLAIN_HELP_LINE.replace(/ Help: 1-800-GAMBLER\.$/, ''))} <a href="${esc(PLAIN_HELP_URL)}" rel="noopener noreferrer">Help: 1-800-GAMBLER</a>.</p>\n` : ''}<h1>${esc(COPY.h1)}</h1>
 <p class="sub">${esc(COPY.sub)}</p>
 <p class="nojs">This form needs JavaScript turned on.</p>
 <form data-ep="${esc(JOIN.endpoint)}" data-key="${esc(JOIN.siteKey)}" data-consent="${CONSENT}" data-bad="${esc(COPY.bad)}" data-fail="${esc(COPY.fail)}" novalidate>

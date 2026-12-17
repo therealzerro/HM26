@@ -87,7 +87,8 @@ describe('site and join page: the first door while the window is open, word list
       const doors = home.match(/<div class="wd">.*?<\/div>/)![0];
       if (open) {
         expect(doors.indexOf('Get 7 days of Pro free')).toBeGreaterThan(-1);
-        expect(doors.indexOf('Get 7 days of Pro free')).toBeLessThan(doors.indexOf("See today's six free"));
+        // A3: the six are a text link under the one button now
+        expect(home.indexOf('Get 7 days of Pro free')).toBeLessThan(home.indexOf(`<p class="wl small"><a href="#board">See today's six free</a></p>`));
         expect(home).toContain('No card. Ends by itself after 7 days.');
       } else {
         expect(home).not.toContain('Get 7 days of Pro free');
@@ -128,8 +129,66 @@ describe('Facebook: one line, only with the switch on', () => {
   it('caption lint: the words pass; the first comment fails only on the join-link lid, exactly as today\'s line does', () => {
     const r = { kind: 'verify_public', reel_date: '2026-12-17', caption: PRO_WEEK_CAPTION };
     expect(buildBufferTexts(r, { freeGroupUrl: 'https://www.facebook.com/groups/3851453614997541' }, '2026-12-17', false).lint.fb).toEqual({ ok: true, problems: [] });
-    const withWeek = buildBufferTexts({ ...r, caption: 'x' }, { proWeekOpen: true }, '2026-12-17', true).lint.firstComment.problems;
-    const today = buildBufferTexts({ ...r, caption: 'x' }, { proWeekOpen: false }, '2026-12-17', true).lint.firstComment.problems;
+    const withWeek = buildBufferTexts({ ...r, caption: 'x' }, { proWeekOpen: true }, '2026-12-17', true).lint.firstComment!.problems;
+    const today = buildBufferTexts({ ...r, caption: 'x' }, { proWeekOpen: false }, '2026-12-17', true).lint.firstComment!.problems;
     expect(withWeek).toEqual(today);
+  });
+});
+
+// ── Ledger 12/16 11:02 PM, Part A (joins PRO-WEEK-1) ─────────────────────────────────────────────
+import { coveredN, openLine, noResult } from '../site/render';
+import { partTime } from '../site/drawTimes';
+import { isProWeekFirstDay } from '@/lib/proWeek';
+import { PLAIN_HELP_LINE, PLAIN_JOIN_LINE, PLAIN_PRO_LINE, PRO_WEEK_TIMELINE } from '@/constants/plainLines';
+
+describe('Part A', () => {
+  it('A1: the covered count and the open line come from one figure and always agree', () => {
+    const shown = (straightRanks: number[]) => ({ final: false, matches: straightRanks.map(rank => ({ match_type: 'straight', rank })) }) as never;
+    expect(coveredN(null)).toBe(5);
+    expect(openLine(5)).toBe('One is open; your email opens the other five.');
+    expect(coveredN(shown([3]))).toBe(4);
+    expect(openLine(coveredN(shown([3])))).toBe('Two are open; your email opens the other four.');
+    expect(coveredN(shown([1]))).toBe(5);   // #1 is open anyway
+    expect(read('site/render.ts')).not.toContain('your email opens the other five.`');
+  });
+  it('A2: an empty cell never says "Not on record" for today or yesterday', () => {
+    const ctx = { today: '2026-12-17' };
+    const two = Object.keys(require('../site/drawTimes').DRAW_TIMES).find(c => partTime(c, 'evening', '2026-12-17'))!;
+    expect(noResult(ctx, { code: two }, '2026-12-17', 'evening')).toMatch(/^Draws at /);
+    expect(noResult(ctx, { code: 'TX' }, '2026-12-17', 'evening')).toBe('Result coming');   // four draws a day: no one time
+    expect(noResult(ctx, { code: two }, '2026-12-16', 'evening')).toBe('Result coming');
+    expect(noResult(ctx, { code: two }, '2026-12-15', 'evening')).toBe('Not on record');
+  });
+  it('A3: one filled button on the home first screen and above a state page\'s results; "Log in" is a text link', () => {
+    for (const open of [false, true]) {
+      const r = buildSite({ fixtures: path.join(__dirname, '..', 'site', 'fixtures', 'sample.json'), samples: true, proWeek: { open, ends_at: null } });
+      const home = r.files['index.html'];
+      expect((home.slice(0, home.indexOf('<main')).match(/class="btn"/g) ?? []).length).toBe(1);
+      const st = r.files['florida/index.html'];
+      expect((st.slice(0, st.indexOf('id="rs"')).match(/class="btn"/g) ?? []).length).toBe(1);
+      expect(home).toMatch(/<p class="wl small"><a [^>]*>(Log in free|See today's six free)<\/a><\/p>/);
+    }
+  });
+  it('A4: the plain lines, small, UNDER the button, on every Pro offer', () => {
+    expect(PLAIN_PRO_LINE).toBe('Pro keeps your records and tracks your numbers. It does not make any number likelier to draw.');
+    expect(PLAIN_HELP_LINE).toBe('18+. Play responsibly. Help: 1-800-GAMBLER.');
+    const pc = read('components/member/ProCovered.tsx'), pw = read('components/member/ProWeek.tsx');
+    expect(pc.indexOf('<PlainLines />')).toBeGreaterThan(pc.indexOf('{PRO_COPY.facebook}'));
+    expect(pw.indexOf('<PlainLines />')).toBeGreaterThan(pw.indexOf('{W.daySixButton}'));
+    const home = buildSite({ fixtures: path.join(__dirname, '..', 'site', 'fixtures', 'sample.json'), proWeek: { open: true, ends_at: null } }).files['index.html'];
+    expect(home.indexOf(PLAIN_PRO_LINE)).toBeGreaterThan(home.indexOf('Get 7 days of Pro free'));
+    expect(home).toContain('href="https://www.ncpgambling.org/"');
+    const join = buildJoin({ proWeek: true });
+    expect(join.findings.filter(f => f.file === 'index.html')).toEqual([]);
+    expect(join.files['index.html'].indexOf(PLAIN_JOIN_LINE)).toBeGreaterThan(join.files['index.html'].indexOf('Get 7 days of everything free'));
+    expect(lintWords('x.html', 'Play anything you like.').length).toBeGreaterThan(0);   // "Play" stays banned outside the ruled sentence
+  });
+  it('A5: the Pro week timeline, in the report\'s words, on the first day (Home) and while it runs (My account)', () => {
+    expect(PRO_WEEK_TIMELINE.join(' ')).toBe('Today: every Pro tool opens. Day 6: we remind you. Day 7: Pro ends by itself. No card, nothing to cancel.');
+    const until = '2026-12-24T04:00:00Z';   // ends Wed Dec 23, 11 PM ET; began Wed Dec 16, 11 PM ET
+    expect(isProWeekFirstDay({ until }, '2026-12-16')).toBe(true);
+    expect(isProWeekFirstDay({ until }, '2026-12-17')).toBe(false);
+    expect(read('components/member/MemberHome.tsx')).toContain('<ProWeekTimeline todayEt={state.access.today_et}');
+    expect(read('components/member/MemberAccount.tsx')).toContain('<ProWeekTimeline inset={0} />');
   });
 });

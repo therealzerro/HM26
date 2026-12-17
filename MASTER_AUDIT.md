@@ -391,6 +391,8 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ### OPS-15 E — CONSOLE MEMBER REQUESTS (Ledger 12/16 9:53 AM, Part 3 E) — ON main (2026-12-17), draft migration, not published
 
+- **console-pro DEPLOYED v3, 2026-12-17 about 3:35 UTC (12/16 10:35 PM ET), on the operator's yes in session, PUBLISH BATCH step 10**, from `main` (carries OPS-15 B–E, Where to play, Played log), with the operator's own CLI login. Checks after: ACTIVE, `verify_jwt` true (as v2); no header = 401, public key alone = 401 "sign in first". Way back: deploy from `4bc61be` (v2).
+
 - **MIGRATION APPLIED 2026-12-17 3:32 UTC (12/16 10:32 PM ET), on the operator's yes in session, PUBLISH BATCH step 9.** Applied alone through the management API with the operator's own CLI login; history `20261217033207 ops15e_member_requests`. Before: every column it reads is live. After: service_role only (members and anon closed, including `member_personal_counts`); `member_deletions` empty and closed; a non-operator is refused with 42501; a member page and a list lookup for a made-up address both return found false. Nothing deleted.
 
 - **E3, one member's page** (`console_member_page`, by full email or 8-character id). Shows tier (Free, Pro, or operator/test), source tag, home state, first and last seen, Pro history (each entitlement row), email-list status, and a count of every personal row stored.

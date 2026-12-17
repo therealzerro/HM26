@@ -141,11 +141,62 @@ async function membersTab(api: ConsoleApi, host: HTMLElement, onClosed: () => vo
       table([M.playsCol.day, M.playsCol.logged, M.playsCol.matched, M.playsCol.straight], pl.by_day.filter(x => x.logged > 0).map(x => [x.key, String(x.logged), String(x.matched), String(x.straight)]), C.list.none))
       : h('section', null, h('p', { class: 'fine' }, M.playsOff)))) || '',
     h('section', null, h('h2', null, M.find), form),
+    first ? requestsPart(api) : '',
     h('section', null, h('h2', null, M.list), h('p', { class: 'fine' }, M.found.replace('{n}', String(m.found))),
       table([M.col.email, M.col.id, M.col.tier, M.col.joined, M.col.seen, M.col.stream, M.col.tag],
         m.rows.map(r => [r.email, r.account, r.pro ? M.pro : M.free, when(r.joined), r.seen ? when(r.seen) : '', r.stream ?? '', r.tag ?? '']), M.none),
       (m.page > 0 || (m.page + 1) * 50 < m.found) && h('div', { class: 'row pager' }, m.page > 0 && button(M.newer, to(m.page - 1)), (m.page + 1) * 50 < m.found && button(M.older, to(m.page + 1)))),
     h('div', { class: 'grid' }, (first && k && counts(M.linksByDay, k.by_day, C.list.none)) || '', counts(M.byDay, m.by_day, C.list.none), counts(M.byStream, m.by_stream, C.list.none), counts(M.byTag, m.by_tag, C.list.none)));
+}
+
+/** OPS-15 E. One member's page (E3), delete a member (E1), one list address (E2). Each change: a reason, logged by the server. */
+function requestsPart(api: ConsoleApi): HTMLElement {
+  const R = C.requests;
+  const said = (e: unknown) => h('p', { class: 'said', role: 'status' }, e instanceof Refused ? e.message : C.failed);
+  const f = field(R.q, { type: 'search', autocomplete: 'off' });
+  const out = h('div', { role: 'status' });
+  const form = h('form', { class: 'find' }, f.el, h('button', { type: 'submit' }, R.open));
+  form.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    let m; try { m = await api.memberPage(f.i.value.trim()); } catch (e) { out.replaceChildren(said(e)); return; }
+    if (!m) { out.replaceChildren(h('p', { class: 'empty' }, R.off)); return; }
+    if (!m.found) { out.replaceChildren(h('p', { class: 'empty' }, R.notFound)); return; }
+    const q = f.i.value.trim();
+    const stored = Object.entries(m.stored).filter(([, n]) => n > 0);
+    const slot = h('div', null);
+    const del = m.internal ? h('p', { class: 'fine' }, R.internalNo) : button(R.del, () => {
+      const c = field(R.delConfirm.replace('{tag}', m.account), { type: 'text', maxlength: '8', autocomplete: 'off', autocapitalize: 'characters' });
+      slot.replaceChildren(h('p', { class: 'said' }, R.delHelp), c.el, askReason(R.del, async why => {
+        const r = await api.memberDelete(q, c.i.value, why);
+        const rows = Object.entries(r.removed).filter(([, n]) => n > 0).map(([k, n]) => `${R.storedNames[k] ?? k} ${n}`).join(', ') || R.none;
+        out.replaceChildren(h('p', null, h('b', null, R.deleted.replace('{tag}', r.account).replace('{rows}', rows))));
+      }, () => undefined));
+    });
+    out.replaceChildren(h('section', { class: 'member' },
+      h('h3', null, `${m.email} · ${m.account} · ${R.tier[m.tier]}`),
+      table([R.source, R.state, R.first, R.last], [[m.source ?? R.none, m.state ?? R.none, when(m.first_seen), m.last_seen ? when(m.last_seen) : R.none]], ''),
+      h('h4', null, R.proHistory),
+      table([R.proCol.source, R.proCol.status, R.proCol.starts, R.proCol.ends], m.pro_history.map(e => [e.source, e.status, e.starts_at ? when(e.starts_at) : '', when(e.expires_at)]), R.noPro),
+      h('p', { class: 'fine' }, m.list ? R.onList.replace('{date}', when(m.list.joined)) + (m.list.unsubscribed_at ? R.unsubscribed.replace('{date}', when(m.list.unsubscribed_at)) : '') : R.offList),
+      h('h4', null, R.stored), h('ul', null, ...stored.map(([k, n]) => h('li', null, `${R.storedNames[k] ?? k}: ${n}`))),
+      del, slot));
+  });
+  const lf = field(R.listQ, { type: 'email', autocomplete: 'off' });
+  const lout = h('div', { role: 'status' });
+  const lform = h('form', { class: 'find' }, lf.el, h('button', { type: 'submit' }, R.find));
+  lform.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    let a; try { a = await api.listFind(lf.i.value.trim()); } catch (e) { lout.replaceChildren(said(e)); return; }
+    if (!a || ('no_list' in a && a.no_list)) { lout.replaceChildren(h('p', { class: 'empty' }, R.off)); return; }
+    if (!a.found) { lout.replaceChildren(h('p', { class: 'empty' }, R.listNone)); return; }
+    const id = a.id; const slot = h('div', null);
+    const act = (what: 'unsubscribe' | 'delete', label: string, done: string) => button(label, () => slot.replaceChildren(askReason(label, async why => {
+      await api.listRemove(id, what, why); lout.replaceChildren(h('p', null, h('b', null, done)));
+    }, () => undefined)));
+    lout.replaceChildren(h('p', null, a.email), h('p', { class: 'fine' }, R.listLine.replace('{date}', when(a.joined)).replace('{page}', a.source_page) + (a.unsubscribed_at ? R.unsubscribed.replace('{date}', when(a.unsubscribed_at)) : '')),
+      h('div', { class: 'row' }, a.unsubscribed_at ? '' : act('unsubscribe', R.unsub, R.unsubDone), act('delete', R.remove, R.removeDone)), slot);
+  });
+  return h('section', null, h('h2', null, R.title), h('p', { class: 'fine' }, R.help), form, out, h('h3', null, R.list), h('p', { class: 'fine' }, R.listHelp), lform, lout);
 }
 
 /** LAUNCH-1 6. The file is read here, in the operator's own browser; its rows go only to the one server call, and are never shown or kept. */

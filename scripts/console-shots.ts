@@ -67,6 +67,14 @@ const types: Record<string, string> = { html: 'text/html', js: 'text/javascript'
     await shot('03_after_approve_and_history');
     const tab = async (name: string, wait: string) => { await page.getByRole('tab', { name }).click(); await page.getByText(wait, { exact: true }).first().waitFor(); };
     await tab('MEMBERS', 'Member list'); await shot('04_members');
+    // OPS-15 E: one member's page, the delete confirm, one list address.
+    await page.getByLabel('Email or account id (8 characters)').fill('member@example.com'); await page.getByRole('button', { name: 'Open', exact: true }).click();
+    await page.getByText('Stored for this account').waitFor(); await page.getByText('Stored for this account').scrollIntoViewIfNeeded(); await shot('04e_member_page');
+    await page.getByRole('button', { name: 'Delete this member' }).click(); await page.getByLabel('Type the account id A1B2C3D4 to confirm').fill('A1B2C3D4');
+    await page.getByLabel(/^Reason/).last().fill('asked by email'); await page.getByRole('button', { name: 'Confirm' }).click();
+    await page.getByText(/^Deleted A1B2C3D4/).waitFor(); await shot('04f_member_deleted');
+    await page.getByLabel('Email address').fill('someone@example.com'); await page.getByRole('button', { name: 'Find', exact: true }).click();
+    await page.getByRole('button', { name: 'Mark unsubscribed' }).click(); await page.getByRole('button', { name: 'Mark unsubscribed' }).scrollIntoViewIfNeeded(); await shot('04g_list_address');
     await page.getByRole('button', { name: 'Older' }).click(); await page.getByRole('button', { name: 'Newer' }).waitFor();
     await page.getByLabel('Part of an email, or the 8-character account id').fill('member4@'); await page.getByRole('button', { name: 'Search' }).click();
     await page.getByText('1 found').waitFor(); await shot('05_members_search');

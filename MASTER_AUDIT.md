@@ -381,6 +381,19 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Never public:** test: no site, join, email or reel file names it; the only server function that does is `console-pro`. `__tests__/wherePlay.test.ts`, 10 tests. Pictures: `docs/launch1_s7b/`.
 - **Rides:** migration, `console-pro` deploy, `console-deploy` (PUBLISH BATCH steps 5 to 7); member side with member-deploy (step 4).
 
+### OPS-15 E — CONSOLE MEMBER REQUESTS (Ledger 12/16 9:53 AM, Part 3 E) — ON main (2026-12-17), draft migration, not published
+
+- **E3, one member's page** (`console_member_page`, by full email or 8-character id). Shows tier (Free, Pro, or operator/test), source tag, home state, first and last seen, Pro history (each entitlement row), email-list status, and a count of every personal row stored.
+- **E1, delete a member** (`console_member_delete`). The operator types the account id and a reason. Operator and test accounts are refused.
+  - One transaction: a tally row in the new `member_deletions` (joined month, state, source tag, ever Pro; no email, id or name) so counts stay right; the rows with no cascade (`member_plays`, `member_play_prefs`, the `web_leads` address for that email); then the `auth.users` row, which cascades to profiles, pro_entitlements, pro_claims (with the Facebook name), member_signal_checks, member_signup_source, orders and order_events, internal_accounts, and the auth schema's own identities and sessions.
+  - `operator_log member_deleted` keeps the tag, the reason and the removed counts.
+  - Not touched: the Facebook roster export (pro_subscribers), which is the operator's own file; daily counters hold no account.
+- **Finding:** `member_plays` and `member_play_prefs` (WEB-2 section 4, `328746a`) have no foreign key to the account, so an account delete by any other path leaves them behind. E1 removes them by hand. A test now fails if a new table with a `user_id` column is not named in E1's list.
+- **E2, one list address** (`console_list_find`, `console_list_remove`). Mark unsubscribed (the row stays, so a new sign-up does not put it back) or delete. These are the same two functions the unsubscribe link uses (MKT-110 C1). Logged as `list #<row>`, never the email.
+- **Checks:** `supabase/tests/member_requests_local_check.sql` 24 of 24 (throwaway Postgres); `__tests__/memberRequests.test.ts` 6. Pictures in `docs/ops15e/`.
+- **LEDGER CHECK:** (1) the delete runs in SQL against `auth.users` rather than through the auth admin endpoint, so the tally, the hand deletes and the account go in one transaction; (2) the deletion tally keeps state and source per deleted member; (3) the roster export is not touched.
+- **Rides:** PUBLISH BATCH 6g, then 6, 7.
+
 ### OPS-15 D2 + D3 — CONSOLE IMPORT WRITE AND CORRECT A RESULT (Ledger 12/16 9:53 AM, Part 3 D2, D3) — ON main (2026-12-17), draft migration, not published; switch OFF
 
 - **Both refuse while the `import_write` switch is off.** That switch cannot pass its check until D1 has three proven days, so nothing here can write today.

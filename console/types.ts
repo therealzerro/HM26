@@ -11,6 +11,14 @@ export interface HistoryRow { id: string; source: string; status: string; starts
 export type History = { found: false } | { found: true; account: string; email: string; internal: boolean; pro_now: boolean; rows: HistoryRow[] };
 
 export interface Count { key: string; n: number }
+export type MemberPage = { found: false } | {
+  found: true; account: string; email: string; internal: boolean; tier: 'free' | 'pro' | 'internal'; source: string | null; state: string | null;
+  first_seen: string; last_seen: string | null;
+  pro_history: { source: string; status: string; starts_at: string | null; expires_at: string | null; created_at: string | null; note: string | null }[];
+  list: { id: number; joined: string; unsubscribed_at: string | null; source_page: string } | null;
+  stored: Record<string, number>;
+};
+export type ListAddress = { found: false; no_list?: boolean } | { found: true; id: number; email: string; joined: string; unsubscribed_at: string | null; source_page: string; source_tag: string | null };
 export interface Grading { ok: boolean; hits: number; errors: number }
 export interface ImportWritten { import_id: string; written: number; held: number; page_only: number; repeats: number; grading: Grading }
 export interface ResultFound {
@@ -66,6 +74,11 @@ export interface ConsoleApi {
   grant(account: string, days: number, reason: string): Promise<unknown>;
   end(entitlement: string, reason: string): Promise<unknown>;
   members(q: string, page: number): Promise<Members>;
+  /** OPS-15 E. null = migration not applied. */
+  memberPage(q: string): Promise<MemberPage | null>;
+  memberDelete(q: string, confirm: string, reason: string): Promise<{ account: string; removed: Record<string, number> }>;
+  listFind(email: string): Promise<ListAddress | null>;
+  listRemove(id: number, what: 'unsubscribe' | 'delete', reason: string): Promise<{ done: string; id: number }>;
   /** P4. Null until its migration is applied. */
   funnel(days: number): Promise<Funnel | null>;
   /** LAUNCH-1 2e. Null until its migration is applied. */

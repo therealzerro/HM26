@@ -113,6 +113,18 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
       return l;
     },
     claimKey: async reason => { need(reason); key = { key: String(full.length).padStart(24, '0'), at: new Date(now).toISOString() }; write('claim_link_changed', '', reason, null); return { key: key.key }; },
+    // OPS-15 E, sample: one made-up member; nothing is deleted.
+    memberPage: async (q: string) => (!q.trim() || /nobody/.test(q) ? { found: false as const } : { found: true as const, account: 'A1B2C3D4', email: member(0).email, internal: false, tier: 'pro' as const,
+      source: 'fbreel', state: 'FL', first_seen: '2026-11-20T15:00:00Z', last_seen: '2026-12-16T22:10:00Z',
+      pro_history: [{ source: 'facebook', status: 'active', starts_at: '2026-12-01T00:00:00Z', expires_at: '2027-01-01T00:00:00Z', created_at: '2026-12-01T14:00:00Z', note: null }],
+      list: { id: 41, joined: '2026-11-19T12:00:00Z', unsubscribed_at: null, source_page: 'join' },
+      stored: { profiles: 1, pro_entitlements: 1, pro_claims: 1, member_signal_checks: 6, member_signup_source: 1, orders: 0, member_plays: 3, member_play_prefs: 1, web_leads: 1 } }),
+    memberDelete: async (_q: string, confirm: string, reason: string) => {
+      need(reason); if (confirm.trim().toUpperCase() !== 'A1B2C3D4') throw new Refused('Type the account id A1B2C3D4 to confirm. Nothing was deleted.', 422);
+      return { account: 'A1B2C3D4', removed: { profiles: 1, pro_entitlements: 1, member_plays: 3, web_leads: 1 } };
+    },
+    listFind: async (email: string) => (/@/.test(email) ? { found: true as const, id: 41, email: email.trim().toLowerCase(), joined: '2026-11-19T12:00:00Z', unsubscribed_at: null, source_page: 'join', source_tag: null } : { found: false as const }),
+    listRemove: async (id: number, what: 'unsubscribe' | 'delete', reason: string) => { need(reason); return { done: what, id }; },
     list: async () => {
       const n = Array.from({ length: 41 }, (_, i) => i);
       return { total: 41, on_list: 38, unsubscribed: 3, members: 12, by_day: byDay(n.map(i => iso(-i * 0.6, now))), by_stream: count(n.map(i => ['florida', 'texas', 'georgia', null][i % 4]), 'none given'), by_page: count(n.map(i => ['site_home', 'join', 'site_stream'][i % 3]), ''), by_tag: count(n.map(i => TAGS[i % 4]), 'no tag') };

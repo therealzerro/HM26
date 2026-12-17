@@ -424,7 +424,7 @@ The earlier gap in this same block — preflight probing file existence rather t
 - `lib/mail1Plan.ts` + `docs/plans/MAIL1_TRIGGERS.md`: operator-action triggers, today only (a missed day is skipped), list stop at 200 with a report and no queue, two a day, the taper, W replaces B, `MAIL1_ON` all false.
 - **Checks:** `__tests__/mail1.test.ts` 83, full suite 1121/1121 (every template: site copy law + headline rule, R-A/R-B, unsubscribe/settings/address, no board number in subject or preheader, lead mail holds only n1 of an ungraded board, no match total, the gates, two a day, the taper, W suppresses B, missed day skipped, cap stop). Previews: 42 pictures (21 × light and dark) at 390, `docs/mail1/`, 0 overflow; sample rows.
 
-### IMPORT-INC-1 — PARTIAL RESULTS IMPORTS, IN INCREMENTS, SAFE TO REPEAT (Ledger 12/16 11:18 PM) — ON main, MIGRATION + console-pro DEPLOY OWED
+### IMPORT-INC-1 — PARTIAL RESULTS IMPORTS, IN INCREMENTS, SAFE TO REPEAT (Ledger 12/16 11:18 PM) — ON main; MIGRATION APPLIED (history 20261217060920) + console-pro v6 DEPLOYED 2026-12-17 (operator's yes); console-deploy owed
 
 One core for the three imports (Admin wizard → `useDataIngestion.importLedger`, `npm run import:results`, console IMPORT → console-pro `import_write`):
 - **Rule 2 (same value = already in, never a second write):** the guard's `repeats` are never sent; Admin + CLI write with `resolution=ignore-duplicates` (was `merge-duplicates`, which rewrote provenance on a stored row); console SQL `ON CONFLICT DO NOTHING` (was `DO UPDATE`), histories and page-only rows.

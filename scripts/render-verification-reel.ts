@@ -449,8 +449,8 @@ function fmtET(d: Date): string {
         label.textContent = newLabel;
       };
       setCell(mLab, days || '30', 'DAYS GRADED');
-      setCell(sLab, jx || '40+', 'JURISDICTIONS');
-      setCell(bLab, '40+', 'STATES COVERED');
+      setCell(sLab, jx || '42', 'JURISDICTIONS');
+      setCell(bLab, '42', 'STATES + PROVINCES');
       setCell(dLab, '6', 'SIGNALS DAILY');
       if (sub) sub.textContent = 'GRADED IN PUBLIC · EVERY MORNING';
       // 2a. ELEMENT-level pass for the attribution line FIRST: "Drew {digits}

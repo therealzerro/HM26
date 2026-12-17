@@ -42,7 +42,7 @@ const TEXTS: Record<BriefRoom, (d: BriefWebAppData) => readonly Text[]> = {
   public: d => [
     { lead: "The HitMaster web app is open: today's six signals and every state's results.", more: `${d.dateLabel} daily brief: yesterday graded, today's analysis live.` },
     { lead: 'Every match and every miss, on the record. See the last 45 days in the HitMaster web app.', more: `${d.dateLabel} daily brief: yesterday graded, today's analysis live.` },
-    { lead: 'Six signals a day, posted before the draw and graded the same day. Now in the HitMaster web app.', more: `${d.dateLabel} daily brief: the methodology, working in the open.` },
+    { lead: "Today's six signals are posted, before the draw. See them in the HitMaster web app.", more: `${d.dateLabel} daily brief: the methodology, working in the open.` },
   ],
 };
 export const BRIEF_VARIANTS = 3;

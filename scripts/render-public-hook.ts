@@ -135,11 +135,11 @@ const showsCount = (r: { total: number; verified: number } | null): r is { total
   !!r && r.total > 0 && r.verified >= (VERIFY ? 1 : PUBLIC_MIN_VERIFIED);
 function cardCopy(r: { total: number; verified: number; verified30d: number } | null) {
   if (showsCount(r)) {
-    return { eyebrow: VERIFY ? "YESTERDAY'S RECEIPTS" : "YESTERDAY'S BOARD", big: `${r.verified} of ${r.total}`, line: 'SIGNALS VERIFIED', sub: '40+ STATES & PROVINCES · CHECKED AGAINST THE DRAW RESULTS' };
+    return { eyebrow: VERIFY ? "YESTERDAY'S RECEIPTS" : "YESTERDAY'S BOARD", big: `${r.verified} of ${r.total}`, line: 'SIGNALS VERIFIED', sub: '42 STATES & PROVINCES · CHECKED AGAINST THE DRAW RESULTS' };
   }
   // NO-COUNT card (Ledger-approved text, 2026-12-12, MKT-94 / R5): shown on
   // allday_public whenever the count is below the public floor or missing.
-  return { eyebrow: 'SIX SIGNALS', big: 'BEFORE<br>THE DRAW', line: 'GRADED IN THE OPEN', sub: 'EVERY MORNING · 40+ STATES & PROVINCES' };
+  return { eyebrow: "TODAY'S SIX SIGNALS", big: 'BEFORE<br>THE DRAW', line: 'GRADED IN THE OPEN', sub: '42 STATES & PROVINCES' };
 }
 
 (async () => {

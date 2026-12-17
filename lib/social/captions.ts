@@ -166,7 +166,7 @@ function reportCard(d: CaptionData, surface: Surface, variant: number): string {
   // on the data shape for the admin readout; captions never print it.
   lines.push('', 'On the record, like every day.');
   if (surface === 'free') return lines.join('\n') + proCta(d);
-  lines.push('', 'Posted before the draw, graded after. 🛠️'); // PRO: factual close, never commercial (MKT-82 F4)
+  lines.push('', 'Graded in full, match or miss. 🛠️'); // PRO: factual close, never commercial (MKT-82 F4)
   return lines.join('\n');
 }
 

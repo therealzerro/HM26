@@ -48,14 +48,15 @@ describe('captions: the web app block, one link', () => {
   });
 });
 
-describe('Buffer: the Page caption carries the block; Instagram and YouTube keep the strict rule', () => {
+describe('Buffer: the Page caption, Instagram and YouTube all carry the web app line (CAPTION-FIX-1)', () => {
   it('builds clean texts from a caption with the block', () => {
     for (const kind of ['allday_public', 'verify_public']) {
       const caption = withWebApp('Six signals, graded the same day.\n\n#DataAnalysis #PatternAnalysis', { kind, proWeek: true, live: true });
       const t = buildBufferTexts({ kind, reel_date: '2026-12-18', caption }, { freeGroupUrl: FREE, proUrl: SOCIAL_PRO_URL, proWeekOpen: true }, '2026-12-18', true);
       expect(t.fbCaption).toContain(WEB_APP_CAPTION.open); expect(t.fbCaption).toContain('\nhitmasterzk.com\n');
-      expect(t.igCaption).not.toContain('hitmasterzk'); expect(t.ytDescription ?? '').not.toContain('hitmasterzk');
-      expect([kind, t.lint]).toEqual([kind, expect.objectContaining({ fb: { ok: true, problems: [] }, ig: { ok: true, problems: [] } })]);
+      for (const x of [t.igCaption, t.ytDescription ?? '']) { expect(x.split(WEB_APP_CAPTION.open)).toHaveLength(2); expect(links(x)).toEqual(['hitmasterzk.com']); expect(x).not.toMatch(/link in bio|https?:/i); }
+      expect(t.ytDescription).not.toMatch(/Pro|\$/);   // tier 1
+      expect([kind, t.lint]).toEqual([kind, expect.objectContaining({ fb: { ok: true, problems: [] }, ig: { ok: true, problems: [] }, ytDescription: { ok: true, problems: [] } })]);
       expect(t.ok).toBe(true);
     }
     expect(stripWebApp(withWebApp('Body.', { kind: 'allday_free', proWeek: true, live: true }))).toBe('Body.');

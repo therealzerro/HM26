@@ -42,7 +42,7 @@ export function withoutLinks(text: string): string {
   }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-/** The caption without the web app block (for Instagram and YouTube, which keep the strict rule). Pure: tested. */
+/** The caption without the web app block (lib/social/bufferPlan.ts adds it back channel by channel). Pure: tested. */
 export function stripWebApp(text: string): string {
   const ours = new Set<string>([WEB_APP_CAPTION.open, WEB_APP_CAPTION.pro, WEB_APP_CAPTION.proWeek, WEB_APP_CAPTION.link, WEB_APP_CAPTION.age]);
   return text.split('\n').filter(l => !ours.has(l.trim())).join('\n').replace(/\n{3,}/g, '\n\n').trim();

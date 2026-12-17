@@ -22,7 +22,7 @@ export function weeklyPublicCaption(cfg: WeeklyCaptionCfg): string {
 export function weeklyFreeCaption(cfg: WeeklyCaptionCfg): string {
   return [
     'Sunday receipts 🧾 The whole week, graded the same day across 42 states & provinces. Every match and every miss stays on the record.',
-    `Pro reads every board uncovered before the draw → ${cfg.proUrl ?? '[PRO LINK]'}`,
+    `Pro reads all three boards uncovered → ${cfg.proUrl ?? '[PRO LINK]'}`,
     WEEKLY_CAPTION_QUESTION,
   ].join('\n\n');
 }

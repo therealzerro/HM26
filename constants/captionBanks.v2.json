@@ -319,7 +319,7 @@
     "2": [
       {
         "id": "C1",
-        "text": "Pro reads every board uncovered before the draw. {price_pro} → {link_pro}"
+        "text": "Pro reads today's boards uncovered, before the draw. {price_pro} → {link_pro}"
       },
       {
         "id": "C2",

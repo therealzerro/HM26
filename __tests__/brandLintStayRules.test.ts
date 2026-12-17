@@ -15,10 +15,12 @@ describe('MKT-94 stay-rules (every tier, blocking)', () => {
     it(`tier ${tier}: flags "official"`, () => {
       expect(rules('Graded against the official results.', tier)).toContain('no-official');
     });
-    it(`tier ${tier}: flags the bare "40+ states" only`, () => {
-      expect(rules('Scored across 40+ states every morning.', tier)).toContain('no-bare-40-states');
-      expect(rules('Scored across 40+ states & provinces.', tier)).not.toContain('no-bare-40-states');
-      expect(rules('Scored across 40+ states and provinces.', tier)).not.toContain('no-bare-40-states');
+    it(`tier ${tier}: "40+" never comes back; "before the draw" is never a habit`, () => {
+      for (const t of ['Scored across 40+ states this morning.', 'Scored across 40+ states & provinces.', '40+ STATES & PROVINCES']) expect(rules(t, tier)).toContain('no-40-plus');
+      expect(rules('Scored across 42 states and provinces.', tier)).not.toContain('no-40-plus');
+      for (const t of ['Published before the draw, every single morning.', 'Every morning our engine posts six signals before the first draw.', 'Always out before the draw.', 'Six signals a day, posted before the draw.', 'EVERY BOARD, BEFORE THE DRAW'])
+        expect([t, rules(t, tier)]).toEqual([t, expect.arrayContaining(['no-habit-before-draw'])]);
+      for (const t of ['Six signals, posted this morning before the draw.', "Today's six, before the draw. Graded every day."]) expect([t, rules(t, tier).includes('no-habit-before-draw')]).toEqual([t, false]);
     });
   }
   it('does not flag a date followed by "member" (the daily free brief caption)', () => {

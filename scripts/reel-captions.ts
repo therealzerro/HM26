@@ -371,7 +371,7 @@ const linkFirst = <T,>(fns: ((c: T) => string)[], lead: string = PUBLIC_LINK_LEA
 // MKT-69: "this board" → "the session boards" — the caption now describes two
 // boards (Midday covered, All-Day in full), and the Pro difference is still
 // WHEN, never WHAT.
-export const MIDDAY_VERIFY_CTA = `Pro reads the session boards uncovered at 8:30 AM, every day, before the draw. ${PRO_PRICE_DISPLAY} — HitMaster ZK Pro.`;
+export const MIDDAY_VERIFY_CTA = `Pro had this morning's session boards uncovered at 8:30 AM, before the draw. ${PRO_PRICE_DISPLAY} — HitMaster ZK Pro.`;
 
 /**
  * MKT-89 (2026-10-16, operator: "up the captions pdf with extreme cta for
@@ -395,7 +395,7 @@ export const PRO_URL_TOKEN = '{pro_url}';
 export function samedayProCta(sd: SamedayCtx | null): string {
   const close = `Join the Pro room: ${PRO_URL_TOKEN}\n${PRO_PRICE_DISPLAY} — HitMaster ZK Pro. Same six for everyone. Pro just stops waiting.`;
   if (!sd || !sd.straights) {
-    return `Pro reads all three boards uncovered at 8:30 AM, every day, before the draw. Free waits for the cover to come off.\n${close}`;
+    return `Pro had all three of today's boards uncovered at 8:30 AM, before the draw. Free waits for the cover to come off.\n${close}`;
   }
   const n = sd.straights;
   const N = cap(numWord(n));
@@ -414,8 +414,8 @@ export function samedayProCta(sd: SamedayCtx | null): string {
     open = `${N} exact orders on one board this morning, and the free room saw every one of them COVERED. Pro read them uncovered at 8:30, hours before they drew.`;
   }
   const next = n === 1
-    ? `Tomorrow's boards go up at 8:30 AM. Pro reads every one of them before the draw. Free waits for the cover to come off.`
-    : `Tomorrow's boards go up at 8:30 AM, same six for everyone. Pro reads every one of them before the draw. Free waits for the cover to come off, again.`;
+    ? `Tomorrow's boards go up at 8:30 AM. Pro reads all three then, uncovered. Free waits for the cover to come off.`
+    : `Tomorrow's boards go up at 8:30 AM, same six for everyone. Pro reads all three then, uncovered. Free waits for the cover to come off, again.`;
   return `${open}\n${next}\n${close}`;
 }
 const withProCta = (fns: ((c: TemplateCtx) => string)[]): ((c: TemplateCtx) => string)[] =>
@@ -621,7 +621,7 @@ const CAPTION_REGISTRY = {
     templates: [
       c => `Receipts are in 🧾 ${c.reelMd} put ${c.q!.matchPhrase} on the record${c.q!.spreadPhrase}${c.q!.straightPhrase}. Watch the tape, then check your state.`,
       c => `The tape doesn't lie: ${c.q!.matchPhrase} verified${c.q!.spreadPhrase} on ${c.reelMd}${c.q!.straightPhrase}. The reel is the receipt. 📊`,
-      c => `${c.reelMd}, graded: ${c.q!.matchPhrase}${c.q!.spreadPhrase}${c.q!.straightPhrase}. Posted before the results, checked after — always in the open.`,
+      c => `${c.reelMd}, graded: ${c.q!.matchPhrase}${c.q!.spreadPhrase}${c.q!.straightPhrase}. Every signal checked in the open, match or miss.`,
       c => `Last night's board came back with ${c.q!.matchPhrase}${c.q!.spreadPhrase}${c.q!.straightPhrase} 🧾 Breakdown's in the reel.`,
       c => `Grade day: ${c.reelMd} closed with ${c.q!.matchPhrase}${c.q!.spreadPhrase}${c.q!.straightPhrase}. Pull your state's results and compare.`,
       c => `Scoreboard check 📊 ${c.q!.matchPhrase} on ${c.reelMd}'s board${c.q!.spreadPhrase}${c.q!.straightPhrase}. Tomorrow's signals drop in the morning.`,
@@ -635,10 +635,10 @@ const CAPTION_REGISTRY = {
       // overclaim on a 1-match day.
       c => {
         const m = c.q!.matchPhrase;
-        return `Every signal on yesterday's board went up before the draw and got checked after. ${m.charAt(0).toUpperCase()}${m.slice(1)}${c.q!.spreadPhrase}. That's the whole method, in public.`;
+        return `Every signal on yesterday's board got checked against the draw results. ${m.charAt(0).toUpperCase()}${m.slice(1)}${c.q!.spreadPhrase}. That's the whole method, in public.`;
       },
       c => `Yesterday's board, checked in the open — ${c.q!.matchPhrase}${c.q!.spreadPhrase}. The record's public for a reason. 🧾`,
-      () => `We published these before the draw. Here's how they graded, every row.`,
+      () => `Yesterday's board, graded. Here's how it came out, every row.`,
       // Delivered #12 is CONDITIONAL on a straight by order — gated
       // STRUCTURALLY: straightPhrase is non-empty ONLY when the verified
       // record contains one (makeQualCtx), so a false straight claim cannot
@@ -680,7 +680,7 @@ const CAPTION_REGISTRY = {
       c => `The engine doesn't sleep 📊 ${c.reelMd}'s six All-Day signals are posted. Grade us yourself tomorrow — every outcome goes on the record.`,
       c => `New day, new board: six pattern signals for ${c.reelMd}, live now. Yesterday's tape is already graded in the open.`,
       c => `All-Day intelligence for ${c.reelMd} just dropped — six signals built from national pattern data, verified in the open every morning after.`,
-      c => `Six signals. 40+ states & provinces. One reel 🎬 ${c.reelMd}'s All-Day board is up — watch the signal-by-signal breakdown.`,
+      c => `Six signals. 42 states & provinces. One reel 🎬 ${c.reelMd}'s All-Day board is up — watch the signal-by-signal breakdown.`,
       c => `${c.reelMd}'s All-Day drop is in. Watch all six signals, find your state, and check the receipts tomorrow.`,
       c => `Board's set for ${c.reelMd} ☀️🌙 Six All-Day signals covering both sessions — the breakdown's in the reel.`,
       // MKT-37 — templates 9-12, delivered 2026-07-31 (pure value, SOCIAL-13).
@@ -707,7 +707,7 @@ const CAPTION_REGISTRY = {
       c => `Before the rest of the room sees the board: ${c.reelMd}'s six All-Day signals, full breakdown inside. ${credLine(c.pro!, c.seed)}`,
       // MKT-37 — templates 9-12, delivered 2026-07-31.
       () => `Board's up. Six signals ranked, every one time-stamped before the first draw. Reasoning included, as always. ⚡`,
-      () => `Today's six are live — energy, momentum, pattern and consistency scored across 40+ states & provinces. You see them first.`,
+      () => `Today's six are live — energy, momentum, pattern and consistency scored across 42 states & provinces. You see them first.`,
       () => `Ranked, explained, locked. Nothing changes after the stamp — that's the whole point of publishing early.`,
       () => `The engine ran overnight. Six signals out, first look yours. 🤠`,
     ],
@@ -774,14 +774,14 @@ const CAPTION_REGISTRY = {
     offset: 4,
     realNumbers: false,
     templates: tagged(linkFirst([
-      () => `Six signals. 40+ states and provinces. Scored overnight, published before the first draw. Every one shows its reasoning — energy, momentum, pattern, consistency. The full board is free: {free_group_url}`,
-      () => `40+ states and provinces, scored every night. Six signals come out ranked, stamped before the draw. Nothing gets edited after. That's the whole discipline. Free to read: {free_group_url}`,
-      () => `Four measures. Six signals. Published before the draw, every single morning. Energy, momentum, pattern and consistency — scored across 40+ states and provinces. The full board is free: {free_group_url}`,
-      () => `Six ranked signals, out before the first draw of the day. Scored across 40+ states and provinces overnight, with the reasoning shown on every one. Free in our community: {free_group_url}`,
-      () => `Scored across 40+ states and provinces. Six signals, ranked, before anyone draws anything. Then graded against the draw results the next morning, in public. Read it free: {free_group_url}`,
-      () => `Six signals a day. Four measures behind each one. 40+ states and provinces. Published before the draw and checked after it — that order is the method. Free: {free_group_url}`,
-      () => `This is what pattern analysis looks like at scale: 40+ states and provinces, scored nightly, six signals published before the draw. The full board is free: {free_group_url}`,
-      () => `Every night the engine reads 40+ states and provinces. Every morning six signals go up, ranked and stamped. The reasoning is shown on all six. Nothing is edited after. Free to check: {free_group_url}`,
+      () => `Today's six signals. 42 states and provinces. Scored overnight, posted this morning before the draw. Every one shows its reasoning — energy, momentum, pattern, consistency. The full board is free: {free_group_url}`,
+      () => `42 states and provinces, scored overnight. Today's six signals are up, ranked, posted this morning before the draw. Nothing gets edited after. That's the whole discipline. Free to read: {free_group_url}`,
+      () => `Four measures. Six signals, posted this morning before the draw. Energy, momentum, pattern and consistency — scored across 42 states and provinces. The full board is free: {free_group_url}`,
+      () => `Today's six ranked signals, posted this morning before the draw. Scored across 42 states and provinces overnight, with the reasoning shown on every one. Free in our community: {free_group_url}`,
+      () => `Scored across 42 states and provinces. Today's six signals, ranked and posted before the draw. Then graded against the draw results, in public. Read it free: {free_group_url}`,
+      () => `Today's six signals. Four measures behind each one. 42 states and provinces. Posted this morning before the draw, checked after it. Free: {free_group_url}`,
+      () => `This is what pattern analysis looks like at scale: 42 states and provinces, scored overnight, and today's six signals posted before the draw. The full board is free: {free_group_url}`,
+      () => `Overnight the engine read 42 states and provinces. Today's six signals are up, ranked and stamped. The reasoning is shown on all six. Nothing is edited after. Free to check: {free_group_url}`,
     ])),
   },
   /**
@@ -844,7 +844,7 @@ const CAPTION_REGISTRY = {
     // stays FALSE and unwritten: the difference is WHEN, never WHAT.
     fallback: () => `Same-day receipts 🧾 This morning's boards — Midday covered, All-Day in full — graded against today's midday results before the evening session. The reel is the receipt.` + `\n\n${samedayProCta(null)}`,
     templates: withProCta(straightLed([
-      c => `Posted this morning. Graded this afternoon. 🧾⚡\n${c.sd!.elapsed} between the boards going up and the midday results coming in — and we checked them in the open, same day.\nThe Midday board goes up covered in here; the All-Day board goes up in full. Those covered digits come off the next morning for everybody. ZK Pro reads them before the draw, all three sessions. ${PRO_PRICE_DISPLAY}.`,
+      c => `Posted this morning. Graded this afternoon. 🧾⚡\n${c.sd!.elapsed} between the boards going up and the midday results coming in — and we checked them in the open, same day.\nThe Midday board goes up covered in here; the All-Day board goes up in full. Those covered digits come off the next morning for everybody. ZK Pro had them uncovered this morning, before the draw. ${PRO_PRICE_DISPLAY}.`,
       c => `Same-day receipts 🧾\nYou saw this morning's boards go up — All-Day in full, Midday covered. Here they are, graded against the midday draws ${c.sd!.elapsed} later — before the evening draw, not tomorrow.\nThat gap is the whole thing. ZK Pro closes it on every session. ${PRO_PRICE_DISPLAY}.`,
       c => `We didn't wait until tomorrow ⚡\nThis morning's boards, checked against the midday draw results and posted back to you the same day. ${c.sd!.elapsed}, start to finish.\nVerified MATCH on the boards${c.sd!.straights > 1 ? ` — with ${numWord(c.sd!.straights)} dead-on STRAIGHT MATCHES in there` : c.sd!.straights ? ' — with a dead-on STRAIGHT MATCH in there' : ''}. Check the timestamps yourself.`,
       c => `The cover comes off early today 🧾⚡\nMidday board published covered this morning, All-Day board in full — both graded this afternoon, ${c.sd!.elapsed} apart. Same six signals per board, same stamp, nothing edited in between.\nFree sees the Midday digits now because it already drew. Pro saw them before it did. ${PRO_PRICE_DISPLAY}.`,
@@ -860,14 +860,14 @@ const CAPTION_REGISTRY = {
     offset: 6,
     realNumbers: false,
     templates: tagged(linkFirst([
-      () => `40+ states and provinces, checked draw by draw. Yesterday's six signals, graded against the draw results. Published before. Verified after. The full record is free: {free_group_url}`,
-      () => `Six signals published yesterday. Every one checked this morning against the draw results, in public. Across 40+ states and provinces. Read the record free: {free_group_url}`,
-      () => `Scored across 40+ states and provinces. Published before the draw, graded the next morning where anyone can see it. That order is the only thing that makes a record worth reading: {free_group_url}`,
-      () => `Yesterday's board, checked draw by draw across 40+ states and provinces. Every signal we published, graded against what actually drew — including the ones that missed. Free to read: {free_group_url}`,
-      () => `Four measures, six signals, 40+ states and provinces — and a record checked every single morning. The values are covered here. They're open in the community: {free_group_url}`,
-      () => `We grade our own analysis in public, across 40+ states and provinces, every morning. No edits, no retroactive claims, misses included. See the full record free: {free_group_url}`,
-      () => `40+ states and provinces. Six signals a day. Every one checked the next morning against the draw results. Most methods never show what happened next. Ours does: {free_group_url}`,
-      () => `Yesterday's six, graded. Scored across 40+ states and provinces, published before the draw, checked after it. The whole record is free: {free_group_url}`,
+      () => `42 states and provinces, checked draw by draw. Yesterday's six signals, graded against the draw results. Every match and every miss. The full record is free: {free_group_url}`,
+      () => `Six signals published yesterday. Every one checked this morning against the draw results, in public. Across 42 states and provinces. Read the record free: {free_group_url}`,
+      () => `Scored across 42 states and provinces. Yesterday's six, graded where anyone can see it, misses included. That is what makes a record worth reading: {free_group_url}`,
+      () => `Yesterday's board, checked draw by draw across 42 states and provinces. Every signal we published, graded against what actually drew — including the ones that missed. Free to read: {free_group_url}`,
+      () => `Four measures, six signals, 42 states and provinces — and a record that keeps every miss. The values are covered here. They're open in the community: {free_group_url}`,
+      () => `We grade our own analysis in public, across 42 states and provinces. No edits, no retroactive claims, misses included. See the full record free: {free_group_url}`,
+      () => `42 states and provinces. Yesterday's six signals, every one checked against the draw results. Most methods never show what happened next. Ours does: {free_group_url}`,
+      () => `Yesterday's six, graded. Scored across 42 states and provinces, checked draw by draw, every match and every miss. The whole record is free: {free_group_url}`,
     ])),
   },
   /**

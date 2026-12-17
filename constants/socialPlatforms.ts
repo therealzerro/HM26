@@ -379,36 +379,36 @@ export interface YtShortsSet { titles: string[]; descriptions: string[] }
 export const YT_SHORTS_SETS: Record<string, YtShortsSet> = {
   allday_public: {
     titles: [
-      'Six signals, ranked before the draw',
+      'Today’s six signals, ranked before the draw',
       'How we score daily 3-digit draw patterns',
-      'The board we publish before results come in',
+      'Today’s board, posted before the draw',
       'Ranked, explained, and checked the next morning',
       'What pattern analysis actually looks like',
-      'Scored across 40+ states & provinces',
-      'Six signals a day, across 40+ states & provinces',
+      'Scored across 42 states & provinces',
+      'Six signals a day, across 42 states & provinces',
       'Six signals a day, four measures each',
     ],
     descriptions: [
-      `Every morning our engine scores combinations across 40+ states & provinces and publishes six ranked signals — before the first draw. The next morning we check every one against the draw results and publish the record.\nThe full board is free in our community: {free_group_url}`,
-      `This is pattern analysis, not prediction. Six signals ranked by four measures — energy, momentum, pattern and consistency — published and time-stamped before the draw, then graded against the draw results the following morning.\nFull board, free: {free_group_url}`,
-      `No fees, no promises. We publish the analysis first and the receipts after, every day, across 40+ states & provinces. You can check every one of them yourself.\nJoin free: {free_group_url}`,
-      `Most methods never show their work. Ours publishes six ranked signals before the draw, explains the reasoning behind each, then grades them against the draw results in the open.\nThe whole method is free in our community: {free_group_url}`,
+      `Our engine scored combinations across 42 states & provinces overnight. Today's six ranked signals were posted this morning, before the draw. Next, every one is checked against the draw results and goes on the record.\nThe full board is free in our community: {free_group_url}`,
+      `This is pattern analysis, not prediction. Six signals ranked by four measures — energy, momentum, pattern and consistency — posted this morning before the draw, then graded against the draw results.\nFull board, free: {free_group_url}`,
+      `No fees, no promises. Today's analysis first, the receipts after, across 42 states & provinces. You can check every one of them yourself.\nJoin free: {free_group_url}`,
+      `Most methods never show their work. Today's six ranked signals were posted before the draw, with the reasoning behind each. Then we grade them against the draw results in the open.\nThe whole method is free in our community: {free_group_url}`,
     ],
   },
   // MKT-40 — delivered 2026-07-31 (docs/verify_public_copy_delivery_2026-07-31.md).
   verify_public: {
     titles: [
       'We grade yesterday’s signals in public',
-      'Published before the draw. Checked after.',
+      'Yesterday’s six, checked draw by draw',
       'What happens the morning after we post',
       'Our record, checked against the draw results',
       'How we grade our own pattern analysis',
-      'The receipts, every single morning',
+      'The receipts, misses included',
     ],
     descriptions: [
-      `Every morning we check the previous day's six signals against the draw results and publish what happened. Nothing edited, nothing retroactive.\nThe full record is free in our community: {free_group_url}`,
-      `We publish pattern analysis before the draw and grade it after. This is the grading half — the same board, checked in the open, across 40+ states & provinces.\nSee the full record free: {free_group_url}`,
-      `Most methods never show what happened next. Ours gets checked every morning and the record stays public.\nFree to read: {free_group_url}`,
+      `We checked yesterday's six signals against the draw results. This is what happened. Nothing edited, nothing retroactive.\nThe full record is free in our community: {free_group_url}`,
+      `This is the grading half of our pattern analysis — yesterday's board, checked in the open, across 42 states & provinces.\nSee the full record free: {free_group_url}`,
+      `Most methods never show what happened next. Yesterday's board is checked here, and the record stays public.\nFree to read: {free_group_url}`,
     ],
   },
   // MKT-79 — record_public: ⚠ PROVISIONAL 6/3 set (build session, 2026-09-11).

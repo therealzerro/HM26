@@ -13,7 +13,7 @@ import { lintCaption, type LintViolation } from './brandLint';
 import { PRO_PRICE_DISPLAY, SOCIAL_PRO_URL } from '../../constants/proOffer';
 import { FB_SITE_LINK_LIVE, JOIN_HOST } from '../../constants/searchSite';
 import { loginDoorLine } from './loginDoor';
-import { stripWebApp, webAppBlock } from './webAppCaption';
+import { WEB_APP_CAPTION, stripWebApp, webAppBlock } from './webAppCaption';
 
 // ── Buffer free-plan facts (Section B; Buffer's pricing + support pages, 12/12) ──
 export const BUFFER_FACTS = {
@@ -118,7 +118,7 @@ export const YT_TITLE_BANK: Record<string, string[]> = {
   allday_public: [
     'Six signals, before the draw · HitMaster ZK6',
     "This morning's six, graded in the open · HitMaster ZK6",
-    'Every morning, before the draw · HitMaster ZK6',
+    "Today's six, before the draw · HitMaster ZK6",
   ],
   verify_public: [
     "Yesterday's board, graded · HitMaster ZK6",
@@ -163,7 +163,8 @@ export function lintYoutubeTitle(title: string): FieldLint {
 }
 
 /** Tier 1, the free group link as the only link, no price, no Pro, no session word, ≤5,000. */
-export function lintYoutubeDescription(text: string, freeGroupUrl: string): FieldLint {
+/** With the web app switch on, the one address is the site's, given as `freeGroupUrl`. */
+export function lintYoutubeDescription(text: string, freeGroupUrl: string, webApp = false): FieldLint {
   const problems: string[] = [];
   if (text.length > BUFFER_FACTS.ytDescriptionMax) problems.push(`description is ${text.length} characters (limit ${BUFFER_FACTS.ytDescriptionMax})`);
   const links = text.match(new RegExp(URL_RE.source, 'gi')) ?? [];
@@ -172,17 +173,19 @@ export function lintYoutubeDescription(text: string, freeGroupUrl: string): Fiel
   if (PRICE_RE.test(text)) problems.push('description carries a price');
   if (PRO_WORD_RE.test(text)) problems.push('description mentions Pro');
   if (SESSION_WORD_RE.test(text)) problems.push('description names a session');
-  problems.push(...fromViolations(lintCaption(text, 1).violations));
+  problems.push(...fromViolations(lintCaption(text, 1, { webApp }).violations));
   return { ok: problems.length === 0, problems };
 }
 
 /** No link anywhere (not clickable on Instagram), the bio line present, ≤2,200, Page rules. */
-export function lintInstagramCaption(text: string): FieldLint {
+/** With the web app switch on: the site's bare address may stand as plain text, and the bio line is gone. */
+export function lintInstagramCaption(text: string, webApp = false): FieldLint {
   const problems: string[] = [];
   if (text.length > BUFFER_FACTS.igCaptionMax) problems.push(`caption is ${text.length} characters (limit ${BUFFER_FACTS.igCaptionMax})`);
-  if (URL_RE.test(text)) problems.push('caption carries a link (not clickable on Instagram)');
-  if (!text.includes(IG_LINK_LINE)) problems.push('caption is missing the "link in bio" line');
-  problems.push(...fromViolations(lintCaption(text, 2).violations));
+  if (URL_RE.test(webApp ? text.split(WEB_APP_CAPTION.link).join('') : text)) problems.push('caption carries a link (not clickable on Instagram)');
+  if (webApp ? /link in bio/i.test(text) : false) problems.push('"link in bio" is not used');
+  if (!webApp && !text.includes(IG_LINK_LINE)) problems.push('caption is missing the "link in bio" line');
+  problems.push(...fromViolations(lintCaption(text, 2, { webApp }).violations));
   return { ok: problems.length === 0, problems };
 }
 
@@ -239,11 +242,14 @@ export function buildBufferTexts(r: BufferReel, cfg: BufferCfg, postDay: string,
   // Line 1 (R18): the free group link; the Subscribe link on a released Pro-room cut.
   const line1 = isPro ? `Subscribe: ${proUrl}` : `Free board every morning: ${free}`;
   const fbCaption = [...(webOpen && !isPro ? [] : [line1, '']), body, '', ...(webOpen && !isPro ? [webAppBlock({ proRoom: false, proWeek: cfg.proWeekOpen === true }), ''] : []), HASHTAGS].join('\n');
-  const igCaption = [IG_LINK_LINE, '', body, '', HASHTAGS].join('\n');
+  // CAPTION-FIX-1 (Ledger 12/17 11:25 AM): Instagram and YouTube keep the web app line. The address is plain text; "link in bio" is not used.
+  const onWeb = webOpen && !isPro;
+  const igCaption = (onWeb ? [body, '', webAppBlock({ proRoom: false, proWeek: cfg.proWeekOpen === true }), '', HASHTAGS] : [IG_LINK_LINE, '', body, '', HASHTAGS]).join('\n');
 
   const yt = YOUTUBE_KINDS.has(r.kind);
   const ytTitle = yt ? youtubeTitle(r.kind, postDay) : null;
-  const ytDescription = yt ? [body, '', `Free board every morning: ${free}`, '', `#Shorts ${HASHTAGS}`].join('\n') : null;
+  // YouTube stays tier 1: the web app line and the address, no Pro week line.
+  const ytDescription = yt ? [body, '', ...(onWeb ? [WEB_APP_CAPTION.open, WEB_APP_CAPTION.link] : [`Free board every morning: ${free}`]), '', `#Shorts ${HASHTAGS}`].join('\n') : null;
 
   const proComment = `Pro reads every board first — ${price} 👇 ${proUrl}`;
   const firstComment = webOpen && !isPro ? [loginDoorLine('fb_page', true, cfg.proWeekOpen === true), ...(isVerify ? [proComment] : [])].join('\n')
@@ -253,9 +259,9 @@ export function buildBufferTexts(r: BufferReel, cfg: BufferCfg, postDay: string,
 
   const lint = {
     fb: lintPageText(fbCaption, webOpen && !isPro),
-    ig: lintInstagramCaption(igCaption),
+    ig: lintInstagramCaption(igCaption, onWeb),
     ytTitle: ytTitle ? lintYoutubeTitle(ytTitle) : null,
-    ytDescription: ytDescription ? lintYoutubeDescription(ytDescription, free) : null,
+    ytDescription: ytDescription ? lintYoutubeDescription(ytDescription, onWeb ? WEB_APP_CAPTION.link : free, onWeb) : null,
     firstComment: lintPageText(firstComment),
   };
   if (fbCaption.includes(JOIN_HOST)) { lint.fb.ok = false; lint.fb.problems.push('the web app link goes in the first comment, never in the post'); }

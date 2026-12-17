@@ -329,7 +329,7 @@ function proPushBlock(r: Row, cfg: BriefCfg): string {
   const board = /All-Day board/.test(r.caption.split('\n')[0] ?? '') ? 'allday'
     : /(both of|each of) this morning's boards/.test(r.caption.split('\n')[0] ?? '') ? 'both' : 'midday';
   const N = n >= 2 ? cap(numWord(n)) : '';
-  const tail = `Tomorrow's boards go up at 8:30 AM. Pro reads all three before the draw: ${link}\n${price}. Same six for everyone. Pro just stops waiting.`;
+  const tail = `Tomorrow's boards go up at 8:30 AM. Pro reads all three then, uncovered: ${link}\n${price}. Same six for everyone. Pro just stops waiting.`;
   const openLine = !straight
     ? `Both of this morning's boards, graded the same afternoon, in the open. Pro read the covered one uncovered at 8:30, before the draw.`
     : n === 1
@@ -342,7 +342,7 @@ function proPushBlock(r: Row, cfg: BriefCfg): string {
           ? `${N} exact orders on this morning's All-Day board, in full, for everyone. The Midday and Evening boards went up covered. Pro read them uncovered at 8:30, hours before the draw.`
           : `${N} exact orders on one board this morning, every one of them covered in here. Pro read them uncovered at 8:30. Hours before they drew.`;
   const first = `${openLine}\n${tail}`;
-  const reply = `Pro reads tomorrow's boards uncovered at 8:30 AM, before the draw: ${link} — ${price}.`;
+  const reply = `Pro reads tomorrow's boards uncovered at 8:30 AM: ${link} — ${price}.`;
   return `<div class="pushhead">${straight ? (n >= 2 ? `⚡ STRAIGHT DAY ×${n} — ` : '⚡ STRAIGHT DAY — ') : ''}💎 PRO PUSH · the reel's caption above already closes on the Pro link; these two lines are posted BY HAND</div>
       ${lintTag(first, 2, 'push first comment')}
       <div class="tag">FIRST COMMENT — pin it under the reel the second it is up (free group)</div><pre class="big">${esc(first)}</pre>

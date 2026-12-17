@@ -96,6 +96,15 @@ const STRICT_VOCAB: { re: RegExp; suggestion: string }[] = [
   { re: /\beasy money\b/gi, suggestion: '(remove — no get-rich framing)' },
 ];
 
+const HABIT = '\\b(?:every (?:single )?(?:morning|day|board|night)|every single|each (?:morning|day)|always|daily|a day)\\b';
+const GAP = '[^.!?\\n]{0,90}?';
+const BEFORE = '\\b(?:before (?:the|any|each|every|its)(?: first)? draws?\\b|before results)';
+/** Captions and briefs only: the site's lint reads UNIVERSAL_VOCAB, not this. */
+const CAPTION_ONLY: typeof UNIVERSAL_VOCAB = [
+  // CAPTION-FIX-1 (Ledger 12/17 11:25 AM, R-C as amended 12/16): "before the draw" is said of today's board or an on-time past
+  // board, never of every day. A habit word and the claim in one sentence is blocked; say "today's" instead.
+  { re: new RegExp(`${HABIT}${GAP}${BEFORE}|${BEFORE}${GAP}${HABIT}`, 'gi'), rule: 'no-habit-before-draw', suggestion: "say it of today's board only: \"posted this morning before the draw\"" },
+];
 /** Universal rules — apply to EVERY tier (brief: Tier 2/4 still ban these). */
 export const UNIVERSAL_VOCAB: { re: RegExp; rule: string; suggestion: string }[] = [
   { re: /\bguaranteed( wins?| results?)?\b/gi, rule: 'no-guarantees', suggestion: '(remove — never imply guaranteed outcomes)' },
@@ -143,7 +152,7 @@ export const UNIVERSAL_VOCAB: { re: RegExp; rule: string; suggestion: string }[]
   { re: /\bofficial(ly)?\b/gi, rule: 'no-official', suggestion: 'the draw results' },
   // (3) STAT-01 G6: the bare "40+ STATES" is retired — only true with
   //     "& PROVINCES" / "and provinces" (42 = 37 states + 5 provinces).
-  { re: /\b40\+\s+states\b(?!\s*(&|and)\s+provinces)/gi, rule: 'no-bare-40-states', suggestion: '40+ states & provinces' },
+  { re: /\b40\s?\+/g, rule: 'no-40-plus', suggestion: '42 states and provinces' },
 ];
 
 /** US state abbreviations — for PUBLIC/cross-post attribution detection (§6).
@@ -203,7 +212,8 @@ export function lintCaption(caption: string, tier: SocialTier, opts: LintOpts = 
     if (sm) violations.push({ term: sm[0], rule: 'session-label', suggestion: 'daytime / nighttime / omit time-of-day', blocking: /\d{3}/.test(caption) });
   }
 
-  for (const { re, rule, suggestion } of UNIVERSAL_VOCAB) {
+  for (const { re, rule, suggestion } of [...UNIVERSAL_VOCAB, ...CAPTION_ONLY]) {
+    if (noticeBlock && rule === 'no-habit-before-draw') continue;   // the one-time price notice, pinned word for word
     re.lastIndex = 0;
     const m = re.exec(caption);
     if (m) violations.push({ term: m[0], rule, suggestion, blocking: true });

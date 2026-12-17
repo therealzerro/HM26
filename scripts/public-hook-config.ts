@@ -38,7 +38,7 @@ export const VERIFY_PUBLIC_COLD_OPEN_FROM = '20260924';
 // 40+ STATES', 9/14→9/20 morning). Width fallback, if the chip ever fails
 // the 1:1 keep band: '40+ STATES & PROVINCES' — never the bare form.
 export const PUBLIC_STAMP_HOOK_FROM = '20260914';
-export const PUBLIC_STAMP_HOOK_EYEBROW = 'SCORED ACROSS 40+ STATES & PROVINCES';
+export const PUBLIC_STAMP_HOOK_EYEBROW = 'SCORED ACROSS 42 STATES & PROVINCES';
 
 // MKT-77 (2026-09-09, content agent work order) — FREE SESSION REELS AS CTA CUTS.
 // midday_free / evening_free are the lowest-information posts in the daily nine
@@ -111,7 +111,7 @@ export const CTA_PT2_LAST_WORD: Record<string, CtaVoiceFile> =
 export const CTA_HOOK_COPY = {
   eyebrow: 'COVERED UNTIL TOMORROW',
   big: ['PRO IS READING', 'THESE DIGITS NOW'] as const,
-  sub: 'BEFORE THE DRAW · 40+ STATES & PROVINCES',
+  sub: 'BEFORE THE DRAW · 42 STATES & PROVINCES',
 };
 
 // MKT-91 (2026-10-19, OPERATOR RULING: "in the verify public and allday public

@@ -11,7 +11,7 @@ const DAY = '2026-12-13';
 const publicCaption = (body: string) => `Free board every morning: ${FREE}\n\n${body}\n\n${HASHTAGS}`;
 const rows = [
   { kind: 'allday_free', reel_date: DAY, caption: "Today's All-Day board is live 🔆 Six signals, every session, coast to coast.", video_path: 'allday_free/20261213/allday_free_20261213.mp4' },
-  { kind: 'allday_public', reel_date: DAY, caption: publicCaption('Six signals a day. Published before the draw and checked after it.'), video_path: 'allday_public/20261213/allday_public_20261213.mp4' },
+  { kind: 'allday_public', reel_date: DAY, caption: publicCaption("Today's six signals, posted before the draw and checked after it."), video_path: 'allday_public/20261213/allday_public_20261213.mp4' },
   { kind: 'verify', reel_date: '2026-12-12', caption: "Every signal on yesterday's board went up before the draw and got checked after.", video_path: 'verify/20261212/verify_reel_20261212.mp4' },
   { kind: 'record_public', reel_date: DAY, caption: publicCaption('The last thirty days, one strip.'), video_path: null },
 ];
@@ -45,8 +45,8 @@ describe('YouTube titles (E2)', () => {
 
 describe('YouTube description', () => {
   it('is the public body + the free link + #Shorts + the two tags, and passes tier 1', () => {
-    const t = buildBufferTexts(rows[1], cfg, DAY);
-    expect(t.ytDescription).toBe(`Six signals a day. Published before the draw and checked after it.\n\nFree board every morning: ${FREE}\n\n#Shorts ${HASHTAGS}`);
+    const t = buildBufferTexts(rows[1], cfg, DAY, false);
+    expect(t.ytDescription).toBe(`Today's six signals, posted before the draw and checked after it.\n\nFree board every morning: ${FREE}\n\n#Shorts ${HASHTAGS}`);
     expect(t.lint.ytDescription).toEqual({ ok: true, problems: [] });
   });
   it('blocks a price, Pro, a second link, a session word and a pick-formatted number', () => {
@@ -62,7 +62,7 @@ describe('YouTube description', () => {
 
 describe('Instagram caption', () => {
   it('swaps the link line for the bio line and carries no URL', () => {
-    const t = buildBufferTexts(rows[1], cfg, DAY);
+    const t = buildBufferTexts(rows[1], cfg, DAY, false);
     expect(t.igCaption.startsWith(IG_LINK_LINE)).toBe(true);
     expect(t.igCaption).not.toMatch(/https?:/);
     expect(t.igCaption.endsWith(HASHTAGS)).toBe(true);
@@ -90,7 +90,7 @@ describe('Facebook caption and first comment', () => {
     expect(t.lint.firstComment?.ok).toBe(true);
   });
   it('does not double a link line or tag line the stored caption already has', () => {
-    expect(captionBody(rows[1].caption)).toBe('Six signals a day. Published before the draw and checked after it.');
+    expect(captionBody(rows[1].caption)).toBe("Today's six signals, posted before the draw and checked after it.");
     const t = buildBufferTexts(rows[1], cfg, DAY, false);   // the switch-off texts
     expect(t.fbCaption.match(/Free board every morning:/g)).toHaveLength(1);
     expect(t.fbCaption.match(/#DataAnalysis/g)).toHaveLength(1);

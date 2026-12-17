@@ -105,8 +105,9 @@ export const RECORD_BODY_LINES = ['SIX SIGNALS · GRADED THE SAME DAY', '42 STAT
 /** ENG-BOARD-FREEZE-01 P2-LINT (9/21, approved): when EVERY board in the
  *  30-day window (3 scopes × 30 days) has a pre-cutoff timestamp, the body
  *  line takes this form automatically; any failure falls back to
- *  RECORD_BODY_LINES with the failing keys in a NOTE. Never an abort. */
-export const RECORD_BODY_LINES_P2 = ['SIX SIGNALS · POSTED BEFORE THE DRAW', '42 STATES & PROVINCES'] as const;
+ *  RECORD_BODY_LINES with the failing keys in a NOTE. Never an abort.
+ *  2026-12-17 (CAPTION-FIX-1): "before the draw" is never said of the record (R-C, amended 12/16), so both forms read the same. */
+export const RECORD_BODY_LINES_P2 = ['SIX SIGNALS · GRADED THE SAME DAY', '42 STATES & PROVINCES'] as const;
 /** The G4 cutoff (10:00 ET midday/allday, 18:00 ET evening). */
 export const RECORD_CUTOFF_ET_HOUR: Record<string, number> = { midday: 10, allday: 10, evening: 18 };
 

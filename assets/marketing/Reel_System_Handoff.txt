@@ -1,12 +1,20 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-17 · v7.92
+Content Agent Handoff · 2026-12-17 · v7.93
 ================================================================================
 CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
+v7.93 (2026-12-17, midday Eastern) — CAPTION-FIX-1: "BEFORE THE DRAW" IS SAID OF TODAY'S BOARD ONLY; "42", NEVER "40+". CAPTION CHANGE.
+  No caption, YouTube text, brief text or hook card says "before the draw" of every day, every board or the record (R-C, amended
+  12/16). Lines about yesterday's board drop it too. "40+ states and provinces" is now "42 states and provinces" everywhere,
+  hook cards included. Two blocking lints hold both. Older mentions of "40+" below are history.
+  Instagram and YouTube keep the web app line with hitmasterzk.com as plain text; "link in bio" is not used; YouTube carries no Pro
+  week line. "Copy IG caption", "Copy YT description" and the reel caption now agree. First used by the 12/18 run.
+  OPEN: the Pro end card video still reads "EVERY BOARD. BEFORE THE DRAW."; it needs a rebuild.
+
 v7.92 (2026-12-17, late morning Eastern) — BOTH RED HAND-OFF ALERTS START AT 10:00 AM EASTERN. NO CAPTION CHANGE.
   Operator: "Just reset the alerts to go off only after 10am." The "Nothing handed off today" alert (was 9:15 AM) and the "Pro not
   posted today" alert (was 9:30 AM) both start at 10:00 AM ET; nothing shows before. The device reminder and the calendar alarm

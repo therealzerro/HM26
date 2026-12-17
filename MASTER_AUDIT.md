@@ -432,6 +432,13 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Samples:** 11 kinds rendered (allday_pro/free/public, midday/evening free+pro, verify_reel, verify_public, verify_midday, record_public). Sheets: `docs/reel_web_02/all_kinds_last_card.png`, `all_kinds_app_beat.png`.
 - **LEDGER CHECK:** "18+ only." wording; Pro room caption without the offer; Free group and Pro links leave the caption (one link); IG/YT texts carry no block; the old end-card overlay removed; the beat is cropped to the rows.
 
+### CAPTION-FIX-1 — "BEFORE THE DRAW" IS SAID OF TODAY'S BOARD ONLY; 42, NEVER "40+" (Ledger 12/17 11:25 AM, operator's yes) — DONE 2026-12-17
+- **R-C sweep.** Every reel caption, YouTube set, brief text, weekly caption, the caption bank and the captions PDF: no line says it of every day, every board or the record. Lines about yesterday's board drop it too: a template cannot know that board was on time. The record reel's second body line reads as the first (graded the same day).
+- **"40+" is now 42** in all of them, the hook cards and the verify reel's two tiles ("42 STATES + PROVINCES").
+- **Two blocking lints** in `lib/social/brandLint.ts`: `no-40-plus`, and `no-habit-before-draw` (captions and briefs only). 488 caption texts over 28 days: 0 breaks. The December price notice is pinned word for word and exempt; it ends 12/19.
+- **Instagram and YouTube keep the web app line.** The Reels screen's caption had it and "Copy IG caption" / "Copy YT description" took it out, so what was posted depended on which one was copied. Now all carry it: address as plain text, no "link in bio", no Pro week line on YouTube (tier 1). Same switch as Facebook (`FB_SITE_LINK_LIVE`); off = the old texts.
+- **Left, for a ruling:** the pre-rendered Pro end card reads "EVERY BOARD. BEFORE THE DRAW." (a video file, needs a rebuild); the same habit claim is on three site pages (`/`, `/today/`, `/free/`).
+
 ### CTA-2 item 9 (2026-12-17) — BUILT ON `day-1217`, MIGRATION IS A DRAFT, NOTHING PUBLISHED
 - **Invites** (`supabase/migrations/2026_12_17_cta2_invites.sql`, needs the ladder migration first). One link per member, on My account: the sign-in page with the member's tag. The tag rides on the sign-up, so only a NEW account counts. When the friend has opened the app on 3 separate days (Eastern), both get 30 days of Pro. Nothing in it reads plays or matches.
 - The month starts after any Pro time already held. A Facebook subscriber's Pro has no end, so theirs waits and starts when that ends. Operator and test accounts neither give nor get one. The friend's days are deleted once counted; nobody else's are kept.

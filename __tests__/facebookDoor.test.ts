@@ -59,7 +59,10 @@ describe('5a: the Free group link leaves the post; the web app line goes in the 
       expect(t.lint.firstComment!.problems.filter(p => !p.startsWith("join-link-not-live"))).toEqual([]);
     }
     expect(build('midday_pro', true)).toEqual(build('midday_pro', false));
-    expect(build('allday_public', true).ytDescription).toBe(build('allday_public', false).ytDescription);
+    // CAPTION-FIX-1 (Ledger 12/17 11:25 AM): YouTube carries the web app line and the site's address in place of the Free group link.
+    const yt = build('allday_public', true).ytDescription!;
+    expect(yt).not.toContain(FREE); expect(yt.match(/hitmasterzk\.com\S*/gi)).toEqual(['hitmasterzk.com']);
+    expect(build('allday_public', false).ytDescription).toContain(FREE);
   });
   test('the body helper drops a pointer line whole and keeps the sentence of any other', () => {
     expect(withoutFreeLink(`Full reports, free: ${FREE}\n\nThe brief.\n\n👇 ${FREE}`, true)).toBe('The brief.');

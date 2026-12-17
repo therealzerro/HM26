@@ -110,15 +110,16 @@ describe('site and join page: the first door while the window is open, word list
 });
 
 describe('Facebook: one line, only with the switch on', () => {
-  it('reels: the end card\'s last line swaps only while the window is open, read when the plates are drawn; closed on any error', () => {
-    const { REEL_CARD_PRO_WEEK, REEL_CARD_LINES } = require('../constants/searchSite');
-    expect(REEL_CARD_PRO_WEEK).toBe('7 DAYS OF EVERYTHING, FREE');
-    expect(REEL_CARD_LINES[2]).toBe('LOG IN FREE');
+  it('reels (REEL-WEB-02): the last card carries the offer line only while the window is open, read when the plates are drawn; closed on any error', () => {
+    const { endCardLines } = require('../scripts/reel-web-tail');
+    expect(endCardLines(true)).toEqual(['THE WEB APP IS OPEN', 'hitmasterzk.com', 'SIGN IN FREE', '7 DAYS OF PRO FREE']);
+    expect(endCardLines(false)).toEqual(['THE WEB APP IS OPEN', 'hitmasterzk.com', 'SIGN IN FREE']);
+    expect(read('scripts/reel-web-tail.ts')).toContain("process.env.REEL_PRO_WEEK !== '0' && await proWeekOpenNow()");
     const r = read('scripts/reel-web-line.ts');
-    expect(r).toContain("await proWeekOpenNow()) ? REEL_CARD_PRO_WEEK : REEL_CARD_LINES[2]");
     expect(r).toMatch(/catch \{ return false; \}/);
-    // the plates are drawn only when webLine() runs, which is only with FB_SITE_LINK_LIVE (or the preview flag)
-    expect(r).toContain('if (!FB_SITE_LINK_LIVE && !WEB_LINE_PREVIEW) return null;');
+    // the plates are drawn only when the switch is on (or the preview flag)
+    expect(r).toContain('export const webLineOn = (): boolean => FB_SITE_LINK_LIVE || WEB_LINE_PREVIEW;');
+    expect(r).toContain('if (!webLineOn()) return;');
   });
   it('the line, only while the window is open, and only with the switch', () => {
     expect(PRO_WEEK_CAPTION).toBe('The web app is open. 7 days of everything, free.');

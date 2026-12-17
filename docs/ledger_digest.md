@@ -8,6 +8,19 @@ Audit list up to 2026-12-16.
 
 Standing rule (operator's word, Ledger 12/16 5:15 PM ET): work is pushed when the suite is green and NOT published one piece at a time. The operator runs this list in this order on the evening of 12/17. Each step names the commit that needs it and the check to run after it. Updated with every push. Last update: console member requests (OPS-15 E), 12/17.
 
+**TONIGHT — Ledger 12/17 2:35 AM, items 1 and 2. In this order; each on the operator's word in the session unless marked done.**
+
+| Step | What | Whose hand | Check after it | Way back |
+|---|---|---|---|---|
+| T0 | ✅ APPLIED 12/17 08:35 UTC (operator pre-cleared; history 20261217083550). Migration `2026_12_17_profile1_photo_storage.sql`: bucket `member-photos` private, 64 KB, WebP/JPEG; 4 owner-only policies | done | bucket private; 4 policies, all signed-in, all with the owner check | rollback block in the file |
+| T1 | Migration `2026_12_17_profile1_support.sql` (Contact support: table `member_support`, send 5 a day, console list/done; the member page counts it) | Claude Code, on his yes | anon/authenticated cannot read the table; send needs sign-in; console functions service only | rollback block in the file |
+| T2 | Deploy `console-pro` (adds `support_list`, `support_done`) | Claude Code, on his yes | verify_jwt on; signed-out 401 | redeploy the previous version |
+| T3 | `member-deploy` from `main`, target test (PROFILE-1 Profile screen) | operator, browser | Profile: photo/initials, Member since, plan line; Contact Support opens the form; no mail link | re-run from `5408751` |
+| T4 | `console-deploy` from `main` (REQUESTS: Messages from members) | operator, browser | the section lists messages (or says its migration is not applied) | re-run from `9f1251d` |
+| T5 | Reels: nothing to publish. The operator's next `reel:daily` run carries the caption block, the app beat and the last card | operator, as always | captions: one link, 18+ line; last card on each reel | revert the REEL-WEB-02 commit; `FB_SITE_LINK_LIVE` off removes them with the other Facebook site lines |
+| T6 | SE1: merge `seo-1` into `main` after FIX-1/FIX-2 pass at 390 (operator pre-cleared); the site republishes from main | Claude Code, then `site-deploy` by the operator | four search pages: Pro-week door + Facebook group as the second link | revert the merge |
+| — | Templates to paste: none new tonight | — | — | — |
+
 | Step | What | Needed by | Check after it |
 |---|---|---|---|
 | 1 | Facebook lines and the join link ON, on his word the evening of 12/17. He asks for a sign-in link on the join page and opens it on his phone; then Claude Code runs `npm run launch:check -- --link-arrived --sent=<console count> --turn-on`, which flips the switch only if every line passes, and pushes. Comes first so steps 3 and 4 carry it. | launch | `npm run check:search-site` passes; `facebookDoor.test.ts` green; the 12/18 morning captions carry the join address only |

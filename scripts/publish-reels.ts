@@ -40,6 +40,9 @@ import { config as loadEnv } from 'dotenv';
 import { execSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
+import { withWebApp } from '../lib/social/webAppCaption';
+import { FB_SITE_LINK_LIVE } from '../constants/searchSite';
+import { proWeekOpenNow } from './reel-web-line';
 import { buildReelCaption, fetchReceiptsData, fetchSamedayFacts, receiptsToFacts, shiftDate, kindNeedsReceipts, ReceiptsData, ReelCaptionKind, SamedayCtx, RecordCtx } from './reel-captions';
 import { fetchCaptionMetaRows, v2Draft, isV2Live, captionDayFor, captionMetaFor, type CaptionMetaRow, type CaptionMetaPair } from './reel-caption-v2';
 import { formatCaptionMeta, tierForKind, type CaptionFacts } from '../lib/social/captionAssembler';
@@ -347,13 +350,17 @@ async function buildCaptions(kinds: Kind[]): Promise<Record<string, CaptionSet>>
     return d;
   };
 
+  // REEL-WEB-02: the web app block and the one link (lib/social/webAppCaption.ts). The Pro week line follows the same
+  // window the site reads (public.pro_week_window); closed on any read error.
+  const proWeek = FB_SITE_LINK_LIVE ? await proWeekOpenNow() : false;
+  console.log(`[publish-reels] captions: web app block ${FB_SITE_LINK_LIVE ? 'ON' : 'off'}${FB_SITE_LINK_LIVE ? `, Pro week line ${proWeek ? 'ON (offer open)' : 'off (offer closed)'}` : ''}`);
   const out: Record<string, CaptionSet> = {};
   for (const k of kinds) {
     const free = v2(k);
     const pro = k === 'verify' ? v2('verify_pro') : null;
     out[k] = {
-      caption: (free ? free.text : subUrl(buildReelCaption(k, isoDate, receipts, k === 'verify_midday' ? sameday : null, k === RECORD_KIND ? record : null))) + tripleCaptionSuffix(k),
-      caption_pro: k === 'verify' ? (pro ? pro.text : buildReelCaption('verify_pro', isoDate, receipts)) : null,
+      caption: withWebApp((free ? free.text : subUrl(buildReelCaption(k, isoDate, receipts, k === 'verify_midday' ? sameday : null, k === RECORD_KIND ? record : null))) + tripleCaptionSuffix(k), { kind: k, proWeek }),
+      caption_pro: k === 'verify' ? withWebApp(pro ? pro.text : buildReelCaption('verify_pro', isoDate, receipts), { kind: 'verify_pro', proWeek }) : null,
       caption_meta: captionMetaFor(free?.meta, pro?.meta),
     };
   }

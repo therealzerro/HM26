@@ -1,37 +1,46 @@
 /**
- * LAUNCH-1 section 5b: "WEB APP OPEN" in the first three seconds of every reel, and the three lines on its end card. Typed text.
- * Built by every assembler through webLine(); null while FB_SITE_LINK_LIVE is off, and then the reel is made exactly as before.
+ * LAUNCH-1 section 5b: "WEB APP OPEN" in the first three seconds of every reel. Typed text.
+ * REEL-WEB-02 (Ledger 12/17 2:35 AM): the reel then ENDS on two new beats, appended by webTail() after the assembler's encode:
+ *   2.5 s of the real web app (Results, every state: scripts/reel-web-tail.ts films the built web app with the day's rows)
+ *   2.5 s last card: the site address large, "SIGN IN FREE", and "7 DAYS OF PRO FREE" while the launch offer is open.
+ * The three lines that used to sit on each reel's own end card are gone: the new last card says it.
+ * Built by every assembler; null / no-op while FB_SITE_LINK_LIVE is off, and then the reel is made exactly as before.
  *   --web-line-preview on an assembler   builds one with the lines into a file of its own name, whatever the switch says
- *   npx tsx scripts/reel-web-line.ts <open.png> <card.png>   draws the two plates
+ *   npx tsx scripts/reel-web-line.ts <open.png>   draws the opening plate
  */
 import { chromium } from 'playwright';
 import { execSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { FB_SITE_LINK_LIVE, REEL_CARD_LINES, REEL_CARD_PRO_WEEK, REEL_OPEN_LINE } from '../constants/searchSite';
+import { FB_SITE_LINK_LIVE, REEL_OPEN_LINE } from '../constants/searchSite';
 
 export const OPEN_UNTIL = 3.0;
-/** The end card's own words have settled this long after it arrives; the three lines come in then. */
-export const CARD_AFTER = 2.6;
+/** The two appended beats, seconds each. */
+export const TAIL_BEAT = 2.5;
 export const WEB_LINE_PREVIEW = process.argv.includes('--web-line-preview');
 export const webLineSuffix = WEB_LINE_PREVIEW ? '_webline_preview' : '';
+export const webLineOn = (): boolean => FB_SITE_LINK_LIVE || WEB_LINE_PREVIEW;
 
-/** The two overlays as a graph: `video` in, `out` out. Pure: tested. */
-export function webLineGraph(first: number, video: string, out: string, total: number, cardAt: number): string {
-  const at = +(cardAt + CARD_AFTER).toFixed(2);
-  if (at > total - 1.5) throw new Error(`ABORT: the end card is too short for the web app lines (card at ${cardAt}s of ${total}s).`);
+/** The opening overlay as a graph: `video` in, `out` out. Pure: tested. */
+export function webLineGraph(first: number, video: string, out: string): string {
   return `[${first}:v]format=rgba,fade=t=out:st=${(OPEN_UNTIL - 0.25).toFixed(2)}:d=0.25:alpha=1[wlo];` +
-    `[${first + 1}:v]format=rgba,fade=t=in:st=${at}:d=0.35:alpha=1[wlc];` +
-    `[${video}][wlo]overlay=0:0:enable='lt(t,${OPEN_UNTIL})'[wl1];[wl1][wlc]overlay=0:0:enable='gte(t,${at})',format=yuv420p[${out}];`;
+    `[${video}][wlo]overlay=0:0:enable='lt(t,${OPEN_UNTIL})',format=yuv420p[${out}];`;
 }
 
-/** Null while the switch is off. `first` is the number of inputs the assembler already has: these two come after them. */
-export function webLine(total: number, cardAt: number, first: number, video: string, dir: string): { inputs: string; graph: string; out: string } | null {
-  if (!FB_SITE_LINK_LIVE && !WEB_LINE_PREVIEW) return null;
-  const open = join(dir, '_webline_open.png'), card = join(dir, '_webline_card.png');
-  execSync(`npx tsx scripts/reel-web-line.ts "${open}" "${card}"`, { stdio: 'inherit' });
-  return { inputs: [open, card].map(f => `-loop 1 -framerate 60 -t ${total} -i "${f}" `).join(''), graph: webLineGraph(first, video, 'wlv', total, cardAt), out: 'wlv' };
+/** Null while the switch is off. `first` is the number of inputs the assembler already has: this one comes after them.
+ *  `total` and `cardAt` are kept for the callers; the end card is no longer drawn over. */
+export function webLine(total: number, _cardAt: number, first: number, video: string, dir: string): { inputs: string; graph: string; out: string } | null {
+  if (!webLineOn()) return null;
+  const open = join(dir, '_webline_open.png');
+  execSync(`npx tsx scripts/reel-web-line.ts "${open}"`, { stdio: 'inherit' });
+  return { inputs: `-loop 1 -framerate 60 -t ${total} -i "${open}" `, graph: webLineGraph(first, video, 'wlv'), out: 'wlv' };
+}
+
+/** REEL-WEB-02: append the web app beat and the last card to a finished reel, in place (tags kept). No-op while the switch is off. */
+export function webTail(out: string, isoDate: string): void {
+  if (!webLineOn()) return;
+  execSync(`npx tsx scripts/reel-web-tail.ts "${out}" ${isoDate}`, { stdio: 'inherit' });
 }
 
 /** PRO-WEEK-1: is the launch offer window open now (public.pro_week_window, the app's public key)? Closed on any error. */
@@ -45,19 +54,15 @@ export async function proWeekOpenNow(): Promise<boolean> {
   } catch { return false; }
 }
 
-async function draw(open: string, card: string): Promise<void> {
+async function draw(open: string): Promise<void> {
   const font = resolve('node_modules/@expo-google-fonts/jetbrains-mono/700Bold/JetBrainsMono_700Bold.ttf');
   if (!existsSync(font)) throw new Error('ABORT: JetBrains Mono is missing.');
   const page = (body: string) => `<!doctype html><html><head><style>@font-face{font-family:JBM;src:url('file://${font}');font-weight:700}
     html,body{margin:0;width:1080px;height:1920px;background:transparent;font-family:JBM;font-weight:700;color:#fff;text-align:center}
     .p{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;background:rgba(8,10,22,.86);border-radius:16px}</style></head><body>${body}</body></html>`;
-  const [a, b] = REEL_CARD_LINES;
-  const c = process.env.REEL_PRO_WEEK === '1' || (process.env.REEL_PRO_WEEK !== '0' && await proWeekOpenNow()) ? REEL_CARD_PRO_WEEK : REEL_CARD_LINES[2];
-  console.log(`web app line: end card "${c}"`);
   const sheets: [string, string][] = [
     // Lower third, above the place Facebook prints the caption.
     [open, `<div class="p" style="top:1462px;padding:22px 34px;border:2px solid #2BFFD0;font-size:38px;letter-spacing:2px">${REEL_OPEN_LINE}</div>`],
-    [card, `<div class="p" style="top:1496px;padding:22px 44px"><div style="font-size:32px;letter-spacing:4px;color:#2BFFD0">${a}</div><div style="font-size:50px;letter-spacing:3px;margin:10px 0">${b}</div><div style="font-size:32px;letter-spacing:4px;color:#FBBF24">${c}</div></div>`],
   ];
   const browser = await chromium.launch();
   for (const [file, html] of sheets) {
@@ -70,4 +75,4 @@ async function draw(open: string, card: string): Promise<void> {
   }
   await browser.close();
 }
-if (require.main === module) void draw(process.argv[2], process.argv[3]).catch(e => { console.error(String(e)); process.exit(1); });
+if (require.main === module) void draw(process.argv[2]).catch(e => { console.error(String(e)); process.exit(1); });

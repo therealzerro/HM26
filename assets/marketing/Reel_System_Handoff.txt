@@ -1,12 +1,34 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-16 · v7.90
+Content Agent Handoff · 2026-12-17 · v7.91
 ================================================================================
 CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
+v7.91 (2026-12-17, early morning Eastern) — REEL-WEB-02: THE WEB APP IS OPEN. CAPTION CHANGE ON EVERY REEL. NOTHING POSTS ITSELF.
+  CORRECTION TO THE RECORD: reels are not automatic. The operator runs assembly (npm run reel:daily) and posts every reel by
+  hand. Nothing in this system posts a reel. "Automatic" below means only steps inside a run the operator started.
+  1. Captions, all kinds: every caption ends with the web app block, then the hashtags if any:
+       "The HitMaster web app is open. Sign in free: today's six, every state's results, and your own record."
+       "7 days of Pro free. No card. Ends by itself."   (only while the launch offer window is open; same window the site reads)
+       hitmasterzk.com
+       "18+ only."
+     Pro room kinds (allday_pro, midday_pro, evening_pro, the Pro verify caption): "Sign in with the email you subscribed with:
+     today's boards, every state's results, and your own record." and no offer line. ONE link per caption: the site's home
+     address. The Free group link and the Pro subscribe link leave the caption; a line that only pointed at one goes whole.
+     The lint now lets the site's home address through on Facebook captions and Page text only, while FB_SITE_LINK_LIVE is on.
+     Any path, the member app, a pages.dev address, Instagram and YouTube: still blocked. (Supersedes v7.88 item 3's last line.)
+  2. Every reel now ENDS on two new beats (scripts/reel-web-tail.ts), appended after the assembler's encode:
+       2.5 s of the real web app: its Results screen, every state, filmed from the built web app with the day's own rows,
+       cropped to the rows (the screen's title, day picker and column heads are not filmed);
+       2.5 s last card: one covered tile, "THE WEB APP IS OPEN", hitmasterzk.com large, SIGN IN FREE, and
+       "7 DAYS OF PRO FREE" while the offer is open. No figure, no claim.
+     The three lines that sat on each reel's own end card are gone; the 3-second opening line stays.
+  3. Buffer: the Page caption carries the block; the Instagram caption and YouTube text are built without it.
+  No engine change. No regen.
+
 v7.90 (2026-12-16, late morning Eastern) — CAPTION CHANGE: THE 30-DAY RECORD FAMILY.
   "Posted before the draw" is off every record_public caption and title (operator, 12/16): some past boards were
   completed after their draws, and all graded boards now count. Do not put it back on any line about the record or a
@@ -1894,7 +1916,7 @@ reels")
   already up before this shipped): allday (5-7-3 = #6), midday (#6), evening
   (#5), each 19.000s with hm_triple=5-7-3; midday --redact renders with NO
   tag and no fire. The first LIVE burning reels are the next triple day's
-  reel:daily — nothing to do, it fires by itself.
+  reel:daily the operator runs — nothing extra to do; the fire is built in that run.
 
   TESTS: __tests__/reelTriple.test.ts (law identity · palette hue ≤ 28° ·
   copy lint tiers 2 + 4 · flicker pattern · ranks per scope on the 10/16
@@ -7697,7 +7719,7 @@ on the 6.33s members) and the reel runs up to 34.53s.
   median. Every one of the three assets is PINNED, NOT POOLED — the standing
   beat and the "same day" lines are false on any routine reel.
 
-4. AFTER ASSEMBLY — THE AUTOMATIC PUBLISH CHAIN
+4. AFTER ASSEMBLY — THE UPLOAD CHAIN (inside the run the operator starts; it uploads, it never posts)
 --------------------------------------------------------------------------------
 Per reel, three finals are produced and uploaded (working files stay local):
   - 9:16 master        e.g. allday_pro_20260727.mp4 / verify_reel_20260726.mp4

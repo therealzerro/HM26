@@ -136,6 +136,12 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
       return { account: 'A1B2C3D4', removed: { profiles: 1, pro_entitlements: 1, member_plays: 3, web_leads: 1 } };
     },
     listFind: async (email: string) => (/@/.test(email) ? { found: true as const, id: 41, email: email.trim().toLowerCase(), joined: '2026-11-19T12:00:00Z', unsubscribed_at: null, source_page: 'join', source_tag: null } : { found: false as const }),
+    supportList: async () => [
+      { id: 3, created_at: '2026-12-17T13:05:00Z', topic: 'signin' as const, body: 'The link opens but I am not signed in.', email: member(1).email, account: 'B2C3D4E5', status: 'open' as const, done_at: null },
+      { id: 2, created_at: '2026-12-17T12:40:00Z', topic: 'email_change' as const, body: 'Please change my email to the new address I use now.', email: member(0).email, account: 'A1B2C3D4', status: 'open' as const, done_at: null },
+      { id: 1, created_at: '2026-12-16T20:10:00Z', topic: 'results' as const, body: 'Ohio evening is missing.', email: member(2).email, account: 'C3D4E5F6', status: 'done' as const, done_at: '2026-12-16T21:00:00Z' },
+    ],
+    supportDone: async (id: number) => ({ done: id }),
     listRemove: async (id: number, what: 'unsubscribe' | 'delete', reason: string) => { need(reason); return { done: what, id }; },
     list: async () => {
       const n = Array.from({ length: 41 }, (_, i) => i);

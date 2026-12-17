@@ -1,0 +1,58 @@
+/**
+ * REEL-WEB-02 (Ledger 12/17 2:35 AM ET): every reel caption says the web app is open.
+ *
+ * While FB_SITE_LINK_LIVE is on, a caption ends with the web app block and carries ONE link: the site's home address.
+ * Every other link in it (the Free group, the Pro subscribe link, the join host) leaves, and a line that only pointed
+ * at one goes whole. Off: the caption is unchanged.
+ *
+ *   Free and public reels: the web app line, the Pro week line while the launch offer is open, the address, 18+.
+ *   Pro room reels (already Pro): the Pro room line, the address, 18+. No offer line.
+ *
+ * LEDGER CHECK (flagged on #3): the 18+ line is "18+ only." — the site's help line names gambling, which the brand voice
+ * keeps off Meta.
+ */
+import { FB_SITE_LINK_LIVE, SEARCH_SITE_HOST } from '../../constants/searchSite';
+
+export const WEB_APP_CAPTION = {
+  open: "The HitMaster web app is open. Sign in free: today's six, every state's results, and your own record.",
+  pro: "The HitMaster web app is open. Sign in with the email you subscribed with: today's boards, every state's results, and your own record.",
+  proWeek: '7 days of Pro free. No card. Ends by itself.',
+  link: SEARCH_SITE_HOST,
+  age: '18+ only.',
+} as const;
+
+/** The reel kinds posted in the Pro room. Their readers are Pro already. */
+export const PRO_ROOM_KINDS: ReadonlySet<string> = new Set(['allday_pro', 'midday_pro', 'evening_pro', 'verify_pro']);
+
+export function webAppBlock(o: { proRoom: boolean; proWeek: boolean }): string {
+  return [o.proRoom ? WEB_APP_CAPTION.pro : WEB_APP_CAPTION.open, ...(!o.proRoom && o.proWeek ? [WEB_APP_CAPTION.proWeek] : []), WEB_APP_CAPTION.link, WEB_APP_CAPTION.age].join('\n');
+}
+
+const URL_RE = /(?:https?:\/\/|www\.)[^\s)]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|dev|app|io)(?:\/[^\s)]*)?/gi;
+const HASHTAGS = /^(?:\s*#\w+)+\s*$/;
+
+/** The caption with every link taken out: a line that was only a pointer goes whole. Pure: tested. */
+export function withoutLinks(text: string): string {
+  return text.split('\n').flatMap(l => {
+    if (!l.match(URL_RE)) return [l];
+    const rest = l.replace(URL_RE, '').replace(/[\s:→👇👉.,-]+$/u, '').trim();
+    // nothing left, or only a lead-in that ended in a colon or an arrow ("Join the Pro room:", "Free board every morning:")
+    if (!rest || /[:→👇👉]\s*$/u.test(l.replace(URL_RE, '').trim()) && !/[.!?]\s*\S/.test(rest)) return [];
+    return [l.replace(new RegExp(`[\\s:→👇👉]*${URL_RE.source}`, 'giu'), '').replace(/\s+$/, '').replace(/([^.!?])$/, '$1.')];
+  }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/** The caption without the web app block (for Instagram and YouTube, which keep the strict rule). Pure: tested. */
+export function stripWebApp(text: string): string {
+  const ours = new Set<string>([WEB_APP_CAPTION.open, WEB_APP_CAPTION.pro, WEB_APP_CAPTION.proWeek, WEB_APP_CAPTION.link, WEB_APP_CAPTION.age]);
+  return text.split('\n').filter(l => !ours.has(l.trim())).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/** The caption the operator posts. Off (or a YouTube text): unchanged. */
+export function withWebApp(text: string, o: { kind: string; proWeek: boolean; live?: boolean }): string {
+  if (!(o.live ?? FB_SITE_LINK_LIVE)) return text;
+  const lines = withoutLinks(text).split('\n');
+  const tags = lines.length && HASHTAGS.test(lines[lines.length - 1]) ? lines.pop()! : null;
+  const body = lines.join('\n').trim();
+  return [body, webAppBlock({ proRoom: PRO_ROOM_KINDS.has(o.kind), proWeek: o.proWeek }), ...(tags ? [tags] : [])].filter(Boolean).join('\n\n');
+}

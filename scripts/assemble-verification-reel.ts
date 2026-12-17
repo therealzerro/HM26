@@ -31,7 +31,7 @@ import { HOOK_DUR, HOOK_DISSOLVE, VERIFY_PUBLIC_COLD_OPEN_FROM, PUBLIC_MIN_VERIF
 import { probeStrikeOverlay, strikeFilter } from './strike-config';
 import { resolveEndcard } from './reel-endcard';
 import { CHIP_LABELS } from './intro-chip-config';
-import { webLine, webLineSuffix } from './reel-web-line';
+import { webLine, webLineSuffix, webTail } from './reel-web-line';
 import { join, resolve } from 'node:path';
 import { probeAnchorIntro, INTRO_DISSOLVE, INTRO_VO_LEAD } from './reel-intro';
 import { resolveCarrier, audioDur } from './reel-carrier';
@@ -453,6 +453,7 @@ sh(
   `-map "[${wl ? wl.out : 'v'}]" -map "[a]" -t ${total} -r 60 -c:v libx264 -profile:v high -crf 18 -pix_fmt yuv420p ` +
   `-c:a aac -ar 48000 -movflags +faststart "${out}"`,
 );
+webTail(out, `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}`);   // REEL-WEB-02: the web app beat and the last card; no-op while the switch is off
 
 // 3. 1:1 feed cut — RETIRED (MKT-39 addendum, operator, 2026-07-31): zero
 // logged use across 48 posts; consumers are all null-tolerant. See the

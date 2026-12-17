@@ -42,7 +42,7 @@ import { REEL_SCOPES, parseScopeFlag, parseVariantFlag, parseSkipVariantFlag, po
 import { PRO_ROOM_FROM, PRO_ROOM_STAMP_EYEBROW, isSealedKind } from './pro-room-config';
 import { assertBodyDate, assertBodyRedaction, assertBodyPublic, readTriple, readHookCount } from './reel-provenance';
 import { resolveEndcard } from './reel-endcard';
-import { webLine, webLineSuffix } from './reel-web-line';
+import { webLine, webLineSuffix, webTail } from './reel-web-line';
 import { CHIP_LABELS } from './intro-chip-config';
 import {
   HOOK_DUR, HOOK_DISSOLVE, CTA_CUT_KINDS, CTA_BOARD_DUR, CTA_VO_LEAD, CTA_VOICE_DEFAULT, CTA_VOICE_FILES, type CtaVoice,
@@ -660,6 +660,7 @@ for (const v of VARIANTS) {
     (stampHook ? `-metadata hm_stamp_hook="${PUBLIC_STAMP_HOOK_EYEBROW}" ` : ``) +
     `"${out}"`,
   );
+  webTail(out, isoDate);   // REEL-WEB-02: the web app beat and the last card; no-op while the switch is off
 
   // MKT-39 addendum (operator, 2026-07-31): the 1:1 feed cut is RETIRED from
   // assembly — 0 of 48 logged posts ever referenced one, and it was 37% of

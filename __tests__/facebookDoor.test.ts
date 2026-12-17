@@ -1,7 +1,7 @@
 /** LAUNCH-1 section 5: the Facebook door, one switch (FB_SITE_LINK_LIVE), off. */
 import fs from 'fs';
 import path from 'path';
-import { FB_SITE_LINK_LIVE, JOIN_HOST, JOIN_LINK_ON, REEL_CARD_LINES, REEL_OPEN_LINE, SEARCH_SITE_HOST, valveHits } from '@/constants/searchSite';
+import { FB_SITE_LINK_LIVE, JOIN_HOST, JOIN_LINK_ON, REEL_END_CARD, REEL_OPEN_LINE, SEARCH_SITE_HOST, SEARCH_SITE_ORIGIN, valveHits } from '@/constants/searchSite';
 import { SOCIAL_PRO_URL } from '@/constants/proOffer';
 import { buildBufferTexts } from '@/lib/social/bufferPlan';
 import { loginDoorLine, withoutFreeLink } from '@/lib/social/loginDoor';
@@ -21,16 +21,20 @@ describe('the web app line', () => {
   });
   test('says exactly the ordered words, and a caption still may not carry the address', () => {
     expect(REEL_OPEN_LINE).toBe(`WEB APP OPEN · ${SEARCH_SITE_HOST.toUpperCase()}`);
-    expect([...REEL_CARD_LINES]).toEqual(['THE WEB APP IS OPEN', SEARCH_SITE_HOST.toUpperCase(), 'LOG IN FREE']);
-    for (const live of [false, true]) expect(valveHits(REEL_OPEN_LINE, live).map(h => h.rule)).toEqual(['no-search-site-link']);
+    expect(REEL_END_CARD).toEqual({ eyebrow: 'THE WEB APP IS OPEN', host: SEARCH_SITE_HOST, signIn: 'SIGN IN FREE', proWeek: '7 DAYS OF PRO FREE' });
+    // REEL-WEB-02: with the switch on, the plain home address passes; with it off, nothing does
+    for (const live of [false, true]) expect(valveHits(REEL_OPEN_LINE, live, false).map(h => h.rule)).toEqual(['no-search-site-link']);
+    expect(valveHits(REEL_OPEN_LINE, true, true)).toEqual([]);
   });
-  test('shows for the first three seconds and on the end card, and refuses a card too short for it', () => {
-    const g = webLineGraph(7, 'vid', 'wlv', 30, 23.5);
-    expect(g).toContain("enable='lt(t,3)'"); expect(g).toContain("enable='gte(t,26.1)'"); expect(g).toContain('[8:v]');
-    expect(() => webLineGraph(7, 'vid', 'wlv', 30, 27)).toThrow('too short');
+  test('shows for the first three seconds only (REEL-WEB-02: the end card is no longer drawn over)', () => {
+    const g = webLineGraph(7, 'vid', 'wlv');
+    expect(g).toContain("enable='lt(t,3)'"); expect(g).not.toContain('gte(t,'); expect(g).not.toContain('[8:v]');
   });
-  test('every assembler carries it', () => {
-    for (const f of ['allday-reels', 'verification-reel', 'record-reel']) { const s = read(`scripts/assemble-${f}.ts`); expect(s).toContain('wl.inputs'); expect(s).toContain('wl.graph'); expect(s).toContain('wl.out'); }
+  test('every assembler carries it, and ends on the web app tail', () => {
+    for (const f of ['allday-reels', 'verification-reel', 'record-reel']) {
+      const s = read(`scripts/assemble-${f}.ts`); expect(s).toContain('wl.inputs'); expect(s).toContain('wl.graph'); expect(s).toContain('wl.out');
+      expect(s).toMatch(/\nwebTail\(out, |\n  webTail\(out, /);
+    }
   });
 });
 
@@ -44,10 +48,11 @@ describe('5a: the Free group link leaves the post; the web app line goes in the 
     expect(build('allday_free', false).fbCaption).toContain(FREE); expect(build('allday_free', false).firstComment).toContain(FREE);
     expect(withoutFreeLink(`Free group → ${FREE}`, false)).toContain(FREE);
   });
-  test('on: no link in the body, one web app link in the comment; the Pro link stays', () => {
+  test('on: one link in the body (REEL-WEB-02: the site\'s home address), one web app link in the comment; the Pro link stays', () => {
     for (const kind of ['allday_free', 'verify', 'verify_midday', 'allday_public']) {
       const t = build(kind, true);
-      expect(t.fbCaption).not.toMatch(/https?:|hitmasterzk\.com/i);
+      expect(t.fbCaption).not.toMatch(/https?:/i);
+      expect(t.fbCaption.match(/hitmasterzk\.com\S*/gi)).toEqual(['hitmasterzk.com']);
       expect(t.firstComment!.split(JOIN_HOST)).toHaveLength(2); expect(t.firstComment).not.toContain(FREE);
       expect(t.firstComment!.includes(PRO)).toBe(kind.startsWith('verify') && kind !== 'verify_public');
       // With the constant still off, the only thing the lint holds against the comment is the switch itself.
@@ -65,6 +70,9 @@ describe('5a: the Free group link leaves the post; the web app line goes in the 
     expect(JOIN_LINK_ON).toBe(true);   // PW8 2026-12-17: the operator turned both Facebook switches on; these pin the live state.
     expect(valveHits(loginDoorLine('fb_page', true)!, true)).toEqual([]);
     for (const s of [`https://${SEARCH_SITE_HOST}`, `app.${SEARCH_SITE_HOST}`, 'preview.hitmasterzk-app.pages.dev']) expect(valveHits(s, true)).toHaveLength(1);
+    // REEL-WEB-02: with the web app switch on, the site's home address passes; a path, a subdomain or a test host never does
+    for (const s of [`https://${SEARCH_SITE_HOST}`, `${SEARCH_SITE_HOST}/`, `www.${SEARCH_SITE_HOST}`, `Open it:\n${SEARCH_SITE_HOST}`]) expect([s, valveHits(s, true, true)]).toEqual([s, []]);
+    for (const s of [`${SEARCH_SITE_ORIGIN}/today/`, `app.${SEARCH_SITE_HOST}`, `x.${SEARCH_SITE_HOST}`, 'hitmasterzk dot com', `${SEARCH_SITE_HOST}.evil.io`, 'preview.hitmasterzk-app.pages.dev']) expect([s, valveHits(s, true, true).length]).toEqual([s, 1]);
   });
 });
 

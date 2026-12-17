@@ -97,6 +97,13 @@ export const COPY = {
     countsTitle: 'Pro weeks', totals: 'Started {s} · still running {r} · ended {e} · became paid Pro {p}',
     col: { day: 'Day', started: 'Started', ended: 'Ended', paid: 'Became paid' }, off: 'Not here yet: its migration is not applied.', none: 'None yet.',
   },
+  // PROFILE-1: messages from the member app's Contact support (and its "Change email" requests).
+  support: {
+    title: 'Messages from members', help: 'Sent from Profile, Contact support. Reply by email to the address shown. A change of email is done by hand: check the Pro roster first.',
+    off: 'Not here yet: its migration is not applied.', none: 'No messages.', done: 'Done', doneAt: 'done {date}',
+    topic: { signin: 'Sign-in', pro: 'Pro or payment', results: 'Results', other: 'Something else', email_change: 'Change email' } as Record<string, string>,
+    col: { when: 'When', who: 'From', topic: 'Topic', message: 'Message', status: '' },
+  },
   requests: {
     title: 'Member requests', help: 'One member at a time: their page, delete the account, or take an address off the list. Every change needs a reason and is logged.',
     q: 'Email or account id (8 characters)', open: 'Open', notFound: 'No single account matches. Use the full email or the 8-character id.',
@@ -105,7 +112,7 @@ export const COPY = {
     proHistory: 'Pro history', proCol: { source: 'From', status: 'Status', starts: 'Starts', ends: 'Ends' }, noPro: 'Never Pro.',
     onList: 'On the email list since {date}', offList: 'Not on the email list.', unsubscribed: ' (unsubscribed {date})',
     stored: 'Stored for this account', storedNames: { profiles: 'Home state', pro_entitlements: 'Pro history rows', pro_claims: 'Pro claims (with the Facebook name)',
-      member_signal_checks: 'Daily check counts', member_signup_source: 'Sign-up source', orders: 'Orders', member_plays: 'Played log entries', member_play_prefs: 'Played log settings',
+      member_signal_checks: 'Daily check counts', member_signup_source: 'Sign-up source', orders: 'Orders', member_plays: 'Played log entries', member_play_prefs: 'Played log settings', member_support: 'Messages to support',
       web_leads: 'Email list address' } as Record<string, string>,
     del: 'Delete this member', delHelp: 'Removes the account, its sign-in, and every row above. Keeps counts: one line with the month joined, state, source and whether ever Pro, with no email, id or name. Cannot be undone.',
     delConfirm: 'Type the account id {tag} to confirm', deleted: 'Deleted {tag}. Removed: {rows}.', internalNo: 'Operator and test accounts are not deleted here.',

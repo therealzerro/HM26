@@ -9,7 +9,8 @@
 -- "Personal rows" of a member (E1 removes all of them):
 --   auth.users (the account, its sign-in identities and sessions, by the auth schema's own cascade);
 --   by cascade from the account: profiles (home state), pro_entitlements (Pro history), pro_claims (incl. the Facebook name),
---     member_signal_checks, member_signup_source, orders and order_events, internal_accounts;
+--     member_signal_checks, member_signup_source, orders and order_events, internal_accounts,
+--     member_support (PROFILE-1, its own migration; counted below once that migration replaces member_personal_counts);
 --   by hand (no cascade): member_plays and member_play_prefs (the Played log), and the list address (web_leads) with
 --     the account's email.
 -- Kept: counts. member_deletions gets one row (when, joined month, state, source tag, whether ever Pro) so totals stay

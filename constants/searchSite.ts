@@ -32,21 +32,32 @@ export const FB_SITE_LINK_LIVE: boolean = true;
 /** LAUNCH-1 5c: the one switch also opens the join address, as a link, to the valve below. Nothing else it blocks changes. */
 export const JOIN_LINK_ON: boolean = JOIN_LINK_LIVE || FB_SITE_LINK_LIVE;
 export const REEL_OPEN_LINE = `WEB APP OPEN · ${SEARCH_SITE_HOST.toUpperCase()}`;
-export const REEL_CARD_LINES = ['THE WEB APP IS OPEN', SEARCH_SITE_HOST.toUpperCase(), 'LOG IN FREE'] as const;
-/** PRO-WEEK-1 (Ledger 12/16 10:18 PM): the end card's last line while the launch offer window is open. */
-export const REEL_CARD_PRO_WEEK = '7 DAYS OF EVERYTHING, FREE';
+/**
+ * REEL-WEB-02 (Ledger 12/17 2:35 AM): the new last card of every reel, after a 2.5 s beat of the real web app. The site address
+ * large, "Sign in free", and while the launch offer is open "7 days of Pro free". One covered tile; no figure, no claim.
+ * These replace the three lines that used to sit on each reel's own end card.
+ */
+export const REEL_END_CARD = { eyebrow: 'THE WEB APP IS OPEN', host: SEARCH_SITE_HOST, signIn: 'SIGN IN FREE', proWeek: '7 DAYS OF PRO FREE' } as const;
+/** The words over the web app beat. */
+export const REEL_APP_BEAT = { top: 'THE HITMASTER WEB APP', bottom: "EVERY STATE'S RESULTS" } as const;
 
 /** Any pages.dev address of ours (member app, site preview, join test address). Never on a Meta or YouTube surface. */
 export const OWN_TEST_HOST_RE = /hitmasterzk[a-z0-9-]*\s*\.\s*pages\s*\.\s*dev/i;
 const DOT = '(?:\\.|\\(dot\\)|\\[dot\\]|\\bdot\\b)';
 const ANY_HOST_RE = new RegExp(`((?:[a-z0-9-]+\\s*${DOT}\\s*)*)hitmasterzk\\s*${DOT}\\s*com`, 'gi');
+const SITE_HOME_RE = /(^|[\s(])(?:https?:\/\/)?(?:www\.)?hitmasterzk\.com\/?(?![\w.-]|\/?[A-Za-z0-9?#])/gim;
 export interface ValveHit { term: string; rule: 'no-search-site-link' | 'no-member-app-link' | 'join-link-not-live' }
 /**
  * Every place `text` names one of our web addresses that a Meta or YouTube string may not carry.
  * `joinLive` is a parameter only so the rule can be tested both ways; callers leave it alone.
  */
-export function valveHits(text: string, joinLive: boolean = JOIN_LINK_ON): ValveHit[] {
+/** `siteLive`: the string is a Facebook caption or Page text and the web app switch (FB_SITE_LINK_LIVE) is on: the site's home
+ *  address may pass (REEL-WEB-02). Strict by default: YouTube, Instagram and the repo at rest never pass it. */
+export function valveHits(text: string, joinLive: boolean = JOIN_LINK_ON, siteLive: boolean = false): ValveHit[] {
   const out: ValveHit[] = [];
+  // REEL-WEB-02 (Ledger 12/17 2:35 AM): while the web app switch is on, a caption may carry the site's home address, typed
+  // plainly (with or without https:// and www.) after a space or a line start, never a path. Every other address of ours stays blocked.
+  if (siteLive) text = text.replace(SITE_HOME_RE, '$1');
   for (const m of text.matchAll(ANY_HOST_RE)) {
     const sub = (m[1] ?? '').toLowerCase();
     // The exception is the join host typed plainly; "join dot …" or "join . …" is not it.

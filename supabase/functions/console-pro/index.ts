@@ -199,6 +199,9 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
   member_delete: b => (typeof b.q === 'string' && b.q.length <= 120 && typeof b.confirm === 'string' && typeof b.reason === 'string' ? ['console_member_delete', { p_q: b.q, p_confirm: b.confirm, p_reason: b.reason }] : null),
   list_find: b => (typeof b.email === 'string' && b.email.length <= 200 ? ['console_list_find', { p_email: b.email }] : null),
   list_remove: b => (Number.isInteger(b.id) && (b.what === 'unsubscribe' || b.what === 'delete') && typeof b.reason === 'string' ? ['console_list_remove', { p_id: b.id, p_what: b.what, p_reason: b.reason }] : null),
+  // PROFILE-1: the member app's Contact support messages; mark one answered.
+  support_list: () => ['console_support_list', {}],
+  support_done: b => (Number.isInteger(b.id) ? ['console_support_done', { p_id: b.id }] : null),
   log: b => (b.before === null || Number.isInteger(b.before) ? ['console_log', { p_before: b.before }] : null),
   // LAUNCH-1 6: the rows are the operator's own file, read in his browser. They go to the database and nowhere else: never to a log.
   roster: () => ['console_roster', {}],

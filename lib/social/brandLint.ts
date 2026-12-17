@@ -24,7 +24,7 @@ export type SocialTier = 1 | 2 | 3 | 4;
 /** MKT-95 — `blockId` names a whitelisted verbatim block (today only the Pro
  *  room price notice). The carve-out applies ONLY when the id AND the exact
  *  text both match; any edit to the block loses it. */
-export interface LintOpts { blockId?: string }
+export interface LintOpts { blockId?: string; /** REEL-WEB-02: a Facebook caption or Page text with the web app switch on. */ webApp?: boolean }
 
 /**
  * MKT-95 (Ledger order 2026-12-12) — the Pro offer rules, every tier, blocking:
@@ -179,14 +179,14 @@ const SESSION_LABEL_RE = /\b(midday|evening|all-?day)\b/gi;
  * is bound for a Meta surface or YouTube, and none of them may name or link the
  * search site. Blocking on every tier; there is no carve-out.
  */
-export function lintSearchSite(text: string): LintViolation[] {
+export function lintSearchSite(text: string, webApp = false): LintViolation[] {
   // 2026-12-15: the valve also covers the member app; the join page is the one exception, once the operator turns it on.
   const why = { 'no-search-site-link': '(remove — no Meta or YouTube string links to the search site, MKT-107 R1)', 'no-member-app-link': '(remove — no Meta or YouTube string links to the member app, rule of 2026-12-15)', 'join-link-not-live': '(remove — the join page is not turned on yet; the operator turns it on)' } as const;
-  return valveHits(text).map(h => ({ term: h.term, rule: h.rule, suggestion: why[h.rule], blocking: true }));
+  return valveHits(text, undefined, webApp).map(h => ({ term: h.term, rule: h.rule, suggestion: why[h.rule], blocking: true }));
 }
 
 export function lintCaption(caption: string, tier: SocialTier, opts: LintOpts = {}): LintResult {
-  const violations: LintViolation[] = [...lintProOffer(caption, opts), ...lintSearchSite(caption)];
+  const violations: LintViolation[] = [...lintProOffer(caption, opts), ...lintSearchSite(caption, opts.webApp === true)];
   const noticeBlock = opts.blockId === PRICE_NOTICE.id && caption === PRICE_NOTICE.text;
   const strict = tier === 1 || tier === 3;
 

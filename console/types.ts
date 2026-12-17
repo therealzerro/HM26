@@ -23,6 +23,8 @@ export type MemberPage = { found: false } | {
   list: { id: number; joined: string; unsubscribed_at: string | null; source_page: string } | null;
   stored: Record<string, number>;
 };
+/** PROFILE-1: one Contact support message from the member app. */
+export interface SupportMessage { id: number; created_at: string; topic: 'signin' | 'pro' | 'results' | 'other' | 'email_change'; body: string; email: string; account: string; status: 'open' | 'done'; done_at: string | null }
 export type ListAddress = { found: false; no_list?: boolean } | { found: true; id: number; email: string; joined: string; unsubscribed_at: string | null; source_page: string; source_tag: string | null };
 export interface Grading { ok: boolean; hits: number; errors: number }
 export interface ImportWritten { import_id: string | null; written: number; held: number; page_only: number; repeats: number; conflicts?: number; other_holds?: number; grading: Grading & { skipped?: boolean } }
@@ -87,6 +89,9 @@ export interface ConsoleApi {
   memberDelete(q: string, confirm: string, reason: string): Promise<{ account: string; removed: Record<string, number> }>;
   listFind(email: string): Promise<ListAddress | null>;
   listRemove(id: number, what: 'unsubscribe' | 'delete', reason: string): Promise<{ done: string; id: number }>;
+  /** PROFILE-1. Null until its migration is applied. */
+  supportList(): Promise<SupportMessage[] | null>;
+  supportDone(id: number): Promise<{ done: number }>;
   /** P4. Null until its migration is applied. */
   funnel(days: number): Promise<Funnel | null>;
   /** LAUNCH-1 2e. Null until its migration is applied. */

@@ -142,6 +142,7 @@ async function membersTab(api: ConsoleApi, host: HTMLElement, onClosed: () => vo
       : h('section', null, h('p', { class: 'fine' }, M.playsOff)))) || '',
     h('section', null, h('h2', null, M.find), form),
     first ? proWeekCounts(api) : '',
+    first ? supportPart(api) : '',
     first ? requestsPart(api) : '',
     h('section', null, h('h2', null, M.list), h('p', { class: 'fine' }, M.found.replace('{n}', String(m.found))),
       table([M.col.email, M.col.id, M.col.tier, M.col.joined, M.col.seen, M.col.stream, M.col.tag],
@@ -159,6 +160,19 @@ function proWeekCounts(api: ConsoleApi): HTMLElement {
       h('p', { class: 'totals' }, W.totals.replace('{s}', String(c.started)).replace('{r}', String(c.running)).replace('{e}', String(c.ended)).replace('{p}', String(c.paid))),
       table([W.col.day, W.col.started, W.col.ended, W.col.paid], c.by_day.map(d => [d.day, String(d.started), String(d.ended), String(d.paid)]), W.none));
   }).catch(() => box.replaceChildren(h('h2', null, W.countsTitle), h('p', { class: 'said' }, C.failed)));
+  return box;
+}
+
+/** PROFILE-1: the member app's Contact support messages, open first. Done marks one answered (logged by the server). */
+function supportPart(api: ConsoleApi): HTMLElement {
+  const S = C.support, box = h('section', null, h('h2', null, S.title), h('p', { class: 'fine' }, C.loading));
+  const show = () => void api.supportList().then(list => {
+    if (!list) { box.replaceChildren(h('h2', null, S.title), h('p', { class: 'empty' }, S.off)); return; }
+    box.replaceChildren(h('h2', null, S.title), h('p', { class: 'fine' }, S.help),
+      table([S.col.when, S.col.who, S.col.topic, S.col.message, S.col.status], list.map(m => [when(m.created_at), `${m.email} · ${m.account}`, S.topic[m.topic] ?? m.topic, m.body,
+        m.status === 'open' ? button(S.done, async () => { try { await api.supportDone(m.id); } catch { /* shown again below */ } show(); }) : S.doneAt.replace('{date}', m.done_at ? when(m.done_at) : '')]), S.none));
+  }).catch(() => box.replaceChildren(h('h2', null, S.title), h('p', { class: 'said' }, C.failed)));
+  show();
   return box;
 }
 

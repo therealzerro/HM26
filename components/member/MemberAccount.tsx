@@ -15,7 +15,6 @@
  *  5. ACCOUNT lists only rows that do something; the app's rows that answer "coming soon" are out;
  *  6. no triple tap, no role switcher (rule 2); Coffee mode waits for the Home that honours it.
  */
-import { Helmet } from '@/components/member/Brand';
 import Receipt from 'lucide-react-native/dist/esm/icons/receipt';
 import History from 'lucide-react-native/dist/esm/icons/history';
 import BookOpen from 'lucide-react-native/dist/esm/icons/book-open';
@@ -38,7 +37,7 @@ import { MEMBER_COPY as M } from '@/constants/memberCopy';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { MEMBER_HOME } from '@/lib/webMember';
 import { ACCOUNT_EXTRA_COPY as A } from '@/constants/memberAccountCopy';
-import { MEMBER_HELP_EMAIL, SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
+import { SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
 import { go } from '@/components/member/parts';
 import { getEntitlements, getHomeStream, getSession, setHomeStream, signOut, type MemberSession } from '@/lib/memberAuth';
 import { countEvent } from '@/lib/memberCount';
@@ -51,6 +50,11 @@ import { ProBlock } from '@/components/member/ProCovered';
 import { FollowRows } from '@/components/member/Social';
 import { VIDEO_COPY } from '@/constants/social';
 import { ProWeekTimeline } from '@/components/member/ProWeek';
+import { ProfilePhoto, SupportForm } from '@/components/member/ProfileParts';
+import { PROFILE_COPY as PC, type SupportTopic } from '@/constants/profileCopy';
+import { accountCreatedAt, memberSince, planLine } from '@/lib/memberProfile';
+import { getAccess } from '@/lib/memberData';
+import type { ProWeek } from '@/lib/proWeek';
 
 // OPS-12: operator-only control. Not member copy: a member's server answer never turns it on.
 const PREVIEW = { label: 'Preview as:', free: 'Free', pro: 'Pro', note: 'Operator preview. The server serves this account as {tier}.' } as const;
@@ -78,6 +82,10 @@ export default function MemberAccount() {
   const [followed, setFollowed] = useState<string[]>([]);
   const [word, setWord] = useState<number | null>(null);
   const [op, setOp] = useState<OperatorPreview | null>(null); // null until the server says this account is an operator
+  // PROFILE-1: member since, the Pro week's end date, and the support form (open with a topic, or closed).
+  const [since, setSince] = useState<string | null>(null);
+  const [week, setWeek] = useState<ProWeek | null>(null);
+  const [support, setSupport] = useState<{ topic: SupportTopic; body?: string } | null>(null);
 
   const load = useCallback(async () => {
     const ses = await getSession();
@@ -87,6 +95,8 @@ export default function MemberAccount() {
     try { setRows(await getEntitlements(ses)); } catch { setRows([]); } // unreadable = shown as Free; the server still decides
     try { setFollowed(await loadFollowed(ses.user_id, CODES)); } catch { /* none followed */ }
     try { const o = await getOperatorPreview(ses); setOp(o?.operator === true ? o : null); } catch { setOp(null); } // any failure = no control
+    void accountCreatedAt(ses).then(setSince);
+    try { setWeek((await getAccess(ses))?.pro_week ?? null); } catch { setWeek(null); }
   }, []);
   useEffect(() => { void load(); }, [load]);
 
@@ -166,7 +176,8 @@ export default function MemberAccount() {
   const acct: [React.ReactNode, string, () => void, boolean?][] = [
     [<Shield key="i" size={17} color={colors.textSecondary} />, L.rowPrivacy, openUrl(`${SEARCH_SITE_ORIGIN}/privacy/`)],
     [<FileText key="i" size={17} color={colors.textSecondary} />, L.rowTerms, openUrl(`${SEARCH_SITE_ORIGIN}/terms/`)],
-    [<MessageCircle key="i" size={17} color={colors.textSecondary} />, L.rowHelp, openUrl(`mailto:${MEMBER_HELP_EMAIL}`)],
+    // PROFILE-1: the live fault was a mail link that opens nothing in a browser with no mail program. Now a form in the app.
+    [<MessageCircle key="i" size={17} color={colors.textSecondary} />, L.rowHelp, () => setSupport({ topic: 'other' })],
     [<LogOut key="i" size={17} color={colors.error} />, L.rowOut, () => { void out(); }, true],
   ];
 
@@ -174,16 +185,23 @@ export default function MemberAccount() {
     <SafeAreaView style={s.container} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
         <LinearGradient colors={gradients.header} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.hero}>
-          <View style={s.avatar}><Helmet size={68} /></View>
+          <ProfilePhoto session={session} colors={colors} />
           <Text accessibilityRole="header" style={s.heroTitle}>{L.profile}</Text>
           <Text style={s.heroSub}>{L.id.replace('{id}', session.user_id.slice(0, 8).toUpperCase())}</Text>
           {mornings > 0 ? <Text style={s.heroSub}>{C.visit.mornings.replace('{n}', String(mornings))}</Text> : null}
+          {session.email ? <Text testID="profile-email" style={s.heroSub}>{PC.emailLabel}: {session.email}</Text> : null}
+          {since ? <Text testID="profile-since" style={s.heroSub}>{memberSince(since)}</Text> : null}
+          <Text testID="profile-plan" style={s.heroSub}>{planLine(isPro, week)}</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={() => setSupport({ topic: 'email_change', body: PC.changeEmailStart })} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Text style={{ color: '#fff', fontWeight: '700', textDecorationLine: 'underline' }}>{PC.changeEmail}</Text>
+          </TouchableOpacity>
           <View style={s.heroPills}>
             <View style={[s.pill, { backgroundColor: tierColor + '20', borderColor: tierColor + '44' }]}><Text style={[s.pillText, { color: tierColor }]}>{isPro ? L.planPro : L.planFree}</Text></View>
           </View>
         </LinearGradient>
 
         <View style={s.section}>
+          {support?.topic === 'email_change' ? <SupportForm key="email" session={session} colors={colors} topic="email_change" body={support.body} onClose={() => setSupport(null)} /> : null}
           {op ? (
             <View accessibilityRole="radiogroup" accessibilityLabel={PREVIEW.label} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, marginBottom: 16 }]}>
               <Text style={{ flex: 1, fontSize: 14, fontWeight: '800', color: colors.text }}>{PREVIEW.label}</Text>
@@ -310,6 +328,7 @@ export default function MemberAccount() {
 
         <View style={s.section}>
           <Text style={s.sectionLabel}>{L.secAccount}</Text>
+          {support && support.topic !== 'email_change' ? <SupportForm key={support.topic} session={session} colors={colors} topic={support.topic} body={support.body} onClose={() => setSupport(null)} /> : null}
           <View style={s.card}>
             {acct.map(([icon, label, onPress, danger], i) => (
               <TouchableOpacity key={label} style={[s.accountRow, i < acct.length - 1 && s.hair]} activeOpacity={0.7} onPress={onPress} accessibilityRole={danger ? 'button' : 'link'}>
@@ -334,7 +353,6 @@ const makeS = (colors: ColorTokens, shadows: ShadowTokens) => StyleSheet.create(
   container: { flex: 1, backgroundColor: colors.background },
   scrollContent: { paddingBottom: 32 },
   hero: { margin: 16, borderRadius: theme.borderRadius.xl, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: colors.border, ...shadows.glow },
-  avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginBottom: 12, borderWidth: 2, borderColor: colors.purple + '55' },
   heroTitle: { fontSize: 18, fontWeight: '900', color: colors.text, marginBottom: 4, fontFamily: theme.typography.fontFamily.bold },
   heroSub: { fontSize: 11, color: colors.textTertiary, fontFamily: theme.typography.fontFamily.mono, letterSpacing: 1.5, marginBottom: 12 },
   heroPills: { flexDirection: 'row', gap: 8 },

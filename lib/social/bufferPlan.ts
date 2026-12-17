@@ -13,6 +13,7 @@ import { lintCaption, type LintViolation } from './brandLint';
 import { PRO_PRICE_DISPLAY, SOCIAL_PRO_URL } from '../../constants/proOffer';
 import { FB_SITE_LINK_LIVE, JOIN_HOST } from '../../constants/searchSite';
 import { loginDoorLine } from './loginDoor';
+import { stripWebApp, webAppBlock } from './webAppCaption';
 
 // ── Buffer free-plan facts (Section B; Buffer's pricing + support pages, 12/12) ──
 export const BUFFER_FACTS = {
@@ -186,8 +187,8 @@ export function lintInstagramCaption(text: string): FieldLint {
 }
 
 /** Page caption: BRAND-09 surface, pricing allowed — the free-room rule set (tier 2). */
-export function lintPageText(text: string): FieldLint {
-  const problems = fromViolations(lintCaption(text, 2).violations);
+export function lintPageText(text: string, webApp = false): FieldLint {
+  const problems = fromViolations(lintCaption(text, 2, { webApp }).violations);
   return { ok: problems.length === 0, problems };
 }
 
@@ -231,13 +232,13 @@ export function buildBufferTexts(r: BufferReel, cfg: BufferCfg, postDay: string,
   const free = cfg.freeGroupUrl ?? '';
   const proUrl = cfg.proUrl || SOCIAL_PRO_URL;
   const price = cfg.proPrice || PRO_PRICE_DISPLAY;
-  const body = captionBody(r.caption);
+  const body = captionBody(stripWebApp(r.caption));   // REEL-WEB-02: the block goes back on the Page caption only
   const isPro = PRO_KINDS.has(r.kind);
   const isVerify = VERIFY_KINDS.has(r.kind);
 
   // Line 1 (R18): the free group link; the Subscribe link on a released Pro-room cut.
   const line1 = isPro ? `Subscribe: ${proUrl}` : `Free board every morning: ${free}`;
-  const fbCaption = [...(webOpen && !isPro ? [] : [line1, '']), body, '', HASHTAGS].join('\n');
+  const fbCaption = [...(webOpen && !isPro ? [] : [line1, '']), body, '', ...(webOpen && !isPro ? [webAppBlock({ proRoom: false, proWeek: cfg.proWeekOpen === true }), ''] : []), HASHTAGS].join('\n');
   const igCaption = [IG_LINK_LINE, '', body, '', HASHTAGS].join('\n');
 
   const yt = YOUTUBE_KINDS.has(r.kind);
@@ -251,7 +252,7 @@ export function buildBufferTexts(r: BufferReel, cfg: BufferCfg, postDay: string,
       : `Free board every morning 👇 ${free}`;
 
   const lint = {
-    fb: lintPageText(fbCaption),
+    fb: lintPageText(fbCaption, webOpen && !isPro),
     ig: lintInstagramCaption(igCaption),
     ytTitle: ytTitle ? lintYoutubeTitle(ytTitle) : null,
     ytDescription: ytDescription ? lintYoutubeDescription(ytDescription, free) : null,

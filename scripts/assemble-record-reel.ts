@@ -30,7 +30,7 @@ import { basename, join, resolve } from 'node:path';
 import { HOOK_DUR, HOOK_DISSOLVE } from './public-hook-config';
 import { assertBodyDate, assertBodyPublic, readRecordStats, recordTagArgs, readRecordExtras, recordExtraTagArgs, DATE_TAG, PUBLIC_TAG } from './reel-provenance';
 import { resolveEndcard } from './reel-endcard';
-import { webLine, webLineSuffix } from './reel-web-line';
+import { webLine, webLineSuffix, webTail } from './reel-web-line';
 import { bedWindow, BED_TARGET_RMS, BED_MIX_DB, MAX_BED_CORRECTION, type BedWindow } from './reel-bed';
 import {
   RECORD_KIND, RECORD_DIR, RECORD_BODY_DUR, RECORD_END_DISSOLVE, RECORD_CARD, RECORD_TOTAL, RECORD_FURNITURE,
@@ -168,6 +168,7 @@ sh(
   `-metadata ${DATE_TAG}="${isoDate}" -metadata ${PUBLIC_TAG}="1" -metadata hm_cut="record" -metadata hm_record_voice="${VOICE}" ` +
   recordTagArgs(st) + recordExtraTagArgs(extras) + ` "${out}"`,
 );
+webTail(out, isoDate);   // REEL-WEB-02: the web app beat and the last card; no-op while the switch is off
 
 // Contact sheet — frame one, the dim strip, mid-fill, the resolved count + stats, the settled endcard.
 const STAMPS = [0.0, openDur + 0.65, openDur + 2.4, openDur + 5.8, total - 0.4].map(t => +t.toFixed(2));

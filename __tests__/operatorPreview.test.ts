@@ -175,9 +175,10 @@ describe('P3 (Ledger 2026-12-15 4:26 PM): brand', () => {
     expect(read('components/member/MemberSlates.tsx')).toMatch(/<EmptyAnchor title=\{[^}]*S\.noneYet\}/);
     expect(read('app/+not-found.tsx')).toMatch(/if \(WEB_MEMBER\) \{[\s\S]*<EmptyAnchor title=\{C\.notFoundTitle\}/);
   });
-  it('3.3 the profile picture is the helmet: no trophy, cup or medal as a profile or status image', () => {
+  // PROFILE-1 (Ledger 12/17 2:35 AM) replaces the helmet with the member's own photo, or initials on a color when there is none.
+  it('3.3 the profile picture is the member\'s photo or initials: no trophy, cup or medal as a profile or status image', () => {
     const a = read('components/member/MemberAccount.tsx');
-    expect(a).toContain('<View style={s.avatar}><Helmet size={68} /></View>');
+    expect(a).toContain('<ProfilePhoto session={session} colors={colors} />');
     for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.tsx'))) expect(`${f}: ${/🏆|🏅|🎖|Trophy|Medal\b/.test(read('components/member/' + f))}`).toBe(`${f}: false`);
   });
   it('3.4 the bolt is the loading mark; the build writes the home-screen icon', () => {

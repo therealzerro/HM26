@@ -43,7 +43,7 @@ export function scanText(file: string, body: string): SiteLinkFinding[] {
   body.split('\n').forEach((text, i) => {
     if (COMMENT_LINE.test(text)) return;
     const hit = (rule: string) => out.push({ file, line: i + 1, rule, text: text.trim().slice(0, 140) });
-    for (const h of valveHits(text)) hit(h.rule);
+    for (const h of valveHits(text, undefined, false)) hit(h.rule);   // at rest the host stays in constants/searchSite.ts only
     if (BRAND_DOMAIN_RE.test(text)) hit('brand-domain-unused');
   });
   return out;

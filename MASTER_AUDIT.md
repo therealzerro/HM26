@@ -439,6 +439,8 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ### OPS-15 C — CONSOLE SWITCHES (Ledger 12/16 9:53 AM, Part 3 C) — ON main (2026-12-17), draft migration, not published; ALL OFF
 
+- **MIGRATION APPLIED 2026-12-17 3:27 UTC (12/16 10:27 PM ET), on the operator's yes in session, PUBLISH BATCH step 6.** Applied alone through the management API with the operator's own CLI login; history `20261217032700 ops15c_switches`. Checks after: 5 rows (fb_site_link, import_write, join_link, list_mail, payments), ALL OFF; the table is closed to anon and members; the setter is service_role only; a non-operator is refused with 42501; the operator read works. Per Ledger 12/16 10:12 PM, nothing reads these rows for FB_SITE_LINK_LIVE/JOIN_LINK_LIVE before 12/18 (code values decide). The order-confirm second lock reads `switch_on` only once order-confirm is redeployed, which is not in this batch.
+
 - **Five switches as server rows** (`operator_switches`): fb_site_link, join_link, payments, list_mail, import_write. All OFF. No client key can read or write them. Only `console_switch_set` changes one: operator only, reason required, an `operator_log` row `switch_changed` with on/was, in the same transaction.
 - **Launch checks** live in `_shared/switches.ts`, run by console-pro after the operator check. A turn-on is refused while any line fails (the database also refuses a turn-on console-pro did not vouch for). Turning off is never refused.
   - fb_site_link: the three doors and the 150 limit of `npm run launch:check` (a test holds them equal), plus "a sign-in link arrived" ticked by the operator.

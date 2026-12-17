@@ -28,7 +28,7 @@ Standing rule (operator's word, Ledger 12/16 5:15 PM ET): work is pushed when th
 
 | Step | What | Whose hand | Check after it | Way back |
 |---|---|---|---|---|
-| PW1 | Migration `2026_12_17_pro_week_1.sql` (source `trial`, the offer row CLOSED, the grant inside `member_access`, console reads) | Claude Code, on his yes | history row; live `member_access` equals the file; `pro_week_window()` = closed; signed-out callers cannot grant or set; a signed-in check of `member_access` still answers | `member_access` from `2026_12_16_launch1_roster.sql`; the offer row stays closed, so nobody is granted |
+| PW1 | ✅ APPLIED 12/17 04:17 UTC (history 20261217041703; window closed, 0 Pro weeks; all checks pass). Migration `2026_12_17_pro_week_1.sql` (source `trial`, the offer row CLOSED, the grant inside `member_access`, console reads) | Claude Code, on his yes | history row; live `member_access` equals the file; `pro_week_window()` = closed; signed-out callers cannot grant or set; a signed-in check of `member_access` still answers | `member_access` from `2026_12_16_launch1_roster.sql`; the offer row stays closed, so nobody is granted |
 | PW2 | Deploy `console-pro` (adds `pro_week`, `pro_week_set`) | Claude Code, on his yes | verify_jwt on; no sign-in = 401 | redeploy the function from the commit before |
 | PW3 | `member-deploy` from `main` (header line, day-before card, ended line) | operator, browser | `check-member-host` all pass | re-run member-deploy from the commit before |
 | PW4 | `console-deploy` from `main` (the Pro week card on SWITCHES, the counts on MEMBERS) | operator, browser | signed-out check: noindex, real build | re-run console-deploy from the commit before |

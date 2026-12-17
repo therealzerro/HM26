@@ -676,7 +676,7 @@ function compactTop(ctx: Ctx, name: string, codes: string[], away = false): stri
   return `<section class="wtop"><p class="wh">${esc(WELCOME.topLine(name))}</p>
 <p>${esc(WELCOME.topText(PLACES))}</p>
 ${m ? straightRow(ctx, m) : ''}
-${welcomeDoors(away, ctx.proWeek)}</section>`;
+${welcomeDoors(away || !leadOpen(), ctx.proWeek)}</section>`;   // SWEEP-1: these pages carry the email box but no board, so with the box closed the door goes to the home page's board
 }
 const gradedHead = (ctx: Ctx, date: string) => (date === dayBefore(ctx.today) ? HOME.proofH : `The board for ${fmtShort(date)}, graded`);
 

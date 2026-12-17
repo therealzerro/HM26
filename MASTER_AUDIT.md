@@ -395,6 +395,17 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Way back:** set `SITE_INDEX` = 0 (or delete it), then publish the site.
 - **Side note from the build line:** the evening board shown was 2026-12-15 at 10:41 PM ET on 12/16. That is the data as it stood; not a search issue.
 
+### QUEUE ITEM 8c + 8d — SCANNER FIX PLAN v2 AND MEMBER MARKER PLAN v2 (Ledger 12/16 10:12 PM: plans and files only) — PLANS, 2026-12-17. Nothing built
+- **8c** `docs/ops14_link_scanner_plan.md` v2. The risk is still untested: the operator's "a sign-in link arrives" step has not run, and the template still links straight to the service (`ConfirmationURL`).
+  - Six pieces: token-hash and typed-code verify in `lib/memberAuth.ts`; a one-tap return page that spends nothing until the tap; a code box; the console's own return; the template with a code line (old file kept as the way back); tests.
+  - Order: pages first (member-deploy, console-deploy), then the operator pastes the template; Gmail + Outlook check; way back = paste v1.
+  - No migration, function or secret. Publish after the first link test, or at once if it shows a spent link. Three lines of words still owed by Ledger.
+- **8d** `docs/launch1_account_marker.md` v2. The real domain is live, so the v1 blocker is gone.
+  - `m2` signed over `member-v2:` with `m1`'s existing secret (no new secret); set only on `app.hitmasterzk.com`.
+  - The join host never reads it (a join lint line refuses `hm_acct`).
+  - With the marker, the site's first door is "Open the web app", not the Pro week offer.
+  - Order K1 site-board (CC on yes), K2 member-deploy, K3 site-deploy, each with its check and way back. Needs Ledger's final yes.
+
 ### MAIL-1 — THE EMAIL SET (Ledger 12/15 8:16 PM; queue item 8b) — FILES ONLY (2026-12-17). Nothing sends; every sequence OFF
 - `lib/mail1.ts`: the 21 emails the order lists (L1–L7, F1, B1–B6, W1/W3/W5/W7/W8, P1, P2; the order's report line says 22). It is a pure builder on the welcome shell: night header with bolt and wordmark, the anchor once, a gold button, text tiles, stamps on graded days, the canonical line, the social row, Unsubscribe · Email settings, the postal address. Dark and light.
 - **Refuses to build:**

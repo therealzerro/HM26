@@ -39,7 +39,8 @@ describe('import preview', () => {
     const on = previewImport(bad, draw, stored, true, '2026-12-17');
     expect([on.held.length, on.keep.length]).toEqual([1, 0]);
     const off = previewImport(bad, draw, stored, false, '2026-12-17');
-    expect([off.held.length, off.keep.length, off.guardOn]).toEqual([0, 1, false]);
+    // IMPORT-INC-1: with the typo guard off a conflict is still held, never kept to write.
+    expect([off.held.length, off.keep.length, off.guardOn]).toEqual([1, 0, false]);
     const future = previewImport(paste, draw, [], true, '2026-04-01');
     expect(future.held.every(h => h.reason === 'future-date')).toBe(true);
   });

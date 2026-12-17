@@ -25,7 +25,7 @@ export type MemberPage = { found: false } | {
 };
 export type ListAddress = { found: false; no_list?: boolean } | { found: true; id: number; email: string; joined: string; unsubscribed_at: string | null; source_page: string; source_tag: string | null };
 export interface Grading { ok: boolean; hits: number; errors: number }
-export interface ImportWritten { import_id: string; written: number; held: number; page_only: number; repeats: number; grading: Grading }
+export interface ImportWritten { import_id: string | null; written: number; held: number; page_only: number; repeats: number; conflicts?: number; other_holds?: number; grading: Grading & { skipped?: boolean } }
 export interface ResultFound {
   write_on: boolean;
   rows: { id: string; jurisdiction: string; game: string; date_et: string; session: 'midday' | 'evening'; result_digits: string; discrepancy: string | null }[];

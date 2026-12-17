@@ -84,7 +84,7 @@ describe('(b) isolation: the new table is named only where it is written, allowe
   const files = walk('.');
   const naming = (re: RegExp) => files.filter(f => !f.startsWith('__tests__/') && re.test(read(f))).sort();
   it('page_only_results: the migration, the one write-path file, the write gateway and the console import (OPS-15 D2, the same write). No engine, rebuild, hit-detection, report or member file.', () => {
-    expect(naming(/page_only_results/)).toEqual(['lib/pageOnlyResults.ts', 'site/data.ts', 'supabase/functions/admin-ops/index.ts', 'supabase/migrations/2026_12_16_md_page_01_page_only_results.sql', 'supabase/migrations/2026_12_17_ops15d2_import_write_correct.sql']);
+    expect(naming(/page_only_results/)).toEqual(['lib/pageOnlyResults.ts', 'site/data.ts', 'supabase/functions/admin-ops/index.ts', 'supabase/migrations/2026_12_16_md_page_01_page_only_results.sql', 'supabase/migrations/2026_12_17_import_inc_1.sql', 'supabase/migrations/2026_12_17_ops15d2_import_write_correct.sql']);   // import_inc_1 replaces the same console write (IMPORT-INC-1)
   });
   it('the write path is used by the two import paths only', () => {
     expect(naming(/pageOnlyResults|PAGE_ONLY_UPSERT/)).toEqual(['hooks/useDataIngestion.tsx', 'lib/pageOnlyResults.ts', 'scripts/imports/import-results.ts']);

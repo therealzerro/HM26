@@ -158,8 +158,9 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     // OPS-15 D2/D3, sample: refused unless the sample's import_write switch is on; nothing real is written.
     importWrite: async (a: { rows: unknown[]; count: number; correction: boolean; reason: string }) => {
       if (!switchesOn.has('import_write')) throw new Refused('The import write switch is off. Nothing was written.', 422);
-      if (a.count !== a.rows.length) throw new Refused('The count changed since the preview. Preview again. Nothing was written.', 422);
-      return { import_id: 'sample', written: a.count, held: 0, page_only: 1, repeats: 2, grading: { ok: true, hits: 1, errors: 0 } };
+      // IMPORT-INC-1: the paste carries repeats too; the server writes only the new ones (a.count). Nothing new → nothing graded.
+      return { import_id: a.count ? 'sample' : null, written: a.count, held: 0, page_only: 1, repeats: a.rows.length - a.count, conflicts: 0, other_holds: 0,
+        grading: a.count ? { ok: true, hits: 1, errors: 0 } : { ok: true, hits: 0, errors: 0, skipped: true } };
     },
     resultFind: async (stream: string, date: string) => ({ write_on: switchesOn.has('import_write'),
       rows: [{ id: 'r1', jurisdiction: stream.toUpperCase(), game: 'Pick 3', date_et: date, session: 'midday' as const, result_digits: '123', discrepancy: null }],

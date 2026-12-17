@@ -96,3 +96,26 @@ export async function runHitDetectionForDates(
     return { totalHits: 0, scopeResults: {}, ran: false };
   }
 }
+
+/**
+ * IMPORT-INC-1: grade only the draws that got new rows: each (date, scope) from `gradeTargets` (lib/importIncrement.ts).
+ * Nothing new → no call. Grading never generates a board.
+ */
+export async function runHitDetectionForTargets(
+  targets: { date: string; scope: 'midday' | 'evening' | 'allday' }[],
+): Promise<{ totalHits: number; scopeResults: Record<string, number>; ran: boolean }> {
+  if (!targets.length) return { totalHits: 0, scopeResults: {}, ran: false };
+  const scopeResults: Record<string, number> = {};
+  let totalHits = 0, ran = true;
+  for (const t of targets) {
+    try {
+      const res = await invokeEdge({ date: t.date, scope: t.scope });
+      scopeResults[`${t.date} ${t.scope}`] = res.hitsFound;
+      totalHits += res.hitsFound;
+    } catch (e) {
+      console.warn('[hitDetection] runHitDetectionForTargets failed:', t, e);
+      ran = false;
+    }
+  }
+  return { totalHits, scopeResults, ran };
+}

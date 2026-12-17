@@ -62,6 +62,31 @@ function validDate(d: string): boolean {
  * @param todayET  today's date in Eastern time (YYYY-MM-DD)
  * @param keepBoth keys ("NJ|2026-07-09|midday") the operator has cleared as Double Draw
  */
+/**
+ * IMPORT-INC-1 (Ledger 12/16 11:18 PM): the key rule alone, for when the typo guard is switched off. A row whose stream, draw and
+ * date already hold the same digits is a repeat ("already in"); a different value where the stream is full is HELD as a
+ * conflict, never written. Only a correction (OPS-15 D3) changes a stored value. No schedule checks here: those are the typo guard's.
+ */
+export function keyOnly<T extends ResultRow>(incoming: T[], existing: ResultRow[]): GuardResult<T> {
+  const stored = new Map<string, Set<string>>();
+  for (const r of existing) { const k = keyOf(r); if (!stored.has(k)) stored.set(k, new Set()); stored.get(k)!.add(r.result_digits); }
+  const out: GuardResult<T> = { accepted: [], held: [], repeats: [] };
+  for (const row of incoming) {
+    const k = keyOf(row), have = stored.get(k) ?? new Set<string>();
+    if (have.has(row.result_digits)) { out.repeats.push(row); continue; }
+    const max = maxFor(row.jurisdiction, row.session);
+    if (have.size >= max) {
+      out.held.push({ row, reason: 'over-max', detail: `${row.jurisdiction} ${row.date_et} ${row.session} already holds ${[...have].join(', ')}. Not overwritten: change it with a correction.` });
+      continue;
+    }
+    have.add(row.result_digits); stored.set(k, have);
+    out.accepted.push(row);
+  }
+  return out;
+}
+/** IMPORT-INC-1: the holds that are conflicts with a stored value (the rest are typo-guard holds). */
+export const CONFLICT_REASONS: readonly HoldReason[] = ['over-max', 'double-draw'];
+
 export function guardResults<T extends ResultRow>(incoming: T[], existing: ResultRow[], todayET: string, keepBoth: ReadonlySet<string> = new Set()): GuardResult<T> {
   const stored = new Map<string, Set<string>>();
   for (const r of existing) { const k = keyOf(r); if (!stored.has(k)) stored.set(k, new Set()); stored.get(k)!.add(r.result_digits); }

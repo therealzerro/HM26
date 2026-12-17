@@ -9,7 +9,7 @@
  * Every function takes an `io` so the Admin app (ops key) and the command-line
  * import (service role) share one implementation. Paths are PostgREST paths.
  */
-import { guardResults, type GuardResult, type Held, type ResultRow } from './resultGuard';
+import { guardResults, keyOnly, type GuardResult, type Held, type ResultRow } from './resultGuard';
 
 export interface Io {
   get<T>(path: string): Promise<T>;
@@ -42,10 +42,11 @@ export async function storedFor(io: Io, dates: string[]): Promise<(ResultRow & {
  * and the caller must stop the import (fail safe — nothing unguarded goes in).
  */
 export async function guardImport<T extends LedgerRow>(io: Io, rows: T[], now = new Date()): Promise<GuardResult<T>> {
-  // Switch off = the import behaves exactly as it did before the guard existed.
-  if (!(await guardEnabled(io))) return { accepted: rows, held: [], repeats: [], off: true } as GuardResult<T> & { off: true };
+  // IMPORT-INC-1: the stored rows are always read. Switch off = no schedule checks, but the key rule still holds:
+  // a repeat is "already in", a different value is a conflict, held, never written.
   const existing = await storedFor(io, rows.map(r => r.date_et));
-  return guardResults(rows, existing, todayET(now));
+  if (!(await guardEnabled(io))) return { ...keyOnly(rows, existing), off: true, existing } as GuardResult<T> & { off: true; existing: typeof existing };
+  return { ...guardResults(rows, existing, todayET(now)), existing } as GuardResult<T> & { existing: typeof existing };
 }
 
 /** Write held rows to the list. Returns how many were written. */

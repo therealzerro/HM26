@@ -29,7 +29,7 @@ import { ADJUST, PAYMENTS_LIVE, testProvider } from '../_shared/payments.ts';
 import { urlRefusal, wordsRefusal } from '../_shared/wherePlay.ts';
 import { IMPORT_PROOF_DAYS, SWITCHES, launchChecks, type SwitchKey } from '../_shared/switches.ts';
 import { LIST_MAIL_LIVE } from '../_shared/webLead.ts';
-import { guardResults, type ResultRow } from '../_shared/resultGuard.ts';
+import { CONFLICT_REASONS, guardResults, keyOnly, type ResultRow } from '../_shared/resultGuard.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
@@ -165,13 +165,18 @@ async function writeResults(operator: string, b: Record<string, unknown>, json: 
   if (!s.write_on) return json(422, { error: 'The import write switch is off. Nothing was written.' });
   const mine = (b.rows as ImportRow[]).filter(r => r.date_et === date && r.session === session);
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
-  const g = s.guard_on ? guardResults(mine, s.rows, today) : { accepted: mine, held: [], repeats: [] };
+  // IMPORT-INC-1: with the typo guard off the key rule still holds: a repeat is already in, a different value is held.
+  const g = s.guard_on ? guardResults(mine, s.rows, today) : keyOnly(mine, s.rows);
   const w = await rpc('console_import_write', { p_operator: operator, p_date: date, p_session: session, p_rows: g.accepted,
     p_held: g.held.map(h => ({ row: h.row, reason: h.reason, detail: h.detail, action: h.action ?? null })), p_page: b.page_only,
     p_count: b.count, p_correction: b.correction === true, p_reason: typeof b.reason === 'string' ? b.reason : '' });
   if (!w.ok) return refused(w);
   console.log(`[console-pro] ${operator}: import_write`);
-  return json(200, { ...(w.data as object), repeats: g.repeats.length, grading: await grade(date, [null]) });
+  const wrote = w.data as { written: number };
+  const conflicts = g.held.filter(h => CONFLICT_REASONS.includes(h.reason)).length;
+  // IMPORT-INC-1: grade only when new rows went in: this part of the day and All-Day. Nothing new → no grading, no board touched.
+  const grading = wrote.written > 0 ? await grade(date, [session, 'allday']) : { ok: true, hits: 0, errors: 0, skipped: true };
+  return json(200, { ...(w.data as object), repeats: g.repeats.length, conflicts, other_holds: g.held.length - conflicts, grading });
 }
 
 const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<Make>> = {

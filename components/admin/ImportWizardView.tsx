@@ -460,7 +460,10 @@ export default function ImportWizardView({ setView, importHistory, importLedger,
           dateMismatchWarnings.push(`⚠️ Date mismatch: selected ${config.import_date} but parsed dates are ${dateRange}`);
         }
         const hitDetectionWarnings: string[] = [];
-        if (hookSummary.hitDetectionRan) {
+        if ((hookSummary as any).nothingNew) {
+          // IMPORT-INC-1: a repeat paste stores nothing, grades nothing, publishes nothing.
+          hitDetectionWarnings.push('✓ Nothing new: nothing graded, nothing published, no board touched');
+        } else if (hookSummary.hitDetectionRan) {
           hitDetectionWarnings.push(`✓ Hit detection: ${hookSummary.totalHits ?? 0} match${(hookSummary.totalHits ?? 0) === 1 ? '' : 'es'} across ${dates.length} date${dates.length === 1 ? '' : 's'}`);
         } else {
           hitDetectionWarnings.push(`⚠️ Hit detection did not run — trigger manually from Home pull-to-refresh`);
@@ -729,7 +732,7 @@ export default function ImportWizardView({ setView, importHistory, importLedger,
                 </Text>
               ) : importType === 'ledger' ? (
                 <Text style={{ fontSize: 11, color: colors.textSecondary, lineHeight: 18 }}>
-                  {result.accepted} draw results upserted into histories (duplicates merged on the unique key){result.dateRange ? `\nDates: ${result.dateRange} · ${result.states} state${result.states === 1 ? '' : 's'}` : ''}
+                  {result.accepted} new draw results stored in histories (rows already in were skipped, never rewritten){result.dateRange ? `\nDates: ${result.dateRange} · ${result.states} state${result.states === 1 ? '' : 's'}` : ''}
                 </Text>
               ) : null}
             </Card>

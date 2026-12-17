@@ -82,7 +82,7 @@ describe('store it anyway + the guard switch', () => {
     expect(rest.map(h => h.row.jurisdiction)).toEqual(['FL']);
     await expect(storeAnyway(db.io, rest[0], 'because')).rejects.toThrow('not three digits');
   });
-  it('switch: on by default; off lets every row through untouched; on again guards again; unreadable = on', async () => {
+  it('switch: on by default; off skips the schedule checks but the key rule still holds (IMPORT-INC-1); on again guards again; unreadable = on', async () => {
     const db = fakeDb([{ id: 'h0', ...row('FL', '2026-12-12', 'midday', '482') }]);
     const paste = [row('FL', '2026-12-12', 'midday', '483'), row('FL', '2026-12-12', 'midday', '482')];
     expect(await guardEnabled(db.io)).toBe(true);
@@ -90,8 +90,12 @@ describe('store it anyway + the guard switch', () => {
     await setGuardEnabled(db.io, false);
     expect(await guardEnabled(db.io)).toBe(false);
     const off = await guardImport(db.io, paste, NOW);
-    expect(off.accepted).toEqual(paste);
-    expect(off.held).toEqual([]);
+    // IMPORT-INC-1 rule 3: a different value is never written, guard or no guard. The same value is "already in".
+    expect(off.accepted).toEqual([]);
+    expect(off.held.map(h => h.row.result_digits)).toEqual(['483']);
+    expect(off.repeats.map(r => r.result_digits)).toEqual(['482']);
+    // ...but the schedule checks are off: a future date goes through.
+    expect((await guardImport(db.io, [row('FL', '2099-01-01', 'midday', '111')], NOW)).accepted).toHaveLength(1);
     await setGuardEnabled(db.io, true);
     expect((await guardImport(db.io, paste, NOW)).held).toHaveLength(1);
     expect(db.logs.filter(l => l.action === 'result_guard_switch').map(l => l.target)).toEqual(['off', 'on']);

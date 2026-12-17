@@ -376,7 +376,9 @@ async function importTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
         .replace('{new}', String(p.newRows)).replace('{repeat}', String(p.repeatRows)).replace('{states}', String(p.byState.length)))),
       h('h3', null, I.byState), table([I.col.state, I.col.rows, I.col.new, I.col.repeat], p.byState.map(r => [r.state, String(r.rows), String(r.new), String(r.repeat)]), I.none),
       list(I.missing.replace('{session}', S), p.missing.length ? [p.missing.join(', ')] : []),
-      p.guardOn ? list(I.held, p.held.map(x => I.heldLine.replace('{state}', x.state).replace('{digits}', x.digits).replace('{detail}', x.detail))) : h('p', { class: 'said' }, I.guardOff),
+      // IMPORT-INC-1: held rows are listed with the typo guard on or off (off, a conflict is still held).
+      list(I.held, p.held.map(x => I.heldLine.replace('{state}', x.state).replace('{digits}', x.digits).replace('{detail}', x.detail))),
+      p.guardOn ? '' : h('p', { class: 'said' }, I.guardOff),
       list(I.warnings, p.warnings),
       list(I.dropped, p.dropped),
       list(I.other, p.otherDraw.map(o => I.otherLine.replace('{date}', o.date).replace('{session}', o.session).replace('{rows}', String(o.rows)))),
@@ -386,9 +388,10 @@ async function importTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
   // OPS-15 D2: one confirm with the count; a draw that already has rows needs "This is a correction" and a reason.
   const writePart = (p: ReturnType<typeof previewImport>, on: boolean, had: number, S: string): HTMLElement => {
     if (!on) return h('p', { class: 'fine' }, I.writeOff);
-    if (!p.newRows) return h('p', { class: 'fine' }, I.none);
+    // IMPORT-INC-1: nothing new and nothing held → nothing to do. Holds alone are still recorded (for Admin's list).
+    if (!p.newRows && !p.held.length) return h('p', { class: 'fine' }, I.nothingNew);
     const slot = h('div', null);
-    const go = button(I.write.replace('{n}', String(p.newRows)), () => {
+    const go = button(p.newRows ? I.write.replace('{n}', String(p.newRows)) : I.writeHeld.replace('{n}', String(p.held.length)), () => {
       const corr = h('input', { type: 'checkbox' }); const why = field(I.reasonLabel, { type: 'text', maxlength: '200', autocomplete: 'off' });
       const said = h('p', { class: 'said', role: 'status' });
       const ok = button(P.confirm, async () => {
@@ -396,12 +399,15 @@ async function importTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
         try {
           const page = p.pageRows;
           const r = await api.importWrite({ date: p.draw.date, session: p.draw.session, rows: p.keep, page_only: page, count: p.newRows, correction: corr.checked, reason: why.i.value });
-          slot.replaceChildren(h('p', null, h('b', null, I.written.replace('{n}', String(r.written)).replace('{held}', String(r.held)).replace('{repeats}', String(r.repeats)).replace('{page}', String(r.page_only)))),
-            h('p', { class: r.grading.ok ? 'fine' : 'said' }, r.grading.ok ? I.graded.replace('{hits}', String(r.grading.hits)) : I.gradeFailed));
+          slot.replaceChildren(h('p', null, h('b', null, I.written.replace('{n}', String(r.written)).replace('{repeats}', String(r.repeats))
+              .replace('{conflicts}', String(r.conflicts ?? 0)).replace('{other}', String(r.other_holds ?? 0)).replace('{page}', String(r.page_only)))),
+            h('p', null, I.missing.replace('{session}', S) + ': ' + (p.missing.length ? `${p.missing.length} (${p.missing.join(', ')})` : I.none)),
+            h('p', { class: r.grading.ok ? 'fine' : 'said' }, r.grading.skipped ? I.nothingNew : r.grading.ok ? I.graded.replace('{hits}', String(r.grading.hits)) : I.gradeFailed));
         } catch (e) { said.textContent = e instanceof Refused ? e.message : C.failed; ok.disabled = false; }
       }, 'primary');
       slot.replaceChildren(h('div', { class: 'reason' }, h('p', null, I.confirmWrite.replace('{n}', String(p.newRows)).replace('{date}', p.draw.date).replace('{session}', S)),
-        had ? h('p', { class: 'said' }, I.already.replace('{n}', String(had))) : '', had ? h('label', { class: 'check' }, corr, h('span', null, I.correction)) : '', had ? why.el : '',
+        // IMPORT-INC-1: an increment is not a correction. Say what is stored; no correction box, no reason needed.
+        had ? h('p', { class: 'fine' }, I.already.replace('{n}', String(had))) : '',
         h('div', { class: 'row' }, ok, button(P.cancel, () => slot.replaceChildren())), said));
     }, 'primary');
     return h('section', null, go, slot);

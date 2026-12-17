@@ -34,7 +34,8 @@ describe('D2/D3: the server path', () => {
   it('refuses while the switch is off; guards again on the server; grades after; never a board', () => {
     expect(w.indexOf("if (!s.write_on) return json(422")).toBeLessThan(w.indexOf("rpc('console_import_write'"));
     expect(w).toContain('guardResults(mine, s.rows, today)');
-    expect(w.indexOf("rpc('console_import_write'")).toBeLessThan(w.indexOf('grade(date, [null])'));
+    // IMPORT-INC-1: grades after the write, and only when it wrote: this part of the day and All-Day.
+    expect(w.indexOf("rpc('console_import_write'")).toBeLessThan(w.indexOf("wrote.written > 0 ? await grade(date, [session, 'allday'])"));
     expect(w).toContain("grade(c.date, [c.session, 'allday'])");
     expect(fn).not.toMatch(/compute-slate|rebuild-datasets|generate/);
     expect(MIG.replace(/--.*$/gm, '')).not.toMatch(/(INSERT INTO|UPDATE|DELETE FROM)\s+public\.(adaptive_tracking|slate_snapshots|daily_intelligence)/);

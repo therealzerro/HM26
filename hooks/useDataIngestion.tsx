@@ -7,7 +7,8 @@ import { guardImport, recordHeld } from '@/lib/heldResults';
 import { appIo } from '@/lib/heldResultsClient';
 import { useAuth } from '@/hooks/useAuth';
 import { Scope, HorizonLabel, Import, AuditLog, ImportSummary, RegenerateResult } from '@/types/core';
-import { runHitDetectionForDates } from '@/lib/hitDetection';
+import { runHitDetectionForDates, runHitDetectionForTargets } from '@/lib/hitDetection';
+import { gradeTargets, incrementLines, incrementReport } from '@/lib/importIncrement';
 import { requestSiteBuild } from '@/lib/sitePublish';
 // HitDetectionResult from lib: { totalHits, scopeResults, ran }
 type HitDetectionResult = { totalHits: number; scopeResults: Record<string, number>; ran: boolean };
@@ -594,6 +595,7 @@ export const [DataIngestionProvider, useDataIngestion] = createContextHook<DataI
         // (parity with the box/pair import path — a single 429 no longer
         // silently drops 50 draw results).
         const BATCH_SIZE = 50;
+        const landedRows: any[] = [];   // IMPORT-INC-1: exactly the rows that went in, for the report and the grading
         for (let i = 0; i < toStore.length; i += BATCH_SIZE) {
           const chunk = toStore.slice(i, i + BATCH_SIZE);
           let landed = false;
@@ -603,11 +605,13 @@ export const [DataIngestionProvider, useDataIngestion] = createContextHook<DataI
               await adminOpsFetch({
                 path: '/rest/v1/histories?on_conflict=jurisdiction,game,date_et,session,result_digits',
                 method: 'POST',
-                prefer: 'resolution=merge-duplicates,return=minimal',
+                // IMPORT-INC-1: a row already stored is never written again (was merge-duplicates, which rewrote it).
+                prefer: 'resolution=ignore-duplicates,return=minimal',
                 body: chunk
               });
               landed = true;
               accepted += chunk.length;
+              landedRows.push(...chunk);
             } catch (insertError) {
               const msg = String(insertError instanceof Error ? insertError.message : insertError);
               const isRetryable = /429|5\d\d|timed out/i.test(msg);
@@ -624,6 +628,10 @@ export const [DataIngestionProvider, useDataIngestion] = createContextHook<DataI
         await adminOpsFetch({ path: `/rest/v1/imports?id=eq.${importRecId}`, method: 'PATCH', body: { status: 'completed' } });
         
         const importedDates = Array.from(seenDates);
+        // IMPORT-INC-1: new, already in, conflicts held, states still missing, per draw. Only stored rows are graded.
+        const landed = landedRows;
+        const inc = incrementReport({ accepted: landed, held: guard.held, repeats: guard.repeats }, (guard as any).existing ?? []);
+        errors.unshift(...incrementLines(inc));
         const summary: ImportSummary = {
           id: importRecId,
           type: 'ledger',
@@ -635,6 +643,7 @@ export const [DataIngestionProvider, useDataIngestion] = createContextHook<DataI
           rejectedSamples: rejectedSamples.length > 0 ? rejectedSamples : undefined,
           heldCount: guard.held.length,
           alreadyStored: guard.repeats.length,
+          increment: inc,
         } as ImportSummary;
         await adminOpsFetch({ 
           path: '/rest/v1/audit_logs', 
@@ -673,11 +682,22 @@ export const [DataIngestionProvider, useDataIngestion] = createContextHook<DataI
         // This ensures detectHits only fires after successful 200 OK from DB.
         // Result is attached to the summary so callers (wizard done-step) can
         // show the outcome without firing a second detection pass.
+        // IMPORT-INC-1: only the draws that got new rows; a repeat paste grades nothing and publishes nothing. Never a board regen.
         try {
-          const hd = await runHitDetectionAndRefresh(importedDates.length > 0 ? importedDates : undefined);
-          (summary as any).hitDetectionRan = hd.ran;
-          (summary as any).totalHits = hd.totalHits;
-          requestSiteBuild('import'); // MKT-107 R3: rebuild the search site after import + grading (best effort)
+          const targets = gradeTargets(landed);
+          if (targets.length === 0) {
+            (summary as any).hitDetectionRan = false;
+            (summary as any).nothingNew = true;
+          } else {
+            const hd = await runHitDetectionForTargets(targets);
+            (summary as any).hitDetectionRan = hd.ran;
+            (summary as any).totalHits = hd.totalHits;
+            if (hd.totalHits > 0) {
+              queryClient.invalidateQueries({ queryKey: ['snapshot'] });
+              queryClient.invalidateQueries({ queryKey: ['daily_intelligence_hits'] });
+            }
+            requestSiteBuild('import'); // MKT-107 R3: rebuild the search site after import + grading (best effort)
+          }
         } catch (e) {
           console.log('[importLedger] hit detection error:', e);
           (summary as any).hitDetectionRan = false;

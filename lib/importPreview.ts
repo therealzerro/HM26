@@ -4,7 +4,8 @@
  * Shared by the console's IMPORT tab and `npm run import:proof` (which compares it with what the app's import wrote).
  */
 import { parseRawLedgerData, type ParsedLedgerRow } from './parseLedger';
-import { STREAM_RULES, guardResults, type HoldReason, type ResultRow } from './resultGuard';
+import { guardResults, keyOnly, type HoldReason, type ResultRow } from './resultGuard';
+import { missingStates } from './importIncrement';
 
 export interface PreviewDraw { date: string; session: 'midday' | 'evening' }
 export interface ImportPreview {
@@ -36,7 +37,8 @@ export function previewImport(text: string, draw: PreviewDraw, stored: ResultRow
   const p = parseRawLedgerData(text);
   const mine = p.rows.filter(r => r.date_et === draw.date && r.session === draw.session);
   const other = p.rows.filter(r => !(r.date_et === draw.date && r.session === draw.session));
-  const g = guardOn ? guardResults(mine, stored, todayET) : { accepted: mine, held: [], repeats: [] };
+  // IMPORT-INC-1: with the typo guard off the key rule still holds (a repeat is already in, a different value is held).
+  const g = guardOn ? guardResults(mine, stored, todayET) : keyOnly(mine, stored);
   const keep = [...g.accepted, ...g.repeats];
   const nw = count(g.accepted, r => r.jurisdiction), rp = count(g.repeats, r => r.jurisdiction);
   const states = [...new Set(keep.map(r => r.jurisdiction))].sort();
@@ -51,9 +53,8 @@ export function previewImport(text: string, draw: PreviewDraw, stored: ResultRow
     pageOnly: [...count(p.pageOnly.filter(r => r.date_et === draw.date && r.session === draw.session), r => r.jurisdiction)].map(([state, rows]) => ({ state, rows })),
     pageRows: p.pageOnly.filter(r => r.date_et === draw.date && r.session === draw.session),
     guardOn,
-    missing: Object.entries(STREAM_RULES).filter(([code, r]) => r.sessions.includes(draw.session)
-      && !(new Date(draw.date + 'T12:00:00Z').getUTCDay() === 0 && r.noSunday?.includes(draw.session))
-      && !keep.some(k => k.jurisdiction === code)).map(([code]) => code).sort(),
+    // IMPORT-INC-1: missing after this paste = no row stored before AND none in this paste (was: this paste only).
+    missing: missingStates(draw.date, draw.session, [...stored, ...keep]),
   };
 }
 

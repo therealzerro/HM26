@@ -28,6 +28,7 @@ import { guardImport, recordHeld, type Io } from '../../lib/heldResults';
 const strip = (p: string) => p.replace(/^\/rest\/v1/, '');
 const io: Io = { get: p => sbGet(strip(p)), post: (p, b, prefer) => sbPost(strip(p), b, prefer), patch: (p, b) => sbPatch(strip(p), b) };
 import { requestSiteBuild } from '../request-site-build';
+import { gradeTargets, incrementLines, incrementReport } from '../../lib/importIncrement';
 
 // imports.created_by / audit_logs.actor_id are uuid columns; the app sends
 // null when no auth uuid exists (getActorId), so the CLI does the same and
@@ -125,8 +126,10 @@ if (missing.length > 0) console.log(`⚠ days missing inside range: ${missing.jo
   // If the stored rows cannot be read the import stops: nothing unguarded goes in.
   const guard = await guardImport(io, rows);
   console.log(`\n── typo guard ────────────────────────────────────────────`);
-  if ((guard as any).off) console.log('RESULT GUARD IS OFF (Admin switch): every row is stored as pasted.');
+  if ((guard as any).off) console.log('RESULT GUARD IS OFF (Admin switch): no schedule checks; a different value is still held, never written.');
   console.log(`to store: ${guard.accepted.length}   already stored: ${guard.repeats.length}   HELD: ${guard.held.length}`);
+  // IMPORT-INC-1: the same report as Admin and the console. On a dry run "New" is what --apply would store.
+  for (const l of incrementLines(incrementReport(guard, (guard as any).existing ?? []))) console.log(l);
   for (const h of guard.held) console.log(`   HELD ${h.row.jurisdiction} ${h.row.date_et} ${h.row.session} ${h.row.result_digits}: ${h.detail}${h.action ? `  [Admin: ${h.action}]` : ''}`);
   if (!apply) {
     console.log('\nDRY RUN — no writes. Re-run with --apply to import.');
@@ -160,7 +163,7 @@ if (missing.length > 0) console.log(`⚠ days missing inside range: ${missing.jo
       await sbPost(
         '/histories?on_conflict=jurisdiction,game,date_et,session,result_digits',
         chunk,
-        'resolution=merge-duplicates,return=minimal',
+        'resolution=ignore-duplicates,return=minimal',   // IMPORT-INC-1: a stored row is never written again
       );
       accepted += chunk.length;
       process.stdout.write(`\rinserted ${accepted}/${payload.length}`);
@@ -188,20 +191,27 @@ if (missing.length > 0) console.log(`⚠ days missing inside range: ${missing.jo
     throw e;
   }
 
+  // IMPORT-INC-1: grade only the draws that got new rows (that part of the day + All-Day). Nothing new → nothing graded,
+  // nothing published. Never a board regen.
+  const targets = gradeTargets(guard.accepted);
+  if (!targets.length) {
+    console.log('\nNothing new: nothing graded, nothing published, no board touched.');
+    return;
+  }
   if (!noHitDetect) {
-    for (const date of dates) {
+    for (const t of targets) {
       try {
-        const res = await invokeFunction('run-hit-detection', { date });
-        console.log(`hit-detection ${date}:`, JSON.stringify(res).slice(0, 200));
+        const res = await invokeFunction('run-hit-detection', { date: t.date, scope: t.scope });
+        console.log(`hit-detection ${t.date} ${t.scope}:`, JSON.stringify(res).slice(0, 200));
       } catch (e) {
-        console.warn(`hit-detection ${date} failed (non-fatal — Daily Workflow re-runs it):`, String(e).slice(0, 200));
+        console.warn(`hit-detection ${t.date} ${t.scope} failed (non-fatal — Daily Workflow re-runs it):`, String(e).slice(0, 200));
       }
     }
   } else {
     console.log('hit detection skipped (--no-hit-detect)');
   }
 
-  console.log(`\nDone. ${accepted} rows upserted across ${dates.length} days.${guard.held.length ? ` ${guard.held.length} row(s) HELD — see Admin, "Held results".` : ''}`);
+  console.log(`\nDone. ${accepted} new rows stored, ${targets.length} draw grading(s).${guard.held.length ? ` ${guard.held.length} row(s) HELD — see Admin, "Held results".` : ''}`);
   console.log('Reminder: datasets_box/datasets_pair rebuild + slate generation only run via the Daily Workflow button.');
   // MKT-107 R3: rebuild the search site after an import + grading (best effort, never fails the import).
   console.log(`[site] ${await requestSiteBuild('cli import')}`);

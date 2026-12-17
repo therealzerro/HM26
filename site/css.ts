@@ -31,3 +31,12 @@ export function trimStyles(html: string): string {
   for (const m of html.matchAll(/<script(?![^>]*ld\+json)[^>]*>([\s\S]*?)<\/script>/g)) for (const w of m[1].match(/[A-Za-z_][\w-]*/g) ?? []) has.add(w);
   return html.replace(/<style>([\s\S]*?)<\/style>/g, (_, css: string) => `<style>${prune(css, has)}</style>`);
 }
+
+/**
+ * CTA-2 item 10: a heavy page (Texas, with two draws in each part of the day) leaves out the closing tags HTML itself makes optional
+ * in lists and tables. A browser builds exactly the same page. Only over 54 KB, so every other page stays easy to read.
+ */
+export function lighter(html: string): string {
+  if (Buffer.byteLength(html) <= 54 * 1024) return html;
+  return html.replace(/<\/t[dh]>(?=<t[dh][ >]|<\/tr>)/g, '').replace(/<\/tr>(?=<tr[ >]|<\/tbody>|<\/thead>)/g, '').replace(/<\/thead>(?=<tbody>)|<\/tbody>(?=<\/table>)/g, '').replace(/<\/li>(?=<li[ >]|<\/ul>)/g, '');
+}

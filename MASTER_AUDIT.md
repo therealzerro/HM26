@@ -432,6 +432,24 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Samples:** 11 kinds rendered (allday_pro/free/public, midday/evening free+pro, verify_reel, verify_public, verify_midday, record_public). Sheets: `docs/reel_web_02/all_kinds_last_card.png`, `all_kinds_app_beat.png`.
 - **LEDGER CHECK:** "18+ only." wording; Pro room caption without the offer; Free group and Pro links leave the caption (one link); IG/YT texts carry no block; the old end-card overlay removed; the beat is cropped to the rows.
 
+### MARKER 8d — THE SITE KNOWS A SIGNED-IN MEMBER'S DEVICE (Ledger 12/17: "Member marker v2: yes") — BUILT 2026-12-17, NOT PUBLISHED
+- As `docs/launch1_account_marker.md` v2. One cookie, `hm_acct`, 30 days: an end date and a signature with its own label; no email, name, id, state or tier. Written only on the web app's real address (`lib/memberMarker.ts`), at most once a day; gone whenever the sign-in on that device ends.
+- `site-board` gains a signed-in-only request (`?mark=1`). No new secret, no migration.
+- On the site such a device has the six open after release with no 4-hour clock, and the header, the first door and the bottom bar read "Open the web app". The "No card" line and the second "Log in free" go. `?welcome` still shows the visitor's page. A refused marker is removed and the page reloads as a visitor's.
+- Join page: it receives the cookie (a subdomain) and may not read it; `join/lint.ts` refuses the name.
+- Site privacy page: one new paragraph, "If you have a web app account" (LEDGER CHECK, words).
+- **Limit, stated:** a member signed out from another device, or blocked, keeps the marker here until the web app is next opened on this device or 30 days pass. It opens only the free six.
+- **Page weight:** the count block put Texas over the 58 KB line in the full-data test. A page over 54 KB now leaves out the closing tags HTML makes optional (`site/css.ts lighter`); same page in a browser.
+- Tests: `memberMarker.test.ts`; `npm run site:welcome` covers the marker in a browser (18 checks).
+
+### CTA-2 ITEMS 10 AND 11 — COUNT TOOLS AND "YOUR WEEK" (Ledger 12/16 11:13 PM) — BUILT 2026-12-17, NOT PUBLISHED
+- **Item 10.** `lib/countTools.ts` counts for both places. State pages carry the short form ("Counts from past draws"); Pattern Explorer has a third tab, Counts (Pro, every state, full lists). Label: "Counts of past draws. Not a forecast." No migration: the rows come from `member_results`.
+  - **What the data allows:** the record starts April 9, 2026 (Texas holds January on). "This year" reads "since {first day on record}" for each state. "This date in past years" has nothing to show until April 9, 2027; the tab says so and the site leaves it out. Nothing was made up.
+  - Some states hold two draws in one part of the day and the order is not held, so "what came after" goes by part of the day.
+  - The site gives the DATE each digit was last drawn, not a day count: the page is a file and a count would go stale (its lint also bars "days since"). The app gives both. This is the first recency figure on the site; it replaces ruling C4 (12/13) for this block only, by Ledger's order.
+- **Item 11.** `member_week()` (draft `2026_12_17_cta2_week.sql`, checked 5 of 5 on a throwaway database) and `components/member/WeekCard.tsx`: in My plays all week, on Home on Mondays. Last Monday to Sunday, plays, straight and any-order matches, draws of tracked numbers. Free is sent its own number of plays and nothing about a match. No money. The email waits for list mail.
+- Tests: `countTools.test.ts`, `memberWeek.test.ts`. Pictures: `docs/cta2/16` to `20`.
+
 ### FB-PLAN-1 — COMMENT PROMPTS, THE CLOSING LINE, AND THE SITE'S EMAIL WORDING (Ledger 12/17 1:50 and 2:55 PM) — BUILT 2026-12-17, NOT PUBLISHED
 - **Public Page texts** end with one question from a bank of 12 (`lib/social/commentPrompts.ts`), picked by the day; posts of one day never share one. Groups, Instagram and YouTube unchanged. The Sunday receipts text keeps its own question.
 - **Free and Page texts** say when the free week closes, read from the window; "tonight" on the last day; gone when it closes; never in the Pro room.

@@ -16,13 +16,19 @@
 //   200 { date, set_at, before, member, rows: [{ rank, n, e }] }     rows: 1 without a token, 6 with one
 //   401 { error: 'token' }      a token was sent and is forged or run out (the page forgets it)
 //   403 { error: 'origin' }     only when WEB_LEAD_ORIGINS is set and the page is not on that list
+//
+//   GET ?mark=1, header "Authorization: Bearer <the member's own sign-in>"        (queue item 8d, the web app only)
+//   200 { mark, days }          a fresh 30-day marker (memberToken.ts: an end date and a signature, nothing else)
+//   401 { error: 'signin' }     no sign-in, or one the auth server refuses (signed out, ended or blocked)
+//   503 { error: 'try_again' }
+//   It reads no board, writes no row, and the sign-in is never logged. It does not look at the page list above: the sign-in is the gate.
 //   404 { error: 'none' }       before release, or no board posted today (one answer for both)
 //   429 { error: 'limited' }
 // It writes one rate-limit row (a one-way hash of the network address) and nothing else.
 // It logs counts and states only: never a number, a token or a network address.
 
 import { originAllowed } from '../_shared/webLead.ts';
-import { bearer, memberTokenValid } from '../_shared/memberToken.ts';
+import { bearer, MARKER_DAYS, memberTokenValid, mintMarker, MIN_MEMBER_SECRET } from '../_shared/memberToken.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -39,7 +45,7 @@ const sha = async (s: string) => Array.from(new Uint8Array(await crypto.subtle.d
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get('origin');
   const ok = ORIGINS.length === 0 || originAllowed(origin, ORIGINS);
-  const headers = {
+  const headers: Record<string, string> = {
     ...(ORIGINS.length === 0 ? { 'Access-Control-Allow-Origin': '*' } : ok ? { 'Access-Control-Allow-Origin': origin as string, Vary: 'Origin' } : {}),
     'Access-Control-Allow-Headers': 'authorization', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Max-Age': '86400',
     'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex',
@@ -48,6 +54,18 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers });
   if (req.method !== 'GET') return json(405, { error: 'method' });
   if (!SUPABASE_URL || !SERVICE_KEY) return json(503, { error: 'try_again' });
+  if (new URL(req.url).searchParams.get('mark') === '1') {
+    headers['Access-Control-Allow-Origin'] = '*';   // no cookie is used or set here; the caller must hold a member's sign-in
+    const signIn = /^Bearer ([A-Za-z0-9._-]{20,4096})$/.exec(req.headers.get('authorization') ?? '')?.[1];
+    if (!signIn) return json(401, { error: 'signin' });
+    if (MEMBER_SECRET.length < MIN_MEMBER_SECRET) return json(503, { error: 'try_again' });
+    const who = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: 'Bearer ' + signIn } }).catch(() => null);
+    if (!who || who.status >= 500) return json(503, { error: 'try_again' });
+    const user = who.ok ? await who.json().catch(() => null) as { id?: string } | null : null;
+    if (!user?.id) return json(401, { error: 'signin' });
+    console.log('[site-board] marker: 1');
+    return json(200, { mark: await mintMarker(MEMBER_SECRET, Date.now()), days: MARKER_DAYS });
+  }
   if (!ok) return json(403, { error: 'origin' });
 
   const token = bearer(req.headers.get('authorization'));

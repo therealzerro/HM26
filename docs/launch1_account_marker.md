@@ -1,4 +1,4 @@
-# LAUNCH-1 3c: the member marker — plan v2 (2026-12-17, queue item 8). PLAN, not built.
+# LAUNCH-1 3c: the member marker — plan v2 (2026-12-17, queue item 8). BUILT 2026-12-17 on Ledger's yes; not published (digest N2c, N4, N5).
 
 **What changed since v1 (below):** the real domain is live (`launch:check`: site, web app and join page all PASS), so the one blocker in v1 is gone. Ledger's condition stands and is met by design: "yes in principle, if it holds no member detail and is set only on the real domain".
 

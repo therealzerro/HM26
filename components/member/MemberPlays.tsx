@@ -14,6 +14,7 @@ import { useTheme, type ColorTokens } from '@/lib/theme';
 import { LoadFailed, useMemberLoad } from '@/components/member/parts';
 import { CoveredRow } from '@/components/member/ProCovered';
 import { TrackedCard } from '@/components/member/Tracked';
+import { WeekCard } from '@/components/member/WeekCard';
 import { getLadderFacts } from '@/lib/ladder';
 import { PlaySheet } from '@/components/member/PlaySheet';
 import { getSession } from '@/lib/memberAuth';
@@ -64,6 +65,7 @@ export default function MemberPlays() {
       <ScrollView contentContainerStyle={s.content}>
         {/* CTA-2 item 7: the tracked numbers and where each was drawn. */}
         <TrackedCard />
+        <WeekCard />
         {plays.length ? (
           <View style={s.card}>
             <Text style={s.totals}>{P.totals(t.n, t.straight, t.anyOrder)}</Text>

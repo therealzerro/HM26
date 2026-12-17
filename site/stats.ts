@@ -3,7 +3,8 @@
  *
  * C1: every table is in its natural order (digit 0-9, sum 0-27). Nothing is
  * sorted by count, nothing is marked highest or lowest, and there is no
- * recency figure of any kind (C4). Counts are of DRAWS, never of days.
+ * recency figure in these tables (C4). Counts are of DRAWS, never of days. The state page's short "Counts from past draws" block
+ * (lib/countTools.ts) came later and by order: CTA-2 item 10, Ledger 12/16 11:13 PM.
  */
 export interface Draw { date_et: string; session: 'midday' | 'evening'; result_digits: string }
 export interface Counts {
@@ -99,4 +100,5 @@ export function statisticsHtml(windows: StatWindow[], both: boolean): string {
 
 export const STATS_CSS = `.tw{overflow-x:auto;margin:8px 0 16px}.st{width:auto;min-width:280px}.st caption{text-align:left;font-weight:700;padding:8px 0 4px;caption-side:top}.st th,.st td{padding:6px 18px 6px 0;white-space:nowrap}.st tbody th{position:sticky;left:0;background:var(--paper)}.st td[style]::after{content:"";display:block;height:3px;width:var(--w);min-width:1px;background:rgba(21,19,46,.25);margin-top:3px}.st td[style]{min-width:72px}
 details{border-top:2px solid var(--ink);padding:12px 0}details summary{font-weight:700;font-size:20px;cursor:pointer;min-height:44px;display:flex;align-items:center}details summary::before{content:"+";display:inline-block;width:24px}details[open] summary::before{content:"\\2212"}details summary::-webkit-details-marker{display:none}.thru{font-weight:400;font-size:16px;margin-left:10px}
+.dl{list-style:none;padding:0;margin:8px 0 16px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.dl li{border:1px solid;border-radius:8px;padding:6px 2px;text-align:center;font-size:13px}.dl b{display:block;font-size:17px}
 .res .sig{gap:3px;margin:3px 10px 3px 0}.res .sig b{width:28px;height:36px;font-size:19px;border-radius:7px}`;

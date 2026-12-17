@@ -142,7 +142,8 @@ describe('the files around it', () => {
   it('the function is listed for deploy with no JWT, reads through one function, and never reads the board table itself', () => {
     expect(readFileSync(join(root, 'supabase/config.toml'), 'utf8')).toMatch(/\[functions\.site-board\]\nverify_jwt = false/);
     const code = fnSrc.replace(/^\s*\/\/.*$/gm, '');
-    expect((code.match(/fetch\(/g) ?? []).length).toBe(1);
+    expect((code.match(/fetch\(/g) ?? []).length).toBe(2);   // the board, and the auth server for the member marker (8d)
+    expect(code).toContain('/auth/v1/user');
     expect(code).toContain('/rest/v1/rpc/site_board_today');
     expect(code).not.toMatch(/rest\/v1\/(adaptive_tracking|slate_snapshots|site_public_boards)/);
   });

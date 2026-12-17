@@ -196,6 +196,16 @@ export const HOME_COPY = {
   // PATTERN EXPLORER in the app's form (restore step 8). The app's own strings (app/pattern-explorer.tsx,
   // components/analytics/*), except where a ruled member line takes their place, and "in window" reads
   // "in this period" (the member word rule bans the letters w-i-n at the start of a word). UNRULED as member copy.
+  // CTA-2 item 10: the Counts tab of Pattern Explorer. The label over it is Ledger's (lib/countTools.ts COUNT_LABEL). LEDGER CHECK (the rest).
+  counts: {
+    tab: '🧮 Counts', state: 'State', change: 'Change state', close: 'Close', window: '{n} draws on record, {from} to {to}', none: 'No draw on record yet.',
+    after: 'What came after the last result', afterLast: 'Last result: {digits}, {when}.', afterOnce: 'Drawn once before, in any order:', afterTimes: 'Drawn {n} times before, in any order:',
+    afterNone: 'Not drawn here before, in any order, since {from}.', then: 'then {when}',
+    digits: 'When each digit was last drawn', today: 'today', yesterday: '1 day ago', daysAgo: '{n} days ago', notOnRecord: 'not on record',
+    doubles: 'Doubles', triples: 'Triples', drawnOf: '{n} of {all} drawn since {from}, in any order.', notDrawn: 'Not drawn in that time',
+    pairs: 'Pairs drawn together, last 30 days', pairsNote: '{n} draws. Each figure is how many draws held both digits. A digit with itself: draws that held it twice or more.',
+    thisDate: 'This date in past years', thisDateNone: 'The record here starts {from}. Earlier years appear once it is a year old.',
+  },
   patterns: {
     tabFootprint: '🔎 Footprint', tabFrequency: '📊 Frequency',
     inputLabel: '3-digit pattern', placeholder: 'e.g. 146', search: 'Search',

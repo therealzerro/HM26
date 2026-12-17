@@ -18,14 +18,14 @@ const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'wl-')), 'f.json');
 const r = buildSite({ now: NOW, samples: true, fixtures: file });
 const TOKEN = `m1.${Math.floor(NOW.getTime() / 1000 + 14400).toString(36)}.${'A'.repeat(43)}`;
 const SIX = ['850', '911', '922', '933', '944', '955'];
-let fails = 0; const ok = (name: string, yes: boolean) => { console.log(`${yes ? 'pass' : 'FAIL'}  ${name}`); if (!yes) fails++; };
+let fails = 0, refuse = false; const ok = (name: string, yes: boolean) => { console.log(`${yes ? 'pass' : 'FAIL'}  ${name}`); if (!yes) fails++; };
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'America/New_York' });
   await ctx.clock.install({ time: NOW });
   await ctx.route('**/*', route => {
     const u = new URL(route.request().url());
-    if (u.pathname.endsWith('/site-board')) { const m = !!route.request().headers().authorization; return route.fulfill({ json: { date: '2026-12-14', set_at: '2026-12-14T13:23:00Z', before: true, member: m, rows: SIX.slice(0, m ? 6 : 1).map((n, i) => ({ rank: i + 1, n, e: 90 })) } }); }
+    if (u.pathname.endsWith('/site-board')) { const m = !!route.request().headers().authorization; if (m && refuse) return route.fulfill({ status: 401, json: { error: 'token' } }); return route.fulfill({ json: { date: '2026-12-14', set_at: '2026-12-14T13:23:00Z', before: true, member: m, rows: SIX.slice(0, m ? 6 : 1).map((n, i) => ({ rank: i + 1, n, e: 90 })) } }); }
     const page = r.pages.find(p => p.path === u.pathname); if (page && u.hostname === 's.test') return route.fulfill({ contentType: 'text/html', body: page.html });
     const f = r.assets[u.pathname.slice(1)]; return f && u.hostname === 's.test' ? route.fulfill({ body: fs.readFileSync(f) }) : route.abort();
   });
@@ -51,6 +51,20 @@ let fails = 0; const ok = (name: string, yes: boolean) => { console.log(`${yes ?
   ok('the same email opens them again', await open(g) === 6);
   await g.evaluate(() => localStorage.removeItem('hm_site_at')); await g.reload();
   ok('a device from the old 365-day rule starts over', await open(g) === 1 && await g.locator('.agn').isVisible());
+  // 8d: the web app's marker. https, as the cookie is Secure.
+  const MARK = `m2.${Math.floor(NOW.getTime() / 1000 + 30 * 86400).toString(36)}.${'B'.repeat(43)}`;
+  await g.evaluate(() => localStorage.clear());
+  const card = (v: string) => ctx.addCookies([{ name: 'hm_acct', value: v, domain: '.s.test', path: '/', secure: true, sameSite: 'Lax' as const }]);
+  await card(MARK); await g.goto('https://s.test/'); await g.waitForFunction(() => document.querySelectorAll('[data-card] [data-tiles] .tl:not(.cv)').length === 6);
+  ok('marker: six open, no after-email part', await open(g) === 6 && !(await g.locator('[data-after]').isVisible()));
+  ok('marker: the header and the first door open the web app', (await g.locator('.top .t').innerText()) === 'Open the web app' && (await g.locator('[data-hero-btn]').first().innerText()) === 'Open the web app');
+  ok('marker: the header fits', await g.evaluate(() => document.documentElement.scrollWidth <= 390)); await pic('8d_marker');
+  await ctx.clock.fastForward('05:00:00'); ok('marker: no 4-hour clock', await open(g) === 6);
+  await g.goto('https://s.test/florida/'); await g.locator('[data-gate]').first().click();
+  ok('marker: the free rows open', await g.locator('[data-gate]').first().getAttribute('aria-expanded') === 'true'); await pic('8d_state');
+  await g.goto('https://s.test/?welcome'); ok('marker: the way back still shows the welcome', await open(g) === 1 && (await g.locator('.top .t').innerText()) === 'Log in');
+  refuse = true; await g.goto('https://s.test/'); await g.waitForFunction(() => !document.cookie.includes('hm_acct=m2')); await g.waitForLoadState('load');
+  ok('a refused marker is dropped and the visitor page shows', await open(g) === 1 && await none() && (await g.locator('.top .t').innerText()) === 'Log in'); refuse = false;
   ok('no page error', errs.length === 0); if (errs.length) console.log(errs);
   await b.close(); console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);
 })();

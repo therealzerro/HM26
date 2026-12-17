@@ -36,6 +36,8 @@ const SHOTS: Shot[] = [
   { name: '07_search_free', path: '/draws?n=580', full: true },
   { name: '08_reach_search_state', path: '/draws?n=580', act: tap('Search every state') },
   { name: '09_search_pro', path: '/draws?n=580', pro: true },
+  { name: '16_counts_pro', path: '/patterns?tab=counts', pro: true, full: true },
+  { name: '17_counts_free_covered', path: '/patterns?tab=counts' },
   { name: '10_home_free', path: '/home', full: true },
   { name: '11_pro_sheet_from_pill', path: '/home', act: tap('Free · See Pro') },
   { name: '12_i_played_this_free', path: `/number?date=${today}&board=allday&n=2`, act: async p => { await p.getByText('Action', { exact: false }).first().click(); await tap('I played this')(p); } },

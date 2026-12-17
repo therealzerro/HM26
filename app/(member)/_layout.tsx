@@ -20,7 +20,8 @@ import Zap from 'lucide-react-native/dist/esm/icons/zap';
 import { theme } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
 import { ProSheetProvider } from '@/components/member/ProCovered';
-import { getSession } from '@/lib/memberAuth';
+import { defaultDeps, getSession } from '@/lib/memberAuth';
+import { keepMarker } from '@/lib/memberMarker';
 import { inviteDay } from '@/lib/memberInvite';
 
 // P0.3 (Ledger 4:49 PM): the member web build carries no animation package. A screen change is a short fade,
@@ -58,7 +59,7 @@ export default function MemberTabs() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   // CTA-2 item 9: once as the app opens. The server keeps a day only for a friend who came by an invite.
-  useEffect(() => { void getSession().then(s => (s ? inviteDay(s) : null)).catch(() => null); }, []);
+  useEffect(() => { void getSession().then(s => { if (!s) return; void keepMarker(s, defaultDeps()); return inviteDay(s); }).catch(() => null); }, []);
   return (
     <ProSheetProvider>
     {/* Close and the browser's Back return to the screen a member came from, not always to Home (found 2026-12-16). */}

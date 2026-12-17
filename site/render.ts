@@ -26,8 +26,10 @@ import { VIDEO_CSS, VIDEO_JS } from './videos';
 import { SOCIAL_ICON_PATHS, VIDEO_COPY, YOUTUBE_SUBSCRIBE_URL, publicAccounts } from '../constants/social';
 import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
 import { maxFor } from '../lib/resultGuard';
-import { STATS_CSS, MIN_DRAWS, NOT_ENOUGH, count, digitsTable, pairsTable } from './stats';
+import { COUNT_LABEL, countTools, type Part } from '../lib/countTools';
+import { type Draw, STATS_CSS, MIN_DRAWS, NOT_ENOUGH, count, digitsTable, pairsTable } from './stats';
 import { BOLT, LOCK, SYMBOLS, V3_CSS, V3_JS } from './v3';
+import { lighter } from './css';
 import { releaseInstant } from './data';
 import { PAY_COPY, cryptoUrl } from '../constants/payCopy';
 import { annualLine } from '../constants/proOffer';
@@ -139,6 +141,8 @@ footer nav a{display:inline-block;min-height:48px;line-height:48px;margin-right:
 `.trim().replace(/\n/g, '') + V3_CSS;
 
 /** The only script: sticky bar show/hide and the one grading motion (4.2). */
+/** 8d: a device whose member is signed in to the web app. Its first door, the header and the bottom bar say so; the offer's own line gives way. */
+const ACCT_JS = String.raw`(function(){var d=document,l=d.querySelector('.top .t');if(!l||!/(?:^|; )hm_acct=m2\./.test(d.cookie)||/[?&]welcome\b/.test(location.search))return;var u=l.getAttribute('href');d.documentElement.classList.add('acct');[].forEach.call(d.querySelectorAll('.top .t,a[data-hero-btn],.sticky .app'),function(a){if(a.getAttribute('href')!==u&&!a.hasAttribute('data-open'))return;a.textContent='Open the web app';a.setAttribute('href',u);a.removeAttribute('data-open')});[].forEach.call(d.querySelectorAll('.wl a'),function(a){if(a.getAttribute('href')===u)a.parentNode.hidden=true})})();`;
 const JS = `document.documentElement.classList.add('js');(function(){var d=document,s=d.querySelector('.sticky'),h=d.querySelector('[data-hero-btn]'),f=d.querySelector('footer'),hv=!!h,fv=false;function u(){if(s)s.hidden=hv||fv}if(!('IntersectionObserver'in window)){d.querySelectorAll('.board.graded').forEach(function(b){b.classList.add('in')});return}if(s&&f){if(h)new IntersectionObserver(function(e){hv=e[0].isIntersecting;u()}).observe(h);new IntersectionObserver(function(e){fv=e[0].isIntersecting;u()}).observe(f)}var o=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');o.unobserve(e.target)}})},{threshold:.4});d.querySelectorAll('.board.graded').forEach(function(b){o.observe(b)})})();`;
 
 // ── The email box (MKT-109, Ledger order 2026-12-15) ───────────────────────────
@@ -381,10 +385,10 @@ ${SOCIAL_ROW}
 <p>${esc(VERBATIM.short)}</p>
 </div></footer>
 ${sticky}
-<script data-hm>${JS}${all.includes('data-vid=') ? VIDEO_JS : ''}${all.includes('data-card') || all.includes('data-gate') ? V3_JS : ''}${all.includes('data-lead=') ? LEAD_JS : ''}${all.includes('data-mo=') ? MOMENT_JS : ''}${ctx.analytics ? TAG_STATIC_JS : ''}</script>
+<script data-hm>${SITE.siteDoors.freeAccountUrl ? ACCT_JS : ''}${JS}${all.includes('data-vid=') ? VIDEO_JS : ''}${all.includes('data-card') || all.includes('data-gate') ? V3_JS : ''}${all.includes('data-lead=') ? LEAD_JS : ''}${all.includes('data-mo=') ? MOMENT_JS : ''}${ctx.analytics ? TAG_STATIC_JS : ''}</script>
 ${beacon}</body></html>
 `;
-  return { path: p.path, html: trimStyles(html), type: p.type, index, sample: p.sample, title: p.title, description: p.description, lastmod: p.updated };
+  return { path: p.path, html: lighter(trimStyles(html)), type: p.type, index, sample: p.sample, title: p.title, description: p.description, lastmod: p.updated };
 }
 
 // ── The hero board and its four states (3.3) ────────────────────────────────
@@ -955,6 +959,8 @@ ${proDoorPair(ctx, 'cost')}` : ''}
 
 /** MKT-111, ruling Q6, and LAUNCH-1 3a: what the browser keeps. DRAFT until Ledger has read it. */
 export const MEMBER_MARKER = 'After you give your email, your browser keeps a marker for 4 hours so the six numbers stay open on that device, and after that only a note that they were opened there before. Neither holds an email address or anything about you, and removing your address from our list does not clear them from your device.';
+/** 8d. LEDGER CHECK (words). */
+export const ACCOUNT_MARKER = 'If you are signed in to the HitMaster web app, it sets one cookie that tells this site only that: this device has an account. It holds an end date and a signature, nothing about you. It lasts 30 days from your last visit to the web app, and signing out removes it.';
 // Privacy and terms: no Ledger copy yet. Template drafts, noindex.
 const DRAFT = '<p class="card"><strong>Template draft.</strong> This page is a draft awaiting review and is not legal advice.</p>';
 export function privacyPage(ctx: Ctx): Page {
@@ -966,7 +972,9 @@ export function privacyPage(ctx: Ctx): Page {
 ${leadOpen() ? `<h2>The daily email list</h2>
 <p>${esc(LEAD_PRIVACY.replace('{email}', MEMBER_HELP_EMAIL))}</p>
 <p>${esc(MEMBER_MARKER)}</p>
-` : ''}<h2>Links to other sites</h2><p>The free group and Pro are on Facebook. Facebook's own privacy policy applies there.</p>`,
+` : ''}<h2>If you have a web app account</h2>
+<p>${esc(ACCOUNT_MARKER)}</p>
+<h2>Links to other sites</h2><p>The free group and Pro are on Facebook. Facebook's own privacy policy applies there.</p>`,
   });
 }
 export function termsPage(ctx: Ctx): Page {
@@ -1014,6 +1022,22 @@ const HOW_TO_READ = [
   'Counts show what was drawn. They do not show what will be drawn.',
 ] as const;
 /** State page v3 (MKT-111). Row names and the closing card are Ledger's; "in exact order", the sort labels and "No match" lines follow the ruled forms. */
+/** CTA-2 item 10, the short form on a state page. The full one, with every state, is Pattern Explorer's Counts tab. Dates, never "days since": the page is a file and a day count would go stale. */
+const COUNTS = { h: 'Counts from past draws', after: 'What came after the last result', digits: 'The day each digit was last drawn', dt: 'Doubles and triples', more: 'Every time, the full lists, every state' } as const;
+function countsShort(s: Stream, rs: Draw[], today: string): string {
+  const c = countTools(rs, today);
+  if (!c.last || !c.from) return '';
+  const at = (p: Part) => `${fmtShortY(p.date)}${s.sessions.length > 1 ? `, ${drawName(s, p.session)}` : ''}`, since = fmtDate(c.from);
+  const after = c.after.map(a => `<p>${esc(a.times.length
+    ? `${a.digits} was drawn on ${at(c.last!)}. The time before that, in any order: ${at(a.times[0].at)}. Next on record, ${at(a.times[0].next)}: ${a.times[0].next.digits.join(' and ')}.`
+    : `${a.digits} was drawn on ${at(c.last!)}. It is not on record here before that, in any order, since ${since}.`)}</p>`).join('');
+  return `<h3>${COUNTS.h}</h3><p class="small">${COUNT_LABEL}</p>
+<h4>${COUNTS.after}</h4>${after}
+<h4>${COUNTS.digits}</h4><ul class="dl">${c.digitLast.map((d, i) => `<li><b>${i}</b> ${d ? esc(fmtDay(d).replace(/^\w+, /, '')) : 'none'}</li>`).join('')}</ul>
+<h4>${COUNTS.dt}</h4><p>${esc(`Since ${since}, in any order: ${c.doubles.drawn} of the 90 doubles and ${c.triples.drawn} of the 10 triples have been drawn.${c.triples.not.length ? ` Triples not drawn in that time: ${c.triples.not.join(', ')}.` : ''}`)}</p>
+${proRow(COUNTS.more)}`;
+}
+
 const STATE = {
   openDays: 7, recordDays: 3,
   all30: 'All 30 days, sortable', oldest: 'Oldest first', newest: 'Newest first',
@@ -1196,7 +1220,8 @@ export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sampl
 <p>${c.type[1] + c.type[2]} of them had a repeated digit.</p>
 ${gateRow(STATE.digits, 'gd')}<div id="gd" class="${GATED_CLASS}" data-h hidden>${enough ? digitsTable(c, 'Digits by position, all draws, last 30 days') : `<p>${NOT_ENOUGH}</p>`}</div>
 ${gateRow(STATE.pairs, 'gp')}<div id="gp" class="${GATED_CLASS}" data-h hidden>${enough ? pairsTable(win, 'Pairs drawn together, all draws, last 30 days') : `<p>${NOT_ENOUGH}</p>`}</div>
-${proRow(STATE.sets)}`;
+${proRow(STATE.sets)}
+${countsShort(s, rs, ctx.today)}`;
 
   // The record in this state: one line a day. The last 3 fully graded days are open; the rest of the 45 open for a member (soft gate).
   const graded = boardDates(ctx.data, 'allday').filter(d => isFinal(ctx.data, d, 'allday')).reverse().slice(0, 45);

@@ -24,6 +24,7 @@ import { theme } from '@/constants/theme';
 import { useTheme, type ColorTokens } from '@/lib/theme';
 import { Chip, ChipRow, CountBar, useAnalyticsStyles } from '@/components/analytics/analyticsShared';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
+import MemberCounts from '@/components/member/MemberCounts';
 import MemberFrequency from '@/components/member/MemberFrequency';
 import { LoadFailed, streamName, useMemberLoad } from '@/components/member/parts';
 import { COVER_COPY, ProCovered } from './ProCovered';
@@ -169,12 +170,12 @@ function Footprint({ first, onNotPro }: { first: string | null; onNotPro: () => 
 export default function MemberPatterns() {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
-  const ask = useLocalSearchParams<{ n?: string }>();
+  const ask = useLocalSearchParams<{ n?: string; tab?: string }>();
   const first = typeof ask.n === 'string' ? threeDigits(ask.n) : null;
   const { state, failed, reload } = useMemberLoad(async (_s, a) => a.pro, []);
   const [lost, setLost] = useState(false); // the server refused a Pro call after the screen opened
   const covered = lost || (!!state && !state.access.pro);
-  const [tab, setTab] = useState<'footprint' | 'stats'>('footprint');
+  const [tab, setTab] = useState<'footprint' | 'stats' | 'counts'>(ask.tab === 'counts' ? 'counts' : 'footprint');
 
   return (
     <SafeAreaView style={s.container} edges={['top']}>
@@ -185,16 +186,17 @@ export default function MemberPatterns() {
         <Text accessibilityRole="header" style={s.title}>{C.patternTitle}</Text>
       </View>
       {covered ? (
-        <ScrollView><ProCovered origin="patterns" what={COVER_COPY.patterns} labels={[P.observed, P.orders, P.streams, P.appearances]} /></ScrollView>
+        <ScrollView><ProCovered origin="patterns" what={COVER_COPY.patterns} labels={[P.observed, P.orders, P.streams, P.appearances, C.counts.after, C.counts.digits]} /></ScrollView>
       ) : state?.data ? (
         <>
           <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
             <ChipRow>
               <Chip label={P.tabFootprint} active={tab === 'footprint'} onPress={() => setTab('footprint')} />
               <Chip label={P.tabFrequency} active={tab === 'stats'} onPress={() => setTab('stats')} />
+              <Chip label={C.counts.tab} active={tab === 'counts'} onPress={() => setTab('counts')} />
             </ChipRow>
           </View>
-          {tab === 'footprint' ? <Footprint first={first} onNotPro={() => setLost(true)} /> : <MemberFrequency onNotPro={() => setLost(true)} />}
+          {tab === 'footprint' ? <Footprint first={first} onNotPro={() => setLost(true)} /> : tab === 'stats' ? <MemberFrequency onNotPro={() => setLost(true)} /> : <MemberCounts />}
         </>
       ) : failed ? (
         <View style={{ padding: 20 }}><LoadFailed retry={() => { void reload(); }} /></View>

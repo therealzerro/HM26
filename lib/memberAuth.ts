@@ -8,6 +8,7 @@
  *
  * Every network and storage call goes through `deps`, so the logic is testable.
  */
+import { dropMarker } from './memberMarker';
 import { localSource } from './memberSource';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
@@ -139,7 +140,7 @@ export async function sessionFromCode(emailRaw: string, code: string, d: Deps = 
 }
 
 export async function saveSession(s: MemberSession, d: Deps = defaultDeps()): Promise<void> { await d.storage.setItem(KEY, JSON.stringify(s)); }
-export async function clearSession(d: Deps = defaultDeps()): Promise<void> { await d.storage.removeItem(KEY); }
+export async function clearSession(d: Deps = defaultDeps()): Promise<void> { dropMarker(); await d.storage.removeItem(KEY); }
 
 /** The stored session, refreshed when it is within a minute of ending. Null = signed out. */
 export async function getSession(d: Deps = defaultDeps()): Promise<MemberSession | null> {

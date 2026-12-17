@@ -44,8 +44,8 @@ const matches = (from: string, to: string, pro = true): M[] => MADE.filter(m => 
 const MADE_RESULT = new Map<string, string>(); for (const m of matches(day(-44), today)) { const k = `${m.slate_date}|${m.jurisdiction}|${m.session}`; MADE_RESULT.set(MADE_RESULT.has(k) ? `${k}|2` : k, m.result_digits); }
 const results = (from: string, to: string, stream?: string | null) => {
   const rows: unknown[] = [];
-  for (let n = 0; n >= -44; n--) {
-    const d = day(n); if (d < from || d > to) continue;
+  for (let n = 0; n >= (stream ? -400 : -44); n--) {   // one state: back to the record's first day (Pattern Explorer, Counts)
+    const d = day(n); if (d < from || d > to || d < '2026-04-09') continue;
     STREAMS.forEach((st, i) => {
       if (stream && st.code !== stream) return;
       st.sessions.forEach((s, k) => {
@@ -130,6 +130,8 @@ function sampleAnswer0(fn: string | undefined, body: any, pro: boolean): unknown
     { id: 't2', digits: '471', jurisdiction: 'FL', since: `${day(-9)}T15:00:00Z`, active: true, draws: [{ date: day(-3), stream: 'FL', session: 'midday', digits: '471' }] },
     { id: 't3', digits: '233', jurisdiction: 'FL', since: `${day(-2)}T15:00:00Z`, active: true, draws: [] },
     ...(pro ? [{ id: 't4', digits: '904', jurisdiction: null, since: `${day(-2)}T15:00:00Z`, active: true, draws: [] }] : [])];
+  if (fn === 'member_week') { const wd = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7, to = day(-wd - 1), from = day(-wd - 7);   // the last full Monday to Sunday
+    return none ? { pro, from, to, plays: 0, state: null } : pro ? { pro, from, to, plays: 6, state: 'FL', straight: 1, any_order: 1, waiting: 0, tracked: 4, draws: [{ tracked: '471', date: day(-wd - 4), stream: 'FL', session: 'midday', digits: '471' }, { tracked: '580', date: day(-wd - 2), stream: 'FL', session: 'evening', digits: '058' }] } : { pro, from, to, plays: 6, state: 'FL' }; }
   if (fn === 'member_track_add') return pro ? { ok: true } : body?.p_stream === 'FL' ? (none ? { ok: true } : { ok: false, why: 'count' }) : { ok: false, why: 'state' };
   if (fn === 'member_invite') return { tag: 'inv_sample12', joined: none ? 0 : 2, months: none ? 0 : 1, waiting: 0 };
   if (fn === 'member_invite_day') return { started: false };

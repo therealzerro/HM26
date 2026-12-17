@@ -47,6 +47,7 @@ export function lintCode(file: string, raw: string, o: { joinOrigin?: string } =
     if (!ok) out.push({ file, rule: 'no-outside-address', term: u.slice(0, 80) });
   }
   if (/connect\.facebook\.net|fbq\(|fbevents|facebook\.com\/tr\b|googletagmanager|google-analytics|gtag\(|cloudflareinsights|hotjar|segment\.|sdk\.js|<iframe|<link[^>]+rel="(?:preconnect|dns-prefetch|stylesheet)"/i.test(body)) out.push({ file, rule: 'no-pixel-no-sdk', term: '' });
+  if (/hm_acct/.test(raw)) out.push({ file, rule: 'no-member-marker', term: 'hm_acct' });   // 8d: this host receives the cookie and never reads it (the one-way rule)
   if (/<script[^>]+src=/i.test(body)) out.push({ file, rule: 'no-script-file', term: '' }); // the bot check is added by the page's own script, on touch, never with the page
   if (/supabase|service_role|eyJhbGciOi|postgres/i.test(body)) out.push({ file, rule: 'no-backend-name', term: '' });
   return out;

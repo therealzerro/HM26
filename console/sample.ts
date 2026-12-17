@@ -130,7 +130,21 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
       if (on) switchesOn.add(key); else switchesOn.delete(key); return { ok: true };
     },
     // OPS-15 D1. Two invented stored rows, so a paste shows a repeat.
-    importStored: async (date: string) => ({ guard_on: true, rows: [{ jurisdiction: 'FL', game: 'Pick 3', date_et: date, session: 'midday' as const, result_digits: '123' }, { jurisdiction: 'GA', game: 'Cash 3', date_et: date, session: 'midday' as const, result_digits: '456' }] }),
+    importStored: async (date: string) => ({ guard_on: true, write_on: switchesOn.has('import_write'), rows: [{ jurisdiction: 'FL', game: 'Pick 3', date_et: date, session: 'midday' as const, result_digits: '123' }, { jurisdiction: 'GA', game: 'Cash 3', date_et: date, session: 'midday' as const, result_digits: '456' }] }),
+    // OPS-15 D2/D3, sample: refused unless the sample's import_write switch is on; nothing real is written.
+    importWrite: async (a: { rows: unknown[]; count: number; correction: boolean; reason: string }) => {
+      if (!switchesOn.has('import_write')) throw new Refused('The import write switch is off. Nothing was written.', 422);
+      if (a.count !== a.rows.length) throw new Refused('The count changed since the preview. Preview again. Nothing was written.', 422);
+      return { import_id: 'sample', written: a.count, held: 0, page_only: 1, repeats: 2, grading: { ok: true, hits: 1, errors: 0 } };
+    },
+    resultFind: async (stream: string, date: string) => ({ write_on: switchesOn.has('import_write'),
+      rows: [{ id: 'r1', jurisdiction: stream.toUpperCase(), game: 'Pick 3', date_et: date, session: 'midday' as const, result_digits: '123', discrepancy: null }],
+      day: [{ id: 'r1', jurisdiction: stream.toUpperCase(), session: 'midday', result_digits: '123' }, { id: 'r2', jurisdiction: 'GA', session: 'midday', result_digits: '456' }],
+      boards: [{ scope: 'midday', rank: 1, posted_order: '312', hit_box: true, hit_straight: false }, { scope: 'allday', rank: 4, posted_order: '987', hit_box: false, hit_straight: false }] }),
+    resultCorrect: async (_id: string, _old: string, _next: string, reason: string) => {
+      if (!switchesOn.has('import_write')) throw new Refused('The import write switch is off. Nothing was changed.', 422);
+      need(reason); return { date: 'sample', session: 'midday', grading: { ok: true, hits: 0, errors: 0 } };
+    },
     // OPS-15 B. An invented afternoon: boards set, midday in with two states missing, evening not yet, one failed site run.
     today: async () => {
       const t = (h: number) => new Date(now - h * 3600e3).toISOString();

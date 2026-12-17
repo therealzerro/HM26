@@ -11,6 +11,14 @@ export interface HistoryRow { id: string; source: string; status: string; starts
 export type History = { found: false } | { found: true; account: string; email: string; internal: boolean; pro_now: boolean; rows: HistoryRow[] };
 
 export interface Count { key: string; n: number }
+export interface Grading { ok: boolean; hits: number; errors: number }
+export interface ImportWritten { import_id: string; written: number; held: number; page_only: number; repeats: number; grading: Grading }
+export interface ResultFound {
+  write_on: boolean;
+  rows: { id: string; jurisdiction: string; game: string; date_et: string; session: 'midday' | 'evening'; result_digits: string; discrepancy: string | null }[];
+  day: { id: string; jurisdiction: string; session: string; result_digits: string }[];
+  boards: { scope: string; rank: number | null; posted_order: string | null; hit_box: boolean | null; hit_straight: boolean | null }[];
+}
 /** OPS-15 C: one switch as console-pro reports it. `in_code` = the value in code where the server can see it (null = it cannot). */
 export interface SwitchRow {
   key: 'fb_site_link' | 'join_link' | 'payments' | 'list_mail' | 'import_write'; code: string; does: string; read: 'build' | 'run'; where: string;
@@ -74,7 +82,12 @@ export interface ConsoleApi {
   orderCreate(account: string, pass: string): Promise<unknown>;
   orderAdjust(order: string, what: AdjustWhat, reason: string): Promise<unknown>;
   /** OPS-15 D1. Results already stored for a date and whether the typo guard is on. Null until its migration is applied. */
-  importStored(date: string): Promise<{ rows: { jurisdiction: string; game: string; date_et: string; session: 'midday' | 'evening'; result_digits: string }[]; guard_on: boolean } | null>;
+  importStored(date: string): Promise<{ rows: { jurisdiction: string; game: string; date_et: string; session: 'midday' | 'evening'; result_digits: string }[]; guard_on: boolean; write_on?: boolean } | null>;
+  /** OPS-15 D2. Refused while the import_write switch is off. */
+  importWrite(a: { date: string; session: 'midday' | 'evening'; rows: unknown[]; page_only: unknown[]; count: number; correction: boolean; reason: string }): Promise<ImportWritten>;
+  /** OPS-15 D3. */
+  resultFind(stream: string, date: string): Promise<ResultFound | null>;
+  resultCorrect(id: string, old: string, next: string, reason: string): Promise<{ date: string; session: string; grading: Grading }>;
   /** OPS-15 C. Null until its migration is applied. */
   switches(): Promise<{ rows: SwitchRow[] } | null>;
   switchSet(key: SwitchRow['key'], on: boolean, reason: string, linkArrived: boolean): Promise<unknown>;

@@ -23,6 +23,8 @@ export interface ImportPreview {
   warnings: string[];
   /** Maryland and any other page-only state: never stored in the results the engine reads. */
   pageOnly: { state: string; rows: number }[];
+  /** The page-only rows themselves (what an import sends to their own table). */
+  pageRows: ParsedLedgerRow[];
   guardOn: boolean;
   /** Streams with a draw in this part of the day (on this weekday) and no row kept for it. */
   missing: string[];
@@ -47,6 +49,7 @@ export function previewImport(text: string, draw: PreviewDraw, stored: ResultRow
     held: g.held.map(h => ({ state: h.row.jurisdiction, digits: h.row.result_digits, reason: h.reason, detail: h.detail })),
     warnings: p.warnings,
     pageOnly: [...count(p.pageOnly.filter(r => r.date_et === draw.date && r.session === draw.session), r => r.jurisdiction)].map(([state, rows]) => ({ state, rows })),
+    pageRows: p.pageOnly.filter(r => r.date_et === draw.date && r.session === draw.session),
     guardOn,
     missing: Object.entries(STREAM_RULES).filter(([code, r]) => r.sessions.includes(draw.session)
       && !(new Date(draw.date + 'T12:00:00Z').getUTCDay() === 0 && r.noSunday?.includes(draw.session))
@@ -61,4 +64,31 @@ export async function rowsHash(rows: Parameters<typeof rowKey>[0][]): Promise<st
   const body = new TextEncoder().encode(rows.map(rowKey).sort().join('\n'));
   const d = await globalThis.crypto.subtle.digest('SHA-256', body);
   return Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+}
+
+/**
+ * OPS-15 D3: what correcting one stored result would do to the day's stored grades. The same rule as the app's
+ * Results desk (lib/heldResults.previewCorrection; a test holds them equal), as a pure function over rows already read.
+ */
+export type Grade = 'none' | 'box' | 'straight';
+export interface DayRow { id: string; jurisdiction: string; session: string; result_digits: string }
+export interface BoardRow { scope: string; rank: number | null; posted_order: string | null; hit_box: boolean | null; hit_straight: boolean | null }
+export interface Touch { scope: string; rank: number | null; posted_order: string | null; stored: Grade; after: Grade }
+const setOf = (d: string) => `{${d.split('').sort().join(',')}}`;
+export function gradeAgainst(posted: string, scope: string, results: { session: string; result_digits: string }[]): Grade {
+  const mine = results.filter(r => scope === 'allday' || r.session === scope);
+  if (mine.some(r => r.result_digits === posted)) return 'straight';
+  return mine.some(r => setOf(r.result_digits) === setOf(posted)) ? 'box' : 'none';
+}
+export function correctionTouches(row: DayRow, newDigits: string, day: DayRow[], boards: BoardRow[]): { touched: Touch[]; gradeChanges: boolean } {
+  const after = day.map(r => (r.id === row.id ? { ...r, result_digits: newDigits } : r));
+  const touched: Touch[] = [];
+  for (const a of boards) {
+    if (!a.posted_order || !(a.scope === 'allday' || a.scope === row.session)) continue;
+    const stored: Grade = a.hit_straight ? 'straight' : a.hit_box ? 'box' : 'none';
+    const next = gradeAgainst(a.posted_order, a.scope, after);
+    const hangsOnRow = setOf(a.posted_order) === setOf(row.result_digits) || setOf(a.posted_order) === setOf(newDigits);
+    if (hangsOnRow || stored !== next && gradeAgainst(a.posted_order, a.scope, day) !== next) touched.push({ scope: a.scope, rank: a.rank, posted_order: a.posted_order, stored, after: next });
+  }
+  return { touched, gradeChanges: touched.some(t => t.stored !== t.after) };
 }

@@ -35,11 +35,14 @@ const types: Record<string, string> = { html: 'text/html', js: 'text/javascript'
     await page.getByRole('button', { name: 'Refresh' }).click(); await page.getByText('Last five faults').waitFor();
     // OPS-15 D1: IMPORT preview over an invented paste (one repeat, one Maryland row, one dropped line, one other draw).
     await page.getByRole('tab', { name: 'IMPORT' }).click(); await page.getByText('Preview only. Nothing is written.', { exact: false }).waitFor();
-    const d = await page.getByLabel('Draw date').inputValue();
+    const d = await page.getByLabel('Draw date').first().inputValue();
     const us = new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
     await page.getByLabel('Paste the results').fill(['Florida', `Pick 3 Midday\t${us}\t1-2-3`, `Pick 3 Evening\t${us}\t6-5-6`, 'Georgia', `Cash 3 Midday\t${us}\t4-5-6`,
       'Texas', `Pick 3 Morning\t${us}\t1-1-2`, `Pick 3 Day\t${us}\t6-3-2`, 'Maryland', `Pick 3 Midday\t${us}\t1-1-1`, 'Florida', 'Pick 3 Midday\tnot a date\t9-9-9'].join('\n'));
     await page.getByRole('button', { name: 'Preview' }).click(); await page.getByText('Rows per state').waitFor(); await shot('00a_import_preview');
+    // OPS-15 D3: look up one state's result; the switch is off, so the screen says so and offers no write.
+    await page.getByLabel('State code (FL, TX, ME,NH,VT)').fill('FL'); await page.getByRole('button', { name: 'Look up' }).click();
+    await page.getByRole('button', { name: /Pick 3 · 123/ }).click(); await page.getByText(/^Writing is off/).last().waitFor(); await shot('00a2_import_correct_off');
     // OPS-15 C: SWITCHES. A refused turn-on, then a turn-on that passes (join link, sample), then off again.
     await page.getByRole('tab', { name: 'SWITCHES' }).click(); await page.getByText('Launch check').first().waitFor(); await shot('00b_switches');
     await page.getByRole('button', { name: 'Turn on' }).first().click(); await page.getByLabel(/^Reason for/).fill('launch day'); await page.getByRole('button', { name: 'Confirm' }).click();

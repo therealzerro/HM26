@@ -14,6 +14,9 @@
  *          · order_create { account, pass } (refused while the catalog is empty) · order_adjust { order, what, reason }
  *          · switches · switch_set { key, on, reason, link_arrived } (OPS-15 C: a turn-on runs the switch's launch check first and is
  *            refused while it fails; turning off is never refused)
+ *          · import_write { date, session, rows, page_only, count, correction, reason } · result_find { stream, date }
+ *            · result_correct { id, old, new, reason } (OPS-15 D2/D3: write only while the import_write switch is on; the typo guard runs
+ *            again here on the server; then the same run-hit-detection the app calls; never a board)
  *          · import_stored { date } (OPS-15 D1: preview only; the paste is parsed in the console and never sent)
  *          · today (OPS-15 B: read-only; the site and app publishes are read from GitHub after the operator check passes)
  *          · plays (WEB-2 section 4) · where_play · where_play_set { url, words, on, paid, reason } (LAUNCH-1 7b: the one "Where to play" link; the link and the
@@ -26,6 +29,7 @@ import { ADJUST, PAYMENTS_LIVE, testProvider } from '../_shared/payments.ts';
 import { urlRefusal, wordsRefusal } from '../_shared/wherePlay.ts';
 import { IMPORT_PROOF_DAYS, SWITCHES, launchChecks, type SwitchKey } from '../_shared/switches.ts';
 import { LIST_MAIL_LIVE } from '../_shared/webLead.ts';
+import { guardResults, type ResultRow } from '../_shared/resultGuard.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
@@ -118,6 +122,58 @@ async function switches(operator: string, b: Record<string, unknown>, json: (s: 
   return json(200, { rows: SWITCHES.map((s, i) => ({ ...s, ...db.rows.find(r => r.key === s.key), in_code: code[s.key] ?? null, check: checks[i] })) });
 }
 
+/** The app's grading, for one date (and one part of the day plus All-Day for a correction). Never a board. */
+async function grade(date: string, scopes: (string | null)[]): Promise<{ ok: boolean; hits: number; errors: number }> {
+  let hits = 0, errors = 0, ok = true;
+  for (const scope of scopes) {
+    try {
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/run-hit-detection`, {
+        method: 'POST', headers: { apikey: SERVICE_KEY, Authorization: 'Bearer ' + SERVICE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify(scope ? { date, scope } : { dates: [date] }),
+      });
+      const j = await r.json().catch(() => ({})) as { hitsFound?: number; totalHits?: number; errors?: unknown[] };
+      if (!r.ok) ok = false;
+      hits += Number(j.hitsFound ?? j.totalHits ?? 0); errors += Array.isArray(j.errors) ? j.errors.length : 0;
+    } catch { ok = false; }
+  }
+  return { ok: ok && errors === 0, hits, errors };
+}
+
+type ImportRow = ResultRow & { game: string };
+const isRow = (x: unknown): x is ImportRow => !!x && typeof x === 'object' && ['jurisdiction', 'game', 'date_et', 'session', 'result_digits'].every(k => typeof (x as Record<string, unknown>)[k] === 'string');
+
+/** OPS-15 D2 (write) and D3 (correct). */
+async function writeResults(operator: string, b: Record<string, unknown>, json: (s: number, p: unknown) => Response): Promise<Response> {
+  const refused = (r: Extract<Rpc, { ok: false }>) =>
+    r.code === 'PGRST202' ? json(422, { error: 'Writing is not here yet. Its migration is not applied.' }) : r.code === '42501' ? json(403, { error: 'closed' })
+      : r.code === 'P0001' ? json(422, { error: r.message }) : json(500, { error: 'try again' });
+  if (b.action === 'result_correct') {
+    if (typeof b.id !== 'string' || typeof b.old !== 'string' || typeof b.new !== 'string' || typeof b.reason !== 'string') return json(400, { error: 'bad request' });
+    const r = await rpc('console_result_correct', { p_operator: operator, p_id: b.id, p_old: b.old, p_new: b.new, p_reason: b.reason });
+    if (!r.ok) return refused(r);
+    const c = r.data as { date: string; session: string };
+    console.log(`[console-pro] ${operator}: result_correct`);
+    return json(200, { ...c, grading: await grade(c.date, [c.session, 'allday']) });
+  }
+  const date = b.date, session = b.session;
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || (session !== 'midday' && session !== 'evening') || !Array.isArray(b.rows) || !Array.isArray(b.page_only)
+      || !b.rows.every(isRow) || !b.page_only.every(isRow) || b.rows.length > 500 || typeof b.count !== 'number') return json(400, { error: 'bad request' });
+  // The typo guard again, here, against what is stored now: the console's preview is never trusted for what is written.
+  const st = await rpc('console_import_stored', { p_operator: operator, p_date: date });
+  if (!st.ok) return refused(st);
+  const s = st.data as { rows: ResultRow[]; guard_on: boolean; write_on?: boolean };
+  if (!s.write_on) return json(422, { error: 'The import write switch is off. Nothing was written.' });
+  const mine = (b.rows as ImportRow[]).filter(r => r.date_et === date && r.session === session);
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  const g = s.guard_on ? guardResults(mine, s.rows, today) : { accepted: mine, held: [], repeats: [] };
+  const w = await rpc('console_import_write', { p_operator: operator, p_date: date, p_session: session, p_rows: g.accepted,
+    p_held: g.held.map(h => ({ row: h.row, reason: h.reason, detail: h.detail, action: h.action ?? null })), p_page: b.page_only,
+    p_count: b.count, p_correction: b.correction === true, p_reason: typeof b.reason === 'string' ? b.reason : '' });
+  if (!w.ok) return refused(w);
+  console.log(`[console-pro] ${operator}: import_write`);
+  return json(200, { ...(w.data as object), repeats: g.repeats.length, grading: await grade(date, [null]) });
+}
+
 const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<Make>> = {
   whoami: () => ['console_whoami', {}],
   overview: () => ['console_pro_overview', {}],
@@ -140,6 +196,8 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
   order_adjust: b => (typeof b.order === 'string' && typeof b.what === 'string' && b.what in ADJUST && typeof b.reason === 'string' ? ['console_order_adjust', { p_order: b.order, p_what: b.what, p_reason: b.reason }] : null),
   today: () => ['console_today', {}],
   // OPS-15 D1: the stored results of one date, for the preview's typo guard. Read only; the paste never comes here.
+  result_find: b => (typeof b.stream === 'string' && /^[A-Za-z,]{2,12}$/.test(b.stream) && typeof b.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.date)
+    ? ['console_result_find', { p_stream: b.stream, p_date: b.date }] : null),
   import_stored: b => (typeof b.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? ['console_import_stored', { p_date: b.date }] : null),
   plays: () => ['console_plays', {}],   // WEB-2 section 4: plays logged and matched per day; no member detail
   where_play: () => ['console_where_to_play', {}],
@@ -171,6 +229,9 @@ Deno.serve(async (req: Request) => {
   if (!call) return json(400, { error: 'bad request' });
   if (typeof call === 'string') return json(422, { error: call });
 
+  // OPS-15 D2/D3. Each database call checks the operator first and refuses while the import_write switch is off.
+  if (body!.action === 'import_write' || body!.action === 'result_correct') return await writeResults(user.id, body!, json);
+
   // OPS-15 C. The operator check (console_switches) runs before any launch check opens a door.
   if (body!.action === 'switches' || body!.action === 'switch_set') return await switches(user.id, body!, json);
 
@@ -184,7 +245,7 @@ Deno.serve(async (req: Request) => {
   if (!res.ok) {
     const said = (() => { try { return JSON.parse(text) as { code?: string; message?: string }; } catch { return {}; } })();
     // The funnel and the link count are later migrations: until each is applied the MEMBERS tab still opens, and says it is not counted yet.
-    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'today' || body!.action === 'import_stored')) return json(200, null);
+    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find')) return json(200, null);
     if (said.code === '42501') { console.warn(`[console-pro] ${user.id}: not an operator (${body!.action})`); return json(403, { error: 'closed' }); }
     console.error(`[console-pro] ${user.id}: ${body!.action} refused (${res.status})`);
     // P0001 = a rule the function states in plain words ("A reason is required."): safe to show the operator.

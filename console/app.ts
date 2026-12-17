@@ -12,7 +12,7 @@ import { COPY as C } from './copy';
 import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type LogRow, type OrderRow, type Overview, type SwitchRow } from './types';
 import { sampleApi } from './sample';
 import { faultWords, lastFaults, todayLines, todayStamp } from './today';
-import { previewImport } from '../lib/importPreview';
+import { correctionTouches, previewImport } from '../lib/importPreview';
 import * as live from './live';
 
 declare const __SAMPLE__: boolean;
@@ -287,7 +287,7 @@ async function todayTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
     h('p', { class: 'fine' }, T.read.replace('{at}', todayStamp(t.read_at))), again));
 }
 
-/** OPS-15 D1. Preview only: the paste is parsed here with the app's parser and typo guard; nothing is sent but the date. No write, no generate control. */
+/** OPS-15 D1. Preview: the paste is parsed here with the app's parser and typo guard; only the date is sent to read. D2/D3 write only behind the import_write switch. No generate control. */
 async function importTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
   const I = C.importer;
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
@@ -316,9 +316,66 @@ async function importTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
       list(I.warnings, p.warnings),
       list(I.dropped, p.dropped),
       list(I.other, p.otherDraw.map(o => I.otherLine.replace('{date}', o.date).replace('{session}', o.session).replace('{rows}', String(o.rows)))),
-      list(I.pageOnly, p.pageOnly.map(o => I.pageLine.replace('{state}', o.state).replace('{rows}', String(o.rows)))));
+      list(I.pageOnly, p.pageOnly.map(o => I.pageLine.replace('{state}', o.state).replace('{rows}', String(o.rows)))),
+      writePart(p, got.v.write_on === true, got.v.rows.filter(r => r.session === session).length, S));
   });
-  host.replaceChildren(h('section', null, h('h2', null, I.title), h('p', { class: 'said' }, I.previewOnly), h('p', { class: 'fine' }, I.noBoards), form, out));
+  // OPS-15 D2: one confirm with the count; a draw that already has rows needs "This is a correction" and a reason.
+  const writePart = (p: ReturnType<typeof previewImport>, on: boolean, had: number, S: string): HTMLElement => {
+    if (!on) return h('p', { class: 'fine' }, I.writeOff);
+    if (!p.newRows) return h('p', { class: 'fine' }, I.none);
+    const slot = h('div', null);
+    const go = button(I.write.replace('{n}', String(p.newRows)), () => {
+      const corr = h('input', { type: 'checkbox' }); const why = field(I.reasonLabel, { type: 'text', maxlength: '200', autocomplete: 'off' });
+      const said = h('p', { class: 'said', role: 'status' });
+      const ok = button(P.confirm, async () => {
+        ok.disabled = true;
+        try {
+          const page = p.pageRows;
+          const r = await api.importWrite({ date: p.draw.date, session: p.draw.session, rows: p.keep, page_only: page, count: p.newRows, correction: corr.checked, reason: why.i.value });
+          slot.replaceChildren(h('p', null, h('b', null, I.written.replace('{n}', String(r.written)).replace('{held}', String(r.held)).replace('{repeats}', String(r.repeats)).replace('{page}', String(r.page_only)))),
+            h('p', { class: r.grading.ok ? 'fine' : 'said' }, r.grading.ok ? I.graded.replace('{hits}', String(r.grading.hits)) : I.gradeFailed));
+        } catch (e) { said.textContent = e instanceof Refused ? e.message : C.failed; ok.disabled = false; }
+      }, 'primary');
+      slot.replaceChildren(h('div', { class: 'reason' }, h('p', null, I.confirmWrite.replace('{n}', String(p.newRows)).replace('{date}', p.draw.date).replace('{session}', S)),
+        had ? h('p', { class: 'said' }, I.already.replace('{n}', String(had))) : '', had ? h('label', { class: 'check' }, corr, h('span', null, I.correction)) : '', had ? why.el : '',
+        h('div', { class: 'row' }, ok, button(P.cancel, () => slot.replaceChildren())), said));
+    }, 'primary');
+    return h('section', null, go, slot);
+  };
+  // OPS-15 D3: one state, one date, one result; then grading again for that part of the day and All-Day only.
+  const st = field(I.stream, { type: 'text', maxlength: '12', autocomplete: 'off', autocapitalize: 'characters' });
+  const fd = field(I.date, { type: 'date', max: today }); fd.i.value = today;
+  const fixOut = h('div', { role: 'status' });
+  const fixForm = h('form', { class: 'import' }, st.el, fd.el, h('button', { type: 'submit' }, I.find));
+  fixForm.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const got = await load(() => api.resultFind(st.i.value.trim(), fd.i.value).then(v => ({ v })), fixOut, onClosed); if (!got) return;
+    const f = got.v;
+    if (!f) { fixOut.replaceChildren(h('p', { class: 'empty' }, I.off)); return; }
+    if (!f.rows.length) { fixOut.replaceChildren(h('p', { class: 'empty' }, I.noRow)); return; }
+    fixOut.replaceChildren(...f.rows.map(r => {
+      const slot = h('div', null);
+      const pick = button(`${r.session === 'midday' ? I.midday : I.evening} · ${r.game} · ${r.result_digits}`, () => {
+        if (!f.write_on) { slot.replaceChildren(h('p', { class: 'fine' }, I.writeOff)); return; }
+        const nv = field(I.newValue.replace('{session}', r.session === 'midday' ? I.midday : I.evening).replace('{old}', r.result_digits), { type: 'text', inputmode: 'numeric', maxlength: '3', autocomplete: 'off' });
+        const touch = h('div', null);
+        nv.i.addEventListener('input', () => {
+          if (!/^[0-9]{3}$/.test(nv.i.value) || nv.i.value === r.result_digits) { touch.replaceChildren(); return; }
+          const t = correctionTouches(r, nv.i.value, f.day, f.boards);
+          touch.replaceChildren(h('h4', null, I.touches), t.touched.length ? h('ul', null, ...t.touched.map(x => h('li', null, I.touchLine.replace('{scope}', x.scope).replace('{rank}', String(x.rank ?? '')).replace('{posted}', x.posted_order ?? '').replace('{stored}', x.stored).replace('{after}', x.after)))) : h('p', { class: 'empty' }, I.noTouch),
+            t.touched.some(x => x.stored !== 'none' && x.after === 'none') ? h('p', { class: 'said' }, I.staleWarn) : '');
+        });
+        slot.replaceChildren(nv.el, touch, askReason(I.fix, async why => {
+          const c = await api.resultCorrect(r.id, r.result_digits, nv.i.value, why);
+          slot.replaceChildren(h('p', null, h('b', null, I.corrected.replace('{old}', r.result_digits).replace('{new}', nv.i.value).replace('{session}', r.session === 'midday' ? I.midday : I.evening))),
+            h('p', { class: c.grading.ok ? 'fine' : 'said' }, c.grading.ok ? I.graded.replace('{hits}', String(c.grading.hits)) : I.gradeFailed));
+        }, () => undefined));
+      });
+      return h('div', null, pick, slot);
+    }));
+  });
+  host.replaceChildren(h('section', null, h('h2', null, I.title), h('p', { class: 'said' }, I.previewOnly), h('p', { class: 'fine' }, I.noBoards), form, out),
+    h('section', null, h('h2', null, I.fix), h('p', { class: 'fine' }, I.fixHelp), fixForm, fixOut));
 }
 
 /** OPS-15 C. One card per switch: what it does, where it is read, on or off, its launch check, and one change control. */

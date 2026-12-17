@@ -53,9 +53,9 @@ describe('import preview', () => {
 describe('import preview: no write, no board', () => {
   const app = read('console/app.ts');
   const tab = app.slice(app.indexOf('async function importTab'), app.indexOf('/** OPS-15 C. One card per switch'));
-  it('the IMPORT tab sends only the date, writes nothing and has no generate control', () => {
+  it('the IMPORT tab reads with the date; it writes only through importWrite and resultCorrect (D2/D3, behind the switch); no generate control', () => {
     expect(tab).toContain('api.importStored(date.i.value)');
-    expect(tab).not.toMatch(/api\.(?!importStored)\w+\(/);
+    expect([...tab.matchAll(/api\.(\w+)\(/g)].map(m => m[1]).sort()).toEqual(['importStored', 'importWrite', 'resultCorrect', 'resultFind']);
     expect(tab).not.toMatch(/generate|compute|regen|slate/i);
     expect(read('console/copy.ts')).toContain('This screen never makes or changes a board.');
   });

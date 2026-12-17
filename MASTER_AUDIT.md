@@ -381,6 +381,26 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Never public:** test: no site, join, email or reel file names it; the only server function that does is `console-pro`. `__tests__/wherePlay.test.ts`, 10 tests. Pictures: `docs/launch1_s7b/`.
 - **Rides:** migration, `console-pro` deploy, `console-deploy` (PUBLISH BATCH steps 5 to 7); member side with member-deploy (step 4).
 
+### OPS-15 D2 + D3 — CONSOLE IMPORT WRITE AND CORRECT A RESULT (Ledger 12/16 9:53 AM, Part 3 D2, D3) — ON main (2026-12-17), draft migration, not published; switch OFF
+
+- **Both refuse while the `import_write` switch is off.** That switch cannot pass its check until D1 has three proven days, so nothing here can write today.
+- **D2 write** (`console_import_write`; console-pro `import_write`):
+  - The typo guard runs again on the server against what is stored at that moment. `_shared/resultGuard.ts` is a byte-identical copy of `lib/resultGuard.ts`, held equal by a test, so the console's preview is never what decides a write.
+  - The confirm shows the count, and the database refuses if the count changed.
+  - A draw that already has rows is refused unless the operator ticks "This is a correction" and gives a reason.
+  - The write is the app's import write: an imports row; the histories upsert on the same conflict key with source `lotterypost_manual` and import_id; held rows as `result_held`; `import_ledger`; Maryland to `page_only_results` when that table exists. Plus `operator_log results_imported`.
+  - Then the same `run-hit-detection` the app calls, for that date. The result is shown on screen.
+- **D3 correct a result** (`console_result_find`, `console_result_correct`):
+  - Pick one state, one date, one stored result; give the new value and a reason.
+  - It is the same change as the app's Results desk: the digits, comboset, the discrepancy note and `result_corrected`. Plus `operator_log`.
+  - The old value must still be what is stored.
+  - Then grading again for that part of the day and All-Day only.
+  - Before confirming, the screen lists the stored board grades that hang on the result, using the Results desk's own rule (`correctionTouches`, which a test holds equal to `previewCorrection`).
+- **Not done (said on screen):** grading adds matches; it never removes one. A grade a correction would end needs its own order. The site rebuild the app's import starts is not started from the console: Publish site stays its own tap. No board is made or changed; console-pro contains no generate or compute call (test).
+- **Checks:** `supabase/tests/import_write_local_check.sql` 28 of 28 (throwaway Postgres). `__tests__/importWrite.test.ts` 5. Picture: `docs/ops15d/correct_lookup_switch_off__390.png`. The write-on screens are not pictured, because the switch is off by design.
+- **LEDGER CHECK:** (1) D3 sits behind the same import_write switch; (1b) the console import is a third writer of the Maryland page table (the MD-PAGE-01 isolation test lists it); (2) no site rebuild after a console import; (3) a grade that a correction would end is shown, not fixed.
+- **Rides:** PUBLISH BATCH 6f (after 6d, 6e), 6, 7.
+
 ### OPS-15 D1 — CONSOLE RESULTS IMPORT, PREVIEW ONLY (Ledger 12/16 9:53 AM, Part 3 D1) — ON main (2026-12-17), draft migration, not published
 
 - **IMPORT tab:** a paste box, the draw date and Midday or Evening, and Preview. The paste is parsed in the console with the app's own parser (`lib/parseLedger`) and typo guard (`lib/resultGuard`), through one shared module (`lib/importPreview.ts`). Only the date goes to the server, which answers with that date's stored results and whether the guard is on (`console_import_stored`: read only, operator only). Nothing is written. There is no write control and no generate control; the tab says "This screen never makes or changes a board".

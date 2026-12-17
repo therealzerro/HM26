@@ -22,13 +22,13 @@ export const SEARCH_SITE_ORIGIN = `https://${SEARCH_SITE_HOST}`;
  */
 export const JOIN_HOST = `join.${SEARCH_SITE_HOST}`;
 /** The operator's switch. false = even the join address is blocked on Meta and YouTube strings. Flip ONLY on his word. */
-export const JOIN_LINK_LIVE: boolean = false;
+export const JOIN_LINK_LIVE: boolean = true;   // ON 2026-12-17: the operator turned the console join_link switch on (PW8)
 /**
  * LAUNCH-1 section 5 (Ledger 2026-12-15/16): the one switch for the web app's opening on Facebook. The operator turns it on on 12/18.
  * Off: no reel, caption or sheet carries any of it. On, a reel carries these words as typed text, never a link: the line in its first
  * three seconds and the three lines on its end card. They are the only place a Meta or YouTube picture may spell the bare host.
  */
-export const FB_SITE_LINK_LIVE: boolean = false;
+export const FB_SITE_LINK_LIVE: boolean = true;
 /** LAUNCH-1 5c: the one switch also opens the join address, as a link, to the valve below. Nothing else it blocks changes. */
 export const JOIN_LINK_ON: boolean = JOIN_LINK_LIVE || FB_SITE_LINK_LIVE;
 export const REEL_OPEN_LINE = `WEB APP OPEN · ${SEARCH_SITE_HOST.toUpperCase()}`;

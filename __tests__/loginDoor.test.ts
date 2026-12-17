@@ -2,6 +2,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { buildJoin } from '../join/build';
+import { loginPage } from '../join/render';
 import { COPY, LOGIN, JOIN, privacyParas } from '../join/config';
 import { lintPage, lintWords, readable } from '../join/lint';
 import { LOGIN_BOX_CONSENT } from '../join/functions/login-link';
@@ -28,7 +29,8 @@ describe('B1/B2: the log-in page', () => {
   });
   it("carries Ledger's copy, word for word", () => {
     expect(html).toContain('<title>HitMaster ZK6 web app: log in</title>');
-    expect(html).toContain('<h1>The HitMaster web app</h1>');
+    expect(html).toContain('<h1>The wait is over. The HitMaster web app is open.</h1>');   // PW8 2026-12-17: the operator turned both Facebook switches on.
+    expect(loginPage(false, false)).toContain('<h1>The HitMaster web app</h1>');
     expect(html).toContain(`<p class="sub">${COPY.sub}</p>`);
     expect(html).toContain('<p>Enter your email. We send a one-time link, no password.</p>');
     expect(html).toContain('<label for="e">Email address</label>');
@@ -136,12 +138,12 @@ describe('B6/B7: the Facebook line', () => {
     expect(loginDoorUrl('fb_page')).toBe(`https://${JOIN_HOST}/login/?src=fb_page`);
   });
   it('no new exception: with the switch off there is no line, and the valve still blocks the address', () => {
-    expect(JOIN_LINK_LIVE).toBe(false);
-    expect(loginDoorLine('fb_group')).toBeNull();
+    expect(JOIN_LINK_LIVE).toBe(true); // PW8 2026-12-17: the operator turned both Facebook switches on.
+    expect(loginDoorLine('fb_group', false)).toBeNull();
     const line = loginDoorLine('fb_group', true)!;
     expect(line).toBe(`See the HitMaster Web App. Log in now. https://${JOIN_HOST}/login/?src=fb_group`);
-    expect(valveHits(line).map(h => h.rule)).toEqual(['join-link-not-live']);
+    expect(valveHits(line, false).map(h => h.rule)).toEqual(['join-link-not-live']);
     expect(valveHits(line, true)).toEqual([]);
-    expect(lintCaption(line, 1).violations.filter(v => v.blocking).map(v => v.rule)).toEqual(expect.arrayContaining([expect.stringMatching(/search-site|join/)]));
+    expect(lintCaption(line, 1).violations.filter(v => v.blocking)).toEqual([]);   // on (PW8): the join line passes the caption lint
   });
 });

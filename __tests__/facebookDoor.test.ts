@@ -14,8 +14,10 @@ const read = (f: string) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8
 const FREE = 'https://www.facebook.com/groups/3851453614997541', PRO = SOCIAL_PRO_URL;
 
 describe('the web app line', () => {
-  test('is off, and then an assembler gets nothing to add', () => {
-    expect(FB_SITE_LINK_LIVE).toBe(false); expect(webLine(30, 20, 6, 'vid', '/nowhere')).toBeNull();
+  test('is on (PW8), with its record; off, an assembler gets nothing to add', () => {
+    // PW8 2026-12-17: the operator turned both Facebook switches on; these pin the live state.
+    expect(FB_SITE_LINK_LIVE).toBe(true); expect(fs.existsSync(RECORD)).toBe(true);
+    if (!FB_SITE_LINK_LIVE) expect(webLine(30, 20, 6, 'vid', '/nowhere')).toBeNull();
   });
   test('says exactly the ordered words, and a caption still may not carry the address', () => {
     expect(REEL_OPEN_LINE).toBe(`WEB APP OPEN · ${SEARCH_SITE_HOST.toUpperCase()}`);
@@ -37,11 +39,10 @@ describe('5a: the Free group link leaves the post; the web app line goes in the 
   const cfg = { freeGroupUrl: FREE, proUrl: PRO };
   const reel = (kind: string) => ({ kind, reel_date: '2026-12-18', caption: 'Six signals, graded the same day.' });
   const build = (kind: string, open: boolean) => buildBufferTexts(reel(kind), cfg, '2026-12-18', open);
-  test('off: every text is as before', () => {
-    expect(FB_SITE_LINK_LIVE).toBe(false);
-    expect(buildBufferTexts(reel('allday_free'), cfg, '2026-12-18')).toEqual(build('allday_free', false));
+  test('off: every text is as before; the default follows the switch', () => {
+    expect(buildBufferTexts(reel('allday_free'), cfg, '2026-12-18')).toEqual(build('allday_free', FB_SITE_LINK_LIVE));
     expect(build('allday_free', false).fbCaption).toContain(FREE); expect(build('allday_free', false).firstComment).toContain(FREE);
-    expect(withoutFreeLink(`Free group → ${FREE}`)).toContain(FREE);
+    expect(withoutFreeLink(`Free group → ${FREE}`, false)).toContain(FREE);
   });
   test('on: no link in the body, one web app link in the comment; the Pro link stays', () => {
     for (const kind of ['allday_free', 'verify', 'verify_midday', 'allday_public']) {
@@ -61,7 +62,7 @@ describe('5a: the Free group link leaves the post; the web app line goes in the 
     expect(withoutFreeLink(`Pro: ${PRO}`, true)).toBe(`Pro: ${PRO}`);
   });
   test('5c: the switch opens the join address and nothing else', () => {
-    expect(JOIN_LINK_ON).toBe(false);
+    expect(JOIN_LINK_ON).toBe(true);   // PW8 2026-12-17: the operator turned both Facebook switches on; these pin the live state.
     expect(valveHits(loginDoorLine('fb_page', true)!, true)).toEqual([]);
     for (const s of [`https://${SEARCH_SITE_HOST}`, `app.${SEARCH_SITE_HOST}`, 'preview.hitmasterzk-app.pages.dev']) expect(valveHits(s, true)).toHaveLength(1);
   });
@@ -72,7 +73,7 @@ describe('5d: /login/ once the switch is on', () => {
     const on = loginPage(false, true);
     expect(readable(on)).toContain('The wait is over. The HitMaster web app is open.'); expect(readable(on)).toContain('Log in free. No card.');
     expect(lintPage('login/index.html', on, { index: false })).toEqual([]);
-    expect(loginPage(false)).toBe(loginPage(false, false)); expect(loginPage(false)).not.toContain('The wait is over');
+    expect(loginPage(false)).toBe(loginPage(false, FB_SITE_LINK_LIVE)); expect(loginPage(false, false)).not.toContain('The wait is over');
     expect(lintWords('x', 'Pay by card. No card needed.').map(f => f.rule)).toContain('no-payment');
   });
 });
@@ -93,9 +94,12 @@ describe('5e: the launch check refuses', () => {
   });
   test('and turns the switch only when every line passed', async () => {
     const good = [...await doors(page(DOORS.map(d => d.has).join(' '))), ...said(['--link-arrived', '--sent=3'])];
-    expect(turnOn(src, good)).toContain('FB_SITE_LINK_LIVE: boolean = true;');
-    expect(() => turnOn(src, good.map((l, i) => (i ? l : { ...l, ok: false })))).toThrow('stays off');
-    expect(() => turnOn(src, [])).toThrow('stays off');
+    // The source is on since PW8; the refusal is tested on the same source with the switch line set back to off.
+    const off = src.replace(/export const FB_SITE_LINK_LIVE: boolean = true;/, 'export const FB_SITE_LINK_LIVE: boolean = false;');
+    expect(turnOn(off, good)).toContain('FB_SITE_LINK_LIVE: boolean = true;');
+    expect(() => turnOn(off, good.map((l, i) => (i ? l : { ...l, ok: false })))).toThrow('stays off');
+    expect(() => turnOn(off, [])).toThrow('stays off');
+    expect(() => turnOn(src, good)).toThrow('already on');
   });
   test('the switch is never on without its record', () => {
     if (!FB_SITE_LINK_LIVE) return;

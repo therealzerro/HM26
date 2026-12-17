@@ -1,0 +1,30 @@
+{
+  "at": "2026-12-17T05:41:07.021Z",
+  "lines": [
+    {
+      "what": "the site is on the real domain",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "what": "the web app is on the real domain",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "what": "the join page is on the real domain",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "what": "a sign-in link arrives",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "what": "links sent today are on record and under 150",
+      "ok": true,
+      "note": "6"
+    }
+  ]
+}

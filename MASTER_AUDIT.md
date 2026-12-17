@@ -424,6 +424,14 @@ The earlier gap in this same block — preflight probing file existence rather t
 - `lib/mail1Plan.ts` + `docs/plans/MAIL1_TRIGGERS.md`: operator-action triggers, today only (a missed day is skipped), list stop at 200 with a report and no queue, two a day, the taper, W replaces B, `MAIL1_ON` all false.
 - **Checks:** `__tests__/mail1.test.ts` 83, full suite 1121/1121 (every template: site copy law + headline rule, R-A/R-B, unsubscribe/settings/address, no board number in subject or preheader, lead mail holds only n1 of an ungraded board, no match total, the gates, two a day, the taper, W suppresses B, missed day skipped, cap stop). Previews: 42 pictures (21 × light and dark) at 390, `docs/mail1/`, 0 overflow; sample rows.
 
+### PW8 — BOTH FACEBOOK SWITCHES ON (operator, 2026-12-17 ~05:40 UTC) — CODE VALUES ON main
+
+- Operator turned `fb_site_link` and `join_link` on in console SWITCHES (live: both on, changed_at/by set; links today 6).
+- `FB_SITE_LINK_LIVE` flipped by `npm run launch:check -- --link-arrived --sent=6 --turn-on` (5 of 5 PASS; record `constants/launchCheck.json`). The operator's figure was 1 at his check; the live count read just before was 6. `JOIN_LINK_LIVE` flipped by hand on the operator's switch (no script; "flip ONLY on his word").
+- Effect: captions and reels at their next run (web app line + 7-day end card, join address as first-comment link); join page at its next publish (`/login/` "The wait is over…"). The valve still blocks the site and the member app on every tier (test).
+- Tests: 12 assertions pinned the off state; now pin the on state, and the off-path texts are tested by passing the switch explicitly. The launch-switch refusal tests run on an off copy of the source, plus "already on" refuses.
+- Owed: `join-deploy` (operator, browser); `console-deploy` only so the SWITCHES card says "In code: on" (cosmetic). Rollback: both constants back to false, push, re-run join-deploy; switches off in console.
+
 ### BUG-CONSOLE-SW-01 — CONSOLE SWITCHES / IMPORT WRITE / CORRECTION ANSWERED 400 LIVE (found 2026-12-17 at PW6) — FIXED, console-pro v5 DEPLOYED 2026-12-17 (operator's yes)
 
 - **Symptom:** SWITCHES tab "Could not load. Try again." (operator, PW6). Live request log: every `switches` call = 400, 05:13–05:19 UTC.

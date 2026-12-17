@@ -77,7 +77,7 @@ describe('Instagram caption', () => {
 
 describe('Facebook caption and first comment', () => {
   it('puts the free link on line 1 and the tags last; the free first comment carries the free link', () => {
-    const t = buildBufferTexts(rows[0], cfg, DAY);
+    const t = buildBufferTexts(rows[0], cfg, DAY, false);   // the switch-off texts (PW8 turned it on; the on texts: facebookDoor.test.ts)
     expect(t.fbCaption.split('\n')[0]).toBe(`Free board every morning: ${FREE}`);
     expect(t.fbCaption.endsWith(HASHTAGS)).toBe(true);
     expect(t.firstComment).toBe(`Free board every morning 👇 ${FREE}`);
@@ -85,13 +85,13 @@ describe('Facebook caption and first comment', () => {
     expect(t.ok).toBe(true);
   });
   it('gives verify reels the Pro first comment, price and link from config', () => {
-    const t = buildBufferTexts(rows[2], cfg, DAY);
+    const t = buildBufferTexts(rows[2], cfg, DAY, false);   // the switch-off texts (PW8 turned it on; the on texts: facebookDoor.test.ts)
     expect(t.firstComment).toBe(`Pro reads every board first — ${PRO_PRICE_DISPLAY} 👇 ${SOCIAL_PRO_URL}`);
     expect(t.lint.firstComment?.ok).toBe(true);
   });
   it('does not double a link line or tag line the stored caption already has', () => {
     expect(captionBody(rows[1].caption)).toBe('Six signals a day. Published before the draw and checked after it.');
-    const t = buildBufferTexts(rows[1], cfg, DAY);
+    const t = buildBufferTexts(rows[1], cfg, DAY, false);   // the switch-off texts
     expect(t.fbCaption.match(/Free board every morning:/g)).toHaveLength(1);
     expect(t.fbCaption.match(/#DataAnalysis/g)).toHaveLength(1);
   });

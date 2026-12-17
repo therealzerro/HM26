@@ -27,4 +27,4 @@ it('the sheet names every setting the form functions and the build read, and no 
   for (const n of need) expect(`${n} ${sheet.includes('`' + n + '`')}`).toBe(`${n} true`);
   expect(sheet).not.toMatch(/https?:\/\/|eyJ|0x4/);          // names only: no address, no key
 });
-it('the valve is unchanged', () => { expect(JOIN_LINK_LIVE).toBe(false); });
+it('the valve is as the operator set it (PW8 2026-12-17: on)', () => { expect(JOIN_LINK_LIVE).toBe(true); });

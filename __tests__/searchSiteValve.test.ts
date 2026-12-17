@@ -79,10 +79,12 @@ describe('the valve covers the member app; the join page is the single exception
     for (const s of ['hitmasterzk.pages.dev', 'hitmasterzk-join.pages.dev']) expect(r(`see ${s}`)).toEqual(['no-member-app-link']);
   });
   it('the join address is blocked until the operator turns it on, and is the only one allowed after', () => {
-    expect(JOIN_LINK_LIVE).toBe(false); // flips only on the operator's word
-    expect(r(`Get the board by email: https://${JOIN_HOST}/?src=fb_group`)).toEqual(['join-link-not-live']);
+    expect(JOIN_LINK_LIVE).toBe(true); // PW8 2026-12-17: the operator turned both Facebook switches on.
+    expect(r(`Get the board by email: https://${JOIN_HOST}/?src=fb_group`, false)).toEqual(['join-link-not-live']);
     expect(r(`Get the board by email: https://${JOIN_HOST}/?src=fb_group`, true)).toEqual([]);
-    for (const tier of TIERS) expect(lintCaption(`https://${JOIN_HOST}`, tier).ok).toBe(false);
+    // On (PW8): the join address passes on every tier; the site and the member app stay blocked.
+    for (const tier of TIERS) expect(lintCaption(`https://${JOIN_HOST}`, tier).ok).toBe(true);
+    for (const tier of TIERS) for (const h of [SEARCH_SITE_HOST, `app.${SEARCH_SITE_HOST}`]) expect(lintCaption(`https://${h}`, tier).ok).toBe(false);
   });
   it('turning the join page on opens nothing else', () => {
     for (const s of [SEARCH_SITE_HOST, `www.${SEARCH_SITE_HOST}`, `app.${SEARCH_SITE_HOST}`, `join.x.${SEARCH_SITE_HOST}`, `xjoin.${SEARCH_SITE_HOST}`, 'join dot hitmasterzk dot com', 'join . hitmasterzk.com']) expect(r(`see ${s}`, true).length).toBe(1);

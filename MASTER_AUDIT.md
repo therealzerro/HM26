@@ -424,6 +424,29 @@ The earlier gap in this same block — preflight probing file existence rather t
 - `lib/mail1Plan.ts` + `docs/plans/MAIL1_TRIGGERS.md`: operator-action triggers, today only (a missed day is skipped), list stop at 200 with a report and no queue, two a day, the taper, W replaces B, `MAIL1_ON` all false.
 - **Checks:** `__tests__/mail1.test.ts` 83, full suite 1121/1121 (every template: site copy law + headline rule, R-A/R-B, unsubscribe/settings/address, no board number in subject or preheader, lead mail holds only n1 of an ungraded board, no match total, the gates, two a day, the taper, W suppresses B, missed day skipped, cap stop). Previews: 42 pictures (21 × light and dark) at 390, `docs/mail1/`, 0 overflow; sample rows.
 
+### SEO-1 — STATE PAGES FROM THE KEYWORD DATA; FOUR SEARCH PAGES (Ledger 12/16 11:18 PM, item 6) — ON BRANCH `seo-1` (1dccf08), HELD FOR LEDGER'S REVIEW
+
+- **Not on main** because main republishes the site after every import or board run. Merge to main = publish.
+- **1. Lead phrase** (`site/keywords.ts`, Ledger's list for NC SC NJ KY GA FL NY VA TX PA IL OH MI TN MD):
+  - titles become "{lead} Results Today: {parts}" (≤60) and H1s "{lead} results today, and today's 6 numbers";
+  - New York: title "Win 3 Evening & Midday Today: NY Numbers Results", H1 "Win 3 Evening and Midday: New York Numbers results today".
+  - Other states: "{State} {game}" until section 8 of Market's report is in the repo (LEDGER CHECK: not in the repo).
+- **2. First screen and archive:**
+  - the first paragraph reads "{lead} results for today and the past 30 days[, parts]. Also called {aka}.";
+  - the latest-result headings read "{part} {Midday/Evening/Day}" (e.g. "NC Pick 3 Day", "GA Cash 3 Evening");
+  - the archive gets a heading "Past {lead} winning numbers" (Numbers: "results", B3);
+  - month titles read "{lead} Past Winning Numbers, {Month}".
+- **3. Four search pages** (type `guide`, in the sitemap's pages group): `/pick-3-numbers-today/`, `/all-states-lottery-results/`, `/3-digit-lottery/`, `/win-3-today/`.
+  - Each runs: first line answering the searcher, then the board card, then the results table.
+  - "Prediction" appears only in the question "Is there a Pick 3 prediction for today?", answered "No. Every combination is equally likely…".
+  - LEDGER CHECK: these pages carry the board card's email box (the box was limited to home, today, free and the state pages).
+- **4. Cash 3 first:** GA ("Georgia Lottery Cash 3"), TN ("TN Lottery Cash 3"; "TN Pick 3" kept as a second name; LEDGER CHECK: "outside Nashville" cannot be split on one page), MS and AR (their game is Cash 3). Florida: "Also called Florida Pick 3 and Florida Cash 3."
+- **5. Lint:** `no-results-site-name` bars the results site's name everywhere. "Win 3" and "Pick Three" are spared exactly as written; the one question line is spared whole.
+- **Maryland:** the page builds only from `page_only_results`, which does not exist live (`2026_12_16_md_page_01_page_only_results.sql` never applied). Publishing it needs that migration (the operator's word), then Maryland rows imported, then site-deploy.
+- **Supersedes:** MKT-111 / A5 title and H1 forms, and the B3 NY title (the "no winning numbers for Numbers" part still holds).
+- **Tests:** `__tests__/seo1.test.ts` (11); pins updated in siteBuild and mdPageOnly. Suite 1199/1199.
+- **Pictures:** `docs/seo1/` (NC, GA, NY, numbers-for-today; first screen and full page at 390, made-up results).
+
 ### SCANNER-8C — THE SIGN-IN LINK WAITS FOR A TAP; THE EMAIL CARRIES A CODE (Ledger 12/16 11:57 PM, item 5; plan docs/ops14_link_scanner_plan.md) — LIVE 2026-12-17: member app 06:54 UTC, console 06:57 UTC, template pasted by the operator into "Confirm signup" + "Magic link" (live = file, checked); operator: "signins work"
 
 - **Risk fixed:** the email's button was the sign-in service's own link (`ConfirmationURL`), which signs in whoever opens it first, so a mail scanner could spend it.

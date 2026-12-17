@@ -87,7 +87,7 @@ export function answer(fn: string, body: Record<string, string | null>, day: { t
     case 'member_boards': return openBoards(within(day.tracks, t => t.slate_date), true, now);
     case 'member_matches': return matchesFrom(within(day.tracks, t => t.slate_date), day.draws, true, now, day.late);
     case 'member_results': return within(day.draws, d => d.date_et).filter(d => body.p_stream == null || d.jurisdiction === body.p_stream);
-    case 'member_board_times': return boardTimes(day.tracks, day.draws, day.late);
+    case 'member_board_times': return boardTimes(day.tracks, day.late);
     case 'member_signal_check': {
       const n = String(body.p_digits), from = addDays(date, -29);
       const drawn = day.draws.filter(d => d.date_et >= from && key3(d.result_digits) === key3(n))

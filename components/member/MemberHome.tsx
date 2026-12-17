@@ -37,7 +37,7 @@ import { BoardsRow, CheckButton, useGutter, useWide, wideCol } from '@/component
 import { MatchStrip } from '@/components/member/Match';
 import { useBoardTimes } from '@/components/member/boardTimes';
 import { SawYesterday } from '@/components/member/ProSaw';
-import { coveredFinds, postedClock, stripOrder } from '@/lib/memberMatch';
+import { coveredFinds, onTime, postedClock, stripOrder } from '@/lib/memberMatch';
 import { FollowRows, SocialIconRow, VideoCard } from '@/components/member/Social';
 import { VIDEO_COPY } from '@/constants/social';
 import { AnchorCrop } from '@/components/member/Brand';
@@ -291,7 +291,7 @@ export default function MemberHome() {
               {items.length > 0 && <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textTertiary, marginTop: 10 }}>{C.scoreNote}</Text>}
 
               {/* 2.4: one quiet line on every board a Free member sees, every day, never tied to a match. */}
-              {!pro && scope !== 'allday' && board?.kind === 'open' && <Text style={{ fontSize: 12, color: colors.textTertiary, marginTop: 8 }}>{PRO_COPY.where.boardAfter}</Text>}
+              {!pro && scope !== 'allday' && board?.kind === 'open' && onTime(board.picks[0], times) === true && <Text style={{ fontSize: 12, color: colors.textTertiary, marginTop: 8 }}>{PRO_COPY.where.boardAfter}</Text>}
 
             </View>
 

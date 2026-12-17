@@ -26,7 +26,7 @@ describe('the shareable board', () => {
   it('a board with no match is drawn too, whole', () => { const p = boardPicture('midday', D, { ...rows, matches: [] }, NOW)!; expect(p.tiles).toHaveLength(6); expect(p.lines).toEqual([]); });
   it('no picture: not graded, late, times unknown, not whole, not open to everyone', () => {
     expect(boardPicture('midday', D, { ...rows, results: [] }, NOW)).toBeNull();
-    const late = [{ slate_date: D, scope: 'midday' as const, board_set_at: `${D}T20:00:00Z`, after_results: true, after_draw: true, late_draws: ['FL|midday'] }] as never;
+    const late = [{ slate_date: D, scope: 'midday' as const, board_set_at: `${D}T20:00:00Z`, after_draw: true, late_draws: ['FL|midday'] }] as never;
     expect(boardPicture('midday', D, { ...rows, times: late }, NOW)).toBeNull();
     expect(boardPicture('midday', D, { ...rows, times: null }, NOW)).toBeNull();
     expect(boardPicture('midday', D, { ...rows, boards: boards.slice(0, 5) }, NOW)).toBeNull();

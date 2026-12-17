@@ -42,7 +42,7 @@ import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { CoveredBoard, PlanPill, PRO_COPY, useProSheet } from '@/components/member/ProCovered';
 import { MatchCard } from '@/components/member/Match';
 import { useBoardTimes } from '@/components/member/boardTimes';
-import { coveredFinds, gradedOn, postedClock, slateDay, stripOrder } from '@/lib/memberMatch';
+import { coveredFinds, gradedOn, onTime, postedClock, slateDay, stripOrder } from '@/lib/memberMatch';
 import { LoadFailed, go, useMemberLoad } from '@/components/member/parts';
 import { addDays, boardState, easternClock, fmtShort, getBoards, getMatches, getResults, numberPath, waitingLine, type ResultRow, type Scope } from '@/lib/memberData';
 import { countEvent } from '@/lib/memberCount';
@@ -114,6 +114,7 @@ export default function MemberSlates() {
   const matches = useMemo(() => (state ? stripOrder(state.data.matches.filter(x => x.slate_date === today)) : []), [state, today]);
   const scopeMatches = useMemo(() => matches.filter(x => x.scope === scope), [matches, scope]);
   const postedAt = board?.kind === 'open' ? postedClock(board.picks[0], times) : null;
+  const proFirst = board?.kind === 'open' && onTime(board.picks[0], times) === true;   // ONTIME-1: "before the draws" only of an on-time board
   const waiting = board && board.kind !== 'open' ? waitingLine(board, held ? undefined : state?.access.boards_today?.[scope]) : null;
 
   // Saved on this device only, in the app's own list and shape (the Number Book reads it).
@@ -240,7 +241,7 @@ export default function MemberSlates() {
                   </View>
                 ))}
               </View>
-              {!pro && scope !== 'allday' && <Text style={{ fontSize: 11, color: darkColors.textTertiary, textAlign: 'center', paddingBottom: 6 }}>{PRO_COPY.where.boardAfter}</Text>}
+              {!pro && scope !== 'allday' && proFirst && <Text style={{ fontSize: 11, color: darkColors.textTertiary, textAlign: 'center', paddingBottom: 6 }}>{PRO_COPY.where.boardAfter}</Text>}
             </View>
           ) : (
             <ScrollView style={s.content} contentContainerStyle={s.listContent}>
@@ -249,7 +250,7 @@ export default function MemberSlates() {
               {gate}
               {items.length > 0 && <Text style={s.disclaimer}>{C.scoreNote}</Text>}
               {/* 2.4: one quiet line on every board a Free member sees, every day, never tied to a match. */}
-              {!pro && scope !== 'allday' && board?.kind === 'open' && <Text style={[s.disclaimer, { marginTop: 6 }]}>{PRO_COPY.where.boardAfter}</Text>}
+              {!pro && scope !== 'allday' && proFirst && <Text style={[s.disclaimer, { marginTop: 6 }]}>{PRO_COPY.where.boardAfter}</Text>}
             </ScrollView>
           ))}
 

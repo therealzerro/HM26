@@ -122,14 +122,13 @@ describe('"As Pro saw it"', () => {
     expect((t.match(/NO MATCH/g) ?? []).length).toBe(6); expect((t.match(/NOT GRADED YET/g) ?? []).length).toBe(6);
     expect(gradedOn('allday', D, [res('midday')])).toBe(false); expect(gradedOn('midday', D, [res('midday')])).toBe(true);
   });
-  it('says when Pro and Free could see it, and is true before the board opens and when it was posted late', () => {
-    expect(sawLine('midday', D, `${D}T09:00:00Z`, now)).toBe('Posted to Pro 8:30 AM. Opened to Free 4:30 PM.');
-    expect(sawLine('evening', D, null, now)).toBe('Posted to Pro 8:30 AM. Opened to Free 8:30 AM the next day.');
-    expect(sawLine('evening', D, null, Date.parse('2026-12-16T12:00:00Z'))).toContain('Opens to Free 8:30 AM the next day');
-    expect(sawLine('midday', D, `${D}T14:12:00Z`, now)).toContain('Posted to Pro 9:12 AM.');
+  it('says Pro had it before the draws, with no clock time, and when Free could see it', () => {
+    expect(sawLine('midday', D, now)).toBe('Posted to Pro before the draws. Opened to Free 4:30 PM.');   // ONTIME-1: no clock time for Pro
+    expect(sawLine('evening', D, now)).toBe('Posted to Pro before the draws. Opened to Free 8:30 AM the next day.');
+    expect(sawLine('evening', D, Date.parse('2026-12-16T12:00:00Z'))).toContain('Opens to Free 8:30 AM the next day');
   });
   it('drawn from on-time boards only: the nearest earlier day stands in, inside the member\'s window (Ledger 2026-12-16, 10:35 AM)', () => {
-    const t = (slate_date: string, scope: 'midday' | 'evening' | 'allday', o: object) => ({ slate_date, scope, board_set_at: `${slate_date}T20:00:00Z`, after_results: false, after_draw: false, late_draws: [], ...o });
+    const t = (slate_date: string, scope: 'midday' | 'evening' | 'allday', o: object) => ({ slate_date, scope, board_set_at: `${slate_date}T20:00:00Z`, after_draw: false, late_draws: [], ...o });
     const times = [t('2026-12-15', 'midday', { after_draw: true, late_draws: ['FL|midday'] }), t('2026-12-14', 'allday', { late_draws: ['FL|midday'] }), t('2026-12-13', 'evening', {})];
     expect(sawDays(['midday', 'evening'], '2026-12-15', '2026-04-09', times)).toEqual(['2026-12-14']);   // the All-Day board's lateness does not touch these two
     expect(sawDays(['evening'], '2026-12-15', '2026-04-09', times)).toEqual(['2026-12-15']);
@@ -165,16 +164,21 @@ describe('Slates between midnight and the day\'s workflow', () => {
 
 describe('late boards count, and no member screen says when they were set (Ledger 2026-12-16, 10:35 AM; operator)', () => {
   const D8 = '2026-12-08', W = { board: 'Midday board', onTime: 'ON TIME' };
-  const late = { slate_date: D8, scope: 'midday' as const, board_set_at: '2026-12-09T18:21:00Z', after_results: true };
-  const slow = { slate_date: D8, scope: 'evening' as const, board_set_at: '2026-12-08T14:12:00Z', after_results: false };
-  test('8:30 AM is claimed only of a board stored by then; any other is named with no time', () => {
-    expect(proBoardLine(late, null, W)).toBe('Midday board'); expect(proBoardLine(late, [late], W)).toBe('Midday board'); expect(proBoardLine(slow, [slow], W)).toBe('Midday board');
+  const late = { slate_date: D8, scope: 'midday' as const, board_set_at: '2026-12-09T18:21:00Z', after_draw: true, late_draws: ['FL|midday'] };
+  const slow = { slate_date: D8, scope: 'evening' as const, board_set_at: '2026-12-08T14:12:00Z', after_draw: false, late_draws: [] as string[] };
+  test('"before the draws" is said only of a board on time for every draw it covers (ONTIME-1); any other is named alone', () => {
+    expect(proBoardLine(late, null, W)).toBe('Midday board'); expect(proBoardLine(late, [late], W)).toBe('Midday board'); expect(proBoardLine(slow, [slow], W)).toBe('ON TIME');
+    expect(proBoardLine(slow, [{ ...slow, late_draws: ['FL|evening'] }], W)).toBe('Midday board');
+    expect(HOME_COPY.saw.proSaw).toBe('{board} board. Pro saw it before the draws.');
     expect(proBoardLine({ ...late, slate_date: '2026-12-07' }, [late], W)).toBe('ON TIME');
   });
   test('"Posted 9:12 AM" shows on an on-time board only, and never before that is known', () => {
     expect(postedClock(late, [late, slow])).toBeNull(); expect(postedClock(slow, [late, slow])).toBe('9:12 AM'); expect(postedClock(slow, null)).toBeNull();
     expect(postedClock({ ...slow, board_set_at: '2026-12-08T13:05:00Z' }, null)).toBe('8:05 AM');
-    expect(onTime(slow, [{ ...slow, after_draw: false, late_draws: ['FL|evening'] }])).toBe(false); expect(onTime(late, [{ ...late, after_draw: false }])).toBe(true); expect(onTime(late, null)).toBeNull();
+    expect(onTime(slow, [{ ...slow, after_draw: false, late_draws: ['FL|evening'] }])).toBe(false); expect(onTime(late, [{ ...late, after_draw: false, late_draws: [] }])).toBe(true); expect(onTime(late, null)).toBeNull();
+    // the old first-stored-result test is gone: with no answer from the rule nothing is known, and nothing is claimed
+    expect(onTime(late, [{ slate_date: late.slate_date, scope: late.scope, board_set_at: late.board_set_at }])).toBeNull();
+    expect(read('lib/memberMatch.ts') + read('lib/phoneMemberRows.ts') + read('lib/memberData.ts')).not.toMatch(/after_results/);
   });
   test('a number\'s own card says no time on a late board either', () => {
     const { toPickItem } = require('@/lib/memberBoardView'); const row = { ...board('evening')[0], slate_date: D8, board_set_at: slow.board_set_at };

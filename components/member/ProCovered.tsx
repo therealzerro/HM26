@@ -62,10 +62,10 @@ export const PRO_COPY = {
   pillFree: 'Free · See Pro',
   // The one line for each covered place (2.3).
   where: {
-    boardHead: 'Open to Pro since 8:30 AM Eastern',
+    boardHead: 'Open to Pro now',   // shown only while the board is written and not yet open to Free
     boardMidday: 'Opens to Free at 4:30 PM Eastern',
     boardEvening: 'Opens to Free at 8:30 AM tomorrow',
-    boardAfter: 'Open to Pro since 8:30 AM Eastern.', // 2.4: after release, every day, never tied to a match
+    boardAfter: 'Posted to Pro before the draws.', // 2.4: after release, never tied to a match; only under a board on time for every draw (ONTIME-1)
     pairs: 'How often each pair was drawn',
     patterns: 'Pattern Explorer shows how often any three digits were drawn, by state and by order.',
     budget: 'Budget Planner splits a limit you set across the numbers on a board.',

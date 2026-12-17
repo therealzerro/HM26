@@ -225,7 +225,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
       const t = (h: number) => new Date(now - h * 3600e3).toISOString();
       return {
         today: new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), read_at: t(0), sunday: false,
-        boards: [{ scope: 'allday' as const, set_at: t(7), late: false }, { scope: 'midday' as const, set_at: t(7), late: false }, { scope: 'evening' as const, set_at: t(1), late: false }],
+        boards: [{ scope: 'allday' as const, set_at: t(7), late: false, late_draws: [], after_draw: false }, { scope: 'midday' as const, set_at: t(0.1), late: true, late_draws: ['TN|midday'], after_draw: false }, { scope: 'evening' as const, set_at: t(1), late: false, late_draws: [], after_draw: false }],
         imports: [
           { session: 'midday' as const, rows: 34, states: 31, expected: 33, missing: ['AR', 'WI'], odd: [], last_at: t(2), graded_at: t(1.5), graded: true, grade_errors: false },
           { session: 'evening' as const, rows: 0, states: 0, expected: 38, missing: [], odd: [], last_at: null, graded_at: t(1.5), graded: false, grade_errors: false },

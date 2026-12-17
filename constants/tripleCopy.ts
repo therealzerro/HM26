@@ -21,7 +21,7 @@ export const TRIPLE_COPY = {
     plain: 'A number on all three boards is no likelier to be drawn than any other.',
     also: 'Also in Pro: Pattern Explorer, the Budget Planner and the full record back to April 9, 2026.',
   },
-  yesterday: { head: "YESTERDAY'S TRIPLE", headMany: "YESTERDAY'S TRIPLES", line: 'Pro had it at 8:30 AM yesterday. Free sees it today.', lineMany: 'Pro had them at 8:30 AM yesterday. Free sees them today.', button: 'See Pro' },
+  yesterday: { head: "YESTERDAY'S TRIPLE", headMany: "YESTERDAY'S TRIPLES", line: 'Pro had it before the draws yesterday. Free sees it today.', lineMany: 'Pro had them before the draws yesterday. Free sees them today.', button: 'See Pro' },
   number: 'On all three boards this day',
   // After grading: the mark on the Results day view and calendar. A day either had one or not; never how many matched.
   past: { day: 'Triple Board Signal', legend: 'A Triple Board Signal was posted this day' },

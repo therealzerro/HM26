@@ -68,7 +68,7 @@ export function StampArt({ type, sub, size = 15 }: { type: MatchType; sub?: stri
   );
 }
 
-/** "Midday board. Pro saw it at 8:30 AM." — a Pro board's match as a Free member sees it (3c); the board's name alone when it was not there by then. */
+/** "Midday board. Pro saw it before the draws." — a Pro board's match as a Free member sees it (3c); the board's name alone when it was late for a draw. */
 export function ProSawLine({ m, size, lines }: { m: MatchRow; size: number; lines?: number }) {
   const { colors } = useTheme();
   const name = C.boardName[m.scope];

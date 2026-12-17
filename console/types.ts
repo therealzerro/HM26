@@ -60,7 +60,9 @@ export interface PubRun { at: string; status: string; conclusion: string | null;
 export interface TodayFault { at: string; what: 'grading' | 'site' | 'app' | 'console'; date?: string; errors?: number; first?: string }
 export interface ConsoleToday {
   today: string; read_at: string; sunday: boolean;
-  boards: { scope: 'allday' | 'midday' | 'evening'; set_at: string | null; late: boolean }[];
+  boards: { scope: 'allday' | 'midday' | 'evening'; set_at: string | null; late: boolean;
+    /** ONTIME-1: the draws that had already closed, as stream|session. Absent = the server is from before its migration, so on time or late is not known. */
+    late_draws?: string[]; after_draw?: boolean }[];
   imports: { session: 'midday' | 'evening'; rows: number; states: number; expected: number; missing: string[]; odd: { stream: string; n: number; draws: number }[];
              last_at: string | null; graded_at: string | null; graded: boolean; grade_errors: boolean }[];
   links: { today: number; cap: number } | null; claims: number; roster: { on_roster: number; signed_in: number } | null;

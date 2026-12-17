@@ -61,7 +61,6 @@ export function SawBoard({ scope, date, rows, now, tripled, compact = false, noH
   const { colors } = useTheme();
   const { open, tiles } = sawTiles(scope, date, rows.boards, rows.matches);
   const graded = gradedOn(scope, date, rows.results);
-  const setAt = rows.boards.find(b => b.scope === scope && b.slate_date === date)?.board_set_at ?? null;
   const mine = stripOrder(rows.matches.filter(m => m.scope === scope && m.slate_date === date));
   const numbers = [...new Set(mine.map(m => `${m.match_type}|${m.posted_order}`))];
   // Open to everyone by now and nothing came back: none was posted. A covered board is drawn covered.
@@ -82,7 +81,7 @@ export function SawBoard({ scope, date, rows, now, tripled, compact = false, noH
               </View>
             );
           })}
-          <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textSecondary }}>{sawLine(scope, date, setAt, now)}</Text>
+          <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textSecondary }}>{sawLine(scope, date, now)}</Text>
         </>
       )}
     </View>

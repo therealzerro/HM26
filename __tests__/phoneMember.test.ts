@@ -19,13 +19,13 @@ describe('the phone app works the record out by the web rules', () => {
   test('two draws of one state in one part of the day are two matches', () => {
     expect(matchesFrom(board('allday', ON_TIME), [draw('TX', 'midday', '345'), draw('TX', 'midday', '453')], true, AFTER)).toHaveLength(2);
   });
-  test('a late board counts and tells its time; a board there by 8:30 AM is not listed', () => {
+  test('a late board counts and tells its time; a board there by 8:30 AM is not listed; with no answer from the rule nothing is said of it', () => {
     const draws = [draw('FL', 'midday', '345', '2026-12-09T18:19:00Z')];
     expect(matchesFrom(board('midday', LATE), draws, true, AFTER)).toHaveLength(1);
-    expect(boardTimes(board('midday', LATE), draws)).toEqual([{ slate_date: D, scope: 'midday', board_set_at: LATE, after_results: true }]);
-    expect(boardTimes(board('midday', ON_TIME), draws)).toEqual([]);
+    expect(boardTimes(board('midday', LATE))).toEqual([{ slate_date: D, scope: 'midday', board_set_at: LATE }]);
+    expect(boardTimes(board('midday', ON_TIME))).toEqual([]);
     const l = [{ slate_date: D, scope: 'midday', board_set_at: LATE, after_draw: true, late_draws: ['FL|midday'], no_marks: true }];
-    expect(boardTimes(board('midday', LATE), draws, l)[0]).toMatchObject({ after_draw: true, late_draws: ['FL|midday'], no_marks: true });
+    expect(boardTimes(board('midday', LATE), l)[0]).toMatchObject({ after_draw: true, late_draws: ['FL|midday'], no_marks: true });
     expect(matchesFrom(board('midday', LATE), draws, true, AFTER, l)).toEqual([]);   // 1c: no mark at all
   });
   test('five places, or two orders in one place, are not a board', () => {

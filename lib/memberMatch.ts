@@ -51,18 +51,19 @@ export function coveredFinds(rows: readonly MatchRow[], scope: Scope, date: stri
 
 // ── "As Pro saw it" (LAUNCH-1 section 4) ──────────────────────────────────────
 const clock = (h: number, m: number) => `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
-export const PRO_OPENS = '8:30 AM';
-// ── When a board was set (Ledger 2026-12-16, 10:35 AM). Every graded board counts in every total; a board that came after a draw it
-//    covers shows no set time and no label on any member screen, and "As Pro saw it" is drawn from on-time boards only. The server
-//    decides (board_after_draw, through member_board_times); these only read its answer. ──
+// ── ON TIME (ONTIME-1; the operator, 2026-12-17): a board is on time for a draw when it was visible in the app, to the members
+//    entitled to it, before that draw closed. Facebook posting or hand-off time never counts. Pro sees a board the moment it is
+//    stored, so the stored time is that moment; Free's All-Day gate (8:45 AM Eastern) is before the earliest cutoff.
+//    Every graded board counts in every total; a board that came after a draw it covers shows no set time and no label on any
+//    member screen, and "As Pro saw it" is drawn from boards on time for EVERY draw they cover. The server decides
+//    (board_after_draw, through member_board_times); these only read its answer. There is no second test. ──
 export interface Placed { slate_date: string; scope: Scope }
-/** Set before every draw it covers. Null = not known yet, so nothing is claimed. A board not in the list was stored by 8:30 AM. */
+/** Set before every draw it covers. Null = not known, so nothing is claimed. A board not in the list was stored by 8:30 AM, before every cutoff. */
 export function onTime(b: Placed, times: readonly BoardTime[] | null): boolean | null {
   if (!times) return null;
   const t = times.find(x => x.slate_date === b.slate_date && x.scope === b.scope);
   if (!t) return true;
-  // A server from before after_draw existed says after_results: the same boards, less the few set between a draw and its import.
-  if (t.after_draw === undefined) return !(t.after_results || easternClock(Date.parse(t.board_set_at)).date > t.slate_date);
+  if (t.after_draw === undefined) return null;   // no answer from the rule: not known
   return !t.after_draw && !t.late_draws?.length;
 }
 /** "8:12 AM" for a board known to be on time, else null: the screen then prints no time. */
@@ -70,9 +71,9 @@ export function postedClock(b: Placed & { board_set_at: string }, times: readonl
   const at = easternClock(Date.parse(b.board_set_at)), early = at.date < b.slate_date || (at.date === b.slate_date && at.minutes <= 8 * 60 + 30);
   return early || onTime(b, times) ? clock(Math.floor(at.minutes / 60), at.minutes % 60) : null;
 }
-/** The line under a Pro board's match. "Pro saw it at 8:30 AM" only of a board stored by then; the board's name alone otherwise. */
+/** The line under a Pro board's match. "Pro saw it before the draws." only of a board on time for every draw; the board's name alone otherwise. */
 export const proBoardLine = (m: Placed, times: readonly BoardTime[] | null, words: { board: string; onTime: string }): string =>
-  times && !times.some(x => x.slate_date === m.slate_date && x.scope === m.scope) ? words.onTime : words.board;
+  onTime(m, times) === true ? words.onTime : words.board;
 
 const SAW_BACK = 30;
 /** The newest `count` days up to `last`, not before `floor`, on which every one of these boards was on time (30 days back at most). */
@@ -82,13 +83,11 @@ export function sawDays(scopes: readonly Scope[], last: string, floor: string, t
   return out;
 }
 
-/** The line under a board: "Posted to Pro 8:30 AM. Opened to Free 4:30 PM." On-time boards only. One written after 8:30 says its own time, so the line is never untrue; one not open to Free yet reads "Opens to Free". */
-export function sawLine(scope: Scope, date: string, setAt: string | null, nowMs: number): string {
+/** The line under a board: "Posted to Pro before the draws. Opened to Free 4:30 PM." On-time boards only, and no clock time for Pro (ONTIME-1). One not open to Free yet reads "Opens to Free". */
+export function sawLine(scope: Scope, date: string, nowMs: number): string {
   const r = RELEASE[scope];
-  let pro = PRO_OPENS;
-  if (setAt) { const s = easternClock(Date.parse(setAt)); if (s.date === date && s.minutes > 8 * 60 + 30) pro = clock(Math.floor(s.minutes / 60), s.minutes % 60); }
   const free = `${clock(r.hour, r.minute)}${r.dayOffset ? ' the next day' : ''}`;
-  return `Posted to Pro ${pro}. ${freeReleased(scope, date, nowMs) ? 'Opened' : 'Opens'} to Free ${free}.`;
+  return `Posted to Pro before the draws. ${freeReleased(scope, date, nowMs) ? 'Opened' : 'Opens'} to Free ${free}.`;
 }
 
 export interface SawTile { digits: string | null; match?: MatchRow }

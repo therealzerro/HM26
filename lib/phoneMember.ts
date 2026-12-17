@@ -50,7 +50,7 @@ async function answer(fn: string, args: Record<string, unknown>): Promise<unknow
   if (fn === 'member_matches') { if (lo > to) return []; const [t, d, l] = await Promise.all([tracks(lo, to), draws(lo, to), lateBoards(lo, to)]); return matchesFrom(t, d, pro, now, l); }
   if (fn === 'member_results') return (await draws(from, to)).filter(d => shownDraw(d) && (args.p_stream == null || d.jurisdiction === args.p_stream));
   // Asked once, beside the screen's own reads (components/member/boardTimes.ts): the notes arrive after the rows.
-  if (fn === 'member_board_times') { const [t, d, l] = await Promise.all([tracks(floor, today), draws(floor, today), lateBoards(floor, today)]); return boardTimes(t, d, l); }
+  if (fn === 'member_board_times') { const [t, l] = await Promise.all([tracks(floor, today), lateBoards(floor, today)]); return boardTimes(t, l); }
   if (fn === 'member_triple') return tripleAnswer(await tracks(today, today), pro, today, now);
   if (fn === 'triple_board_days') return fetchFromSupabase<unknown>({ path: '/rest/v1/rpc/triple_board_days' });
   throw new MemberDataError(404);   // a web-only reading: the screens leave it out

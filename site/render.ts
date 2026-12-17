@@ -520,7 +520,7 @@ const AFTER = {
   accountItems: ['The 45-day record: every match and every miss', 'Save numbers and check any number'],
   accountButton: 'Log in to the web app', accountNote: 'Use this email. We send a one-time link, no password.',
   proEyebrow: 'Pro · 8:30 AM Eastern', proH: 'Two more boards were posted this morning',
-  proP: 'Pro members have had Midday and Evening since 8:30. Free sees them after their draws.',
+  proP: 'Pro members get Midday and Evening before their draws. Free sees them after their draws.',
   midday: 'Opens to Free at 4:30 PM Eastern, after the midday draws.', evening: 'Opens to Free at 8:30 AM tomorrow, after the evening draws.',
   proLine: (price: string) => `Pro gets all 18 numbers at 8:30 AM Eastern, plus Pattern Explorer and the full record.${price ? ` ${price}${/4\.99/.test(price) ? ', about 17 cents a day' : ''}.` : ''}`,
   proGraded: "See yesterday's three Pro boards, graded",

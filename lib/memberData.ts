@@ -79,10 +79,10 @@ export const getResults = (s: MemberSession, from: string, to: string, stream: s
 export const getMatches = (s: MemberSession, from: string, to: string, d: Deps = defaultDeps()) => rpc<MatchRow[]>(s, 'member_matches', { p_from: from, p_to: to }, d);
 
 /**
- * Boards that were NOT stored by 8:30 AM Eastern on their own date, with the time they were. They count like any other board
- * (Ledger 2026-12-16, 10:35 AM). Read only so that no line says "Pro saw it at 8:30 AM" of a board that was not there yet.
+ * Boards stored after 8:30 AM Eastern on their own date, with the time they were and the rule's answer (ONTIME-1). They count like any other board
+ * (Ledger 2026-12-16, 10:35 AM). Read only so that no line says "before the draws" of a board that was late for one.
  */
-export interface BoardTime { slate_date: string; scope: Scope; board_set_at: string; after_results: boolean;
+export interface BoardTime { slate_date: string; scope: Scope; board_set_at: string;
   /** Set after every draw it covers. */ after_draw?: boolean;
   /** The draws it came after, as stream|session. */ late_draws?: string[] | null;
   /** Could have read its own result (1c): the server sends none of its matches. */ no_marks?: boolean }

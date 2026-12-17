@@ -88,10 +88,10 @@ function sampleAnswer0(fn: string | undefined, body: any, pro: boolean): unknown
   if (fn === 'member_access') return ({ pro: pw === 'ended' ? false : pw ? true : pro, history_from: day(-44), results_from: '2026-01-01', signal_checks_left: null, today_et: today, boards_today: pro ? { allday: 'written', midday: 'written', evening: 'written' } : { allday: 'written' }, pro_week: proWeek });
   if (fn === 'member_boards') return (boards(body.p_from, body.p_to, pro));
   if (fn === 'member_matches') return (matches(body.p_from, body.p_to, pro));
-  // Two made-up boards that were not there by 8:30 AM: one late the same morning, one set the day after its results.
-  if (fn === 'member_board_times') return [{ slate_date: day(0), scope: 'midday', board_set_at: `${day(0)}T14:12:00Z`, after_results: false }, { slate_date: day(-3), scope: 'midday', board_set_at: `${day(-2)}T18:21:00Z`, after_results: true },
+  // Two made-up boards stored after 8:30 AM: one still before every draw, one set the day after its draws.
+  if (fn === 'member_board_times') return [{ slate_date: day(0), scope: 'midday', board_set_at: `${day(0)}T14:12:00Z`, after_draw: false, late_draws: [], no_marks: false }, { slate_date: day(-3), scope: 'midday', board_set_at: `${day(-2)}T18:21:00Z`, after_draw: true, late_draws: ['FL|midday'], no_marks: false },
     // SAMPLE_LATE=1: yesterday's Midday board came after its draws, so "As Pro saw it" must show the day before.
-    ...(process.env.SAMPLE_LATE ? [{ slate_date: day(-1), scope: 'midday', board_set_at: `${day(0)}T04:00:00Z`, after_results: true, after_draw: true, late_draws: ['FL|midday'], no_marks: false }] : [])];
+    ...(process.env.SAMPLE_LATE ? [{ slate_date: day(-1), scope: 'midday', board_set_at: `${day(0)}T04:00:00Z`, after_draw: true, late_draws: ['FL|midday'], no_marks: false }] : [])];
   if (fn === 'member_results') return (results(body.p_from, body.p_to, body.p_stream));
   if (fn === 'member_signal_check') return ({ allowed: true, left: null, score: 98, readings: { box: 0.9, pburst: 0.7, co: 0.6, dgc: 0.4 }, on_boards: ['allday'], drawn_30: 13, latest: { date: day(-7), stream: 'DC', session: 'evening', digits: '681' } , long: pro ? { from: '2026-04-09', draws: 18318, drawn: 115, since: 289, last: { date: day(-5), stream: 'MS', session: 'evening', digits: '580' }, pairs: samplePairs(String(body?.p_digits ?? '580')) } : null});
   if (fn === 'member_pattern') return (pro ? { allowed: true, from: body.p_days ? day(-(body.p_days - 1)) : '2026-04-09', to: today, draws: body.p_days === 30 ? 2137 : body.p_days === 90 ? 6402 : 18318, drawn: body.p_days === 30 ? 13 : body.p_days === 90 ? 44 : 115,

@@ -9,7 +9,7 @@ const NOW = Date.parse('2026-12-17T20:00:00Z');
 const iso = (h: number) => new Date(NOW - h * 3600e3).toISOString();
 const base = (o: Partial<ConsoleToday> = {}): ConsoleToday => ({
   today: '2026-12-17', read_at: iso(0), sunday: false,
-  boards: [{ scope: 'allday', set_at: iso(8), late: false }, { scope: 'midday', set_at: iso(8), late: false }, { scope: 'evening', set_at: null, late: false }],
+  boards: [{ scope: 'allday', set_at: iso(8), late: false, late_draws: [] }, { scope: 'midday', set_at: iso(8), late: false, late_draws: [] }, { scope: 'evening', set_at: null, late: false, late_draws: [] }],
   imports: [{ session: 'midday', rows: 35, states: 33, expected: 33, missing: [], odd: [], last_at: iso(3), graded_at: iso(2), graded: true, grade_errors: false },
             { session: 'evening', rows: 0, states: 0, expected: 38, missing: [], odd: [], last_at: null, graded_at: iso(2), graded: false, grade_errors: false }],
   links: { today: 10, cap: 300 }, claims: 0, roster: { on_roster: 5, signed_in: 5 }, faults: [],
@@ -31,9 +31,18 @@ describe('console TODAY lines', () => {
     expect(l['p|site'].said).toContain('abc1234');
     expect([l.links.state, l.claims.state, l.roster.state, l.faults.state]).toEqual(['done', 'done', 'done', 'done']);
   });
+  it('ONTIME-1: a late board is late by the one rule and names the draws that had closed; before the migration nothing is claimed', () => {
+    const b = (o: object) => todayLines(base({ boards: [{ scope: 'allday', set_at: iso(1), late: true, ...o } as never, ...base().boards.slice(1)] }), NOW).find(x => x.key === 'b|allday')!;
+    expect(b({ late_draws: ['FL|midday', 'GA|midday', 'TX|evening'], after_draw: false }).said).toMatch(/, after 3 of its draws had closed: Midday FL, GA; Evening TX\.$/);
+    expect(b({ late_draws: ['FL|midday'], after_draw: false }).said).toMatch(/after one of its draws had closed: Midday FL\.$/);
+    expect(b({ late_draws: ['FL|midday'], after_draw: true })).toMatchObject({ state: 'note' }); expect(b({ late_draws: ['FL|midday'], after_draw: true }).said).toMatch(/after every draw it covers had closed\.$/);
+    expect(b({ late: false, late_draws: [] })).toMatchObject({ state: 'done' });
+    expect(b({})).toMatchObject({ state: 'note' }); expect(b({}).said).toContain('not known');   // the old flag alone is never worded
+    expect(require('fs').readFileSync(require('path').join(__dirname, '..', 'console/copy.ts'), 'utf8')).not.toMatch(/a result of its part of the day was in/);
+  });
   it('checks: a late board, missing states, a draw count that differs, grading errors, a failed publish, claims, links near the cap, a fault today', () => {
     const t = base({
-      boards: [{ scope: 'allday', set_at: iso(1), late: true }, ...base().boards.slice(1)],
+      boards: [{ scope: 'allday', set_at: iso(1), late: true, late_draws: ['FL|midday'] }, ...base().boards.slice(1)],
       imports: [{ ...base().imports[0], missing: ['AR', 'WI'], odd: [{ stream: 'TX', n: 1, draws: 2 }], grade_errors: true }, base().imports[1]],
       publishes: { ...base().publishes!, app: { at: iso(1), status: 'completed', conclusion: 'failure', sha: 'bad0000' } },
       claims: 3, links: { today: Math.ceil(300 * LINKS_WARN), cap: 300 }, faults: [{ at: iso(2), what: 'grading', date: '2026-12-17', errors: 1, first: 'x' }],

@@ -19,13 +19,23 @@ export const LINKS_WARN = 0.8;
 /** After this time (Eastern) a day with nothing handed off needs the operator: the same 10:00 AM as the posting reminder. */
 export const REELS_BY = 10 * 60;
 const etMinutes = (ms: number) => { const p = new Date(ms).toLocaleTimeString('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit' }).split(':'); return (Number(p[0]) % 24) * 60 + Number(p[1]); };
+/** ONTIME-1: late by the one rule (set after a draw's bet cutoff), naming the draws that had already closed, by part of the day. */
+function boardSaid(b: ConsoleToday['boards'][number]): string {
+  const when = { at: at(b.set_at!) };
+  if (!b.late_draws) return fill(T.boardUnknown, when);
+  if (!b.late) return fill(T.boardSet, when);
+  if (b.after_draw) return fill(T.boardAfter, when);
+  const draws = (['midday', 'evening'] as const).map(p => [p, b.late_draws!.filter(d => d.endsWith('|' + p)).map(d => d.split('|')[0])] as const).filter(x => x[1].length)
+    .map(([p, s]) => `${T.part[p]} ${s.join(', ')}`).join('; ');
+  return fill(b.late_draws.length === 1 ? T.boardLateOne : T.boardLate, { ...when, n: b.late_draws.length, draws });
+}
 /** `more` undefined = not asked; null = its migration is not applied. */
 export function todayLines(t: ConsoleToday, now: number, more?: TodayMore | null): TodayLine[] {
   const out: TodayLine[] = [];
   for (const b of t.boards) {
     const label = fill(T.board, { scope: T.scope[b.scope] });
     out.push(!b.set_at ? { key: 'b|' + b.scope, label, state: 'not_yet', said: T.boardNone }
-      : { key: 'b|' + b.scope, label, state: b.late ? 'note' : 'done', said: fill(b.late ? T.boardLate : T.boardSet, { at: at(b.set_at) }) });
+      : { key: 'b|' + b.scope, label, state: !b.late_draws || b.late ? 'note' : 'done', said: boardSaid(b) });
   }
   for (const i of t.imports) {
     const label = fill(T.results, { session: T.scope[i.session] });

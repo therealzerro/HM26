@@ -50,6 +50,7 @@ Standing rule (operator's word, Ledger 12/16 5:15 PM ET): work is pushed when th
 | B1 | Apply `2026_12_17_console2b.sql` (5 operator-only functions, 1 table for previews; no member screen touched). Needs N1c | Claude Code, on his yes | signed-out calls refused; `SELECT count(*) FROM console_import_previews` = 0 | rollback block in the file |
 | B2 | Push the part B commits to `main` | Claude Code, on his yes | suite green on the commit | revert the commits |
 | B3 | Deploy the function `console-pro`, then `console-deploy` from `main` straight after (the switches ask for a typed word on both sides) | Claude Code on his yes, then operator in the browser | TODAY opens with its one line; REQUESTS has its tab; a switch asks for TURN ON | redeploy the previous version; re-run the previous publish |
+| O1 | **Apply `2026_12_17_ontime1.sql`** (ONTIME-1 step 2; needs nothing from part B). Then the member app, the site and the console are published as usual: either order works |
 
 | Step | What | Needed by | Check after it |
 |---|---|---|---|
@@ -229,10 +230,12 @@ One line each, with the line number in `MASTER_AUDIT.md`. Rules are in full in s
 
 1. Every graded board counts in every total, late or not. The one exception is a board that could have been built with its own draw's result: unmarked and uncounted everywhere. Today that is the three boards of June 15, 2026.
 2. No member or public screen, reel or email says a board was late or when a late board was set. The on-time and late split is for the operator's console only.
-3. "On time" means set before the bet cutoff of every draw the board covers (the 12/14 rule). One database function decides, `board_after_draw`.
+3. **On time, the operator's definition (ONTIME-1, 2026-12-17):** a board is on time for a draw when it was visible in the app, to the members entitled to it, before that draw closed. Judged draw by draw. Facebook posting or hand-off time never counts; the 10:00 AM alerts are a reminder only. One database function decides, `board_after_draw`: the board's stored time against each draw's bet cutoff. Pro sees a board the moment it is stored. No dividing line at 12/17: no past board changes.
 4. "As Pro saw it", and any line saying what stood before a draw, uses on-time boards only. The nearest earlier on-time day stands in, under its date.
 5. How we grade says: "Some past boards were completed after their draws. They are graded the same way and count in the totals."
 6. The web app carries no "set after the draw" wording (operator, 2026-12-16).
+7. **Free's gates (ONTIME-1):** Free's All-Day gate is 8:45 AM ET, before the earliest cutoff on file (9:48 AM). Free sees Midday and Evening after their draws by design (4:30 PM, and 8:30 AM the next day); for those two, "entitled before the draw" means Pro.
+8. **No fixed clock time of a board already posted (ONTIME-1):** "Posted to Pro before the draws.", never "8:30 AM", and only of a board on time for every draw. A plain schedule line ("boards post each morning around 8:30 AM ET") may stay.
 
 State: live since the operator's publishes of 2026-12-16 11:30 AM ET; migration applied the same day.
 

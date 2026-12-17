@@ -72,16 +72,14 @@ export function matchesFrom(rows: readonly TrackRow[], draws: readonly DrawRow[]
   return [...out.values()];
 }
 
-/** Boards not stored by 8:30 AM Eastern on their date, with the time they were. */
-export function boardTimes(rows: readonly TrackRow[], draws: readonly DrawRow[], late?: readonly LateBoard[]): BoardTime[] {
-  // No list = the server has no board_after_draw yet: after_draw stays unsaid and lib/memberMatch.ts falls back to after_results.
+/** Boards stored after 8:30 AM Eastern on their date, with the time they were and the rule's answer for each. */
+export function boardTimes(rows: readonly TrackRow[], late?: readonly LateBoard[]): BoardTime[] {
+  // No list = the rule gave no answer: after_draw stays unsaid, and lib/memberMatch.ts then claims nothing of that board.
   const after = new Map((late ?? []).map(l => [`${l.slate_date}|${l.scope}`, l]));
-  const first = new Map<string, number>();
-  for (const d of draws) for (const s of ['allday', d.session]) { const k = `${d.date_et}|${s}`, t = Date.parse(d.created_at); if (t < (first.get(k) ?? Infinity)) first.set(k, t); }
   return wholeBoards(rows).filter(b => b.rank === 1).flatMap(b => {
     const at = easternClock(Date.parse(b.board_set_at));
     if (at.date < b.slate_date || (at.date === b.slate_date && at.minutes <= 8 * 60 + 30)) return [];
-    return [{ slate_date: b.slate_date, scope: b.scope, board_set_at: b.board_set_at, after_results: (first.get(`${b.slate_date}|${b.scope}`) ?? Infinity) < Date.parse(b.board_set_at),
+    return [{ slate_date: b.slate_date, scope: b.scope, board_set_at: b.board_set_at,
       ...(late ? { after_draw: !!after.get(`${b.slate_date}|${b.scope}`)?.after_draw, late_draws: after.get(`${b.slate_date}|${b.scope}`)?.late_draws ?? [], no_marks: !!after.get(`${b.slate_date}|${b.scope}`)?.no_marks } : {}) }];
   });
 }

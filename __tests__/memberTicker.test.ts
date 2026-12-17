@@ -29,11 +29,11 @@ describe('the ticker', () => {
   it('the same draw on two boards is one line', () => {
     expect(tickerLines(ask({ matches: [mt({ scope: 'allday' }), mt({ scope: 'midday' })] })).filter(x => x.tone === 'straight')).toHaveLength(1);
   });
-  it('board lines: only boards stored by 8:30 AM and not yet open to Free; Free taps open the Pro sheet', () => {
+  it('board lines: only boards on time for every draw and not yet open to Free, with no clock time for Pro; Free taps open the Pro sheet', () => {
     const l = tickerLines(ask({ matches: [mt({})] }));
-    expect(l.filter(x => x.tone === 'board').map(x => x.text)).toEqual(['Midday board · posted to Pro 8:30 AM · opens to Free 4:30 PM', 'Evening board · posted to Pro 8:30 AM · opens to Free 8:30 AM tomorrow']);
+    expect(l.filter(x => x.tone === 'board').map(x => x.text)).toEqual(['Midday board · posted to Pro before the draws · opens to Free 4:30 PM', 'Evening board · posted to Pro before the draws · opens to Free 8:30 AM tomorrow']);
     expect(l.find(x => x.tone === 'board')!.door).toEqual({ pro: 'board' });
-    const late = tickerLines(ask({ matches: [mt({}), mt({ jurisdiction: 'GA' })], times: [{ slate_date: today, scope: 'midday', board_set_at: `${today}T14:00:00Z`, after_results: false }] as never }));
+    const late = tickerLines(ask({ matches: [mt({}), mt({ jurisdiction: 'GA' })], times: [{ slate_date: today, scope: 'midday', board_set_at: `${today}T14:00:00Z`, after_draw: false, late_draws: ['FL|midday'] }] as never }));
     expect(late.filter(x => x.tone === 'board').map(x => x.key)).toEqual(['b|evening']);
     expect(tickerLines(ask({ matches: [mt({}), mt({ jurisdiction: 'GA' })], now: at(17) })).filter(x => x.tone === 'board').map(x => x.key)).toEqual(['b|evening']);
   });

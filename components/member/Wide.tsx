@@ -15,7 +15,7 @@ import { SlatePosterCard } from '@/components/SlatePosterCard';
 import { PickCard, type PickItem } from '@/components/PickCard';
 import { useBoardTimes } from '@/components/member/boardTimes';
 import { MatchPill, MatchTiles } from '@/components/member/Match';
-import { MATCH_WORDS, bestOf, coveredFinds, drawOf, postedClock } from '@/lib/memberMatch';
+import { MATCH_WORDS, bestOf, coveredFinds, drawOf, onTime, postedClock } from '@/lib/memberMatch';
 import { CoveredBoard, PRO_COPY } from '@/components/member/ProCovered';
 import { go } from '@/components/member/parts';
 import { boardState, numberPath, waitingLine, type BoardRow, type MatchRow, type MemberAccess, type Scope } from '@/lib/memberData';
@@ -70,7 +70,7 @@ export function BoardsRow({ access, boards, matches, at, view, date, graded = ()
         }) : view === 'grid' ? [0, 1, 2].map(r => (
           <View key={r} style={s.gridRow}>{items.slice(r * 2, r * 2 + 2).map(x => <SlatePosterCard key={x.rank} pick={x} triple={tripled.has(x.bestOrder ?? '')} noMatch={graded(scope)} onPress={open(x.rank)} />)}{items.slice(r * 2, r * 2 + 2).length === 1 ? <View style={{ flex: 1 }} /> : null}</View>
         )) : items.map(x => <PickCard key={x.rank} pick={x} triple={tripled.has(x.bestOrder ?? '')} noMatch={graded(scope)} onTap={open(x.rank)} />)}
-        {!pro && scope !== 'allday' ? <Text style={s.after}>{PRO_COPY.where.boardAfter}</Text> : null}
+        {!pro && scope !== 'allday' && onTime(st.picks[0], times) === true ? <Text style={s.after}>{PRO_COPY.where.boardAfter}</Text> : null}
       </View>
     );
   };

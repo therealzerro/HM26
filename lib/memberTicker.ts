@@ -13,7 +13,7 @@
  */
 import { RELEASE } from '@/site/config';
 import { STREAMS } from '@/site/streams';
-import { drawOf } from '@/lib/memberMatch';
+import { drawOf, onTime } from '@/lib/memberMatch';
 import { PLAY_COPY, type TickerPlay } from '@/lib/memberPlays';
 import { addDays, easternClock, freeReleased, type BoardRow, type BoardTime, type MatchRow, type ResultRow, type Scope } from '@/lib/memberData';
 
@@ -26,7 +26,7 @@ export const TICKER_COPY = {
   straight: 'STRAIGHT MATCH', box: 'ANY-ORDER MATCH', mine: 'Your state', triple: 'TRIPLE BOARD SIGNAL',
   tripleLine: 'posted today', covered: 'number covered',
   board: { allday: 'All-Day', midday: 'Midday', evening: 'Evening' } as Record<Scope, string>,
-  boardLine: '{board} board · posted to Pro 8:30 AM · opens to Free {time}',
+  boardLine: '{board} board · posted to Pro before the draws · opens to Free {time}',
   drawn: '{number} drawn in {n} states yesterday',
   nextPro: "Tomorrow's boards post 8:30 AM", nextProToday: "Today's boards post 8:30 AM",
   nextFree: '{board} board opens to Free {time}',
@@ -48,7 +48,7 @@ export interface TickerAsk {
   matches: readonly MatchRow[];
   /** the boards Home holds (today's among them) */
   boards: readonly BoardRow[];
-  /** member_board_times; null = not known, so no board line claims 8:30 AM */
+  /** member_board_times; null = not known, so no board line says "before the draws" */
   times: readonly BoardTime[] | null;
   /** the member's own state's stream code, or null */
   home: string | null;
@@ -105,13 +105,12 @@ function playLines(a: TickerAsk): TickerLine[] {
     }));
 }
 
-/** (4) Today's boards Pro has and Free does not have yet, stored by 8:30 AM. */
+/** (4) Today's boards Pro has and Free does not have yet, on time for every draw they cover (ONTIME-1). */
 function boardLines(a: TickerAsk): TickerLine[] {
   if (!a.times) return [];
   return (['midday', 'evening'] as const).filter(sc => {
     const has = a.boards.some(b => b.slate_date === a.today && b.scope === sc) || a.written?.[sc] === 'written';
-    const by830 = !a.times!.some(t => t.slate_date === a.today && t.scope === sc);   // not in the list = stored by 8:30 AM
-    return has && by830 && !freeReleased(sc, a.today, a.now);
+    return has && onTime({ slate_date: a.today, scope: sc }, a.times) === true && !freeReleased(sc, a.today, a.now);
   }).map(sc => ({
     key: `b|${sc}`, tone: 'board' as const,
     text: TICKER_COPY.boardLine.replace('{board}', TICKER_COPY.board[sc]).replace('{time}', releaseText(sc)),

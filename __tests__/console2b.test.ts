@@ -14,7 +14,7 @@ const iso = (h: number) => new Date(NOW - h * 3600e3).toISOString();
 const run = (h: number) => ({ at: iso(h), status: 'completed', conclusion: 'success', sha: 'abc1234' });
 const fineDay = (): ConsoleToday => ({
   today: '2026-12-17', read_at: iso(0), sunday: false,
-  boards: (['allday', 'midday', 'evening'] as const).map(scope => ({ scope, set_at: iso(8), late: false })),
+  boards: (['allday', 'midday', 'evening'] as const).map(scope => ({ scope, set_at: iso(8), late: false, late_draws: [] })),
   imports: [{ session: 'midday', rows: 35, states: 33, expected: 33, missing: [], odd: [], last_at: iso(3), graded_at: iso(2), graded: true, grade_errors: false },
     { session: 'evening', rows: 0, states: 0, expected: 38, missing: [], odd: [], last_at: null, graded_at: null, graded: false, grade_errors: false }],
   links: { today: 10, cap: 300 }, claims: 0, roster: { on_roster: 5, signed_in: 4 }, faults: [], publishes: { site: run(4), app: run(30), failed: [], behind: 0 },

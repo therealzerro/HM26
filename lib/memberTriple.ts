@@ -6,6 +6,7 @@
  */
 import { findTripleBoard } from './tripleRule';
 import { addDays } from './memberClock';
+import { onTime } from './memberMatch';
 import type { BoardRow, BoardTime, Scope } from './memberData';
 
 export type TriplePlaces = Record<Scope, number>;
@@ -35,10 +36,10 @@ export function triplePast(today: string, rows: readonly BoardRow[]): Map<string
   return out;
 }
 
-/** Yesterday's triple for a Free member: all three boards are open by now, and all three were there by 8:30 AM (none is on the late list). */
+/** Yesterday's triple for a Free member: all three boards are open by now, and all three were on time for every draw (ONTIME-1). */
 export function tripleYesterday(today: string, rows: readonly BoardRow[], times: readonly BoardTime[] | null): Triple[] {
   const day = addDays(today, -1);
-  return !times || times.some(t => t.slate_date === day) ? [] : triplesOf(day, rows);
+  return (['allday', 'midday', 'evening'] as const).every(scope => onTime({ slate_date: day, scope }, times) === true) ? triplesOf(day, rows) : [];
 }
 
 /** The server's word, read with care: anything but a whole number is "not known", and nothing is then shown. */

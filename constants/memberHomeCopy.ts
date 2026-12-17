@@ -61,7 +61,7 @@ export const HOME_COPY = {
   saw: {
     title: 'Yesterday, as Pro saw it', titleDay: '{day}, as Pro saw it',
     own: "Yesterday's board, graded", ownDay: 'The board for {day}, graded',   // Pro's own card on Home (WEB-2 section 2); the site's ruled words          // titleDay MINE: the same card for another day
-    proSaw: '{board} board. Pro saw it at 8:30 AM.',   // only of a board stored by 8:30 AM; any other is named alone
+    proSaw: '{board} board. Pro saw it before the draws.',   // only of a board on time for every draw it covers (ONTIME-1); any other is named alone
     noMatch: 'No match', notGraded: 'Not graded yet', covered: 'Covered',          // MINE
     week: 'The last 7 days', recent: 'Seven recent days', none: 'No board was posted this day.', open: 'Open the board',   // MINE
     loading: 'Loading the board', failed: 'This board could not be loaded. Try again.',       // MINE

@@ -1,5 +1,5 @@
 /**
- * When a board was set, for the boards that were not there by 8:30 AM (member_board_times). One read, shared by every screen
+ * When a board was set, for the boards stored after 8:30 AM (member_board_times). One read, shared by every screen
  * and kept 15 minutes; null until it is in, and when it cannot be read: nothing is then claimed.
  */
 import { useEffect, useState } from 'react';

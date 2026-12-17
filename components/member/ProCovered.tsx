@@ -47,7 +47,7 @@ export const PRO_COPY = {
     'All 18 numbers at 8:30 AM Eastern: Midday, Evening and All-Day',
     'Pattern Explorer and the Budget Planner',
     'The full record back to April 9, 2026',
-    'Every state: how to play, with the official link',   // LAUNCH-1 section 7
+    'Every state: how to play, and where to play online',   // LAUNCH-1 section 7
   ],
   // The price comes from the price file; the per-day figure is worked out from it, never typed.
   price: PRO_PRICE_DISPLAY,

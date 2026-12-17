@@ -424,6 +424,14 @@ The earlier gap in this same block — preflight probing file existence rather t
 - `lib/mail1Plan.ts` + `docs/plans/MAIL1_TRIGGERS.md`: operator-action triggers, today only (a missed day is skipped), list stop at 200 with a report and no queue, two a day, the taper, W replaces B, `MAIL1_ON` all false.
 - **Checks:** `__tests__/mail1.test.ts` 83, full suite 1121/1121 (every template: site copy law + headline rule, R-A/R-B, unsubscribe/settings/address, no board number in subject or preheader, lead mail holds only n1 of an ungraded board, no match total, the gates, two a day, the taper, W suppresses B, missed day skipped, cap stop). Previews: 42 pictures (21 × light and dark) at 390, `docs/mail1/`, 0 overflow; sample rows.
 
+### BUG-CONSOLE-SW-01 — CONSOLE SWITCHES / IMPORT WRITE / CORRECTION ANSWERED 400 LIVE (found 2026-12-17 at PW6) — FIX ON main, DEPLOY OWED
+
+- **Symptom:** SWITCHES tab "Could not load. Try again." (operator, PW6). Live request log: every `switches` call = 400, 05:13–05:19 UTC.
+- **Cause:** in `console-pro`, `switches`/`switch_set`/`import_write`/`result_correct` have their own handlers but were dispatched AFTER the `FUNCTIONS` lookup, which answers 400 for any name not in it. Since OPS-15 C (`24d2f64`) none of the four ever worked live. Not caused by PRO-WEEK-1 (v4 only added two table rows).
+- **Fix:** dispatch the four before the lookup (still after the sign-in and second-factor gates; the database functions still check the operator). Test `__tests__/console.test.ts` "every action the page calls is handled": all `call('…')` names in `console/live.ts` must be in `FUNCTIONS` or dispatched before it; FAILS on the old code (4 of 4), passes on the fix.
+- **Deploy:** `console-pro` v5, operator's word. Then PW6 (open the offer) from SWITCHES.
+- **Also seen, not changed:** PAYMENTS tab `orders` = 404 → 500: `2026_12_16_ops13c_console_payments.sql` was never applied live (payments wait for PAY-2).
+
 ### PW-CAL — PRO WEEK = 7 CALENDAR DAYS, ENDS 11:59 PM ET ON DAY 7 (Ledger 12/16 11:57 PM, PRO2 Q2) — APPLIED 2026-12-17
 
 - **APPLIED 2026-12-17 05:01 UTC on the operator's yes** (history 20261217050142): live body equals the file, the 7-day interval is gone, anon cannot run it, window closed, 0 Pro weeks. Same session: `console-pro` deployed v4 (verify_jwt on; signed-out 401) = PW2.

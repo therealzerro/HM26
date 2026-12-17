@@ -232,16 +232,18 @@ Deno.serve(async (req: Request) => {
   if (refusal) return json(401, { error: refusal });
 
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
+
+  // These four have their own handlers and are not in FUNCTIONS: they MUST be dispatched before the FUNCTIONS lookup, which
+  // answers 400 for any other name (BUG 12/17: SWITCHES, import write and correction all answered 400 live since OPS-15 C).
+  // OPS-15 D2/D3. Each database call checks the operator first and refuses while the import_write switch is off.
+  if (body?.action === 'import_write' || body?.action === 'result_correct') return await writeResults(user.id, body, json);
+  // OPS-15 C. The operator check (console_switches) runs before any launch check opens a door.
+  if (body?.action === 'switches' || body?.action === 'switch_set') return await switches(user.id, body, json);
+
   const make = body && typeof body.action === 'string' && Object.hasOwn(FUNCTIONS, body.action) ? FUNCTIONS[body.action] : undefined;
   const call = make ? await make(body!) : null;
   if (!call) return json(400, { error: 'bad request' });
   if (typeof call === 'string') return json(422, { error: call });
-
-  // OPS-15 D2/D3. Each database call checks the operator first and refuses while the import_write switch is off.
-  if (body!.action === 'import_write' || body!.action === 'result_correct') return await writeResults(user.id, body!, json);
-
-  // OPS-15 C. The operator check (console_switches) runs before any launch check opens a door.
-  if (body!.action === 'switches' || body!.action === 'switch_set') return await switches(user.id, body!, json);
 
   // 3. The database function checks the operator list itself, on every call, before it reads or writes anything.
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${call[0]}`, {

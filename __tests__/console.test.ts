@@ -225,3 +225,22 @@ describe('walls', () => {
     expect(b).toContain(`const connect = sample ? "'none'"`);
   });
 });
+
+// BUG 12/17: SWITCHES answered 400 live. Every action the console page calls must reach a handler: a row in FUNCTIONS,
+// or its own handler dispatched BEFORE the FUNCTIONS lookup (which answers 400 for any other name).
+describe('console-pro: every action the page calls is handled', () => {
+  const fs = require('fs') as typeof import('fs');
+  const src = fs.readFileSync(require('path').join(__dirname, '..', 'supabase', 'functions', 'console-pro', 'index.ts'), 'utf8');
+  const live = fs.readFileSync(require('path').join(__dirname, '..', 'console', 'live.ts'), 'utf8');
+  const lookup = src.indexOf('const make = ');
+  const table = src.slice(src.indexOf('const FUNCTIONS'), src.indexOf('\n};', src.indexOf('const FUNCTIONS')));
+  const names = [...new Set([...live.matchAll(/call(?:<[^>]*>)?\('([a-z_]+)'/g)].map(m => m[1]))];
+  it.each(names)('%s', name => {
+    const inTable = new RegExp(`\\n  ${name}: `).test(table);
+    const early = src.indexOf(`body?.action === '${name}'`);
+    expect(inTable || (early > 0 && early < lookup)).toBe(true);
+  });
+  it('the four own-handler actions are among them', () => {
+    expect(names).toEqual(expect.arrayContaining(['switches', 'switch_set', 'import_write', 'result_correct']));
+  });
+});

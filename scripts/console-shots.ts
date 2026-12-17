@@ -85,6 +85,7 @@ const types: Record<string, string> = { html: 'text/html', js: 'text/javascript'
     await page.getByRole('button', { name: 'Delete this member' }).first().click(); await page.getByLabel("Type the member's email to confirm").waitFor(); await shot('04l_from_message');
     await page.getByLabel('Email address', { exact: true }).fill('someone@example.com'); await page.getByRole('button', { name: 'Find', exact: true }).click();
     await page.getByRole('button', { name: 'Mark unsubscribed' }).click(); await page.getByRole('button', { name: 'Mark unsubscribed' }).scrollIntoViewIfNeeded(); await shot('04g_list_address');
+    await tab('ROSTER', 'Pro roster'); await shot('05_roster');
     await tab('LIST', 'Daily email list'); await shot('06_list');
     await tab('LOG', 'Every operator action'); await page.getByRole('button', { name: 'Older' }).click(); await page.getByRole('button', { name: 'Older' }).waitFor({ state: 'detached' }); await shot('07_log_all');
     await tab('PAYMENTS', 'Pass catalog'); await page.getByRole('button', { name: 'Mark paid' }).first().click(); await shot('08_payments_reason');

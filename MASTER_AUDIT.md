@@ -454,6 +454,8 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ### OPS-15 B — CONSOLE TODAY (Ledger 12/16 9:53 AM, Part 3 B) — ON main (2026-12-17), draft migration, not published
 
+- **MIGRATION APPLIED 2026-12-17 3:26 UTC (12/16 10:26 PM ET), on the operator's yes in session, PUBLISH BATCH step 5.** Applied alone through the management API with the operator's own CLI login; history `20261217032620 ops15b_console_today`. Checks after: execute for service_role only; a non-operator id is refused with 42501; one read for the operator returns every part (boards, imports, links, claims, roster, faults); only the keys were printed. The screen goes live with console-pro and console-deploy (steps 10, 11).
+
 - **One read-only screen, the console's first tab.** It reads once when opened and again on Refresh. There is no timer, and Refresh is its only control. 13 lines, each "done", "not yet" or "check", then the last five faults.
 - **What each line reads:**
   - Each board's set time: the first row of a whole six-number board in `adaptive_tracking`, the rule members already see. "Check" when a result of that part of the day was already in.

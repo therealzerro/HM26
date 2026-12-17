@@ -381,6 +381,12 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Never public:** test: no site, join, email or reel file names it; the only server function that does is `console-pro`. `__tests__/wherePlay.test.ts`, 10 tests. Pictures: `docs/launch1_s7b/`.
 - **Rides:** migration, `console-pro` deploy, `console-deploy` (PUBLISH BATCH steps 5 to 7); member side with member-deploy (step 4).
 
+### OPS-15 F — GETTING BACK IN (Ledger 12/16 9:53 AM, Part 3 F) — written 2026-12-17, docs/private only (git-ignored, not committed)
+
+- One page, `docs/private/console_getting_back_in.md`: how the operator gets the console back after losing the authenticator device, using only his own Supabase dashboard sign-in. He removes his own authenticator, logs the reset in operator_log, signs in with the email link, and the console's existing set-up step enrols a new authenticator. It also covers keeping a spare and what to do if the email or the dashboard sign-in is lost.
+- **No code changed. No back door:** the page says not to relax the second-factor rule, edit console-pro or add another operator row.
+- Nothing on the page was run.
+
 ### OPS-15 E — CONSOLE MEMBER REQUESTS (Ledger 12/16 9:53 AM, Part 3 E) — ON main (2026-12-17), draft migration, not published
 
 - **E3, one member's page** (`console_member_page`, by full email or 8-character id). Shows tier (Free, Pro, or operator/test), source tag, home state, first and last seen, Pro history (each entitlement row), email-list status, and a count of every personal row stored.

@@ -33,8 +33,19 @@ describe('How to play', () => {
     expect(howToPlay(st, {}).plays).toBeNull();
     expect(howToPlay(st, { [st.code]: { url: null, home: null, playTypes: ['Straight', 'Box'], read: false, termsBarAutomated: false } }).plays).toBeNull();
     expect(howToPlay(st, { [st.code]: { url: null, home: null, playTypes: ['Straight', 'Box'], read: true, termsBarAutomated: true } }).plays).toBeNull();
-    expect(howToPlay(st, { [st.code]: { url: 'https://example.org/game?x=1', home: null, playTypes: ['Straight', 'Box'], read: true, termsBarAutomated: false } })).toMatchObject({ plays: ['Straight', 'Box'] });
+    expect(howToPlay(st, { [st.code]: { url: 'https://example.org/game?x=1', home: null, playTypes: ['Straight', 'Box'], read: true, termsBarAutomated: false, secondRead: 'match' } })).toMatchObject({ plays: ['Straight', 'Box'] });
     expect(howToPlay(st, { [st.code]: { url: 'https://example.org/game?x=1', home: null, playTypes: null, read: true, termsBarAutomated: false } }).url ?? '').not.toContain('?');
+  });
+  it('names show only where the second, separate read matched letter for letter (Ledger 12/16 7:06 PM)', () => {
+    const st = STREAMS[0];
+    const row = { url: null, home: null, playTypes: ['Straight', 'Box'], read: true, termsBarAutomated: false };
+    expect(howToPlay(st, { [st.code]: row }).plays).toBeNull();
+    expect(howToPlay(st, { [st.code]: { ...row, secondRead: 'mismatch' } }).plays).toBeNull();
+    expect(howToPlay(st, { [st.code]: { ...row, secondRead: 'unreadable' } }).plays).toBeNull();
+    const shown = howToPlayAll().filter(h => h.plays).map(h => h.code).sort();
+    expect(shown).toEqual(Object.entries(HOW_TO_PLAY_READ).filter(([, r]) => r.secondRead === 'match').map(([c]) => c).sort());
+    expect(shown).toHaveLength(21);
+    for (const c of ['AR', 'WA', 'WI']) expect(shown).not.toContain(c);
   });
   it('no prize amount, price, odds or win word anywhere in its words or its read table', () => {
     // shown text only: the lottery's own address is opened, not shown (Washington's own path holds a word we never print)

@@ -4,7 +4,8 @@
  * Built ONLY from what was read on each lottery's own site:
  *  - the lottery's and the game's names: `site/streams.ts` NAMING (read 2026-12-15);
  *  - draw names and times: `site/drawTimes.ts`, the Q3 table (read 2026-12-15);
- *  - play types and the official address: `constants/howToPlayRead.ts` (read 2026-12-16).
+ *  - play types and the official address: `constants/howToPlayRead.ts` (read 2026-12-16; names shown only where a second,
+ *    separate raw read on 2026-12-17 found every one letter for letter).
  * Where a fact was not read, the screen says nothing in its place and points to the lottery's own site.
  * Never a prize amount, a price, odds, an affiliate or tracking link, or a ticket sale. Never on a public page, the join host or an email.
  */
@@ -70,7 +71,7 @@ export function howToPlay(st: Stream, read: Record<string, HowToPlayRead> = HOW_
     draws: allDraws(st),
     times,
     untimed: dt?.untimed ?? [],
-    plays: r?.read && r.playTypes?.length && !r.termsBarAutomated ? [...r.playTypes] : null,
+    plays: r?.read && r.playTypes?.length && !r.termsBarAutomated && r.secondRead === 'match' ? [...r.playTypes] : null,
     url: https(r?.url) ?? https(r?.home) ?? https(dt?.source?.split(',')[0]),
     readOn: r?.read ? HOW_TO_PLAY_READ_ON : null,
   };

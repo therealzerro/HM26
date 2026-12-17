@@ -354,7 +354,7 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Who sees what:** Free sees their own state, and other states show a lock that opens the Pro sheet (new origin `howto`: client list, draft p4 migration regex, console label). Pro sees every state. A Free member with no state gets a button to Profile.
 - **Doors:** More menu, Profile (History), and a new Pro sheet line: "Every state: how to play, with the official link".
 - **Read 12/16:**
-  - **Ways to play shown:** 24 streams.
+  - **Ways to play shown:** 24 streams at first read; 21 after the second read (below).
   - **Link only (could not be read):** AZ, IL, NC, TN (refused the reader); IA (server error); KY, OH, QC, WV, OK (script-rendered); W.Canada (its page now redirects to a domain not confirmed as theirs); NY (its terms bar automated access, so it was not fetched).
   - **Link only, read but no names listed:** KS, SC.
   - **Link only, page contradicts itself:** ID (3-way vs 4-way).
@@ -363,7 +363,11 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **LEDGER CHECK:**
   - The names came through a page reader that summarizes. They are as it returned them from each lottery's own page, but they are not checked character by character.
   - Washington's own address contains a word we never print. The address is opened and never shown or read aloud.
-- **Never public:** a test checks that `site/`, `join/`, email templates and edge functions hold no How to play. Pictures: `docs/launch1_s7/` (390, 1024, Free, Pro). `__tests__/howToPlay.test.ts` has 7 tests.
+- **Second read, 2026-12-17 (Ledger 12/16 7:06 PM, change 1; replaces the first LEDGER CHECK above):** each of the 24 game pages fetched again, raw, with no summarizer; every name searched as a whole phrase, letter for letter, case and spacing included. A state keeps its names only if every name is found; otherwise link-only.
+  - **Stay (21):** CA, CO, CT, DC, DE, FL, GA, IN, LA, ME/NH/VT, MI, MN, MO, MS, NE, NJ, NM, ON, PA, TX, VA.
+  - **Fall back to link-only (3):** AR (bot challenge on the raw fetch, not passed), WI (no answer twice), WA (the page writes "Straight/ Box" and "3-Way Straight/ Box", not "Straight/Box").
+  - Recorded as `secondRead` per row in `constants/howToPlayRead.ts`; `lib/howToPlay.ts` shows names only on `'match'`. Test: the shown set equals the `'match'` rows, 21, AR/WA/WI absent.
+- **Never public:** a test checks that `site/`, `join/`, email templates and edge functions hold no How to play. Pictures: `docs/launch1_s7/` (390, 1024, Free, Pro). `__tests__/howToPlay.test.ts` has 8 tests.
 - **Rides:** member-deploy (PUBLISH BATCH step 4).
 
 ### WEB-2 SECTION 4 PLAN — THE PLAYED LOG (Ledger 1:36 PM; 6:29 PM: plan only) — plan on main (2026-12-16), nothing built

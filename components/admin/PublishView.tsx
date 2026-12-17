@@ -34,7 +34,7 @@ import { fetchFromSupabase } from '@/lib/supabase';
 import { getTodayET, getYesterdayET } from '@/lib/dateUtils';
 import { lintCaption, LintResult, type SocialTier } from '@/lib/social/brandLint';
 import { FB_SITE_LINK_LIVE } from '@/constants/searchSite';
-import { fetchProWeekOpen } from '@/lib/social/proWeekWindow';
+import { fetchProWeek } from '@/lib/social/proWeekWindow';
 import { buildBriefModel } from '@/lib/social/briefCopy';
 import { lintBrief, formatBriefLint } from '@/lib/social/briefLint';
 import type { BriefFit } from '@/components/social/SocialBriefCard';
@@ -262,6 +262,7 @@ function PublishInner({ initialPreset, onPresetConsumed }: PublishInnerProps) {
     const today = getTodayET();
     const data: CaptionData = {
       dateLabel: mdLabel(today),
+      dayISO: today,
       freeGroupUrl: urls.free,
       proUrl: urls.pro,
       proPrice: urls.proPrice,
@@ -269,7 +270,7 @@ function PublishInner({ initialPreset, onPresetConsumed }: PublishInnerProps) {
       session: cnt === 'slate_drop' ? sess : undefined,
     };
     // The offer line follows the same window the site reads; asked at each build, so a closed window drops it at once.
-    if (cnt === 'brief' && FB_SITE_LINK_LIVE && srf !== 'pro') data.proWeekOpen = await fetchProWeekOpen();
+    if (cnt === 'brief' && FB_SITE_LINK_LIVE && srf !== 'pro') { const w = await fetchProWeek(); data.proWeekOpen = w.open; data.weekCloses = w.closes; }
     if (cnt === 'report_card' || cnt === 'brief') {
       const yesterday = getYesterdayET();
       const rc = await fetchReportCardData(yesterday);

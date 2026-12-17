@@ -44,14 +44,16 @@ export function webTail(out: string, isoDate: string): void {
 }
 
 /** PRO-WEEK-1: is the launch offer window open now (public.pro_week_window, the app's public key)? Closed on any error. */
-export async function proWeekOpenNow(): Promise<boolean> {
+export async function proWeekOpenNow(): Promise<boolean> { return (await proWeekNow())?.open === true; }
+/** The window itself: open, and when it ends. null on any error. */
+export async function proWeekNow(): Promise<{ open?: boolean; ends_at?: string | null } | null> {
   try {
     const env = readFileSync(resolve('.env'), 'utf8');
     const url = env.match(/EXPO_PUBLIC_SUPABASE_URL=(\S+)/)?.[1], key = env.match(/EXPO_PUBLIC_SUPABASE_ANON_KEY=(\S+)/)?.[1];
-    if (!url || !key) return false;
+    if (!url || !key) return null;
     const r = await fetch(`${url}/rest/v1/rpc/pro_week_window`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: '{}' });
-    return r.ok && ((await r.json()) as { open?: boolean } | null)?.open === true;
-  } catch { return false; }
+    return r.ok ? ((await r.json()) as { open?: boolean; ends_at?: string | null } | null) : null;
+  } catch { return null; }
 }
 
 async function draw(open: string): Promise<void> {

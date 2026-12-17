@@ -141,6 +141,7 @@ export const COPY = {
     del: 'Delete this member', delTitle: 'Delete for good',
     delHelp: ['Deleting is final. There is no undo.', 'This does not cancel a Facebook subscription. Do that in Facebook.',
       'It removes the account, every sign-in, the photo, the play log, tracked numbers, messages, the invite link and their place on the email list. Friends they invited keep their accounts.',
+      "Lists saved on the member's own phone are not removed.",
       'One line stays: when, who deleted it, a one-way hash of the address, and your reason. It stops a second free week on the same address.'],
     delEmail: "Type the member's email to confirm", delReason: 'Reason (no names or email addresses)', code: 'A new 6-digit authenticator code', delGo: 'Delete for good', delDone: 'Deleted. Removed: {rows}.', working: 'Deleting...',
     internal: 'Operator or test account. It is not changed here.',

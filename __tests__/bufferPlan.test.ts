@@ -79,7 +79,7 @@ describe('Facebook caption and first comment', () => {
   it('puts the free link on line 1 and the tags last; the free first comment carries the free link', () => {
     const t = buildBufferTexts(rows[0], cfg, DAY, false);   // the switch-off texts (PW8 turned it on; the on texts: facebookDoor.test.ts)
     expect(t.fbCaption.split('\n')[0]).toBe(`Free board every morning: ${FREE}`);
-    expect(t.fbCaption.endsWith(HASHTAGS)).toBe(true);
+    expect(t.fbCaption.split('\n\n').slice(-2)[0].endsWith(HASHTAGS)).toBe(true);   // then the day's comment prompt (FB-PLAN-1)
     expect(t.firstComment).toBe(`Free board every morning 👇 ${FREE}`);
     expect(t.ytTitle).toBeNull();
     expect(t.ok).toBe(true);

@@ -13,7 +13,8 @@ import { lintCaption, type LintViolation } from './brandLint';
 import { PRO_PRICE_DISPLAY, SOCIAL_PRO_URL } from '../../constants/proOffer';
 import { FB_SITE_LINK_LIVE, JOIN_HOST } from '../../constants/searchSite';
 import { loginDoorLine } from './loginDoor';
-import { WEB_APP_CAPTION, stripWebApp, webAppBlock } from './webAppCaption';
+import { WEB_APP_CAPTION, stripWebApp, webAppBlock, promptOffset } from './webAppCaption';
+import { withCommentPrompt } from './commentPrompts';
 
 // ── Buffer free-plan facts (Section B; Buffer's pricing + support pages, 12/12) ──
 export const BUFFER_FACTS = {
@@ -196,7 +197,7 @@ export function lintPageText(text: string, webApp = false): FieldLint {
 }
 
 // ── Text builders ────────────────────────────────────────────────────────────
-export interface BufferCfg { freeGroupUrl?: string; proUrl?: string; proPrice?: string; /** PRO-WEEK-1: the offer window is open (read at run time). */ proWeekOpen?: boolean }
+export interface BufferCfg { freeGroupUrl?: string; proUrl?: string; proPrice?: string; /** PRO-WEEK-1: the offer window is open (read at run time). */ proWeekOpen?: boolean; /** FB-PLAN-1: when it closes; the Page caption only. */ weekCloses?: string }
 export interface BufferReel { kind: string; reel_date: string; caption: string; video_path?: string | null }
 
 const isLinkLine = (l: string) => URL_RE.test(l);
@@ -241,7 +242,8 @@ export function buildBufferTexts(r: BufferReel, cfg: BufferCfg, postDay: string,
 
   // Line 1 (R18): the free group link; the Subscribe link on a released Pro-room cut.
   const line1 = isPro ? `Subscribe: ${proUrl}` : `Free board every morning: ${free}`;
-  const fbCaption = [...(webOpen && !isPro ? [] : [line1, '']), body, '', ...(webOpen && !isPro ? [webAppBlock({ proRoom: false, proWeek: cfg.proWeekOpen === true }), ''] : []), HASHTAGS].join('\n');
+  // FB-PLAN-1: every Page post ends with the day's one comment prompt.
+  const fbCaption = withCommentPrompt([...(webOpen && !isPro ? [] : [line1, '']), body, '', ...(webOpen && !isPro ? [webAppBlock({ proRoom: false, proWeek: cfg.proWeekOpen === true, closes: cfg.weekCloses }), ''] : []), HASHTAGS].join('\n'), postDay, promptOffset(r.kind));
   // CAPTION-FIX-1 (Ledger 12/17 11:25 AM): Instagram and YouTube keep the web app line. The address is plain text; "link in bio" is not used.
   const onWeb = webOpen && !isPro;
   const igCaption = (onWeb ? [body, '', webAppBlock({ proRoom: false, proWeek: cfg.proWeekOpen === true }), '', HASHTAGS] : [IG_LINK_LINE, '', body, '', HASHTAGS]).join('\n');

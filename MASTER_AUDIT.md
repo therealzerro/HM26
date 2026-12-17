@@ -432,6 +432,14 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Samples:** 11 kinds rendered (allday_pro/free/public, midday/evening free+pro, verify_reel, verify_public, verify_midday, record_public). Sheets: `docs/reel_web_02/all_kinds_last_card.png`, `all_kinds_app_beat.png`.
 - **LEDGER CHECK:** "18+ only." wording; Pro room caption without the offer; Free group and Pro links leave the caption (one link); IG/YT texts carry no block; the old end-card overlay removed; the beat is cropped to the rows.
 
+### FB-PLAN-1 — COMMENT PROMPTS, THE CLOSING LINE, AND THE SITE'S EMAIL WORDING (Ledger 12/17 1:50 and 2:55 PM) — BUILT 2026-12-17, NOT PUBLISHED
+- **Public Page texts** end with one question from a bank of 12 (`lib/social/commentPrompts.ts`), picked by the day; posts of one day never share one. Groups, Instagram and YouTube unchanged. The Sunday receipts text keeps its own question.
+- **Free and Page texts** say when the free week closes, read from the window; "tonight" on the last day; gone when it closes; never in the Pro room.
+- **BUG found and fixed:** the copy buttons under each export (Admin, Reels) never carried the "7 days of Pro free" line, because the row was never given the window.
+- **The site's email box** no longer says "One email a day" (no list email is sent). New consent version `site-2026-12-17a`; old versions kept word for word. A page lint (`no-daily-email-yet`, site and join) stops it coming back until list mail is on. **`web-lead` must be deployed before this reaches `main`** (digest N2b): the live function refuses a consent version it does not know.
+- Delete confirm now says "Lists saved on the member's own phone are not removed."
+- Tests: `fbPlan1.test.ts`. Handoff v7.94.
+
 ### CONSOLE-2 PART A — THE MEMBERS TAB, WITH DELETE (Ledger 12/17 12:55 and 1:30 PM) — BUILT 2026-12-17, NOT APPLIED, NOT PUBLISHED
 - **Files:** `supabase/migrations/2026_12_17_console2_members.sql` (draft; after the two CTA-2 files), `console-pro` (people, member_link, member_email, member_signout, member_block, member_pro_give, member_erase, unfinished_erase), `console/*`, member app closed-account screen, `scripts/sqlcheck/console2.sh`.
 - **List:** search, seven filters, plan, where Pro comes from, created, last sign-in, state, tag; new accounts today and links asked but never opened at the top. **Member page:** facts, plays, tracked, photo, messages, Pro history, what is stored; six actions, each with a confirm.

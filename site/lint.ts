@@ -6,6 +6,7 @@
  * The app, store, push and social rules are untouched by this file.
  */
 import { SITE } from './config';
+import { LIST_MAIL_LIVE } from '../supabase/functions/_shared/webLead';
 import { HABIT_BEFORE_DRAW, UNIVERSAL_VOCAB, lintProOffer } from '../lib/social/brandLint';
 import { SEARCH_QUESTIONS } from './keywords';
 
@@ -109,6 +110,9 @@ export function lintText(page: string, where: string, raw: string, opts: { headl
   return out;
 }
 
+/** Ledger 12/17 2:55 PM: no list email is sent yet, so no page may promise one a day. Real pages only (the drafts for that day may); ends by itself when list mail is on. */
+export const lintDailyEmail = (page: string, text: string): SiteFinding[] => (LIST_MAIL_LIVE ? [] : [...text.matchAll(/\bone email (?:a|per|every|each) day\b/gi)].map(m => ({ page, where: 'body', rule: 'no-daily-email-yet', term: m[0] })));
+
 /** Visible text of an HTML document: tags, scripts and styles removed, entities decoded. */
 export function visibleText(html: string): string {
   return html
@@ -131,6 +135,7 @@ const spareMarked = (html: string) => html.replace(/<(h2|h3|caption)\b([^>]*\bda
 
 export function lintPage(path: string, html0: string): SiteFinding[] {
   const out: SiteFinding[] = [];
+  out.push(...lintDailyEmail(path, visibleText(html0)));
   const title = sparesResultsLabel(/<title>([\s\S]*?)<\/title>/i.exec(html0)?.[1] ?? '');
   const desc = sparesResultsLabel(/<meta name="description" content="([^"]*)"/i.exec(html0)?.[1] ?? '');
   // og:title / og:description repeat the two above; nothing else in <head> may carry the phrase.

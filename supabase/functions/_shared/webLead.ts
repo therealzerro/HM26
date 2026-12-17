@@ -21,11 +21,13 @@ export const CONSENTS = {
   'login-2026-12-15a': 'Also send me the daily board email.',
   // Ledger 12/17 11:45 AM and 12:30 PM: no list email is sent yet, so the join host no longer promises one a day.
   'join-2026-12-17a': "Leave your email and we'll write when the daily board email starts. Free. Unsubscribe any time. 18 and over.",
+  // Ledger 12/17 2:55 PM: the site's box says the same until list email starts.
+  'site-2026-12-17a': "We'll write when the daily board email starts. Free. Unsubscribe any time. 18 and over.",
   'login-2026-12-17a': 'Tell me when the daily board email starts.',
 } as const;
 export type ConsentVersion = keyof typeof CONSENTS;
-/** The consent sentence shown under both forms today. */
-export const CONSENT_VERSION: ConsentVersion = LIST_MAIL_LIVE ? '2026-12-15b' : '2026-12-15a';
+/** The consent sentence under the site's box today. */
+export const CONSENT_VERSION: ConsentVersion = LIST_MAIL_LIVE ? '2026-12-15b' : 'site-2026-12-17a';
 export const CONSENT_TEXT: string = CONSENTS[CONSENT_VERSION];
 /** The log-in page's box. A row from that page carries a 'login-' version (this one, or the one a page still open shows) and no other; no other page may send it. */
 export const LOGIN_CONSENT_VERSION: ConsentVersion = 'login-2026-12-17a';

@@ -11,6 +11,7 @@
  * No 18+ line in any caption (operator, 2026-12-17; replaces the 18+ line in Ledger's order of 2:35 AM).
  */
 import { FB_SITE_LINK_LIVE, SEARCH_SITE_HOST } from '../../constants/searchSite';
+import { isCommentPrompt, isWeekCloses, withCommentPrompt } from './commentPrompts';
 
 export const WEB_APP_CAPTION = {
   open: "The HitMaster web app is open. Sign in free: today's six, every state's results, and your own record.",
@@ -21,11 +22,15 @@ export const WEB_APP_CAPTION = {
   age: '18+ only.',
 } as const;
 
+/** Keeps the prompts of one day's Page posts apart. 0 = the morning brief. */
+export const promptOffset = (kind: string): number => 1 + ['allday', 'verify', 'record', 'midday', 'evening'].indexOf(kind.split('_')[0]);
+
 /** The reel kinds posted in the Pro room. Their readers are Pro already. */
 export const PRO_ROOM_KINDS: ReadonlySet<string> = new Set(['allday_pro', 'midday_pro', 'evening_pro', 'verify_pro']);
 
-export function webAppBlock(o: { proRoom: boolean; proWeek: boolean }): string {
-  return [o.proRoom ? WEB_APP_CAPTION.pro : WEB_APP_CAPTION.open, ...(!o.proRoom && o.proWeek ? [WEB_APP_CAPTION.proWeek] : []), WEB_APP_CAPTION.link].join('\n');
+/** `closes` (FB-PLAN-1): the line that says when the free week ends (lib/social/commentPrompts.ts weekCloses). Page and Free only; never in the Pro room. */
+export function webAppBlock(o: { proRoom: boolean; proWeek: boolean; closes?: string }): string {
+  return [o.proRoom ? WEB_APP_CAPTION.pro : WEB_APP_CAPTION.open, ...(!o.proRoom && o.proWeek ? [WEB_APP_CAPTION.proWeek, ...(o.closes ? [o.closes] : [])] : []), WEB_APP_CAPTION.link].join('\n');
 }
 
 const URL_RE = /(?:https?:\/\/|www\.)[^\s)]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|dev|app|io)(?:\/[^\s)]*)?/gi;
@@ -45,14 +50,17 @@ export function withoutLinks(text: string): string {
 /** The caption without the web app block (lib/social/bufferPlan.ts adds it back channel by channel). Pure: tested. */
 export function stripWebApp(text: string): string {
   const ours = new Set<string>([WEB_APP_CAPTION.open, WEB_APP_CAPTION.pro, WEB_APP_CAPTION.proWeek, WEB_APP_CAPTION.link, WEB_APP_CAPTION.age]);
-  return text.split('\n').filter(l => !ours.has(l.trim())).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return text.split('\n').filter(l => !ours.has(l.trim()) && !isCommentPrompt(l) && !isWeekCloses(l)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-/** The caption the operator posts. Off (or a YouTube text): unchanged. */
-export function withWebApp(text: string, o: { kind: string; proWeek: boolean; live?: boolean }): string {
+/** The reels posted on the public Page: their caption ends with the day's comment prompt. */
+export const isPageKind = (kind: string): boolean => kind.endsWith('_public');
+/** The caption the operator posts. Off (or a YouTube text): unchanged. `day` = the post day; with it, a Page reel ends with its comment prompt. */
+export function withWebApp(text: string, o: { kind: string; proWeek: boolean; closes?: string; day?: string; live?: boolean }): string {
   if (!(o.live ?? FB_SITE_LINK_LIVE)) return text;
   const lines = withoutLinks(text).split('\n');
   const tags = lines.length && HASHTAGS.test(lines[lines.length - 1]) ? lines.pop()! : null;
   const body = lines.join('\n').trim();
-  return [body, webAppBlock({ proRoom: PRO_ROOM_KINDS.has(o.kind), proWeek: o.proWeek }), ...(tags ? [tags] : [])].filter(Boolean).join('\n\n');
+  const all = [body, webAppBlock({ proRoom: PRO_ROOM_KINDS.has(o.kind), proWeek: o.proWeek, closes: o.closes }), ...(tags ? [tags] : [])].filter(Boolean).join('\n\n');
+  return o.day && isPageKind(o.kind) ? withCommentPrompt(all, o.day, promptOffset(o.kind)) : all;
 }

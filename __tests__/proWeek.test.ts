@@ -114,7 +114,7 @@ describe('Facebook: one line, only with the switch on', () => {
     expect(endCardLines(false)).toEqual(['THE WEB APP IS OPEN', 'hitmasterzk.com', 'SIGN IN FREE']);
     expect(read('scripts/reel-web-tail.ts')).toContain("process.env.REEL_PRO_WEEK !== '0' && await proWeekOpenNow()");
     const r = read('scripts/reel-web-line.ts');
-    expect(r).toMatch(/catch \{ return false; \}/);
+    expect(r).toMatch(/catch \{ return null; \}/);
     // the plates are drawn only when the switch is on (or the preview flag)
     expect(r).toContain('export const webLineOn = (): boolean => FB_SITE_LINK_LIVE || WEB_LINE_PREVIEW;');
     expect(r).toContain('if (!webLineOn()) return;');

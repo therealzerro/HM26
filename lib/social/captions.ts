@@ -23,6 +23,7 @@
  * predictably and the same post regenerated twice matches.
  */
 
+import { withCommentPrompt } from './commentPrompts';
 import type { SocialTier } from './brandLint';
 import { PRO_PRICE_DISPLAY } from '../../constants/proOffer';
 import type { Surface } from './publishImages';
@@ -68,6 +69,10 @@ export interface CaptionData {
   freeGroupUrl?: string;
   proUrl?: string;
   proPrice?: string;            // config-driven (app_config.pro_price_display)
+  /** The post day, yyyy-mm-dd: picks the public Page's comment prompt (FB-PLAN-1). */
+  dayISO?: string;
+  /** "The free week closes ...": Free and Page only, '' when the window is closed. */
+  weekCloses?: string;
   proWeekOpen?: boolean;        // the launch offer window is open (public.pro_week_window); unset = closed
   allDay?: boolean;             // §6 FREE exception: All-Day = pure value, no Pro pitch
   session?: string;             // midday | evening | allday (slate drops)
@@ -293,7 +298,8 @@ export function generateCaption(content: ContentKind, surface: Surface, data: Ca
     case 'brief': out = briefCaption(data, surface, variant); break;
     case 'custom': out = ''; break;
   }
-  return withoutFreeLink(out.split(PRICE_TOKEN).join(data.proPrice ?? DEFAULT_PRO_PRICE));   // LAUNCH-1 5a: unchanged while the switch is off
+  const text = withoutFreeLink(out.split(PRICE_TOKEN).join(data.proPrice ?? DEFAULT_PRO_PRICE));
+  return surface === 'public' && text && data.dayISO ? withCommentPrompt(text, data.dayISO) : text;   // LAUNCH-1 5a: unchanged while the switch is off
 }
 
 // ── UI metadata ──────────────────────────────────────────────────────────────

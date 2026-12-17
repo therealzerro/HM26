@@ -1,12 +1,24 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-17 · v7.93
+Content Agent Handoff · 2026-12-17 · v7.94
 ================================================================================
 CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
+v7.94 (2026-12-17, afternoon Eastern) — FB-PLAN-1: PUBLIC PAGE POSTS END WITH ONE COMMENT PROMPT; THE FREE WEEK SAYS WHEN IT CLOSES. CAPTION CHANGE.
+  1. Public Page only: the last line of every Page text is one question for the comments. Twelve of them, picked by the day, with
+     two posts of one day never sharing one (lib/social/commentPrompts.ts). They ask about the reader's state, the game's name
+     there, draw times and how they keep records. Never which numbers will draw. All pass the strictest caption list.
+     The Sunday receipts text keeps its own question. Groups, Instagram and YouTube: no change.
+  2. Free and Page texts, while the launch offer window is open: "The free week closes Dec 24 at 11:59 PM ET." On the last day:
+     "The free week closes tonight at 11:59 PM ET." Read from the window itself; gone by itself when it closes. Never in the Pro room.
+  3. Fixed on the way: the copy buttons under each export never carried the "7 days of Pro free" line, because they were never
+     told the window was open. They are now.
+  4. Standing: no sign-up or member count in any post.
+  First used by the 12/18 run, once the Admin app and the reel folder carry this version.
+
 v7.93 (2026-12-17, midday Eastern) — CAPTION-FIX-1: "BEFORE THE DRAW" IS SAID OF TODAY'S BOARD ONLY; "42", NEVER "40+". CAPTION CHANGE.
   No caption, YouTube text, brief text or hook card says "before the draw" of every day, every board or the record (R-C, amended
   12/16). Lines about yesterday's board drop it too. "40+ states and provinces" is now "42 states and provinces" everywhere,

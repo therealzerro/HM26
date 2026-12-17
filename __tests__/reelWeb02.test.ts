@@ -43,7 +43,7 @@ describe('captions: the web app block, one link', () => {
   });
   it('publish-reels puts every caption through it, with the window the site reads', () => {
     const s = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'publish-reels.ts'), 'utf8');
-    expect(s).toContain('const proWeek = FB_SITE_LINK_LIVE ? await proWeekOpenNow() : false;');
+    expect(s).toContain('const week = FB_SITE_LINK_LIVE ? await proWeekNow() : null;');
     expect((s.match(/withWebApp\(/g) ?? []).length).toBe(2);
   });
 });

@@ -10,7 +10,9 @@
 import React, { useMemo, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
+import { useQuery } from '@tanstack/react-query';
 import { useTheme } from '@/lib/theme';
+import { fetchProWeek } from '@/lib/social/proWeekWindow';
 import { getTodayET } from '@/lib/dateUtils';
 import { bufferEligibility, buildBufferTexts, etNow, type BufferCfg, type FieldLint } from '@/lib/social/bufferPlan';
 
@@ -30,7 +32,9 @@ export function BufferReelRow({ reel, freeGroupUrl }: { reel: ReelLike; freeGrou
   const { colors } = useTheme();
   const [msg, setMsg] = useState<string | null>(null);
   const el = useMemo(() => bufferEligibility(reel.kind, reel.reel_date, etNow()), [reel.kind, reel.reel_date]);
-  const cfg: BufferCfg = useMemo(() => ({ freeGroupUrl }), [freeGroupUrl]);
+  // The free-week lines follow the live window. Before this, no row ever carried them.
+  const { data: week } = useQuery({ queryKey: ['pro-week-window'], queryFn: fetchProWeek, staleTime: 5 * 60_000 });
+  const cfg: BufferCfg = useMemo(() => ({ freeGroupUrl, proWeekOpen: week?.open, weekCloses: week?.closes }), [freeGroupUrl, week]);
   const t = useMemo(() => buildBufferTexts(reel, cfg, getTodayET()), [reel, cfg]);
   if (!el.fb && !el.ig && !el.yt && !el.releasesAt) return null;
 

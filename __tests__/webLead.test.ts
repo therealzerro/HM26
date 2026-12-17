@@ -26,7 +26,7 @@ describe('one sign-up', () => {
     expect(checkLead({ ...ok, consent: 'old' }, slugs)).toEqual({ ok: false, error: 'bad_request' });
     expect(checkLead({ ...ok, email: 'nope' }, slugs)).toEqual({ ok: false, error: 'email' });
     expect(checkLead(null, slugs)).toEqual({ ok: false, error: 'bad_request' });
-    expect(CONSENT_TEXT).toBe('One email a day. Free. Unsubscribe any time. 18 and over.');
+    expect(CONSENT_TEXT).toBe("We'll write when the daily board email starts. Free. Unsubscribe any time. 18 and over.");
   });
   it('only a listed origin may call from a browser; no wildcard', () => {
     expect(originAllowed('https://a.example', ['https://a.example'])).toBe(true);
@@ -74,24 +74,26 @@ describe('the redrafted list lines (drafts, switch off)', () => {
   const { LEAD_COPY_NEXT } = require('../constants/leadCopyNext');
   const { leadPrivacy } = require('../site/render');
   const { privacyParas, COPY } = require('../join/config');
-  const { lintText } = require('../site/lint');
+  const { lintDailyEmail, lintText } = require('../site/lint');
   const { lintWords } = require('../join/lint');
   const STALE = /starts soon|once it starts|No email is sent yet|will carry/i;
   it('the switch is OFF: the pages and the consent read as they did', () => {
     expect(LIST_MAIL_LIVE).toBe(false);
-    expect(CONSENT_VERSION).toBe('2026-12-15a');
+    expect(CONSENT_VERSION).toBe('site-2026-12-17a');
+    expect(lintDailyEmail('/', CONSENTS['2026-12-15a']).map((x: { rule: string }) => x.rule)).toEqual(['no-daily-email-yet']);   // Ledger 12/17 2:55 PM
+    expect([...lintDailyEmail('/', CONSENTS['site-2026-12-17a']), ...lintText('/', 'body', CONSENTS['site-2026-12-17a'])]).toEqual([]);
     expect(COPY.done).toBe("You're on the list. We'll write when the daily board email starts."); // SITE-FIX-1: no email is promised while none is sent
     expect(leadPrivacy()).toContain('No email is sent yet.');
     expect(privacyParas().length).toBe(5); // + the log-in page's paragraph (Part B)
   });
   it('the old consent sentence is kept word for word, and the new wording is a new version', () => {
     expect(CONSENTS['2026-12-15a']).toBe('One email a day. Free. Unsubscribe any time. 18 and over.');
-    expect(Object.keys(CONSENTS)).toEqual(['2026-12-15a', '2026-12-15b', 'login-2026-12-15a', 'join-2026-12-17a', 'login-2026-12-17a']);
+    expect(Object.keys(CONSENTS)).toEqual(['2026-12-15a', '2026-12-15b', 'login-2026-12-15a', 'join-2026-12-17a', 'site-2026-12-17a', 'login-2026-12-17a']);
     expect(CONSENTS['2026-12-15b']).not.toBe(CONSENTS['2026-12-15a']);
   });
   it('the function takes either known version and keeps the one the page showed; anything else is refused', () => {
     const f = { email: 'a@example.com', page: 'join' };
-    for (const v of ['2026-12-15a', '2026-12-15b', 'join-2026-12-17a']) expect(checkLead({ ...f, consent: v }, [])).toMatchObject({ ok: true, lead: { consent_text_version: v } });
+    for (const v of ['2026-12-15a', '2026-12-15b', 'join-2026-12-17a', 'site-2026-12-17a']) expect(checkLead({ ...f, consent: v }, [])).toMatchObject({ ok: true, lead: { consent_text_version: v } });
     for (const v of ['2026-12-15c', '', 'toString', '__proto__', undefined, 7]) expect(checkLead({ ...f, consent: v }, [])).toEqual({ ok: false, error: 'bad_request' });
   });
   it('no draft says email has not started, and every draft passes both word lists', () => {

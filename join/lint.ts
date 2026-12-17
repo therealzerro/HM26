@@ -4,7 +4,7 @@
  */
 import { PLAIN_HELP_URL } from '../constants/plainLines';
 import { TAG_STATIC_JS } from '../constants/analytics';
-import { lintText } from '../site/lint';
+import { lintDailyEmail, lintText } from '../site/lint';
 import { JOIN } from './config';
 
 export interface JoinFinding { file: string; rule: string; term: string }
@@ -54,7 +54,7 @@ export function lintCode(file: string, raw: string, o: { joinOrigin?: string } =
 
 /** The whole page: words + code + shape (links, size, one h1, noindex until launch). */
 export function lintPage(file: string, html: string, o: { index: boolean }): JoinFinding[] {
-  const out = [...lintWords(file, readable(html)), ...lintCode(file, html)];
+  const out = [...lintWords(file, readable(html)), ...lintDailyEmail(file, readable(html)).map(f => ({ file, rule: f.rule, term: f.term })), ...lintCode(file, html)];
   const hrefs = [...html.matchAll(/<a\b[^>]*href="([^"]*)"/gi)].map(m => m[1]);
   // The log-in page links to its own privacy page and, by its wordmark, this host's front page (LAUNCH-1 3d). Never the free group.
   const allowed = file === 'index.html' ? [JOIN.freeGroup, PLAIN_HELP_URL, '/login/', '/login/?mode=signin', '/privacy/', '/'] : file === 'login/index.html' ? ['/privacy/', '/'] : ['/'];

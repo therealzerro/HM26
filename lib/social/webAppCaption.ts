@@ -5,11 +5,10 @@
  * Every other link in it (the Free group, the Pro subscribe link, the join host) leaves, and a line that only pointed
  * at one goes whole. Off: the caption is unchanged.
  *
- *   Free and public reels: the web app line, the Pro week line while the launch offer is open, the address, 18+.
- *   Pro room reels (already Pro): the Pro room line, the address, 18+. No offer line.
+ *   Free and public reels: the web app line, the Pro week line while the launch offer is open, the address.
+ *   Pro room reels (already Pro): the Pro room line, the address. No offer line.
  *
- * LEDGER CHECK (flagged on #3): the 18+ line is "18+ only." — the site's help line names gambling, which the brand voice
- * keeps off Meta.
+ * No 18+ line in any caption (operator, 2026-12-17; replaces the 18+ line in Ledger's order of 2:35 AM).
  */
 import { FB_SITE_LINK_LIVE, SEARCH_SITE_HOST } from '../../constants/searchSite';
 
@@ -18,6 +17,7 @@ export const WEB_APP_CAPTION = {
   pro: "The HitMaster web app is open. Sign in with the email you subscribed with: today's boards, every state's results, and your own record.",
   proWeek: '7 days of Pro free. No card. Ends by itself.',
   link: SEARCH_SITE_HOST,
+  /** Removed from every caption on the operator's word, 2026-12-17. Kept so stripWebApp still clears it from older saved captions. */
   age: '18+ only.',
 } as const;
 
@@ -25,7 +25,7 @@ export const WEB_APP_CAPTION = {
 export const PRO_ROOM_KINDS: ReadonlySet<string> = new Set(['allday_pro', 'midday_pro', 'evening_pro', 'verify_pro']);
 
 export function webAppBlock(o: { proRoom: boolean; proWeek: boolean }): string {
-  return [o.proRoom ? WEB_APP_CAPTION.pro : WEB_APP_CAPTION.open, ...(!o.proRoom && o.proWeek ? [WEB_APP_CAPTION.proWeek] : []), WEB_APP_CAPTION.link, WEB_APP_CAPTION.age].join('\n');
+  return [o.proRoom ? WEB_APP_CAPTION.pro : WEB_APP_CAPTION.open, ...(!o.proRoom && o.proWeek ? [WEB_APP_CAPTION.proWeek] : []), WEB_APP_CAPTION.link].join('\n');
 }
 
 const URL_RE = /(?:https?:\/\/|www\.)[^\s)]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|dev|app|io)(?:\/[^\s)]*)?/gi;

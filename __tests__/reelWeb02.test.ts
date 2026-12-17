@@ -19,11 +19,11 @@ describe('captions: the web app block, one link', () => {
     expect(WEB_APP_CAPTION.proWeek).toBe('7 days of Pro free. No card. Ends by itself.');
     expect(WEB_APP_CAPTION.link).toBe('hitmasterzk.com');
   });
-  it.each(KINDS)('%s: one link (the site), the block last before the tags, 18+, and lint clean at its tier', (kind, tier) => {
+  it.each(KINDS)('%s: one link (the site), the block last before the tags, no 18+ line, and lint clean at its tier', (kind, tier) => {
     for (const day of ['2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19']) for (const proWeek of [true, false]) {
       const c = withWebApp(fill(buildReelCaption(kind as any, day, receipts)), { kind, proWeek, live: true });
       expect([kind, links(c)]).toEqual([kind, ['hitmasterzk.com']]);
-      expect(c).toContain('18+ only.');
+      expect(c).not.toContain('18+');
       expect(c.includes(WEB_APP_CAPTION.proWeek)).toBe(proWeek && tier !== 4);   // the Pro room is Pro already
       expect([kind, lintCaption(c, tier, { webApp: true }).violations.filter(v => v.blocking).map(v => v.rule)]).toEqual([kind, []]);
     }
@@ -84,4 +84,16 @@ describe('the tail: the real web app, then the last card', () => {
     expect(t).toContain('-map_metadata 0');
     expect(t).toContain('The reel is unchanged.');
   });
+});
+
+test('BUG-REELWEB-DL-01: the Reels screen never locks a reel for its own web app block, and other platforms never get the address', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'components/admin/ReelsView.tsx'), 'utf8');
+  expect(src).toContain('lintCaption(caption, tier, { webApp: FB_SITE_LINK_LIVE })');
+  expect(src).toContain('platformCaption(p, stripWebApp(caption), {');
+  const { lintCaption } = require('@/lib/social/brandLint'); const { withWebApp, stripWebApp } = require('@/lib/social/webAppCaption');
+  for (const [kind, tier] of [['midday_free', 2], ['midday_pro', 4], ['verify_public', 3]] as const) {
+    const c = withWebApp('Six signals, posted this morning.', { kind, proWeek: true, live: true });
+    expect([kind, lintCaption(c, tier, { webApp: true }).ok]).toEqual([kind, true]);
+    expect(lintCaption(stripWebApp(c), 1).ok).toBe(true);
+  }
 });

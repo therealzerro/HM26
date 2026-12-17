@@ -404,6 +404,8 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ### OPS-15 D2 + D3 — CONSOLE IMPORT WRITE AND CORRECT A RESULT (Ledger 12/16 9:53 AM, Part 3 D2, D3) — ON main (2026-12-17), draft migration, not published; switch OFF
 
+- **MIGRATION APPLIED 2026-12-17 3:31 UTC (12/16 10:31 PM ET), on the operator's yes in session, PUBLISH BATCH step 8.** Applied alone through the management API with the operator's own CLI login; history `20261217033127 ops15d2_import_write_correct`. Before: live column types, check constraints and the `histories_unique` key matched what the file writes; `page_only_results` is not live (the write skips it, as built). After: service_role only; `console_write_on()` = false; a write as the operator is refused ("The import write switch is off. Nothing was written.") and a correction too ("…Nothing was changed."); the imports count is unchanged; the preview read now carries write_on false.
+
 - **Both refuse while the `import_write` switch is off.** That switch cannot pass its check until D1 has three proven days, so nothing here can write today.
 - **D2 write** (`console_import_write`; console-pro `import_write`):
   - The typo guard runs again on the server against what is stored at that moment. `_shared/resultGuard.ts` is a byte-identical copy of `lib/resultGuard.ts`, held equal by a test, so the console's preview is never what decides a write.

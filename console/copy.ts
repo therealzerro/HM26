@@ -2,7 +2,17 @@
 export const COPY = {
   title: 'HitMaster operator console',
   sample: 'SAMPLE DATA. Nothing on this page is a real member, and no button changes anything.',
-  tabs: { today: 'TODAY', pro: 'PRO', members: 'MEMBERS', roster: 'ROSTER', list: 'LIST', log: 'LOG', payments: 'PAYMENTS', howto: 'HOW TO PLAY' },
+  tabs: { today: 'TODAY', switches: 'SWITCHES', pro: 'PRO', members: 'MEMBERS', roster: 'ROSTER', list: 'LIST', log: 'LOG', payments: 'PAYMENTS', howto: 'HOW TO PLAY' },
+  switches: {
+    title: 'Switches', off: 'Switches are not here yet. Their migration is not applied.',
+    intro: 'Each switch is off until you turn it on here. Turning one on runs its launch check first and is refused while a line fails. Turning off is never refused. Every change asks a reason and is logged.',
+    state: { on: 'ON', off: 'OFF' }, turnOn: 'Turn on', turnOff: 'Turn off', check: 'Launch check', pass: 'PASS', fail: 'FAIL',
+    build: 'Read when {where} are built: a change here takes effect at the next publish.', run: 'Read by {where}: a change here takes effect at once.',
+    codeSays: 'In code: {v}. Until the builds read this switch, the code value rules a build (plan: docs/plans/OPS15C_SWITCH_READERS.md).',
+    codeLid: 'In code: {v}. Both this switch and the code value must be on.',
+    changed: 'Last changed {at} by {by}.', never: 'Never changed.', arrived: 'A sign-in link from the join page arrived on my phone just now.',
+    what: { on: 'turn {name} on', off: 'turn {name} off' },
+  },
   today: {
     title: 'Today', refresh: 'Refresh', reading: 'Reading...', read: 'Read {at}. It does not update by itself.', off: 'Today is not read yet. Its migration is not applied.',
     state: { done: 'done', not_yet: 'not yet', check: 'check' },

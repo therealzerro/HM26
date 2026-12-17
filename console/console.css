@@ -68,3 +68,14 @@ label.check input{width:44px;height:44px;min-height:0;margin:0;accent-color:var(
 .today li.check .state { color: #ffb340; }
 .today li.check { border-color: #ffb340; }
 .today ul.faults { padding-left: 18px; overflow-wrap: anywhere; }
+
+/* OPS-15 C: SWITCHES. The word ON / OFF and PASS / FAIL is always there; colour only repeats it. */
+.switches article.switch { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 0 0 14px; overflow-wrap: anywhere; }
+.switches article.switch.on { border-color: #3ccf6e; }
+.switches h3 .state { font-size: 0.85em; letter-spacing: 0.04em; }
+.switches article.on h3 .state { color: #3ccf6e; }
+.switches article.off h3 .state { color: var(--dim); }
+.switches ul.check { list-style: none; padding: 0; margin: 4px 0 10px; display: grid; gap: 4px; }
+.switches li.pass b { color: #3ccf6e; }
+.switches li.fail b { color: #ffb340; }
+.switches label.check input[type=checkbox]{width:44px;height:44px;min-width:44px;flex:0 0 44px}

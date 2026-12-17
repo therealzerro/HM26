@@ -69,7 +69,7 @@ describe('console TODAY: read-only and no timer', () => {
     expect(body).toContain('REVOKE ALL ON FUNCTION public.console_today(uuid) FROM PUBLIC, anon, authenticated;');
   });
   it('the screen has no timer and no control but Refresh', () => {
-    const tab = app.slice(app.indexOf('async function todayTab'), app.indexOf('const TABS'));
+    const tab = app.slice(app.indexOf('async function todayTab'), app.indexOf('async function switchesTab'));
     expect(tab).not.toMatch(/setInterval|setTimeout|requestAnimationFrame/);
     expect((tab.match(/button\(/g) ?? []).length).toBe(1);
     expect(tab).toContain('T.refresh');

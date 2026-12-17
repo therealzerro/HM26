@@ -12,6 +12,8 @@
  *          · end { entitlement, reason } · members { q, page } · funnel { days } · links · boards · list · log { before } · orders
  *          · roster · roster_upload { rows, apply, reason } (apply false = counts only) · claim_key { reason }
  *          · order_create { account, pass } (refused while the catalog is empty) · order_adjust { order, what, reason }
+ *          · switches · switch_set { key, on, reason, link_arrived } (OPS-15 C: a turn-on runs the switch's launch check first and is
+ *            refused while it fails; turning off is never refused)
  *          · today (OPS-15 B: read-only; the site and app publishes are read from GitHub after the operator check passes)
  *          · plays (WEB-2 section 4) · where_play · where_play_set { url, words, on, paid, reason } (LAUNCH-1 7b: the one "Where to play" link; the link and the
  *            words are checked here by _shared/wherePlay.ts, and the https and own-domain rules again in the database)
@@ -21,6 +23,8 @@ import { readClaims, secondFactorRefusal } from '../_shared/consoleGate.ts';
 import { PASS_CATALOG } from '../_shared/passCatalog.ts';
 import { ADJUST, PAYMENTS_LIVE, testProvider } from '../_shared/payments.ts';
 import { urlRefusal, wordsRefusal } from '../_shared/wherePlay.ts';
+import { IMPORT_PROOF_DAYS, SWITCHES, launchChecks, type SwitchKey } from '../_shared/switches.ts';
+import { LIST_MAIL_LIVE } from '../_shared/webLead.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
@@ -79,6 +83,40 @@ function wherePlaySet(b: Record<string, unknown>): Make {
   return ['console_where_to_play_set', { p_url: url || null, p_words: b.words.trim(), p_on: b.on, p_paid: b.paid, p_reason: b.reason }];
 }
 
+type Rpc = { ok: true; data: unknown } | { ok: false; status: number; code?: string; message?: string };
+async function rpc(fn: string, args: Record<string, unknown>): Promise<Rpc> {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST', headers: { apikey: SERVICE_KEY, Authorization: 'Bearer ' + SERVICE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args),
+  });
+  const text = await res.text();
+  if (res.ok) return { ok: true, data: text ? JSON.parse(text) : null };
+  const said = (() => { try { return JSON.parse(text) as { code?: string; message?: string }; } catch { return {}; } })();
+  return { ok: false, status: res.status, code: said.code, message: said.message };
+}
+
+/** OPS-15 C. Read: every switch with its line, where it is read, the value in code (where this function can see it) and its check. */
+async function switches(operator: string, b: Record<string, unknown>, json: (s: number, p: unknown) => Response): Promise<Response> {
+  const refused = (r: Extract<Rpc, { ok: false }>) =>
+    r.code === 'PGRST202' ? json(200, null) : r.code === '42501' ? json(403, { error: 'closed' }) : r.code === 'P0001' ? json(422, { error: r.message }) : json(500, { error: 'try again' });
+  const got = await rpc('console_switches', { p_operator: operator });   // the operator check
+  if (!got.ok) return refused(got);
+  const db = got.data as { rows: { key: SwitchKey; on: boolean; changed_at: string | null; changed_by: string | null }[]; links_today: number | null };
+  const facts = { linksToday: db.links_today, linkArrived: b.link_arrived === true, catalogSize: PASS_CATALOG.length, importProofDays: IMPORT_PROOF_DAYS };
+  const code: Partial<Record<SwitchKey, boolean>> = { payments: PAYMENTS_LIVE, list_mail: LIST_MAIL_LIVE };
+  if (b.action === 'switch_set') {
+    const key = b.key as SwitchKey;
+    if (!SWITCHES.some(s => s.key === key) || typeof b.on !== 'boolean' || typeof b.reason !== 'string') return json(400, { error: 'bad request' });
+    const lines = b.on ? await launchChecks(key, facts, fetch) : [];
+    if (lines.some(l => !l.ok)) return json(422, { error: 'The switch stays off: its launch check did not pass.', lines });
+    const set = await rpc('console_switch_set', { p_operator: operator, p_key: key, p_on: b.on, p_checked: b.on, p_reason: b.reason });
+    if (!set.ok) return refused(set);
+    console.log(`[console-pro] ${operator}: switch_set ${key} ${b.on ? 'on' : 'off'}`);
+    return json(200, { ok: true });
+  }
+  const checks = await Promise.all(SWITCHES.map(s => launchChecks(s.key, facts, fetch)));
+  return json(200, { rows: SWITCHES.map((s, i) => ({ ...s, ...db.rows.find(r => r.key === s.key), in_code: code[s.key] ?? null, check: checks[i] })) });
+}
+
 const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<Make>> = {
   whoami: () => ['console_whoami', {}],
   overview: () => ['console_pro_overview', {}],
@@ -129,6 +167,9 @@ Deno.serve(async (req: Request) => {
   const call = make ? await make(body!) : null;
   if (!call) return json(400, { error: 'bad request' });
   if (typeof call === 'string') return json(422, { error: call });
+
+  // OPS-15 C. The operator check (console_switches) runs before any launch check opens a door.
+  if (body!.action === 'switches' || body!.action === 'switch_set') return await switches(user.id, body!, json);
 
   // 3. The database function checks the operator list itself, on every call, before it reads or writes anything.
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${call[0]}`, {

@@ -30,7 +30,8 @@ const CODE_RE = /^(app|components|constants|hooks|lib|scripts|engines|supabase\/
 const DOC_FILES = ['REEL_COMMANDS.txt', 'assets/marketing/POSTING_SCHEDULE.txt'];
 // lib/sitePublish.ts holds the site's preview address for the operator's Publish button (an admin tool, never a caption).
 // supabase/functions/web-lead/index.ts lists the pages allowed to call the sign-up function (a server allow-list, never a caption).
-const SKIP = new Set(['constants/searchSite.ts', 'scripts/check-search-site-link.ts', 'lib/sitePublish.ts', 'supabase/functions/web-lead/index.ts']);
+// supabase/functions/_shared/switches.ts lists the three addresses the console's launch checks open (OPS-15 C; a server allow-list, never a caption).
+const SKIP = new Set(['constants/searchSite.ts', 'scripts/check-search-site-link.ts', 'lib/sitePublish.ts', 'supabase/functions/web-lead/index.ts', 'supabase/functions/_shared/switches.ts']);
 /** The join page's own generator: it has its own, stricter lint (join/lint.ts). */
 const JOIN_DIR = /^join\//;
 const SITE_DIR = /^site\//;

@@ -1,0 +1,58 @@
+/**
+ * OPS-15 C: the five operator switches, their one line, where they are read, and their launch checks.
+ * The server row (operator_switches) is turned on or off only in the console; console-pro runs the check below first and
+ * refuses a turn-on while it fails. Turning off is never refused.
+ * Pure, except `launchChecks`, which is given its own fetch so tests never touch the network.
+ */
+export type SwitchKey = 'fb_site_link' | 'join_link' | 'payments' | 'list_mail' | 'import_write';
+export interface SwitchDef { key: SwitchKey; code: string; does: string; read: 'build' | 'run'; where: string }
+export const SWITCHES: readonly SwitchDef[] = [
+  { key: 'fb_site_link', code: 'FB_SITE_LINK_LIVE', read: 'build', where: 'reels, captions and the join page',
+    does: 'Opens the web app on Facebook: the reel line and end card, the web app line as first comment, the join address as a link.' },
+  { key: 'join_link', code: 'JOIN_LINK_LIVE', read: 'build', where: 'the join page and captions',
+    does: 'Allows the join page address as a link on Facebook and YouTube text. Nothing else.' },
+  { key: 'payments', code: 'PAYMENTS_LIVE', read: 'run', where: 'order-confirm, on every call',
+    does: 'Lets order-confirm accept payment confirmations and grant Pro. Off: it answers every caller "not found".' },
+  { key: 'list_mail', code: 'LIST_MAIL_LIVE', read: 'build', where: 'the site and join pages, and web-lead',
+    does: 'Starts the daily board email to the list and shows the consent line that says so.' },
+  { key: 'import_write', code: 'import write (OPS-15 D2)', read: 'run', where: 'the console results import, on every write',
+    does: 'Lets the console results import write rows and run grading. Off: the import only previews.' },
+] as const;
+
+/** The doors the fb_site_link and join_link checks open (the same three as `npm run launch:check`). Server allow-list, never a caption. */
+export const SITE_HOST = 'hitmasterzk.com';
+export const DOORS = [
+  { what: 'the site', url: `https://${SITE_HOST}/`, has: 'HitMaster' },
+  { what: 'the web app', url: `https://app.${SITE_HOST}/sign-in`, has: 'id="root"' },
+  { what: 'the join page', url: `https://join.${SITE_HOST}/login/`, has: 'data-ep="/login-link"' },
+] as const;
+/** OPS-15 D1 writes this: real days on which the console preview equalled what the app's import wrote, row for row. */
+export const IMPORT_PROOF_DAYS = 0;
+/** The same limit as launch:check: fewer sign-in links than this sent today. */
+export const SENT_LIMIT = 150;
+
+export interface CheckLine { what: string; ok: boolean; note: string }
+export interface CheckFacts { linksToday: number | null; linkArrived: boolean; catalogSize: number; importProofDays: number }
+
+async function door(get: typeof fetch, d: (typeof DOORS)[number]): Promise<CheckLine> {
+  try {
+    const r = await get(d.url, { signal: AbortSignal.timeout(10000), redirect: 'follow' });
+    const body = await r.text();
+    const same = !r.url || new URL(r.url).host === new URL(d.url).host;
+    const ok = r.status === 200 && same && body.includes(d.has);
+    return { what: `${d.what} is on the real domain`, ok, note: ok ? '' : !same ? 'it sends the visitor to another address' : r.status !== 200 ? `it answered ${r.status}` : 'the page there is not ours' };
+  } catch { return { what: `${d.what} is on the real domain`, ok: false, note: 'no answer' }; }
+}
+
+/** Every line must pass for a turn-on. `want` limits the door fetches to the switch asked about. */
+export async function launchChecks(key: SwitchKey, f: CheckFacts, get: typeof fetch): Promise<CheckLine[]> {
+  switch (key) {
+    case 'fb_site_link': return [...await Promise.all(DOORS.map(d => door(get, d))),
+      { what: 'a sign-in link arrives', ok: f.linkArrived, note: f.linkArrived ? '' : 'ask for one on the join page, open it on your phone, then tick the box' },
+      { what: `links sent today are under ${SENT_LIMIT}`, ok: f.linksToday !== null && f.linksToday < SENT_LIMIT, note: f.linksToday === null ? 'not counted yet: its migration is not applied' : `${f.linksToday} today` }];
+    case 'join_link': return [await door(get, DOORS[2])];
+    case 'payments': return [{ what: 'the pass catalog has lengths and prices', ok: f.catalogSize > 0, note: f.catalogSize > 0 ? '' : 'the catalog is empty until lengths and prices are ruled' }];
+    case 'list_mail': return [{ what: 'list mail has its own order to start', ok: false, note: 'List mail stays off (OPS-15 G). It is not turned on from here.' }];
+    case 'import_write': return [{ what: 'the import preview matched three real days, row for row', ok: f.importProofDays >= 3, note: `${f.importProofDays} of 3 on record` }];
+  }
+}

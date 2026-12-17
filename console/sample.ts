@@ -4,6 +4,7 @@
  * screens can be exercised. It is compiled into the SAMPLE build only (console/build.ts --sample).
  */
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY } from '../constants/wherePlay';
+import { SWITCHES } from '../supabase/functions/_shared/switches';   // sample only: the real text of each switch
 import { Refused, type WherePlayRow, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberRow, type OrderRow } from './types';
 
 const day = 86_400_000;
@@ -44,6 +45,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
   let key: { key: string; at: string } | null = null, uploaded: string | null = null, listed = 8;
   // LAUNCH-1 7b: off and empty, as the migration leaves it. The same rules as console-pro and the database.
   let where: WherePlayRow = { url: null, words: WHERE_PLAY_COPY.wordsDefault, on: false, paid: false, changed_at: null, changed_by: null };
+  const switchesOn = new Set<string>();   // OPS-15 C
   return {
     writes,
     whoami: async () => ({ operator: true, account: 'SAMPLE00' }),
@@ -116,6 +118,17 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
       return { total: 41, on_list: 38, unsubscribed: 3, members: 12, by_day: byDay(n.map(i => iso(-i * 0.6, now))), by_stream: count(n.map(i => ['florida', 'texas', 'georgia', null][i % 4]), 'none given'), by_page: count(n.map(i => ['site_home', 'join', 'site_stream'][i % 3]), ''), by_tag: count(n.map(i => TAGS[i % 4]), 'no tag') };
     },
     // Invented counts, so the screen can be exercised.
+    // OPS-15 C. All off, as shipped; the checks as they read before the real domains exist.
+    switches: async () => ({ rows: SWITCHES.map(s => ({ ...s, on: switchesOn.has(s.key), changed_at: switchesOn.has(s.key) ? new Date(now).toISOString() : null, changed_by: switchesOn.has(s.key) ? 'console:SAMPLE00' : null,
+      in_code: s.key === 'payments' || s.key === 'list_mail' ? false : null,
+      check: s.key === 'join_link' ? [{ what: 'the join page is on the real domain', ok: true, note: '' }]
+        : s.key === 'fb_site_link' ? [{ what: 'the site is on the real domain', ok: false, note: 'no answer' }, { what: 'a sign-in link arrives', ok: false, note: 'ask for one on the join page, open it on your phone, then tick the box' }]
+        : [{ what: 'the launch check', ok: false, note: 'not ruled yet' }] })) }),
+    switchSet: async (key: string, on: boolean, reason: string) => {
+      if (reason.trim().length < 3) throw new Refused('A reason is required.', 422);
+      if (on && key !== 'join_link') throw new Refused('The switch stays off: its launch check did not pass.', 422);
+      if (on) switchesOn.add(key); else switchesOn.delete(key); return { ok: true };
+    },
     // OPS-15 B. An invented afternoon: boards set, midday in with two states missing, evening not yet, one failed site run.
     today: async () => {
       const t = (h: number) => new Date(now - h * 3600e3).toISOString();

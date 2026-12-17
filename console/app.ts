@@ -5,11 +5,11 @@
  * Every text goes on the page through textContent: nothing a member typed is ever read as markup.
  */
 import { BOT_CHECK_ELEMENT_ID, loadBotCheck } from '../lib/botCheck';
-import { JOIN_HOST } from '../constants/searchSite';
+import { FB_SITE_LINK_LIVE, JOIN_HOST, JOIN_LINK_LIVE } from '../constants/searchSite';
 import { parseSubscriberEmailExport } from '../lib/subscriberEmailParser';
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY, WHERE_PLAY_URL_MAX, WHERE_PLAY_WORDS_MAX } from '../constants/wherePlay';
 import { COPY as C } from './copy';
-import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type LogRow, type OrderRow, type Overview } from './types';
+import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type LogRow, type OrderRow, type Overview, type SwitchRow } from './types';
 import { sampleApi } from './sample';
 import { faultWords, lastFaults, todayLines, todayStamp } from './today';
 import * as live from './live';
@@ -286,7 +286,35 @@ async function todayTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
     h('p', { class: 'fine' }, T.read.replace('{at}', todayStamp(t.read_at))), again));
 }
 
-const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void) => Promise<void>> = { today: todayTab, pro: proTab, members: membersTab, roster: rosterTab, list: listTab, log: logTab, payments: paymentsTab, howto: howtoTab };
+/** OPS-15 C. One card per switch: what it does, where it is read, on or off, its launch check, and one change control. */
+async function switchesTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
+  const S = C.switches;
+  const got = await load(() => api.switches().then(v => ({ v })), host, onClosed); if (!got) return;
+  if (!got.v) { host.replaceChildren(h('section', null, h('h2', null, S.title), h('p', { class: 'empty' }, S.off))); return; }
+  const again = () => { void switchesTab(api, host, onClosed); };
+  const codeValue = (r: SwitchRow) => r.key === 'fb_site_link' ? FB_SITE_LINK_LIVE : r.key === 'join_link' ? JOIN_LINK_LIVE : r.in_code;
+  host.replaceChildren(h('section', { class: 'switches' }, h('h2', null, S.title), h('p', { class: 'fine' }, S.intro),
+    ...got.v.rows.map(r => {
+      const slot = h('div', null);
+      const arrived = h('input', { type: 'checkbox' });
+      const name = r.code;
+      const change = button(r.on ? S.turnOff : S.turnOn, () => slot.replaceChildren(
+        askReason(S.what[r.on ? 'off' : 'on'].replace('{name}', name), why => api.switchSet(r.key, !r.on, why, arrived.checked), again)), r.on ? '' : 'primary');
+      const cv = codeValue(r);
+      return h('article', { class: 'switch ' + (r.on ? 'on' : 'off') },
+        h('h3', null, h('span', { class: 'state' }, S.state[r.on ? 'on' : 'off']), ' ', name),
+        h('p', null, r.does),
+        h('p', { class: 'fine' }, S[r.read].replace('{where}', r.where)),
+        cv === null ? '' : h('p', { class: 'fine' }, (r.read === 'run' ? S.codeLid : S.codeSays).replace('{v}', cv ? S.state.on : S.state.off)),
+        h('h4', null, S.check),
+        h('ul', { class: 'check' }, ...r.check.map(l => h('li', { class: l.ok ? 'pass' : 'fail' }, h('b', null, l.ok ? S.pass : S.fail), ' ' + l.what + (l.note ? ': ' + l.note : '')))),
+        r.key === 'fb_site_link' && !r.on ? h('label', { class: 'check' }, arrived, h('span', null, S.arrived)) : '',
+        h('p', { class: 'fine' }, r.changed_at ? S.changed.replace('{at}', stamp(r.changed_at)).replace('{by}', r.changed_by ?? '') : S.never),
+        change, slot);
+    })));
+}
+
+const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void) => Promise<void>> = { today: todayTab, switches: switchesTab, pro: proTab, members: membersTab, roster: rosterTab, list: listTab, log: logTab, payments: paymentsTab, howto: howtoTab };
 function shell(api: ConsoleApi, account: string, onSignOut: () => void, onClosed: () => void): void {
   let body = h('main', null);
   const tabs = Object.entries(C.tabs).map(([k, label]) => {

@@ -381,6 +381,21 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Never public:** test: no site, join, email or reel file names it; the only server function that does is `console-pro`. `__tests__/wherePlay.test.ts`, 10 tests. Pictures: `docs/launch1_s7b/`.
 - **Rides:** migration, `console-pro` deploy, `console-deploy` (PUBLISH BATCH steps 5 to 7); member side with member-deploy (step 4).
 
+### OPS-15 C — CONSOLE SWITCHES (Ledger 12/16 9:53 AM, Part 3 C) — ON main (2026-12-17), draft migration, not published; ALL OFF
+
+- **Five switches as server rows** (`operator_switches`): fb_site_link, join_link, payments, list_mail, import_write. All OFF. No client key can read or write them. Only `console_switch_set` changes one: operator only, reason required, an `operator_log` row `switch_changed` with on/was, in the same transaction.
+- **Launch checks** live in `_shared/switches.ts`, run by console-pro after the operator check. A turn-on is refused while any line fails (the database also refuses a turn-on console-pro did not vouch for). Turning off is never refused.
+  - fb_site_link: the three doors and the 150 limit of `npm run launch:check` (a test holds them equal), plus "a sign-in link arrived" ticked by the operator.
+  - join_link: the join door.
+  - payments: catalog not empty.
+  - list_mail: always FAIL (OPS-15 G: list mail stays off).
+  - import_write: three real days proven by D1 (`IMPORT_PROOF_DAYS`, 0 now).
+- **Where each is read:** payments is read at run time. `order-confirm` now needs both `PAYMENTS_LIVE` and the server row, and fails closed. fb_site_link, join_link and list_mail are read when something is built. The tab says "takes effect at the next publish" and shows the code value, which still rules a build until the builds read the row. Plan for the builds and the reel rig: `docs/plans/OPS15C_SWITCH_READERS.md` (server AND code; one read per reel run into its manifest).
+- `_shared/switches.ts` is added to `check:search-site` SKIP: it is a server allow-list of the three addresses the checks open, never a caption (same reason as web-lead).
+- **Checks:** `supabase/tests/switches_local_check.sql` 18 of 18 (throwaway Postgres). `__tests__/switches.test.ts` 9. Two position checks in `console.test.ts` now look inside the handler body (helpers above it run only from inside it, after the gate). Pictures: `docs/ops15c/` (no overflow, no target under 44 px).
+- **LEDGER CHECK:** (1) the code constants stay as lids (both must be on); (2) list_mail cannot be turned on from the console at all; (3) build-time readers are a plan, not built, because the join build has no database key: option A needs one grant and one secret line, both the operator's.
+- **Rides:** PUBLISH BATCH 6d, 6 (`console-pro`), 7 (`console-deploy`). `order-confirm` is not deployed (unchanged).
+
 ### OPS-15 B — CONSOLE TODAY (Ledger 12/16 9:53 AM, Part 3 B) — ON main (2026-12-17), draft migration, not published
 
 - **One read-only screen, the console's first tab.** It reads once when opened and again on Refresh. There is no timer, and Refresh is its only control. 13 lines, each "done", "not yet" or "check", then the last five faults.

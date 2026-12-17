@@ -33,6 +33,13 @@ const types: Record<string, string> = { html: 'text/html', js: 'text/javascript'
     // OPS-15 B: TODAY opens first
     await page.getByText('Last five faults').waitFor(); await shot('00_today');
     await page.getByRole('button', { name: 'Refresh' }).click(); await page.getByText('Last five faults').waitFor();
+    // OPS-15 C: SWITCHES. A refused turn-on, then a turn-on that passes (join link, sample), then off again.
+    await page.getByRole('tab', { name: 'SWITCHES' }).click(); await page.getByText('Launch check').first().waitFor(); await shot('00b_switches');
+    await page.getByRole('button', { name: 'Turn on' }).first().click(); await page.getByLabel(/^Reason for/).fill('launch day'); await page.getByRole('button', { name: 'Confirm' }).click();
+    await page.getByText('The switch stays off: its launch check did not pass.').waitFor(); await shot('00c_switch_refused');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'Turn on' }).nth(1).click(); await page.getByLabel(/^Reason for/).fill('join page is up'); await page.getByRole('button', { name: 'Confirm' }).click();
+    await page.getByText(/^Last changed/).first().waitFor(); await shot('00d_switch_on');
     await page.getByRole('tab', { name: 'PRO' }).click();
     await page.getByText('Claims queue').waitFor();
     await shot('01_pro');

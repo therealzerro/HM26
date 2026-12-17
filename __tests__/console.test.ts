@@ -35,7 +35,7 @@ describe('the gate: a second factor at most 12 hours old (Ledger 3:59 PM, answer
 describe('console-pro function, as written', () => {
   const f = read('supabase/functions/console-pro/index.ts');
   it('asks the auth server, then checks the second factor, and only then touches the database', () => {
-    const who = f.indexOf('/auth/v1/user'), gate = f.indexOf('secondFactorRefusal(readClaims'), db = f.indexOf('/rest/v1/rpc/');
+    const who = f.indexOf('/auth/v1/user'), gate = f.indexOf('secondFactorRefusal(readClaims'), db = f.indexOf('/rest/v1/rpc/', f.indexOf('Deno.serve('));   // helpers above the handler only run from inside it, after the gate
     expect(who).toBeGreaterThan(0); expect(gate).toBeGreaterThan(who); expect(db).toBeGreaterThan(gate);
     expect(f).toContain("bearer === ANON_KEY");
     expect(f).toContain('p_operator: user.id');                       // the caller's id comes from the auth server, never from the body
@@ -147,7 +147,7 @@ describe('PAYMENTS: built ready and OFF', () => {
     const f = read('supabase/functions/order-confirm/index.ts');
     expect(f.indexOf("if (!PAYMENTS_LIVE) return answer(404")).toBeGreaterThan(0);
     expect(f.indexOf("if (!PAYMENTS_LIVE) return answer(404")).toBeLessThan(f.indexOf('req.arrayBuffer'));
-    expect(f.indexOf('verifyConfirmation(raw')).toBeLessThan(f.indexOf('/rest/v1/rpc/'));
+    expect(f.indexOf('verifyConfirmation(raw')).toBeLessThan(f.indexOf('/rest/v1/rpc/order_confirm'));
     expect(read('supabase/config.toml')).not.toContain('order-confirm');
   });
   it('a signature is good only for the exact bytes, the same secret, and never with an empty secret', async () => {
@@ -207,7 +207,7 @@ describe('walls', () => {
   it('the console imports nothing from the app but the sign-in bot check and its key guard, and never writes markup from data', () => {
     for (const f of files) {
       const c = read('console/' + f);
-      for (const m of c.matchAll(/from '([^']+)'/g)) expect(`${f}: ${/^(\.\/|esbuild$|fs$|path$|\.\.\/lib\/(botCheck|subscriberEmailParser)$|\.\.\/constants\/searchSite$|\.\.\/constants\/wherePlay$|\.\.\/site\/config$)/.test(m[1])}`).toBe(`${f}: true`);
+      for (const m of c.matchAll(/from '([^']+)'/g)) expect(`${f}: ${/^(\.\/|esbuild$|fs$|path$|\.\.\/lib\/(botCheck|subscriberEmailParser)$|\.\.\/constants\/searchSite$|\.\.\/constants\/wherePlay$|\.\.\/supabase\/functions\/_shared\/switches$|\.\.\/site\/config$)/.test(m[1])}`).toBe(`${f}: true`);
       expect(`${f}: ${/innerHTML|insertAdjacentHTML|document\.write|eval\(/.test(c)}`).toBe(`${f}: false`);
       expect(`${f}: ${/localStorage/.test(c)}`).toBe(`${f}: false`);
     }

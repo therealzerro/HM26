@@ -182,7 +182,7 @@ describe('design v2', () => {
       for (const m of p.html.matchAll(/class="sig s-(straight|box)" role="img" aria-label="([^"]*)"/g)) {
         if (/^Signal/.test(m[2])) expect(m[2]).toMatch(new RegExp(`${m[1]} match in`));
       }
-      for (const b of p.html.matchAll(/<a class="btn"[^>]*>([^<]*)<\/a>/g)) expect(["Join the free group on Facebook", 'Open all six, free', 'Open them', 'Log in to the web app', 'Log in free. Your six stay open.', "See today's six free", 'Go Pro on Facebook']).toContain(b[1]);
+      for (const b of p.html.matchAll(/<a class="btn"[^>]*>([^<]*)<\/a>/g)) expect(["Join the free group on Facebook", 'Open all six, free', 'Open them', 'Log in to the web app', 'Log in free. Your six stay open.', "See today's six free", 'Get Pro: pay by card through Facebook']).toContain(b[1]);
     }
     const samples = r.pages.filter(p => p.sample);
     expect(samples.map(p => p.path)).toEqual(['/florida/', expect.stringMatching(/^\/results\//), '/number/482/', '/minnesota/', '/tri-state/', '/connecticut/', expect.stringMatching(/^\/florida\/\d{4}-\d\d\/$/)]);
@@ -310,7 +310,7 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
     const h = home(at('09:00')), t = text(h);
     const price = JSON.parse(require('fs').readFileSync(fixtures, 'utf8')).config.pro_price_display;
     for (const line of ['Reads every draw.', 'Results from every daily game we follow go in each day.', 'Scores every combination.', 'Posts six, then grades them.', 'straight match, any-order match, or no match.',
-      'It is an entry on the record, not a prediction.', "Today's All-Day six at 8:45 AM Eastern", 'Results for every state', 'All three boards at 8:30 AM Eastern', '18 signals a day', 'The Triple Board Signal', 'Go Pro on Facebook', 'See what Pro includes']) expect(t).toContain(line);
+      'It is an entry on the record, not a prediction.', "Today's All-Day six at 8:45 AM Eastern", 'Results for every state', 'All three boards at 8:30 AM Eastern', '18 signals a day', 'The Triple Board Signal', 'Get Pro: pay by card through Facebook', 'See what Pro includes']) expect(t).toContain(line);
     expect(t).not.toMatch(/daily games in|draws on record since/);   // not every game has results here: the figures are left out, never typed
     expect(h).not.toContain('$0');
     expect(t.split(price).length - 1).toBe(2);   // the plans, and the covered Pro boards after the email
@@ -371,10 +371,10 @@ describe('two doors (MKT-108 6.1 / 6.2)', () => {
     expect(h).toContain('<h1>18 numbers a day, before the draws. Free gets 6.</h1>');
     const price = JSON.parse(require('fs').readFileSync(fixtures, 'utf8')).config.pro_price_display; // from config, never typed here
     expect(t).toContain(`Pro members get all three boards at 8:30 AM Eastern: Midday, Evening and All-Day, six numbers each. ${price}.`);
-    expect(h).toMatch(/<span class="btn pro soon"[^>]*>Go Pro on the site \(pay with crypto\)<small>Opening soon/);
-    expect(h).toMatch(/<a class="btn pro" href="https:\/\/www\.facebook\.com\/HitMasterapp\/subscribe\/[^"]*" rel="noopener">Go Pro on Facebook \(pay by card\)<\/a>/);
-    expect(h).toContain('Pro is the same on both. Pick the way you like to pay.');
-    expect(h).not.toMatch(/<a [^>]*>Go Pro on the site/);
+    // PAY-2: one main button (card, through Facebook) + its line + the roster line; the crypto link is not drawn while payments are off
+    expect(h).toMatch(/<a class="btn pro" href="https:\/\/www\.facebook\.com\/HitMasterapp\/subscribe\/[^"]*" rel="noopener">Get Pro: pay by card through Facebook<\/a>\n<p class="note small">Card payments are handled by Facebook\.<\/p>/);
+    expect(h).toContain('Already subscribed on Facebook? Pro turns on when you sign in with the same email.');
+    expect(h).not.toMatch(/pay with crypto|Opening soon|Pick the way you like to pay|On the site: a prepaid pass/);
     const order = ['Free and Pro, side by side', 'The two boards you see covered', 'A Pro morning', 'Opening with the member app', 'What Pro does not change', 'Graded in the open', 'What it costs'].map(x => h.indexOf(`<h2>${x}</h2>`));
     expect(order.every(i => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
@@ -387,7 +387,7 @@ describe('two doors (MKT-108 6.1 / 6.2)', () => {
     expect(t).toContain('No ranking makes any combination more likely.');
     expect(t).not.toContain('is not counted for that draw');   // untrue since 2026-12-16: late boards count
     expect(h).toContain('<a href="/record/">See the record</a>');
-    expect(t).toContain('On the site: a prepaid pass, paid once. It does not renew by itself. Opening soon');
+    expect(t).not.toContain('On the site: a prepaid pass');   // PAY-2: the crypto way is not shown until payments are live
     expect(h).toContain('<a href="/free/">New here? Start with the free group.</a>');
   });
   it('pro: no match counts, no delivery promise, no old tier names; app items carry no price and no door', () => {

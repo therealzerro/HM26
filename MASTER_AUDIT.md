@@ -424,6 +424,17 @@ The earlier gap in this same block — preflight probing file existence rather t
 - `lib/mail1Plan.ts` + `docs/plans/MAIL1_TRIGGERS.md`: operator-action triggers, today only (a missed day is skipped), list stop at 200 with a report and no queue, two a day, the taper, W replaces B, `MAIL1_ON` all false.
 - **Checks:** `__tests__/mail1.test.ts` 83, full suite 1121/1121 (every template: site copy law + headline rule, R-A/R-B, unsubscribe/settings/address, no board number in subject or preheader, lead mail holds only n1 of an ungraded board, no match total, the gates, two a day, the taper, W suppresses B, missed day skipped, cap stop). Previews: 42 pictures (21 × light and dark) at 390, `docs/mail1/`, 0 overflow; sample rows.
 
+### PAY-2 — TWO WAYS TO PAY, UNTIL CARDS ON THE SITE (Ledger 12/16 11:18 PM) — ON main, PUBLISH OWED
+
+- Words in one file, `constants/payCopy.ts` (`PAY_COPY`): main button "Get Pro: pay by card through Facebook" → `SOCIAL_PRO_URL`, line under it "Card payments are handled by Facebook.", text link "or pay with crypto", roster line "Already subscribed on Facebook? Pro turns on when you sign in with the same email."
+- Crypto link: `cryptoUrl(url)` = shown only with `PAYMENTS_LIVE` (code) AND a checkout address. Today both are off → not drawn anywhere (the site's disabled "Opening soon" crypto door and the "On the site: a prepaid pass" cost line are gone until then). LEDGER CHECK: a page cannot read the server `payments` switch at view time; the code value is flipped only after that switch (OPS-15 C), so both are on before the link shows.
+- App: Pro sheet `ProBlock` (= the Home and Account Pro card) and the day-6 card `ProWeekLastDay`: main button, card line, crypto link via `cryptoUrl`, plain lines; the sheet adds the roster line. `PRO_SITE_CHECKOUT_URL` moved to `constants/proOffer.ts` (ProCovered imports ProWeek, so the day-6 card could not read it from there); ProCovered re-exports it.
+- The sheet's claim text button: "Already subscribed? I subscribed on Facebook" → "Subscribed with a different email? Ask for Pro" (the roster line now covers the same email). LEDGER CHECK (wording).
+- Site: one `payDoors()` for /pro/ (both door blocks, + roster line), the doors section, and the home plan card; the after-email links (card first, crypto only while live).
+- Emails (MAIL-1, lead email) keep their own Facebook wording: not in PAY-2's list.
+- Tests: `__tests__/pay2.test.ts` (words, the crypto rule, app sources, built site); old-word pins updated in siteBuild, siteGate, operatorPreview. Suite 1178/1178.
+- Owed (operator's word): member-deploy (app), site-deploy (site). No migration, no function.
+
 ### IMPORT-INC-1 — PARTIAL RESULTS IMPORTS, IN INCREMENTS, SAFE TO REPEAT (Ledger 12/16 11:18 PM) — ON main; MIGRATION APPLIED (history 20261217060920) + console-pro v6 DEPLOYED 2026-12-17 (operator's yes); console published 06:10 UTC — COMPLETE
 
 One core for the three imports (Admin wizard → `useDataIngestion.importLedger`, `npm run import:results`, console IMPORT → console-pro `import_write`):

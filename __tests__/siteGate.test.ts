@@ -156,7 +156,7 @@ describe('copy and look', () => {
     const h = r.pages[0].html;
     const after = /<section class="after" data-after hidden>[\s\S]*?<\/section>/.exec(h)![0];
     for (const line of ["You're in. All six are open.", 'Pro · 8:30 AM Eastern', 'Two more boards were posted this morning', 'Pro members have had Midday and Evening since 8:30. Free sees them after their draws.',
-      'Opens to Free at 4:30 PM Eastern, after the midday draws.', 'Opens to Free at 8:30 AM tomorrow, after the evening draws.', `Pro gets all 18 numbers at 8:30 AM Eastern, plus Pattern Explorer and the full record. ${PRO_PRICE_DISPLAY}, about 17 cents a day.`, 'Go Pro on Facebook']) expect(text(after)).toContain(line);
+      'Opens to Free at 4:30 PM Eastern, after the midday draws.', 'Opens to Free at 8:30 AM tomorrow, after the evening draws.', `Pro gets all 18 numbers at 8:30 AM Eastern, plus Pattern Explorer and the full record. ${PRO_PRICE_DISPLAY}, about 17 cents a day.`, 'Get Pro: pay by card through Facebook']) expect(text(after)).toContain(line);
     const { RELEASE } = require('../site/config');
     expect(RELEASE.midday).toEqual({ dayOffset: 0, hour: 16, minute: 30 });
     expect(RELEASE.evening).toEqual({ dayOffset: 1, hour: 8, minute: 30 });
@@ -165,7 +165,7 @@ describe('copy and look', () => {
     // while list mail is off, no line promises tomorrow's email; while the web app has no address, no account block and no "Log in"
     expect(after).not.toContain("Tomorrow's board arrives by email");
     expect(h).toContain('>Log in to the web app</a>');                      // the web app has its address since 2026-12-15 (operator); the off state is tested below
-    expect(after).not.toContain('Go Pro on the site');
+    expect(after).not.toContain('or pay with crypto');   // PAY-2: not drawn while payments are off
   });
   it('/record/: Ledger\'s intro; match and miss never rest on brightness alone (Ledger 12/15 3:06 PM)', () => {
     const h = r.pages.find(p => p.path === '/record/')!.html;

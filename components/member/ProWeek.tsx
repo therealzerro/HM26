@@ -8,7 +8,8 @@
 import React, { useSyncExternalStore } from 'react';
 import { Linking, Text, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '@/lib/theme';
-import { SOCIAL_PRO_URL } from '@/constants/proOffer';
+import { PRO_SITE_CHECKOUT_URL, SOCIAL_PRO_URL } from '@/constants/proOffer';
+import { PAY_COPY, cryptoUrl } from '@/constants/payCopy';
 import { PRO_WEEK_COPY as W } from '@/constants/proWeekCopy';
 import { getProWeek, isProWeekFirstDay, isProWeekLastDay, proWeekEndedLine, proWeekHeader, subscribeProWeek } from '@/lib/proWeek';
 import { PRO_WEEK_TIMELINE } from '@/constants/plainLines';
@@ -33,6 +34,7 @@ export function ProWeekLastDay({ todayEt, inset = 16 }: { todayEt: string; inset
   const w = useProWeek();
   if (!isProWeekLastDay(w, todayEt)) return null;
   const ink = scheme === 'light' ? '#FFFFFF' : colors.background;
+  const crypto = cryptoUrl(PRO_SITE_CHECKOUT_URL);
   return (
     <View style={{ marginHorizontal: inset, marginTop: 12, padding: 16, borderRadius: 16, borderWidth: 1.5, borderColor: colors.gold, backgroundColor: colors.card }}>
       <Text style={{ color: colors.text, fontSize: 17, lineHeight: 25, fontWeight: '700' }}>{W.daySix}</Text>
@@ -40,6 +42,13 @@ export function ProWeekLastDay({ todayEt, inset = 16 }: { todayEt: string; inset
         style={{ marginTop: 12, minHeight: 48, borderRadius: 12, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
         <Text style={{ color: ink, fontSize: 17, fontWeight: '700' }}>{W.daySixButton}</Text>
       </TouchableOpacity>
+      {/* PAY-2: the line under the main button; the crypto text link only while payments are live. */}
+      <Text style={{ color: colors.textSecondary, fontSize: 14, lineHeight: 20, marginTop: 8, textAlign: 'center' }}>{PAY_COPY.cardLine}</Text>
+      {crypto ? (
+        <TouchableOpacity accessibilityRole="link" onPress={() => { void countEvent('door_site.home'); void Linking.openURL(crypto); }} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: colors.gold, fontSize: 15, textDecorationLine: 'underline' }}>{PAY_COPY.crypto}</Text>
+        </TouchableOpacity>
+      ) : null}
       <PlainLines />
     </View>
   );

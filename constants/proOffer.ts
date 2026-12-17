@@ -38,6 +38,8 @@ export const PRO_OFFER_CONFIG: Record<string, string> = {
 export const PRO_GROUP_HANDOFF_KEY = 'social_pro_group_url';
 /** The room's address, for the "Pro room" row a Pro member sees in the web app (MKT-114 S2). A destination for members, never a sign-up link. */
 export const PRO_ROOM_URL = 'https://www.facebook.com/groups/hitmasterzk';
+/** The app's site checkout (PAY-2: the "or pay with crypto" link). Empty = the link is not drawn. Shown only while payments are live (constants/payCopy.ts cryptoUrl). */
+export const PRO_SITE_CHECKOUT_URL: string = '';
 
 /**
  * Lint patterns (brandLint consumes these; blocking on every tier).

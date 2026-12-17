@@ -27,6 +27,7 @@ import { maxFor } from '../lib/resultGuard';
 import { STATS_CSS, MIN_DRAWS, NOT_ENOUGH, count, digitsTable, pairsTable } from './stats';
 import { BOLT, LOCK, SYMBOLS, V3_CSS, V3_JS } from './v3';
 import { releaseInstant } from './data';
+import { PAY_COPY, cryptoUrl } from '../constants/payCopy';
 
 export interface Page { path: string; html: string; type: PageType; index: boolean; sample?: boolean; title: string; description: string; /** ISO instant or date of the page's own data (sitemap lastmod). */ lastmod?: string }
 export interface Ctx {
@@ -193,27 +194,29 @@ function button(ctx: Ctx, type: PageType, id: string, hero = false): string {
 // ── Two doors (MKT-108 copy 6.1 / 6.2; the site door is a link only once open) ──
 const DOORS = {
   free: { heading: "Get tomorrow's numbers free", a: 'Create a free account', b: COPY.button, note: 'Same six numbers either way, posted before the draw.' },
-  pro: { heading: 'Pro: all three boards before the draws', a: 'Go Pro on the site (pay with crypto)', b: 'Go Pro on Facebook (pay by card)', note: 'Pro is the same on both. Pick the way you like to pay.' },
+  pro: { heading: 'Pro: all three boards before the draws' },   // PAY-2: the doors are payDoors()
   soon: 'Opening soon',
 } as const;
-function siteDoor(label: string, url: string, cls: string): string {
-  return url
-    ? `<a class="btn ${cls}" href="${esc(url)}">${label}</a>`
-    : `<span class="btn ${cls} soon" role="link" aria-disabled="true">${label}<small>${DOORS.soon}</small></span>`;
-}
 export function freeDoors(ctx: Ctx, type: PageType, level: 'h1' | 'h2' = 'h2'): string {
   return `<section class="doors"><${level}>${esc(DOORS.free.heading)}</${level}>
 ${boardCard(ctx, type === 'free' ? 'site_free' : 'site_home', type)}
 <p class="note small">${DOORS.free.note}</p></section>`;
 }
+/**
+ * ORDER PAY-2: every Pro offer = ONE main button (card, through Facebook) + the card line, then ONE text link
+ * "or pay with crypto" only while payments are live (PAYMENTS_LIVE and a checkout address). Until then it is not drawn.
+ */
+export function payDoors(ctx: Ctx, campaign: string, place: PageType = 'pro', cls = 'btn pro'): string {
+  const link = ctx.data.config.social_pro_url, crypto = cryptoUrl(SITE.siteDoors.proCheckoutUrl);
+  return `${link ? `<a class="${cls}" href="${esc(withUtm(link, place, campaign))}" rel="noopener">${esc(PAY_COPY.main)}</a>
+<p class="note small">${esc(PAY_COPY.cardLine)}</p>` : ''}${crypto ? `
+<p class="center"><a class="tlink" href="${esc(crypto)}">${esc(PAY_COPY.crypto)}</a></p>` : ''}`;
+}
 export function proDoors(ctx: Ctx, level: 'h1' | 'h2' = 'h2'): string {
   const price = ctx.data.config.pro_price_display;
-  const link = ctx.data.config.social_pro_url;
   return `<section class="doors"><${level}>${esc(DOORS.pro.heading)}</${level}>
 <p>Midday, Evening and All-Day.${price ? ` ${esc(price)}.` : ''}</p>
-${siteDoor(DOORS.pro.a, SITE.siteDoors.proCheckoutUrl, 'pro')}
-${link ? `<a class="btn pro" href="${esc(withUtm(link, 'pro', 'doors'))}" rel="noopener">${DOORS.pro.b}</a>` : ''}
-<p class="note small">${DOORS.pro.note}</p>
+${payDoors(ctx, 'doors')}
 ${PLAIN_HTML}</section>`;
 }
 
@@ -467,7 +470,7 @@ const AFTER = {
   proP: 'Pro members have had Midday and Evening since 8:30. Free sees them after their draws.',
   midday: 'Opens to Free at 4:30 PM Eastern, after the midday draws.', evening: 'Opens to Free at 8:30 AM tomorrow, after the evening draws.',
   proLine: (price: string) => `Pro gets all 18 numbers at 8:30 AM Eastern, plus Pattern Explorer and the full record.${price ? ` ${price}${/4\.99/.test(price) ? ', about 17 cents a day' : ''}.` : ''}`,
-  proSite: 'Go Pro on the site', proFacebook: 'Go Pro on Facebook', proGraded: "See yesterday's three Pro boards, graded",
+  proGraded: "See yesterday's three Pro boards, graded",
 } as const;
 const sixBlank = `<div class="six">${'<s></s>'.repeat(6)}</div><u>${LOCK}Pro</u>`;
 /** MKT-114 P1: empty and hidden until the after-email part is shown; the page script fills it from /v/latest.json. */
@@ -481,7 +484,8 @@ function afterBlock(ctx: Ctx, type: PageType, built: Stream[]): string {
   const price = ctx.data.config.pro_price_display ?? '';
   const fb = ctx.data.config.social_pro_url;
   const site = SITE.siteDoors.proCheckoutUrl, app = SITE.siteDoors.freeAccountUrl;
-  const doors = [site ? `<a class="lnk" href="${esc(site)}">${AFTER.proSite}</a>` : '', fb ? `<a class="lnk" href="${esc(withUtm(fb, type, 'after'))}" rel="noopener">${AFTER.proFacebook}</a>` : ''].filter(Boolean).join(' &middot; ');
+  const crypto = cryptoUrl(site);   // PAY-2: the card door first; crypto only while payments are live
+  const doors = [fb ? `<a class="lnk" href="${esc(withUtm(fb, type, 'after'))}" rel="noopener">${esc(PAY_COPY.main)}</a>` : '', crypto ? `<a class="lnk" href="${esc(crypto)}">${esc(PAY_COPY.crypto)}</a>` : ''].filter(Boolean).join(' &middot; ');
   const briefIsYesterday = ctx.proBrief?.date === dayBefore(ctx.today);
   return `<section class="after" data-after hidden>
 <div class="gband" data-just hidden><h2>${AFTER.in}</h2>${LIST_MAIL_LIVE ? `<p>${AFTER.tomorrow}</p>` : ''}</div>
@@ -535,7 +539,7 @@ const WELCOME = {
   planH: 'Free and Pro',
   free: [`Today's All-Day six at ${COPY.release} Eastern`, 'Results for every state', 'The graded record: every match and every miss'],
   pro: ['All three boards at 8:30 AM Eastern', '18 signals a day', 'The Triple Board Signal'],
-  proDoor: 'Go Pro on Facebook', proMore: 'See what Pro includes',
+  proMore: 'See what Pro includes',
   statesH: 'Find your state',
   topLine: (name: string) => `${name}: today's board and results.`,
   topText: (places: number) => `HitMaster's ZK6 engine scores every combination against draws from ${places} states and provinces and posts six numbers each morning. Free.`,
@@ -635,11 +639,11 @@ ${MISSES[misses] ? `<p>${MISSES[misses]}</p>` : ''}
 }
 /** WELCOME-2 D: Free and Pro side by side, two doors under each. The Pro price is the live one; unread, it is left out. */
 function plans(ctx: Ctx): string {
-  const price = ctx.data.config.pro_price_display, fb = ctx.data.config.social_pro_url;
+  const price = ctx.data.config.pro_price_display;
   const list = (xs: readonly string[]) => `<ul>${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
   return `<h2>${WELCOME.planH}</h2>
 <div class="lad two"><div class="fm"><h3><span class="mono">Free</span></h3>${list(WELCOME.free)}${welcomeDoors().replace(' data-hero-btn', '')}</div>
-<div><h3><span class="mono">Pro</span>${price ? `<span>${esc(price)}</span>` : ''}</h3>${list(WELCOME.pro)}<div class="wd">${fb ? `<a class="btn" href="${esc(withUtm(fb, 'home', 'plans'))}" rel="noopener">${WELCOME.proDoor}</a>` : ''}<a class="btn o" href="/pro/">${WELCOME.proMore}</a></div>\n${PLAIN_HTML}</div></div>`;
+<div><h3><span class="mono">Pro</span>${price ? `<span>${esc(price)}</span>` : ''}</h3>${list(WELCOME.pro)}<div class="wd">${payDoors(ctx, 'plans', 'home', 'btn')}<a class="btn o" href="/pro/">${WELCOME.proMore}</a></div>\n${PLAIN_HTML}</div></div>`;
 }
 
 export function homePage(ctx: Ctx, open: Stream[]): Page {
@@ -802,9 +806,6 @@ const PRO = {
   title: 'HitMaster ZK6 Pro: all 18 numbers before the draws',
   h1: '18 numbers a day, before the draws. Free gets 6.',
   sub: 'Pro members get all three boards at 8:30 AM Eastern: Midday, Evening and All-Day, six numbers each.',
-  doorFacebook: 'Go Pro on Facebook (pay by card)',
-  doorSite: 'Go Pro on the site (pay with crypto)',
-  doorNote: 'Pro is the same on both. Pick the way you like to pay.',
   compare: [
     ['Numbers before the draws', '6', '18'],
     ['Boards you can read', 'All-Day', 'Midday, Evening and All-Day'],
@@ -838,10 +839,8 @@ const PRO = {
 } as const;
 
 function proDoorPair(ctx: Ctx, campaign: string): string {
-  const link = ctx.data.config.social_pro_url;
-  return `<div class="pair">${link ? `<a class="btn pro" href="${esc(withUtm(link, 'pro', campaign))}" rel="noopener">${PRO.doorFacebook}</a>` : ''}
-${siteDoor(PRO.doorSite, SITE.siteDoors.proCheckoutUrl, 'pro')}</div>
-<p class="note small">${PRO.doorNote}</p>
+  return `${payDoors(ctx, campaign)}
+<p class="note small">${esc(PAY_COPY.roster)}</p>
 ${PLAIN_HTML}`;
 }
 
@@ -872,7 +871,7 @@ ${PRO.noChange.map(x => `<p>${esc(x)}</p>`).join('\n')}
 <p><a href="/record/">See the record</a></p>
 ${price ? `<h2>What it costs</h2>
 <p>${esc(price)}.</p>
-<ul class="list"><li>${esc(PRO.costFacebook)}</li><li>${esc(PRO.costSite)}${SITE.siteDoors.proCheckoutUrl ? '' : ` <span class="soon-t">${DOORS.soon}</span>`}</li></ul>
+<ul class="list"><li>${esc(PRO.costFacebook)}</li>${cryptoUrl(SITE.siteDoors.proCheckoutUrl) ? `<li>${esc(PRO.costSite)}</li>` : ''}</ul>
 ${proDoorPair(ctx, 'cost')}` : ''}
 <p class="center" style="margin-top:16px"><a href="/free/">New here? Start with the free group.</a></p>`,
   });

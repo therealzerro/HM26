@@ -104,7 +104,7 @@ describe('P2 (Ledger 2026-12-15 4:26 PM): one Pro block, the covered states', ()
   const code = (f: string) => read('components/member/' + f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   it('2.1 the block: ruled lines, price from the price file, Facebook is the gold primary, the claim is a text button, the ruled foot', () => {
     for (const l of ['All 18 numbers at 8:30 AM Eastern: Midday, Evening and All-Day', 'Pattern Explorer and the Budget Planner', 'The full record back to April 9, 2026',
-      "facebook: 'Go Pro on Facebook'", "site: 'Go Pro on the site'", "claim: 'Already subscribed? I subscribed on Facebook'", 'foot: C.scoreNote']) expect(src).toContain(l);
+      "facebook: PAY_COPY.main", "site: PAY_COPY.crypto", "claim: 'Subscribed with a different email? Ask for Pro'", 'foot: C.scoreNote']) expect(src).toContain(l);   // PAY-2
     expect(src).toContain('price: PRO_PRICE_DISPLAY,');
     expect(src).toContain('perDay: `about ${Math.round((PRO_PRICE_USD / 30) * 100)} cents a day`');
     expect(Math.round((PRO_PRICE_USD / 30) * 100)).toBe(17);                 // "about 17 cents a day" at today's price
@@ -113,8 +113,9 @@ describe('P2 (Ledger 2026-12-15 4:26 PM): one Pro block, the covered states', ()
     expect(block.indexOf('PRO_COPY.facebook')).toBeLessThan(block.indexOf('PRO_COPY.claim'));   // Facebook first
     expect(block).toMatch(/s\.btnGold\]}>\s*<Text[^>]*>\{PRO_COPY\.facebook\}/);            // gold primary
     expect(block).toMatch(/s\.textBtn[\s\S]{0,80}>\s*<Text style=\{s\.textBtnText\}>\{PRO_COPY\.claim\}/); // the claim is never the primary
-    expect(src).toContain("export const PRO_SITE_CHECKOUT_URL: string = '';");
-    expect(src).toContain('{PRO_SITE_CHECKOUT_URL ? (');
+    expect(fs.readFileSync(path.join(__dirname, '..', 'constants', 'proOffer.ts'), 'utf8')).toContain("export const PRO_SITE_CHECKOUT_URL: string = '';");   // PAY-2: moved to the one Pro-link file
+    expect(src).toContain('const crypto = cryptoUrl(PRO_SITE_CHECKOUT_URL);');   // PAY-2: shown only while payments are live
+    expect(src).toContain('{crypto ? (');
   });
   it('2.2 covered = blank blocks drawn from nothing; no value is handed in', () => {
     expect(src).not.toMatch(/blurRadius|filter:|BlurView/);

@@ -21,7 +21,7 @@ import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpaci
 import Lock from 'lucide-react-native/dist/esm/icons/lock';
 import X from 'lucide-react-native/dist/esm/icons/x';
 import { useTheme, type ColorTokens } from '@/lib/theme';
-import { PRO_PRICE_DISPLAY, PRO_PRICE_USD, SOCIAL_PRO_URL } from '@/constants/proOffer';
+import { PRO_PRICE_DISPLAY, PRO_PRICE_USD, PRO_SITE_CHECKOUT_URL, SOCIAL_PRO_URL } from '@/constants/proOffer';
 import { MEMBER_COPY as M } from '@/constants/memberCopy';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { claimFacebook, getSession } from '@/lib/memberAuth';
@@ -30,14 +30,15 @@ import { countEvent, type ProEvent, type ProOrigin } from '@/lib/memberCount';
 import type { MatchRow, Scope } from '@/lib/memberData';
 import { ProWeekEnded } from '@/components/member/ProWeek';
 import { PlainLines } from '@/components/member/PlainLines';
+import { PAY_COPY, cryptoUrl } from '@/constants/payCopy';
 import { MatchTiles } from '@/components/member/Match';
 import { TripleTop } from '@/components/member/TripleArt';
 import { TRIPLE_COPY } from '@/constants/tripleCopy';
 import type { TripleFacts } from '@/lib/memberTriple';
 import { RECORD_BLOCK_ON, RecordBlock, SawDay, SawInSheet } from '@/components/member/ProSaw';
 
-/** Empty = the door does not exist yet, and the button is not drawn. Set when site checkout opens (payments are off). */
-export const PRO_SITE_CHECKOUT_URL: string = '';
+// PAY-2: the site checkout address moved to constants/proOffer.ts (the one Pro-link file), so the day-6 card can read it too.
+export { PRO_SITE_CHECKOUT_URL };
 
 
 export const PRO_COPY = {
@@ -51,9 +52,10 @@ export const PRO_COPY = {
   // The price comes from the price file; the per-day figure is worked out from it, never typed.
   price: PRO_PRICE_DISPLAY,
   perDay: `about ${Math.round((PRO_PRICE_USD / 30) * 100)} cents a day`,
-  facebook: 'Go Pro on Facebook',
-  site: 'Go Pro on the site',
-  claim: 'Already subscribed? I subscribed on Facebook',
+  facebook: PAY_COPY.main,   // PAY-2: one main button
+  site: PAY_COPY.crypto,     // PAY-2: the text link, only while payments are live
+  // PAY-2: the roster line says the same email turns Pro on; this is the way in for another email. LEDGER CHECK (wording).
+  claim: 'Subscribed with a different email? Ask for Pro',
   foot: C.scoreNote, // the ruled ZK6-score sentence (B1)
   close: 'Close',
   tag: 'PRO',
@@ -137,6 +139,7 @@ export function ProBlock({ origin, bare, short }: { origin: ProOrigin; bare?: bo
     try { const ses = await getSession(); if (!ses) throw new Error('no session'); await claimFacebook(ses); proEvent('claim', origin); setSaid('sent'); } catch { setSaid('failed'); } finally { setBusy(false); }
   };
   const door = (name: 'door_facebook' | 'door_site', url: string) => () => { proEvent(name, origin); void Linking.openURL(url); };
+  const crypto = cryptoUrl(PRO_SITE_CHECKOUT_URL);
   return (
     <View style={[s.block, bare && s.blockBare]}>
       {/* PRO-WEEK-1: after a member's Pro week ended, one line above the sheet as it is today. */}
@@ -153,13 +156,17 @@ export function ProBlock({ origin, bare, short }: { origin: ProOrigin; bare?: bo
       <TouchableOpacity accessibilityRole="link" onPress={door('door_facebook', SOCIAL_PRO_URL)} style={[s.btn, s.btnGold]}>
         <Text style={[s.btnText, { color: ink }]}>{PRO_COPY.facebook}</Text>
       </TouchableOpacity>
-      {PRO_SITE_CHECKOUT_URL ? (
-        <TouchableOpacity accessibilityRole="link" onPress={door('door_site', PRO_SITE_CHECKOUT_URL)} style={[s.btn, s.btnGhost]}>
-          <Text style={[s.btnText, { color: colors.text }]}>{PRO_COPY.site}</Text>
+      {/* PAY-2: the line under the main button; the crypto text link only while payments are live. */}
+      <Text style={s.note}>{PAY_COPY.cardLine}</Text>
+      {crypto ? (
+        <TouchableOpacity accessibilityRole="link" onPress={door('door_site', crypto)} style={s.textBtn}>
+          <Text style={s.textBtnText}>{PRO_COPY.site}</Text>
         </TouchableOpacity>
       ) : null}
       {/* Ledger 12/16 11:02 PM A4: the plain lines, small, under the button. */}
       <PlainLines />
+      {/* PAY-2 item 2: a Facebook subscriber becomes Pro through the roster. */}
+      <Text style={s.note}>{PAY_COPY.roster}</Text>
       {localSource() ? null : <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => { void claim(); }} style={[s.textBtn, busy && { opacity: 0.5 }]}>
         <Text style={s.textBtnText}>{PRO_COPY.claim}</Text>
       </TouchableOpacity>}

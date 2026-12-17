@@ -14,7 +14,7 @@ import type { MailId } from './mail1';
 
 export type Trigger = 'pro_post' | 'allday_post' | 'evening_import' | 'sunday_import';
 /** OFF until Ledger says (OPS-14 (e)): "Sequences (L, B, W, P2) stay off". F1 and P1 are off too until the first list send is approved. */
-export const MAIL1_ON: Record<'L' | 'F1' | 'B' | 'W' | 'P1' | 'P2', boolean> = { L: false, F1: false, B: false, W: false, P1: false, P2: false };
+export const MAIL1_ON: Record<'L' | 'N1' | 'F1' | 'B' | 'W' | 'P1' | 'P2', boolean> = { L: false, N1: false, F1: false, B: false, W: false, P1: false, P2: false };
 
 export interface Recipient {
   /** An opaque key, never an address. */
@@ -23,10 +23,10 @@ export interface Recipient {
   /** Email settings: daily | weekly | stop. Weekly gets only P2 / the Sunday mail; stop gets nothing. */
   cadence: 'daily' | 'weekly' | 'stop';
   sentToday: number;
-  /** Lead: days since the last click (null = never sent yet); the next L in rotation (1..7); L7 already sent as the farewell. */
+  /** Lead: days since the last click (null = never sent yet); the next L in rotation (1..7, then 8 = the first seven are sent); L7 already sent as the farewell. */
   daysSinceClick?: number | null; nextL?: number; farewellSent?: boolean;
-  /** Free: the day (1..) of the member's Pro week, or null; when it ended; days since the last benefit email; the next B (1..6). */
-  proWeekDay?: number | null; proWeekLastDay?: boolean; proWeekEndedYesterday?: boolean; daysSinceBenefit?: number; nextB?: number;
+  /** Free: the day (1..) of the member's Pro week, or null; when it ended; hours since the last benefit email; the next B (1..6); whether they logged a play or track a number this week; a tracked number drawn today. */
+  proWeekDay?: number | null; proWeekLastDay?: boolean; proWeekEndedYesterday?: boolean; hoursSinceBenefit?: number; nextB?: number; didSomething?: boolean; trackedDrawn?: boolean;
 }
 export interface PlannedSend { key: string; id: MailId }
 export interface DayPlan { sends: PlannedSend[]; skipped: { key: string; why: string }[]; stopped: boolean; report: string[] }
@@ -47,10 +47,14 @@ export function pickFor(r: Recipient, trigger: Trigger, day: string, on = MAIL1_
     const quiet = r.daysSinceClick ?? 0;
     if (quiet >= 30) return r.farewellSent ? { id: null, why: 'taper: stopped after L7' } : { id: 'L7' };
     if (quiet >= 14 && ![2, 5].includes(dowET(day))) return { id: null, why: 'taper: Tuesday and Friday only' };
-    const n = Math.min(7, Math.max(1, r.nextL ?? 1));
+    // CTA-2 item 7: one a day for the first seven, then twice a week.
+    if ((r.nextL ?? 1) > 7) return [2, 5].includes(dowET(day)) ? { id: 'D1' } : { id: null, why: 'after the first seven: Tuesday and Friday only' };
+    const n = Math.max(1, r.nextL ?? 1);
     return { id: `L${n}` as MailId };
   }
-  // evening_import: Pro-week mail replaces benefit mail while the week runs (and the day after it ends).
+  // evening_import: a tracked number drawn comes first, Free or Pro. It sells nothing.
+  if (r.trackedDrawn && r.kind !== 'lead' && on.N1) return { id: 'N1' };
+  // Pro-week mail replaces benefit mail while the week runs (and the day after it ends).
   if (r.kind !== 'free') return { id: null, why: 'evening mail: Free only' };
   if (r.proWeekEndedYesterday) return on.W ? { id: 'W8' } : { id: null, why: 'W off' };
   if (r.proWeekDay != null) {
@@ -60,7 +64,8 @@ export function pickFor(r: Recipient, trigger: Trigger, day: string, on = MAIL1_
     return w ? { id: w } : { id: null, why: 'Pro week: no mail today (benefit mail suppressed)' };
   }
   if (!on.B) return { id: null, why: 'B off' };
-  if ((r.daysSinceBenefit ?? 3) < 3) return { id: null, why: 'benefit mail: every third day' };
+  if ((r.hoursSinceBenefit ?? 72) < 72) return { id: null, why: 'benefit mail: at most every 72 hours' };
+  if (!r.didSomething) return { id: null, why: 'benefit mail: only after something the member did' };
   return { id: `B${Math.min(6, Math.max(1, r.nextB ?? 1))}` as MailId };
 }
 

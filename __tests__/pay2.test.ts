@@ -8,7 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import { PAY_COPY, PAYMENTS_LIVE_PAGES, cryptoUrl } from '@/constants/payCopy';
 import { PAYMENTS_LIVE } from '@/supabase/functions/_shared/payments';
-import { PRO_SITE_CHECKOUT_URL } from '@/constants/proOffer';
+import { annualLine, PRO_ANNUAL_USD, PRO_SITE_CHECKOUT_URL } from '@/constants/proOffer';
 import { PRO_WEEK_COPY } from '@/constants/proWeekCopy';
 import { buildSite } from '@/site/build';
 
@@ -32,6 +32,13 @@ describe('PAY-2', () => {
     expect(PAYMENTS_LIVE).toBe(false);
     expect(PAYMENTS_LIVE_PAGES).toBe(PAYMENTS_LIVE);   // the pages' mirror and the server switch move together
     expect(cryptoUrl(PRO_SITE_CHECKOUT_URL)).toBeNull();
+  });
+  it('CTA-2 item 8: the yearly plan is said only beside a checkout that can take it, never at the Facebook door', () => {
+    expect(annualLine(null)).toBeNull();
+    expect(annualLine('https://x.example/pay')).toBe(`Or $${PRO_ANNUAL_USD.toFixed(2)} a year: $3.75 a month, paid yearly.`);
+    for (const f of ['components/member/ProCovered.tsx', 'components/member/ProWeek.tsx']) expect(read(f)).toMatch(/\{crypto \? <Text[^\n]*annualLine\(crypto\)/);
+    const files = buildSite({ fixtures }).files;
+    for (const [f, h] of Object.entries(files) as [string, string][]) if (f.endsWith('.html')) expect([f, /paid yearly/.test(h)]).toEqual([f, false]);   // payments are off today
   });
   it('no server file reaches the member bundle: payCopy imports nothing (metro.config.js stops the build otherwise)', () => {
     expect(read('constants/payCopy.ts')).not.toMatch(/^import /m);

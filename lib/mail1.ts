@@ -12,9 +12,10 @@ import { SEARCH_SITE_HOST } from '../constants/searchSite';
 import { MEMBER_COPY } from '../constants/memberCopy';
 import { accountsFor, publicAccounts } from '../constants/social';
 import { LIST_MAIL_HOST, isListSender } from '../constants/mail';
+import { LADDER, PRO_LADDER_LINES } from '../constants/ladder';
 
-export type MailGroup = 'L' | 'F' | 'B' | 'W' | 'P';
-export type MailId = 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7' | 'F1' | 'B1' | 'B2' | 'B3' | 'B4' | 'B5' | 'B6' | 'W1' | 'W3' | 'W5' | 'W7' | 'W8' | 'P1' | 'P2';
+export type MailGroup = 'L' | 'F' | 'B' | 'W' | 'P' | 'N';
+export type MailId = 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7' | 'D1' | 'F1' | 'N1' | 'B1' | 'B2' | 'B3' | 'B4' | 'B5' | 'B6' | 'W1' | 'W3' | 'W5' | 'W7' | 'W8' | 'P1' | 'P2';
 /** PRO2 tools an email talks about. An email that needs one refuses to build until the caller says it is live. */
 export type MailFeature = 'tracking' | 'search_all' | 'my_states' | 'history_tools' | 'checklist';
 export type Door = 'signIn' | 'app' | 'proSheet' | 'record' | 'freeGroup' | 'proFacebook' | 'track' | 'states' | 'search';
@@ -40,6 +41,12 @@ export interface MailCtx {
   proAt?: string; freeAt?: string;
   /** Today's Midday board (B1). */
   middayToday?: string[];
+  /** CTA-2 item 7: the reader's state's latest midday number, for the daily subject. Left out when the state has none on file. */
+  midday?: { code: string; number: string; date: string };
+  /** B mail is tied to something the member did: their own counts for the last 7 days. With nothing done there is no mail. */
+  did?: { plays: number; tracked: number };
+  /** N1: the tracked number, and the draw it was drawn in. */
+  drawn?: { n: string; as: string; state: string; draw: string; date: string };
   tracked?: number; paused?: number;
   /** Pro week: its end, YYYY-MM-DD (Eastern), and the steps done of 5 (W1). */
   proWeekEnds?: string; stepsDone?: number;
@@ -82,10 +89,15 @@ type Block =
   | { k: 'list'; items: string[] }
   | { k: 'steps' }                          // "{n} of 5 done" + the open steps as links
   | { k: 'week' } | { k: 'theirs' }
+  | { k: 'result' }                         // the state's latest midday number, with its date
+  | { k: 'did' }                            // what the member did this week, first in every B mail
+  | { k: 'drawn' }                          // N1: the draw of a tracked number
   | { k: 'paused' };                        // B mail's first line when {paused} > 0
 interface Def {
   id: MailId; group: MailGroup; subject: string; pre: string; h1?: string; blocks: Block[];
   button: [string, Door]; second?: [string, Door]; needs?: MailFeature[]; proWeekOnly?: true; stateFallback?: { subject?: string; button?: string };
+  /** The daily subject (CTA-2 item 7), used when the state's midday number is in hand and no older than yesterday. */
+  daily?: string;
 }
 
 const LEAD_SECOND: [string, Door] = ['Prefer Facebook? Join the Free group.', 'freeGroup'];
@@ -114,25 +126,31 @@ export const MAIL1: readonly Def[] = [
     blocks: [{ k: 'list', items: ['1. Six signals are posted each morning, before the first draw.', '2. After each draw, every number is checked against what was drawn.', '3. Each number is stamped match or no match, and the stamp stays on the record.'] }, { k: 'p', t: "Today's board:" }, { k: 'lead' }],
     button: ['See it for yourself', 'signIn'], second: LEAD_SECOND },
   { id: 'L7', group: 'L', subject: 'You asked for the board. Here is all of it.', pre: 'Free and Pro, side by side.',
-    blocks: [{ k: 'lead' }, { k: 'p', t: 'FREE: the All-Day six each morning, results for your state, three tracked numbers.' }, { k: 'p', t: 'PRO, {price}: all three boards before the draw, every state, unlimited tracking, full history.' }, { k: 'p', t: '§PROWEEK Your first week is Pro. No card.' }],
+    blocks: [{ k: 'lead' }, { k: 'p', t: 'FREE: the All-Day six each morning, results for your state, three tracked numbers, the last 7 days of your own log.' }, { k: 'p', t: `PRO, {price}: your whole log, up to ${LADDER.trackedPro} tracked numbers in any state, search in every state with the full history, and all three boards before the draw.` }, { k: 'p', t: '§PROWEEK Your first week is Pro. No card.' }],
     button: ['Log in free', 'signIn'], second: LEAD_SECOND },
+  // After the first seven (CTA-2 item 7): Tuesday and Friday. "Today's board is up", not "six inside": a lead's mail shows one of the six.
+  { id: 'D1', group: 'L', subject: "Today's board is up. One number is open.", pre: 'The other five open when you log in. Free.', daily: "{ST}: {midday} midday. Today's board is up.",
+    blocks: [{ k: 'result' }, { k: 'lead' }], button: ["Open today's six", 'signIn'], second: LEAD_SECOND },
   // GROUP F: Free members.
-  { id: 'F1', group: 'F', subject: 'All-Day board, {weekday} {date}', pre: 'Six signals, posted before the draw.',
-    blocks: [{ k: 'today' }, { k: 'p', t: "Yesterday's six:" }, { k: 'yesterday' }, { k: 'p', t: 'Midday and Evening opened to Pro at {proAt} this morning.' }],
+  { id: 'F1', group: 'F', subject: 'All-Day board, {weekday} {date}', pre: 'Six signals, posted before the draw.', daily: "{ST}: {midday} midday. Today's six inside.",
+    blocks: [{ k: 'result' }, { k: 'today' }, { k: 'p', t: "Yesterday's six:" }, { k: 'yesterday' }, { k: 'p', t: 'Midday and Evening opened to Pro at {proAt} this morning.' }],
     button: ['Open the app', 'app'] },
-  // BENEFIT MAIL (Free), every third day after the evening import.
+  // CTA-2 item 7, "Tell me when my number draws", by email. Sells nothing. The subject holds no number.
+  { id: 'N1', group: 'N', subject: 'A number you track was drawn', pre: 'The state, the draw and the date are inside.', needs: ['tracking'],
+    blocks: [{ k: 'drawn' }, { k: 'p', t: DRAWN_LINE }], button: ['Open my numbers', 'track'] },
+  // BENEFIT MAIL (Free): at most every 72 hours after the evening import, and only to a member who did something (CTA-2 item 7).
   { id: 'B1', group: 'B', subject: 'Two boards went up this morning without you', pre: 'Pro read them at {proAt}. They opened to you later.',
-    blocks: [{ k: 'paused' }, { k: 'midday' }, { k: 'p', t: 'Opened to Pro at {proAt}. Opened to Free at {freeAt}. Same six signals for everyone. Pro stops waiting.' }], ...B_DOORS },
+    blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'midday' }, { k: 'p', t: 'Opened to Pro at {proAt}. Opened to Free at {freeAt}. Same six signals for everyone. Pro stops waiting.' }], ...B_DOORS },
   { id: 'B2', group: 'B', subject: 'Three numbers is a start', pre: 'Pro tracks every number you follow, in every state.', needs: ['tracking'],
-    blocks: [{ k: 'paused' }, { k: 'p', t: '{tracked} of 3 in use.' }, { k: 'p', t: 'With Pro, every number you follow is checked against every draw in every state, and waits for you when you log in. For example: "Drawn: Ohio Evening, Dec 14, any order."' }, { k: 'p', t: DRAWN_LINE }], ...B_DOORS },
+    blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'p', t: `{tracked} of ${LADDER.trackedFree} in use.` }, { k: 'p', t: 'With Pro, every number you follow is checked against every draw in every state, and waits for you when you log in. For example: "Drawn: Ohio Evening, Dec 14, any order."' }, { k: 'p', t: DRAWN_LINE }], ...B_DOORS },
   { id: 'B3', group: 'B', subject: 'One number. Every state. Back to April 9.', pre: 'Pro search does not stop at your state line.', needs: ['search_all'],
-    blocks: [{ k: 'paused' }, { k: 'p', t: 'Free: search your own state, the last 30 days. Pro: every state, back to April 9, by state, draw and date.' }, { k: 'p', t: DRAWN_LINE }], ...B_DOORS },
+    blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'p', t: `Free: search your own state, the last ${LADDER.searchDays} days. Pro: every state, back to April 9, by state, draw and date.` }, { k: 'p', t: DRAWN_LINE }], ...B_DOORS },
   { id: 'B4', group: 'B', subject: 'Six states on one sheet', pre: 'Follow where you play and where your people play.', needs: ['my_states'],
-    blocks: [{ k: 'paused' }, { k: 'p', t: 'Pro follows up to six states and puts their results on one daily sheet. Free follows one.' }], ...B_DOORS },
+    blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'p', t: 'Pro follows up to six states and puts their results on one daily sheet. Free follows one.' }], ...B_DOORS },
   { id: 'B5', group: 'B', subject: 'The whole calendar, yours to print', pre: 'Full history, calendar, print and download.', needs: ['history_tools'],
-    blocks: [{ k: 'paused' }, { k: 'p', t: "Pro keeps every month back to April 9 on the calendar, with a print view and a download of a state's month. Free keeps 30 days." }, { k: 'p', t: DRAWN_LINE }], ...B_DOORS },
+    blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'p', t: "Pro keeps every month back to April 9 on the calendar, with a print view and a download of a state's month. Free keeps 30 days." }, { k: 'p', t: DRAWN_LINE }], ...B_DOORS },
   { id: 'B6', group: 'B', subject: 'Pro is {price}', pre: 'About {cents} cents a day. Both doors inside.',
-    blocks: [{ k: 'paused' }, { k: 'list', items: ['All three boards, before the draw.', 'Track any number in every state.', 'Search every state, back to April 9.', 'Follow up to six states on one daily sheet.', 'Full history, calendar, print and download.', 'The Pro room.'] }, { k: 'p', t: '{price}. About {cents} cents a day.' }],
+    blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'list', items: PRO_LADDER_LINES.map(l => `${l}.`.replace('an alert here', 'an alert in the app')) }, { k: 'p', t: '{price}. About {cents} cents a day.' }],
     button: ['Go Pro in the app', 'proSheet'], second: ['Go Pro on Facebook', 'proFacebook'] },
   // GROUP W: Pro week guide (replaces B mail while it runs).
   { id: 'W1', group: 'W', subject: 'Your Pro week started', pre: 'Seven days. No card. Here is where to begin.', needs: ['checklist', 'tracking'],
@@ -171,6 +189,12 @@ export function mailLink(url: string, id: MailId): string {
   return s;
 }
 
+/** CTA-2 item 7: the first line of every Pro message to a Free member. null = they did nothing, and nothing goes out. */
+export function didLine(x: { plays: number; tracked: number }): string | null {
+  if (x.plays > 0) return `${x.plays} ${x.plays === 1 ? 'play' : 'plays'} logged this week.`;
+  return x.tracked > 0 ? `You track ${x.tracked} ${x.tracked === 1 ? 'number' : 'numbers'}.` : null;
+}
+
 export function buildMail(id: MailId, c: MailCtx): Mail {
   const d = MAIL1.find(x => x.id === id);
   if (!d) throw new Error(`MAIL-1: no email ${id}`);
@@ -194,10 +218,13 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
     .replace(/\{proAt\}/g, () => { if (!c.proAt) throw new Error(`MAIL-1 ${id}: the time the board went up to Pro is required`); return c.proAt; })
     .replace(/\{freeAt\}/g, () => { if (!c.freeAt) throw new Error(`MAIL-1 ${id}: the time the board opened to Free is required`); return c.freeAt; });
 
-  const subject = tok(!hasState && d.stateFallback?.subject ? d.stateFallback.subject : d.subject);
+  // "{ST}: 471 midday." is a DRAWN number, not one of ours, and only while it is fresh: yesterday's or today's.
+  const mid = c.midday && /^\d{3}$/.test(c.midday.number) && c.midday.date <= c.date && (Date.parse(c.date) - Date.parse(c.midday.date)) / 86_400_000 <= 1 ? c.midday : null;
+  const head = d.daily && mid ? `${mid.code}: ${mid.number} midday.` : '';
+  const subject = head ? d.daily!.replace('{ST}: {midday} midday.', head) : tok(!hasState && d.stateFallback?.subject ? d.stateFallback.subject : d.subject);
   const preheader = tok(d.pre);
   // No board number in any subject or preheader.
-  if (DIGITS.test(subject) || DIGITS.test(preheader)) throw new Error(`MAIL-1 ${id}: a board number in the subject or preheader`);
+  if (DIGITS.test(subject.replace(head, '')) || DIGITS.test(preheader)) throw new Error(`MAIL-1 ${id}: a board number in the subject or preheader`);
 
   const INK = '#15132E', NIGHT = '#1E1B4B', PAPER = '#F7F6FC', GOLD = '#FBBF24', LINK = '#6D28D9', SMALL = '#4A4863';
   const font = "font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
@@ -230,6 +257,9 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
       else html.push(para(tok(b.t)));
     }
     else if (b.k === 'list') { const items = b.items.map(tok); text.push(...items); html.push(`<ul style="margin:0 0 10px;padding-left:20px;${font};font-size:16px;line-height:24px;color:${INK};">${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`); }
+    else if (b.k === 'result') { if (mid) html.push(para(`${hasState ? c.state!.trim() : mid.code} midday, ${WEEKDAY(mid.date)}, ${MONDAY(mid.date)}: ${mid.number}`, 'font-weight:700;')); }
+    else if (b.k === 'did') html.push(para(didLine(need(c.did, 'what the member did this week')) ?? (() => { throw new Error(`MAIL-1 ${id}: the member did nothing this week, so there is no mail`); })(), 'font-weight:700;'));
+    else if (b.k === 'drawn') { const x = need(c.drawn, 'the draw'); html.push(para(`${x.n}: drawn ${x.as === x.n ? 'in this order' : `as ${x.as}, any order`}.`, 'font-weight:700;') + para(`${x.state} ${x.draw}, ${WEEKDAY(x.date)}, ${MONDAY(x.date)}.`)); }
     else if (b.k === 'paused') { if ((c.paused ?? 0) > 0) html.push(para(tok('You have {paused} tracked numbers paused. Pro turns them back on.'), 'font-weight:700;')); }
     else if (b.k === 'steps') {
       const done = need(c.stepsDone, 'the steps done'); if (done < 2 || done > 5) throw new Error(`MAIL-1 ${id}: steps done is 2 to 5 (1 and 2 are done on arrival)`);

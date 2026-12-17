@@ -138,7 +138,7 @@ describe('the page script', () => {
   });
   it('the web-lead answer opens the six in place, and an answer with no token still thanks the visitor as before', () => {
     const h = buildSite({ now: at('09:10'), fixtures }).pages[0].html;
-    expect(h).toContain("if(j.token&&window.hmIn){window.hmDone=sh;window.hmIn(j.token,g('data-stream'))}else sh()");
+    expect(h).toContain("if(j.token&&window.hmIn){window.hmDone=sh;window.hmIn(j.token,sl()||'')}else sh()");
   });
 });
 

@@ -20,6 +20,8 @@ export function sampleCtx(over: Partial<MailCtx> = {}): MailCtx {
       evening: [st('513'), st('094'), st('826'), st('247'), st('670'), st('358')],
     },
     proAt: '8:30 AM', freeAt: '4:30 PM', middayToday: ['061', '447', '928', '305', '712', '859'],
+    midday: { code: 'OH', number: '407', date: '2026-12-16' }, did: { plays: 3, tracked: 2 },
+    drawn: { n: '580', as: '058', state: 'Ohio', draw: 'Evening', date: '2026-12-16' },
     tracked: 2, paused: 0, proWeekEnds: '2026-12-23', stepsDone: 2,
     week: ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'].map((day, i) => ({
       day, boards: 3, matches: i === 2 ? [{ state: 'Florida', draw: 'Midday', n: '274', exact: true }] : i === 5 ? [{ state: 'Texas', draw: 'Evening', n: '729', exact: false }] : [],

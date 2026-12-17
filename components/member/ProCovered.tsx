@@ -21,7 +21,7 @@ import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpaci
 import Lock from 'lucide-react-native/dist/esm/icons/lock';
 import X from 'lucide-react-native/dist/esm/icons/x';
 import { useTheme, type ColorTokens } from '@/lib/theme';
-import { PRO_PRICE_DISPLAY, PRO_PRICE_USD, PRO_SITE_CHECKOUT_URL, SOCIAL_PRO_URL } from '@/constants/proOffer';
+import { annualLine, PRO_PRICE_DISPLAY, PRO_PRICE_USD, PRO_SITE_CHECKOUT_URL, SOCIAL_PRO_URL } from '@/constants/proOffer';
 import { MEMBER_COPY as M } from '@/constants/memberCopy';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { claimFacebook, getSession } from '@/lib/memberAuth';
@@ -174,6 +174,8 @@ export function ProBlock({ origin, bare, short, top }: { origin: ProOrigin; bare
           <Text style={s.textBtnText}>{PRO_COPY.site}</Text>
         </TouchableOpacity>
       ) : null}
+      {/* CTA-2 item 8: the yearly plan, only beside a checkout that can take it. Never on the Facebook door. */}
+      {crypto ? <Text style={[s.perDay, { textAlign: 'center' }]}>{annualLine(crypto)}</Text> : null}
       {/* Ledger 12/16 11:02 PM A4: the plain lines, small, under the button. */}
       <PlainLines />
       {/* PAY-2 item 2: a Facebook subscriber becomes Pro through the roster. */}

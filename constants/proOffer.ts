@@ -17,6 +17,12 @@
 export const PRO_PRICE_USD = 4.99;
 /** Captions and prose. */
 export const PRO_PRICE_DISPLAY = '$4.99/mo';
+/** CTA-2 item 8 (Ledger 12/16 11:13 PM): the yearly plan. Never offered through Facebook; the pages name it only where a checkout can take it. */
+export const PRO_ANNUAL_USD = 44.99;
+/** The line, or null while there is no such checkout. `checkout` is cryptoUrl(...) today, and the card checkout later. */
+export function annualLine(checkout: string | null): string | null {
+  return checkout ? `Or $${PRO_ANNUAL_USD.toFixed(2)} a year: $${(PRO_ANNUAL_USD / 12).toFixed(2)} a month, paid yearly.` : null;
+}
 /** MKT-95 A1: the day the price changed. New subscribers pay it from this day; existing ones from their first renewal after it. */
 export const PRO_PRICE_CHANGE_DATE = '2026-12-12';
 /** Cards and endcards. */

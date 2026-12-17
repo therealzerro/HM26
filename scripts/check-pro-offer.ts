@@ -21,7 +21,7 @@
 import { execSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import {
-  RETIRED_PRICE_RES, STALE_PRO_LINK_RES, FB_SIGNUP_URL_RE, PRO_PRICE_USD, PRO_OFFER_CONFIG,
+  RETIRED_PRICE_RES, STALE_PRO_LINK_RES, FB_SIGNUP_URL_RE, PRO_ANNUAL_USD, PRO_PRICE_USD, PRO_OFFER_CONFIG,
 } from '../constants/proOffer';
 
 export interface OfferFinding { file: string; line: number; rule: string; text: string }
@@ -43,7 +43,7 @@ const STORE_PRODUCT_FILES = ['app/paywall.tsx', 'app/(tabs)/account.tsx', 'app/(
 /** A line may carry this marker to record a dated, historical statement in a living doc. */
 const HISTORY_MARK = /\(history\)|<!-- history -->/i;
 
-const CURRENT_PRICE_RE = new RegExp(`\\$\\s?${String(PRO_PRICE_USD).replace('.', '\\.')}(?!\\d)`);
+const CURRENT_PRICE_RE = new RegExp(`\\$\\s?(?:${String(PRO_PRICE_USD).replace('.', '\\.')}|${String(PRO_ANNUAL_USD).replace('.', '\\.')})(?!\\d)`);
 
 export function scanProOffer(root = process.cwd()): OfferFinding[] {
   const tracked = execSync('git ls-files', { cwd: root, maxBuffer: 64 * 1024 * 1024 }).toString().split('\n').filter(Boolean);

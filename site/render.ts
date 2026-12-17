@@ -29,6 +29,7 @@ import { STATS_CSS, MIN_DRAWS, NOT_ENOUGH, count, digitsTable, pairsTable } from
 import { BOLT, LOCK, SYMBOLS, V3_CSS, V3_JS } from './v3';
 import { releaseInstant } from './data';
 import { PAY_COPY, cryptoUrl } from '../constants/payCopy';
+import { annualLine } from '../constants/proOffer';
 import { SEARCH, SEARCH_QUESTIONS, akaOf, leadOf, partOf } from './keywords';
 
 export interface Page { path: string; html: string; type: PageType; index: boolean; sample?: boolean; title: string; description: string; /** ISO instant or date of the page's own data (sitemap lastmod). */ lastmod?: string }
@@ -145,6 +146,8 @@ const JS = `document.documentElement.classList.add('js');(function(){var d=docum
 // only outside script and loads when the visitor first touches the field, never with the page.
 const LEAD = {
   // MKT-111 (Ledger 2026-12-15): the field under the board card. Words are Ledger's.
+  /** CTA-2 item 7: asked once, optional, only where the page is not a state's own. */
+  state: 'Your state (optional)', stateNone: 'Choose',
   field: 'Email address', button: 'Open all six, free', consent: CONSENT_TEXT,
   small: 'No password. No card.', // Ledger 12/15 2:57 PM: the consent line already says "Unsubscribe any time."; say it once
   door: 'or join the free group on Facebook',
@@ -194,7 +197,9 @@ export function emailBox(ctx: Ctx, page: SourcePage, type: PageType, o: { stream
 ${app ? `<p class="agn wl small"><a href="${esc(app)}">${LEAD.again}</a></p>\n` : ''}<form class="leadf" data-lead="${page}"${o.stream ? ` data-stream="${esc(o.stream.slug)}" data-mo="${esc(JSON.stringify(momentsOf(ctx, o.stream)))}"` : ''} data-consent="${CONSENT_VERSION}" data-ep="${esc(SITE.lead.endpoint)}" data-key="${esc(SITE.lead.siteKey)}" data-bad="${esc(LEAD.bad)}" data-fail="${esc(LEAD.fail)}" novalidate>${o.stream ? '\n<p class="moh" hidden></p><p class="mop small" hidden></p>' : ''}
 <label for="lead-e">${LEAD.field}</label>
 <input id="lead-e" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
-<div data-ts></div>
+${o.stream ? '' : `<label for="lead-s">${LEAD.state}</label>
+<select id="lead-s"><option value="">${LEAD.stateNone}</option>${[...STREAMS].sort((a, b) => a.name.localeCompare(b.name)).map(x => `<option value="${esc(x.slug)}">${esc(x.name)}</option>`).join('')}</select>
+`}<div data-ts></div>
 <button class="${cls}" data-hero-btn type="submit">${LEAD.button}</button>
 <p class="lead-msg" role="alert" hidden></p>
 ${o.door ? '' : `<p class="door2 small"><a href="${fb}" rel="noopener">${LEAD.door}</a></p>\n`}</form>
@@ -202,7 +207,7 @@ ${o.door ? '' : `<p class="door2 small"><a href="${fb}" rel="noopener">${LEAD.do
 <p class="note small lcons">${esc(LEAD.consent)} ${LEAD.small}</p>
 <p class="lead-done" role="status" tabindex="-1" hidden>${esc(LEAD.done)}</p></div>`;
 }
-const LEAD_JS = String.raw`(function(){var d=document,f=d.querySelector('form[data-lead]');if(!f||!window.fetch)return;var g=function(n){return f.getAttribute(n)||''},ep=g('data-ep'),key=g('data-key'),box=f.querySelector('[data-ts]'),msg=f.querySelector('.lead-msg'),done=f.parentNode.querySelector('.lead-done'),btn=f.querySelector('button'),inp=f.querySelector('input'),tok='',wid=null,want=false,q='';try{q=new URLSearchParams(location.search).get('src')||''}catch(e){}var src=/^[A-Za-z0-9_]{1,24}$/.test(q)?q:'';function say(t){msg.textContent=t;msg.hidden=!t}function load(){if(!key||window.hmTs)return;window.hmTs=function(){wid=window.turnstile.render(box,{sitekey:key,callback:function(t){tok=t;if(want){want=false;send()}},'expired-callback':function(){tok=''},'error-callback':function(){tok='';if(want){want=false;btn.disabled=false;say(g('data-fail'))}}})};var s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=hmTs&render=explicit';s.async=true;s.onerror=function(){if(want){want=false;btn.disabled=false;say(g('data-fail'))}};d.head.appendChild(s)}function send(){btn.disabled=true;fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:inp.value.trim(),page:g('data-lead'),stream:g('data-stream')||null,src:src||g('data-mt')||null,consent:g('data-consent'),token:tok})}).then(function(r){return r.json()}).then(function(j){btn.disabled=false;if(j&&j.ok){f.hidden=true;var sh=function(){done.hidden=false;done.focus()};if(j.token&&window.hmIn){window.hmDone=sh;window.hmIn(j.token,g('data-stream'))}else sh()}else{say(j&&j.error==='email'?g('data-bad'):g('data-fail'));tok='';if(window.turnstile&&wid!==null)window.turnstile.reset(wid)}}).catch(function(){btn.disabled=false;say(g('data-fail'))})}inp.addEventListener('focus',load);f.addEventListener('submit',function(e){e.preventDefault();say('');if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(inp.value.trim())){say(g('data-bad'));return}if(!ep||!key){say(g('data-fail'));return}if(tok){send()}else{want=true;btn.disabled=true;load()}})})();`;
+const LEAD_JS = String.raw`(function(){var d=document,f=d.querySelector('form[data-lead]');if(!f||!window.fetch)return;var g=function(n){return f.getAttribute(n)||''},ep=g('data-ep'),key=g('data-key'),box=f.querySelector('[data-ts]'),msg=f.querySelector('.lead-msg'),done=f.parentNode.querySelector('.lead-done'),btn=f.querySelector('button'),inp=f.querySelector('input'),se=f.querySelector('select'),tok='',wid=null,want=false,q='';try{q=new URLSearchParams(location.search).get('src')||''}catch(e){}var src=/^[A-Za-z0-9_]{1,24}$/.test(q)?q:'';function say(t){msg.textContent=t;msg.hidden=!t}function sl(){return g('data-stream')||(se&&se.value)||null}function load(){if(!key||window.hmTs)return;window.hmTs=function(){wid=window.turnstile.render(box,{sitekey:key,callback:function(t){tok=t;if(want){want=false;send()}},'expired-callback':function(){tok=''},'error-callback':function(){tok='';if(want){want=false;btn.disabled=false;say(g('data-fail'))}}})};var s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=hmTs&render=explicit';s.async=true;s.onerror=function(){if(want){want=false;btn.disabled=false;say(g('data-fail'))}};d.head.appendChild(s)}function send(){btn.disabled=true;fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:inp.value.trim(),page:g('data-lead'),stream:sl(),src:src||g('data-mt')||null,consent:g('data-consent'),token:tok})}).then(function(r){return r.json()}).then(function(j){btn.disabled=false;if(j&&j.ok){f.hidden=true;var sh=function(){done.hidden=false;done.focus()};if(j.token&&window.hmIn){window.hmDone=sh;window.hmIn(j.token,sl()||'')}else sh()}else{say(j&&j.error==='email'?g('data-bad'):g('data-fail'));tok='';if(window.turnstile&&wid!==null)window.turnstile.reset(wid)}}).catch(function(){btn.disabled=false;say(g('data-fail'))})}inp.addEventListener('focus',load);f.addEventListener('submit',function(e){e.preventDefault();say('');if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(inp.value.trim())){say(g('data-bad'));return}if(!ep||!key){say(g('data-fail'));return}if(tok){send()}else{want=true;btn.disabled=true;load()}})})();`;
 
 // ── Links and asks ──────────────────────────────────────────────────────────
 function freeUrl(ctx: Ctx, type: PageType, id: string): string {
@@ -231,7 +236,8 @@ export function payDoors(ctx: Ctx, campaign: string, place: PageType = 'pro', cl
   const link = ctx.data.config.social_pro_url, crypto = cryptoUrl(SITE.siteDoors.proCheckoutUrl);
   return `${link ? `<a class="${cls}" href="${esc(withUtm(link, place, campaign))}" rel="noopener">${esc(PAY_COPY.main)}</a>
 <p class="note small">${esc(PAY_COPY.cardLine)}</p>` : ''}${crypto ? `
-<p class="center"><a class="tlink" href="${esc(crypto)}">${esc(PAY_COPY.crypto)}</a></p>` : ''}`;
+<p class="center"><a class="tlink" href="${esc(crypto)}">${esc(PAY_COPY.crypto)}</a></p>
+<p class="note small">${esc(annualLine(crypto)!)}</p>` : ''}`;
 }
 export function proDoors(ctx: Ctx, level: 'h1' | 'h2' = 'h2'): string {
   const price = ctx.data.config.pro_price_display;

@@ -10,8 +10,8 @@ const IDS = MAIL1.map(d => d.id);
 const strip = (h: string) => h.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&middot;|&#9889;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"');
 
 describe('MAIL-1: the set', () => {
-  it('21 emails, as the order lists them (L1-L7, F1, B1-B6, W1/3/5/7/8, P1, P2)', () => {
-    expect(IDS).toEqual(['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'F1', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'W1', 'W3', 'W5', 'W7', 'W8', 'P1', 'P2']);
+  it('23 emails: the order\'s 21, and D1 and N1 of CTA-2 item 7 (L1-L7, F1, B1-B6, W1/3/5/7/8, P1, P2)', () => {
+    expect(IDS).toEqual(['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'D1', 'F1', 'N1', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'W1', 'W3', 'W5', 'W7', 'W8', 'P1', 'P2']);
   });
   it.each(IDS)('%s: lint clean (site copy law, headline rule on subject, preheader and heading; R-A/R-B)', id => {
     const m = buildMail(id as MailId, sampleCtx());
@@ -29,9 +29,9 @@ describe('MAIL-1: the set', () => {
   });
   it.each(IDS)('%s: no board number in the subject or preheader; no match total in subject, preheader or heading', id => {
     const m = buildMail(id as MailId, sampleCtx());
-    for (const t of [m.subject, m.preheader]) { expect(t).not.toMatch(/\b\d{3}\b|\b\d-\d-\d\b/); expect(t).not.toMatch(/\d+\s+(match|matches|of \d)/i); }
+    for (const t of [m.subject.replace(/^OH: 407 midday\./, ''), m.preheader]) { expect(t).not.toMatch(/\b\d{3}\b|\b\d-\d-\d\b/); expect(t).not.toMatch(/\d+\s+(match|matches|of \d)/i); }
   });
-  it.each(IDS.filter(i => i.startsWith('L')))('%s: lead mail never holds numbers 2 to 6 of an ungraded board', id => {
+  it.each(IDS.filter(i => i.startsWith('L') || i === 'D1'))('%s: lead mail never holds numbers 2 to 6 of an ungraded board', id => {
     const c = sampleCtx({ proWeekOpen: true });
     const m = buildMail(id as MailId, c);
     for (const n of c.today!.numbers.slice(1)) { expect(strip(m.html)).not.toMatch(new RegExp(`\\b${n}\\b`)); expect(m.text).not.toMatch(new RegExp(`\\b${n}\\b`)); }
@@ -62,6 +62,22 @@ describe('MAIL-1: the set', () => {
     expect(buildMail('F1', sampleCtx({ proAt: '9:12 AM' })).text).toContain('9:12 AM');
     expect(() => buildMail('B1', sampleCtx({ proAt: undefined }))).toThrow(/Pro is required|went up to Pro/);
   });
+  it('CTA-2 item 7: the daily subject carries the state and its midday number, only while fresh', () => {
+    expect(buildMail('F1', sampleCtx()).subject).toBe("OH: 407 midday. Today's six inside.");
+    expect(buildMail('F1', sampleCtx()).text).toContain('Ohio midday, Wednesday, Dec 16: 407');
+    expect(buildMail('D1', sampleCtx()).subject).toBe("OH: 407 midday. Today's board is up.");
+    for (const midday of [undefined, { code: 'OH', number: '407', date: '2026-12-14' }, { code: 'OH', number: '407', date: '2026-12-18' }]) {
+      expect(buildMail('F1', sampleCtx({ midday })).subject).toBe('All-Day board, Thursday Dec 17');
+      expect(buildMail('F1', sampleCtx({ midday })).text).not.toContain('407');
+    }
+  });
+  it('CTA-2 item 7: every Pro message opens with what the member did, and refuses without it', () => {
+    for (const id of ['B1', 'B2', 'B3', 'B4', 'B5', 'B6'] as MailId[]) {
+      expect(buildMail(id, sampleCtx()).text.split('\n')[2]).toBe('3 plays logged this week.');
+      expect(() => buildMail(id, sampleCtx({ did: { plays: 0, tracked: 0 } }))).toThrow(/did nothing/);
+    }
+    expect(buildMail('B6', sampleCtx({ did: { plays: 0, tracked: 1 } })).text).toContain('You track 1 number.');
+  });
   it('the state fallback; paused line first in B mail only when paused > 0; no countdown in W mail', () => {
     expect(buildMail('L3', sampleCtx({ state: null })).subject).toBe("Your state's results, the way you already read them");
     expect(buildMail('B6', sampleCtx({ paused: 4 })).text).toContain('You have 4 tracked numbers paused. Pro turns them back on.');
@@ -82,7 +98,7 @@ describe('MAIL-1: nothing sends', () => {
 });
 
 describe('MAIL-1: the trigger plan', () => {
-  const on = { L: true, F1: true, B: true, W: true, P1: true, P2: true };
+  const on = { L: true, N1: true, F1: true, B: true, W: true, P1: true, P2: true };
   const lead = (o: Partial<Recipient> = {}): Recipient => ({ key: 'a', kind: 'lead', cadence: 'daily', sentToday: 0, daysSinceClick: 0, nextL: 3, ...o });
   it('every sequence is OFF until Ledger says', () => {
     expect(Object.values(MAIL1_ON).every(v => v === false)).toBe(true);
@@ -100,14 +116,25 @@ describe('MAIL-1: the trigger plan', () => {
     expect(pickFor(lead({ daysSinceClick: 30 }), 'allday_post', '2026-12-17', on).id).toBe('L7');
     expect(pickFor(lead({ daysSinceClick: 31, farewellSent: true }), 'allday_post', '2026-12-17', on).id).toBeNull();
   });
-  it('W mail suppresses B mail while the Pro week runs; W8 the day after; B every third day otherwise', () => {
-    const free = (o: Partial<Recipient>): Recipient => ({ key: 'f', kind: 'free', cadence: 'daily', sentToday: 0, daysSinceBenefit: 5, nextB: 2, ...o });
+  it('W mail suppresses B mail while the Pro week runs; W8 the day after; B at most every 72 hours, only after something the member did', () => {
+    const free = (o: Partial<Recipient>): Recipient => ({ key: 'f', kind: 'free', cadence: 'daily', sentToday: 0, hoursSinceBenefit: 96, didSomething: true, nextB: 2, ...o });
     expect(pickFor(free({ proWeekDay: 1 }), 'evening_import', '2026-12-17', on).id).toBe('W1');
     expect(pickFor(free({ proWeekDay: 2 }), 'evening_import', '2026-12-17', on).id).toBeNull();
     expect(pickFor(free({ proWeekDay: 6, proWeekLastDay: true }), 'evening_import', '2026-12-17', on).id).toBe('W7');
     expect(pickFor(free({ proWeekEndedYesterday: true }), 'evening_import', '2026-12-17', on).id).toBe('W8');
     expect(pickFor(free({}), 'evening_import', '2026-12-17', on).id).toBe('B2');
-    expect(pickFor(free({ daysSinceBenefit: 1 }), 'evening_import', '2026-12-17', on).id).toBeNull();
+    expect(pickFor(free({ hoursSinceBenefit: 71 }), 'evening_import', '2026-12-17', on).id).toBeNull();
+  });
+  it('CTA-2 item 7: a lead gets one a day for seven days, then Tuesday and Friday', () => {
+    expect(pickFor(lead({ nextL: 7 }), 'allday_post', '2026-12-17', on).id).toBe('L7');
+    expect(pickFor(lead({ nextL: 8 }), 'allday_post', '2026-12-17', on).id).toBeNull();   // Thursday
+    expect(pickFor(lead({ nextL: 8 }), 'allday_post', '2026-12-18', on).id).toBe('D1');   // Friday
+  });
+  it('CTA-2 item 7: no Pro message without something done; a drawn tracked number goes first, Free and Pro', () => {
+    const p = (o: Partial<Recipient>): Recipient => ({ key: 'f', kind: 'free', cadence: 'daily', sentToday: 0, hoursSinceBenefit: 96, ...o });
+    expect(pickFor(p({}), 'evening_import', '2026-12-17', on).id).toBeNull();
+    expect(pickFor(p({ didSomething: true }), 'evening_import', '2026-12-17', on).id).toBe('B1');
+    for (const kind of ['free', 'pro'] as const) expect(pickFor(p({ kind, trackedDrawn: true, didSomething: true }), 'evening_import', '2026-12-17', on).id).toBe('N1');
   });
   it('a missed day is skipped, never sent late; the list stops at the cap and queues nothing', () => {
     expect(planRun('allday_post', '2026-12-16', '2026-12-17', [lead()], 0, on).sends).toEqual([]);

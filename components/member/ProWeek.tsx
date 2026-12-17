@@ -8,7 +8,7 @@
 import React, { useSyncExternalStore } from 'react';
 import { Linking, Text, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '@/lib/theme';
-import { PRO_SITE_CHECKOUT_URL, SOCIAL_PRO_URL } from '@/constants/proOffer';
+import { annualLine, PRO_SITE_CHECKOUT_URL, SOCIAL_PRO_URL } from '@/constants/proOffer';
 import { PAY_COPY, cryptoUrl } from '@/constants/payCopy';
 import { PRO_WEEK_COPY as W } from '@/constants/proWeekCopy';
 import { getProWeek, isProWeekFirstDay, isProWeekLastDay, proWeekEndedLine, proWeekHeader, subscribeProWeek } from '@/lib/proWeek';
@@ -49,6 +49,7 @@ export function ProWeekLastDay({ todayEt, inset = 16 }: { todayEt: string; inset
           <Text style={{ color: colors.gold, fontSize: 15, textDecorationLine: 'underline' }}>{PAY_COPY.crypto}</Text>
         </TouchableOpacity>
       ) : null}
+      {crypto ? <Text style={{ color: colors.textSecondary, fontSize: 14, textAlign: 'center' }}>{annualLine(crypto)}</Text> : null}
       <PlainLines />
     </View>
   );

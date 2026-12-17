@@ -432,6 +432,16 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Samples:** 11 kinds rendered (allday_pro/free/public, midday/evening free+pro, verify_reel, verify_public, verify_midday, record_public). Sheets: `docs/reel_web_02/all_kinds_last_card.png`, `all_kinds_app_beat.png`.
 - **LEDGER CHECK:** "18+ only." wording; Pro room caption without the offer; Free group and Pro links leave the caption (one link); IG/YT texts carry no block; the old end-card overlay removed; the beat is cropped to the rows.
 
+### CTA-2 item 7 (the rest) AND item 8 (2026-12-17) — BUILT ON `day-1217`, NOTHING SENT, NOTHING PUBLISHED
+- **State at sign-up:** one optional list in the site's email box, on pages that are not a state's own. A state page sends its own state, as before. The join page already asked.
+- **Daily subject:** "{ST}: {midday number} midday. Today's six inside." on F1. The number is a drawn one, yesterday's or today's, and the mail's first line gives its date; with none on file the old subject stands. The number is the newest midday at sending, so a morning mail carries yesterday's.
+- **Leads:** one a day for the first seven (L1 to L7), then D1 on Tuesday and Friday. D1 says "Today's board is up", not "six inside": a lead's mail shows one of the six.
+- **N1, "A number you track was drawn":** Free and Pro, after the evening import, before any other evening mail. Sells nothing.
+- **Pro messages to Free (B1 to B6):** at most every 72 hours, only to a member who logged a play or tracks a number this week, and that fact is the first line. The builder refuses without it. B6 named tools that do not exist (six states on one sheet, print, download); it now reads the ladder's lines.
+- Every sequence is still off in `MAIL1_ON`. `mail1.test.ts`; previews `docs/mail1/`.
+- **Price:** $4.99 stays. The yearly plan ($44.99, "$3.75 a month, paid yearly") is drawn only beside a checkout that can take it, so it shows nowhere today, and never at the Facebook door. `PASS_CATALOG` stays empty: lengths and prices there are the operator's. The $6.99 test is a plan only: `docs/plans/CTA2_PRICE_TEST.md`.
+- LEDGER CHECK: D1's subject and days; N1's words; the yearly line.
+
 ### CTA-2 item 6 — WORDS BY MOMENT ON THE STATE PAGES (2026-12-17) — BUILT ON `day-1217`, NOT PUBLISHED
 - The state page's email box follows the visitor's clock in Eastern (`momentsOf`, `MOMENT_JS` in `site/render.ts`; first draw from the state's own times, `drawSpanET`). Before the first draw, with today's board on the page: "See today's six for {state}", and "Cash 3 six" where the game is Cash 3. The graded record's button is "Get tomorrow's board before the draw" (free account).
 - **"Email me {state} results" and "Get last night's results" are written but wait for `LIST_MAIL_LIVE`:** they promise an email and none is sent yet (STAT-01). Until then those hours keep the standing words.

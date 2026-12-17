@@ -1,15 +1,15 @@
 /**
- * postingReminder — MKT-96: the device side of the 9:15 AM ET alert.
+ * postingReminder — MKT-96: the device side of the 10:00 AM ET alert.
  *
  * NATIVE (a build with expo-notifications): the next 14 days each get one local
- * notification at 9:15 AM ET. Every time Admin is open the set is re-laid, and
+ * notification at 10:00 AM ET. Every time Admin is open the set is re-laid, and
  * today's is dropped once a hand-off is logged — that is the "cancelled when a
  * hand-off is logged" half of the ruling. No server, no push token.
  *
  * WEB (how the operator reaches Admin today): a browser cannot fire with the
- * tab closed. Two things instead: a browser notification at 9:15 while the tab
+ * tab closed. Two things instead: a browser notification at 10:00 while the tab
  * is open, and a calendar file (lib/postingAlert buildReminderIcs) that puts a
- * daily 9:15 ET alarm on the phone itself.
+ * daily 10:00 ET alarm on the phone itself.
  */
 import { Platform } from 'react-native';
 import { storage } from '@/lib/storage';
@@ -17,7 +17,7 @@ import { getTodayET } from '@/lib/dateUtils';
 import { buildReminderIcs, nextAlertInstants, REMINDER_BODY, REMINDER_TITLE } from '@/lib/postingAlert';
 
 const ENABLED_KEY = 'posting_reminder_enabled_v1';
-const ID_PREFIX = 'posting-alert-0915-';
+const ID_PREFIX = 'posting-alert-0915-'; // kept from the 9:15 days: it is how reminders already laid on a device are found and cancelled
 const DAYS_AHEAD = 14;
 const CHANNEL = 'posting-alert';
 
@@ -63,7 +63,7 @@ export async function disableReminder(): Promise<void> {
 }
 
 /**
- * Re-lay the native reminders: cancel ours, schedule the next 14 at 9:15 ET,
+ * Re-lay the native reminders: cancel ours, schedule the next 14 at 10:00 ET,
  * leaving today's out when something is already handed off. No-op on web and
  * when the reminder is off. Safe to call often.
  */
@@ -86,13 +86,13 @@ export async function syncReminder(handedOffToday: boolean): Promise<number> {
   return instants.length;
 }
 
-/** Web, tab open: one browser notification. The caller decides when (9:15, nothing handed off). */
+/** Web, tab open: one browser notification. The caller decides when (10:00, nothing handed off). */
 export function fireWebReminder(): boolean {
   if (Platform.OS !== 'web' || reminderSupport() !== 'web-notify' || window.Notification.permission !== 'granted') return false;
   try { new window.Notification(REMINDER_TITLE, { body: REMINDER_BODY, tag: ID_PREFIX + getTodayET() }); return true; } catch { return false; }
 }
 
-/** Web: hand the phone a calendar file with the daily 9:15 ET alarm. */
+/** Web: hand the phone a calendar file with the daily 10:00 ET alarm. */
 export function downloadReminderCalendar(): boolean {
   if (Platform.OS !== 'web' || typeof document === 'undefined') return false;
   const blob = new Blob([buildReminderIcs(getTodayET())], { type: 'text/calendar;charset=utf-8' });

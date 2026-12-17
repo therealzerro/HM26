@@ -2,12 +2,12 @@
  * PostingAlertBanner — MKT-96 (Ledger ruling R10), built on MKT-86 E2.
  *
  * Two alerts, one banner:
- *   9:15 AM ET, NOTHING handed off today  → the zero-day alarm.
- *   9:30 AM ET, something out but no Pro  → the MKT-86 E2 Pro reminder.
+ *   10:00 AM ET, NOTHING handed off today  → the zero-day alarm.
+ *   10:00 AM ET, something out but no Pro  → the MKT-86 E2 Pro reminder.
  *
  * Shown above every Admin view AND on the Home tab for the admin role, so it is
  * seen without opening Admin first. While it is mounted it also keeps the
- * device reminder in step (lib/postingReminder): today's 9:15 notification is
+ * device reminder in step (lib/postingReminder): today's 10:00 notification is
  * dropped as soon as a hand-off is logged.
  *
  * A REMINDER IN THE APP, nothing more: no scheduling of posts, no auto-post.
@@ -99,8 +99,8 @@ export function PostingAlertBanner({ onOpen, openLabel = '🎬 Open Reels' }: { 
     <Card style={{ padding: 12, marginHorizontal: 12, marginTop: 10, borderColor: colors.error, borderWidth: 1.5, backgroundColor: colors.error + '14' }}>
       <Text style={{ fontSize: 12, fontWeight: '800', color: colors.error }}>
         {nothing
-          ? '⛔ Nothing handed off today — it is past 9:15 AM ET and no reel or post is marked out.'
-          : '⛔ Pro not posted today — nothing Pro is marked posted since 9:30 AM ET.'}
+          ? '⛔ Nothing handed off today — it is past 10:00 AM ET and no reel or post is marked out.'
+          : '⛔ Pro not posted today — nothing Pro is marked posted since 10:00 AM ET.'}
       </Text>
       <Text style={{ fontSize: 10, color: colors.textSecondary, marginTop: 4 }}>
         {nothing
@@ -125,7 +125,7 @@ export function PostingAlertBanner({ onOpen, openLabel = '🎬 Open Reels' }: { 
 }
 
 /**
- * The one-time setup for the 9:15 AM ET device reminder (Admin dashboard).
+ * The one-time setup for the 10:00 AM ET device reminder (Admin dashboard).
  * Native: a switch that asks for notification permission once. Web: the same
  * switch for tab-open browser notifications, plus the calendar file — the only
  * web path that rings with the app closed.
@@ -155,10 +155,10 @@ export function PostingReminderCard() {
 
   return (
     <Card style={{ padding: 12, marginHorizontal: 12, marginTop: 10 }}>
-      <Text style={{ fontSize: 11, fontWeight: '800', color: colors.text }}>⏰ 9:15 AM ET posting reminder</Text>
+      <Text style={{ fontSize: 11, fontWeight: '800', color: colors.text }}>⏰ 10:00 AM ET posting reminder</Text>
       <Text style={{ fontSize: 10, color: colors.textSecondary, marginTop: 4 }}>
         {support === 'native'
-          ? 'Rings on this device every day at 9:15 AM ET. Today’s is cancelled once a hand-off is logged. Nothing is posted for you.'
+          ? 'Rings on this device every day at 10:00 AM ET. Today’s is cancelled once a hand-off is logged. Nothing is posted for you.'
           : 'In a browser this can only notify while the tab is open. For a reminder that rings with the app closed, add the calendar alarm to the phone once.'}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 8 }}>
@@ -168,7 +168,7 @@ export function PostingReminderCard() {
             disabled={busy}
             accessibilityRole="switch"
             accessibilityState={{ checked: on }}
-            accessibilityLabel="9:15 AM ET posting reminder"
+            accessibilityLabel="10:00 AM ET posting reminder"
             style={{ borderWidth: 1, borderColor: on ? colors.success : colors.border, backgroundColor: on ? colors.success + '22' : 'transparent', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, opacity: busy ? 0.5 : 1 }}
           >
             <Text style={{ fontSize: 12, fontWeight: '800', color: on ? colors.success : colors.text }}>{on ? 'Reminder ON' : 'Turn reminder on'}</Text>
@@ -178,10 +178,10 @@ export function PostingReminderCard() {
           <TouchableOpacity
             onPress={() => { downloadReminderCalendar(); }}
             accessibilityRole="button"
-            accessibilityLabel="Add the daily 9:15 AM ET alarm to the phone calendar"
+            accessibilityLabel="Add the daily 10:00 AM ET alarm to the phone calendar"
             style={{ borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 }}
           >
-            <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }}>📅 Add 9:15 alarm to calendar</Text>
+            <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }}>📅 Add 10:00 alarm to calendar</Text>
           </TouchableOpacity>
         )}
       </View>

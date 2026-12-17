@@ -1,20 +1,21 @@
 /**
- * postingAlert — MKT-96 (Ledger ruling R10, 2026-12-12): the 9:15 AM ET alert.
+ * postingAlert — MKT-96 (Ledger ruling R10, 2026-12-12): the posting alert.
+ * Both alerts start at 10:00 AM ET (operator, 2026-12-17, REELS-TIMER-1; before: 9:15 and 9:30). Nothing shows before it.
  *
  * Pure logic, no React and no native module, so it runs under jest:
  *   - what counts as "handed off today" (any reel marked posted, any logged
  *     social post) and "Pro posted today" (the MKT-86 E2 test, unchanged);
  *   - which alert to show at a given ET minute;
- *   - the exact instants of the next 9:15 AM ET (DST-proof — computed through
+ *   - the exact instants of the next 10:00 AM ET (DST-proof — computed through
  *     Intl, never by adding a fixed UTC offset);
- *   - the calendar file (.ics) that puts a daily 9:15 ET alarm on the phone.
+ *   - the calendar file (.ics) that puts a daily 10:00 ET alarm on the phone.
  *
  * A REMINDER, nothing more: nothing here posts, schedules a post, or runs on a
  * server (OPS-01 stands — the reminder lives on the operator's device).
  */
 
-export const ALERT_MINUTES_ET = 9 * 60 + 15; // 09:15 ET — nothing handed off at all
-export const PRO_CUTOFF_MINUTES_ET = 9 * 60 + 30; // 09:30 ET — MKT-86 E2, Pro room not fed
+export const ALERT_MINUTES_ET = 10 * 60; // 10:00 ET — nothing handed off at all
+export const PRO_CUTOFF_MINUTES_ET = 10 * 60; // 10:00 ET — MKT-86 E2, Pro room not fed
 export const ET_ZONE = 'America/New_York';
 
 export const REMINDER_TITLE = 'Post Pro + Free';
@@ -63,8 +64,8 @@ export function evaluatePosting(reels: ReelPostRow[], posts: SocialPostRow[], to
 }
 
 /**
- * Which alert shows. 9:15 ET with nothing handed off → 'nothing' (the zero-day
- * alarm). 9:30 ET with something out but nothing for Pro → 'pro' (MKT-86 E2).
+ * Which alert shows. 10:00 ET with nothing handed off → 'nothing' (the zero-day
+ * alarm). 10:00 ET with something out but nothing for Pro → 'pro' (MKT-86 E2).
  */
 export function alertKind(minutesET: number, posting: PostingToday): AlertKind {
   if (minutesET >= ALERT_MINUTES_ET && !posting.any) return 'nothing';
@@ -92,7 +93,7 @@ function addDays(day: string, n: number): string {
 }
 
 /**
- * The next `count` 9:15 AM ET instants strictly after `now`. `skipToday` drops
+ * The next `count` 10:00 AM ET instants strictly after `now`. `skipToday` drops
  * today's (a hand-off is already logged, so today's reminder is cancelled).
  */
 export function nextAlertInstants(now: Date, count: number, skipToday = false): Date[] {
@@ -108,7 +109,7 @@ export function nextAlertInstants(now: Date, count: number, skipToday = false): 
 }
 
 /**
- * A calendar file with one repeating event: every day 9:15 AM New York time,
+ * A calendar file with one repeating event: every day 10:00 AM New York time,
  * alarm at the event time. Added once on the phone, it fires with the app
  * closed and the codespace asleep. It cannot know whether a hand-off happened.
  */
@@ -137,10 +138,11 @@ export function buildReminderIcs(startDay: string): string {
     'END:STANDARD',
     'END:VTIMEZONE',
     'BEGIN:VEVENT',
+    // The same UID as the 9:15 file, so adding this one replaces that event on the phone.
     'UID:hitmaster-posting-reminder-0915@hitmaster',
     `DTSTAMP:${d}T000000Z`,
-    `DTSTART;TZID=${ET_ZONE}:${d}T091500`,
-    `DTEND;TZID=${ET_ZONE}:${d}T092000`,
+    `DTSTART;TZID=${ET_ZONE}:${d}T100000`,
+    `DTEND;TZID=${ET_ZONE}:${d}T100500`,
     'RRULE:FREQ=DAILY',
     `SUMMARY:${REMINDER_TITLE}`,
     'DESCRIPTION:If nothing is handed off yet: open Admin\\, Reels. Minimum day = Pro brief + Free brief + Free All-Day reel.',

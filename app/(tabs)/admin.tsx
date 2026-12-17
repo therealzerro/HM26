@@ -196,7 +196,7 @@ function AdminScreen() {
           required everywhere; enter it once per device and it's stored. */}
       <AdminKeyGate>
       <View style={{ flex: 1 }}>
-        {/* MKT-96 (on MKT-86 E2): 9:15 AM ET nothing handed off / 9:30 no Pro post —
+        {/* MKT-96 (on MKT-86 E2): from 10:00 AM ET, nothing handed off / no Pro post —
             one tap to Reels. Reminder only; never schedules or posts. */}
         <PostingAlertBanner onOpen={() => setView('reels')} />
         <ReelRunSummaryBanner onOpenReels={() => setView('reels')} />

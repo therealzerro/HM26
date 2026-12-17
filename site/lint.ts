@@ -7,6 +7,7 @@
  */
 import { SITE } from './config';
 import { UNIVERSAL_VOCAB, lintProOffer } from '../lib/social/brandLint';
+import { SEARCH_QUESTIONS } from './keywords';
 
 export interface SiteFinding { page: string; where: string; rule: string; term: string }
 
@@ -33,7 +34,14 @@ const BANNED: { re: RegExp; rule: string }[] = [
   { re: /\bmost drawn\b|\bleast drawn\b|\bgaps? since\b|\boverdue\b|\btop numbers?\b|\bbest numbers?\b|\bstreaks?\b|\bdraws since\b|\bdays since\b/gi, rule: 'no-ranking' },
   // Statistics ruling C4 (12/13).
   { re: /\bsure\b/gi, rule: 'no-sure' },
+  // SEO-1 ruling 5 (Ledger 12/16 11:18 PM): never the name of that results site, in any title, heading or page text.
+  { re: /\blottery\s*post\b/gi, rule: 'no-results-site-name' },
 ];
+/**
+ * SEO-1: names people type that a general rule would stop. Each is spared exactly as written (capitals included), nowhere else:
+ * "Win 3" (what New York players call Numbers) and "Pick Three" (Virginia's spelling as searched).
+ */
+const SEARCHED_NAMES = [/\bWin 3\b/g, /\bPick Three\b/g];
 
 /** 'brand' mode only: the in-app voice (no game names, no "lottery"). */
 const BRAND_ONLY: { re: RegExp; rule: string }[] = [
@@ -77,6 +85,8 @@ export function lintText(page: string, where: string, raw: string, opts: { headl
   let text = raw;
   for (const v of Object.values(VERBATIM)) text = text.split(v).join(' ');
   for (const v of RULED_LINES) text = text.split(v).join(' ');
+  for (const v of SEARCH_QUESTIONS) text = text.split(v).join(' ');
+  for (const re of SEARCHED_NAMES) text = text.replace(re, ' ');
   const scan = (list: { re: RegExp; rule: string }[]) => {
     for (const { re, rule } of list) {
       re.lastIndex = 0;

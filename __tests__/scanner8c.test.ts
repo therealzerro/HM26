@@ -79,9 +79,10 @@ describe('8c: a scanner that opens the page spends nothing', () => {
   it('the return page: the hash is cleared from the address before anything, and verify runs only in the tap handler', () => {
     const effect = cb.slice(cb.indexOf('useEffect('), cb.indexOf('const onTap'));
     expect(effect).not.toContain('sessionFromTokenHash');
-    expect(effect.indexOf("window.history.replaceState(null, '', window.location.pathname);")).toBeLessThan(effect.indexOf('setTap('));
-    // the router keeps the # part and writes it back: the page also replaces its own route without it (seen in a real build)
-    expect(effect).toMatch(/pending = \{ hash, claim \};\s*router\.replace\('\/auth-callback' as never\);/);
+    // BUG-191: the page's early script takes it out before the router loads (__tests__/signInReturn.test.ts runs that script);
+    // the page only reads what was set aside, and shows the button. It no longer replaces its own route: that looped after the tap.
+    expect(effect.indexOf('takeReturnCode();')).toBeGreaterThan(-1);
+    expect(effect.indexOf('takeReturnCode();')).toBeLessThan(effect.indexOf('setTap(waiting)'));
     const tap = cb.slice(cb.indexOf('const onTap'));
     expect(tap).toContain('await sessionFromTokenHash(tap.hash)');
     expect(cb).toMatch(/onPress=\{\(\) => \{ void onTap\(\); \}\}[\s\S]{0,120}\{C\.tapButton\}/);
@@ -112,7 +113,7 @@ describe('8c: the email', () => {
   const t = read('docs/signin_email_template.html');
   it('no ConfirmationURL (that signs in on open); one link to our page with the hash after the #; the code; the way back kept', () => {
     expect(t).not.toContain('ConfirmationURL');
-    expect(t.match(/href="[^"]*"/g)).toEqual(['href="{{ .RedirectTo }}#token_hash={{ .TokenHash }}&amp;type=email"', 'href="https://hitmasterzk.com"']);   // AUTH-ID-1 adds the site in the foot
+    expect(t.match(/href="[^"]*"/g)).toEqual(['href="{{ .RedirectTo }}#token_hash={{ .TokenHash }}&amp;type=email"']);
     expect(t).toContain('{{ .Token }}');
     expect(t).not.toMatch(/<\/html>\s*\S/);   // nothing after the document
     expect(read('docs/signin_email_template_v1.html')).toContain('{{ .ConfirmationURL }}');

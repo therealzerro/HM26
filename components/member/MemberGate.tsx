@@ -5,9 +5,9 @@
  *
  * Not the lock: the server decides what a signed-in member may read.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { Slot, router, usePathname } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { getSession } from '@/lib/memberAuth';
 import { afterPaint, takeFirstView } from '@/lib/memberFirst';
 import { MEMBER_HOME, isPublicPath, signInAddress } from '@/lib/webMember';
@@ -38,7 +38,11 @@ export function MemberGate({ children }: { children: React.ReactNode }) {
   // SPEED-01 step A: the early frame in the page goes once a signed-in screen is drawn. (The sign-in page takes its own, with what was typed.)
   useEffect(() => { if (!open && verdict === true) afterPaint(() => { takeFirstView(); }); }, [open, verdict]);
 
-  if (open) return <Slot />;
-  if (verdict !== true) return <View style={{ flex: 1 }} />;
-  return <>{children}</>;
+  // BUG-192: one navigator for the sign-in pages and the app. Two (an outlet here, the app's stack below) meant the second one
+  // started from nothing after a sign-in and forgot where the member was being sent (state pick, claim, the page asked for).
+  // Coming from a sign-in page it also stays up while the new address is checked; signed out, the page leaves for /sign-in.
+  const shown = useRef(false);
+  const show = open || verdict === true || (verdict === null && shown.current);
+  useEffect(() => { shown.current = show; }, [show]);
+  return show ? <>{children}</> : <View style={{ flex: 1 }} />;
 }

@@ -1,0 +1,28 @@
+/**
+ * BUG-191: every way into the web app in a real browser, on a built copy with made-up answers. Run after any change to
+ * the return page, the sign-in page, the gate or the router. WK=1 runs Safari's engine.
+ *   EXPO_PUBLIC_SUPABASE_URL=https://sample.supabase.co EXPO_PUBLIC_SUPABASE_ANON_KEY=sample bash scripts/build-member-web.sh <dir>
+ *   npx tsx scripts/tap-check.ts <dir>
+ */
+import fs from 'fs'; import path from 'path'; import { chromium, webkit } from 'playwright'; import { sampleAnswer } from './member-sample';
+// The one call a signed-out visitor may cause: the sign-in page asks whether the Pro week offer is open.
+const dir = process.argv[2]; let bad = 0; const PUBLIC_CALL = 'pro_week_window'; const T: Record<string, string> = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url'); const token = `${b64({ alg: 'x' })}.${b64({ sub: '00000000-0000-4000-8000-000000000001', exp: 4e9, email: 'a@example.com' })}.x`;
+(async () => { const b = await (process.env.WK ? webkit : chromium).launch();
+  for (const [name, at, state, way, want] of [['tap, state known', '/auth-callback#token_hash=SECRETHASH0123456789&type=email', 'FL', 'tap', '/home'], ['tap, first time', '/auth-callback#token_hash=SECRETHASH0123456789&type=email', null, 'tap', '/my-account'], ['tap, claim link', '/auth-callback?claim=5ec4e75ec4e75ec4e75ec4e7#token_hash=SECRETHASH0123456789&type=email', 'FL', 'tap', '/claim'], ['old link form', `/auth-callback#access_token=${token}&refresh_token=r&expires_in=3600&token_type=bearer&type=magiclink`, 'FL', 'old', '/home'], ['old link, first time', `/auth-callback#access_token=${token}&refresh_token=r&expires_in=3600&token_type=bearer&type=magiclink`, null, 'old', '/my-account'],
+    ['typed code', '/sign-in', 'FL', 'code', '/home'], ['typed code, asked for a page', '/sign-in?next=%2Fresults', 'FL', 'code', '/results'], ['typed code, first time', '/sign-in', null, 'code', '/my-account'], ['already in, opens /home', '/home', 'FL', 'in', '/home'], ['signed out, opens /home', '/home', null, 'out', '/sign-in'], ['signs out from Profile', '/my-account', 'FL', 'leave', '/sign-in']] as const) {
+    const c = await b.newContext({ viewport: { width: 390, height: 844 } }); const p = await c.newPage(); const names: string[] = []; let errs = 0, calls = 0, first = ''; p.on('pageerror', e => { errs++; first ||= String(e).slice(0, 110); });
+    if (way === 'in' || way === 'leave') await c.addInitScript(t => localStorage.setItem('hm:member-session', JSON.stringify({ access_token: t, refresh_token: 'r', expires_at: 4e9, user_id: '00000000-0000-4000-8000-000000000001', email: 'a@example.com' })), token);
+    await c.route('**/*', r => { const q = r.request(), u = new URL(q.url()); const H = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' }; const json = (x: unknown) => r.fulfill({ contentType: 'application/json', headers: H, body: JSON.stringify(x) });
+      if (u.hostname === 'sample.supabase.co') { if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: H }); calls++; names.push(u.pathname.split('/').pop()!);
+        if (u.pathname.endsWith('/verify')) return json({ access_token: token, refresh_token: 'r', expires_in: 3600, user: { id: '00000000-0000-4000-8000-000000000001', email: 'a@example.com' } });
+        if (u.pathname.includes('/profiles')) return json([{ home_stream: state }]); if (u.pathname.endsWith('/otp')) return json({});
+        let body = {}; try { body = JSON.parse(q.postData() ?? '{}'); } catch { /* */ } return json(sampleAnswer(u.pathname.split('/').pop()!, body, false)); }
+      if (u.hostname !== 'app.test') return r.abort(); let f = path.join(dir, decodeURIComponent(u.pathname)); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(dir, 'index.html'); return r.fulfill({ body: fs.readFileSync(f), contentType: T[path.extname(f)] ?? 'application/octet-stream' }); });
+    await p.goto('https://app.test' + at); 
+    if (way === 'tap') { await p.getByText('Sign me in').first().waitFor(); await p.waitForTimeout(1500); const u0 = p.url(); await p.getByText('Sign me in').first().click(); if (/SECRET|claim/.test(u0)) { bad++; console.log('FAILS  the code is in the address while the page waits'); } }
+    if (way === 'leave') { await p.waitForTimeout(2500); await p.getByText('Sign Out', { exact: true }).first().click(); }
+    if (way === 'code') { await p.waitForTimeout(2500); await p.locator('input').last().fill('a@example.com'); await p.getByRole('button').filter({ hasText: /Email me|Create my/ }).last().click(); await p.locator('input[autocomplete=one-time-code]').fill('123456'); await p.getByText('Sign me in').click(); }
+    await p.waitForTimeout(6000); const got = new URL(p.url()).pathname; const asked = names.filter(n => n !== PUBLIC_CALL); if (way === 'out' && asked.length) { bad++; console.log('FAILS  a signed-out visitor reached the server: ' + asked.join()); } if (errs || got !== want) bad++; const text = await p.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 60));
+    console.log(`${errs || got !== want ? 'BROKEN' : 'ok    '} ${name}: at ${new URL(p.url()).pathname}, errors ${errs}, calls ${calls}, "${text}" ${first}`); if (way === 'tap') { await p.goto('https://app.test/auth-callback'); await p.waitForTimeout(3000); const after = new URL(p.url()).pathname; if (after !== '/home') bad++; console.log('        reload of the bare return page: ' + after); } await c.close(); }
+  await b.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0); })();

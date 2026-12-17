@@ -1,7 +1,9 @@
 /**
  * OPS-13 — the console's live door: sign-in by email link, then an authenticator code, then every call to
  * console-pro with the caller's own token. WRITTEN, NEVER RUN: nothing it calls is deployed.
- * The session lives in sessionStorage only (gone when the tab closes). No token is ever written to a log or a URL.
+ * SESSION-1 (Ledger 12/17 3:48 PM, the operator's numbers): the session is kept on this device for 24 hours from its email link and renewed
+ * by itself, so closing the tab costs no email. The guard is the authenticator code: the server refuses every call once the code is 24 hours old,
+ * and asks for a fresh one for a delete, a switch and an import write. No token is ever written to a log or a URL.
  */
 import { botCheckToken } from '../lib/botCheck';
 import { Refused, type ConsoleApi } from './types';
@@ -12,9 +14,16 @@ const URL_ = __SUPABASE_URL__;
 const KEY = __SUPABASE_ANON_KEY__;
 const STORE = 'hm_console_session';
 
-export interface Session { access_token: string; refresh_token: string }
-export const loadSession = (): Session | null => { try { return JSON.parse(sessionStorage.getItem(STORE) ?? 'null') as Session | null; } catch { return null; } };
-export const saveSession = (s: Session | null) => { if (s) sessionStorage.setItem(STORE, JSON.stringify(s)); else sessionStorage.removeItem(STORE); };
+export interface Session { access_token: string; refresh_token: string; /** when the email link was used here, ms */ since?: number }
+export const DEVICE_HOURS = 24;
+export const loadSession = (): Session | null => {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Session | null;
+    if (!s?.access_token || !s.refresh_token || !s.since || Date.now() - s.since > DEVICE_HOURS * 3_600_000 || s.since > Date.now() + 60_000) return null;
+    return s;
+  } catch { return null; }
+};
+export const saveSession = (s: Session | null) => { if (s) localStorage.setItem(STORE, JSON.stringify(s)); else localStorage.removeItem(STORE); };
 
 async function auth<T>(path: string, method: string, body: unknown, token?: string): Promise<T> {
   const res = await fetch(`${URL_}/auth/v1${path}`, { method, headers: { apikey: KEY, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -40,7 +49,7 @@ export function takeSessionFromAddress(): Session | null {
   const a = p.get('access_token'); const r = p.get('refresh_token');
   if (!a || !r) return null;
   history.replaceState(null, '', location.pathname);
-  const s = { access_token: a, refresh_token: r };
+  const s = { access_token: a, refresh_token: r, since: Date.now() };
   saveSession(s);
   return s;
 }
@@ -59,7 +68,7 @@ export function takeTokenHashFromAddress(): string | null {
 export async function spendTokenHash(tokenHash: string): Promise<Session> {
   const out = await auth<{ access_token?: string; refresh_token?: string }>('/verify', 'POST', { type: 'email', token_hash: tokenHash });
   if (!out?.access_token || !out.refresh_token) throw new Refused('refused', 401);
-  const s = { access_token: out.access_token, refresh_token: out.refresh_token };
+  const s = { access_token: out.access_token, refresh_token: out.refresh_token, since: Date.now() };
   saveSession(s);
   return s;
 }
@@ -72,19 +81,50 @@ export const enrol = (s: Session) => auth<{ id: string; totp: { qr_code: string;
 export async function verifyCode(s: Session, factor: string, code: string): Promise<Session> {
   const ch = await auth<{ id: string }>(`/factors/${factor}/challenge`, 'POST', {}, s.access_token);
   const out = await auth<Session>(`/factors/${factor}/verify`, 'POST', { challenge_id: ch.id, code: code.trim() }, s.access_token);
-  const next = { access_token: out.access_token, refresh_token: out.refresh_token };
+  const next = { access_token: out.access_token, refresh_token: out.refresh_token, since: s.since };
   saveSession(next);
   return next;
 }
-export async function signOut(s: Session | null): Promise<void> {
-  if (s) await auth('/logout', 'POST', {}, s.access_token).catch(() => undefined);
+/** The end of a token, in seconds; 0 when it cannot be read. */
+const endOf = (token: string): number => { try { return Number(JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp) || 0; } catch { return 0; } };
+let renewing: Promise<Session> | null = null;
+/** The session, renewed when it is within a minute of its end: one renewal at a time, across tabs. Only the service's plain refusal ends it. */
+export function fresh(s: Session): Promise<Session> {
+  if (endOf(s.access_token) - 60 > Date.now() / 1000) return Promise.resolve(s);
+  const run = async (): Promise<Session> => {
+    const now = loadSession() ?? s;   // another tab may have renewed it
+    if (endOf(now.access_token) - 60 > Date.now() / 1000) return now;
+    let res: Response;
+    try { res = await fetch(`${URL_}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: now.refresh_token }) }); }
+    catch { throw new Refused('try again', 0); }
+    const j = await res.json().catch(() => null) as { access_token?: string; refresh_token?: string } | null;
+    if ([400, 401, 403].includes(res.status)) {
+      for (let i = 0; i < 4; i++) {   // Safari hands storage between tabs a moment late: look for another tab's renewal before giving up
+        const other = loadSession(); if (other && other.refresh_token !== now.refresh_token) return other;
+        await new Promise(r => setTimeout(r, 300));
+      }
+      throw new Refused('sign in first', 401);
+    }
+    if (!res.ok || !j?.access_token || !j.refresh_token) throw new Refused('try again', res.status);
+    const next = { access_token: j.access_token, refresh_token: j.refresh_token, since: now.since };
+    saveSession(next);
+    return next;
+  };
+  const locks = typeof navigator === 'undefined' ? undefined : (navigator as unknown as { locks?: { request(n: string, f: () => Promise<Session>): Promise<Session> } }).locks;
+  return renewing ??= (locks ? locks.request(STORE, run) : run()).finally(() => { renewing = null; });
+}
+
+/** `everywhere` ends this account's sessions on every device; otherwise this browser only. */
+export async function signOut(s: Session | null, everywhere = false): Promise<void> {
+  if (s) await fresh(s).then(n => auth(`/logout?scope=${everywhere ? 'global' : 'local'}`, 'POST', {}, n.access_token)).catch(() => undefined);
   saveSession(null);
 }
 
 export function liveApi(s: () => Session | null, keep: (next: Session) => void): ConsoleApi {
   const call = async <T>(action: string, body: Record<string, unknown> = {}): Promise<T> => {
-    const ses = s();
-    if (!ses) throw new Refused('sign in first', 401);
+    const had = s();
+    if (!had) throw new Refused('sign in first', 401);
+    const ses = await fresh(had); if (ses !== had) keep(ses);
     const res = await fetch(`${URL_}/functions/v1/console-pro`, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + ses.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...body }) });
     const out = await res.json().catch(() => null) as (T & { error?: string }) | null;
     if (!res.ok) throw new Refused(out?.error ?? 'try again', res.status);
@@ -115,11 +155,12 @@ export function liveApi(s: () => Session | null, keep: (next: Session) => void):
     memberProGive: (q, until, kind, reason) => call('member_pro_give', { q, until, kind, reason }),
     memberBlock: (q, on, reason) => call('member_block', { q, on, reason }),
     freshCode: async code => {
-      const ses = s(); if (!ses) throw new Refused('sign in first', 401);
+      const had = s(); if (!had) throw new Refused('sign in first', 401);
+      const ses = await fresh(had); if (ses !== had) keep(ses);
       const f = (await listFactors(ses)).find(x => x.status === 'verified'); if (!f) throw new Refused('sign in first', 401);
       try { keep(await verifyCode(ses, f.id, code)); } catch (e) {
         if (e instanceof Refused && (e.status === 401 || e.status === 403)) throw e;
-        throw new Refused('That code was not accepted. Nothing was deleted.', 422);
+        throw new Refused('That code was not accepted. Nothing was changed.', 422);
       }
     },
     memberErase: (q, email, reason) => call('member_erase', { q, email, reason }),

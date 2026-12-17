@@ -151,7 +151,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     memberEmail: async (_q: string, next: string, reason: string) => { need(reason); if (!/@/.test(next)) throw new Refused('Type one full email address.', 422); return { email: next.trim().toLowerCase(), pinned: true }; },
     memberProGive: async (_q: string, until: string, _kind: ProKind, reason: string) => { need(reason); return { until: until + 'T04:59:00Z' }; },
     memberBlock: async (q: string, on: boolean, reason: string) => { need(reason); if (on) shut.add(q.toUpperCase()); else shut.delete(q.toUpperCase()); return { blocked: on }; },
-    freshCode: async (code: string) => { if (!/^\d{6}$/.test(code.trim())) throw new Refused('That code was not accepted. Nothing was deleted.', 422); },
+    freshCode: async (code: string) => { if (!/^\d{6}$/.test(code.trim())) throw new Refused('That code was not accepted. Nothing was changed.', 422); },
     memberErase: async (q: string, email: string, reason: string) => {
       need(reason); const p = folk().find(x => x.account === q.toUpperCase());
       if (!p || p.email !== email.trim().toLowerCase()) throw new Refused("That is not this member's email. Nothing was deleted.", 422);

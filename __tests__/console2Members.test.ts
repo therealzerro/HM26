@@ -56,7 +56,7 @@ describe('the console', () => {
   const now = Date.parse('2026-12-17T15:00:00Z');
   it('delete: the code first, then the exact email; then the member is gone from the list', async () => {
     const api = sampleApi(now), first = (await api.people('', 'all', 0))!, m = first.rows[0];
-    await expect(api.freshCode('12')).rejects.toThrow('Nothing was deleted');
+    await expect(api.freshCode('12')).rejects.toThrow('Nothing was changed');
     await expect(api.memberErase(m.account, 'other@example.com', 'asked')).rejects.toThrow('not this member');
     await api.memberErase(m.account, m.email, 'asked');
     expect((await api.people('', 'all', 0))!.found).toBe(first.found - 1);

@@ -13,7 +13,7 @@ import { Linking, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MEMBER_COPY as C } from '@/constants/memberCopy';
 import { MemberPage, m } from '@/components/member/SignInPage';
-import { AccountClosed, CLOSED_ADDRESS, cleanEmail, getSession, MemberAuthError, requestSignInLink, sessionFromCode, validEmail, weekOpen } from '@/lib/memberAuth';
+import { AccountClosed, CLOSED_ADDRESS, cleanEmail, getSession, MemberAuthError, requestSignInLink, sessionFromCode, takeEnded, validEmail, weekOpen } from '@/lib/memberAuth';
 import { finishSignIn } from '@/lib/memberSignedIn';
 import { MEMBER_HELP_EMAIL } from '@/constants/searchSite';
 import { BOT_CHECK_ELEMENT_ID, botCheckToken, loadBotCheck } from '@/lib/botCheck';
@@ -43,6 +43,7 @@ export default function SignIn() {
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
+  const [ended, setEnded] = useState(false);   // SESSION-1
   const [err, setErr] = useState<string | null>(null);
   // ORDER 8c: the code from the email, typed under "Check your email". Same secret as the link: either one signs in.
   const [code, setCode] = useState('');
@@ -73,12 +74,14 @@ export default function SignIn() {
   // SPEED-01 step A: the early view in the page hands over what was typed, and a press of the button made before the app was ready.
   const field = useRef<TextInput>(null);
   useEffect(() => {
-    void goInIfSignedIn().then(went => {
+    void goInIfSignedIn().then(async went => {
       if (went) return;
+      const was = await takeEnded();   // read before the early view below, whose "Create" must not win over it
+      if (was) { setEnded(true); setMode('signin'); }
       afterPaint(() => {
         const first = takeFirstView();
         if (!first) return;
-        if (first.mode) setMode(first.mode);
+        if (first.mode && !was) setMode(first.mode);
         if (first.email) setEmail(first.email);
         if (first.send) void send(first.email); else if (first.focused) field.current?.focus();
       });
@@ -102,6 +105,7 @@ export default function SignIn() {
         <View>
           <Text accessibilityRole="header" style={m.h1}>{creating ? C.createSentTitle : C.sentTitle}</Text>
           <Text style={m.p}>{C.sentBody.replace('{email}', sent)}</Text>
+          <Text style={m.p}>{C.sentTip}</Text>
           {/* Nothing is filled until a code is typed (AUTH-ID-1). */}
           {/* ORDER 8c: the code box. The email says "Or type this code: {code}". */}
           <Text style={m.label} nativeID="code-label">{C.codeLabel}</Text>
@@ -131,6 +135,7 @@ export default function SignIn() {
         </View>
       ) : (
         <View>
+          {ended && !out ? <Text accessibilityRole="alert" style={[m.p, { marginTop: 16, marginBottom: 0, fontWeight: '700' }]}>{C.ended}</Text> : null}
           {out ? <Text accessibilityRole="alert" style={[m.p, { marginTop: 16, marginBottom: 0, fontWeight: '700' }]}>{C.signedOut}</Text> : null}
           <Text accessibilityRole="header" style={m.h1}>{creating ? C.createTitle : C.signInTitle}</Text>
           <Text style={m.p}>{creating ? C.createSub : C.signInSub}</Text>

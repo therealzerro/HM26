@@ -41,6 +41,10 @@ export const MEMBER_COPY = {
   sentTitle: 'Check your email to sign in',
   sentBody: 'We sent a link to {email}. Open it on this phone or computer.',
   /** LEDGER CHECK: the ruled lines leave no place for the link's life and the spam folder; both stay here, under the code. */
+  /** SESSION-1, Ledger's words: a sign-in made inside Facebook's own browser is not seen by Safari or Chrome. */
+  sentTip: 'Tip: open this in Safari or Chrome to stay signed in.',
+  /** SESSION-1. LEDGER CHECK (words): shown once, when the session ended and nobody tapped Sign out here. */
+  ended: 'You were signed out on this browser. Sign in again to go on. Your account and your records are kept.',
   sentHelp: "Didn't get it? Check your spam folder. The link works once and expires in one hour.",
   sendAgain: 'Send it again',
   wrongAddress: 'Wrong address?',

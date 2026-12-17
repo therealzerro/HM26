@@ -142,35 +142,76 @@ export async function sessionFromCode(emailRaw: string, code: string, d: Deps = 
 export async function saveSession(s: MemberSession, d: Deps = defaultDeps()): Promise<void> { await d.storage.setItem(KEY, JSON.stringify(s)); }
 export async function clearSession(d: Deps = defaultDeps()): Promise<void> { dropMarker(); await d.storage.removeItem(KEY); }
 
-/** The stored session, refreshed when it is within a minute of ending. Null = signed out. */
+/** SESSION-1: the browser's one-at-a-time lock, shared by its tabs. Without it (an old browser, the tests) the work simply runs. */
+const alone = <T>(name: string, run: () => Promise<T>): Promise<T> => {
+  const l = typeof navigator === 'undefined' ? undefined : (navigator as unknown as { locks?: { request(n: string, f: () => Promise<T>): Promise<T> } }).locks;
+  return l ? l.request(name, run) : run();
+};
+const stored = async (d: Deps): Promise<MemberSession | null> => {
+  try { const s = JSON.parse((await d.storage.getItem(KEY)) ?? 'null') as MemberSession | null; return s?.access_token && s.refresh_token ? s : null; } catch { return null; }
+};
+const ENDED = 'hm:member-ended';
+/** The service's own words for "this session is over". Any other refusal (a bad key, a busy check) keeps it. No word at all counts as over. */
+const OVER = ['refresh_token_not_found', 'refresh_token_already_used', 'session_not_found', 'session_expired', 'user_not_found', 'user_banned', 'invalid_grant'];
+const running = new WeakMap<object, Promise<MemberSession | null>>();
+
+/**
+ * The stored session, renewed when it is within a minute of ending. Null = signed out, or cannot be renewed just now.
+ * SESSION-1: one renewal at a time, in this page and across tabs. A renewal key works once; two used at the same moment could end the
+ * session and cost a new email.
+ */
 export async function getSession(d: Deps = defaultDeps()): Promise<MemberSession | null> {
   const local = localSource(); if (local) return local.session;   // the phone app has no member login
-  let s: MemberSession | null = null;
-  try { s = JSON.parse((await d.storage.getItem(KEY)) ?? 'null'); } catch { s = null; }
-  if (!s?.access_token || !s.refresh_token) return null;
+  const s = await stored(d);
+  if (!s) return null;
   if (s.expires_at - 60 > d.now() / 1000) return s;
+  const now = running.get(d.storage); if (now) return now;
+  const p = alone(KEY, () => renew(d)).finally(() => running.delete(d.storage));
+  running.set(d.storage, p);
+  return p;
+}
+async function renew(d: Deps): Promise<MemberSession | null> {
+  const s = await stored(d);   // read again: another tab may have renewed it while this one waited
+  if (!s) return null;
+  if (s.expires_at - 60 > d.now() / 1000) return s;
+  // LAUNCH-1 2a: a busy or broken server, being offline, or an answer that is not the service's own, keeps the session stored.
+  const keep = s.expires_at > d.now() / 1000 ? s : null;
   let res: Response;
   try {
     res = await d.fetch(`${d.url}/auth/v1/token?grant_type=refresh_token`, {
       method: 'POST', headers: { apikey: d.anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refresh_token }),
     });
-  } catch { return s.expires_at > d.now() / 1000 ? s : null; } // offline: keep a session that is still good
-  // LAUNCH-1 2a: only a plain refusal of this token ends the session. A busy or broken server, or an answer that is not the
-  // service's own, keeps it: signing the member out then would cost a second email.
-  const keep = s.expires_at > d.now() / 1000 ? s : null;
-  if ([400, 401, 403].includes(res.status)) { await clearSession(d); return null; }
-  if (!res.ok) return keep;
+  } catch { return keep; }
   const j: any = await res.json().catch(() => null);
-  if (!j?.access_token || !j?.refresh_token) return keep;
+  if ([400, 401, 403].includes(res.status)) {
+    const word = j?.error_code ?? j?.error;
+    if (word && !OVER.includes(String(word))) return keep;
+    // A newer session stored meanwhile (another tab's renewal, a new sign-in) is never thrown away. Safari hands storage between tabs a moment late, so look again before giving up.
+    for (let i = 0; i < 4; i++) {
+      const other = await stored(d);
+      if (other && other.refresh_token !== s.refresh_token) return other.expires_at > d.now() / 1000 ? other : null;
+      if (typeof document === 'undefined') break;
+      await new Promise(r => setTimeout(r, 300));
+    }
+    await clearSession(d); await markEnded(d); return null;
+  }
+  if (!res.ok || !j?.access_token || !j?.refresh_token) return keep;
   const next: MemberSession = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Number(j.expires_at) || Math.floor(d.now() / 1000) + Number(j.expires_in ?? 3600), user_id: String(j.user?.id ?? s.user_id), email: j.user?.email ?? s.email };
   await saveSession(next, d);
   return next;
 }
 
+/** The sign-in page says once that the session ended by itself. Only a web page has that line, so nothing is kept elsewhere. */
+export async function markEnded(d: Deps = defaultDeps()): Promise<void> { if (typeof document !== 'undefined') await d.storage.setItem(ENDED, '1').catch(() => undefined); }
+export async function takeEnded(d: Deps = defaultDeps()): Promise<boolean> {
+  try { const was = (await d.storage.getItem(ENDED)) === '1'; if (was) await d.storage.removeItem(ENDED); return was; } catch { return false; }
+}
+
+/** This browser only (SESSION-1). Without `scope=local` the service ends the account's sessions on every device, and each would cost a new email. */
 export async function signOut(d: Deps = defaultDeps()): Promise<void> {
   const s = await getSession(d);
   await clearSession(d);
-  if (s) { try { await d.fetch(`${d.url}/auth/v1/logout`, { method: 'POST', headers: { apikey: d.anonKey, Authorization: `Bearer ${s.access_token}` } }); } catch { /* the device is signed out either way */ } }
+  if (s) { try { await d.fetch(`${d.url}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: d.anonKey, Authorization: `Bearer ${s.access_token}` } }); } catch { /* the device is signed out either way */ } }
 }
 
 // ── The member's own profile row ────────────────────────────────────────────

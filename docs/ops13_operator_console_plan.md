@@ -75,7 +75,7 @@ Items 1–6 are the operator's own word, one at a time, smoke after each. The co
 
 ## Ledger's answers (2026-12-15 3:59 PM) and what is built
 
-1. Sign-in: email link **plus an authenticator-app code**, required in version 1; the session is 12 hours. Built in `supabase/functions/_shared/consoleGate.ts` (checked on every call) and `console/live.ts`.
+1. Sign-in: email link **plus an authenticator-app code**, required in version 1; the session is 24 hours (the operator, 12/17; it was 12). Built in `supabase/functions/_shared/consoleGate.ts` (checked on every call) and `console/live.ts`.
 2. `last_seen_at`: accepted (one daily write per member). Built in the MEMBERS draft (`2026_12_16_ops13b_…`).
 3. `pass` is the entitlement source name; `crypto` stays for later. **Correction 2026-12-15:** this line said it was in the database since OPS-12. It is not: the applied constraint allows crypto, facebook, admin, iap and operator_preview only. The payments draft adds it.
 4. Search by email and by the 8-character account id. Built: `console_find_member`.

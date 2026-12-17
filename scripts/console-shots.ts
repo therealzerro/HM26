@@ -45,10 +45,10 @@ const types: Record<string, string> = { html: 'text/html', js: 'text/javascript'
     await page.getByRole('button', { name: /Pick 3 · 123/ }).click(); await page.getByText(/^Writing is off/).last().waitFor(); await shot('00a2_import_correct_off');
     // OPS-15 C: SWITCHES. A refused turn-on, then a turn-on that passes (join link, sample), then off again.
     await page.getByRole('tab', { name: 'SWITCHES' }).click(); await page.getByText('Launch check').first().waitFor(); await shot('00b_switches');
-    await page.getByRole('button', { name: 'Turn on' }).first().click(); await page.getByLabel(/^Reason for/).fill('launch day'); await page.getByRole('button', { name: 'Confirm' }).click();
+    await page.getByRole('button', { name: 'Turn on' }).first().click(); await page.getByLabel(/^Reason for/).fill('launch day'); await page.getByLabel('A new 6-digit authenticator code').fill('123456'); await page.getByRole('button', { name: 'Confirm' }).click();
     await page.getByText('The switch stays off: its launch check did not pass.').waitFor(); await shot('00c_switch_refused');
     await page.getByRole('button', { name: 'Cancel' }).click();
-    await page.getByRole('button', { name: 'Turn on' }).nth(1).click(); await page.getByLabel(/^Reason for/).fill('join page is up'); await page.getByRole('button', { name: 'Confirm' }).click();
+    await page.getByRole('button', { name: 'Turn on' }).nth(1).click(); await page.getByLabel(/^Reason for/).fill('join page is up'); await page.getByLabel('A new 6-digit authenticator code').fill('123456'); await page.getByRole('button', { name: 'Confirm' }).click();
     await page.getByText(/^Last changed/).first().waitFor(); await shot('00d_switch_on');
     await page.getByRole('tab', { name: 'PRO' }).click();
     await page.getByText('Claims queue').waitFor();

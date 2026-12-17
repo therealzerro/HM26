@@ -2,13 +2,13 @@
  * OPS-13 — the operator console's gate, shared by every console-* function. Pure: no I/O, so it is unit-tested.
  *
  * Ledger ruling 2026-12-15 3:59 PM, answer 1: email link PLUS a second factor (an authenticator-app code) before any
- * console data loads; short session, 12 hours; required in version 1.
+ * console data loads; required in version 1. 24 hours since 12/17 (the operator's number, Ledger 3:48 PM; it was 12).
  *
  * The caller's token is first checked with the auth server (the function does that; never here). Only then are its
- * claims read: `aal` must be "aal2" and the newest authenticator-code entry in `amr` must be at most 12 hours old.
+ * claims read: `aal` must be "aal2" and the newest authenticator-code entry in `amr` must be at most 24 hours old.
  * The operator check itself is made in the database on every call (internal_accounts, kind operator; OPS-12).
  */
-export const CONSOLE_SESSION_SECONDS = 12 * 60 * 60;
+export const CONSOLE_SESSION_SECONDS = 24 * 60 * 60;
 
 export interface TokenClaims { sub?: string; aal?: string; amr?: { method?: string; timestamp?: number }[]; exp?: number }
 
@@ -30,6 +30,13 @@ export function freshCodeAt(claims: TokenClaims | null, nowSeconds: number): str
   if (secondFactorRefusal(claims, nowSeconds)) return null;
   const newest = Math.max(...(claims!.amr ?? []).filter(a => a.method === 'totp' && typeof a.timestamp === 'number').map(a => a.timestamp as number));
   return nowSeconds - newest <= FRESH_CODE_SECONDS ? new Date(newest * 1000).toISOString() : null;
+}
+
+/** SESSION-1: one email link per device is good for 24 hours (the operator, Ledger 12/17 3:48 PM). Read from the token the sign-in service signed; null = fine, or no time is on it. */
+export const DEVICE_SECONDS = 24 * 60 * 60;
+export function emailTooOld(claims: TokenClaims | null, nowSeconds: number): boolean {
+  const at = (claims?.amr ?? []).filter(a => a.method !== 'totp' && typeof a.timestamp === 'number').map(a => a.timestamp as number);
+  return at.length > 0 && nowSeconds - Math.max(...at) > DEVICE_SECONDS;
 }
 
 export type GateRefusal = 'no_second_factor' | 'second_factor_too_old';

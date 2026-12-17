@@ -35,18 +35,20 @@ const table = (head: string[], rows: Kid[][], empty: string) => rows.length === 
   h('tbody', null, ...rows.map(r => h('tr', null, ...r.map((c, i) => h('td', head[i] ? { 'data-label': head[i] } : null, c)))))));
 
 /** Every write asks for a reason first, in the page (no browser prompt), and says what it is about to do. */
-function askReason(what: string, run: (reason: string) => Promise<unknown>, after: () => void, prefill = ''): HTMLElement {
+/** `fresh`: the actions that ask for a code typed for them (SESSION-1). The server refuses them without one. */
+function askReason(what: string, run: (reason: string) => Promise<unknown>, after: () => void, prefill = '', fresh?: ConsoleApi): HTMLElement {
+  const code = fresh ? codeField() : null;
   const r = field(P.reasonFor.replace('{what}', what), { type: 'text', maxlength: '200', autocomplete: 'off' });
   r.i.value = prefill;
   const said = h('p', { class: 'said', role: 'status' });
-  const box = h('form', { class: 'reason' }, r.el);
+  const box = h('form', { class: 'reason' }, r.el, code ? code.el : '');
   const go = h('button', { type: 'submit', class: 'primary' }, P.confirm);
   box.append(h('div', { class: 'row' }, go, button(P.cancel, () => box.remove())), said);
   box.addEventListener('submit', async ev => {
     ev.preventDefault();
     if (r.i.value.trim().length < 3) { said.textContent = P.needReason; return; }
     go.disabled = true;
-    try { await run(r.i.value); after(); } catch (e) { said.textContent = e instanceof Refused ? e.message : 'Try again.'; go.disabled = false; }
+    try { if (fresh) await fresh.freshCode(code!.i.value); await run(r.i.value); after(); } catch (e) { said.textContent = e instanceof Refused ? e.message : 'Try again.'; go.disabled = false; }
   });
   // A pre-filled reason (approve): the focus is on Confirm, so one tap accepts it; the text stays editable.
   setTimeout(() => (prefill ? go : r.i).focus(), 0);
@@ -104,7 +106,9 @@ async function proTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void):
 const total = (n: number, word: string) => h('span', null, h('b', null, n.toLocaleString('en-US')), ' ' + word);
 const counts = (title: string, rows: Count[], empty: string) => h('section', { class: 'counts' }, h('h2', null, title),
   rows.length ? h('dl', null, ...rows.flatMap(r => [h('dt', null, r.key), h('dd', null, r.n.toLocaleString('en-US'))])) : h('p', { class: 'empty' }, empty));
-const stamp = (iso: string) => new Date(iso).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET';
+/** Date and time, Eastern. The year only when it is not this one (Ledger 12/17 3:35 PM). */
+const stamp = (iso: string) => { const d = new Date(iso), y = (x: Date) => x.toLocaleString('en-US', { timeZone: 'America/New_York', year: 'numeric' });
+  return d.toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', ...(y(d) === y(new Date()) ? {} : { year: 'numeric' as const }), hour: 'numeric', minute: '2-digit' }) + ' ET'; };
 /** Runs a load; a refused one closes the console, any other failure says so in place. Returns null when it did not load. */
 async function load<T>(get: () => Promise<T>, host: HTMLElement, onClosed: () => void): Promise<T | null> {
   try { return await get(); } catch (e) {
@@ -217,7 +221,7 @@ function peoplePart(api: ConsoleApi): { el: HTMLElement; open: (q: string, del?:
       h('p', { class: 'totals' }, total(p.new_today, M.today), total(p.never, M.never)), h('p', { class: 'fine' }, M.neverNote),
       form, chips, h('p', { class: 'fine', role: 'status' }, M.found.replace('{n}', String(p.found))),
       table([M.col.email, M.col.plan, M.col.from, M.col.created, M.col.last, M.col.state, M.col.tag], p.rows.map(r => [button(r.email, () => void open(r.account), 'link'),
-        h('span', null, plan(r.source), r.blocked && h('b', { class: 'bad' }, ' ' + M.blocked)), r.source ? M.from[r.source] ?? r.source : '', when(r.created), r.never || !r.last_sign_in ? M.neverIn : when(r.last_sign_in), r.state ?? '', r.tag ?? '']), M.none),
+        h('span', null, plan(r.source), r.blocked && h('b', { class: 'bad' }, ' ' + M.blocked)), r.source ? M.from[r.source] ?? r.source : '', h('span', { class: 'at' }, stamp(r.created)), r.never || !r.last_sign_in ? M.neverIn : h('span', { class: 'at' }, stamp(r.last_sign_in)), r.state ?? '', r.tag ?? '']), M.none),
       (p.page > 0 || (p.page + 1) * 50 < p.found) && h('div', { class: 'row pager' }, p.page > 0 && button(M.newer, () => void list(p!.page - 1)), (p.page + 1) * 50 < p.found && button(M.older, () => void list(p!.page + 1))),
       h('div', { class: 'clean' }, clean, slot));
   };
@@ -256,7 +260,7 @@ function peoplePart(api: ConsoleApi): { el: HTMLElement; open: (q: string, del?:
     const live = (e: { status: string; expires_at: string | null }) => e.status === 'active' && (!e.expires_at || Date.parse(e.expires_at) > Date.now());
     put(h('h2', null, M.title), back, note && h('p', { class: 'said', role: 'status' }, note),
       h('h3', null, email), h('p', { class: 'totals' }, h('span', null, h('b', null, m.internal ? R.tier.internal : plan(m.pro_source)), m.pro_source ? ' ' + (M.from[m.pro_source] ?? m.pro_source) : ''), m.blocked ? h('span', { class: 'bad' }, h('b', null, M.blocked)) : null),
-      h('dl', { class: 'facts' }, ...fact(P.col.id, id), ...fact(M.facts.created, when(m.first_seen)), ...fact(M.facts.last, m.never || !m.last_sign_in ? M.neverIn : stamp(m.last_sign_in)), ...fact(M.facts.state, m.state ?? R.none), ...fact(M.facts.tag, m.source ?? R.none),
+      h('dl', { class: 'facts' }, ...fact(P.col.id, id), ...fact(M.facts.created, m.first_seen ? stamp(m.first_seen) : R.none), ...fact(M.facts.last, m.never || !m.last_sign_in ? M.neverIn : stamp(m.last_sign_in)), ...fact(M.facts.state, m.state ?? R.none), ...fact(M.facts.tag, m.source ?? R.none),
         ...fact(M.facts.plays, String(m.plays ?? 0)), ...fact(M.facts.tracked, String(m.stored.member_tracked ?? 0)), ...fact(M.facts.photo, m.photo ? M.yes : M.no)),
       m.pinned && h('p', { class: 'fine' }, M.facts.pin + '.'),
       acts, slot,
@@ -475,11 +479,12 @@ async function importTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
     if (!p.newRows && !p.held.length) return h('p', { class: 'fine' }, I.nothingNew);
     const slot = h('div', null);
     const go = button(p.newRows ? I.write.replace('{n}', String(p.newRows)) : I.writeHeld.replace('{n}', String(p.held.length)), () => {
-      const corr = h('input', { type: 'checkbox' }); const why = field(I.reasonLabel, { type: 'text', maxlength: '200', autocomplete: 'off' });
+      const corr = h('input', { type: 'checkbox' }); const why = field(I.reasonLabel, { type: 'text', maxlength: '200', autocomplete: 'off' }); const code = codeField();
       const said = h('p', { class: 'said', role: 'status' });
       const ok = button(P.confirm, async () => {
         ok.disabled = true;
         try {
+          await api.freshCode(code.i.value);
           const page = p.pageRows;
           const r = await api.importWrite({ date: p.draw.date, session: p.draw.session, rows: p.keep, page_only: page, count: p.newRows, correction: corr.checked, reason: why.i.value });
           slot.replaceChildren(h('p', null, h('b', null, I.written.replace('{n}', String(r.written)).replace('{repeats}', String(r.repeats))
@@ -491,7 +496,7 @@ async function importTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
       slot.replaceChildren(h('div', { class: 'reason' }, h('p', null, I.confirmWrite.replace('{n}', String(p.newRows)).replace('{date}', p.draw.date).replace('{session}', S)),
         // IMPORT-INC-1: an increment is not a correction. Say what is stored; no correction box, no reason needed.
         had ? h('p', { class: 'fine' }, I.already.replace('{n}', String(had))) : '',
-        h('div', { class: 'row' }, ok, button(P.cancel, () => slot.replaceChildren())), said));
+        code.el, h('div', { class: 'row' }, ok, button(P.cancel, () => slot.replaceChildren())), said));
     }, 'primary');
     return h('section', null, go, slot);
   };
@@ -522,7 +527,7 @@ async function importTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
           const c = await api.resultCorrect(r.id, r.result_digits, nv.i.value, why);
           slot.replaceChildren(h('p', null, h('b', null, I.corrected.replace('{old}', r.result_digits).replace('{new}', nv.i.value).replace('{session}', r.session === 'midday' ? I.midday : I.evening))),
             h('p', { class: c.grading.ok ? 'fine' : 'said' }, c.grading.ok ? I.graded.replace('{hits}', String(c.grading.hits)) : I.gradeFailed));
-        }, () => undefined));
+        }, () => undefined, '', api));
       });
       return h('div', null, pick, slot);
     }));
@@ -545,7 +550,7 @@ async function switchesTab(api: ConsoleApi, host: HTMLElement, onClosed: () => v
       const arrived = h('input', { type: 'checkbox' });
       const name = r.code;
       const change = button(r.on ? S.turnOff : S.turnOn, () => slot.replaceChildren(
-        askReason(S.what[r.on ? 'off' : 'on'].replace('{name}', name), why => api.switchSet(r.key, !r.on, why, arrived.checked), again)), r.on ? '' : 'primary');
+        askReason(S.what[r.on ? 'off' : 'on'].replace('{name}', name), why => api.switchSet(r.key, !r.on, why, arrived.checked), again, '', api)), r.on ? '' : 'primary');
       const cv = codeValue(r);
       return h('article', { class: 'switch ' + (r.on ? 'on' : 'off') },
         h('h3', null, h('span', { class: 'state' }, S.state[r.on ? 'on' : 'off']), ' ', name),
@@ -575,7 +580,7 @@ async function proWeekCard(api: ConsoleApi, again: () => void): Promise<HTMLElem
 }
 
 const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void) => Promise<void>> = { today: todayTab, import: importTab, switches: switchesTab, pro: proTab, members: membersTab, roster: rosterTab, list: listTab, log: logTab, payments: paymentsTab, howto: howtoTab };
-function shell(api: ConsoleApi, account: string, onSignOut: () => void, onClosed: () => void): void {
+function shell(api: ConsoleApi, account: string, onSignOut: (everywhere: boolean) => void, onClosed: () => void): void {
   let body = h('main', null);
   const tabs = Object.entries(C.tabs).map(([k, label]) => {
     const b = button(label, () => {
@@ -588,7 +593,7 @@ function shell(api: ConsoleApi, account: string, onSignOut: () => void, onClosed
     return b;
   });
   show(__SAMPLE__ && h('p', { class: 'sample', role: 'note' }, C.sample),
-    h('header', null, h('h1', null, C.title), h('span', { class: 'who' }, account), button(C.gate.signOut, onSignOut)),
+    h('header', null, h('h1', null, C.title), h('span', { class: 'who' }, account), button(C.gate.signOut, () => onSignOut(false)), button(C.gate.signOutAll, () => onSignOut(true))),
     h('nav', { role: 'tablist' }, ...tabs), body);
   void todayTab(api, body, onClosed);
 }
@@ -602,7 +607,19 @@ async function start(): Promise<void> {
   if (__SAMPLE__) { const api = sampleApi(); shell(api, (await api.whoami()).account, () => location.reload(), closed); return; }
   const tapHash = live.takeTokenHashFromAddress();   // 8c: read and cleared before anything else; spent only by the tap
   let ses = live.takeSessionFromAddress() ?? live.loadSession();
-  const out = async () => { await live.signOut(ses); ses = null; closed(); };
+  const out = async (everywhere = false) => { await live.signOut(ses, everywhere); ses = null; closed(); };
+  /** Only a plain refusal ends the session on this device. A busy server or a dropped line keeps it: signing out would cost an email. */
+  const ended = (e: unknown) => e instanceof Refused && (e.status === 401 || e.status === 403);
+  const later = () => gate(h('div', { class: 'gate' }, h('h1', null, C.gate.signIn), h('p', { role: 'alert' }, C.gate.later), button(C.gate.again, () => { void enter(); }, 'primary')));
+  /** Straight in while the last code is under 24 hours old; else the code. */
+  const enter = async (): Promise<void> => {
+    try { const w = await api.whoami(); shell(api, w.account, all => { void out(all); }, onClosed); } catch (e) {
+      if (e instanceof Refused && e.message === 'second_factor_too_old') return codeStep(C.gate.expired);
+      if (e instanceof Refused && e.message === 'no_second_factor') return codeStep();
+      if (ended(e)) return out();
+      later();
+    }
+  };
   const api = live.liveApi(() => ses, next => { ses = next; });
   if (!ses && !tapHash) {
     const e = field(C.gate.email, { type: 'email', autocomplete: 'username', required: '' });
@@ -614,9 +631,10 @@ async function start(): Promise<void> {
   }
   // Signed in by email link. No console data is asked for until the authenticator code is accepted.
   const codeStep = async (note = '') => {
-    const s0 = ses!;
+    let s0: live.Session;
+    try { s0 = await live.fresh(ses!); ses = s0; } catch (e) { if (ended(e)) await out(); else later(); return; }
     let factors: live.Factor[];
-    try { factors = await live.listFactors(s0); } catch { await out(); return; }
+    try { factors = await live.listFactors(s0); } catch (e) { if (ended(e)) await out(); else later(); return; }
     let factor = factors.find(x => x.status === 'verified')?.id;
     const extra: Kid[] = [];
     if (!factor) {
@@ -631,12 +649,12 @@ async function start(): Promise<void> {
     f.addEventListener('submit', async ev => {
       ev.preventDefault();
       try { ses = await live.verifyCode(s0, factor!, c.i.value); } catch { said.textContent = 'That code was not accepted.'; return; }
-      try { const w = await api.whoami(); shell(api, w.account, () => { void out(); }, onClosed); } catch { await out(); }
+      await enter();
     });
     gate(f);
   };
   // A refused call later: an old second factor asks for a new code; anything else closes the page and signs out.
-  const onClosed = () => { void api.whoami().then(() => undefined, e => (e instanceof Refused && e.message === 'second_factor_too_old' ? codeStep(C.gate.expired) : out())); };
+  const onClosed = () => { void api.whoami().then(() => undefined, e => (e instanceof Refused && e.message === 'second_factor_too_old' ? codeStep(C.gate.expired) : ended(e) ? out() : later())); };
   // 8c: the tap page, after codeStep exists (the tap leads straight into it).
   if (!ses && tapHash) {
     const said = h('p', { class: 'said', role: 'status' });
@@ -650,6 +668,6 @@ async function start(): Promise<void> {
     });
     gate(f); return;
   }
-  await codeStep();
+  await enter();
 }
 void start();

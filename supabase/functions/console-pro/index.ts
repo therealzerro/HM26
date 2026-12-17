@@ -3,7 +3,7 @@
  *
  * Every call, in this order, and nothing is read from the database before step 3 passes:
  *   1. the caller's own session token is checked with the auth server (the public key alone is refused);
- *   2. the token must carry a fresh second factor: an authenticator-app code at most 12 hours old;
+ *   2. the token must carry a fresh second factor: an authenticator-app code at most 24 hours old;
  *   3. the database checks the account is on the operator list (internal_accounts, kind operator) inside the
  *      same function that does the work. A member, a test account and a signed-out caller get the same 403.
  * Every write goes through ONE database function that also writes the operator_log row, in one transaction.
@@ -26,7 +26,7 @@
  *            also asks the sign-in or the storage service. The two deletes need an authenticator code typed in the last two minutes.
  * Logs: account id and action only. Never an email.
  */
-import { freshCodeAt, readClaims, secondFactorRefusal, type TokenClaims } from '../_shared/consoleGate.ts';
+import { emailTooOld, freshCodeAt, readClaims, secondFactorRefusal, type TokenClaims } from '../_shared/consoleGate.ts';
 import { PASS_CATALOG } from '../_shared/passCatalog.ts';
 import { ADJUST, PAYMENTS_LIVE, testProvider } from '../_shared/payments.ts';
 import { urlRefusal, wordsRefusal } from '../_shared/wherePlay.ts';
@@ -317,12 +317,15 @@ Deno.serve(async (req: Request) => {
   const claims = readClaims(bearer);
   const refusal = secondFactorRefusal(claims, Math.floor(Date.now() / 1000));
   if (refusal) return json(401, { error: refusal });
+  if (emailTooOld(claims, Math.floor(Date.now() / 1000))) return json(401, { error: 'sign in first' });
 
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
 
   // These four have their own handlers and are not in FUNCTIONS: they MUST be dispatched before the FUNCTIONS lookup, which
   // answers 400 for any other name (BUG 12/17: SWITCHES, import write and correction all answered 400 live since OPS-15 C).
   // OPS-15 D2/D3. Each database call checks the operator first and refuses while the import_write switch is off.
+  // SESSION-1: these write results or turn a switch, so the code must have been typed for them (two minutes), as for a delete.
+  if ((body?.action === 'import_write' || body?.action === 'result_correct' || body?.action === 'switch_set') && !freshCodeAt(claims, Math.floor(Date.now() / 1000))) return json(422, { error: 'Enter a new authenticator code.' });
   if (body?.action === 'import_write' || body?.action === 'result_correct') return await writeResults(user.id, body, json);
   // OPS-15 C. The operator check (console_switches) runs before any launch check opens a door.
   if (body?.action === 'switches' || body?.action === 'switch_set') return await switches(user.id, body, json);

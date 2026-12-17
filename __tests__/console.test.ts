@@ -12,7 +12,7 @@ const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
 const token = (claims: object) => `x.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.y`;
 const NOW = 1_800_000_000;
 
-describe('the gate: a second factor at most 12 hours old (Ledger 3:59 PM, answer 1)', () => {
+describe('the gate: a second factor at most 24 hours old (the operator, Ledger 12/17 3:48 PM)', () => {
   it('reads a token and refuses one that is not a token', () => {
     expect(readClaims(token({ aal: 'aal2', sub: 'é' }))).toEqual({ aal: 'aal2', sub: 'é' });
     expect(readClaims('nonsense')).toBeNull();
@@ -23,11 +23,11 @@ describe('the gate: a second factor at most 12 hours old (Ledger 3:59 PM, answer
     expect(secondFactorRefusal(null, NOW)).toBe('no_second_factor');
     expect(secondFactorRefusal({ aal: 'aal2', amr: [{ method: 'otp', timestamp: NOW }] }, NOW)).toBe('no_second_factor');
   });
-  it('a code inside 12 hours passes; one second past is refused; a code from the future is refused', () => {
-    expect(CONSOLE_SESSION_SECONDS).toBe(43200);
+  it('a code inside 24 hours passes; one second past is refused; a code from the future is refused', () => {
+    expect(CONSOLE_SESSION_SECONDS).toBe(86400);
     const at = (t: number) => ({ aal: 'aal2', amr: [{ method: 'otp', timestamp: NOW - 90000 }, { method: 'totp', timestamp: t }] });
-    expect(secondFactorRefusal(at(NOW - 43200), NOW)).toBeNull();
-    expect(secondFactorRefusal(at(NOW - 43201), NOW)).toBe('second_factor_too_old');
+    expect(secondFactorRefusal(at(NOW - 86400), NOW)).toBeNull();
+    expect(secondFactorRefusal(at(NOW - 86401), NOW)).toBe('second_factor_too_old');
     expect(secondFactorRefusal(at(NOW + 600), NOW)).toBe('second_factor_too_old');
   });
 });
@@ -209,7 +209,8 @@ describe('walls', () => {
       const c = read('console/' + f);
       for (const m of c.matchAll(/from '([^']+)'/g)) expect(`${f}: ${/^(\.\/|esbuild$|fs$|path$|\.\.\/lib\/(botCheck|subscriberEmailParser|importPreview)$|\.\.\/constants\/searchSite$|\.\.\/constants\/wherePlay$|\.\.\/supabase\/functions\/_shared\/switches$|\.\.\/site\/config$)/.test(m[1])}`).toBe(`${f}: true`);
       expect(`${f}: ${/innerHTML|insertAdjacentHTML|document\.write|eval\(/.test(c)}`).toBe(`${f}: false`);
-      expect(`${f}: ${/localStorage/.test(c)}`).toBe(`${f}: false`);
+      // SESSION-1 (Ledger 12/17 3:45 PM): the operator's own session is the one thing kept on the device, and only live.ts keeps it.
+      expect(`${f}: ${[...c.matchAll(/localStorage\.\w+\((\w+)/g)].every(m => f === 'live.ts' && m[1] === 'STORE') && (f === 'live.ts' || !/localStorage/.test(c))}`).toBe(`${f}: true`);
     }
   });
   it('the member build stops on any console file, and nothing in the app, site or join page names the console', () => {

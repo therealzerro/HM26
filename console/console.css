@@ -94,3 +94,5 @@ button.link{border:0;background:none;padding:0;color:var(--focus);text-decoratio
 .facts{grid-template-columns:minmax(120px,auto) 1fr;max-height:none;margin:8px 0 14px}.facts dt{color:var(--dim)}
 .bad,.bad b{color:var(--red)}.clean{margin-top:18px}
 form.act{flex-direction:column;align-items:stretch;gap:10px;max-width:560px}form.act label{flex:0 0 auto}form.act h4{margin:0}
+
+.at{white-space:nowrap}

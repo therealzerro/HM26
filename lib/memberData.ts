@@ -6,7 +6,7 @@
  *
  * The helpers below the fetchers are pure and only describe what came back.
  */
-import { CLOSED_ADDRESS, clearSession, defaultDeps, type Deps, type MemberSession } from './memberAuth';
+import { CLOSED_ADDRESS, clearSession, defaultDeps, markEnded, type Deps, type MemberSession } from './memberAuth';
 import { localSource } from './memberSource';
 import { addDays, easternClock, freeReleased } from './memberClock';
 import { setProWeek, type ProWeek } from './proWeek';
@@ -58,7 +58,7 @@ export const getAccess = (s: MemberSession, d: Deps = defaultDeps()) => rpc<Memb
 async function leaveIfEnded(e: unknown, d: Deps): Promise<never> {
   const why = e instanceof MemberDataError ? e.why : '';
   if (why !== 'signed_out' && why !== 'account_closed') throw e;
-  await clearSession(d);
+  await clearSession(d); if (why === 'signed_out') await markEnded(d);
   if (typeof window === 'undefined' || !window.location) throw e;
   window.location.replace(why === 'account_closed' ? CLOSED_ADDRESS : '/sign-in?mode=signin');
   return new Promise<never>(() => {});   // the page is leaving: nothing more is drawn on this one

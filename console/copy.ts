@@ -59,8 +59,10 @@ export const COPY = {
     signIn: 'Operator console', email: 'Email', send: 'Sign in to the console', sent: 'If that address may sign in here, a link is on its way. Open it in this browser.', sending: 'Checking...', botCheck: 'The bot check did not pass. Nothing was sent. Try again.',
     codeTitle: 'Enter your 6-digit authenticator code', code: 'Authenticator code', codeHelp: 'From the authenticator app on your phone.', verify: 'Verify',
     enrol: 'Set up the authenticator', enrolHelp: 'Scan this with an authenticator app, or type the key in by hand. Then enter the code it shows.',
-    closed: 'Closed.', closedHelp: 'This address is for the operator. You have been signed out.', signOut: 'Sign out',
-    expired: 'Your 12-hour session has ended. Enter a new code.',
+    closed: 'Closed.', closedHelp: 'This address is for the operator. You have been signed out.', signOut: 'Sign out', signOutAll: 'Sign me out everywhere',
+    // SESSION-1
+    later: 'The server did not answer. You are still signed in on this device.', again: 'Try again',
+    expired: 'It is 24 hours since your last code. Enter a new one.',
     // ORDER 8c: the email's button lands here and waits for a tap (Ledger's words).
     tapTitle: 'Tap to sign in', tapButton: 'Sign me in', tapUsed: 'That link has expired or was already used. Ask for a new one.', tapRetry: 'Could not reach the server. Tap again.',
   },

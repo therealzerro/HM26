@@ -1,0 +1,64 @@
+/**
+ * OPS-15 D1: the results import PREVIEW. Pure: the same parser (lib/parseLedger) and the same typo guard (lib/resultGuard)
+ * the app's import uses, over the operator's paste, for one draw (date + Midday or Evening). It writes nothing.
+ * Shared by the console's IMPORT tab and `npm run import:proof` (which compares it with what the app's import wrote).
+ */
+import { parseRawLedgerData, type ParsedLedgerRow } from './parseLedger';
+import { STREAM_RULES, guardResults, type HoldReason, type ResultRow } from './resultGuard';
+
+export interface PreviewDraw { date: string; session: 'midday' | 'evening' }
+export interface ImportPreview {
+  draw: PreviewDraw;
+  /** Rows of the chosen draw that an import would store (new) or finds already stored (repeat). */
+  keep: ParsedLedgerRow[];
+  byState: { state: string; rows: number; new: number; repeat: number }[];
+  newRows: number; repeatRows: number;
+  /** Lines the parser dropped, with its reason. */
+  dropped: string[];
+  /** Parsed rows for another date or part of the day: left out of this import. */
+  otherDraw: { date: string; session: string; rows: number }[];
+  /** Rows the typo guard would hold (not stored), with its reason. */
+  held: { state: string; digits: string; reason: HoldReason; detail: string }[];
+  /** Kept rows that look wrong (the parser's warnings). */
+  warnings: string[];
+  /** Maryland and any other page-only state: never stored in the results the engine reads. */
+  pageOnly: { state: string; rows: number }[];
+  guardOn: boolean;
+  /** Streams with a draw in this part of the day (on this weekday) and no row kept for it. */
+  missing: string[];
+}
+
+const count = <T,>(xs: T[], key: (x: T) => string) => { const m = new Map<string, number>(); for (const x of xs) m.set(key(x), (m.get(key(x)) ?? 0) + 1); return m; };
+
+export function previewImport(text: string, draw: PreviewDraw, stored: ResultRow[], guardOn: boolean, todayET: string): ImportPreview {
+  const p = parseRawLedgerData(text);
+  const mine = p.rows.filter(r => r.date_et === draw.date && r.session === draw.session);
+  const other = p.rows.filter(r => !(r.date_et === draw.date && r.session === draw.session));
+  const g = guardOn ? guardResults(mine, stored, todayET) : { accepted: mine, held: [], repeats: [] };
+  const keep = [...g.accepted, ...g.repeats];
+  const nw = count(g.accepted, r => r.jurisdiction), rp = count(g.repeats, r => r.jurisdiction);
+  const states = [...new Set(keep.map(r => r.jurisdiction))].sort();
+  return {
+    draw, keep,
+    byState: states.map(s => ({ state: s, rows: (nw.get(s) ?? 0) + (rp.get(s) ?? 0), new: nw.get(s) ?? 0, repeat: rp.get(s) ?? 0 })),
+    newRows: g.accepted.length, repeatRows: g.repeats.length,
+    dropped: p.skipped,
+    otherDraw: [...count(other, r => `${r.date_et}|${r.session}`)].map(([k, n]) => ({ date: k.split('|')[0], session: k.split('|')[1], rows: n })).sort((a, b) => (a.date + a.session).localeCompare(b.date + b.session)),
+    held: g.held.map(h => ({ state: h.row.jurisdiction, digits: h.row.result_digits, reason: h.reason, detail: h.detail })),
+    warnings: p.warnings,
+    pageOnly: [...count(p.pageOnly.filter(r => r.date_et === draw.date && r.session === draw.session), r => r.jurisdiction)].map(([state, rows]) => ({ state, rows })),
+    guardOn,
+    missing: Object.entries(STREAM_RULES).filter(([code, r]) => r.sessions.includes(draw.session)
+      && !(new Date(draw.date + 'T12:00:00Z').getUTCDay() === 0 && r.noSunday?.includes(draw.session))
+      && !keep.some(k => k.jurisdiction === code)).map(([code]) => code).sort(),
+  };
+}
+
+/** One line per row, sorted: what the proof compares and hashes. Never printed. */
+export const rowKey = (r: { jurisdiction: string; game: string; date_et: string; session: string; result_digits: string }) =>
+  [r.jurisdiction, r.game, r.date_et, r.session, r.result_digits].join('|');
+export async function rowsHash(rows: Parameters<typeof rowKey>[0][]): Promise<string> {
+  const body = new TextEncoder().encode(rows.map(rowKey).sort().join('\n'));
+  const d = await globalThis.crypto.subtle.digest('SHA-256', body);
+  return Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+}

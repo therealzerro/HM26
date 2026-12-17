@@ -381,6 +381,21 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **Never public:** test: no site, join, email or reel file names it; the only server function that does is `console-pro`. `__tests__/wherePlay.test.ts`, 10 tests. Pictures: `docs/launch1_s7b/`.
 - **Rides:** migration, `console-pro` deploy, `console-deploy` (PUBLISH BATCH steps 5 to 7); member side with member-deploy (step 4).
 
+### OPS-15 D1 — CONSOLE RESULTS IMPORT, PREVIEW ONLY (Ledger 12/16 9:53 AM, Part 3 D1) — ON main (2026-12-17), draft migration, not published
+
+- **IMPORT tab:** a paste box, the draw date and Midday or Evening, and Preview. The paste is parsed in the console with the app's own parser (`lib/parseLedger`) and typo guard (`lib/resultGuard`), through one shared module (`lib/importPreview.ts`). Only the date goes to the server, which answers with that date's stored results and whether the guard is on (`console_import_stored`: read only, operator only). Nothing is written. There is no write control and no generate control; the tab says "This screen never makes or changes a board".
+- **Shows:**
+  - rows of the chosen draw by state: new and already stored;
+  - states with a draw in that part of the day and no row (from the guard's own stream rules, Sunday-dark draws left out);
+  - rows the guard would hold, with its reason, or "guard OFF";
+  - the parser's warnings and its dropped lines with reasons;
+  - rows for another draw, left out;
+  - Maryland and other page-only rows, apart.
+- **Proof (owed):** `npm run import:proof -- <paste> --date= --session=`. It runs the same preview against what the app's import wrote in `histories` for that draw (read only, the service-key read import:results already does) and prints counts, two hashes and MATCH/DIFF, never a row. `--record` appends to `docs/ops15d/proof.jsonl`. **No real paste is on disk**, so the three-day proof waits for the operator's next three pastes (approval list item 12). `IMPORT_PROOF_DAYS` (`_shared/switches.ts`) stays 0 until then, so the D2 write switch cannot pass its check.
+- **Checks:** `supabase/tests/import_preview_local_check.sql` 10 of 10 (throwaway Postgres). `__tests__/importPreview.test.ts` 6. Picture: `docs/ops15d/` (390 px; no overflow, no target under 44 px).
+- **LEDGER CHECK:** (1) the app's parser reports a Maryland line both as a dropped line and as page-only. The preview shows what the parser says, unchanged. (2) "Missing states" is judged by the guard's stream rules, not by draw_cutoffs.
+- **Rides:** PUBLISH BATCH 6e, 6 (`console-pro`), 7 (`console-deploy`).
+
 ### OPS-15 C — CONSOLE SWITCHES (Ledger 12/16 9:53 AM, Part 3 C) — ON main (2026-12-17), draft migration, not published; ALL OFF
 
 - **Five switches as server rows** (`operator_switches`): fb_site_link, join_link, payments, list_mail, import_write. All OFF. No client key can read or write them. Only `console_switch_set` changes one: operator only, reason required, an `operator_log` row `switch_changed` with on/was, in the same transaction.

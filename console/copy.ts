@@ -2,7 +2,19 @@
 export const COPY = {
   title: 'HitMaster operator console',
   sample: 'SAMPLE DATA. Nothing on this page is a real member, and no button changes anything.',
-  tabs: { today: 'TODAY', switches: 'SWITCHES', pro: 'PRO', members: 'MEMBERS', roster: 'ROSTER', list: 'LIST', log: 'LOG', payments: 'PAYMENTS', howto: 'HOW TO PLAY' },
+  tabs: { today: 'TODAY', import: 'IMPORT', switches: 'SWITCHES', pro: 'PRO', members: 'MEMBERS', roster: 'ROSTER', list: 'LIST', log: 'LOG', payments: 'PAYMENTS', howto: 'HOW TO PLAY' },
+  importer: {
+    title: 'Results import', previewOnly: 'Preview only. Nothing is written. Writing comes with its own switch (OPS-15 D2), off.',
+    noBoards: 'This screen never makes or changes a board.',
+    paste: 'Paste the results', date: 'Draw date', session: 'Part of the day', midday: 'Midday', evening: 'Evening', preview: 'Preview',
+    off: 'The preview is not here yet. Its migration is not applied.', empty: 'Paste the results first.',
+    summary: '{rows} rows for {date} {session}: {new} new, {repeat} already stored. {states} states.',
+    byState: 'Rows per state', col: { state: 'State', rows: 'Rows', new: 'New', repeat: 'Already stored' },
+    missing: 'States with a {session} draw and no row in this paste', none: 'None.',
+    dropped: 'Lines dropped, and why', other: 'Rows for another draw, left out', otherLine: '{date} {session}, rows: {rows}',
+    held: 'Typo guard: held, not stored', heldLine: '{state} {digits}: {detail}', guardOff: 'The typo guard is OFF (switched off in Admin). Nothing would be held.',
+    warnings: 'Kept, but check', pageOnly: 'Maryland and other page-only states (never in the results boards are graded on)', pageLine: '{state}, rows: {rows}',
+  },
   switches: {
     title: 'Switches', off: 'Switches are not here yet. Their migration is not applied.',
     intro: 'Each switch is off until you turn it on here. Turning one on runs its launch check first and is refused while a line fails. Turning off is never refused. Every change asks a reason and is logged.',

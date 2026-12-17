@@ -129,6 +129,8 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
       if (on && key !== 'join_link') throw new Refused('The switch stays off: its launch check did not pass.', 422);
       if (on) switchesOn.add(key); else switchesOn.delete(key); return { ok: true };
     },
+    // OPS-15 D1. Two invented stored rows, so a paste shows a repeat.
+    importStored: async (date: string) => ({ guard_on: true, rows: [{ jurisdiction: 'FL', game: 'Pick 3', date_et: date, session: 'midday' as const, result_digits: '123' }, { jurisdiction: 'GA', game: 'Cash 3', date_et: date, session: 'midday' as const, result_digits: '456' }] }),
     // OPS-15 B. An invented afternoon: boards set, midday in with two states missing, evening not yet, one failed site run.
     today: async () => {
       const t = (h: number) => new Date(now - h * 3600e3).toISOString();

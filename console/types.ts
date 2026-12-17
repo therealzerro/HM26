@@ -73,6 +73,8 @@ export interface ConsoleApi {
   orders(): Promise<Orders>;
   orderCreate(account: string, pass: string): Promise<unknown>;
   orderAdjust(order: string, what: AdjustWhat, reason: string): Promise<unknown>;
+  /** OPS-15 D1. Results already stored for a date and whether the typo guard is on. Null until its migration is applied. */
+  importStored(date: string): Promise<{ rows: { jurisdiction: string; game: string; date_et: string; session: 'midday' | 'evening'; result_digits: string }[]; guard_on: boolean } | null>;
   /** OPS-15 C. Null until its migration is applied. */
   switches(): Promise<{ rows: SwitchRow[] } | null>;
   switchSet(key: SwitchRow['key'], on: boolean, reason: string, linkArrived: boolean): Promise<unknown>;

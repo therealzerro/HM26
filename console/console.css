@@ -79,3 +79,7 @@ label.check input{width:44px;height:44px;min-height:0;margin:0;accent-color:var(
 .switches li.pass b { color: #3ccf6e; }
 .switches li.fail b { color: #ffb340; }
 .switches label.check input[type=checkbox]{width:44px;height:44px;min-width:44px;flex:0 0 44px}
+
+/* OPS-15 D1: IMPORT preview */
+form.import textarea { width: 100%; min-height: 180px; font: 14px/1.4 ui-monospace, monospace; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 10px; box-sizing: border-box; }
+form.import select { min-height: 44px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; }

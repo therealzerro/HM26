@@ -12,6 +12,7 @@ import { COPY as C } from './copy';
 import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type LogRow, type OrderRow, type Overview, type SwitchRow } from './types';
 import { sampleApi } from './sample';
 import { faultWords, lastFaults, todayLines, todayStamp } from './today';
+import { previewImport } from '../lib/importPreview';
 import * as live from './live';
 
 declare const __SAMPLE__: boolean;
@@ -286,6 +287,40 @@ async function todayTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
     h('p', { class: 'fine' }, T.read.replace('{at}', todayStamp(t.read_at))), again));
 }
 
+/** OPS-15 D1. Preview only: the paste is parsed here with the app's parser and typo guard; nothing is sent but the date. No write, no generate control. */
+async function importTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
+  const I = C.importer;
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  const text = h('textarea', { rows: '10', spellcheck: 'false', autocomplete: 'off', 'aria-label': I.paste });
+  const date = field(I.date, { type: 'date', max: today });
+  date.i.value = today;
+  const ses = h('select', { 'aria-label': I.session }, h('option', { value: 'midday' }, I.midday), h('option', { value: 'evening' }, I.evening));
+  const out = h('div', { role: 'status' });
+  const form = h('form', { class: 'import' }, h('label', null, h('span', null, I.paste), text), date.el, h('label', null, h('span', null, I.session), ses),
+    h('button', { type: 'submit', class: 'primary' }, I.preview));
+  form.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    if (!text.value.trim()) { out.replaceChildren(h('p', { class: 'said' }, I.empty)); return; }
+    const got = await load(() => api.importStored(date.i.value).then(v => ({ v })), out, onClosed); if (!got) return;
+    if (!got.v) { out.replaceChildren(h('p', { class: 'empty' }, I.off)); return; }
+    const session = ses.value as 'midday' | 'evening';
+    const p = previewImport(text.value, { date: date.i.value, session }, got.v.rows, got.v.guard_on, today);
+    const S = session === 'midday' ? I.midday : I.evening;
+    const list = (title: string, items: string[]) => h('section', null, h('h3', null, title), items.length ? h('ul', null, ...items.map(x => h('li', null, x))) : h('p', { class: 'empty' }, I.none));
+    out.replaceChildren(
+      h('p', null, h('b', null, I.summary.replace('{rows}', String(p.keep.length)).replace('{date}', p.draw.date).replace('{session}', S)
+        .replace('{new}', String(p.newRows)).replace('{repeat}', String(p.repeatRows)).replace('{states}', String(p.byState.length)))),
+      h('h3', null, I.byState), table([I.col.state, I.col.rows, I.col.new, I.col.repeat], p.byState.map(r => [r.state, String(r.rows), String(r.new), String(r.repeat)]), I.none),
+      list(I.missing.replace('{session}', S), p.missing.length ? [p.missing.join(', ')] : []),
+      p.guardOn ? list(I.held, p.held.map(x => I.heldLine.replace('{state}', x.state).replace('{digits}', x.digits).replace('{detail}', x.detail))) : h('p', { class: 'said' }, I.guardOff),
+      list(I.warnings, p.warnings),
+      list(I.dropped, p.dropped),
+      list(I.other, p.otherDraw.map(o => I.otherLine.replace('{date}', o.date).replace('{session}', o.session).replace('{rows}', String(o.rows)))),
+      list(I.pageOnly, p.pageOnly.map(o => I.pageLine.replace('{state}', o.state).replace('{rows}', String(o.rows)))));
+  });
+  host.replaceChildren(h('section', null, h('h2', null, I.title), h('p', { class: 'said' }, I.previewOnly), h('p', { class: 'fine' }, I.noBoards), form, out));
+}
+
 /** OPS-15 C. One card per switch: what it does, where it is read, on or off, its launch check, and one change control. */
 async function switchesTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
   const S = C.switches;
@@ -314,7 +349,7 @@ async function switchesTab(api: ConsoleApi, host: HTMLElement, onClosed: () => v
     })));
 }
 
-const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void) => Promise<void>> = { today: todayTab, switches: switchesTab, pro: proTab, members: membersTab, roster: rosterTab, list: listTab, log: logTab, payments: paymentsTab, howto: howtoTab };
+const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void) => Promise<void>> = { today: todayTab, import: importTab, switches: switchesTab, pro: proTab, members: membersTab, roster: rosterTab, list: listTab, log: logTab, payments: paymentsTab, howto: howtoTab };
 function shell(api: ConsoleApi, account: string, onSignOut: () => void, onClosed: () => void): void {
   let body = h('main', null);
   const tabs = Object.entries(C.tabs).map(([k, label]) => {

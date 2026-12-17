@@ -93,6 +93,7 @@ export function liveApi(s: () => Session | null): ConsoleApi {
     switches: () => call('switches'),
     switchSet: (key, on, reason, linkArrived) => call('switch_set', { key, on, reason, link_arrived: linkArrived }),
     today: () => call('today'),
+    importStored: date => call('import_stored', { date }),
     plays: () => call('plays'),
     wherePlay: () => call('where_play'),
     wherePlaySet: (v, reason) => call('where_play_set', { ...v, reason }),

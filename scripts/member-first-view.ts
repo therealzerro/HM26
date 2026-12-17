@@ -22,9 +22,10 @@ export const FIRST_CSS = `#hmf{position:fixed;top:0;right:0;bottom:0;left:0;z-in
 #hmf form{display:flex;flex-direction:column;margin:0}#hmf[data-mode=create] .si,#hmf[data-mode=signin] .cr,#hmf:not([data-out]) .o,#hmf[data-in] .g,#hmf:not([data-in]) .t{display:none}
 #hmf[data-in]{background:${theme.colors.background}}#hmf .t{position:absolute;left:0;right:0;bottom:0;display:flex;height:64px;background:${theme.colors.surface2};border-top:1.5px solid rgba(168,85,247,.2)}#hmf .t span{flex:1;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;font-size:9px;line-height:12px;font-weight:700;text-transform:uppercase;color:${theme.colors.textTertiary}}`.replace(/\n/g, '');
 
-/** Runs at once, before the app. The keys are the app's own (lib/memberAuth.ts, lib/webMember.ts). */
+/** Runs at once, before the app. The keys are the app's own (lib/memberAuth.ts, lib/webMember.ts).
+ *  BUG-191: on the return page it takes the one-time code out of the address before the router can read it (lib/memberReturn.ts). */
 export const FIRST_JS = `(function(){var d=document,f=d.getElementById('hmf'),l=location,p=l.pathname.replace(/\\/+$/,'')||'/',q=new URLSearchParams(l.search),s='',n='';try{s=localStorage.getItem('hm:member-session')||'';n=localStorage.getItem('hm_member_seen')||''}catch(e){}
-if(p==='/auth-callback'){f.remove();return}if(!s&&p!=='/sign-in'){l.replace('/sign-in'+(p==='/'?'':'?next='+encodeURIComponent(l.pathname+l.search)));return}if(s){f.setAttribute('data-in','1');return}
+if(p==='/auth-callback'){if(/[#?&]token_hash=/.test(l.href)){window.__hmr=l.href;history.replaceState(null,'',l.pathname)}f.remove();return}if(!s&&p!=='/sign-in'){l.replace('/sign-in'+(p==='/'?'':'?next='+encodeURIComponent(l.pathname+l.search)));return}if(s){f.setAttribute('data-in','1');return}
 var m=q.get('mode');f.setAttribute('data-mode',m==='create'||m==='signin'?m:q.get('out')||n==='1'?'signin':'create');if(q.get('out'))f.setAttribute('data-out','1');
 f.querySelector('form').addEventListener('submit',function(e){e.preventDefault();f.setAttribute('data-send','1')});f.querySelector('input').addEventListener('input',function(){f.removeAttribute('data-send')});f.querySelector('.e button').addEventListener('click',function(){f.setAttribute('data-mode',f.getAttribute('data-mode')==='create'?'signin':'create')})})();`.replace(/\n/g, '');
 

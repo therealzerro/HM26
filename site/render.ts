@@ -1031,10 +1031,10 @@ function countsShort(s: Stream, rs: Draw[], today: string): string {
   const after = c.after.map(a => `<p>${esc(a.times.length
     ? `${a.digits} was drawn on ${at(c.last!)}. The time before that, in any order: ${at(a.times[0].at)}. Next on record, ${at(a.times[0].next)}: ${a.times[0].next.digits.join(' and ')}.`
     : `${a.digits} was drawn on ${at(c.last!)}. It is not on record here before that, in any order, since ${since}.`)}</p>`).join('');
-  return `<h3>${COUNTS.h}</h3><p class="small">${COUNT_LABEL}</p>
-<h4>${COUNTS.after}</h4>${after}
-<h4>${COUNTS.digits}</h4><ul class="dl">${c.digitLast.map((d, i) => `<li><b>${i}</b> ${d ? esc(fmtDay(d).replace(/^\w+, /, '')) : 'none'}</li>`).join('')}</ul>
-<h4>${COUNTS.dt}</h4><p>${esc(`Since ${since}, in any order: ${c.doubles.drawn} of the 90 doubles and ${c.triples.drawn} of the 10 triples have been drawn.${c.triples.not.length ? ` Triples not drawn in that time: ${c.triples.not.join(', ')}.` : ''}`)}</p>
+  const label = `<p class="small">${COUNT_LABEL}</p>`;   // on every part, each time (Ledger 12/17 4:25 PM; lintCounts stops the build without it)
+  return `<h3>${COUNTS.h}</h3><div data-cnt><h4>${COUNTS.after}</h4>${label}${after}
+<h4>${COUNTS.digits}</h4>${label}<ul class="dl">${c.digitLast.map((d, i) => `<li><b>${i}</b> ${d ? esc(fmtDay(d).replace(/^\w+, /, '')) : 'none'}</li>`).join('')}</ul>
+<h4>${COUNTS.dt}</h4>${label}<p>${esc(`Since ${since}, in any order: ${c.doubles.drawn} of the 90 doubles and ${c.triples.drawn} of the 10 triples have been drawn.${c.triples.not.length ? ` Triples not drawn in that time: ${c.triples.not.join(', ')}.` : ''}`)}</p></div>
 ${proRow(COUNTS.more)}`;
 }
 

@@ -3,7 +3,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { ALL_DOUBLES, ALL_TRIPLES, COUNT_LABEL, countTools, daysApart } from '../lib/countTools';
 import { HOME_COPY as C } from '../constants/memberHomeCopy';
-import { lintText } from '../site/lint';
+import { COUNT_GAP_WORDS, lintCounts, lintText } from '../site/lint';
 
 type R = { date_et: string; session: 'midday' | 'evening'; result_digits: string };
 const r = (date_et: string, session: R['session'], result_digits: string): R => ({ date_et, session, result_digits });
@@ -46,4 +46,17 @@ it('words: no forecast, no ranking, nothing sorted by count; Pro only in the app
   expect(Object.values(C.counts).join(' ')).not.toMatch(/\b(hot|cold|overdue|due|likely|likelier|trend|chance|odds)\b/i);
   const src = readFileSync(join(__dirname, '..', 'components/member/MemberPatterns.tsx'), 'utf8');
   expect(src.indexOf('covered ?')).toBeLessThan(src.indexOf('<MemberCounts />'));
+});
+
+it('guards (Ledger 12/17 4:25 PM): the label on every block, digits 0 to 9, no highlight, no word for a time without a draw', () => {
+  const label = COUNT_LABEL, part = (h: string, t: string, l = label) => `<h4>${h}</h4><p>${l}</p><p>${t}</p>`;
+  expect(lintCounts('/x/', `<div data-cnt>${part('A', 'Dec 1')}${part('B', 'Dec 2')}</div>`)).toEqual([]);
+  expect(lintCounts('/x/', `<div data-cnt>${part('A', 'Dec 1')}${part('B', 'Dec 2', '')}</div>`).map(f => f.rule)).toEqual(['count-label-missing']);
+  for (const w of ['longest', 'Missing', 'waiting', 'gap', 'gaps', 'absent']) expect([w, lintCounts('/x/', `<div data-cnt>${part('A', `the ${w} one`)}</div>`).map(f => f.rule)]).toEqual([w, ['no-gap-word']]);
+  expect(Object.values(C.counts).join(' ')).not.toMatch(COUNT_GAP_WORDS);
+  const app = readFileSync(join(__dirname, '..', 'components/member/MemberCounts.tsx'), 'utf8');
+  expect(app.match(/st\.sectionTitle\}>\{[^}]+\}<\/Text>\{label\}/g)).toHaveLength(5);   // after, digits, doubles and triples (one builder), pairs, this date
+  const digits = app.slice(app.indexOf('c.digitLast.map'), app.indexOf('{listOf(T.doubles'));
+  expect(digits).not.toMatch(/sort\(|colors\.|fontWeight|highlight/);
+  const site = readFileSync(join(__dirname, '..', 'site/render.ts'), 'utf8'); expect(site).toContain('<div data-cnt><h4>');
 });

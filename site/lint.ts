@@ -112,6 +112,16 @@ export function lintText(page: string, where: string, raw: string, opts: { headl
 
 /** Ledger 12/17 2:55 PM: no list email is sent yet, so no page may promise one a day. Real pages only (the drafts for that day may); ends by itself when list mail is on. */
 export const lintDailyEmail = (page: string, text: string): SiteFinding[] => (LIST_MAIL_LIVE ? [] : [...text.matchAll(/\bone email (?:a|per|every|each) day\b/gi)].map(m => ({ page, where: 'body', rule: 'no-daily-email-yet', term: m[0] })));
+/**
+ * Count tools (Ledger 12/17 4:25 PM, guards 1 and 3): a "last drawn" day is the nearest thing here to a "due" claim. Inside that block no
+ * word may speak of a length of time without a draw, and the label stands on every part that shows such days.
+ */
+export const COUNT_GAP_WORDS = /\b(longest|missing|waiting|waited|gaps?|absent|absence)\b/gi;
+export function lintCounts(page: string, html: string): SiteFinding[] {
+  return [...html.matchAll(/<div data-cnt>([\s\S]*?)<\/div>/g)].flatMap(m => [
+    ...[...visibleText(m[1]).matchAll(COUNT_GAP_WORDS)].map(w => ({ page, where: 'count tools', rule: 'no-gap-word', term: w[0] })),
+    ...((m[1].match(/Counts of past draws\. Not a forecast\./g) ?? []).length < (m[1].match(/<h4>/g) ?? []).length ? [{ page, where: 'count tools', rule: 'count-label-missing', term: 'Counts of past draws. Not a forecast.' }] : [])]);
+}
 
 /** Visible text of an HTML document: tags, scripts and styles removed, entities decoded. */
 export function visibleText(html: string): string {
@@ -136,6 +146,7 @@ const spareMarked = (html: string) => html.replace(/<(h2|h3|caption)\b([^>]*\bda
 export function lintPage(path: string, html0: string): SiteFinding[] {
   const out: SiteFinding[] = [];
   out.push(...lintDailyEmail(path, visibleText(html0)));
+  out.push(...lintCounts(path, html0));
   const title = sparesResultsLabel(/<title>([\s\S]*?)<\/title>/i.exec(html0)?.[1] ?? '');
   const desc = sparesResultsLabel(/<meta name="description" content="([^"]*)"/i.exec(html0)?.[1] ?? '');
   // og:title / og:description repeat the two above; nothing else in <head> may carry the phrase.

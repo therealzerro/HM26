@@ -458,6 +458,15 @@ The earlier gap in this same block — preflight probing file existence rather t
 - Delete confirm now says "Lists saved on the member's own phone are not removed."
 - Tests: `fbPlan1.test.ts`. Handoff v7.94.
 
+### ONTIME-1 STEP 1 — WHAT "ON TIME" MEASURES TODAY (Ledger 12/17 3:55 PM) — READ ONLY, 2026-12-17
+- The record is decided by one server rule (`board_before_draw`, `board_after_draw`): the board's stored time against each draw's bet cutoff. No Facebook posting or hand-off time enters it. Pro sees a board the moment it is stored; Free sees All-Day from 8:45 AM ET, an hour before the earliest cutoff (9:48 AM).
+- Under the operator's new definition no past board changes, either way, so no dividing line is needed. Counts: `docs/private`.
+- One place differs: console TODAY's "late" mark asks whether a result was stored before the board. Proposed for step 2 with the removal of the old fallback in `lib/memberMatch.ts`. Nothing built; waiting for Ledger.
+
+### CTA-2 ITEM 10, GUARDS ON THE COUNT TOOLS (Ledger 12/17 4:25 PM) — BUILT 2026-12-17, NOT PUBLISHED
+- "Counts of past draws. Not a forecast." now stands on every block, in the app and on the state pages, not only at the top. Digits stay 0 to 9, with no colour or highlight.
+- New build stop `lintCounts` (site): no "longest", "missing", "waiting", "gap", "absent" in the block, and no part without the label. The app's words are held to the same list in `countTools.test.ts`.
+
 ### SESSION-1 — SIGN-INS THAT LAST (Ledger 12/17 3:45 and 3:48 PM, OPS-11) — BUILT 2026-12-17, NOT PUBLISHED
 - **Found (read-only, 12/17):** 29 sign-in emails asked for today; 16 went to accounts that had signed in within 7 days, 13 of them the operator's. No hosted session limit is set (0 of 16 sessions carry an end date; tokens last one hour and renew). The repeat emails to members today each followed a Sign Out tap (and Sign Out ended every device, see below). The rest of the waste was ours too: the console kept its session per tab and never renewed it, so every new tab, and every hour, cost an email.
 - **Member app:** already kept in the browser's own storage. Fixed: renewals were not one at a time (two tabs could use one renewal key together and lose the session); any 400 from the service ended the session, now only its own "this session is over" words; a newer session stored meanwhile is never thrown away (Safari hands storage between tabs a moment late, so it looks again for a second before giving up); **Sign Out ended every device** (no `scope`), now this browser only. The sign-in page says once when a session ended by itself. "Check your email" carries Ledger's Safari or Chrome tip.

@@ -185,9 +185,12 @@ describe('Part A', () => {
   });
   it('A5: the Pro week timeline, in the report\'s words, on the first day (Home) and while it runs (My account)', () => {
     expect(PRO_WEEK_TIMELINE.join(' ')).toBe('Today: every Pro tool opens. Day 6: we remind you. Day 7: Pro ends by itself. No card, nothing to cancel.');
-    const until = '2026-12-24T04:00:00Z';   // ends Wed Dec 23, 11 PM ET; began Wed Dec 16, 11 PM ET
-    expect(isProWeekFirstDay({ until }, '2026-12-16')).toBe(true);
-    expect(isProWeekFirstDay({ until }, '2026-12-17')).toBe(false);
+    const until = '2026-12-24T04:59:00Z';   // 7 calendar days (Ledger 11:57 PM): day 1 Thu Dec 17, ends day 7 Wed Dec 23, 11:59 PM ET
+    expect(isProWeekFirstDay({ until }, '2026-12-17')).toBe(true);
+    expect(isProWeekFirstDay({ until }, '2026-12-16')).toBe(false);
+    expect(isProWeekFirstDay({ until }, '2026-12-18')).toBe(false);
+    expect(isProWeekLastDay({ until }, '2026-12-22')).toBe(true);   // day 6, the reminder
+    expect(read('supabase/migrations/2026_12_17_pro_week_calendar_days.sql')).toMatch(/::date \+ 6\) \+ time '23:59'\) AT TIME ZONE 'America\/New_York'/);
     expect(read('components/member/MemberHome.tsx')).toContain('<ProWeekTimeline todayEt={state.access.today_et}');
     expect(read('components/member/MemberAccount.tsx')).toContain('<ProWeekTimeline inset={0} />');
   });

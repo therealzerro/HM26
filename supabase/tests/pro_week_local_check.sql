@@ -1,5 +1,5 @@
 -- PRO-WEEK-1, checked on a THROWAWAY local Postgres only (scripts/sqlcheck/run.sh). Never on live: it grants made-up accounts Pro.
--- sh scripts/sqlcheck/run.sh supabase/tests/pro_week_local_stubs.sql supabase/migrations/2026_12_17_pro_week_1.sql supabase/tests/pro_week_local_check.sql
+-- sh scripts/sqlcheck/run.sh supabase/tests/pro_week_local_stubs.sql supabase/migrations/2026_12_17_pro_week_1.sql supabase/migrations/2026_12_17_pro_week_calendar_days.sql supabase/tests/pro_week_local_check.sql
 \pset format unaligned
 \pset tuples_only on
 CREATE OR REPLACE FUNCTION pg_temp.ok(p_name text, p_pass boolean) RETURNS text LANGUAGE sql AS $$ SELECT CASE WHEN p_pass THEN 'PASS ' ELSE 'FAIL ' END || p_name $$;
@@ -26,7 +26,7 @@ SELECT pg_temp.ok('logged', EXISTS (SELECT 1 FROM public.operator_log WHERE acti
 
 CREATE TEMP TABLE sa AS SELECT pg_temp.signin('aaaaaaaa-0000-4000-8000-000000000001') AS j;
 SELECT pg_temp.ok('Free in the window: Pro now, pro_week.until set', (SELECT (j->>'pro')::boolean AND (j->'pro_week'->>'until') IS NOT NULL FROM sa));
-SELECT pg_temp.ok('7 days from that first sign-in', (SELECT abs(extract(epoch FROM (expires_at - starts_at)) - 7 * 86400) < 1 AND source = 'trial' AND created_by = 'pro_week'
+SELECT pg_temp.ok('7 calendar days: ends 11:59 PM ET on day 7 (Ledger 11:57 PM)', (SELECT expires_at = ((((starts_at AT TIME ZONE 'America/New_York')::date + 6) + time '23:59') AT TIME ZONE 'America/New_York') AND source = 'trial' AND created_by = 'pro_week'
   FROM public.pro_entitlements WHERE user_id = 'aaaaaaaa-0000-4000-8000-000000000001'));
 \o /dev/null
 SELECT pg_temp.signin('aaaaaaaa-0000-4000-8000-000000000001');

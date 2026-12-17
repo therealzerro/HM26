@@ -2,7 +2,6 @@
 import fs from 'fs';
 import path from 'path';
 import { WHERE_PLAY_COPY, WHERE_PLAY_WORD_RULES, urlRefusal, wordsRefusal, wherePlayShown } from '@/constants/wherePlay';
-import { WORDS as JOIN_WORDS } from '@/join/lint';
 import { COPY } from '@/console/copy';
 import { JOIN_HOST, SEARCH_SITE_HOST } from '@/constants/searchSite';
 
@@ -44,10 +43,10 @@ describe('Where to play: the button words', () => {
     expect(wordsRefusal('ab')).not.toBeNull();
     expect(wordsRefusal('Go to https://x.example.com')).not.toBeNull();
   });
-  it('the word list is the join page list, less "play" only (the ruled default words hold it)', () => {
-    const join = JOIN_WORDS.filter(w => w.rule !== 'no-play').map(w => [w.rule, w.re.source, w.re.flags]);
-    expect(WHERE_PLAY_WORD_RULES.map(w => [w.rule, w.re.source, w.re.flags])).toEqual(join);
-    expect(JOIN_WORDS.some(w => w.rule === 'no-play')).toBe(true);
+  it('the button words keep their own strict list (the join page dropped the one it was copied from on 12/17; this one was not lifted)', () => {
+    expect(WHERE_PLAY_WORD_RULES.map(w => w.rule)).toEqual(expect.arrayContaining(['no-lottery', 'no-pick', 'no-hit', 'no-win', 'no-bet', 'no-luck', 'no-jackpot', 'no-cash', 'r-b', 'no-price', 'no-pro', 'no-payment', 'no-member-count', 'no-three-digit-number', 'no-results']));
+    expect(WHERE_PLAY_WORD_RULES.some(w => w.rule === 'no-play')).toBe(false);
+
   });
 });
 

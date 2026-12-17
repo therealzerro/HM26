@@ -13,6 +13,7 @@
  * blurred or dimmed. Nothing here unlocks anything: the server decides what each call returns.
  * STAT-01: no line says or implies a covered number, a Pro board or a high score is likelier to be drawn.
  */
+import { countVisitEvent } from '@/lib/visitCount';
 import { VideoPlayer } from '@/components/member/Social';
 import { PRO_SHEET_VIDEO_ID } from '@/constants/social';
 import { AnchorFrame } from '@/components/member/Brand';
@@ -149,7 +150,7 @@ export function ProBlock({ origin, bare, short, top }: { origin: ProOrigin; bare
     setBusy(true); setSaid(null);
     try { const ses = await getSession(); if (!ses) throw new Error('no session'); await claimFacebook(ses); proEvent('claim', origin); setSaid('sent'); } catch { setSaid('failed'); } finally { setBusy(false); }
   };
-  const door = (name: 'door_facebook' | 'door_site', url: string) => () => { proEvent(name, origin); void Linking.openURL(url); };
+  const door = (name: 'door_facebook' | 'door_site', url: string) => () => { proEvent(name, origin); countVisitEvent('pro_offer_click'); void Linking.openURL(url); };
   const crypto = cryptoUrl(PRO_SITE_CHECKOUT_URL);
   return (
     <View style={[s.block, bare && s.blockBare]}>

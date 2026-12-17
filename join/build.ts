@@ -12,15 +12,17 @@ import { readProWeekFromDatabase } from '../site/data';
 
 export interface JoinBuild { files: Record<string, string>; assets: Record<string, string>; findings: JoinFinding[]; bytes: number; loginBytes: number }
 
-export function buildJoin(o: { index?: boolean; proWeek?: boolean } = {}): JoinBuild {
+export function buildJoin(o: { index?: boolean; proWeek?: boolean; analytics?: boolean } = {}): JoinBuild {
   assertBotSiteKey('JOIN_TURNSTILE_SITE_KEY', JOIN.siteKey);
   assertBotSiteKey('JOIN_LOGIN_TURNSTILE_SITE_KEY', JOIN.loginSiteKey);
-  const index = !!o.index;
-  const files: Record<string, string> = { 'index.html': joinPage(index, o.proWeek === true), 'login/index.html': loginPage(index, o.proWeek === true), 'privacy/index.html': privacyPage() };
+  const index = !!o.index, ga = o.analytics === true;
+  const files: Record<string, string> = { 'index.html': joinPage(index, o.proWeek === true, ga), 'login/index.html': loginPage(index, o.proWeek === true, ga), 'privacy/index.html': privacyPage(ga) };
   files['robots.txt'] = index ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n';
   if (index && JOIN.origin) files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${JOIN.origin}/</loc></url><url><loc>${JOIN.origin}/login/</loc></url></urlset>\n`;
   // The browser is told the same thing the lint checks: our own files, the bot check, and nothing else.
-  const csp = "default-src 'none'; script-src 'unsafe-inline' https://challenges.cloudflare.com; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; frame-src https://challenges.cloudflare.com; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
+  // GA-1: Google's file and its counters join the list only while the operator's switch is on.
+  const gs = ga ? ' https://www.googletagmanager.com' : '', gc = ga ? `${gs} https://*.google-analytics.com https://*.analytics.google.com` : '';
+  const csp = "default-src 'none'; script-src 'unsafe-inline' https://challenges.cloudflare.com" + gs + "; style-src 'unsafe-inline'; img-src 'self'" + gc + "; connect-src 'self'" + gc + "; frame-src https://challenges.cloudflare.com; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
   files['_headers'] = `/*\n  Content-Security-Policy: ${csp}\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n${index ? '' : '  X-Robots-Tag: noindex\n'}\nhttps://:project.pages.dev/*\n  X-Robots-Tag: noindex\n\nhttps://:version.:project.pages.dev/*\n  X-Robots-Tag: noindex\n`;
   const assets: Record<string, string> = {};
   for (const a of ['anchor.jpg', 'og.png', 'og-login.png']) { const p = path.join(__dirname, 'assets', a); if (fs.existsSync(p)) assets[a] = p; }
@@ -36,7 +38,7 @@ export function buildJoin(o: { index?: boolean; proWeek?: boolean } = {}): JoinB
 
 if (require.main === module) {
   // PRO-WEEK-1: the offer window, read with the site's read-only login (SITE_DB_URL); none or any error = closed.
-  const r = buildJoin({ index: process.argv.includes('--index'), proWeek: readProWeekFromDatabase().open });
+  const r = buildJoin({ index: process.argv.includes('--index'), proWeek: readProWeekFromDatabase().open, analytics: process.env.ANALYTICS_LIVE === '1' });
   const out = path.join(__dirname, 'dist');
   if (r.findings.length) {
     console.error(`JOIN BUILD: lint FAILED (${r.findings.length})`);

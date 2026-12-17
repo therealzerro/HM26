@@ -5,7 +5,8 @@ import { buildJoin } from '../join/build';
 import { COPY, JOIN } from '../join/config';
 import { lintCode, lintPage, lintWords, readable } from '../join/lint';
 import { formatSummary } from '../scripts/leads-summary';
-import { CONSENT_VERSION } from '../supabase/functions/_shared/webLead';
+import { lintText } from '../site/lint';
+import { CONSENTS, JOIN_CONSENT_VERSION } from '../supabase/functions/_shared/webLead';
 
 const r = buildJoin();
 const html = r.files['index.html'];
@@ -20,25 +21,29 @@ describe('the join page', () => {
     expect(r.files['robots.txt']).toContain('Disallow: /');
     expect(r.files['sitemap.xml']).toBeUndefined();
   });
-  it("carries Ledger's copy word for word", () => {
-    expect(html).toContain('<title>HitMaster ZK6: get on the list for the daily board email</title>');
-    expect(html).toContain('<h1>Get on the list for the daily board email.</h1>');
+  it("leads with the account; the email list is the second, quieter choice (Ledger 12/17 11:45 AM)", () => {
+    expect(html).toContain('<title>HitMaster ZK6: create your free account</title>');
+    expect(html).toContain('<h1>Create your free HitMaster account</h1>');
     for (const line of [
-      'Six signals a day. Graded the same day across 42 states and provinces. Every match and every miss on the record.',
-      'Email address', 'Your state or province (optional)', 'Put me on the list',
-      'One email a day. Free. Unsubscribe any time. 18 and over.',
+      "Today's six, every state's results, and your own record.", 'Create my free account', 'Already have an account?',
+      'Not ready for an account?', "Leave your email and we'll write when the daily board email starts.",
+      'Email address', 'Your state or province (optional)', 'Put me on the list', 'Free. Unsubscribe any time. 18 and over.',
       'A signal is one of the six combinations HitMaster posts each day. It is an entry on the record, not a prediction. HitMaster does not claim its signals are more likely to draw than any other combination.',
       '18+ only. Not affiliated with or endorsed by any state or provincial gaming agency.',
-      "You're on the list. Today's board is open now.", 'Log in free',
-      'Open the free group',
+      "You're on the list. We'll write when the daily board email starts.", 'Open the free group',
     ]) expect(text).toContain(line);
-    expect(html).toContain(`data-consent="${CONSENT_VERSION}"`);
+    expect(html.indexOf('href="/login/"')).toBeLessThan(html.indexOf('<form'));
+    expect((html.match(/<(a|button)[^>]*class="btn"/g) ?? []).length).toBe(1);   // one filled button; the list's is outlined
+    expect(html).toContain('<button type="submit" class="two btn">Put me on the list</button>');
+    expect(text).not.toMatch(/one email a day|daily board email\.$|get on the list/i);   // no list email is sent today
+    expect(html).toContain(`data-consent="${JOIN_CONSENT_VERSION}"`);
+    expect(CONSENTS[JOIN_CONSENT_VERSION]).toBe(`${COPY.list} ${COPY.consent}`);   // what is stored is what was shown
   });
   it('links only to the free group (once, shown after submit) and to its own front, log-in and privacy pages', () => {
     const hrefs = [...html.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1]);
-    expect(hrefs.sort()).toEqual(['/', '/login/', '/login/', '/login/?mode=signin', '/privacy/', JOIN.freeGroup].sort());   // AUTH-ID-1: a way across for new and returning
-    expect(html).toMatch(/<div data-done hidden>[\s\S]*<a class="btn" href="\/login\/">Log in free<\/a>\s*<a class="btn two" [^>]*>Open the free group<\/a><\/div>/); // the web app first
-    expect(html).not.toMatch(/daily email starts|starts soon/);
+    expect(hrefs.sort()).toEqual(['/', '/login/', '/login/', '/login/?mode=signin', '/privacy/', JOIN.freeGroup].sort());
+    expect(html).toMatch(/<div data-done hidden>[\s\S]*Open the free group<\/a>\s*<p class="x"><a data-acc href="\/login\/">Create your free account<\/a><\/p><\/div>/);   // after the form: the account as a plain link
+    expect(html).toContain("'src='+(src||'join_front')");   // the two doors are counted apart
   });
   it('never names the main site or the member app, in any file', () => {
     for (const [f, raw] of Object.entries(r.files)) {
@@ -60,7 +65,7 @@ describe('the join page', () => {
     for (const s of ['What this page collects', 'Why', 'How to be removed', 'No email is sent yet', 'We do not sell the list']) expect(p).toContain(s);
   });
   it('open graph follows the same rules', () => {
-    expect(html).toContain('<meta property="og:title" content="HitMaster ZK6: get on the list for the daily board email">');
+    expect(html).toContain('<meta property="og:title" content="HitMaster ZK6: create your free account">');
     const og = /<meta property="og:description" content="([^"]*)"/.exec(html)![1];
     expect(lintWords('og', og)).toEqual([]);
     expect(r.assets['og.png']).toBeTruthy();
@@ -68,16 +73,10 @@ describe('the join page', () => {
 });
 
 describe('the join lint', () => {
-  const bad = (s: string) => lintWords('t', s).map(f => f.rule);
-  it('blocks every banned word, any price, Pro, payment and member counts', () => {
-    for (const w of ['lottery', 'pick', 'picks', 'play', 'hit', 'hits', 'win', 'winning', 'bet', 'luck', 'jackpot', 'cash', 'edge', 'odds', 'overdue', 'due', 'hot', 'cold', 'trending', 'advantage']) expect([w, bad(`the ${w} here`).length > 0]).toEqual([w, true]);
-    for (const s of ['$' + '4.99', 'Go Pro today', 'pay by card', '1,200 members', 'per month', 'checkout']) expect([s, bad(s).length > 0]).toEqual([s, true]);
-    expect(bad('HitMaster posts six signals. 18+ only. 42 states. Unsubscribe any time.')).toEqual([]);
-  });
-  it('blocks a three-digit number, results and a board', () => {
-    expect(bad('Today: 477')).toContain('no-three-digit-number');
-    expect(bad('Florida results')).toContain('no-results');
-    expect(bad('since 2026')).toEqual([]);
+  it("the words follow the site's law, no stricter (the operator, 12/17: \"Lift the wording limits on the join page.\")", () => {
+    for (const s of ["Get 7 days of Pro free", 'No card.', "every state's results", '18+. Play responsibly.', 'Florida Pick 3']) expect([s, lintWords('t', s)]).toEqual([s, []]);
+    for (const s of ['winning picks', 'a lucky number', 'guaranteed', 'your best bet', 'overdue numbers', 'every board, every morning, before the draw']) expect([s, lintWords('t', s).length > 0]).toEqual([s, true]);
+    for (const s of ['winning picks', 'overdue numbers', '7 days of Pro free']) expect(lintWords('t', s).map(f => f.rule)).toEqual(lintText('t', 'join', s).map(f => f.rule));
   });
   it('blocks the main site, the member app, test hosts, pixels and outside addresses', () => {
     const rules = (s: string) => lintCode('index.html', s, { joinOrigin: '' }).map(f => f.rule);

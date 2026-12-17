@@ -6,7 +6,7 @@
  * The app, store, push and social rules are untouched by this file.
  */
 import { SITE } from './config';
-import { UNIVERSAL_VOCAB, lintProOffer } from '../lib/social/brandLint';
+import { HABIT_BEFORE_DRAW, UNIVERSAL_VOCAB, lintProOffer } from '../lib/social/brandLint';
 import { SEARCH_QUESTIONS } from './keywords';
 
 export interface SiteFinding { page: string; where: string; rule: string; term: string }
@@ -98,7 +98,7 @@ export function lintText(page: string, where: string, raw: string, opts: { headl
   if (SITE.vocab === 'brand') scan(BRAND_ONLY);
   // Reused blocking rules (I3): R-B edge words, streaks, "official", subscriber
   // counts, bare "40+ STATES"; plus the Pro price / link rules.
-  for (const u of UNIVERSAL_VOCAB) {
+  for (const u of [...UNIVERSAL_VOCAB, HABIT_BEFORE_DRAW]) {
     if (u.rule === 'vocab-law' || u.rule === 'no-guarantees') continue; // covered above, with site wording
     u.re.lastIndex = 0;
     const m = u.re.exec(text);

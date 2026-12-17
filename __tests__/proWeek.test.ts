@@ -8,7 +8,6 @@ import { PRO_WEEK_CAPTION, loginDoorLine } from '@/lib/social/loginDoor';
 import { buildBufferTexts } from '@/lib/social/bufferPlan';
 import { buildSite } from '../site/build';
 import { buildJoin } from '../join/build';
-import { lintWords } from '../join/lint';
 
 const read = (f: string) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const MIG = read('supabase/migrations/2026_12_17_pro_week_1.sql');
@@ -96,16 +95,15 @@ describe('site and join page: the first door while the window is open, word list
       }
     }
   });
-  it('join: "Get 7 days of everything free" to /login/, the plain line; no "Pro" on the page', () => {
+  it('join: "Get 7 days of Pro free" to /login/, the plain line; closed, the account words', () => {
     for (const open of [false, true]) {
       const r = buildJoin({ proWeek: open });
       expect(r.findings.filter(f => f.file === 'index.html')).toEqual([]);
       const page = r.files['index.html'];
-      expect(page.includes('<a class="btn" href="/login/">Get 7 days of everything free</a>')).toBe(open);
+      expect(page.includes('<a class="btn" data-acc href="/login/">Get 7 days of Pro free</a>')).toBe(open);
+      expect(page.includes('<a class="btn" data-acc href="/login/">Create my free account</a>')).toBe(!open);
       expect(page.includes('No card. Ends by itself after 7 days.')).toBe(open);
     }
-    // "card" stays banned in any other sentence on the join host
-    expect(lintWords('x.html', 'Use any card you like.').some(f => f.rule === 'no-payment')).toBe(true);
   });
 });
 
@@ -181,8 +179,7 @@ describe('Part A', () => {
     expect(home).toContain('href="https://www.ncpgambling.org/"');
     const join = buildJoin({ proWeek: true });
     expect(join.findings.filter(f => f.file === 'index.html')).toEqual([]);
-    expect(join.files['index.html'].indexOf(PLAIN_JOIN_LINE)).toBeGreaterThan(join.files['index.html'].indexOf('Get 7 days of everything free'));
-    expect(lintWords('x.html', 'Play anything you like.').length).toBeGreaterThan(0);   // "Play" stays banned outside the ruled sentence
+    expect(join.files['index.html'].indexOf(PLAIN_JOIN_LINE)).toBeGreaterThan(join.files['index.html'].indexOf('Get 7 days of Pro free'));
   });
   it('A5: the Pro week timeline, in the report\'s words, on the first day (Home) and while it runs (My account)', () => {
     expect(PRO_WEEK_TIMELINE.join(' ')).toBe('Today: every Pro tool opens. Day 6: we remind you. Day 7: Pro ends by itself. No card, nothing to cancel.');

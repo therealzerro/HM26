@@ -21,7 +21,7 @@
 interface Env { AUTH_ENDPOINT?: string; AUTH_PUBLIC_KEY?: string; LOGIN_RETURN?: string; LEAD_ENDPOINT?: string; LEAD_PROXY_SECRET?: string }
 const answer = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 /** The log-in page's box: its consent version, the same value as LOGIN_CONSENT_VERSION in the sign-up function's rules (a test holds them equal). */
-export const LOGIN_BOX_CONSENT = 'login-2026-12-15a';
+export const LOGIN_BOX_CONSENT = 'login-2026-12-17a';
 const EMAIL = /^[a-z0-9._%+-]{1,64}@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,24}$/;
 const TAG = /^[A-Za-z0-9_]{1,24}$/;
 const KEY = /^[a-f0-9]{24}$/;

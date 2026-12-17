@@ -97,14 +97,15 @@ const STRICT_VOCAB: { re: RegExp; suggestion: string }[] = [
 ];
 
 const HABIT = '\\b(?:every (?:single )?(?:morning|day|board|night)|every single|each (?:morning|day)|always|daily|a day)\\b';
-const GAP = '[^.!?\\n]{0,90}?';
+const GAP = '[^.!?|\\n]{0,90}?';
 const BEFORE = '\\b(?:before (?:the|any|each|every|its)(?: first)? draws?\\b|before results)';
-/** Captions and briefs only: the site's lint reads UNIVERSAL_VOCAB, not this. */
+/** Captions and briefs. The last rule also guards the site, the join page and the web app (Ledger 12/17 11:40 AM): HABIT_BEFORE_DRAW. */
 const CAPTION_ONLY: typeof UNIVERSAL_VOCAB = [
   // CAPTION-FIX-1 (Ledger 12/17 11:25 AM, R-C as amended 12/16): "before the draw" is said of today's board or an on-time past
   // board, never of every day. A habit word and the claim in one sentence is blocked; say "today's" instead.
   { re: new RegExp(`${HABIT}${GAP}${BEFORE}|${BEFORE}${GAP}${HABIT}`, 'gi'), rule: 'no-habit-before-draw', suggestion: "say it of today's board only: \"posted this morning before the draw\"" },
 ];
+export const HABIT_BEFORE_DRAW = CAPTION_ONLY.find(r => r.rule === 'no-habit-before-draw')!;
 /** Universal rules — apply to EVERY tier (brief: Tier 2/4 still ban these). */
 export const UNIVERSAL_VOCAB: { re: RegExp; rule: string; suggestion: string }[] = [
   { re: /\bguaranteed( wins?| results?)?\b/gi, rule: 'no-guarantees', suggestion: '(remove — never imply guaranteed outcomes)' },

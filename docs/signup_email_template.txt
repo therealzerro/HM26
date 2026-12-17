@@ -1,6 +1,6 @@
 Welcome to HitMaster
 
-One tap finishes your free account. Then: today's six, every state's results, and your own record.
+Tap below to finish your free account. Then: today's six, every state's results, and your own record.
 
 Confirm and sign me in:
 {{ .RedirectTo }}#token_hash={{ .TokenHash }}&type=email

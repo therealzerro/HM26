@@ -203,7 +203,7 @@ describe('copy and look', () => {
   it('header and footer band on every page', () => {
     for (const p of r.pages) {
       expect(p.html).toContain('<span class="w">HitMaster ZK6<small class="mono">On the record since Apr 9, 2026</small></span>');
-      expect(p.html).toMatch(/<p class="ft"><svg class="bo" aria-hidden="true"[^>]*><use href="#bo"\/><\/svg>Six signals a day\. Posted before the draw\.<\/p>/);
+      expect(p.html).toMatch(/<p class="ft"><svg class="bo" aria-hidden="true"[^>]*><use href="#bo"\/><\/svg>Six signals a day\. Every match and every miss on the record\.<\/p>/);
     }
   });
   it('the digits font is self-hosted with its licence, and nothing loads from outside with a page', () => {

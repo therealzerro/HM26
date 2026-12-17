@@ -61,6 +61,8 @@ jobs:
           SITE_DB_URL: ${{ secrets.SITE_DB_URL }}
           SITE_CF_ANALYTICS_TOKEN: ${{ secrets.SITE_CF_ANALYTICS_TOKEN }}
           SITE_INDEX: ${{ vars.SITE_INDEX }}
+          # GA-1: the operator's switch for Google Analytics. Unset = no tag.
+          ANALYTICS_LIVE: ${{ vars.ANALYTICS_LIVE }}
           # MKT-109: the email box's public bot-check key. A repository VARIABLE (not a secret, never in code).
           # Unset = no email box; the pages build exactly as before. Set it only after TURNSTILE_SECRET_KEY is on the web-lead function.
           SITE_TURNSTILE_SITE_KEY: ${{ vars.SITE_TURNSTILE_SITE_KEY }}

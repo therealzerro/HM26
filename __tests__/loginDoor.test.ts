@@ -31,11 +31,11 @@ describe('B1/B2: the log-in page', () => {
     expect(html).toContain('<title>HitMaster ZK6: create your free account</title>');
     // AUTH-ID-1 (Ledger 12/17 11:20 AM): the web app's own words for the same job, on both faces.
     expect(html).toContain('<span class="cr">Create your free HitMaster account</span><span class="si">Welcome back. Sign in to HitMaster.</span>');
-    expect(html).toContain("Today's six, every state's draws, and your own record. We email you a sign-in link. No password.");
+    expect(html).toContain("Today's six, every state's results, and your own record. We email you a sign-in link. No password.");
     expect(html).toContain('Enter your email. We send you a sign-in link. No password.');
     expect(html).toContain('<label for="e">Email address</label>');
     expect(html).toContain('<button type="submit"><span class="cr">Create my free account</span><span class="si">Email me a sign-in link</span></button>');
-    expect(html).toContain('Also send me the daily board email.</label>');
+    expect(html).toContain('Tell me when the daily board email starts.</label>');
     expect(html).toContain('<span class="cr">Check your email to finish your account</span><span class="si">Check your email to sign in</span></p>');
     expect(html).toContain(`<p class="below">${COPY.below}</p>`);
     expect(html).toContain(`<footer><p>${COPY.footer}</p><p><a href="/privacy/">Privacy</a></p></footer>`);
@@ -47,7 +47,7 @@ describe('B1/B2: the log-in page', () => {
     expect(html).toContain('<input id="a" name="also" type="checkbox">');
     expect(html).not.toMatch(/type="checkbox"[^>]*checked/);
     expect(LOGIN.also).toBe(CONSENTS[LOGIN_CONSENT_VERSION]);
-    expect(LOGIN_CONSENT_TEXT).toBe('Also send me the daily board email.');
+    expect(LOGIN_CONSENT_TEXT).toBe('Tell me when the daily board email starts.');
     expect(html).toContain(`data-consent="${LOGIN_CONSENT_VERSION}"`);
   });
   it('names and links nothing but its own host: its wordmark and Privacy, no site, no app, no free group', () => {
@@ -107,6 +107,8 @@ describe('B3/B4/B5: the page\'s own server function', () => {
     expect(SOURCE_PAGES).toContain('join_login');
     const f = { email: 'a@example.com' };
     expect(checkLead({ ...f, page: 'join_login', consent: LOGIN_CONSENT_VERSION, src: 'fb_page' }, [])).toMatchObject({ ok: true, lead: { source_page: 'join_login', source_tag: 'fb_page', consent_text_version: LOGIN_CONSENT_VERSION } });
+    // a page still open from before 12/17 sends the old box's version: kept as shown, not refused
+    expect(checkLead({ ...f, page: 'join_login', consent: 'login-2026-12-15a' }, [])).toMatchObject({ ok: true, lead: { consent_text_version: 'login-2026-12-15a' } });
     expect(checkLead({ ...f, page: 'join_login', consent: '2026-12-15a' }, [])).toEqual({ ok: false, error: 'bad_request' });
     expect(checkLead({ ...f, page: 'join', consent: LOGIN_CONSENT_VERSION }, [])).toEqual({ ok: false, error: 'bad_request' });
   });

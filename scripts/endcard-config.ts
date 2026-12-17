@@ -79,12 +79,12 @@ export const ENDCARDS: Record<string, EndcardVariant> = {
   // Phase 2 — session wave. Same pro motion file, zero new generations.
   midday_pro: {
     motion: 'endcard_motion_pro.mp4',
-    lines: ['HITMASTER ZK6', 'AHEAD OF THE MIDDAY DRAW', 'RECEIPTS IN THE MORNING'],
+    lines: ['HITMASTER ZK6', "TODAY'S MIDDAY BOARD. UNCOVERED.", 'RECEIPTS IN THE MORNING'],
     out: 'midday_pro_endcard.mp4',
   },
   evening_pro: {
     motion: 'endcard_motion_pro.mp4',
-    lines: ['HITMASTER ZK6', 'AHEAD OF THE EVENING DRAW', 'RECEIPTS AT SUNUP'],
+    lines: ['HITMASTER ZK6', "TODAY'S EVENING BOARD. UNCOVERED.", 'RECEIPTS AT SUNUP'],
     out: 'evening_pro_endcard.mp4',
   },
 

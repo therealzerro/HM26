@@ -10,6 +10,7 @@
  * Every page reads and every link works with scripts off. The one inline
  * script only shows/hides the sticky bar and plays the one grading motion.
  */
+import { ANALYTICS_PRIVACY, TAG_STATIC_JS } from '../constants/analytics';
 import { MEMBER_HELP_EMAIL } from '../constants/searchSite';
 import { CONSENT_TEXT, CONSENT_VERSION, LIST_MAIL_LIVE, type SourcePage } from '../supabase/functions/_shared/webLead';
 import { LEAD_COPY_NEXT } from '../constants/leadCopyNext';
@@ -34,7 +35,7 @@ import { SEARCH, SEARCH_QUESTIONS, akaOf, leadOf, partOf } from './keywords';
 
 export interface Page { path: string; html: string; type: PageType; index: boolean; sample?: boolean; title: string; description: string; /** ISO instant or date of the page's own data (sitemap lastmod). */ lastmod?: string }
 export interface Ctx {
-  data: SiteData; today: string; publishedClock: string; noindex: boolean; analyticsToken?: string;
+  data: SiteData; today: string; publishedClock: string; noindex: boolean; analyticsToken?: string; /** GA-1: the operator's switch (ANALYTICS_LIVE). */ analytics?: boolean;
   /** A Pro Brief whose three boards have ALL passed public release, copied into the site. */
   proBrief?: { date: string; src: string };
   /** True once today's All-Day release time (8:45 AM ET) has passed. */
@@ -207,7 +208,7 @@ ${o.door ? '' : `<p class="door2 small"><a href="${fb}" rel="noopener">${LEAD.do
 <p class="note small lcons">${esc(LEAD.consent)} ${LEAD.small}</p>
 <p class="lead-done" role="status" tabindex="-1" hidden>${esc(LEAD.done)}</p></div>`;
 }
-const LEAD_JS = String.raw`(function(){var d=document,f=d.querySelector('form[data-lead]');if(!f||!window.fetch)return;var g=function(n){return f.getAttribute(n)||''},ep=g('data-ep'),key=g('data-key'),box=f.querySelector('[data-ts]'),msg=f.querySelector('.lead-msg'),done=f.parentNode.querySelector('.lead-done'),btn=f.querySelector('button'),inp=f.querySelector('input'),se=f.querySelector('select'),tok='',wid=null,want=false,q='';try{q=new URLSearchParams(location.search).get('src')||''}catch(e){}var src=/^[A-Za-z0-9_]{1,24}$/.test(q)?q:'';function say(t){msg.textContent=t;msg.hidden=!t}function sl(){return g('data-stream')||(se&&se.value)||null}function load(){if(!key||window.hmTs)return;window.hmTs=function(){wid=window.turnstile.render(box,{sitekey:key,callback:function(t){tok=t;if(want){want=false;send()}},'expired-callback':function(){tok=''},'error-callback':function(){tok='';if(want){want=false;btn.disabled=false;say(g('data-fail'))}}})};var s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=hmTs&render=explicit';s.async=true;s.onerror=function(){if(want){want=false;btn.disabled=false;say(g('data-fail'))}};d.head.appendChild(s)}function send(){btn.disabled=true;fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:inp.value.trim(),page:g('data-lead'),stream:sl(),src:src||g('data-mt')||null,consent:g('data-consent'),token:tok})}).then(function(r){return r.json()}).then(function(j){btn.disabled=false;if(j&&j.ok){f.hidden=true;var sh=function(){done.hidden=false;done.focus()};if(j.token&&window.hmIn){window.hmDone=sh;window.hmIn(j.token,sl()||'')}else sh()}else{say(j&&j.error==='email'?g('data-bad'):g('data-fail'));tok='';if(window.turnstile&&wid!==null)window.turnstile.reset(wid)}}).catch(function(){btn.disabled=false;say(g('data-fail'))})}inp.addEventListener('focus',load);f.addEventListener('submit',function(e){e.preventDefault();say('');if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(inp.value.trim())){say(g('data-bad'));return}if(!ep||!key){say(g('data-fail'));return}if(tok){send()}else{want=true;btn.disabled=true;load()}})})();`;
+const LEAD_JS = String.raw`(function(){var d=document,f=d.querySelector('form[data-lead]');if(!f||!window.fetch)return;var g=function(n){return f.getAttribute(n)||''},ep=g('data-ep'),key=g('data-key'),box=f.querySelector('[data-ts]'),msg=f.querySelector('.lead-msg'),done=f.parentNode.querySelector('.lead-done'),btn=f.querySelector('button'),inp=f.querySelector('input'),se=f.querySelector('select'),tok='',wid=null,want=false,q='';try{q=new URLSearchParams(location.search).get('src')||''}catch(e){}var src=/^[A-Za-z0-9_]{1,24}$/.test(q)?q:'';function say(t){msg.textContent=t;msg.hidden=!t}function sl(){return g('data-stream')||(se&&se.value)||null}function load(){if(!key||window.hmTs)return;window.hmTs=function(){wid=window.turnstile.render(box,{sitekey:key,callback:function(t){tok=t;if(want){want=false;send()}},'expired-callback':function(){tok=''},'error-callback':function(){tok='';if(want){want=false;btn.disabled=false;say(g('data-fail'))}}})};var s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=hmTs&render=explicit';s.async=true;s.onerror=function(){if(want){want=false;btn.disabled=false;say(g('data-fail'))}};d.head.appendChild(s)}function send(){btn.disabled=true;fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:inp.value.trim(),page:g('data-lead'),stream:sl(),src:src||g('data-mt')||null,consent:g('data-consent'),token:tok})}).then(function(r){return r.json()}).then(function(j){btn.disabled=false;if(j&&j.ok){window.hmv&&hmv('join_submit');f.hidden=true;var sh=function(){done.hidden=false;done.focus()};if(j.token&&window.hmIn){window.hmDone=sh;window.hmIn(j.token,sl()||'')}else sh()}else{say(j&&j.error==='email'?g('data-bad'):g('data-fail'));tok='';if(window.turnstile&&wid!==null)window.turnstile.reset(wid)}}).catch(function(){btn.disabled=false;say(g('data-fail'))})}inp.addEventListener('focus',load);f.addEventListener('submit',function(e){e.preventDefault();say('');if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(inp.value.trim())){say(g('data-bad'));return}if(!ep||!key){say(g('data-fail'));return}if(tok){send()}else{want=true;btn.disabled=true;load()}})})();`;
 
 // ── Links and asks ──────────────────────────────────────────────────────────
 function freeUrl(ctx: Ctx, type: PageType, id: string): string {
@@ -219,7 +220,7 @@ function button(ctx: Ctx, type: PageType, id: string, hero = false): string {
 }
 // ── Two doors (MKT-108 copy 6.1 / 6.2; the site door is a link only once open) ──
 const DOORS = {
-  free: { heading: "Get tomorrow's numbers free", a: 'Create a free account', b: COPY.button, note: 'Same six numbers either way, posted before the draw.' },
+  free: { heading: "Get tomorrow's numbers free", a: 'Create a free account', b: COPY.button, note: 'Same six numbers either way.' },
   pro: { heading: 'Pro: all three boards before the draws' },   // PAY-2: the doors are payDoors()
   soon: 'Opening soon',
 } as const;
@@ -234,7 +235,7 @@ ${boardCard(ctx, type === 'free' ? 'site_free' : 'site_home', type)}
  */
 export function payDoors(ctx: Ctx, campaign: string, place: PageType = 'pro', cls = 'btn pro'): string {
   const link = ctx.data.config.social_pro_url, crypto = cryptoUrl(SITE.siteDoors.proCheckoutUrl);
-  return `${link ? `<a class="${cls}" href="${esc(withUtm(link, place, campaign))}" rel="noopener">${esc(PAY_COPY.main)}</a>
+  return `${link ? `<a class="${cls}" data-pro href="${esc(withUtm(link, place, campaign))}" rel="noopener">${esc(PAY_COPY.main)}</a>
 <p class="note small">${esc(PAY_COPY.cardLine)}</p>` : ''}${crypto ? `
 <p class="center"><a class="tlink" href="${esc(crypto)}">${esc(PAY_COPY.crypto)}</a></p>
 <p class="note small">${esc(annualLine(crypto)!)}</p>` : ''}`;
@@ -271,7 +272,7 @@ const labelOf = (m: MatchRow) => (m.match_type === 'straight' ? COPY.straight : 
 
 // MKT-111 header, footer band and covered-numbers bar. Words are Ledger's.
 const HEADER = { since: 'On the record since Apr 9, 2026', login: 'Log in' } as const;
-const FOOTER = { line: 'Six signals a day. Posted before the draw.' } as const;
+const FOOTER = { line: 'Six signals a day. Every match and every miss on the record.' } as const;
 /** The bottom bar: two doors, the web app first, the same on every page that carries it (SITE-FIX-1, item 2). */
 const STICKY = { app: 'Log in free' } as const;
 
@@ -380,7 +381,7 @@ ${SOCIAL_ROW}
 <p>${esc(VERBATIM.short)}</p>
 </div></footer>
 ${sticky}
-<script data-hm>${JS}${all.includes('data-vid=') ? VIDEO_JS : ''}${all.includes('data-card') || all.includes('data-gate') ? V3_JS : ''}${all.includes('data-lead=') ? LEAD_JS : ''}${all.includes('data-mo=') ? MOMENT_JS : ''}</script>
+<script data-hm>${JS}${all.includes('data-vid=') ? VIDEO_JS : ''}${all.includes('data-card') || all.includes('data-gate') ? V3_JS : ''}${all.includes('data-lead=') ? LEAD_JS : ''}${all.includes('data-mo=') ? MOMENT_JS : ''}${ctx.analytics ? TAG_STATIC_JS : ''}</script>
 ${beacon}</body></html>
 `;
   return { path: p.path, html: trimStyles(html), type: p.type, index, sample: p.sample, title: p.title, description: p.description, lastmod: p.updated };
@@ -745,7 +746,7 @@ ${boardCard(ctx, 'site_today', 'today')}`,
 ${k.today ? gradingRows(k.today) : ''}
 ${help}
 <p class="center" style="margin-top:24px">Tomorrow's board is published here at ${COPY.release} Eastern.</p>
-${price ? `<p>Pro members get every board for every session before the draw, for ${esc(price)}.</p>` : ''}
+${price ? `<p>Pro members get all three of today's boards, for ${esc(price)}.</p>` : ''}
 <p><a href="/pro/">See what Pro includes</a></p>`,
   });
 }
@@ -811,7 +812,7 @@ export function howPage(ctx: Ctx): Page {
     description: 'What a signal is, when the board is posted, how each signal is graded, and what HitMaster does not claim.',
     body: `<h1>How it works</h1>
 <h2>1. We post six signals every morning</h2>
-<p>A signal is a three-digit combination. We post six of them each morning, before the day's draws.</p>
+<p>A signal is a three-digit combination. We post six signals a day.</p>
 <h2>2. The draws happen</h2>
 <p>We follow 39 daily three-digit games across 42 states and provinces, midday and evening where a game has both.</p>
 <h2>3. We grade every signal the same day</h2>
@@ -833,11 +834,11 @@ export function freePage(ctx: Ctx, open: Stream[] = []): Page {
   return layout(ctx, {
     path: '/free/', type: 'free', updated: REVISED, crumbs: [['Free group', '/free/']], st: cardState(ctx).st,
     title: 'The free HitMaster board, every morning',
-    description: 'Six signals every morning before the draw, free by email or in the HitMaster ZK6 group on Facebook, and the graded board the next day.',
+    description: 'Six signals a day, free in the web app or in the HitMaster ZK6 group on Facebook, and the graded board the next day.',
     body: `${freeDoors(ctx, 'free', 'h1')}
 ${afterBlock(ctx, 'free', open)}
 <h2>What you get, free</h2>
-<ul class="list"><li>The day's six signals, each morning before the draws.</li><li>Yesterday's board, graded, with every match and every miss.</li><li>The midday and evening boards once they are released.</li><li>People who follow the draws in 42 states and provinces.</li></ul>
+<ul class="list"><li>The day's six signals.</li><li>Yesterday's board, graded, with every match and every miss.</li><li>The midday and evening boards once they are released.</li><li>People who follow the draws in 42 states and provinces.</li></ul>
 <h2>What it costs</h2>
 <p>Nothing. You can leave whenever you like.</p>
 <h2>What it is not</h2>
@@ -960,7 +961,8 @@ export function privacyPage(ctx: Ctx): Page {
   return layout(ctx, {
     path: '/privacy/', type: 'legal', index: false, sticky: false, updated: REVISED, crumbs: [['Privacy', '/privacy/']],
     title: 'Privacy | HitMaster ZK6', description: 'What this site collects and what it does not.',
-    body: `<h1>Privacy</h1>${DRAFT}<h2>What this site collects</h2><p>Pages on this site set no cookies. Visits are counted with Cloudflare Web Analytics, which records page views without cookies and without building a profile of a visitor.</p>
+    body: `<h1>Privacy</h1>${DRAFT}<h2>What this site collects</h2>${ctx.analytics ? `<p>Visits are counted with Cloudflare Web Analytics, which records page views without cookies.</p>
+<h2>${esc(ANALYTICS_PRIVACY[0])}</h2><p>${esc(ANALYTICS_PRIVACY[1])}</p>` : '<p>Pages on this site set no cookies. Visits are counted with Cloudflare Web Analytics, which records page views without cookies and without building a profile of a visitor.</p>'}
 ${leadOpen() ? `<h2>The daily email list</h2>
 <p>${esc(LEAD_PRIVACY.replace('{email}', MEMBER_HELP_EMAIL))}</p>
 <p>${esc(MEMBER_MARKER)}</p>
@@ -1307,7 +1309,7 @@ const SEARCH_PAGES = {
   today: {
     path: '/pick-3-numbers-today/', crumb: 'Pick 3 numbers for today',
     title: 'Pick 3 Numbers for Today: 6 Free, Before the Draw',
-    description: "Pick 3 numbers for today: HitMaster's six, posted each morning before the draws, free. Pick 3 today in every state, and Pick 3 for today graded the same day.",
+    description: "Pick 3 numbers for today: HitMaster's six, free. Pick 3 today in every state, and Pick 3 for today graded the same day.",
     h1: 'Pick 3 numbers for today',
     first: "Today's six Pick 3 numbers from HitMaster are below: posted before the draw, free, and graded the same day against every state's results.",
     resultsH: 'Pick 3 today: the latest results',

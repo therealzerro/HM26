@@ -1,34 +1,13 @@
 /**
- * MKT-109 — the join host's own word and code law (Ledger order 2026-12-15, Part 2, "HARD RULES").
+ * MKT-109 — the join host's code law, and the site's word law (Ledger order 2026-12-15, Part 2, "HARD RULES").
  * Every file the build would write passes here or nothing is written.
  */
 import { PLAIN_HELP_URL } from '../constants/plainLines';
+import { TAG_STATIC_JS } from '../constants/analytics';
+import { lintText } from '../site/lint';
 import { JOIN } from './config';
 
 export interface JoinFinding { file: string; rule: string; term: string }
-
-/** Words that never appear in what a visitor (or a link preview) can read. */
-export const WORDS: { re: RegExp; rule: string }[] = [
-  { re: /\b(lotter(y|ies)|lotto)\b/gi, rule: 'no-lottery' },
-  { re: /\bpicks?\b/gi, rule: 'no-pick' },
-  { re: /\bplay(s|ed|ing|er|ers)?\b/gi, rule: 'no-play' },
-  { re: /\bhits?\b/gi, rule: 'no-hit' },
-  { re: /\bwin(s|ning|ner|ners)?\b/gi, rule: 'no-win' },
-  { re: /\bbet(s|ting)?\b/gi, rule: 'no-bet' },
-  { re: /\bluck(y|ily)?\b/gi, rule: 'no-luck' },
-  { re: /\bjackpots?\b/gi, rule: 'no-jackpot' },
-  { re: /\bcash\b/gi, rule: 'no-cash' },
-  // R-B (lib/social/brandLint.ts): nothing states or implies the signals are likelier to draw.
-  { re: /\bedge\b|\badvantage\b|\bodds\b|\bfavou?red\b|\b(over)?due\b(?!\s+to\b)|\bpressure\b|\bhot\b|\bcold\b|\btrend(s|ing|y)?\b/gi, rule: 'r-b' },
-  // No price, no Pro, no payment, no member counts.
-  { re: /[$€£]|\b\d+(\.\d+)?\s*(usd|dollars?|cents?)\b|\bprices?\b|\bper month\b|\/mo\b|\ba month\b/gi, rule: 'no-price' },
-  { re: /\bPro\b|\bpremium\b|\bupgrade\b/g, rule: 'no-pro' },
-  { re: /\bpay(s|ing|ment|ments)?\b|\bcheckout\b|\bsubscri(be|ption|ptions|ber|bers)\b(?<!unsubscribe)|\bcard\b|\bcrypto\b/gi, rule: 'no-payment' },
-  { re: /\b[\d,]+\+?\s*(members?|people|subscribers?|readers?|followers?)\b|\bmembers?\b/gi, rule: 'no-member-count' },
-  // No three-digit numbers, no results, no board shown.
-  { re: /(?<![\d#&])\b\d{3}\b(?!\d)/g, rule: 'no-three-digit-number' },
-  { re: /\bresults?\b/gi, rule: 'no-results' },
-];
 
 /** What a person or a link preview reads: visible text, the title, every meta content, every alt and label. */
 export function readable(html: string): string {
@@ -38,20 +17,20 @@ export function readable(html: string): string {
   return [text, ...metas, ...attrs].join(' \n ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
 }
 
-/** Ledger's own line for the log-in page (LAUNCH-1 5d). "card" stays banned in every other sentence. */
-const RULED = /\bLog in free\. No card\.|\bNo card\. Ends by itself after 7 days\.|\b18\+\. Play responsibly\.|\bHelp: 1-800-GAMBLER\b/g;   // the second: PRO-WEEK-1, Ledger 12/16 10:18 PM; the last two: the plain help line, Ledger 12/16 11:02 PM A4
-
-export function lintWords(file: string, raw: string): JoinFinding[] {
-  const text = raw.replace(RULED, ' ');
-  const out: JoinFinding[] = [];
-  for (const { re, rule } of WORDS) for (const m of text.matchAll(new RegExp(re.source, re.flags))) out.push({ file, rule, term: m[0] });
-  return out;
-}
+/**
+ * Words: the site's law, no stricter (site/lint.ts: R-A, R-B, R-4, R-C and "before the draw").
+ * WHY THERE WAS ANOTHER LIST: from 12/15 to 12/17 this host had a word list of its own (no "Pro", "results", "card", "play", price,
+ * member count or three-digit number), because Facebook and YouTube link here and the page had to be safe for a reviewer with
+ * no context. The operator lifted it on 12/17: "Lift the wording limits on the join page." Do not put it back by habit.
+ * The code law below (no tracker, no outside address, never the main site or the app) is not a wording limit and stays.
+ */
+export const lintWords = (file: string, raw: string): JoinFinding[] => lintText(file, 'join', raw).map(f => ({ file, rule: f.rule, term: f.term }));
 
 const OWN_HOST = /hitmasterzk[a-z0-9-]*\s*\.\s*(com|pages\s*\.\s*dev)/gi;
 
 /** Rules on the bytes of a file: links, hosts, scripts, trackers. */
-export function lintCode(file: string, body: string, o: { joinOrigin?: string } = {}): JoinFinding[] {
+export function lintCode(file: string, raw: string, o: { joinOrigin?: string } = {}): JoinFinding[] {
+  const body = raw.split(TAG_STATIC_JS).join('');   // GA-1 (Ledger 12/17): our own visit count, to the letter, is the one tag allowed here; any other still stops the build
   const out: JoinFinding[] = [];
   const origin = (o.joinOrigin ?? JOIN.origin).replace(/^https?:\/\//, '');
   // The main site and the member app are never named or linked. The join host's own name is the one exception, and only once it is set.

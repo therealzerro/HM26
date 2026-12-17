@@ -1,0 +1,99 @@
+/**
+ * GA-1 (Ledger 12/17 11:35 AM). What Google's own file really sends is read in a browser: scripts/ga-check.ts. This holds our side:
+ * where the tag is and is not, that nothing loads on the return page, what address leaves, and the two browser signals.
+ */
+import fs from 'fs';
+import path from 'path';
+import vm from 'vm';
+import { ANALYTICS_PRIVACY, GA_EVENTS, GA_ID, TAG_JS, TAG_STATIC_JS } from '@/constants/analytics';
+import { buildJoin } from '@/join/build';
+import { lintCode } from '@/join/lint';
+import { buildSite } from '@/site/build';
+
+const root = path.join(__dirname, '..');
+const read = (f: string) => fs.readFileSync(path.join(root, f), 'utf8');
+const TAG = /googletagmanager|G-[A-Z0-9]{10}/;
+
+/** Run our tag at an address; `pass()` lets the timers run and Google's file load. */
+function at(href: string, o: { gpc?: boolean; dnt?: string; referrer?: string } = {}) {
+  const u = new URL(href), timers: (() => void)[] = [], scripts: any[] = [];
+  const location: any = { hostname: u.hostname, pathname: u.pathname, search: u.search, origin: u.origin, href };
+  const document: any = { readyState: 'complete', referrer: o.referrer ?? '', title: 'T', createElement: () => ({}), head: { appendChild: (s: any) => scripts.push(s) }, addEventListener: () => undefined };
+  const w: any = { location, document, navigator: { globalPrivacyControl: o.gpc, doNotTrack: o.dnt }, URLSearchParams, URL, setTimeout: (f: () => void) => { timers.push(f); }, addEventListener: () => undefined };
+  w.window = w; vm.createContext(w); vm.runInContext(TAG_JS, w);
+  const pass = () => { for (let i = 0; i < 20; i++) { while (timers.length) timers.shift()!(); for (const s of scripts) if (s.onload) { const f = s.onload; s.onload = null; f(); } } };
+  const events = () => [...(w.dataLayer ?? [])].map((a: any) => [...a]).filter((a: any[]) => a[0] === 'event').map((a: any[]) => ({ name: a[1], ...a[2] }));
+  return { w, location, scripts, pass, events };
+}
+
+describe('where the tag is', () => {
+  const fixtures = path.join(root, 'site', 'fixtures', 'sample.json');
+  it('the id is written in one file only', () => {
+    expect(GA_ID).toBe('G-LL3MX5M9BM');
+    const { execSync } = require('child_process');
+    const files = execSync(`git grep -lF ${GA_ID} -- '*.ts' '*.tsx' '*.js' '*.yml' '*.sh' ':(exclude)__tests__' ':(exclude)scripts/ga-check.ts'`, { cwd: root }).toString().trim().split('\n');
+    expect(files).toEqual(['constants/analytics.ts']);
+  });
+  it('off by default: no page of the site or the join host carries it, and the pages say what they said', () => {
+    for (const f of Object.values(buildJoin().files)) expect(f).not.toMatch(TAG);
+    for (const p of buildSite({ fixtures }).pages) expect(p.html).not.toMatch(TAG);
+  });
+  it('on: every page has it once, the builds stay clean, and both privacy pages say so', () => {
+    const j = buildJoin({ analytics: true }), s = buildSite({ fixtures, analytics: true });
+    expect(j.findings).toEqual([]); expect(s.findings).toEqual([]);
+    for (const f of ['index.html', 'login/index.html', 'privacy/index.html']) expect(j.files[f].split(TAG_STATIC_JS).length).toBe(2);
+    for (const p of s.pages) expect([p.path, p.html.split(TAG_STATIC_JS).length]).toEqual([p.path, 2]);
+    for (const h of [j.files['privacy/index.html'], s.pages.find(p => p.path === '/privacy/')!.html]) { expect(h).toContain(ANALYTICS_PRIVACY[0]); expect(h).toContain('rough location'); expect(h).not.toMatch(/set no cookies|carries no tracking code|sets no other cookie/); }
+  });
+  it('the join host allows our tag to the letter and nothing else', () => {
+    expect(lintCode('index.html', `<script>${TAG_STATIC_JS}</script>`).map(f => f.rule)).toEqual([]);
+    expect(lintCode('index.html', `<script>${TAG_STATIC_JS.replace(GA_ID, 'G-AAAAAAAAAA')}</script>`).map(f => f.rule)).toContain('no-pixel-no-sdk');
+    expect(buildJoin().files['_headers']).not.toMatch(/google/);
+  });
+  it('never in the console: its build stops if the tag reaches it', () => {
+    expect(read('console/build.ts')).toMatch(/'googletagmanager', 'google-analytics'/);
+    for (const f of fs.readdirSync(path.join(root, 'console')).filter(x => x.endsWith('.ts') && x !== 'build.ts')) expect([f, /analytics|googletag/i.test(read(`console/${f}`).replace(/cloudflare/gi, ''))]).toEqual([f, false]);
+  });
+  it('one switch, the operator\'s: unset means no tag, on all three', () => {
+    for (const f of ['site', 'join']) expect(read(`.github/workflows/${f}-deploy.yml`)).toContain('ANALYTICS_LIVE: ${{ vars.ANALYTICS_LIVE }}');
+    expect(read('.github/workflows/member-deploy.yml')).toContain('EXPO_PUBLIC_ANALYTICS_LIVE: ${{ vars.ANALYTICS_LIVE }}');
+    expect(read('lib/visitCount.tsx')).toContain("WEB_MEMBER && process.env.EXPO_PUBLIC_ANALYTICS_LIVE === '1'");
+  });
+});
+
+describe('the sign-in return page', () => {
+  it('loads nothing there, whatever is called; the count waits and goes out from the next page', () => {
+    const t = at('https://app.hitmasterzk.com/auth-callback#token_hash=secret');
+    t.w.hmv('page_view'); t.w.hmv('sign_in_complete'); t.pass();
+    expect(t.scripts).toEqual([]); expect(t.w.dataLayer).toBeUndefined();
+    Object.assign(t.location, { pathname: '/home', href: 'https://app.hitmasterzk.com/home' });
+    t.w.hmv('page_view'); t.pass();
+    expect(t.scripts.length).toBe(1);
+    expect(t.events().map(e => [e.name, e.page_location])).toEqual([['sign_in_complete', 'https://app.hitmasterzk.com/home'], ['page_view', 'https://app.hitmasterzk.com/home']]);
+    expect(JSON.stringify(t.w.dataLayer)).not.toMatch(/secret|auth-callback/);
+  });
+});
+
+describe('what leaves', () => {
+  const sent = (href: string, o = {}) => { const t = at(href, o); t.w.hmv('page_view'); t.pass(); return t.events()[0]; };
+  it('the address without its # part and without any value but the campaign tags', () => {
+    expect(sent('https://hitmasterzk.com/today/?utm_source=x&k=abc&email=a%40b.com&n=123#frag').page_location).toBe('https://hitmasterzk.com/today/?utm_source=x');
+    expect(sent('https://app.hitmasterzk.com/number?date=2026-12-17&board=allday&n=2').page_location).toBe('https://app.hitmasterzk.com/number');
+    expect(sent('https://app.hitmasterzk.com/results/florida').page_location).toBe('https://app.hitmasterzk.com/results/state');
+    expect(sent('https://join.hitmasterzk.com/?src=fb_page').page_location).toContain('utm_source=facebook');
+    expect(sent('https://hitmasterzk.com/', { referrer: 'https://l.facebook.com/l.php?u=secret' }).page_referrer).toBe('https://l.facebook.com/l.php');
+  });
+  it('names only: four events, no value with any of them', () => {
+    expect([...GA_EVENTS]).toEqual(['join_submit', 'join_account_click', 'sign_in_complete', 'pro_offer_click']);
+    expect(Object.keys(sent('https://hitmasterzk.com/')).sort()).toEqual(['name', 'page_location', 'page_referrer', 'page_title']);
+  });
+  it("Google's own hits are held off except during our call", () => {
+    const t = at('https://hitmasterzk.com/'); t.w.hmv('page_view'); t.pass();
+    expect(t.w[`ga-disable-${GA_ID}`]).toBe(true);
+  });
+  it('Global Privacy Control, Do Not Track and any host but ours: nothing loads', () => {
+    for (const [href, o] of [['https://hitmasterzk.com/', { gpc: true }], ['https://hitmasterzk.com/', { dnt: '1' }], ['https://preview.example.pages.dev/', {}], ['http://localhost/', {}]] as const) {
+      const t = at(href, o); t.w.hmv('page_view'); t.w.hmv('join_submit'); t.pass(); expect([href, t.scripts.length, t.w.dataLayer]).toEqual([href, 0, undefined]);
+    }
+  });
+});

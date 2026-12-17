@@ -362,7 +362,7 @@ describe('two doors (MKT-108 6.1 / 6.2)', () => {
     expect(h).not.toContain('Create a free account');
     expect(h).toContain('data-lead="site_free"');
     expect(h).toMatch(/<a href="https:\/\/www\.facebook\.com\/groups\/[^"]*utm_campaign=door2" rel="noopener">or join the free group on Facebook<\/a>/);
-    expect(h).toContain('Same six numbers either way, posted before the draw.');
+    expect(h).toContain('Same six numbers either way.');
     expect(h).not.toMatch(/<a [^>]*>Create a free account/);
   });
   it('pro (CTA-2 item 1; was the copy of 12/14): H1, price from config, the pay door, comparison in the ladder\'s order, sections in order, no crypto link yet', () => {
@@ -373,7 +373,7 @@ describe('two doors (MKT-108 6.1 / 6.2)', () => {
     const price = JSON.parse(require('fs').readFileSync(fixtures, 'utf8')).config.pro_price_display; // from config, never typed here
     expect(t).toContain(`Pro keeps every play you log, shows you when a number you track is drawn, and searches the full history. All three boards at 8:30 AM Eastern come with it. ${price}.`);
     // PAY-2: one main button (card, through Facebook) + its line + the roster line; the crypto link is not drawn while payments are off
-    expect(h).toMatch(/<a class="btn" href="https:\/\/www\.facebook\.com\/HitMasterapp\/subscribe\/[^"]*" rel="noopener">Get Pro: pay by card through Facebook<\/a>\n<p class="note small">Card payments are handled by Facebook\.<\/p>/);
+    expect(h).toMatch(/<a class="btn" data-pro href="https:\/\/www\.facebook\.com\/HitMasterapp\/subscribe\/[^"]*" rel="noopener">Get Pro: pay by card through Facebook<\/a>\n<p class="note small">Card payments are handled by Facebook\.<\/p>/);
     expect(h).toContain('Already subscribed on Facebook? Pro turns on when you sign in with the same email.');
     expect(h).not.toMatch(/pay with crypto|Opening soon|Pick the way you like to pay|On the site: a prepaid pass/);
     const order = ['Free and Pro, side by side', 'What Pro keeps for you', 'The two boards you see covered', 'A Pro morning', 'What Pro does not change', 'Graded in the open', 'What it costs'].map(x => h.indexOf(`<h2>${x}</h2>`));

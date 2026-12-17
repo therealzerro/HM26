@@ -26,7 +26,7 @@ import { fetchVideos, latestJson, type SiteVideo } from './videos';
 export interface BuildOptions {
   /** MKT-114: the newest videos with our own cover copies (fetchVideos). Absent or empty = an empty list is written. */
   videos?: SiteVideo[];
-  now?: Date; fixtures?: string; empty?: boolean; index?: boolean; analyticsToken?: string;
+  now?: Date; fixtures?: string; empty?: boolean; index?: boolean; analyticsToken?: string; analytics?: boolean;
   /** A released Pro Brief image already on disk: its board date and file. */
   proBrief?: { date: string; file: string };
   /** PRO-WEEK-1: the offer window as read at build time (readProWeekFromDatabase). Absent = closed. */
@@ -145,7 +145,7 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
   const brief = opts.proBrief && briefDays(now, BRIEF_MAX_AGE_DAYS).includes(opts.proBrief.date)
     // ...and only of a day whose three boards were all on time: the page says members had them before the draws.
     && (['midday', 'evening', 'allday'] as const).every(s => onTime(data.boards.filter(x => x.scope === s && x.slate_date === opts.proBrief!.date), data.cutoffs)) ? opts.proBrief : undefined;
-  const ctx: Ctx = { data, today, publishedClock: etClock(now), noindex: !index, analyticsToken: opts.analyticsToken,
+  const ctx: Ctx = { data, today, publishedClock: etClock(now), noindex: !index, analyticsToken: opts.analyticsToken, analytics: opts.analytics === true,
     alldayDue: releaseInstant(today, 'allday').getTime() <= now.getTime(),
     proBrief: brief ? { date: brief.date, src: `/img/pro-brief-${brief.date}.png` } : undefined,
     proWeek: opts.proWeek?.open === true };
@@ -333,6 +333,7 @@ if (require.main === module) {
       index: process.env.SITE_INDEX === '1',
       proWeek: has('empty') || has('fixtures') ? undefined : readProWeekFromDatabase(),
       analyticsToken: process.env.SITE_CF_ANALYTICS_TOKEN || undefined,
+      analytics: process.env.ANALYTICS_LIVE === '1' && !has('empty') && !has('fixtures'),   // GA-1: the operator's switch
     });
     console.log(summaryLine(result));
     if (result.findings.length) {

@@ -19,6 +19,7 @@ import { theme } from "@/constants/theme";
 import { ZK30ViewModeProvider } from "@/lib/zk30/viewMode";
 import { ThemeProvider, useTheme } from "@/lib/theme";
 import { WEB_MEMBER } from "@/lib/webMember";
+import { VisitCount } from "@/lib/visitCount";
 import { installMemberWebCss } from "@/lib/memberWebCss";
 
 if (WEB_MEMBER) installMemberWebCss(); // member web build only: 44 px tap areas, reduced motion
@@ -235,7 +236,7 @@ function AppContent() {
             outlet; when the sign-in link lands and moves on to Home, Home was drawn through that outlet before the gate
             swapped to the signed-in tree, with no board switch above it ("Cannot destructure property 'scope'").
             Neither of the two loads any board, record or result, so the wall is unchanged. */}
-        {WEB_MEMBER ? <ToastProvider><ScopeProvider><MemberGate><Stack screenOptions={{ headerShown: false }} /></MemberGate></ScopeProvider></ToastProvider> : app}
+        {WEB_MEMBER ? <ToastProvider><VisitCount /><ScopeProvider><MemberGate><Stack screenOptions={{ headerShown: false }} /></MemberGate></ScopeProvider></ToastProvider> : app}
       </ThemeProvider>
     </ErrorBoundary>
   );

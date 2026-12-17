@@ -26,7 +26,7 @@ buildSync({ entryPoints: [join(__dirname, 'app.ts')], bundle: true, minify: true
   define: { __SAMPLE__: String(sample), __SUPABASE_URL__: JSON.stringify(url), __SUPABASE_ANON_KEY__: JSON.stringify(key), 'process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY': JSON.stringify(bot) } });
 
 const js = readFileSync(join(out, 'console.js'), 'utf8');
-const banned = ['Number Book', 'Pattern Explorer', 'Budget Planner', 'service_role', 'SERVICE_ROLE', 'admin_ops_key', ...(sample ? [] : ['@example.com', 'SAMPLE00'])];
+const banned = ['Number Book', 'Pattern Explorer', 'Budget Planner', 'service_role', 'SERVICE_ROLE', 'admin_ops_key', 'googletagmanager', 'google-analytics', ...(sample ? [] : ['@example.com', 'SAMPLE00'])];
 const hit = banned.filter(b => js.includes(b));
 if (hit.length) { console.error('console build stopped: the script holds ' + hit.join(', ')); process.exit(1); }
 

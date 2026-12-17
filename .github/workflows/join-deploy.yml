@@ -69,6 +69,8 @@ jobs:
           JOIN_TURNSTILE_SITE_KEY: ${{ vars.JOIN_TURNSTILE_SITE_KEY }}
           JOIN_LOGIN_TURNSTILE_SITE_KEY: ${{ vars.JOIN_LOGIN_TURNSTILE_SITE_KEY }}
           JOIN_ORIGIN: ${{ vars.JOIN_ORIGIN }}
+          # GA-1: the operator's switch for Google Analytics. Unset = no tag.
+          ANALYTICS_LIVE: ${{ vars.ANALYTICS_LIVE }}
           # PRO-WEEK-1: the site's read-only login, only to read the offer window (public.pro_week_window). Absent = closed.
           SITE_DB_URL: ${{ secrets.SITE_DB_URL }}
         run: |

@@ -123,7 +123,7 @@ export const MAIL1: readonly Def[] = [
     blocks: [{ k: 'lead' }, { k: 'p', t: 'Log in once and your Pro week starts: three boards a day, every state, full history. On day eight you keep the free side. Nothing to cancel.' }],
     button: ['Start my Pro week', 'signIn'], second: LEAD_SECOND },
   { id: 'L6', group: 'L', subject: 'How a board gets graded', pre: 'Posted before the draw. Checked after. On the record.',
-    blocks: [{ k: 'list', items: ['1. Six signals are posted each morning, before the first draw.', '2. After each draw, every number is checked against what was drawn.', '3. Each number is stamped match or no match, and the stamp stays on the record.'] }, { k: 'p', t: "Today's board:" }, { k: 'lead' }],
+    blocks: [{ k: 'list', items: ['1. Six signals are posted each day.', '2. After each draw, every number is checked against what was drawn.', '3. Each number is stamped match or no match, and the stamp stays on the record.'] }, { k: 'p', t: "Today's board:" }, { k: 'lead' }],
     button: ['See it for yourself', 'signIn'], second: LEAD_SECOND },
   { id: 'L7', group: 'L', subject: 'You asked for the board. Here is all of it.', pre: 'Free and Pro, side by side.',
     blocks: [{ k: 'lead' }, { k: 'p', t: 'FREE: the All-Day six each morning, results for your state, three tracked numbers, the last 7 days of your own log.' }, { k: 'p', t: `PRO, {price}: your whole log, up to ${LADDER.trackedPro} tracked numbers in any state, search in every state with the full history, and all three boards before the draw.` }, { k: 'p', t: '§PROWEEK Your first week is Pro. No card.' }],

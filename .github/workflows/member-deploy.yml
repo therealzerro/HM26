@@ -82,6 +82,8 @@ jobs:
           # VARIABLE, not a secret. Unset = the build carries no bot check. Its secret half is typed
           # into Supabase by the operator and never reaches this repo or this job.
           EXPO_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+          # GA-1: the operator's switch for Google Analytics. Unset = no tag.
+          EXPO_PUBLIC_ANALYTICS_LIVE: ${{ vars.ANALYTICS_LIVE }}
         run: |
           for V in EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_ANON_KEY; do
             [ -n "${!V}" ] || { echo "ABORT: the repo secret behind $V is not set."; exit 1; }

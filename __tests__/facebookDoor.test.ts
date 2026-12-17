@@ -5,7 +5,7 @@ import { FB_SITE_LINK_LIVE, JOIN_HOST, JOIN_LINK_ON, REEL_END_CARD, REEL_OPEN_LI
 import { SOCIAL_PRO_URL } from '@/constants/proOffer';
 import { buildBufferTexts } from '@/lib/social/bufferPlan';
 import { loginDoorLine, withoutFreeLink } from '@/lib/social/loginDoor';
-import { lintPage, lintWords, readable } from '@/join/lint';
+import { lintPage, readable } from '@/join/lint';
 import { loginPage } from '@/join/render';
 import { LOGIN } from '@/join/config';
 import { webLine, webLineGraph } from '@/scripts/reel-web-line';
@@ -85,10 +85,9 @@ describe('5d, replaced by AUTH-ID-1 (Ledger 12/17): /login/ says it makes a free
     for (const week of [false, true]) {
       const on = loginPage(false, week);
       for (const w of [LOGIN.h1, LOGIN.h1In, LOGIN.cross, LOGIN.crossIn]) expect(readable(on)).toContain(w);
-      expect(readable(on).includes('Get 7 days of everything free')).toBe(week); expect(readable(on)).not.toContain('The wait is over');
+      expect(readable(on).includes('Get 7 days of Pro free')).toBe(week); expect(readable(on)).not.toContain('The wait is over');
       expect(lintPage('login/index.html', on, { index: false })).toEqual([]);
     }
-    expect(lintWords('x', 'Pay by card. No card needed.').map(f => f.rule)).toContain('no-payment');
   });
 });
 

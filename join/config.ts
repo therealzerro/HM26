@@ -2,11 +2,11 @@
  * MKT-109 (Ledger order, operator rulings 2026-12-15) — THE JOIN PAGE.
  * Its own host and its own Pages project. It is the ONE address a Meta or YouTube surface may
  * link to (once the operator turns it on: JOIN_LINK_LIVE in constants/searchSite.ts), so it
- * carries a stricter word list than anything else we publish (join/lint.ts) and never names or
+ * follows the site's word rules (since 12/17, the operator's words: "Lift the wording limits on the join page.") and never names or
  * links the main site or the member app. Nothing here imports from /site except the list of
  * state and province names.
  */
-import { CONSENT_TEXT, CONSENT_VERSION, LIST_MAIL_LIVE, LOGIN_CONSENT_TEXT, LOGIN_CONSENT_VERSION } from '../supabase/functions/_shared/webLead';
+import { JOIN_CONSENT_TEXT, JOIN_CONSENT_VERSION, LIST_MAIL_LIVE, LOGIN_CONSENT_TEXT, LOGIN_CONSENT_VERSION } from '../supabase/functions/_shared/webLead';
 import { LEAD_COPY_NEXT } from '../constants/leadCopyNext';
 import { STREAMS } from '../site/streams';
 import { MEMBER_HELP_EMAIL } from '../constants/searchSite';
@@ -30,27 +30,33 @@ export const JOIN = {
   budgetBytes: 40 * 1024,
 } as const;
 
-/** Ledger's copy, word for word (order of 2026-12-15, Part 2). */
+/**
+ * The front. Ledger 12/17 11:45 AM: the account leads, the email list is the second, quieter choice. No list email is sent
+ * today, so nothing here says one arrives. The account block is the web app's create-account words.
+ */
 export const COPY = {
-  title: 'HitMaster ZK6: get on the list for the daily board email',
-  /** Ledger 12/16 3:35 PM: the heading and the button. Nothing says when the email starts. */
-  h1: 'Get on the list for the daily board email.',
-  sub: 'Six signals a day. Graded the same day across 42 states and provinces. Every match and every miss on the record.',
+  title: 'HitMaster ZK6: create your free account',
+  h1: MEMBER_COPY.createTitle,
+  sub: "Today's six, every state's results, and your own record.",
+  account: MEMBER_COPY.createButton,
+  listHead: 'Not ready for an account?',
+  list: "Leave your email and we'll write when the daily board email starts.",
   email: 'Email address',
   state: 'Your state or province (optional)',
   button: 'Put me on the list',
-  consent: CONSENT_TEXT,
+  /** Shown: the consent without its first sentence, which stands above the form as `list`. */
+  consent: JOIN_CONSENT_TEXT.replace("Leave your email and we'll write when the daily board email starts. ", ''),
   below: 'A signal is one of the six combinations HitMaster posts each day. It is an entry on the record, not a prediction. HitMaster does not claim its signals are more likely to draw than any other combination.',
   footer: '18+ only. Not affiliated with or endorsed by any state or provincial gaming agency.',
-  done: LIST_MAIL_LIVE ? LEAD_COPY_NEXT.joinDone : "You're on the list. Today's board is open now.",
-  /** SITE-FIX-1 (Ledger 12/16 2:57 PM): two doors after sign-up, the web app first, by this host's own log-in page. */
-  doneLogin: 'Log in free',
+  done: LIST_MAIL_LIVE ? LEAD_COPY_NEXT.joinDone : "You're on the list. We'll write when the daily board email starts.",
+  /** Ledger 12/17 11:45 AM, 3: after the form, the account again as a plain link. */
+  doneLogin: 'Create your free account',
   doneButton: 'Open the free group',
   // Not in the order's join copy; taken from Part 1, which gives the only error lines.
   bad: "That doesn't look like an email address. Check it and try again.",
   fail: 'Something went wrong. Try again in a minute.',
 } as const;
-export const CONSENT = CONSENT_VERSION;
+export const CONSENT = JOIN_CONSENT_VERSION;
 
 /**
  * The log-in page, /login/ (Ledger queued order 2026-12-15 12:47 PM, Part B2). Ledger's copy, word for word.
@@ -58,11 +64,10 @@ export const CONSENT = CONSENT_VERSION;
  */
 export const LOGIN = {
   // AUTH-ID-1 (Ledger 2026-12-17 11:20 AM): this page does the web app's create-account job, so it carries the same words, with a
-  // sign-in side (?mode=signin). Two are this host's own (LEDGER CHECK): "draws" (its law bans "results"), and no code is
-  // promised (this host has no place to type one).
+  // sign-in side (?mode=signin). No code is promised: this host has no place to type one.
   title: 'HitMaster ZK6: create your free account',
   h1: MEMBER_COPY.createTitle,
-  sub: "Today's six, every state's draws, and your own record. We email you a sign-in link. No password.",
+  sub: "Today's six, every state's results, and your own record. We email you a sign-in link. No password.",
   h1In: MEMBER_COPY.signInTitle,
   subIn: 'Enter your email. We send you a sign-in link. No password.',
   tagNew: MEMBER_COPY.tagNew, tagIn: MEMBER_COPY.tagSignIn,
@@ -80,15 +85,12 @@ export const LOGIN = {
   many: MEMBER_COPY.tooMany,
   day: MEMBER_COPY.dayFull,
   /** Not in the order: the share-preview sentence and the image's gold line. Drafts for Ledger. */
-  description: "Today's six, every state's draws, and your own record. Free. We email you a sign-in link, no password.",
+  description: "Today's six, every state's results, and your own record. Free. We email you a sign-in link, no password.",
   ogLine: 'Log in with your email. No password.',
 } as const;
 
-/**
- * PRO-WEEK-1 (Ledger 12/16 10:18 PM): while the offer window is open at build time, the join page's first door. "Pro" is banned
- * on this host, so: everything. The plain line is Ledger's; join/lint.ts lets "card" through in this one sentence only.
- */
-export const PRO_WEEK_DOOR = { button: 'Get 7 days of everything free', line: 'No card. Ends by itself after 7 days.' } as const;
+/** PRO-WEEK-1: the account door while the offer window is open at build time. The app's and the site's words since 12/17. */
+export const PRO_WEEK_DOOR = { button: MEMBER_COPY.weekButton, line: 'No card. Ends by itself after 7 days.' } as const;
 
 /** The privacy page of this host (Part 3). DRAFT until Ledger has read the paragraph. `{email}` = the contact address. `live` = email is being sent (MKT-110 C2 drafts). */
 const WHAT: [string, string] = ['What this page collects', 'If you put your email address in the form, we keep the address, the state or province you chose (if any), which page the form was on, a short tag from the link that brought you (if it had one), the wording you agreed to, and the date and time.'];

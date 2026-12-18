@@ -57,7 +57,7 @@ export interface LeadEmail { subject: string; preheader: string; html: string; t
 export const EMAIL_COPY = {
   subjectToday: "Today's six numbers: {date}",
   subjectOlder: 'Six numbers for {date}',
-  preheader: 'Posted before the draw. Graded the same day.',
+  preheader: 'Posted before the draw. Checked after.',
   h1Today: "Today's board",
   h1Older: 'The board for {date}',
   dateLine: 'All-Day board · {date}',

@@ -3,6 +3,7 @@
  *   npx tsx scripts/mail1-previews.ts [out-dir]      default docs/mail1
  */
 import { chromium } from 'playwright';
+import { faint } from './mail-contrast';
 import { mkdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { MAIL1, buildMail } from '../lib/mail1';
@@ -23,6 +24,7 @@ import { sampleCtx } from './mail1-sample';
       await page.setContent(m.html, { waitUntil: 'load' });
       const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (over > 0) throw new Error(`${d.id} ${scheme}: ${over}px wider than 390`);
+      const dim = await faint(page); if (dim.length) throw new Error(`${d.id} ${scheme}: hard to read: ${[...new Set(dim)].join('; ')}`);
       await page.screenshot({ path: join(out, `${d.id}_${scheme}_390.png`), fullPage: true });
       await page.close(); n++;
     }

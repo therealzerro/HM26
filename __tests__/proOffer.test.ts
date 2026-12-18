@@ -105,11 +105,9 @@ describe('every price-bearing surface reads the mirror', () => {
     }
     expect(samedayProCta(null)).not.toContain(PRO_PRICE_DISPLAY);
   });
-  it('endcards: every priced line carries the caps mirror; none carries a retired price', () => {
+  it('endcards: no card names a price (REEL-OPEN-2)', () => {
     const lines = Object.values(ENDCARDS).flatMap(v => [...v.lines, ...(v.cta?.lines ?? [])]);
-    const priced = lines.filter(l => /\$/.test(l));
-    expect(priced.length).toBe(5);
-    for (const l of priced) expect(l.endsWith(`· ${PRO_PRICE_DISPLAY_CAPS}`)).toBe(true);
+    expect(lines.filter(l => /\$|\/MO\b/i.test(l))).toEqual([]);
     for (const l of lines) expect(lintProOffer(l)).toEqual([]);
   });
 });

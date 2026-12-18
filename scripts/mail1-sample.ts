@@ -1,5 +1,5 @@
 /** MAIL-1 sample context: made-up numbers and addresses, for tests and previews only. Never sent. */
-import type { MailCtx, Stamped } from '../lib/mail1';
+import type { MailCtx, Scored, Stamped } from '../lib/mail1';
 import { LIST_MAIL_HOST } from '../constants/mail';
 import { SEARCH_SITE_HOST } from '../constants/searchSite';
 import { SOCIAL_PRO_URL } from '../constants/proOffer';
@@ -7,11 +7,14 @@ import { FREE_GROUP_URL } from '../constants/social';
 
 const st = (n: string, m?: [string, string, boolean]): Stamped => ({ n, match: m ? { state: m[0], draw: m[1], exact: m[2] } : null });
 
+/** Made-up scores for made-up numbers. */
+export const sampleScores = (numbers: readonly string[]): Scored[] => numbers.map((n, i) => ({ n, score: 94 - i * 3, b: 89 - i * 4, p: 97 - i * 5, c: 73 + i * 3, d: 84 - i * 9 }));
 export function sampleCtx(over: Partial<MailCtx> = {}): MailCtx {
   const app = `https://app.${SEARCH_SITE_HOST}`;
   return {
     date: '2026-12-17', state: 'Ohio',
     today: { numbers: ['418', '905', '273', '660', '137', '582'], graded: false },
+    scores: { allday: sampleScores(['418', '905', '273', '660', '137', '582']), midday: sampleScores(['061', '447', '928', '305', '712', '859']), evening: sampleScores(['230', '674', '519', '088', '946', '127']), cover: sampleScores(['418', '905', '273', '660', '137', '582']) },
     yesterday: [st('274', ['Florida', 'Midday', true]), st('016'), st('583'), st('729', ['Texas', 'Evening', false]), st('340'), st('891')],
     three: { allday: ['418', '905', '273', '660', '137', '582'], midday: ['061', '447', '928', '305', '712', '859'], evening: ['230', '674', '519', '088', '946', '127'] },
     threeYesterday: {
@@ -19,7 +22,7 @@ export function sampleCtx(over: Partial<MailCtx> = {}): MailCtx {
       midday: [st('152'), st('638'), st('407', ['Ohio', 'Midday', false]), st('925'), st('361'), st('780')],
       evening: [st('513'), st('094'), st('826'), st('247'), st('670'), st('358')],
     },
-    proAt: '8:30 AM', freeAt: '4:30 PM', middayToday: ['061', '447', '928', '305', '712', '859'],
+    proOpen: true, middayToday: ['061', '447', '928', '305', '712', '859'],
     midday: { code: 'OH', number: '407', date: '2026-12-16' }, did: { plays: 3, tracked: 2 },
     drawn: { n: '580', as: '058', state: 'Ohio', draw: 'Evening', date: '2026-12-16' },
     tracked: 2, paused: 0, proWeekEnds: '2026-12-23', stepsDone: 2,

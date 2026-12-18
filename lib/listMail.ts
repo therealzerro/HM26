@@ -130,7 +130,7 @@ export function ctxFor(p: Person, d: RunData, links: Links, postalAddress: strin
     ? { allday: d.yesterday.map(stamp), midday: d.yesterday_midday.map(stamp), evening: d.yesterday_evening.map(stamp) } : undefined;
   const urls = Object.fromEntries((Object.keys(DOORS) as Door[]).map(k => [k, links.go(k)])) as Record<Door, string>;
   return {
-    date: d.today, state: st?.name ?? null,
+    date: d.today, boardBefore: d.board_before === true, state: st?.name ?? null,
     today: six(d.board) ? { numbers: d.board, graded: false } : undefined,
     scores: tilesOf(three ? d.tiles : { allday: d.tiles?.allday }),
     yesterday: d.yesterday?.length === 6 ? d.yesterday.map(stamp) : undefined,

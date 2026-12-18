@@ -128,6 +128,11 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### CONFIG-21 — MIDDAY BOARD OF 4 ON 2026-12-18, RE-RUN ONCE AT FLOOR 60 (operator override, his yes in the session) — DONE AND ROLLED BACK
+**Cause:** `min_energy_threshold` = 70 is never relaxed; only four Midday sets cleared it after the blocks, so the engine stored 4 picks (hash 7B6E2152) and `member_boards()` hid the board (it needs six). **Not an accuracy claim.** Replay through 12/17, Midday boards with a match (then pick rate): floor 70 21/30, 43/60 (16.7, 17.8%); floor 60 22/30, 44/60 (16.1, 17.5%): inside the noise, pick rate slightly lower; 50 and none are worse.
+**Done, 7:05 to 7:08 AM ET, before any draw and before the 10:00 AM freeze:** set `min_energy_threshold_midday` = 60; one re-run with the app's own exclusions (58 sets); new board CEB833DA, six picks, posted 153, 735, 764, 785, 378, 430; deleted the four old `adaptive_tracking` rows; removed the key. Live setting is 70 again. All-Day and Evening untouched. **Rollback condition:** met the same minute. **Review:** none owed, one day only.
+**Still open:** the floor can leave a board short again. Proposed: a gated change that relaxes the floor only when a board would come out short.
+
 ### BUG-193 — EVERY REEL STOPPED AT ITS LAST STEP (2026-12-18) — FIXED on branch `reel-fix-1218`, not on main
 **Cause:** ONTIME-1 step 2 made `lib/memberTriple.ts` load `lib/memberMatch.ts`, which took three date helpers from `lib/memberData.ts`; that file loads the sign-in file and, through it, `expo-constants`, which plain Node cannot read. The step that adds the app clip and last card failed on every kind; nothing was uploaded. **Fix:** the helpers and `SCOPES` come from `lib/memberClock.ts`. No change in behaviour. **Now held by** `__tests__/reelToolsLoad.test.ts`.
 - **Run of 12/18 (operator's word):** built 7 (verify, verify_public, All-Day Pro, Free and public, Evening Pro and Free), run from a clean copy of main plus this fix, no site step. Skipped: Midday Pro and Free (the board has 4 numbers: the score floor is never relaxed), record_public (30 of 30).

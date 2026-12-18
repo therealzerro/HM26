@@ -2,6 +2,7 @@
 import { RELEASE } from '../site/config';
 
 type Scope = 'allday' | 'midday' | 'evening';
+export const SCOPES: readonly Scope[] = ['allday', 'midday', 'evening'];
 /** Eastern wall clock of an instant, as minutes since that Eastern midnight, with the Eastern date. */
 export function easternClock(nowMs: number): { date: string; minutes: number } {
   const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(nowMs));

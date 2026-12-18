@@ -128,6 +128,10 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### BUG-193 — EVERY REEL STOPPED AT ITS LAST STEP (2026-12-18) — FIXED on branch `reel-fix-1218`, not on main
+**Cause:** ONTIME-1 step 2 made `lib/memberTriple.ts` load `lib/memberMatch.ts`, which took three date helpers from `lib/memberData.ts`; that file loads the sign-in file and, through it, `expo-constants`, which plain Node cannot read. The step that adds the app clip and last card failed on every kind; nothing was uploaded. **Fix:** the helpers and `SCOPES` come from `lib/memberClock.ts`. No change in behaviour. **Now held by** `__tests__/reelToolsLoad.test.ts`.
+- **Run of 12/18 (operator's word):** built 7 (verify, verify_public, All-Day Pro, Free and public, Evening Pro and Free), run from a clean copy of main plus this fix, no site step. Skipped: Midday Pro and Free (the board has 4 numbers: the score floor is never relaxed), record_public (30 of 30).
+
 ### CONSOLE-3 — THE CONSOLE REDESIGN (Ledger 12/17 9:45 PM and 9:50 PM) — BUILT 2026-12-18 on `console-3`, not on `main`, nothing published
 
 Layout and looks only. No action, server check, second step or fresh-code rule changed; the shell calls the server for nothing (held by test).

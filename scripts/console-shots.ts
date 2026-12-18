@@ -26,7 +26,11 @@ const types: Record<string, string> = { html: 'text/html', js: 'text/javascript'
     const shot = async (name: string) => {
       const file = join(out, `${name}__${w}.png`); await page.screenshot({ path: file, fullPage: true }).catch(() => page.screenshot({ path: file }));   // Safari's engine refuses a picture taller than 32767 px: take the window
       const m = await page.evaluate(() => ({ overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        small: [...document.querySelectorAll('button,input,select')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.height < 44 || r.width < 44); }).length }));
+        small: [...document.querySelectorAll('button,input,select')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.height < 44 || r.width < 44); }).length,
+        // CONSOLE-3 B: an iPhone zooms the page when a focused field's text is under 16 px. Every field on the screen is measured.
+        fields: document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea').length,
+        tiny: [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea')].filter(e => parseFloat(getComputedStyle(e).fontSize) < 16).length,
+        scale: window.visualViewport ? window.visualViewport.scale : 1 }));
       report.push({ name, w, ...m });
     };
     await page.goto('http://console.test/');

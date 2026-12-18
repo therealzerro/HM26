@@ -1,0 +1,4 @@
+CONSOLE-3 B, field text size, Safari's engine, sample build, before the fix (scripts/console-shots.ts, WK=1)
+390 px: 35 views, 81 fields, 81 with text under 16 px, 0 views with sideways scroll, 0 small buttons, 0 views zoomed
+820 px: 35 views, 81 fields, 81 with text under 16 px, 0 views with sideways scroll, 0 small buttons, 0 views zoomed
+1280 px: 35 views, 81 fields, 81 with text under 16 px, 0 views with sideways scroll, 0 small buttons, 0 views zoomed

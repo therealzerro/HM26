@@ -115,3 +115,9 @@ table.tight td:not([data-label]){padding-top:6px}
 form.reason .once{flex-basis:100%}
 @media (min-width:701px){nav{flex-wrap:wrap;overflow-x:visible}}
 .switches article.switch{font-weight:400}
+
+/* CONSOLE-3 B (Ledger 12/17 9:45 PM): an iPhone zooms the whole page when a field with text under 16 px takes focus. Every field
+   took its size from the body (15 px), and the import box set 14 px. KEEP THIS BLOCK LAST: a later rule with a smaller size brings the zoom back
+   (__tests__/consoleZoom.test.ts). */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+input,select,textarea,form.import textarea,form.import select{font-size:16px}

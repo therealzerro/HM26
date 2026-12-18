@@ -1,0 +1,47 @@
+/** MEMBERS-VIEW-1 (Ledger 12/18): the numbers at the top of Members, and the lists they open. Sample rows only. */
+import { readFileSync } from 'fs';
+import { sampleApi } from '../console/sample';
+import { COPY as C } from '../console/copy';
+import { WHO } from '../console/types';
+const read = (p: string) => readFileSync(p, 'utf8');
+const SQL = read('supabase/migrations/2026_12_18_members_view.sql'), app = read('console/app.ts');
+const now = Date.parse('2026-12-18T17:00:00Z');
+
+describe('MEMBERS-VIEW-1', () => {
+  it('every number equals the length of the list it opens', async () => {
+    const api = sampleApi(now), who = (await api.people('', 'all', 0))!.who!;
+    for (const k of WHO) {
+      let n = 0;
+      for (let page = 0; page < 3; page++) { const p = (await api.people('', k, page))!; n += p.rows.length + p.roster_rows!.length; expect([k, p.found]).toEqual([k, who[k]]); }
+      expect([k, n]).toEqual([k, who[k]]);
+    }
+  });
+  it('the splits add up', async () => {
+    const w = (await sampleApi(now).people('', 'all', 0))!.who!;
+    expect(w.signed + w.never).toBe(w.all);
+    expect(w.paying + w.left + w.trial + w.given + w.invite + w.other).toBe(w.pro);
+    expect(w.roster_in + w.roster_out).toBe(w.roster);
+  });
+  it('a test account leaves every count but its own, and comes back', async () => {
+    const api = sampleApi(now), was = (await api.people('', 'all', 0))!, id = was.rows[0].account;
+    await expect(api.memberTest(id, true, '')).rejects.toThrow('A reason is required.');
+    await api.memberTest(id, true, 'my own account');
+    const w = (await api.people('', 'all', 0))!.who!;
+    expect(w.all).toBe(was.who!.all - 1); expect(w.test).toBe(was.who!.test + 1);
+    await api.memberTest(id, false, 'undo');
+    expect((await api.people('', 'all', 0))!.who).toEqual(was.who);
+  });
+  it('the server knows the same keys as the console, and reads count and list from them', () => {
+    expect([...SQL.match(/v_keys constant text\[\] := ARRAY\[([^\]]+)\]/)![1].matchAll(/'(\w+)'/g)].map(m => m[1])).toEqual([...WHO]);
+    expect(SQL).toContain("count(*) FROM m WHERE k = ANY (m.keys)"); expect(SQL).toContain('p_filter = ANY (m.keys)'); expect(SQL).toContain('p_filter = ANY (r.keys)');
+    for (const k of WHO) expect([k, !!C.people.who.of[k], !!C.people.who.list[k]]).toEqual([k, true, true]);
+  });
+  it('both functions check the operator, are closed to browsers, and the mark is logged without an address', () => {
+    expect(SQL.match(/PERFORM public\.console_require_operator\(p_operator\);/g)).toHaveLength(2);
+    expect(SQL).toMatch(/REVOKE ALL ON FUNCTION public\.console_people\(uuid, text, text, int\), public\.console_member_test\(uuid, text, boolean, text\) FROM PUBLIC, anon, authenticated;/);
+    expect(SQL.split('\n').find(l => l.includes('INSERT INTO public.operator_log'))).not.toMatch(/email/);
+  });
+  it('paying Pro is one number on both screens, and Today opens Members on that filter', () => {
+    expect(app).toContain("value: String(w.roster)"); expect(C.people.who.today.roster).toBe('paying Pro'); expect(app).toContain("nav.go('members', { filter: k })");
+  });
+});

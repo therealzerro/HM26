@@ -76,8 +76,12 @@ export interface ConsoleToday {
 export interface ConsolePlays { members: number; sharing: number; by_day: { key: string; logged: number; matched: number; straight: number }[] }
 /** CONSOLE-2 part A: one line of the MEMBERS list. `source` null = Free. `never` = asked for a link and never opened one. */
 export interface Person { email: string; account: string; source: string | null; created: string; last_sign_in: string | null; never: boolean; blocked: boolean; state: string | null; tag: string | null }
-export type PeopleFilter = 'all' | 'free' | 'trial' | 'pro' | 'never' | 'week' | 'blocked';
-export interface People { new_today: number; never: number; never_old: number; found: number; page: number; rows: Person[] }
+/** MEMBERS-VIEW-1: each key is a count and the list it opens. The three roster ones list roster rows, the others accounts. */
+export const WHO = ['all', 'signed', 'never', 'pro', 'paying', 'left', 'trial', 'ending', 'given', 'invite', 'other', 'free', 'today', 'week', 'blocked', 'test', 'roster', 'roster_in', 'roster_out'] as const;
+export type PeopleFilter = typeof WHO[number];
+/** One person on the paid roster. `account` null = no account with that address. */
+export interface RosterPerson { email: string; name: string | null; since: string | null; account: string | null; came: boolean }
+export interface People { new_today: number; never: number; never_old: number; found: number; page: number; rows: Person[]; /** absent until MEMBERS-VIEW-1's migration is applied */ who?: Record<PeopleFilter, number>; roster_rows?: RosterPerson[] }
 export type ProKind = 'comp' | 'refund' | 'test';
 export interface MemberRow { email: string; account: string; joined: string; seen: string | null; stream: string | null; tag: string | null; pro: boolean }
 export interface Members { total: number; pro: number; free: number; active_7: number; active_30: number; never_opened: number; left_out: number; by_day: Count[]; by_stream: Count[]; by_tag: Count[]; found: number; page: number; rows: MemberRow[] }
@@ -127,6 +131,8 @@ export interface ConsoleApi {
   memberEmail(q: string, next: string, reason: string): Promise<{ email: string; pinned: boolean }>;
   memberProGive(q: string, until: string, kind: ProKind, reason: string): Promise<{ until: string }>;
   memberBlock(q: string, on: boolean, reason: string): Promise<{ blocked: boolean }>;
+  /** MEMBERS-VIEW-1: a test account is in no count but its own. */
+  memberTest(q: string, on: boolean, reason: string): Promise<{ test: boolean }>;
   /** Proves the authenticator again, now. The two deletes below are refused without it. */
   freshCode(code: string): Promise<void>;
   memberErase(q: string, email: string, reason: string): Promise<{ removed: Record<string, number> }>;

@@ -23,7 +23,7 @@
  *          · today (OPS-15 B: read-only; the site and app publishes are read from GitHub after the operator check passes)
  *          · plays (WEB-2 section 4) · where_play · where_play_set { url, words, on, paid, reason } (LAUNCH-1 7b: the one "Where to play" link; the link and the
  *            words are checked here by _shared/wherePlay.ts, and the https and own-domain rules again in the database)
- *          · people { q, filter, page } · member_signout · member_block { on } · member_pro_give { until, kind } (CONSOLE-2 part A)
+ *          · people { q, filter, page } · member_signout · member_block { on } · member_pro_give { until, kind } (CONSOLE-2 part A) · member_test { on } (MEMBERS-VIEW-1)
  *          · member_link · member_email { next } · member_erase { email } · unfinished_erase { count, confirm }: their own handler, because each
  *            also asks the sign-in or the storage service. The two deletes need an authenticator code typed in the last two minutes.
  * Logs: account id and action only. Never an email.
@@ -292,6 +292,8 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
   people: b => (typeof b.q === 'string' && b.q.length <= 120 && typeof b.filter === 'string' && Number.isInteger(b.page) ? ['console_people', { p_q: b.q, p_filter: b.filter, p_page: b.page }] : null),
   member_signout: b => (typeof b.q === 'string' && typeof b.reason === 'string' ? ['console_member_signout', { p_q: b.q, p_reason: b.reason }] : null),
   member_block: b => (typeof b.q === 'string' && typeof b.on === 'boolean' && typeof b.reason === 'string' ? ['console_member_block', { p_q: b.q, p_on: b.on, p_reason: b.reason }] : null),
+  // MEMBERS-VIEW-1: marks or unmarks a test account.
+  member_test: b => (typeof b.q === 'string' && typeof b.on === 'boolean' && typeof b.reason === 'string' ? ['console_member_test', { p_q: b.q, p_on: b.on, p_reason: b.reason }] : null),
   member_pro_give: b => (typeof b.q === 'string' && typeof b.until === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.until) && typeof b.kind === 'string' && typeof b.reason === 'string'
     ? ['console_member_pro_give', { p_q: b.q, p_until: b.until, p_kind: b.kind, p_reason: b.reason }] : null),
   list_find: b => (typeof b.email === 'string' && b.email.length <= 200 ? ['console_list_find', { p_email: b.email }] : null),

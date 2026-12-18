@@ -167,6 +167,7 @@ export function liveApi(s: () => Session | null, keep: (next: Session) => void):
     proWeek: () => call('pro_week'),
     proWeekSet: (on, reason, confirm) => call('pro_week_set', { on, reason, confirm }),
     memberPage: q => call('member_page', { q }),
+    memberTest: (q, on, reason) => call('member_test', { q, on, reason }),
     people: (q, filter, page) => call('people', { q, filter, page }),
     memberLink: q => call('member_link', { q }),
     memberSignout: (q, reason) => call('member_signout', { q, reason }),

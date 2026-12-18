@@ -37,6 +37,9 @@ var ANY_HOST_RE = new RegExp(`((?:[a-z0-9-]+\\s*${DOT}\\s*)*)hitmasterzk\\s*${DO
 var WELCOME_URL = `${SEARCH_SITE_ORIGIN}/?welcome`;
 var MEMBER_HELP_EMAIL = `zerro@${SEARCH_SITE_HOST}`;
 
+// constants/slowMail.ts
+var SLOW_MAIL_LINE = "Yahoo and AOL mail can be slow. If it has not arrived in two minutes, tap Send it again.";
+
 // constants/memberCopy.ts
 var MEMBER_COPY = {
   // AUTH-ID-1 (Ledger 2026-12-17 11:20 AM): every way-in screen says what it is for. Ledger's table, word for word, unless marked.
@@ -76,7 +79,9 @@ var MEMBER_COPY = {
   sentTip: "Tip: open this in Safari or Chrome to stay signed in.",
   /** SESSION-1. LEDGER CHECK (words): shown once, when the session ended and nobody tapped Sign out here. */
   ended: "You were signed out on this browser. Sign in again to go on. Your account and your records are kept.",
-  sentHelp: "Didn't get it? Check your spam folder. The link works once and expires in one hour.",
+  // MAIL-DELAY-1 (Ledger 12/17 11:05 PM): no time is named. The link's life is the operator's setting in the sign-in service, and these words must not go stale when he changes it.
+  sentHelp: "Didn't get it? Check your spam folder. The link works once.",
+  slowMail: SLOW_MAIL_LINE,
   sendAgain: "Send it again",
   wrongAddress: "Wrong address?",
   differentEmail: "Change it",
@@ -84,6 +89,8 @@ var MEMBER_COPY = {
   // Screen 8, Ledger's words.
   expiredTitle: "This sign-in link has been used or has expired",
   expired: "Ask for a new one. It takes a few seconds.",
+  /** MAIL-DELAY-1: shown when this browser asked for the link, so one tap sends a new one with no retyping. LEDGER CHECK (words). */
+  expiredTo: "We will send it to {email}.",
   newLink: "Email me a new link",
   // CONSOLE-2 (Ledger 12/17 12:55 PM): what a blocked member sees. The second part is the link to our help address.
   closed: "This account is closed.",

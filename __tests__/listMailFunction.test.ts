@@ -52,7 +52,7 @@ const sentTo = () => calls.filter(c => c.url.startsWith('https://api.brevo.com/'
 
 describe('list-mail: who may call', () => {
   it('nobody without the operator session or the Admin key', async () => {
-    for (const h of [{}, { Authorization: 'Bearer anon' }, { Authorization: 'Bearer not-a-session' }, { 'X-Admin-Key': 'wrong' }, { 'X-Admin-Key': '' }]) expect((await post({ action: 'status' }, h)).status).toBe(401);
+    for (const h of [{}, { Authorization: 'Bearer anon' }, { Authorization: 'Bearer not-a-session' }, { 'X-Admin-Key': 'wrong' }, { 'X-Admin-Key': '' }]) expect((await post({ action: 'status' }, h as Record<string, string>)).status).toBe(401);
     expect(sentTo()).toEqual([]);
   });
   it('a session without the authenticator code, or with an old one, is refused', async () => {

@@ -20,7 +20,8 @@ it('a list sender sits on the list subdomain, never on the sign-in one', () => {
 it('no code file spells a sender: the constants file is the only place', () => {
   const files = execFileSync('git', ['ls-files', '*.ts', '*.tsx', '*.js', '*.mjs'], { cwd: root, maxBuffer: 1 << 26 }).toString().split('\n')
     .filter(f => f && !f.startsWith('__tests__/') && !f.startsWith('HITMASTER5-main/') && fs.existsSync(path.join(root, f)));
-  const bad = files.filter(f => f !== 'constants/mail.ts' && /signin@|(?:auth|mail|news)\.(?:hitmasterzk|\$\{SEARCH_SITE_HOST\})/.test(read(f)));
+  // MAIL-2: the built bundle of lib/listMail.ts carries constants/mail.ts by copy; listMail.test holds it equal to its sources.
+  const bad = files.filter(f => f !== 'constants/mail.ts' && f !== 'supabase/functions/_shared/listMail.gen.js' && /signin@|(?:auth|mail|news)\.(?:hitmasterzk|\$\{SEARCH_SITE_HOST\})/.test(read(f)));
   expect(bad).toEqual([]);
 });
 it('both sign-in emails: the button to our own return page (8c: no sign-in on open), the site in the foot, one hosted mark, nothing else', () => {

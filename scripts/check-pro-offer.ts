@@ -36,6 +36,8 @@ const DOC_FILES = [
 ];
 const ALLOW: Record<string, string> = {
   'lib/earningsParser.ts': 'comment documents the per-renewal amounts found in past Meta earnings exports',
+  // MAIL-2: a built file, not a source. scripts/build-list-mail.ts bundles lib/listMail.ts into it, the price mirror included; a test holds it equal to its sources to the byte.
+  'supabase/functions/_shared/listMail.gen.js': 'built bundle of lib/listMail.ts; holds the mirror by copy',
 };
 /** F1 (order §F): these show the APP-STORE product (trial / monthly / yearly), a different product
  *  from the Facebook Pro subscription. Report-only — never edited by a Pro price change. */

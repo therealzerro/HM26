@@ -38,10 +38,24 @@ Each send would be fired by an operator action that already exists, at its end, 
 
 The builder throws without an unsubscribe link, an email-settings link, a postal address or a list sender.
 
-## Not built here (needs a later order)
+## Built by MAIL-2 (12/18, branch `mail-2`; not applied, not deployed, every kind still off)
 
-- The sender itself.
-- The settings page (daily | weekly | stop).
-- Each recipient's state: last click, rotation place, Pro-week day.
-- The hook at the end of each operator action.
-- Emails that talk about PRO2 tools (L4, B2–B5, W1, W3, W5) refuse to build until that tool is live.
+- The sender: `supabase/functions/list-mail` (`status`, `test` to the operator's own address only, `run` for one trigger, today only).
+- The settings page (every day, Sundays only, stop) on the same signed link as unsubscribe.
+- Each recipient's state: cadence, last click, rotation place (migration `2026_12_18_mail2_list_mail.sql`).
+- The hook at the end of each operator action: the logged hand-off (`allday_post`, `pro_post`) and the results import (`evening_import`, `sunday_import`). No timer.
+- The console's LIST tab panel: counts only, and "Send me a test".
+
+Still refusing to build (nothing feeds them yet): P2, N1, B1, and the emails about tools that are not live (B4, B5, W1, W3).
+
+## DNS for the list sender: NEVER EDIT these three records
+
+They prove `news.` to the mail service. They were set by the operator. Nothing in this repo creates, changes or removes a DNS record; reading them is all a check may do.
+
+| Name | Type | What it is |
+|---|---|---|
+| `news` | TXT | the mail service's ownership code |
+| `brevo1._domainkey.news` | CNAME | signing key 1 |
+| `brevo2._domainkey.news` | CNAME | signing key 2 |
+
+The sign-in sender's records on `mail.` are separate and equally hands-off.

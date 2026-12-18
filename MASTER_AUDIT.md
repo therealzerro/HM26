@@ -251,6 +251,36 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### MAIL-2 — LIST EMAIL, BUILT TO THE GATES (Ledger 12/17 9:50 PM and 10:40 PM ET) — BUILT 2026-12-18, branch `mail-2`, NOT APPLIED, NOT DEPLOYED, NOTHING SENT
+
+**What it is.** The parts `docs/plans/MAIL1_TRIGGERS.md` listed as not built: the sender, the settings page, each recipient's state, the hooks, and a console panel. Every kind stays off (`MAIL1_ON` all false), so a run sends nothing.
+
+**Files.**
+- `supabase/functions/list-mail/index.ts` — the ONE function that may send an email, and only list email. Actions: `status`, `test` (one email to the signed-in operator's own address; the call cannot name an address), `run` (one trigger, today only). Callers: the operator's console session (email link + fresh authenticator code, as console-pro checks it) or the Admin key. Secrets by name only: `LIST_MAIL_KEY`, `LIST_POSTAL_ADDRESS`, `LEAD_LINK_SECRET`, `ADMIN_OPS_KEY`. All three mail names were confirmed present 12/18 (names read, never a value).
+- `lib/listMail.ts` — every gate as pure code: consent, which email, the context, the foot check, the one request body (`sendBody`). Bundled for the functions as `supabase/functions/_shared/listMail.gen.js` (`npm run build:list-mail`; a test fails when it is stale).
+- `supabase/functions/lead-unsubscribe` + `_shared/leadLink.ts` — the same signed link now also serves the email-settings page (`&p=settings`: every day, Sundays only, stop) and notes the day of a click (`&go=<door>`), then sends the reader on to a door from a fixed table (no address to go to is ever in a link).
+- `supabase/migrations/2026_12_18_mail2_list_mail.sql` — written, NOT applied. `web_leads` gains cadence, last click, rotation place; `list_mail_stops` (a one-way hash of every address that said stop, so stop survives a delete and a new sign-up); `list_mail_sends` (one row per email asked for; no address); `list_mail_claim` (the caps, under one lock: 200 a day, two a day to one address, one of a kind a day, today only; past the cap each one is recorded as refused); `list_mail_run_data` (boards from the public views, under the site's own release clock); `console_list_mail` (counts only). Service role only; no browser role reads or runs any of it.
+- Hooks, no timer: `lib/listMailRun.ts` from the logged hand-off (`fbPublishClient.logAssist`: Free-group All-Day = `allday_post`, any Pro hand-off = `pro_post`) and from the results import (`useDataIngestion`, and the console's import write): `evening_import`, and `sunday_import`, which the function refuses on every day but Sunday.
+- Console, LIST tab: sent today of 200, refused by the cap, stops, tests, failed; which kinds are on; whether each stored name is present; the key's end date (Dec 18, 2027) shown from 30 days before; "Send me a test" (the list email, the Free member email).
+- `lib/mail1.ts` — the foot of every email now ends "18 and over."
+
+**Checks.** `scripts/mail2/check.sh` applies the migration twice in a throwaway local database and runs its behaviour checks (stop survives delete + re-sign-up; the 200 cap stops with refusals recorded; two a day; a missed day refused; no grants to browser roles). The function itself is run under test with a pretend network (`__tests__/listMailFunction.test.ts`, `leadSettingsFunction.test.ts`): that found and fixed two bugs before any deploy. The standing test "no server function can send an email" now reads: only `list-mail` can, and every send goes through the checked body.
+
+**Bugs found while building (fixed).** (1) the test-send path passed its arguments in the wrong order, so every test would have answered "not sent"; (2) a variable swallowed by a comment in the run path. Both caught by the function tests, neither ever deployed.
+
+**Not fed yet (each refuses to build, so nothing wrong can go out).** P2 (the week), N1 (a tracked number drawn), B1 (needs the time Midday opened to Free), and every email about a tool that is not live (B4, B5, W1, W3).
+
+**LEDGER CHECKs.**
+1. Consent. Sign-ups under "we'll write when the daily board email starts" (the three 12/17 sentences) get ONE email, the first, and then nothing until they pick daily or weekly on the settings page. Sign-ups under "One email a day" get the series.
+2. "Sundays only" has no email for a lead or a Free member: the only Sunday email in the set is P2, which is Pro's.
+3. The evening import usually lands after midnight Eastern, so `evening_import` runs on the NEXT day's date: emails that show today's boards (W1, B1) would find no board and refuse.
+4. Links in an email point at the function's own address (the project's), not at hitmasterzk.com. A door on our own domain needs a small proxy on the site host.
+5. The one-click header is set by us in the request; whether the provider passes our header through or writes its own can only be seen on a real email. To be read on the operator's first test.
+
+**To go live, in order, each the operator's word:** apply the migration → deploy `lead-unsubscribe` and `list-mail` → console publish → "Send me a test" to his own address → read the raw headers. No kind is turned on by any of this.
+
+**Scans.** The built bundle `supabase/functions/_shared/listMail.gen.js` carries the price mirror, the sender and the site's name by copy, so three repo scans (Pro offer, sender spelling, site name) name it as an exemption by exact path. Its sources are still scanned, and `listMail.test` fails when the bundle is not their exact build.
+
 ### SITE-SIZE-1 + MAIL-DELAY-1 + LEDGER CHECK 3 — SITE PUBLISH FAILED WITH ANALYTICS ON; YAHOO/AOL SIGN-IN MAIL; WHERE TO PLAY IN THE PRO BLOCK (Ledger 12/17 11:05, 11:10, 11:15 PM) — BUILT 2026-12-18 on `day-1218`, nothing published
 
 **SITE-SIZE-1 (fault, live).** The 11:05 PM ET `site-deploy` run was the first with `ANALYTICS_LIVE = 1`. The tag was inline: 2,407 bytes in each of 1,663 pages, plus the Pro-door marks (2,549 in all). `/district-of-columbia/` went 59,844 → 62,393 and `/texas/` 59,057 → 61,606, over the 61,440 mark; the build's own guard stopped it and wrote nothing. The live site stayed on the 8:52 PM build (checked: home, `/pro/`, DC, Texas, Florida, sitemap all 200). Nothing else grew on those two pages between the builds. Why local runs passed: the sample rows open no state page, and the analytics test built with the switch on but never measured a page.

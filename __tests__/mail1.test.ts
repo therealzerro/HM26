@@ -90,6 +90,7 @@ describe('MAIL-1: the set', () => {
   });
   it('MAIL-DESIGN-1: yesterday: green for any order, gold for exact order, each with its place; a miss is the number and no words', () => {
     const m = buildMail('F1', sampleCtx());
+    expect(buildMail('L2', sampleCtx()).text).toContain("Yesterday's six, put to the test"); expect(m.text).toContain("Yesterday's six, put to the test");
     expect(m.text).toContain("Yesterday's six: 274 (Florida Midday · exact order), 016, 583, 729 (Texas Evening · any order), 340, 891");
     const cell = (n: string) => m.html.slice(0, m.html.indexOf(`>${n}<`)).split('<td width="33%"').pop()!;
     expect(cell('274')).toContain(MATCH_GOLD); expect(cell('729')).toContain(MATCH_GREEN); for (const c of [MATCH_GREEN, MATCH_GOLD]) expect(cell('016')).not.toContain(c);
@@ -98,7 +99,7 @@ describe('MAIL-1: the set', () => {
     const m = buildMail(id as MailId, sampleCtx());
     for (const no of MAIL_BANNED) expect(m.html + m.text).not.toMatch(no);
     expect(m.html).toContain(MAIL_STANDING_LINE); expect(m.text).toContain(MAIL_STANDING_LINE); expect(m.text).not.toMatch(/Prefer Facebook/);
-    if (id.startsWith('R')) expect(m.html).not.toContain('Free group');
+    if (id.startsWith('R')) expect(m.html).not.toMatch(/Free group|Pro room/);
   });
   it('MAIL-DESIGN-1: a banned line refuses the email', () => {
     expect(() => buildMail('N1', sampleCtx({ drawn: { n: '580', as: '058', state: 'No match', draw: 'Evening', date: '2026-12-16' } }))).toThrow(/banned/);

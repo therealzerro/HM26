@@ -123,7 +123,7 @@ var MAIL1 = [
     group: "L",
     subject: "Yesterday's board, graded in the open",
     pre: "Every match and every miss. Nothing edited.",
-    blocks: [{ k: "yesterday" }, { k: "p", t: "We post first. We grade after. Today's board is up now, and one number is open:" }, { k: "lead" }],
+    blocks: [{ k: "h", t: "Yesterday's six, put to the test" }, { k: "yesterday" }, { k: "p", t: "We post first. We grade after. Today's board is up now, and one number is open:" }, { k: "lead" }],
     button: ["Open today's six", "signIn"]
   },
   {
@@ -186,7 +186,7 @@ var MAIL1 = [
     subject: "Today's six, scored and ranked",
     pre: "Six signals, posted before the draw.",
     daily: "{ST}: {midday} midday. Today's six, scored and ranked.",
-    blocks: [{ k: "result" }, { k: "today" }, { k: "p", t: "Yesterday's six:" }, { k: "yesterday" }, { k: "p", t: "§PROOPEN Midday and Evening are open to Pro now." }],
+    blocks: [{ k: "result" }, { k: "today" }, { k: "h", t: "Yesterday's six, put to the test" }, { k: "yesterday" }, { k: "p", t: "§PROOPEN Midday and Evening are open to Pro now." }],
     button: ["Open the app", "app"]
   },
   // CTA-2 item 7, "Tell me when my number draws", by email. Sells nothing. The subject holds no number.
@@ -305,7 +305,7 @@ var MAIL1 = [
     group: "P",
     subject: "Today's 18, scored and ranked",
     pre: "All-Day, Midday and Evening. Before the draw.",
-    blocks: [{ k: "three" }, { k: "p", t: "Yesterday's three:" }, { k: "threeYesterday" }],
+    blocks: [{ k: "three" }, { k: "h", t: "Yesterday's 18, put to the test" }, { k: "threeYesterday" }],
     button: ["Open the app", "app"]
   },
   {
@@ -489,7 +489,8 @@ function buildMail(id, c) {
       } else if (b.t.startsWith("§PROOPEN ")) {
         if (c.proOpen === true) html.push(para(tok(b.t.slice(9))));
       } else html.push(para(tok(b.t)));
-    } else if (b.k === "list") {
+    } else if (b.k === "h") html.push(head2(b.t));
+    else if (b.k === "list") {
       const items = b.items.map(tok);
       text.push(...items);
       html.push(`<ul style="margin:0 0 10px;padding-left:20px;${font};font-size:16px;line-height:24px;color:${INK};">${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`);
@@ -524,7 +525,7 @@ function buildMail(id, c) {
     }
   }
   const second = d.second ? tok(d.second[0]) : null;
-  const social = (d.group === "P" || d.group === "W" || d.id === "R1" ? accountsFor(true) : publicAccounts()).filter((a) => d.group !== "R" || a.url !== FREE_GROUP_URL).map((a) => `<a href="${esc(mailLink(a.url, id))}" style="color:${LINK};font-weight:600;white-space:nowrap;">${esc(a.name)}</a>`).join(" &middot; ");
+  const social = (d.group === "P" || d.group === "W" ? accountsFor(true) : publicAccounts()).filter((a) => d.group !== "R" || a.url !== FREE_GROUP_URL).map((a) => `<a href="${esc(mailLink(a.url, id))}" style="color:${LINK};font-weight:600;white-space:nowrap;">${esc(a.name)}</a>`).join(" &middot; ");
   const doc = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(subject)}</title>
 <style>@media (prefers-color-scheme: dark){.paper{background:#0F0D24 !important}.ink,.ink p,.ink li,.ink h2,.ink h3,.ink .cell{color:#ECEAF8 !important}.small,.small p{color:#B9B5D6 !important}.ink a,.small a{color:#C4B5FD !important}.ink a.btn{color:${INK} !important}.door2{border-color:#ECEAF8 !important}.door2 a{color:#ECEAF8 !important}}</style></head>

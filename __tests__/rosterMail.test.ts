@@ -48,7 +48,7 @@ it('the email: the name or "Hi there,", the whole foot, no price, and the steps 
   expect(m.mail.text.indexOf('If you see Free')).toBeGreaterThan(m.mail.text.lastIndexOf('Open my Pro:')); expect(m.mail.text.split('Open my Pro:')).toHaveLength(3);
   for (const [a, b] of [['Zoë Q', 'Zoë'], ["D'Angelo X", "D'Angelo"], ['B.', null], ['', null], [null, null], ['x@y.com', null], ['The Shop', null], ['<b>', null]] as const) expect(firstName(a)).toBe(b);
   expect('refusal' in composePress('R1', { name: 'Ann', week: false }, '2026-12-18', L, '')).toBe(true);
-  for (const id of ['R1', 'R2'] as const) { const x = composePress(id, { name: null, week: true }, '2026-12-18', L, POSTAL); if (!('mail' in x)) throw new Error(x.refusal); expect(x.mail.html).not.toMatch(/Free group/); expect(x.mail.html.match(/class="btn"/g)).toHaveLength(2); expect(x.mail.html).toContain('.ink a.btn{color:#15132E !important}'); }
+  for (const id of ['R1', 'R2'] as const) { const x = composePress(id, { name: null, week: true }, '2026-12-18', L, POSTAL); if (!('mail' in x)) throw new Error(x.refusal); expect(x.mail.html).not.toMatch(/Free group|Pro room/); expect(x.mail.html.match(/class="btn"/g)).toHaveLength(2); expect(x.mail.html).toContain('.ink a.btn{color:#15132E !important}'); }
 });
 it('only the operator, with the code: the Admin key cannot start it', async () => {
   for (const h of [{ 'X-Admin-Key': ENV.ADMIN_OPS_KEY }, { Authorization: 'Bearer anon' }]) for (const action of ['press_send', 'press_test', 'press_reset']) expect((await post({ kind: 'R1', action, expect: 5 }, h as any)).error).toBe('sign in first');

@@ -43,7 +43,8 @@ import { VIDEO_COPY } from '@/constants/social';
 import { AnchorCrop } from '@/components/member/Brand';
 import { LoadFailed, go, useMemberLoad } from '@/components/member/parts';
 import { addDays, boardState, easternClock, getBoards, getMatches, getResults, numberPath, waitingLine, type ResultRow, type Scope } from '@/lib/memberData';
-import { getHomeStream, getSession } from '@/lib/memberAuth';
+import { getEntitlements, getHomeStream, getSession } from '@/lib/memberAuth';
+import { proStatus } from '@/lib/proStatus';
 import { PLAY_COPY, getTickerPlays, type TickerPlay } from '@/lib/memberPlays';
 import { HOW_COPY } from '@/lib/howToPlay';
 import { tickerLines } from '@/lib/memberTicker';
@@ -83,7 +84,7 @@ function OverflowSheet({ visible, onClose, scope, pro }: { visible: boolean; onC
           {row(C.tools.check, go('/check'))}
           {row(C.tools.record, go('/track-record'))}
           {row(C.tools.learn, go('/learn'))}
-          {row(PLAY_COPY.title, go('/my-plays'))}
+          {row(PLAY_COPY.tab, go('/numbers'))}
           {row(HOW_COPY.title, go('/how-to-play'))}
           {row(C.proTools.patterns, go('/patterns'), pro ? undefined : C.proTag)}
           {row(C.proTools.budget, go('/budget'), pro ? undefined : C.proTag)}
@@ -133,7 +134,9 @@ export default function MemberHome() {
   const { state, failed, reload } = useMemberLoad(async (ses, a) => {
     const [boards, matches] = await Promise.all([getBoards(ses, addDays(a.today_et, -29), a.today_et), getMatches(ses, addDays(a.today_et, -1), a.today_et)]);
     const visits = await recordVisit(ses.user_id, a.today_et, easternClock(Date.now()).minutes);
-    return { boards, matches, visits, user: ses.user_id };
+    // WEBAPP-UI-1 note 3: on the first day only, whether Pro came with the Facebook subscription. Unreadable = the line is not shown.
+    const fbPro = a.pro && visits.days === 1 ? proStatus(await getEntitlements(ses).catch(() => []), Date.now()) : null;
+    return { boards, matches, visits, user: ses.user_id, fbPro: fbPro?.kind === 'pro' && fbPro.source === 'facebook' };
   }, []);
   // A board opens on the clock: look again on each quarter hour (8:30, 8:45 and 4:30 all fall on one).
   useEffect(() => { const t = setInterval(() => { if (easternClock(Date.now()).minutes % 15 === 0) void reload(); }, 60_000); return () => clearInterval(t); }, [reload]);
@@ -220,6 +223,7 @@ export default function MemberHome() {
 
         {!state ? (failed ? <LoadFailed retry={() => { void reload(); }} /> : <View style={s.loadingCard}><LoadingPhrase style={s.loadingText} phrases={[...C.loading]} /></View>) : (
           <View style={wide ? wideCol : undefined}>
+            {state.data.fbPro ? <Text accessibilityRole="text" style={[s.since, { color: colors.gold, fontWeight: '700' }]}>{C.visit.proOn}</Text> : null}
             {/* P5.3: what changed, as a fact, on the first open of a new day and for the rest of it. */}
             {graded ? <Text style={s.since}>{graded === 1 ? C.visit.sinceOne : C.visit.since.replace('{n}', String(graded))}</Text> : null}
             {/* P5.2: from the second day on a phone, until it is dismissed once. Not shown inside the installed app. */}

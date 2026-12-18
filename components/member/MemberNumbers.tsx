@@ -12,6 +12,10 @@
  *  5. "From Slate" offers ONLY a board the server served this member today.
  * The member's earlier single list ("My numbers", which the number sheet's Save button fills)
  * is the first list of the book.
+ *
+ * WEBAPP-UI-1 note 2 (Ledger 12/18 1:00 AM; operator: "My plays IS the number book tab, merge them as one."): the tab is My Numbers.
+ * "Your week", then Playing (MemberPlays), Tracking (Tracked) and Saved (the book below). One button adds a number; the member then
+ * says play, track or save. One screen over the stores there already were: no row moves and nothing is written anywhere new.
  */
 import { AnchorCrop } from '@/components/member/Brand';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -27,7 +31,11 @@ import Search from 'lucide-react-native/dist/esm/icons/search';
 import StarIcon from 'lucide-react-native/dist/esm/icons/star';
 import Target from 'lucide-react-native/dist/esm/icons/target';
 import Trash2 from 'lucide-react-native/dist/esm/icons/trash-2';
-import { PlayedButton } from '@/components/member/PlaySheet';
+import { PlayedButton, PlaySheet } from '@/components/member/PlaySheet';
+import { PlayLog, PlayingSection, ShareAsk, usePlayLog, useShare } from '@/components/member/MemberPlays';
+import { TrackSheet, TrackingSection } from '@/components/member/Tracked';
+import { WeekCard } from '@/components/member/WeekCard';
+import { isPhone } from '@/lib/memberVisits';
 import Zap from 'lucide-react-native/dist/esm/icons/zap';
 import { theme } from '@/constants/theme';
 import { useTheme, type ColorTokens, type ShadowTokens } from '@/lib/theme';
@@ -45,13 +53,14 @@ import { LoadFailed, go, useMemberLoad } from '@/components/member/parts';
 import { getSession } from '@/lib/memberAuth';
 import { addDays, boardState, getBoards, getResults, zk6Score, type ResultRow, type Scope } from '@/lib/memberData';
 import { setOf } from '@/lib/memberBoardView';
-import { MAX_NUMBERS, loadList, saveList, type MyNumber } from '@/lib/myNumbers';
+import { MAX_NUMBERS, addNumbers, loadList, saveList, type MyNumber } from '@/lib/myNumbers';
 import { MAX_LISTS, MAX_NAME, MAX_PER_LIST, activityOf, loadLists, saveLists, type BookList, type BookNumber } from '@/lib/numberBook';
 import { countEvent } from '@/lib/memberCount';
 import { loadFollowed, onlyFollowed } from '@/lib/myStates';
 import { STREAMS } from '@/site/streams';
 
 const B = C.book;
+const N = C.mine;
 // The per-icon type has no `fill`; the icon itself takes it (the app's star is filled the same way).
 const Star = StarIcon as unknown as React.ComponentType<{ size?: number; color?: string; fill?: string }>;
 const CODES = STREAMS.map(x => x.code);
@@ -147,6 +156,37 @@ function AddNumberModal({ onClose, onAdd }: { onClose: () => void; onAdd: (combo
   );
 }
 
+type Ask = 'play' | 'track' | 'save';
+/** The tab's one way to add: three digits, then what to do with them. */
+function AddAnyModal({ onClose, onPick }: { onClose: () => void; onPick: (what: Ask, digits: string) => void }) {
+  const { colors, shadows } = useTheme();
+  const m = useMemo(() => makeM(colors, shadows), [colors, shadows]);
+  const [digits, setDigits] = useState('');
+  const ok = /^\d{3}$/.test(digits);
+  return (
+    <Modal transparent animationType="fade" onRequestClose={onClose}>
+      <TouchableOpacity style={m.backdrop} activeOpacity={1} onPress={onClose}>
+        <TouchableOpacity activeOpacity={1} style={m.card} onPress={() => {}}>
+          <Text accessibilityRole="header" style={m.title}>{N.add}</Text>
+          <TextInput style={[m.comboInput, ok ? { borderColor: colors.primary } : {}]} value={digits} onChangeText={t => setDigits(t.replace(/\D/g, '').slice(0, 3))} placeholder={B.digitsPh} placeholderTextColor={colors.textTertiary}
+            keyboardType="number-pad" inputMode="numeric" maxLength={3} autoComplete="off" accessibilityLabel={B.digitsPh} autoFocus />
+          <Text style={{ fontSize: 13, lineHeight: 19, color: colors.textSecondary, marginBottom: 10 }}>{N.addSub}</Text>
+          {([['play', N.play, N.playSub], ['track', N.track, N.trackSub], ['save', N.save, N.saveSub]] as const).map(([what, label, sub]) => (
+            <TouchableOpacity key={what} disabled={!ok} onPress={() => onPick(what, digits)} style={[m.choice, !ok && { opacity: 0.45 }]} accessibilityRole="button" accessibilityState={{ disabled: !ok }} accessibilityLabel={label}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>{label}</Text>
+                <Text style={{ fontSize: 13, lineHeight: 18, color: colors.textSecondary }}>{sub}</Text>
+              </View>
+              <ChevronRight size={16} color={colors.textTertiary} />
+            </TouchableOpacity>
+          ))}
+          <TouchableOpacity style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }} onPress={onClose} accessibilityRole="button"><Text style={{ fontSize: 14, fontWeight: '700', color: colors.textSecondary }}>{B.cancel}</Text></TouchableOpacity>
+        </TouchableOpacity>
+      </TouchableOpacity>
+    </Modal>
+  );
+}
+
 const makeM = (colors: ColorTokens, shadows: ShadowTokens) => StyleSheet.create({
   // scrim stays dark in both modes (LIGHT-01) — indigo-tinted full-screen modal backdrop
   backdrop: { flex: 1, backgroundColor: '#1E1B4B77', alignItems: 'center', justifyContent: 'center', padding: 20 },
@@ -155,6 +195,7 @@ const makeM = (colors: ColorTokens, shadows: ShadowTokens) => StyleSheet.create(
   input: { width: '100%', padding: 10, borderRadius: 9, borderWidth: 1.5, borderColor: colors.border, fontSize: 13, color: colors.text, backgroundColor: colors.surface, marginBottom: 10 },
   comboInput: { width: '100%', padding: 12, borderRadius: 9, borderWidth: 1.5, borderColor: colors.border, fontSize: 28, fontWeight: '900', color: colors.text, backgroundColor: colors.surface, marginBottom: 10, fontFamily: theme.typography.fontFamily.monoBold, letterSpacing: 6, textAlign: 'center' },
   statesRow: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 9, borderWidth: 1, borderColor: colors.border, marginBottom: 10 },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: colors.border, marginBottom: 8 },
   btn: { flex: 1, paddingVertical: 10, borderRadius: theme.borderRadius.lg, alignItems: 'center' },
 });
 
@@ -185,6 +226,11 @@ export default function MemberNumbers() {
   const [showAdd, setShowAdd] = useState(false);
   const [showStates, setShowStates] = useState(false);
   const [msg, setMsg] = useState('');
+  const log = usePlayLog();
+  const sharing = useShare(log);
+  const [logOpen, setLogOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [asked, setAsked] = useState<{ what: 'play' | 'track'; digits: string } | null>(null);
   const [results, setResults] = useState<ResultRow[] | null>(null);
   useEffect(() => { if (state) { setMine(state.data.mine); setLists(state.data.lists); } }, [state]);
   const note = (t: string) => { setMsg(t); setTimeout(() => setMsg(''), 3000); };
@@ -248,6 +294,14 @@ export default function MemberNumbers() {
     if (!active.combos.some(c => c.combo === combo)) setCombos(active, [...active.combos, { combo, note: text, starred: false }]);
     setShowAdd(false);
   };
+  const pick = (what: Ask, digits: string) => {
+    setAdding(false);
+    if (what !== 'save') { setAsked({ what, digits }); return; }
+    const have = mine ?? [];
+    const next = addNumbers(have, [digits], today);
+    if (next.added === 0) { note(have.some(x => x.digits === digits) ? N.have : N.full); return; }
+    void countEvent('number_saved'); void write(next.list, null); note(N.done);
+  };
   // "From Slate" offers only a board the server served this member today (Free: once released; Pro: all three).
   const fromSlate = () => {
     if (!active || !state) return;
@@ -262,37 +316,37 @@ export default function MemberNumbers() {
 
   const ordered = useMemo(() => (!active ? [] : [...active.combos].sort((x, y) => drawn(y.combo) - drawn(x.combo))), [active, activity]); // eslint-disable-line react-hooks/exhaustive-deps
   const empty = (mine ?? []).length === 0 && (lists ?? []).length === 0 && saved.length === 0;
-  const nLists = views.filter(l => l.kind === 'custom' || l.combos.length > 0).length;
-  const totalDrawn = views.reduce((n, l) => n + listDrawn(l), 0);
 
   const index = () => (
     <>
       <ScreenHeader
         title={B.title}
-        subtitle={empty ? B.sub : `${(nLists === 1 ? B.subOne : B.subLists.replace('{l}', String(nLists))).replace('{n}', String(all.length))}${totalDrawn > 0 ? B.subDrawn.replace('{d}', String(totalDrawn)) : ''}`}
-        rightSlot={empty ? undefined : (
-          <TouchableOpacity style={s.headerBtn} onPress={() => setShowCreate(true)} accessibilityRole="button" accessibilityLabel={B.createTitle}>
-            <Plus size={14} color={colors.primary} />
-            <Text style={s.headerBtnText}>{B.new}</Text>
+        rightSlot={(
+          <TouchableOpacity style={s.headerBtn} onPress={() => setAdding(true)} accessibilityRole="button" accessibilityLabel={N.add}>
+            <Plus size={16} color={colors.primary} />
+            <Text style={s.headerBtnText}>{N.add}</Text>
           </TouchableOpacity>
         )}
       />
       <ScrollView contentContainerStyle={s.indexContent}>
-        {msg ? <Text accessibilityRole="alert" style={[s.listCardMeta, { color: colors.primary, marginBottom: 8 }]}>{msg}</Text> : null}
+        {msg ? <Text accessibilityRole="alert" style={[s.listCardMeta, { fontSize: 14, color: colors.primary, marginBottom: 8 }]}>{msg}</Text> : null}
+        <WeekCard />
+        <PlayingSection log={log} onAll={() => setLogOpen(true)} />
+        <TrackingSection pro={!!state?.access.pro} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, minHeight: 44 }}>
+          <SectionTitle style={{ marginBottom: 0 }}>{N.saved}</SectionTitle>
+          <TouchableOpacity onPress={() => setShowCreate(true)} style={s.textBtn} accessibilityRole="button" accessibilityLabel={B.createTitle}><Text style={s.textBtnText}>{N.newList}</Text></TouchableOpacity>
+        </View>
         {empty ? (
-          <View style={s.welcomeHero}>
-            <AnchorCrop width={170} style={{ marginBottom: 6 }} />
-            <Text style={s.welcomeTitle}>{B.welcome}</Text>
-            <Text style={s.welcomeDesc}>{B.welcomeSub}</Text>
-            <TouchableOpacity style={s.createBtn} onPress={() => setShowCreate(true)} accessibilityRole="button"><Text style={s.createBtnText}>{B.first}</Text></TouchableOpacity>
-            <TouchableOpacity style={s.sampleBtn} accessibilityRole="button"
+          <View style={[s.listCard, { justifyContent: 'space-between' }]}>
+            <Text style={[s.listCardMeta, { fontSize: 13, flex: 1, marginTop: 0 }]}>{N.noSaved}</Text>
+            <TouchableOpacity style={s.textBtn} accessibilityRole="button"
               onPress={() => create(B.sampleName, 'midday', [], ['248', '069', '357'].map((combo, i) => ({ combo, note: B.sampleNote, starred: i === 0 })))}>
-              <Text style={s.sampleBtnText}>{B.sample}</Text>
+              <Text style={s.textBtnText}>{B.sample}</Text>
             </TouchableOpacity>
           </View>
         ) : (
           <View>
-            <SectionTitle style={{ marginBottom: 8 }}>{B.myLists}</SectionTitle>
             {views.map(l => {
               const n = listDrawn(l);
               return (
@@ -338,7 +392,7 @@ export default function MemberNumbers() {
           </View>
           <ChevronRight size={16} color={colors.textTertiary} />
         </TouchableOpacity>
-        <Text style={[s.listCardMeta, { marginTop: 14, lineHeight: 16 }]}>{C.numbersSub} {C.pastNote}</Text>
+        <Text style={[s.listCardMeta, { marginTop: 14, lineHeight: 16 }]}>{isPhone() ? N.savedLine : N.savedLineWide} {C.pastNote}</Text>
       </ScrollView>
     </>
   );
@@ -452,8 +506,13 @@ export default function MemberNumbers() {
   return (
     <SafeAreaView style={s.container} edges={['top', 'left', 'right']}>
       {failed ? <View style={{ padding: 20 }}><LoadFailed retry={() => { void reload(); }} /></View>
-        : !state || !mine || !lists ? <ScreenHeader title={B.title} subtitle={B.sub} />
+        : !state || !mine || !lists ? <ScreenHeader title={B.title} />
+        : logOpen ? <PlayLog log={log} sharing={sharing} onBack={() => setLogOpen(false)} />
         : !active ? index() : active.kind === 'saved' ? savedSlate(active) : detail(active)}
+      {adding ? <AddAnyModal onClose={() => setAdding(false)} onPick={pick} /> : null}
+      {asked?.what === 'play' ? <PlaySheet digits={asked.digits} source="typed" onClose={() => setAsked(null)} onSaved={() => { void log.reload(); }} /> : null}
+      {asked?.what === 'track' ? <TrackSheet digits={asked.digits} onClose={() => setAsked(null)} /> : null}
+      <ShareAsk {...sharing} />
       {showCreate ? <CreateListModal onClose={() => setShowCreate(false)} onCreate={create} /> : null}
       {showAdd ? <AddNumberModal onClose={() => setShowAdd(false)} onAdd={addOne} /> : null}
       {showStates && active && active.kind === 'custom' ? (
@@ -468,8 +527,8 @@ const makeS = (colors: ColorTokens, shadows: ShadowTokens) => StyleSheet.create(
 
   // Index
   indexContent: { padding: theme.layout.screenInset, paddingBottom: 32 },
-  headerBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: colors.primary + theme.alpha.border, backgroundColor: colors.primaryLight },
-  headerBtnText: { fontSize: 12, fontWeight: '700', color: colors.primary },
+  headerBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: colors.primary + theme.alpha.border, backgroundColor: colors.primaryLight },
+  headerBtnText: { fontSize: 14, fontWeight: '700', color: colors.primary },
   listCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: theme.borderRadius.lg, borderWidth: 1, borderColor: colors.border, padding: 14, marginBottom: 8, ...shadows.glow },
   listAccent: { width: 4, alignSelf: 'stretch', borderRadius: 2 },
   listCardName: { fontSize: 14, fontWeight: '700', color: colors.text },
@@ -487,15 +546,8 @@ const makeS = (colors: ColorTokens, shadows: ShadowTokens) => StyleSheet.create(
   plusBadgeText: { fontSize: 8, fontWeight: '800', color: colors.primary },
   proLine: { fontSize: 11, color: colors.textTertiary, textAlign: 'center', marginTop: 14 },
 
-  // Welcome
-  welcomeHero: { alignItems: 'center', paddingVertical: 24, marginBottom: 8 },
-  welcomeIcon: { width: 72, height: 72, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primaryLight, marginBottom: 14 },
-  welcomeTitle: { fontSize: 20, fontWeight: '900', color: colors.text, marginBottom: 8 },
-  welcomeDesc: { fontSize: 13, color: colors.textSecondary, textAlign: 'center', maxWidth: 300, lineHeight: 20, marginBottom: 16 },
-  createBtn: { backgroundColor: colors.cosmic, paddingHorizontal: 22, paddingVertical: 12, borderRadius: 11 },
-  createBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 }, // white-on-cosmic: intentional in both modes (LIGHT-01)
-  sampleBtn: { marginTop: 10, paddingHorizontal: 16, paddingVertical: 8 },
-  sampleBtnText: { color: colors.textSecondary, fontWeight: '600', fontSize: 12 },
+  textBtn: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
+  textBtnText: { fontSize: 14, fontWeight: '700', color: colors.cyan },
 
   // Detail
   detailHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: theme.layout.screenInset, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },

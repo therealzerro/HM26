@@ -1,4 +1,4 @@
-/** CTA-2 item 11: "Your week". In My plays all week; on Home on Mondays. Nothing is drawn when there is nothing to say, or before its migration. */
+/** CTA-2 item 11: "Your week". At the top of My Numbers all week; on Home on Mondays. Nothing is drawn when there is nothing to say, or before its migration. */
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { CoveredRow } from '@/components/member/ProCovered';

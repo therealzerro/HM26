@@ -1,2 +1,5 @@
-/** WEB-2 section 4: My plays (Pro), the member's own Played log (member-build-only route). */
-export { default } from '@/components/member/MemberPlays';
+/** WEBAPP-UI-1 note 2: My plays is part of My Numbers now. An old link lands on the tab (member-build-only route). */
+import React from 'react';
+import { Redirect } from 'expo-router';
+
+export default function MyPlays() { return <Redirect href={'/numbers' as never} />; }

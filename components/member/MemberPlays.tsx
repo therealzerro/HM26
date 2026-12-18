@@ -1,36 +1,32 @@
 /**
- * WEB-2 section 4 — My plays, Free and Pro (CTA-2 item 2). The member's own log: List, Calendar, By state. Grades come from the server, read each time
- * (graded against the record's results; a late result re-grades by itself). The member's own totals show here only, on their own
- * page, never as a selling line. Sharing to the ticker is asked once, at the first match, and is off by default.
- * Free reads the last 7 days; older plays are kept, counted in one covered row, and return with Pro. Tracked numbers stand on top.
+ * WEB-2 section 4, CTA-2 item 2, WEBAPP-UI-1 note 2 — the member's own plays, Free and Pro, inside the My Numbers tab.
+ *  - usePlayLog      one read for both parts below.
+ *  - PlayingSection  the plays for today's draws and any later one.
+ *  - PlayLog         every play: List, Calendar, By state, the totals and the sharing switch.
+ * Grades come from the server, read each time (graded against the record's results; a late result re-grades by itself). The member's
+ * own totals show here only, never as a selling line. Sharing to the ticker is asked once, at the first match, and is off by default.
+ * Free reads the last 7 days; older plays are kept, counted in one covered row, and return with Pro.
  */
 import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
 import ChevronLeft from 'lucide-react-native/dist/esm/icons/chevron-left';
 import { theme } from '@/constants/theme';
 import { useTheme, type ColorTokens } from '@/lib/theme';
-import { LoadFailed, useMemberLoad } from '@/components/member/parts';
+import { useMemberLoad } from '@/components/member/parts';
 import { CoveredRow } from '@/components/member/ProCovered';
-import { TrackedCard } from '@/components/member/Tracked';
-import { WeekCard } from '@/components/member/WeekCard';
 import { getLadderFacts } from '@/lib/ladder';
 import { PlaySheet } from '@/components/member/PlaySheet';
+import { SectionTitle } from '@/components/SectionTitle';
+import { HOME_COPY } from '@/constants/memberHomeCopy';
+import { LADDER } from '@/constants/ladder';
 import { getSession } from '@/lib/memberAuth';
 import { addDays, fmtShort } from '@/lib/memberData';
 import { PLAY_COPY as P, PlayRefused, getPlayPrefs, getPlays, isMatch, playDraw, playTotals, playsByState, setPlayShare, type Play, type PlayPrefs } from '@/lib/memberPlays';
 
 type ViewKind = 'list' | 'calendar' | 'states';
-const back = () => { if (router.canGoBack()) router.back(); else router.replace('/home' as never); };
+const M = HOME_COPY.mine;
 
-export default function MemberPlays() {
-  const { colors } = useTheme();
-  const s = useMemo(() => makeS(colors), [colors]);
-  const [view, setView] = useState<ViewKind>('list');
-  const [editing, setEditing] = useState<Play | null>(null);
-  const [prefs, setPrefs] = useState<PlayPrefs | null>(null);
-  const [asking, setAsking] = useState(false);
+export function usePlayLog() {
   const { state, failed, reload } = useMemberLoad(async (ses, a) => {
     try {
       const [plays, pr, facts] = await Promise.all([getPlays(ses, addDays(a.today_et, -120), addDays(a.today_et, 1)), getPlayPrefs(ses).catch(() => null), a.pro ? null : getLadderFacts(ses).catch(() => null)]);
@@ -41,31 +37,87 @@ export default function MemberPlays() {
       throw e;
     }
   }, []);
-  const pro = !!state?.access.pro;
-  const plays = state?.data.plays ?? [];
-  const pr = prefs ?? state?.data.prefs ?? null;
-  const firstMatch = plays.some(p => isMatch(p.grade));
-  // Asked once, at the first match.
-  React.useEffect(() => { if (pr && !pr.asked && firstMatch) setAsking(true); }, [pr, firstMatch]);
-  const share = async (on: boolean) => { const ses = await getSession(); if (!ses) return; try { setPrefs(await setPlayShare(ses, on)); } catch { /* left as it was */ } setAsking(false); };
+  return { state, failed, reload };
+}
+export type PlayLogState = ReturnType<typeof usePlayLog>;
 
-  const header = (
-    <View style={s.header}>
-      <TouchableOpacity onPress={back} style={s.backBtn} accessibilityRole="button" accessibilityLabel="Back"><ChevronLeft size={24} color={colors.text} /></TouchableOpacity>
-      <Text accessibilityRole="header" style={s.title}>{P.title}</Text>
+/** Today's plays and any logged for a later draw. The whole log is one tap on. */
+export function PlayingSection({ log, onAll }: { log: PlayLogState; onAll: () => void }) {
+  const { colors } = useTheme();
+  const s = useMemo(() => makeS(colors), [colors]);
+  const [editing, setEditing] = useState<Play | null>(null);
+  const { state, failed, reload } = log;
+  const plays = state?.data.plays ?? [];
+  const now = plays.filter(p => p.draw_date >= (state?.access.today_et ?? ''));
+  return (
+    <View style={s.section}>
+      <View style={s.headRow}>
+        <SectionTitle style={{ marginBottom: 0 }}>{M.playing}</SectionTitle>
+        {state && !state.data.closed ? <TouchableOpacity onPress={onAll} style={s.textBtn} accessibilityRole="button"><Text style={s.link}>{M.allPlays}</Text></TouchableOpacity> : null}
+      </View>
+      {failed ? <TouchableOpacity onPress={() => { void reload(); }} style={s.card} accessibilityRole="button"><Text style={s.body}>{M.playsFailed}</Text><Text style={s.link}>{HOME_COPY.retry}</Text></TouchableOpacity>
+        : !state ? <View style={[s.card, { minHeight: 48 }]} />
+        : state.data.closed ? <View style={s.card}><Text style={s.small}>{state.data.closed}</Text></View>
+        : (
+          <>
+            {now.length ? now.map(p => <PlayRow key={p.id} p={p} s={s} onEdit={() => setEditing(p)} />) : <View style={s.card}><Text style={s.small}>{M.noPlays}</Text></View>}
+            {state.access.pro ? null : <Text style={s.small}>{M.playsFree(LADDER.logDays)}</Text>}
+          </>
+        )}
+      {editing ? <PlaySheet digits={editing.digits} source={editing.source} play={editing} onClose={() => setEditing(null)} onSaved={() => { void reload(); }} /> : null}
     </View>
   );
-  if (failed) return <SafeAreaView style={s.container} edges={['top']}>{header}<LoadFailed retry={() => { void reload(); }} /></SafeAreaView>;
-  if (!state) return <SafeAreaView style={s.container} edges={['top']}>{header}</SafeAreaView>;
-  if (state.data.closed) return <SafeAreaView style={s.container} edges={['top']}>{header}<View style={s.content}><View style={s.card}><Text style={s.body}>{state.data.closed}</Text></View></View></SafeAreaView>;
+}
+
+/** Asked once, at the first match, on either part. Off unless the member says yes. */
+export function useShare(log: PlayLogState) {
+  const [prefs, setPrefs] = useState<PlayPrefs | null>(null);
+  const [asking, setAsking] = useState(false);
+  const pr = prefs ?? log.state?.data.prefs ?? null;
+  const firstMatch = (log.state?.data.plays ?? []).some(p => isMatch(p.grade));
+  React.useEffect(() => { if (pr && !pr.asked && firstMatch) setAsking(true); }, [pr, firstMatch]);
+  const share = async (on: boolean) => { const ses = await getSession(); if (!ses) return; try { setPrefs(await setPlayShare(ses, on)); } catch { /* left as it was */ } setAsking(false); };
+  return { pr, asking, share };
+}
+export type ShareState = ReturnType<typeof useShare>;
+
+export function ShareAsk({ pr, asking, share }: ShareState) {
+  const { colors } = useTheme();
+  const s = useMemo(() => makeS(colors), [colors]);
+  return (
+      <Modal visible={asking} transparent animationType="fade" onRequestClose={() => { void share(false); }}>
+        <Pressable style={s.scrim} onPress={() => { void share(false); }} />
+        <View style={s.askWrap} pointerEvents="box-none">
+          <View style={s.ask}>
+            <Text accessibilityRole="header" style={s.askTitle}>{P.shareTitle}</Text>
+            <Text style={s.body}>{P.shareAsk(pr?.tag ?? '')}</Text>
+            <TouchableOpacity onPress={() => { void share(true); }} style={s.primary} accessibilityRole="button"><Text style={s.primaryText}>{P.shareYes}</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => { void share(false); }} style={s.ghost} accessibilityRole="button"><Text style={s.ghostText}>{P.shareNo}</Text></TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+  );
+}
+
+/** Every play the server reads back to this member. */
+export function PlayLog({ log, sharing, onBack }: { log: PlayLogState; sharing: ShareState; onBack: () => void }) {
+  const { colors } = useTheme();
+  const s = useMemo(() => makeS(colors), [colors]);
+  const [view, setView] = useState<ViewKind>('list');
+  const [editing, setEditing] = useState<Play | null>(null);
+  const { state, reload } = log;
+  const { pr, share } = sharing;
+  if (!state) return null;
+  const pro = state.access.pro;
+  const plays = state.data.plays;
   const t = playTotals(plays);
   return (
-    <SafeAreaView style={s.container} edges={['top']}>
-      {header}
+    <>
+      <View style={s.header}>
+        <TouchableOpacity onPress={onBack} style={s.backBtn} accessibilityRole="button" accessibilityLabel="Back"><ChevronLeft size={24} color={colors.text} /></TouchableOpacity>
+        <Text accessibilityRole="header" style={s.title}>{P.title}</Text>
+      </View>
       <ScrollView contentContainerStyle={s.content}>
-        {/* CTA-2 item 7: the tracked numbers and where each was drawn. */}
-        <TrackedCard />
-        <WeekCard />
         {plays.length ? (
           <View style={s.card}>
             <Text style={s.totals}>{P.totals(t.n, t.straight, t.anyOrder)}</Text>
@@ -97,18 +149,7 @@ export default function MemberPlays() {
         <Text style={s.small}>{P.closeRule}</Text>
       </ScrollView>
       {editing ? <PlaySheet digits={editing.digits} source={editing.source} play={editing} onClose={() => setEditing(null)} onSaved={() => { void reload(); }} /> : null}
-      <Modal visible={asking} transparent animationType="fade" onRequestClose={() => { void share(false); }}>
-        <Pressable style={s.scrim} onPress={() => { void share(false); }} />
-        <View style={s.askWrap} pointerEvents="box-none">
-          <View style={s.ask}>
-            <Text accessibilityRole="header" style={s.askTitle}>{P.shareTitle}</Text>
-            <Text style={s.body}>{P.shareAsk(pr?.tag ?? '')}</Text>
-            <TouchableOpacity onPress={() => { void share(true); }} style={s.primary} accessibilityRole="button"><Text style={s.primaryText}>{P.shareYes}</Text></TouchableOpacity>
-            <TouchableOpacity onPress={() => { void share(false); }} style={s.ghost} accessibilityRole="button"><Text style={s.ghostText}>{P.shareNo}</Text></TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-    </SafeAreaView>
+    </>
   );
 }
 
@@ -161,7 +202,10 @@ function Calendar({ plays, today, s, colors }: { plays: readonly Play[]; today: 
 }
 
 const makeS = (c: ColorTokens) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: c.background },
+  section: { gap: 8, marginTop: 18 },
+  headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
+  textBtn: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
+  link: { fontSize: 14, fontWeight: '700', color: c.cyan },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: theme.layout.screenInset, paddingVertical: 12 },
   backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, fontSize: 20, fontWeight: '800', color: c.text },

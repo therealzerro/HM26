@@ -10,7 +10,7 @@ import { MEMBER_COPY } from '@/constants/memberCopy';
 import { LINK, MemberPage, m } from '@/components/member/MemberPage';
 import { claimByLink, getHomeStream, getSession } from '@/lib/memberAuth';
 import { getAccess } from '@/lib/memberData';
-import { MEMBER_HOME } from '@/lib/webMember';
+import { MEMBER_HOME, takeNext } from '@/lib/webMember';
 
 const C = MEMBER_COPY.claimPage;
 export default function MemberClaim() {
@@ -20,12 +20,21 @@ export default function MemberClaim() {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  // The first visit still picks a state, as after any first sign-in.
+  const open = async () => {
+    const s = await getSession().catch(() => null);
+    const first = s ? (await getHomeStream(s).catch(() => 'unknown')) === null : false;
+    takeNext();   // the address kept was this page: the state pick goes on to Home, not back here
+    router.replace((first ? '/my-account?first=1' : MEMBER_HOME) as never);
+  };
   useEffect(() => {
     let live = true;
     void (async () => {
       const s = await getSession().catch(() => null);
       const a = s ? await getAccess(s).catch(() => null) : null;
-      if (live) setState(a?.pro ? 'on' : key ? 'ask' : 'old');
+      if (!live) return;
+      if (a?.pro) { setState('on'); await open(); return; }   // WEBAPP-UI-1 note 3: nothing to ask, so on to Home, where the line says Pro is on
+      setState(key ? 'ask' : 'old');
     })();
     return () => { live = false; };
   }, [key]);
@@ -38,12 +47,6 @@ export default function MemberClaim() {
       const r = await claimByLink(s, key, name.trim());
       if (r === 'name') setErr(C.name); else setState(r === 'old_link' ? 'old' : (await getAccess(s).catch(() => null))?.pro ? 'on' : 'sent');
     } catch { setErr(MEMBER_COPY.unruled.claimFailed); } finally { setBusy(false); }
-  };
-  // The first visit still picks a state, as after any first sign-in.
-  const open = async () => {
-    const s = await getSession().catch(() => null);
-    const first = s ? (await getHomeStream(s).catch(() => 'unknown')) === null : false;
-    router.replace((first ? '/my-account?first=1' : MEMBER_HOME) as never);
   };
   return (
     <MemberPage title={C.title}>

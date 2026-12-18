@@ -8,12 +8,12 @@
  */
 import { CLOSED_ADDRESS, clearSession, defaultDeps, markEnded, type Deps, type MemberSession } from './memberAuth';
 import { localSource } from './memberSource';
-import { addDays, easternClock, freeReleased } from './memberClock';
+import { SCOPES, addDays, easternClock, freeReleased } from './memberClock';
 import { setProWeek, type ProWeek } from './proWeek';
 export { addDays, easternClock, freeReleased };
 
 export type Scope = 'allday' | 'midday' | 'evening';
-export const SCOPES: readonly Scope[] = ['allday', 'midday', 'evening'];
+export { SCOPES };
 export interface BoardRow { slate_date: string; scope: Scope; rank: number; posted_order: string; combo_set: string; board_set_at: string;
   /** Stored with the board: the score and the four readings (signal_burst is the draw-gap reading). */
   energy_score?: number | null; signal_box?: number | null; signal_pburst?: number | null; signal_co?: number | null; signal_burst?: number | null }

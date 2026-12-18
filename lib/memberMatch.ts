@@ -9,7 +9,8 @@
 import { STREAMS, drawName, type Stream } from '@/site/streams';
 import { RELEASE } from '@/site/config';
 import type { ColorTokens } from '@/lib/theme';
-import { SCOPES, addDays, easternClock, freeReleased, type BoardRow, type BoardTime, type BoardToday, type MatchRow, type ResultRow, type Scope } from '@/lib/memberData';
+import { SCOPES, addDays, easternClock, freeReleased } from '@/lib/memberClock';   // not memberData: the reel tools load this file under Node
+import type { BoardRow, BoardTime, BoardToday, MatchRow, ResultRow, Scope } from '@/lib/memberData';
 
 export type MatchType = MatchRow['match_type'];
 export const MATCH_WORDS = {

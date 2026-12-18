@@ -478,15 +478,15 @@ function straightLine(c: ProCtx): string {
  * labels as strict-tier only (public page / cross-posts), and these are group
  * captions. Real numbers are allowed because this is a pro surface.
  */
-function sessionProKind(label: string, when: string, offset: number): KindSpec {
+function sessionProKind(label: string, offset: number): KindSpec {
   return {
     offset,
     realNumbers: false,   // CAPTION-FIX-2: no receipts line, so nothing here can carry a count
     templates: [
-      c => `The ${label} board for ${c.reelMd} is on your screen before ${when}. All six signals, in full. 💎`,
+      c => `The ${label} board for ${c.reelMd} is on your screen before the draw. All six signals, in full. 💎`,
       c => `${c.reelMd} ${label}: six signals, full detail, reasoning on each.`,
       c => `Your ${label} board is live: all six signals for ${c.reelMd}, nothing held back.`,
-      c => `Ahead of ${when}: the complete ${label} six for ${c.reelMd}. 💎`,
+      c => `Ahead of the ${label} draw: the complete six for ${c.reelMd}. 💎`,
       c => `${label} intelligence for ${c.reelMd} just landed: six signals built from national pattern data.`,
       c => `${c.reelMd}'s ${label} board is in. All six signals, in full.`,
       c => `The ${label} session board for ${c.reelMd} is yours now, in complete detail. 💎`,
@@ -664,8 +664,8 @@ const CAPTION_REGISTRY = {
   },
   // MKT-13 session wave — offsets 7 and 11 keep all three pro kinds (5/7/11) on
   // different templates the same day.
-  midday_pro: sessionProKind('Midday', 'the daytime boards run', 7),
-  evening_pro: sessionProKind('Evening', 'tonight’s boards run', 11),
+  midday_pro: sessionProKind('Midday', 7),
+  evening_pro: sessionProKind('Evening', 11),
   // MKT-26 free-group session wave.
   //
   // ⚠ WHAT ACTUALLY HAS TO BE DISTINCT IS `offset % templates.length`, not the

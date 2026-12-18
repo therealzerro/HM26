@@ -11,7 +11,7 @@
 export type OnboardingTouchKey = 'day1' | 'day3' | 'day21';
 
 export const PRO_ONBOARDING_TEMPLATES: Record<OnboardingTouchKey, string> = {
-  day1: 'Welcome to Pro, {name} 💎 Your boards land here every morning — All-Day, Midday and Evening, every signal uncovered. Quick question to get you started: which state are you checking from?',
+  day1: 'Welcome to Pro, {name} 💎 Your boards land here — All-Day, Midday and Evening, every signal uncovered. Quick question to get you started: which state are you checking from?',
   day3: "{name}, here's the quick guide to reading your board 👉 it's pinned at the top of the group. Ask anything in the comments; we read every one.",
   day21: "{name}, three weeks in 💎 Glad you're here. Anything you'd like to see on the board or in the brief? Tell us; we read every reply.",
 };

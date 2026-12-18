@@ -75,7 +75,7 @@ export const PRICE_NOTICE = {
   text: [
     '💎 Pro update — please read',
     "Starting with your next renewal, Pro is $4.99/month (it's been $2.49).",
-    "What you get stays the same, and it's getting stronger: every board, every session, uncovered every morning before the draw — and we're putting this into showing up every single day, without gaps.",
+    "What you get stays the same, and it's getting stronger: every board, every session, uncovered before the draw — and we're putting this into showing up every single day, without gaps.",
     "If you have questions, comment here or message us. We read every one. Thank you for being here — you're the reason this keeps going.",
   ].join('\n\n'),
 } as const;

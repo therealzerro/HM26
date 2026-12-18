@@ -48,7 +48,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 // build like the brief cards: Pro group = tier 4, free group = tier 2.
 const SETUP_BLOCK_UNTIL = '2026-10-17'; // 2.4 prints while dayISO <= this; bump if the run slips
 const PRO_ROOM_TEMPLATES = {
-  day1: `Welcome to Pro, {name} 💎 Your boards land here every morning — All-Day, Midday and Evening, every signal uncovered. Quick question to get you started: which state are you checking from?`,
+  day1: `Welcome to Pro, {name} 💎 Your boards land here — All-Day, Midday and Evening, every signal uncovered. Quick question to get you started: which state are you checking from?`,
   day3: `{name}, here's the quick guide to reading your board 👉 it's pinned at the top of the group. Ask anything in the comments; we read every one.`,
   day21: `{name}, three weeks in 💎 Glad you're here. Anything you'd like to see on the board or in the brief? Tell us; we read every reply.`,
 };

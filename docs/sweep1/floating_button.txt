@@ -1,0 +1,21 @@
+390 free home: first of the six starts at 935 px of a 844 px screen (second screen)
+✓ 390 free /home top: no floating button
+✓ 390 free /home end: no floating button
+✓ 390 free /slates top: no floating button
+✓ 390 free /slates end: no floating button
+390 pro home: first of the six starts at 828 px of a 844 px screen (first screen)
+✓ 390 pro /home top: no floating button
+✓ 390 pro /home end: no floating button
+✓ 390 pro /slates top: no floating button
+✓ 390 pro /slates end: no floating button
+430 free home: first of the six starts at 935 px of a 932 px screen (second screen)
+✓ 430 free /home top: no floating button
+✓ 430 free /home end: no floating button
+✓ 430 free /slates top: no floating button
+✓ 430 free /slates end: no floating button
+430 pro home: first of the six starts at 828 px of a 932 px screen (first screen)
+✓ 430 pro /home top: no floating button
+✓ 430 pro /home end: no floating button
+✓ 430 pro /slates top: no floating button
+✓ 430 pro /slates end: no floating button
+EXIT 0

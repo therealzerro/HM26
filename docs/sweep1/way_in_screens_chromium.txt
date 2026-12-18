@@ -1,0 +1,28 @@
+01_join_list @390: sideways 0, filled 1 ["Create my free account"]
+02_join_login @390: sideways 0, filled 1 ["Create my free accountEmail me a sign-in link"]
+02b_join_login_signin @390: sideways 0, filled 1 ["Create my free accountEmail me a sign-in link"]
+02c_join_login_week @390: sideways 0, filled 1 ["Get 7 days of Pro freeEmail me a sign-in link"]
+02d_join_sent @390: sideways 0, filled 0 []
+03_app_create @390: sideways 0, filled 1 ["Create my free account"]
+03b_app_create_week @390: sideways 0, filled 1 ["Get 7 days of Pro free"]
+04_app_signin @390: sideways 0, filled 1 ["Email me a sign-in link"]
+05_sent_new @390: sideways 0, filled 0 []
+06_sent_returning @390: sideways 0, filled 0 []
+07_tap @390: sideways 0, filled 1 ["Sign me in"]
+08_expired @390: sideways 0, filled 1 ["Email me a new link"]
+09_console_signin @390: sideways 0, filled 1 ["Sign in to the console"]
+10_console_tap @390: sideways 0, filled 1 ["Sign me in"]
+11_console_code @390: sideways 0, filled 1 ["Sign in to the console"]
+mail signup_email_template light @390: sideways 0
+mail signup_email_template dark @390: sideways 0
+mail signup_email_template pictures off @390: sideways 0
+mail signup_email_template light @600: sideways 0
+mail signup_email_template dark @600: sideways 0
+mail signup_email_template pictures off @600: sideways 0
+mail signin_email_template light @390: sideways 0
+mail signin_email_template dark @390: sideways 0
+mail signin_email_template pictures off @390: sideways 0
+mail signin_email_template light @600: sideways 0
+mail signin_email_template dark @600: sideways 0
+mail signin_email_template pictures off @600: sideways 0
+EXIT 0

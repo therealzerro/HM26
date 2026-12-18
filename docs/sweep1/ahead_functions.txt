@@ -1,0 +1,58 @@
+NOTICE:  policy "member_photos_read_own" for relation "storage.objects" does not exist, skipping
+NOTICE:  policy "member_photos_add_own" for relation "storage.objects" does not exist, skipping
+NOTICE:  policy "member_photos_change_own" for relation "storage.objects" does not exist, skipping
+NOTICE:  policy "member_photos_remove_own" for relation "storage.objects" does not exist, skipping
+NOTICE:  relation "adaptive_tracking" already exists, skipping
+NOTICE:  relation "pro_claims" already exists, skipping
+NOTICE:  relation "audit_logs" already exists, skipping
+== 2026_12_17_cta2_ladder.sql
+NEW      member_first_play_grant(p_user uuid)
+NEW      member_ladder()
+NEW      member_ladder_facts()
+NEW      member_log_from()
+NEW      member_number_draws(p_digits text)
+NEW      member_results(p_from date, p_to date, p_stream text)
+NEW      member_track_add(p_digits text, p_stream text)
+NEW      member_track_remove(p_id uuid)
+NEW      member_tracked_list()
+NEW      member_tracked_on(p_user uuid)
+== 2026_12_17_cta2_invites.sql
+NEW      console_invites(p_operator uuid)
+NEW      console_member_rows()
+NEW      member_free_months_start(p_user uuid)
+NEW      member_invite()
+NEW      member_invite_day()
+== 2026_12_17_console2_members.sql
+GONE     console_member_delete(p_operator uuid, p_q text, p_confirm text, p_reason text)
+NEW      address_hash(p_email text)
+NEW      console_code_once(p_operator uuid, p_code_at timestamp with time zone)
+NEW      console_member_block(p_operator uuid, p_q text, p_on boolean, p_reason text)
+NEW      console_member_email_check(p_operator uuid, p_q text, p_new text, p_reason text)
+NEW      console_member_email_done(p_operator uuid, p_user uuid, p_old text, p_reason text)
+NEW      console_member_erase(p_operator uuid, p_q text, p_email text, p_reason text, p_code_at timestamp with time zone, p_dry boolean)
+NEW      console_member_link(p_operator uuid, p_q text)
+NEW      console_member_pro_give(p_operator uuid, p_q text, p_until date, p_kind text, p_reason text)
+NEW      console_member_signout(p_operator uuid, p_q text, p_reason text)
+NEW      console_member_target(p_operator uuid, p_q text)
+NEW      console_people(p_operator uuid, p_q text, p_filter text, p_page integer)
+NEW      console_reason(p_reason text)
+NEW      console_unfinished_erase(p_operator uuid, p_count integer, p_confirm text, p_reason text, p_code_at timestamp with time zone)
+NEW      member_account_open()
+NEW      member_erase(p_user uuid, p_operator uuid, p_reason text, p_code_at timestamp with time zone, p_list boolean)
+NEW      member_pro_source(p_user uuid)
+NEW      member_week_used(p_user uuid)
+NEW      pro_roster_row(p_user uuid)
+== 2026_12_17_console2b.sql
+NEW      console_import_more(p_operator uuid)
+NEW      console_import_preview_log(p_operator uuid, p_date date, p_session text, p_rows text[], p_new jsonb, p_held integer)
+NEW      console_support_undo(p_operator uuid, p_id bigint)
+NEW      console_today_more(p_operator uuid)
+== 2026_12_17_cta2_week.sql
+NEW      member_week()
+== 2026_12_17_ontime1.sql
+CHANGED  member_board_times()
+           was: TABLE(slate_date date, scope text, board_set_at timestamp with time zone, after_results boolean, after_draw boolean, late_draws text[], no_marks boolean)
+           now: TABLE(slate_date date, scope text, board_set_at timestamp with time zone, after_draw boolean, late_draws text[], no_marks boolean)
+== 2026_12_16_p4_member_events.sql
+NEW      console_funnel(p_operator uuid, p_days integer)
+NEW      member_count(p_name text)

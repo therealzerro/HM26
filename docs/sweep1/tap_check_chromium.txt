@@ -1,0 +1,20 @@
+ok     tap, state known: at /home, errors 0, calls 17, "Today's Signals ⚡ Posted 7:50 AM ET Free · See Pro ☀️ Midday" 
+        reload of the bare return page: /home
+ok     tap, first time: at /my-account, errors 0, calls 8, "Pick your state We'll show you this state first. You can cha" 
+        reload of the bare return page: /home
+ok     tap, claim link: at /claim, errors 0, calls 3, "HitMaster ZK6 Connect your Pro Type your name as it shows on" 
+        reload of the bare return page: /home
+ok     old link form: at /home, errors 0, calls 16, "Today's Signals ⚡ Posted 7:50 AM ET Free · See Pro ☀️ Midday" 
+ok     old link, first time: at /my-account, errors 0, calls 7, "Pick your state We'll show you this state first. You can cha" 
+ok     typed code: at /home, errors 0, calls 19, "Today's Signals ⚡ Posted 7:50 AM ET Free · See Pro ☀️ Midday" 
+ok     typed code, asked for a page: at /results, errors 0, calls 11, "Pick 3 Results: All States By state Choose a day Thursday, D" 
+ok     typed code, first time: at /my-account, errors 0, calls 10, "Pick your state We'll show you this state first. You can cha" 
+ok     already in, opens /home: at /home, errors 0, calls 16, "Today's Signals ⚡ Posted 7:50 AM ET Free · See Pro ☀️ Midday" 
+ok     signed out, opens /home: at /sign-in, errors 0, calls 1, "HitMaster ZK6 On the record since Apr 9, 2026 New account Cr" 
+ok     signs out from Profile: at /sign-in, errors 0, calls 12, "HitMaster ZK6 On the record since Apr 9, 2026 Sign in You're" 
+ok     blocked, taps: at /sign-in, errors 0, calls 2, "HitMaster ZK6 On the record since Apr 9, 2026 This account i" 
+ok     blocked, typed code: at /sign-in, errors 0, calls 4, "HitMaster ZK6 On the record since Apr 9, 2026 This account i" 
+ok     blocked, opens /home: at /sign-in, errors 0, calls 6, "HitMaster ZK6 On the record since Apr 9, 2026 This account i" 
+ok     signed out everywhere, opens /home: at /sign-in, errors 0, calls 6, "HitMaster ZK6 On the record since Apr 9, 2026 Sign in You we" 
+ALL PASS
+EXIT 0

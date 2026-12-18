@@ -1,0 +1,15 @@
+ok     member: browser closed and reopened, still signed in
+ok     member: back after three weeks in three tabs, inside, no email: 1 renewal, 0 emails
+ok     member: a session that really ended says so: /sign-in
+ok     member: the Safari or Chrome line
+ok     member: the line shows once
+ok     console: email link, then the code, then in
+ok     console: browser closed and reopened, straight in
+ok     console: 24 hours after the last code it asks for the code, not an email
+ok     console: a switch asks for a fresh code; a wrong one changes nothing
+ok     console: hour 23 renews by itself, no email: 1 renewal
+ok     console: a server that is down does not sign out
+ok     console: hour 25 asks for the email link
+ok     console: sign out everywhere ends every device and clears this one
+ALL PASS
+EXIT 0

@@ -1,5 +1,5 @@
-/** OPS-13 — pictures of the SAMPLE console build. Usage: tsx scripts/console-shots.ts <out-dir>. Serves console/dist from memory; no network. */
-import { chromium } from 'playwright';
+/** OPS-13 — pictures of the SAMPLE console build. Usage: tsx scripts/console-shots.ts <out-dir>. Serves console/dist from memory; no network. WK=1 runs Safari's engine. */
+import { chromium, webkit } from 'playwright';
 import { mkdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { JOIN_HOST } from '../constants/searchSite';
@@ -9,7 +9,7 @@ const dist = join(__dirname, '..', 'console', 'dist');
 const types: Record<string, string> = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
 (async () => {
   mkdirSync(out, { recursive: true });
-  const b = await chromium.launch();
+  const b = await (process.env.WK ? webkit : chromium).launch();
   const report: Record<string, unknown>[] = [];
   for (const [w, hgt] of [[1280, 900], [820, 1180], [390, 844]] as const) {
     const ctx = await b.newContext({ viewport: { width: w, height: hgt }, deviceScaleFactor: w === 390 ? 2 : 1 });
@@ -24,7 +24,7 @@ const types: Record<string, string> = { html: 'text/html', js: 'text/javascript'
       try { return r.fulfill({ body: readFileSync(join(dist, f)), contentType: types[f.split('.').pop()!] ?? 'text/plain', headers: { 'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'" } }); } catch { return r.fulfill({ status: 404, body: '' }); }
     });
     const shot = async (name: string) => {
-      await page.screenshot({ path: join(out, `${name}__${w}.png`), fullPage: true });
+      const file = join(out, `${name}__${w}.png`); await page.screenshot({ path: file, fullPage: true }).catch(() => page.screenshot({ path: file }));   // Safari's engine refuses a picture taller than 32767 px: take the window
       const m = await page.evaluate(() => ({ overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         small: [...document.querySelectorAll('button,input,select')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.height < 44 || r.width < 44); }).length }));
       report.push({ name, w, ...m });

@@ -11,7 +11,7 @@
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
-import { chromium, type Page } from 'playwright';
+import { chromium, webkit, type Page } from 'playwright';
 import { sampleAnswer, today } from './member-sample';
 
 const [dir, out] = process.argv.slice(2);
@@ -64,7 +64,7 @@ const COUNT = `(() => {
   await new Promise<void>(r => server.listen(0, r));
   const base = `http://localhost:${(server.address() as { port: number }).port}`;
   if (pictures) fs.mkdirSync(out, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await (process.env.WK ? webkit : chromium).launch();
   const open = async (s: { path: string; pro?: boolean; empty?: boolean; act?: (p: Page) => Promise<void> }) => {
     process.env.SAMPLE_PLAYS = s.empty ? '0' : '1';
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'dark' });

@@ -43,6 +43,7 @@
     "site:build": "tsx site/build.ts",
     "join:build": "tsx join/build.ts",
     "console:build": "tsx console/build.ts",
+    "build:list-mail": "tsx scripts/build-list-mail.ts",
     "site:welcome": "tsx scripts/check-site-welcome.ts",
     "join:og": "tsx join/og.ts",
     "leads:summary": "tsx scripts/leads-summary.ts",

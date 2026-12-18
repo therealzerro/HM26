@@ -186,6 +186,12 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     importPreviewLog: async () => ({ kept: true }),
     codeUntil: () => now + (23 * 60 + 10) * 60e3,
     listRemove: async (id: number, what: 'unsubscribe' | 'delete', reason: string) => { need(reason); return { done: what, id }; },
+    // MAIL-2, invented: every kind off, as shipped.
+    listMail: async () => ({ today: iso(0, now), cap: 200, sent: 0, tests: 1, failed: 0, refused: 0, stops: 3, on_list: 38, weekly: 2, by_kind: {}, days: [],
+      ready: { key: true, postal: true, links: true }, on: { L: false, N1: false, F1: false, B: false, W: false, P1: false, P2: false }, switch_on: false,
+      key_expires: '2027-12-18', key_reminder: null }),
+    listMailTest: async (kind: string) => ({ sent: true, why: '', subject: kind === 'L1' ? "Today's board is up. One number is open." : 'All-Day board' }),
+    listMailRun: async () => ['Every list email is off in this build. Nothing was sent.'],
     list: async () => {
       const n = Array.from({ length: 41 }, (_, i) => i);
       return { total: 41, on_list: 38, unsubscribed: 3, members: 12, by_day: byDay(n.map(i => iso(-i * 0.6, now))), by_stream: count(n.map(i => ['florida', 'texas', 'georgia', null][i % 4]), 'none given'), by_page: count(n.map(i => ['site_home', 'join', 'site_stream'][i % 3]), ''), by_tag: count(n.map(i => TAGS[i % 4]), 'no tag') };

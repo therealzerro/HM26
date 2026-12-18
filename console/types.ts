@@ -86,6 +86,12 @@ export interface Links { cap: number; today: number; last_24h: number; by_day: C
 /** The on-time and late split (Ledger 2026-12-16): the operator's only. */
 export interface BoardDay { key: string; on_time: number; late: number; matches_on_time: number; matches_late: number }
 export interface Boards { from: string; through: string; on_time: number; after_some: number; after_all: number; left_out: number; matches_on_time: number; matches_late: number; straight_on_time: number; straight_late: number; by_day: BoardDay[] }
+/** MAIL-2: the list email panel. Counts only; `ready` says whether each stored NAME is present, never a value. */
+export interface ListMail {
+  off?: boolean; today?: string; cap?: number; sent?: number; tests?: number | string[]; failed?: number; refused?: number; stops?: number; on_list?: number; weekly?: number;
+  by_kind?: Record<string, number>; days?: { day: string; sent: number; refused: number }[];
+  ready: { key: boolean; postal: boolean; links: boolean }; on: Record<string, boolean>; switch_on?: boolean; sender?: string; key_expires?: string; key_reminder?: { days: number } | null;
+}
 export interface Leads { total: number; on_list: number; unsubscribed: number; members: number; by_day: Count[]; by_stream: Count[]; by_page: Count[]; by_tag: Count[] }
 export interface LogRow { id: number; at: string; by: string; action: string; account: string | null; reason: string | null; meta: Record<string, unknown> }
 export interface OrderRow { id: string; account: string; email: string; pass: string; days: number; cents: number; currency: string; state: string; provider: string; created_at: string; paid_at: string | null; internal: boolean }
@@ -145,6 +151,12 @@ export interface ConsoleApi {
   rosterUpload(rows: RosterRow[], apply: boolean, reason: string): Promise<RosterLook>;
   claimKey(reason: string): Promise<{ key: string }>;
   list(): Promise<Leads>;
+  /** MAIL-2. null = the list-mail function is not deployed, or its migration is not applied. */
+  listMail(): Promise<ListMail | null>;
+  /** One email to the signed-in operator's own address. The call names no address. */
+  listMailTest(kind: string): Promise<{ sent: boolean; why: string; subject?: string }>;
+  /** The hook at the end of a results import. Best effort; answers the function's own report lines. */
+  listMailRun(trigger: string): Promise<string[]>;
   log(before: number | null): Promise<LogRow[]>;
   orders(): Promise<Orders>;
   orderCreate(account: string, pass: string): Promise<unknown>;

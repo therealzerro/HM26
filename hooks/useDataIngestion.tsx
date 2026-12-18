@@ -10,6 +10,7 @@ import { Scope, HorizonLabel, Import, AuditLog, ImportSummary, RegenerateResult 
 import { runHitDetectionForDates, runHitDetectionForTargets } from '@/lib/hitDetection';
 import { gradeTargets, incrementLines, incrementReport } from '@/lib/importIncrement';
 import { requestSiteBuild } from '@/lib/sitePublish';
+import { listMailAfterImport } from '@/lib/listMailRun';
 // HitDetectionResult from lib: { totalHits, scopeResults, ran }
 type HitDetectionResult = { totalHits: number; scopeResults: Record<string, number>; ran: boolean };
 import { useScope } from '@/hooks/useScope';
@@ -697,6 +698,7 @@ export const [DataIngestionProvider, useDataIngestion] = createContextHook<DataI
               queryClient.invalidateQueries({ queryKey: ['daily_intelligence_hits'] });
             }
             requestSiteBuild('import'); // MKT-107 R3: rebuild the search site after import + grading (best effort)
+            listMailAfterImport(targets.map(t => t.scope)); // MAIL-2: the import is the evening and Sunday trigger; nothing sends while MAIL1_ON is all false
           }
         } catch (e) {
           console.log('[importLedger] hit detection error:', e);

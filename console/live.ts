@@ -131,6 +131,18 @@ export function liveApi(s: () => Session | null, keep: (next: Session) => void):
     if (!res.ok) throw new Refused(out?.error ?? 'try again', res.status);
     return out as T;
   };
+  // MAIL-2: the list-mail function, with the same session. It checks the operator and the code itself.
+  const mail = async <T>(body: Record<string, unknown>): Promise<T> => {
+    const had = s();
+    if (!had) throw new Refused('sign in first', 401);
+    const ses = await fresh(had); if (ses !== had) keep(ses);
+    let res: Response;
+    try { res = await fetch(`${URL_}/functions/v1/list-mail`, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + ses.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+    catch { throw new Refused('try again', 0); }
+    const out = await res.json().catch(() => null) as (T & { error?: string }) | null;
+    if (!res.ok) throw new Refused(out?.error ?? 'try again', res.status);
+    return out as T;
+  };
   return {
     whoami: () => call('whoami'),
     overview: () => call('overview'),
@@ -146,6 +158,9 @@ export function liveApi(s: () => Session | null, keep: (next: Session) => void):
     rosterUpload: (rows, apply, reason) => call('roster_upload', { rows, apply, reason }),
     claimKey: reason => call('claim_key', { reason }),
     list: () => call('list'),
+    listMail: () => mail<import('./types').ListMail>({ action: 'status' }).catch(e => { if (e instanceof Refused && (e.status === 404 || e.status === 0)) return null; throw e; }),
+    listMailTest: kind => mail({ action: 'test', kind }),
+    listMailRun: trigger => mail<{ report?: string[] }>({ action: 'run', trigger }).then(r => r.report ?? [], () => []),
     proWeek: () => call('pro_week'),
     proWeekSet: (on, reason, confirm) => call('pro_week_set', { on, reason, confirm }),
     memberPage: q => call('member_page', { q }),

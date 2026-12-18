@@ -1,0 +1,22 @@
+CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
+CREATE SCHEMA auth;
+CREATE TABLE auth.users (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), email text, email_confirmed_at timestamptz, banned_until timestamptz);
+CREATE TABLE public.address_hash_salt (id int PRIMARY KEY, salt text NOT NULL);
+INSERT INTO public.address_hash_salt VALUES (1, 'salt');
+CREATE FUNCTION public.address_hash(p_email text) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $f$
+  SELECT encode(sha256(convert_to(s.salt || lower(trim(p_email)), 'UTF8')), 'hex') FROM public.address_hash_salt s WHERE s.id = 1 AND trim(coalesce(p_email, '')) <> '';
+$f$;
+CREATE TABLE public.site_public_boards (slate_date date, scope text, rank int, posted_order text, board_set_at timestamptz, energy int, after_draw boolean);
+CREATE TABLE public.site_public_matches (slate_date date, scope text, rank int, posted_order text, jurisdiction text, session text, match_type text, after_draw boolean);
+CREATE TABLE public.site_public_results (jurisdiction text, game text, date_et date, session text, result_digits text, comboset_sorted text, checked boolean, draw_no bigint);
+CREATE TABLE public.draw_cutoffs (cutoff_et time, no_sunday boolean);
+INSERT INTO public.draw_cutoffs VALUES ('09:53', false);
+CREATE TABLE public.adaptive_tracking (slate_date date, scope text, rank int, posted_order text, created_at timestamptz DEFAULT now());
+CREATE TABLE public.profiles (user_id uuid PRIMARY KEY, home_stream text);
+CREATE TABLE public.pro_entitlements (user_id uuid, source text, starts_at timestamptz, expires_at timestamptz, status text);
+CREATE TABLE public.member_plays (user_id uuid, deleted_at timestamptz, created_at timestamptz DEFAULT now());
+CREATE TABLE public.member_tracked (user_id uuid);
+CREATE FUNCTION public.pro_week_window() RETURNS json LANGUAGE sql STABLE AS $$ SELECT '{"open": true}'::json $$;
+CREATE FUNCTION public.is_pro(u uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT EXISTS (SELECT 1 FROM public.pro_entitlements e WHERE e.user_id = u AND e.status = 'active' AND (e.expires_at IS NULL OR e.expires_at > now())) $$;
+CREATE FUNCTION public.is_internal_account(u uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;
+CREATE FUNCTION public.console_require_operator(u uuid) RETURNS void LANGUAGE plpgsql AS $$ BEGIN IF u IS DISTINCT FROM '00000000-0000-0000-0000-000000000001'::uuid THEN RAISE EXCEPTION 'not the operator'; END IF; END $$;

@@ -214,6 +214,20 @@ export const COPY = {
   list: {
     totals: 'Daily email list', onList: 'on the list', unsubscribed: 'unsubscribed', members: 'also have an account', all: 'sign-ups in all',
     note: 'Counts only. No address is shown here. Operator and test accounts are left out.', byDay: 'New per day, last 30 days', byStream: 'By state', byPage: 'By page', byTag: 'By tag', none: 'None yet.',
+    // MAIL-2 (Ledger 12/17 9:50 PM ET).
+    mail: {
+      title: 'List email', off: 'The list email function is not here yet: it is not deployed, or its migration is not applied.',
+      sent: 'sent today, of {cap}', refused: 'refused by the cap today', stops: 'addresses that said stop', tests: 'tests today', failed: 'failed today',
+      allOff: 'Every list email is off. Nothing is sent to the list.', kindsOn: 'On: {kinds}.', switchOff: 'The list mail switch is off.', switchOn: 'The list mail switch is on.',
+      from: 'Sent only from {sender}. At most 200 a day, and two a day to one address. At the cap the run stops; nothing is queued to the next day.',
+      stored: 'Stored names: mail key {key}, postal address {postal}, link secret {links}.', yes: 'present', no: 'MISSING',
+      keyEnds: 'The mail key ends on {date}: {days} days left. Make a new one at the mail provider and store it under the same name.',
+      keyEnded: 'The mail key ended on {date}. No list email can be sent until a new one is stored under the same name.',
+      test: 'Send me a test', testNote: 'One email, to the address you are signed in with. It cannot go anywhere else.',
+      listSender: 'the list sender',
+      kind: { L1: 'The list email (one number open)', F1: 'The Free member email (all six)' },
+      testSent: 'Sent: "{subject}". Check your inbox.', testNot: 'Not sent: {why}.',
+    },
   },
   log: {
     title: 'Every operator action', none: 'No action yet.', older: 'Older',

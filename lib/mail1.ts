@@ -172,6 +172,8 @@ export const MAIL1: readonly Def[] = [
     blocks: [{ k: 'week' }, { k: 'theirs' }], button: ['Open the record', 'record'], second: ['The full public record', 'record'] },
 ];
 
+/** MAIL-2 (Ledger 12/17 9:50 PM): the last line of every list email's foot. */
+export const MAIL_ADULT_LINE = '18 and over.';
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const https = (u: unknown): u is string => typeof u === 'string' && /^https:\/\/[^\s]+$/.test(u);
 const WEEKDAY = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
@@ -307,12 +309,13 @@ ${second ? `<p class="ink" style="margin:12px 0 0;text-align:center;${font};font
 <p style="margin:0 0 10px;">${esc(MEMBER_COPY.canonical)}</p>
 <p style="margin:0 0 10px;">${social}</p>
 <p style="margin:0 0 10px;"><a href="${esc(mailLink(c.urls.unsubscribe, id))}" style="color:${LINK};">Unsubscribe</a> &middot; <a href="${esc(mailLink(c.urls.settings, id))}" style="color:${LINK};">Email settings</a> (daily, weekly or stop)</p>
-<p style="margin:0;">HitMaster ZK6 · ${esc(c.postalAddress.trim())} · ${esc(SEARCH_SITE_HOST)}</p>
+<p style="margin:0 0 10px;">HitMaster ZK6 · ${esc(c.postalAddress.trim())} · ${esc(SEARCH_SITE_HOST)}</p>
+<p style="margin:0;">${esc(MAIL_ADULT_LINE)}</p>
 </td></tr>
 </table></td></tr></table>
 </body></html>
 `;
   const plain = [subject, '', ...text, '', `${button}: ${L(d.button[1])}`, ...(second ? [`${second}: ${L(d.second![1])}`] : []), '',
-    MEMBER_COPY.canonical, `Unsubscribe: ${mailLink(c.urls.unsubscribe, id)}`, `Email settings: ${mailLink(c.urls.settings, id)}`, `HitMaster ZK6 · ${c.postalAddress.trim()}`].join('\n');
+    MEMBER_COPY.canonical, `Unsubscribe: ${mailLink(c.urls.unsubscribe, id)}`, `Email settings: ${mailLink(c.urls.settings, id)}`, `HitMaster ZK6 · ${c.postalAddress.trim()}`, MAIL_ADULT_LINE].join('\n');
   return { id, group: d.group, subject, preheader, html: doc, text: plain };
 }

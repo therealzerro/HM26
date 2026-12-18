@@ -373,8 +373,32 @@ async function listTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void)
   const l = await load(() => api.list(), host, onClosed); if (!l) return;
   host.replaceChildren(
     h('section', null, h('h2', null, L.totals), h('p', { class: 'totals' }, total(l.on_list, L.onList), total(l.unsubscribed, L.unsubscribed), total(l.members, L.members), total(l.total, L.all)), h('p', { class: 'fine' }, L.note)),
-    h('div', { class: 'grid' }, counts(L.byDay, l.by_day, L.none), counts(L.byStream, l.by_stream, L.none), counts(L.byPage, l.by_page, L.none), counts(L.byTag, l.by_tag, L.none)));
+    h('div', { class: 'grid' }, counts(L.byDay, l.by_day, L.none), counts(L.byStream, l.by_stream, L.none), counts(L.byPage, l.by_page, L.none), counts(L.byTag, l.by_tag, L.none)),
+    await listMailPanel(api));
 }
+/** MAIL-2: which list-mail trigger a results import is. The Sunday mail rides any import; the function refuses it on every day but Sunday. */
+export const importTriggers = (session: 'midday' | 'evening'): string[] => (session === 'evening' ? ['evening_import', 'sunday_import'] : ['sunday_import']);
+/** MAIL-2: sent today, refused by the cap, stops, the key's end date from 30 days before, and a test to the operator's own address. Counts only. */
+async function listMailPanel(api: ConsoleApi): Promise<HTMLElement> {
+  const M = C.list.mail;
+  const m = await api.listMail().catch(() => null);
+  if (!m || m.off) return h('section', null, h('h2', null, M.title), h('p', { class: 'fine' }, M.off), ...(m ? [h('p', { class: 'fine' }, storedLine(m))] : []));
+  const on = Object.entries(m.on).filter(([, v]) => v).map(([k]) => k);
+  const key = m.key_reminder && m.key_expires ? h('p', { class: 'said', role: 'status' }, (m.key_reminder.days < 0 ? M.keyEnded : M.keyEnds).replace('{date}', m.key_expires).replace('{days}', String(m.key_reminder.days))) : null;
+  const said = h('p', { class: 'said', role: 'status' });
+  const tests = (Object.keys(M.kind) as (keyof typeof M.kind)[]).map(k => { const b = button(M.kind[k], async () => {
+    b.disabled = true; said.textContent = '';
+    try { const r = await api.listMailTest(k); said.textContent = r.sent ? M.testSent.replace('{subject}', r.subject ?? '') : M.testNot.replace('{why}', r.why); }
+    catch (e) { said.textContent = e instanceof Refused ? e.message : C.failed; }
+    b.disabled = false;
+  }); return b; });
+  return h('section', null, h('h2', null, M.title), ...(key ? [key] : []),
+    h('p', { class: 'totals' }, total(m.sent ?? 0, M.sent.replace('{cap}', String(m.cap ?? 200))), total(m.refused ?? 0, M.refused), total(m.stops ?? 0, M.stops), total(typeof m.tests === 'number' ? m.tests : 0, M.tests), total(m.failed ?? 0, M.failed)),
+    h('p', null, on.length ? M.kindsOn.replace('{kinds}', on.join(', ')) : M.allOff, ' ', m.switch_on ? M.switchOn : M.switchOff),
+    h('p', { class: 'fine' }, M.from.replace('{sender}', m.sender ?? M.listSender)), h('p', { class: 'fine' }, storedLine(m)),
+    h('h3', null, M.test), h('p', { class: 'fine' }, M.testNote), h('div', { class: 'row' }, ...tests), said);
+}
+const storedLine = (m: { ready: { key: boolean; postal: boolean; links: boolean } }) => { const M = C.list.mail, w = (b: boolean) => (b ? M.yes : M.no); return M.stored.replace('{key}', w(m.ready.key)).replace('{postal}', w(m.ready.postal)).replace('{links}', w(m.ready.links)); };
 
 async function logTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void, seen: LogRow[] = []): Promise<void> {
   const G = C.log;
@@ -541,6 +565,9 @@ async function importTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
           await api.freshCode(code.i.value);
           const page = p.pageRows;
           const r = await api.importWrite({ date: p.draw.date, session: p.draw.session, rows: p.keep, page_only: page, count: p.newRows, correction: corr.checked, reason: why.i.value });
+          // MAIL-2: the import is the evening and Sunday trigger. The function sends nothing while every kind is off; a failure never touches the import.
+          // The same two names as lib/mail1Plan.ts triggersAfterImport (held equal by a test); the console imports nothing from the app.
+          if (r.written > 0 && !corr.checked) for (const t of importTriggers(p.draw.session)) void api.listMailRun(t).catch(() => undefined);
           slot.replaceChildren(h('p', null, h('b', null, I.written.replace('{n}', String(r.written)).replace('{repeats}', String(r.repeats))
               .replace('{conflicts}', String(r.conflicts ?? 0)).replace('{other}', String(r.other_holds ?? 0)).replace('{page}', String(r.page_only)))),
             h('p', null, I.missing.replace('{session}', S) + ': ' + (p.missing.length ? `${p.missing.length} (${p.missing.join(', ')})` : I.none)),

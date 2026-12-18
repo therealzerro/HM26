@@ -13,6 +13,7 @@ import {
   AdminKeyInvalidError,
 } from '@/lib/subscriberAdminClient';
 import { requestSiteBuildAfterHandoff } from '../sitePublish';
+import { listMailAfterHandoff } from '../listMailRun';
 
 const extra = Constants.expoConfig?.extra || {};
 const SUPABASE_URL = extra.supabaseUrl ?? process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -75,6 +76,8 @@ export const fbPublish = {
     // for a search-site build. Best effort; it never fails the hand-off, and no
     // caption or board travels with it (the build reads its own release-timed views).
     if (p.tier === 2 || p.tier === 4) requestSiteBuildAfterHandoff(p.targetName);
+    // MAIL-2: the morning post is the list email's trigger. The function sends nothing while every kind is off (MAIL1_ON).
+    listMailAfterHandoff(p.tier, `${p.kind} ${String(p.imageMeta?.reel_kind ?? '')}`);
     return r;
   },
   listPosts: (limit = 20) => callFbPublish<{ posts: any[] }>('list_posts', { limit }),

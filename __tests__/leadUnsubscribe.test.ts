@@ -74,19 +74,27 @@ describe('the page', () => {
 });
 
 describe('the function file', () => {
-  it('a GET changes nothing: the database is reached only after the method is known to be POST', () => {
+  it('a GET changes no setting: unsubscribe, delete and a settings change are reached only after the method is known to be POST', () => {
     const get = code.indexOf("if (req.method === 'GET') return page(200, unsubPage('ask'");
     expect(get).toBeGreaterThan(0);
-    expect(code.indexOf('fetch(')).toBeGreaterThan(get);
+    expect(code.indexOf("rpc(action === 'delete' ? 'web_lead_delete' : 'web_lead_unsubscribe'")).toBeGreaterThan(get);
+    // MAIL-2, the settings page: its GET reads the setting and returns; the change sits after it.
+    const settings = code.slice(code.indexOf('if (settings) {'));
+    expect(settings.indexOf("rpc('web_lead_cadence'")).toBeGreaterThan(settings.indexOf("return page(200, settingsPage('ask', token ?? '', s));"));
+    // The one thing a GET may write is the day of a click (MAIL-2). One fetch in the file: the database call.
     expect((code.match(/fetch\(/g) ?? []).length).toBe(1);
+    expect([...code.matchAll(/rpc\('([a-z_]+)'/g)].map(m => m[1]).sort()).toEqual(['web_lead_cadence', 'web_lead_clicked', 'web_lead_setting']);
   });
-  it('checks the signed link before anything else, and refuses every call without the secret', () => {
+  it('checks the signed link before the database is touched, and refuses every call without the secret', () => {
     expect(code).toMatch(/LINK_SECRET\.length < MIN_SECRET\) return page\(503/);
-    expect(code.indexOf('readLeadToken(token, LINK_SECRET)')).toBeLessThan(code.indexOf("req.method === 'GET'"));
+    expect(code.indexOf('readLeadToken(token, LINK_SECRET)')).toBeLessThan(code.indexOf('await rpc('));
     expect(code).toContain("if (id === null) return page(400, unsubPage('bad'));");
+    // A test email's token names no row: its branch ends before any database call.
+    const test = code.slice(code.indexOf('if (token === TEST_TOKEN) {'), code.indexOf('const id = await readLeadToken'));
+    expect(test).not.toMatch(/rpc\(/); expect(test).toMatch(/settingsPage\('test'\)/);
   });
-  it('writes only through the two functions, never reads an address, never sends', () => {
-    expect(code).toMatch(/rpc\/\$\{action === 'delete' \? 'web_lead_delete' : 'web_lead_unsubscribe'\}/);
+  it('writes only through its database functions, never reads an address, never sends', () => {
+    expect(code).toMatch(/rpc\(action === 'delete' \? 'web_lead_delete' : 'web_lead_unsubscribe', \{ p_id: id \}\)/);
     expect(code).not.toMatch(/rest\/v1\/web_leads|select=|\.email|amazonaws|smtp|sendEmail/i);
     expect((code.match(/console\.(log|error)\(([^)]*)\)/g) ?? []).join(' ')).not.toMatch(/\bid\b|token|email/);
   });

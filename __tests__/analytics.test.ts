@@ -84,7 +84,7 @@ describe('where the tag is', () => {
     expect(read('console/build.ts')).toMatch(/'googletagmanager', 'google-analytics'/);
     for (const f of fs.readdirSync(path.join(root, 'console')).filter(x => x.endsWith('.ts') && x !== 'build.ts')) {
       // Growth, Visits (Ledger 12/18): one plain link out to the report and its label. Nothing else may carry the word, and no part of the tag at all.
-      const text = read(`console/${f}`).replace(/cloudflare/gi, '').replace("href: 'https://analytics.google.com/analytics/web/'", '').replace("open: 'Open Google Analytics'", '');
+      const text = read(`console/${f}`).replace(/cloudflare/gi, '').replace("href: 'https://analytics.google.com/analytics/web/#/p570856155/reports/intelligenthome'", '').replace('the Google Analytics app', '').replace(/^ *\/\/ CONSOLE-GA-APP:.*$/m, '').replace("open: 'Open Google Analytics'", '');
       expect([f, /analytics|googletag|gtag|dataLayer|G-[A-Z0-9]{8,}/i.test(text)]).toEqual([f, false]);
     }
   });

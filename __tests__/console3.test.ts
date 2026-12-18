@@ -84,7 +84,9 @@ describe('Growth, Visits (part D, way 3)', () => {
   });
   it('one door to the report, told nothing about where it was opened; it reads what Today reads and nothing else', () => {
     const tab = app.slice(app.indexOf('async function visitsTab('), app.indexOf('/** PRO-WEEK-1: Pro weeks started, ended,'));
-    expect(tab).toContain("href: 'https://analytics.google.com/analytics/web/', target: '_blank', rel: 'noopener noreferrer'");
+    expect(tab).toContain("href: 'https://analytics.google.com/analytics/web/#/p570856155/reports/intelligenthome', rel: 'noreferrer' }, V.open)");   // same tab: iOS gives a new-tab or scripted link to the browser, never to the app
+    // Google's own list (analytics.google.com/.well-known/apple-app-site-association, read 12/18): /analytics/web/* with #*/reports/*
+    const u = new URL(/href: '(https:\/\/analytics[^']+)'/.exec(tab)![1]); expect(u.pathname).toMatch(/^\/analytics\/web\//); expect(u.hash.slice(1)).toMatch(/^.*\/reports\/.+/);
     expect([...tab.matchAll(/\bapi\.(\w+)/g)].map(m => m[1])).toEqual(['todayMore']);
     expect(app.match(/https?:\/\/[a-z.]*google[a-z.]*/g)).toEqual(['https://analytics.google.com']);
   });

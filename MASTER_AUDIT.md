@@ -202,6 +202,9 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - `LIST_MAIL_LIVE` (the sign-up consent words on the site and join page) is unchanged and no longer tied to the switch.
 - Order: `2026_12_18_mail_switches.sql`, then `list-mail` and `console-pro`, then the console.
 
+### CONSOLE-GA-APP — "OPEN GOOGLE ANALYTICS" OPENS THE IPHONE APP (Ledger 12/18 4:35 PM ET) — BUILT 2026-12-18 on `mail-switches-1`, not deployed
+- Google's `apple-app-site-association` gives the app `/analytics/web/*` only with a report path after the `#`. The old address had none and opened a new tab, so iOS kept it in the browser. Now a plain same-tab link to the property's reports home. Owed: the operator's tap on the iPhone.
+
 ### HOME-GRADED-1 — HOME'S GRADED CARD SHOWS THE SCORING (Ledger 12/18 3:20 PM ET) — BUILT 2026-12-18 on `home-graded-1`; full suite 1,597 pass, pictures in `docs/home_graded`. Not on main, not deployed
 - `lib/homeGraded.ts` (what is shown), `components/member/HomeGraded.tsx`, `constants/homeGradedCopy.ts`. Yesterday's All-Day six for Free and Pro; replaces "Yesterday's board, graded" and, on Home only, "Yesterday, as Pro saw it" (the Pro sheet keeps it).
 - The card stands only for a day graded in full. Until yesterday is, the day before shows under its own name.

@@ -171,7 +171,8 @@ async function visitsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
   const got = await load(() => api.todayMore().then(m => ({ m })), host, onClosed); if (!got) return;
   const days = got.m?.counts;
   host.replaceChildren(
-    h('section', null, h('h2', null, V.report), h('p', { class: 'fine' }, V.reportHelp), h('p', null, h('a', { class: 'out', href: 'https://analytics.google.com/analytics/web/', target: '_blank', rel: 'noopener noreferrer' }, V.open))),
+    // CONSOLE-GA-APP: Google's iPhone app takes web links only to a report page, and iOS hands over only a plain same-tab link. So: the report's own address, no target, no script.
+    h('section', null, h('h2', null, V.report), h('p', { class: 'fine' }, V.reportHelp), h('p', null, h('a', { class: 'out', href: 'https://analytics.google.com/analytics/web/#/p570856155/reports/intelligenthome', rel: 'noreferrer' }, V.open))),
     ...(days ? [
       h('section', null, h('h2', null, V.steps.replace('{n}', String(days.length))), h('p', { class: 'fine' }, V.stepsHelp),
         h('table', { class: 'tight' }, h('thead', null, h('tr', null, ...[V.col.step, V.col.n, V.col.share].map(x => h('th', { scope: 'col' }, x)))),

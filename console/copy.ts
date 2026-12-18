@@ -5,7 +5,7 @@ export const COPY = {
   // CONSOLE-3: five places, and the sections inside each. NOT RULED word for word (LEDGER CHECK).
   // CONSOLE-3 part D, way 3 (Ledger 12/18): our own steps, and the door to Google's report. Google's numbers are never on this page.
   visits: {
-    report: 'Visitors', reportHelp: "How many people visit, where they come from, the top pages and the device are in Google's report. It opens in a new tab and asks for your Google sign-in.", open: 'Open Google Analytics',
+    report: 'Visitors', reportHelp: "How many people visit, where they come from, the top pages and the device are in Google's report. On a phone with the Google Analytics app it opens there; otherwise in this tab, with your Google sign-in.", open: 'Open Google Analytics',
     steps: 'From sign-up to Pro, accounts made in the last {n} days', stepsHelp: 'From our own tables. The share is of the step above. Operator and test accounts are left out.',
     col: { step: 'Step', n: 'Accounts', share: 'Share' }, step: { made: 'Made an account', came: 'Signed in', week: 'Took a free Pro week', pro: 'Pay for Pro now' },
     proNote: 'Someone can pay for Pro without taking the free week, so the last share is of those who signed in.',

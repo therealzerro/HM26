@@ -5,6 +5,7 @@ import path from 'path';
 import { buildSite } from '@/site/build';
 import { DRAW_TIMES, READ_ON, scheduleRows, scheduleSource } from '@/site/drawTimes';
 import { predictionQuestion } from '@/site/keywords';
+import { PART_MIN_DAYS, PART_STATES, partsOf } from '@/site/render';
 import { VERBATIM, visibleText } from '@/site/lint';
 import { NEIGHBORS, PAGE_ONLY, STREAMS } from '@/site/streams';
 import { maxFor } from '@/lib/resultGuard';
@@ -93,5 +94,58 @@ describe('SEO-2 A: links', () => {
     expect(nc).not.toContain('href="/win-3-today/"'); expect(html('/new-york/')).toContain('<a href="/win-3-today/">');
     const paths = new Set(out.pages.map(p => p.path));
     for (const s of STREAMS) for (const m of html(`/${s.slug}/`).matchAll(/<a href="(\/[a-z0-9-]+\/)"/g)) expect([s.code, m[1], paths.has(m[1])]).toEqual([s.code, m[1], true]);
+  });
+});
+
+describe('SEO-2 B: one page for each part of the day, in the listed states', () => {
+  const parts = out.pages.filter(p => p.type === 'statepart');
+  it('eleven states, two parts each, and nobody else', () => {
+    expect([...PART_STATES]).toEqual(['GA', 'NC', 'SC', 'TN', 'KY', 'VA', 'OH', 'FL', 'TX', 'NJ', 'NY']);
+    expect(parts.length).toBe(22);
+    for (const p of parts) expect([p.path, PART_STATES.some(c => p.path.startsWith(`/${by(c).slug}/`))]).toEqual([p.path, true]);
+    expect(parts.map(p => p.path)).toEqual(expect.arrayContaining(['/north-carolina/day/', '/north-carolina/evening/', '/georgia/midday/', '/georgia/evening/', '/virginia/day/', '/virginia/night/', '/new-york/midday/']));
+  });
+  it('the phrase leads the title and the first line; titles are 60 or fewer and no two are the same', () => {
+    const nc = html('/north-carolina/evening/');
+    expect(out.pages.find(p => p.path === '/north-carolina/evening/')!.title).toBe('NC Pick 3 Evening Results Today and the Last 30 Draws');
+    expect(nc).toContain('<h1>NC Pick 3 Evening results today</h1>');
+    expect(html('/north-carolina/day/')).toContain('<h1>NC Pick 3 Day results today</h1>');
+    expect(html('/georgia/midday/')).toContain('<h1>GA Cash 3 Midday results today</h1>');
+    for (const p of parts) { expect([p.path, p.title.length <= 60, p.description.length <= 155]).toEqual([p.path, true, true]); }
+    const titles = out.pages.filter(p => p.index).map(p => p.title); expect(new Set(titles).size).toBe(titles.length);
+  });
+  it('the latest result of that part, its last 30 draw days (7 open), the schedule, one board card, its own address and breadcrumb', () => {
+    for (const p of parts) {
+      const h = p.html;
+      expect([p.path, (h.match(/<div class="rc">/g) ?? []).length, (h.match(/data-card/g) ?? []).length >= 1, h.includes('<h2 id="schedule">')]).toEqual([p.path, 1, true, true]);
+      const rows = [...h.slice(h.indexOf('<div id="rs">'), h.indexOf('</table>', h.indexOf('<div id="rs">'))).matchAll(/<tr( class="x mg")?><th scope="row">/g)];
+      expect([p.path, rows.length, rows.filter(r => !r[1]).length]).toEqual([p.path, 30, 7]);
+      expect(h).toContain(`<link rel="canonical" href="https://hitmasterzk.com${p.path}">`);
+      const crumb = ld(h).find(x => x['@type'] === 'BreadcrumbList'); expect(crumb.itemListElement.length).toBe(3);
+      expect([p.path, h.includes('"FAQPage"')]).toEqual([p.path, false]);
+    }
+  });
+  it('a three- or four-draw state says how its draws are grouped, and no row carries a draw name', () => {
+    expect(visibleText(html('/texas/evening/'))).toContain('The Texas Lottery holds four Pick 3 draws a day: Morning, Day, Evening and Night. This page groups them into midday and evening.');
+    expect(visibleText(html('/georgia/evening/'))).toContain('Georgia holds more than one draw in this part of the day. Each result is shown.');
+  });
+  it('no thin page: a part with fewer than seven draw days has none; a state not listed has none', () => {
+    const rows = (code: string, z: 'midday' | 'evening', days: number) => Array.from({ length: days }, (_, i) => ({ jurisdiction: code, game: 'Pick 3', date_et: `2026-12-${String(i + 1).padStart(2, '0')}`, session: z, result_digits: '123', comboset_sorted: '123', checked: false, draw_no: 1 })) as never[];
+    expect(partsOf(by('NC'), [...rows('NC', 'midday', PART_MIN_DAYS - 1), ...rows('NC', 'evening', PART_MIN_DAYS)])).toEqual(['evening']);
+    expect(partsOf(by('NC'), [])).toEqual([]);
+    expect(partsOf(by('PA'), [...rows('PA', 'midday', 30), ...rows('PA', 'evening', 30)])).toEqual([]);
+    expect(partsOf(by('MN'), rows('MN', 'evening', 30))).toEqual([]);
+  });
+  it('the state page links its parts, each part links back and to the other, and the pages are in the sitemap', () => {
+    expect(html('/north-carolina/')).toContain('By part of the day: <a href="/north-carolina/day/">NC Pick 3 Day</a> &middot; <a href="/north-carolina/evening/">NC Pick 3 Evening</a>');
+    expect(html('/pennsylvania/')).not.toContain('By part of the day');
+    const e = html('/north-carolina/evening/'); expect(e).toContain('<a href="/north-carolina/">'); expect(e).toContain('<a href="/north-carolina/day/">NC Pick 3 Day</a>');
+    const live = buildSite({ now: new Date('2026-12-13T17:00:00Z'), fixtures: withResults(), index: true });
+    expect(live.files['sitemap-states.xml']).toContain('<loc>https://hitmasterzk.com/north-carolina/evening/</loc>');
+    const paths = new Set(out.pages.map(p => p.path));
+    for (const p of parts) for (const m of p.html.matchAll(/<a href="(\/[a-z0-9/-]+\/)(?:#[a-z0-9]+)?"/g)) expect([p.path, m[1], paths.has(m[1])]).toEqual([p.path, m[1], true]);
+  });
+  it('WTP-RULE-1 and the site laws hold on the new pages', () => {
+    for (const p of parts) expect([p.path, /where to play|guarantee|jackpot|payout/i.test(visibleText(p.html))]).toEqual([p.path, false]);
   });
 });

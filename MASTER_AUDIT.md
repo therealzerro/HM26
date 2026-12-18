@@ -251,6 +251,24 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### SEO-2 A and B — STATE PAGES: SCHEDULE, QUESTIONS WITH MARKUP, NEIGHBOURS; 22 DRAW-PART PAGES (Ledger 12/17 9:55 PM) — BUILT 2026-12-18 on `seo-2`, not on `main`, nothing published
+
+**A, every state page, above the archive.**
+- Draw schedule (`scheduleBlock`): each draw's name, its time as the lottery writes it, its days, from `site/drawTimes.ts` only. **No bet cutoff is on file anywhere in the repo, so none is shown; the page says so.** **NC, TN and NY have no time on file** (their sites refused the reader or bar automated reading, 12/15): their block names the draws and says the times are not on file. Both need a Ledger order to fill (the operator can type them from the lottery's page). LEDGER CHECK.
+- "Updated" stamp and the latest result first: already there (SEO-1); the schedule sits under them.
+- Questions: added how straight and box read, where the record starts, and the searcher's own "Is there a {game} prediction for today?" with the standing answer. The lint spares that exact question per game name we follow and nothing else. FAQ markup holds exactly the questions shown. **This replaces "no questions markup" of the 12/15 SEO order**; the older test now holds the markup to state pages only. LEDGER CHECK.
+- The non-affiliation line under the schedule; "Nearby" links to bordering states we follow (`NEIGHBORS`, two-way by test); the search pages (New York's only from New York).
+- Two older rulings touched: the heading is "draw schedule" (an older test bars the words "Draw times"); Texas's draw names now also appear in its schedule rows (they were said once). LEDGER CHECK.
+
+**B, draw-part pages.** `partPage`: GA, NC, SC, TN, KY, VA, OH, FL, TX, NJ, NY, one page per part of the day we hold (midday, evening): 22 pages on the full sample. Address uses the word people type (`/north-carolina/day/`, `/virginia/night/`). The phrase leads the title and H1; then the latest result of that part, its last 30 draw days (7 open, the rest behind the same free-member gate as the state page), the schedule, one board card. No thin page: a part needs rows on 7 draw days. In the sitemap with the state pages; the state page links its parts.
+- **Limit, LEDGER CHECK:** our rows hold two parts of the day. Georgia's Night and Texas's four draws sit inside those two, as on the state page, with its sentence saying so. There is no separate "cash 3 night" page, because no row says which draw is the Night one.
+
+**Weight, full-month sample, analytics on:** DC 54,032; Texas 53,711; Georgia 53,299; Tennessee 52,421; Ohio 49,910. Part pages are 26 to 29 KB.
+**Tests:** `__tests__/seo2.test.ts` 16. Suite 101 suites, 1,395 tests, all pass. Lint 0 errors; scans pass; tsc 139. Pictures at 390, no overflow, no page error: `docs/seo2/` (`npx tsx scripts/seo2-shots.ts`).
+**Not built yet:** part C (share picture per state, sitemap dates check, crawler report, the plan for other search engines) and part D (no build).
+
+**Live, 12/18 12:03 AM ET (site-deploy run 86 on `fc44aac`, green, lint clean, analytics on):** DC 59,983; Texas 59,274; Georgia 56,705; Tennessee 55,924; Florida 54,067 (fetched from the live site). One real-browser visit to the live Texas page: our file loaded once, Google's tag once, one `page_view` to `G-LL3MX5M9BM`, address sent with the campaign tag only (a made-up `x=` value was dropped), answered 204.
+
 ### SEO-2 step 1 — THE SITE'S PAGE SCRIPT IS ONE SHARED FILE (Ledger 12/17 11:30 PM) — BUILT 2026-12-18 on `seo-2`, not on `main`, nothing published
 
 Up to 9.6 KB of script sat inside every page. Now the card, email-box, moment-form and video parts are one file, `/hm.js` (9.7 KB), loaded with `defer` from an address that carries the file's own fingerprint (`?v=<8 hex>`), kept for a year. A page carries the line only when it has a mark the file acts on, and each part runs only where its mark is, as the build chose before. Inline stays what must run before first paint: the `js` class, the header's account link, the sticky bar (1.3 KB).

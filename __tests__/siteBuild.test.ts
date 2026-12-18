@@ -981,7 +981,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     });
     it('is on no other page, and those pages carry no form script', () => {
       // SEO-1: the search pages show our board, and the board card carries the box (LEDGER CHECK).
-      for (const p of rr.pages.filter(x => !['/', '/today/', '/free/'].includes(x.path) && x.type !== 'state' && x.type !== 'guide')) {
+      for (const p of rr.pages.filter(x => !['/', '/today/', '/free/'].includes(x.path) && x.type !== 'state' && x.type !== 'statepart' && x.type !== 'guide')) {
         expect([p.path, /<form|data-lead=/.test(p.html)]).toEqual([p.path, false]);
         expect([p.path, p.html.includes('challenges.cloudflare.com')]).toEqual([p.path, false]);
       }

@@ -1272,6 +1272,7 @@ ${info?.last_import_at ? `<p class="upd sub">${esc(fmtUpdated(new Date(info.last
 ${info?.checked_through ? `<p>Checked against the state source through ${fmtDate(info.checked_through)}.</p>` : ''}
 ${s.code === 'OK' ? '<p>Evening draw on record. Midday draw not on record here.</p>' : ''}
 ${latest ? `<div class="rcs">${latest}</div>` : '<p>No result on record yet.</p>'}
+${partsOf(s, results).length ? `<p class="small">By part of the day: ${partsOf(s, results).map(z => `<a href="${partHref(s, z)}">${esc(partName(s, z))}</a>`).join(' &middot; ')}</p>` : ''}
 ${ref}
 ${boardCard(ctx, 'site_stream', 'state', { stream: s })}
 ${po ? `<p>${esc(PAGE_ONLY_LINE.replace('{State}', s.name))}</p>` : ''}
@@ -1303,6 +1304,62 @@ ${months.length ? `<h2 id="past" data-rl>${esc(s.covers ? `Past ${s.name} ${s.ga
  * SEO order 4: plain-text questions, visible, no markup, answered only from confirmed facts. The time question is there only
  * where site/drawTimes.ts holds a time read on the lottery's own page. The count question is left out where the number of draws a day was not confirmed (Oklahoma).
  */
+/**
+ * SEO-2 B (Ledger 12/17 9:55 PM): people search by part of the day ("cash 3 midday", "nc pick 3 evening", "nc pick 3 day").
+ * In the states Ledger listed, each part of the day has its own page: the phrase leads the title and the first line, then the
+ * latest result of that part, its last 30 draw days, the state's schedule, and one door (the board card).
+ * NO THIN PAGE: a part has a page only when it has rows on at least PART_MIN_DAYS draw days.
+ * Our rows hold two parts of the day (midday, evening). A state with three or four draws (Georgia's Night, Texas's four) keeps
+ * them inside those two, as its state page does and says; no row is labelled with a draw name we do not hold. LEDGER CHECK.
+ */
+export const PART_STATES = ['GA', 'NC', 'SC', 'TN', 'KY', 'VA', 'OH', 'FL', 'TX', 'NJ', 'NY'] as const;
+export const PART_MIN_DAYS = 7;
+type DayPart = 'midday' | 'evening';
+const partSlug = (s: Stream, z: DayPart) => partWord(s, z).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+export const partHref = (s: Stream, z: DayPart) => `/${s.slug}/${partSlug(s, z)}/`;
+const partName = (s: Stream, z: DayPart) => `${partOf(s)} ${partWord(s, z)}`;
+/** The parts of the day that get a page for this stream, from its own rows. */
+export function partsOf(s: Stream, results: ResultRow[]): DayPart[] {
+  if (!(PART_STATES as readonly string[]).includes(s.code) || s.sessions.length !== 2 || s.pageOnly) return [];
+  const days = (z: DayPart) => new Set(results.filter(r => r.jurisdiction === s.code && r.session === z).map(r => r.date_et)).size;
+  const out = (['midday', 'evening'] as DayPart[]).filter(z => s.sessions.includes(z) && days(z) >= PART_MIN_DAYS);
+  return new Set(out.map(z => partSlug(s, z))).size === out.length ? out : [];   // two parts never share an address
+}
+export function partTitle(s: Stream, z: DayPart): string {
+  const n = partName(s, z);
+  return [`${n} Results Today and the Last 30 Draws`, `${n} Results Today, Last 30 Draws`, `${n} Results Today`].find(t => t.length <= 60) ?? `${n} Results Today`;
+}
+export function partPage(ctx: Ctx, s: Stream, z: DayPart, results: ResultRow[]): Page {
+  const rs = results.filter(r => r.jurisdiction === s.code && r.session === z)
+    .sort((a, b) => (a.date_et !== b.date_et ? (a.date_et < b.date_et ? 1 : -1) : (a.draw_no ?? 1) - (b.draw_no ?? 1)));
+  const n = partName(s, z), many = maxFor(s.code, z) > 1, other = partsOf(s, results).find(p => p !== z);
+  const dates = [...new Set(rs.map(r => r.date_et))].slice(0, 30);
+  const of = (d: string) => rs.filter(r => r.date_et === d);
+  const info = ctx.data.streams?.find(x => x.jurisdiction === s.code);
+  const ref = `<p class="small">${esc(refLine(s))}</p>`;
+  const x = (d: string) => (dates.indexOf(d) >= STATE.openDays ? ` class="x ${GATED_CLASS}"` : '');
+  const day = (d: string) => (d >= SITE.historyStart ? `<a href="${streamMonthHref(s, d.slice(0, 7))}#d${d.slice(8)}">${fmtDay(d)}</a>` : fmtDay(d));
+  const months = [...new Set(rs.filter(r => r.date_et >= SITE.historyStart).map(r => r.date_et.slice(0, 7)))].slice(0, 3);
+  const desc = [`${n} results today and the last 30 draws, updated after every draw. Plus today's six HitMaster numbers, free.`, `${n} results today and the last 30 draws, updated after every draw.`].find(t => t.length <= 155)!;
+  return layout(ctx, {
+    path: partHref(s, z), type: 'statepart', crumbs: [[s.name, `/${s.slug}/`], [partWord(s, z), partHref(s, z)]], wide: true, st: cardState(ctx).st, updated: streamAt(ctx, s.code),
+    title: partTitle(s, z), description: desc,
+    body: `<p class="eyebrow mono">${esc(s.abbr ? `${s.abbr} ${s.game}` : `${s.name} · ${s.game}`)}</p>
+<h1>${esc(`${n} results today`)}</h1>
+<p>${esc(`${n} results for today and the last 30 draws, from ${theLottery(s) || 'the lottery'}.`)}${drawNamesLine(s) ? ` ${esc(drawNamesLine(s))}` : ''}</p>
+${info?.last_import_at ? `<p class="upd sub">${esc(fmtUpdated(new Date(info.last_import_at).toISOString()))}</p>` : ''}
+<div class="rcs"><div class="rc"><h3>${esc(n)}, ${fmtDay(dates[0])}</h3>${many ? `<p class="small">${esc(multiLine(s.name))}</p>` : ''}<p class="res">${of(dates[0]).map(cellRow).join('')}</p></div></div>
+${ref}
+${boardCard(ctx, 'site_stream', 'statepart', { stream: s })}
+${scheduleBlock(s)}
+<h2 id="results" data-rl>${esc(`${n}: the last 30 draws`)}</h2>
+<div id="rs"><p class="x"><button class="sbtn" type="button" data-sort="rs" data-alt="${STATE.newest}">${STATE.oldest}</button></p><div class="tw"><table class="res"><thead><tr><th scope="col">Date</th><th scope="col">${many ? 'Results' : 'Result'}</th></tr></thead><tbody>${dates.map(d => `<tr${x(d)}><th scope="row">${day(d)}</th><td>${of(d).map(cellRow).join('')}</td></tr>`).join('')}</tbody></table></div></div>${dates.length > STATE.openDays ? gateRow(STATE.all30, 'rs') : ''}
+${ref}
+<p class="small"><a href="/${s.slug}/">${esc(`${leadOf(s)} results, both parts of the day`)}</a>${other ? ` &middot; <a href="${partHref(s, other)}">${esc(partName(s, other))}</a>` : ''}${months.length ? ` &middot; By month: ${months.map(m => `<a href="${streamMonthHref(s, m)}">${fmtMonth(m)}</a>`).join(' &middot; ')}` : ''}</p>
+<p class="small">${SEARCH_LINKS.filter(([p]) => p !== '/win-3-today/' || s.code === 'NY').map(([p, t]) => `<a href="${p}">${esc(t)}</a>`).join(' &middot; ')}</p>`,
+  });
+}
+
 /**
  * SEO-2 A: the draw schedule, above the archive. Each draw's name, its time as the lottery itself writes it (the state's own time),
  * and its days. From site/drawTimes.ts only: no build reads a lottery site. Bet cutoffs are NOT on file, so none is shown and the

@@ -12,7 +12,7 @@
  *   - "before the draw" only on a day today's board was up before the first draw (lateRefusal);
  *   - the caps are held in the database (list_mail_claim), mirrored in planRun.
  */
-import { buildMail, mailLink, MAIL_ADULT_LINE, type Door, type Mail, type MailCtx, type MailFeature, type MailId, type Stamped } from './mail1';
+import { buildMail, mailLink, MAIL_ADULT_LINE, type Door, type Mail, type MailCtx, type MailFeature, type MailId, type Scored, type Stamped } from './mail1';
 import { MAIL1_ON, pickFor, planRun, type Recipient, type Trigger } from './mail1Plan';
 import { LIST_DAY_CAP, LIST_MAIL_HOST, REPLY_TO, SENDER_NAME, isListSender } from '../constants/mail';
 import { SEARCH_SITE_HOST } from '../constants/searchSite';
@@ -40,9 +40,13 @@ export function firstName(full: string | null | undefined): string | null {
   const w = (full ?? '').normalize('NFC').trim().split(/\s+/)[0] ?? '';
   return /^\p{L}[\p{L}'\u2019-]{1,19}$/u.test(w) && !/^(mr|mrs|ms|dr|the|facebook|hitmaster|unknown|user|member)$/i.test(w) ? w.charAt(0).toUpperCase() + w.slice(1) : null;
 }
-export function composePress(id: MailId, p: { name: string | null; week: boolean }, day: string, links: Links, postalAddress: string): { mail: Mail } | { refusal: string } {
+/** public.list_mail_tiles: today's boards with their scores. `allday` only once the public may see it; `cover` the moment it is stored (R1 covers every number). */
+export interface Tiles { allday?: Scored[] | null; cover?: Scored[] | null; midday?: Scored[] | null; evening?: Scored[] | null }
+const tilesOf = (t: Tiles | null | undefined) => ({ allday: t?.allday ?? undefined, midday: t?.midday ?? undefined, evening: t?.evening ?? undefined });
+export function composePress(id: MailId, p: { name: string | null; week: boolean }, day: string, links: Links, postalAddress: string, tiles: Tiles | null = null): { mail: Mail } | { refusal: string } {
   if (!PRESS_MAILS.includes(id)) return { refusal: 'not one of the two' };
-  const ctx = { ...ctxFor(testPerson('', id), { today: day }, links, postalAddress), firstName: firstName(p.name), proWeekOpen: p.week === true };
+  const ctx = { ...ctxFor(testPerson('', id), { today: day }, links, postalAddress), firstName: firstName(p.name), proWeekOpen: p.week === true,
+    today: tiles?.allday ? { numbers: tiles.allday.map(x => x.n), graded: false } : undefined, scores: { ...tilesOf(id === 'R2' ? { allday: tiles?.allday } : null), cover: id === 'R1' ? tiles?.cover ?? undefined : undefined } };
   let mail: Mail;
   try { mail = buildMail(id, ctx); } catch (e) { return { refusal: (e as Error).message.replace(/^MAIL-1 \w+: /, '') }; }
   const no = footRefusal(mail, links, postalAddress);
@@ -81,6 +85,7 @@ export interface RunData {
   today: string; not_today?: boolean; sent_today?: number; pro_week_open?: boolean;
   board?: string[] | null; board_before?: boolean; yesterday?: RawStamp[] | null; midday_board?: string[] | null; evening_board?: string[] | null;
   yesterday_midday?: RawStamp[] | null; yesterday_evening?: RawStamp[] | null;
+  tiles?: Tiles | null;
   pro_at?: string | null; middays?: Record<string, { number: string; date: string }>; people?: Person[];
 }
 
@@ -108,14 +113,6 @@ const streamOf = (p: Person) => STREAMS.find(s => (p.home && s.code === p.home) 
 const nameOf = (code: string) => STREAMS.find(s => s.code === code)?.name ?? code;
 const stamp = (r: RawStamp): Stamped => ({ n: r.n, match: r.match ? { state: nameOf(r.match.j), draw: r.match.session === 'midday' ? 'Midday' : 'Evening', exact: r.match.exact } : null });
 const six = (a: unknown): a is string[] => Array.isArray(a) && a.length === 6 && a.every(n => typeof n === 'string' && /^\d{3}$/.test(n));
-/** "8:30 AM", Eastern — and only a morning time: F1 says "this morning". */
-export function morningET(iso: string | null | undefined): string | undefined {
-  if (!iso) return undefined;
-  const d = new Date(iso); if (Number.isNaN(d.getTime())) return undefined;
-  const s = d.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }).replace(/\u202f/g, ' ');
-  return /AM$/.test(s) ? s : undefined;
-}
-
 /** The links of one email. `go` is the list function's own redirect (it notes the click, then sends the reader on); `unsubscribe` and `settings` are that person's signed links. */
 export interface Links { unsubscribe: string; settings: string; go: (door: Door) => string }
 /** Where each door leads. The redirect holds this same table: a link can only ever lead to one of these. */
@@ -135,9 +132,10 @@ export function ctxFor(p: Person, d: RunData, links: Links, postalAddress: strin
   return {
     date: d.today, state: st?.name ?? null,
     today: six(d.board) ? { numbers: d.board, graded: false } : undefined,
+    scores: tilesOf(three ? d.tiles : { allday: d.tiles?.allday }),
     yesterday: d.yesterday?.length === 6 ? d.yesterday.map(stamp) : undefined,
     three, threeYesterday: y3,
-    proAt: morningET(d.pro_at),
+    proOpen: !!d.pro_at && six(d.midday_board) && six(d.evening_board),
     midday: st && mid && /^\d{3}$/.test(mid.number) ? { code: st.code, number: mid.number, date: mid.date } : undefined,
     did: { plays: p.plays, tracked: p.tracked }, tracked: p.tracked, paused: 0,
     proWeekEnds: p.week_end ?? undefined,

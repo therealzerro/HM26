@@ -37,9 +37,9 @@ import { available, sourcePath, builtPath, sha256, clearanceFor } from './reel-p
 import { PANELS, PANEL_W } from './panel-config';
 import { MODAL_COUNT, PANEL_BUCKET, panelUrl, panelSequence, rotationDegenerate } from '../constants/reelPanels';
 import { STINGERS, STINGER_DUR, INTRO_XFADE, stingerFile } from './stinger-config';
-import { ENDCARDS } from './endcard-config';
+import { ENDCARDS, PROMISE_WORDS } from './endcard-config';
 import { scanProOffer } from './check-pro-offer';
-import { PRO_PRICE_DISPLAY, PRO_PRICE_DISPLAY_CAPS, SOCIAL_PRO_URL } from '../constants/proOffer';
+import { PRO_PRICE_DISPLAY, SOCIAL_PRO_URL } from '../constants/proOffer';
 import {
   stingerMotionSetFor, ENDCARD_MOTIONS, allMotionFiles, tierFor, endcardMotionSetFor, FIXED_ENDCARD_MOTION,
   ENDCARD_KINDS, STINGER_KINDS, SEAL_KINDS,
@@ -746,7 +746,7 @@ function checkVerifyMidday(): void {
       if (bp) {
         const st = streams(bp);
         if (!Number.isFinite(st.vDur) || st.vDur < 6.5) add('FAIL', built, `video ${st.vDur?.toFixed(1)}s < 6.5s outro window`);
-        else add('PASS', built, `video ${st.vDur.toFixed(1)}s · "${ec.lines[1]}" / "${ec.lines[2]}" (free-group only: pricing legal)`);
+        else add('PASS', built, `video ${st.vDur.toFixed(1)}s · "${ec.lines[1]}"`);
       } else add('WARN', built, `not built — run npm run endcard:build ${K}`);
     }
     for (const tier of ['pro', 'free'] as const) {
@@ -1444,10 +1444,10 @@ function checkRecordPublic(): void {
 function checkProOffer(): void {
   const hits = scanProOffer();
   for (const h of hits) add('FAIL', `${h.file}:${h.line}`, `${h.rule} — ${h.text}`);
-  const priced = Object.values(ENDCARDS).flatMap(v => [...v.lines, ...(v.cta?.lines ?? [])]).filter(l => /\$/.test(l));
-  const offCard = priced.filter(l => !l.endsWith(`· ${PRO_PRICE_DISPLAY_CAPS}`));
-  for (const l of offCard) add('FAIL', 'endcard-config', `priced line does not end on the mirror price ${PRO_PRICE_DISPLAY_CAPS}: "${l}"`);
-  if (!hits.length && !offCard.length) add('PASS', 'pro-offer', `Pro ${PRO_PRICE_DISPLAY} · ${SOCIAL_PRO_URL} — one mirror, ${priced.length} priced endcard lines, no retired price or stale link in code`);
+  // REEL-OPEN-2 (2026-12-18): no price and no time-of-day promise on any card, hook or record line.
+  const offCard = [...Object.values(ENDCARDS).flatMap(v => [...v.lines, ...(v.cta?.lines ?? [])]), CTA_HOOK_COPY.eyebrow, ...CTA_HOOK_COPY.big, CTA_HOOK_COPY.sub, ...RECORD_BODY_LINES, ...RECORD_BODY_LINES_P2].filter(l => PROMISE_WORDS.test(l));
+  for (const l of offCard) add('FAIL', 'card words', `a price or a promised time of day (REEL-OPEN-2): "${l}"`);
+  if (!hits.length && !offCard.length) add('PASS', 'pro-offer', `Pro ${PRO_PRICE_DISPLAY} · ${SOCIAL_PRO_URL} — one mirror, no price on any card, no retired price or stale link in code`);
   let out = '';
   try { out = execSync('npx tsx scripts/check-pro-offer.ts --live', { stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 }).toString(); }
   catch (e: any) { out = String(e?.stdout ?? '') + String(e?.stderr ?? ''); }

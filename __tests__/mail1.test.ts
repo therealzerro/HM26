@@ -1,10 +1,11 @@
 /** MAIL-1 (Ledger 12/15 8:16 PM): the email set, files only. Nothing sends. */
-import { buildMail, MAIL1, COPY_CHANGES, EMAIL_IN_LINK, type MailId } from '../lib/mail1';
+import { buildMail, MAIL1, MAIL_BANNED, MAIL_STANDING_LINE, MATCH_GOLD, MATCH_GREEN, MEASURES, COPY_CHANGES, EMAIL_IN_LINK, type MailId } from '../lib/mail1';
 import { MAIL1_ON, pickFor, planRun, type Recipient } from '../lib/mail1Plan';
 import { lintText } from '../site/lint';
 import { lintCaption } from '../lib/social/brandLint';
 import { LIST_DAY_CAP, SIGN_IN_SENDER } from '../constants/mail';
-import { sampleCtx } from '../scripts/mail1-sample';
+import { sampleCtx, sampleScores } from '../scripts/mail1-sample';
+import { darkColors } from '../lib/theme/palettes';
 
 const IDS = MAIL1.map(d => d.id);
 const strip = (h: string) => h.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&middot;|&#9889;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"');
@@ -58,16 +59,57 @@ describe('MAIL-1: the set', () => {
     expect(buildMail('L7', sampleCtx({ proWeekOpen: false })).text).not.toContain('Your first week is Pro');
     expect(buildMail('L7', sampleCtx({ proWeekOpen: true })).text).toContain('Your first week is Pro. No card.');
   });
-  it('the time on F1 and B1 comes from the board, never a fixed 8:30', () => {
-    expect(buildMail('F1', sampleCtx({ proAt: '9:12 AM' })).text).toContain('9:12 AM');
-    expect(() => buildMail('B1', sampleCtx({ proAt: undefined }))).toThrow(/Pro is required|went up to Pro/);
+  it('MAIL-DESIGN-1: no clock time; "open to Pro now" only when both boards are stored', () => {
+    for (const id of IDS) expect(buildMail(id as MailId, sampleCtx()).text).not.toMatch(/\d:\d\d\s?[AP]M|this morning|each morning|every morning/i);
+    expect(buildMail('F1', sampleCtx()).text).toContain('Midday and Evening are open to Pro now.');
+    expect(buildMail('F1', sampleCtx({ proOpen: false })).text).not.toMatch(/open to Pro now|§/);
+  });
+  it('MAIL-DESIGN-1: every board tile has its place, ZK6 score and four measures, in the app\'s letters and colours', () => {
+    expect(MEASURES.map(m => m[2].toLowerCase())).toEqual([darkColors.cyan, darkColors.rose, darkColors.purple, darkColors.gold].map(x => x.toLowerCase()));
+    expect([MATCH_GREEN.toLowerCase(), MATCH_GOLD.toLowerCase()]).toEqual([darkColors.success.toLowerCase(), darkColors.gold.toLowerCase()]);
+    const c = sampleCtx();
+    for (const id of ['L1', 'D1', 'F1', 'R1', 'R2'] as MailId[]) {
+      const m = buildMail(id, c), words = strip(m.html);
+      for (const p of ['1st', '2nd', '3rd', '4th', '5th', '6th']) expect(words).toMatch(new RegExp(`${p}\\s+ZK6`));
+      for (const x of c.scores!.allday!) expect(m.html).toContain(`>${x.score}</span>`);
+      expect(m.text).toContain('does not measure how likely');
+      for (const bad of [/flex|grid-template|position:|@font-face|<svg|<button/i]) expect(m.html.replace(/<style[\s\S]*?<\/style>/, '')).not.toMatch(bad);
+    }
+    expect(buildMail('P1', c).html.match(/ZK6 <span/g)).toHaveLength(18);
+  });
+  it('MAIL-DESIGN-1: a score that is missing, or belongs to another number, refuses the email', () => {
+    const c = sampleCtx(), six = c.today!.numbers;
+    for (const allday of [undefined, sampleScores(six).slice(1), sampleScores([...six].reverse()), sampleScores(six).map(x => ({ ...x, c: 101 })), sampleScores(six).map(x => ({ ...x, d: null as unknown as number }))])
+      expect(() => buildMail('F1', { ...c, scores: { ...c.scores, allday } })).toThrow(/scores of today's board are required/);
+  });
+  it('MAIL-DESIGN-1: a covered number is nowhere in the email, spaced or not; R1 covers all six and R2 opens one; no board leaves the tiles out', () => {
+    const c = sampleCtx(), six = c.today!.numbers;
+    const shown = (id: MailId) => { const m = buildMail(id, c), all = m.html + m.text; return six.filter(n => new RegExp(`(^|[^0-9#])${n}([^0-9]|$)`).test(all) || all.includes(n.split('').join(' '))); };
+    expect(shown('R1')).toEqual([]); expect(shown('R2')).toEqual([six[0]]); expect(shown('L1')).toEqual([six[0]]); expect(shown('F1')).toEqual(six);
+    for (const id of ['R1', 'R2'] as MailId[]) { const m = buildMail(id, { ...c, today: undefined, scores: {} }); expect(m.html).not.toMatch(/128274|ZK6 <span/); expect(m.text).not.toContain('are waiting for you'); }
+  });
+  it('MAIL-DESIGN-1: yesterday: green for any order, gold for exact order, each with its place; a miss is the number and no words', () => {
+    const m = buildMail('F1', sampleCtx());
+    expect(buildMail('L2', sampleCtx()).text).toContain("Yesterday's six, put to the test"); expect(m.text).toContain("Yesterday's six, put to the test");
+    expect(m.text).toContain("Yesterday's six: 274 (Florida Midday · exact order), 016, 583, 729 (Texas Evening · any order), 340, 891");
+    const cell = (n: string) => m.html.slice(0, m.html.indexOf(`>${n}<`)).split('<td width="33%"').pop()!;
+    expect(cell('274')).toContain(MATCH_GOLD); expect(cell('729')).toContain(MATCH_GREEN); for (const c of [MATCH_GREEN, MATCH_GOLD]) expect(cell('016')).not.toContain(c);
+  });
+  it.each(IDS)('%s: no "no match", no same-day promise, the standing line in the foot, one ask and no Facebook group button', id => {
+    const m = buildMail(id as MailId, sampleCtx());
+    for (const no of MAIL_BANNED) expect(m.html + m.text).not.toMatch(no);
+    expect(m.html).toContain(MAIL_STANDING_LINE); expect(m.text).toContain(MAIL_STANDING_LINE); expect(m.text).not.toMatch(/Prefer Facebook/);
+    if (id.startsWith('R')) expect(m.html).not.toMatch(/Free group|Pro room/);
+  });
+  it('MAIL-DESIGN-1: a banned line refuses the email', () => {
+    expect(() => buildMail('N1', sampleCtx({ drawn: { n: '580', as: '058', state: 'No match', draw: 'Evening', date: '2026-12-16' } }))).toThrow(/banned/);
   });
   it('CTA-2 item 7: the daily subject carries the state and its midday number, only while fresh', () => {
-    expect(buildMail('F1', sampleCtx()).subject).toBe("OH: 407 midday. Today's six inside.");
+    expect(buildMail('F1', sampleCtx()).subject).toBe("OH: 407 midday. Today's six, scored and ranked.");
     expect(buildMail('F1', sampleCtx()).text).toContain('Ohio midday, Wednesday, Dec 16: 407');
-    expect(buildMail('D1', sampleCtx()).subject).toBe("OH: 407 midday. Today's board is up.");
+    expect(buildMail('D1', sampleCtx()).subject).toBe("OH: 407 midday. Today's six are scored.");
     for (const midday of [undefined, { code: 'OH', number: '407', date: '2026-12-14' }, { code: 'OH', number: '407', date: '2026-12-18' }]) {
-      expect(buildMail('F1', sampleCtx({ midday })).subject).toBe('All-Day board, Thursday Dec 17');
+      expect(buildMail('F1', sampleCtx({ midday })).subject).toBe("Today's six, scored and ranked");
       expect(buildMail('F1', sampleCtx({ midday })).text).not.toContain('407');
     }
   });

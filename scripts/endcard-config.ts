@@ -9,10 +9,9 @@
 // Layout is deliberately NOT per-variant: position, type and fade timing are
 // brand-fixed, and only the words change.
 
-// MKT-95 — the price on the tier-2 cards comes from the one code mirror of
-// app_config.pro_price_display_caps; build-endcard refuses to build when the
-// mirror and the live row differ.
-import { PRO_PRICE_DISPLAY_CAPS } from '../constants/proOffer';
+// REEL-OPEN-2 (Ledger 12/18 2:00 PM ET): no card names a price, and none promises a time of day for grading. An empty line 3 is
+// meant: the line was taken out and nothing replaces it. PROMISE_WORDS is what reel:check and the tests refuse on any card or stamp.
+export const PROMISE_WORDS = /TOMORROW|MORNING|SUNUP|AFTERNOON|\$/i;
 import { SEARCH_SITE_HOST } from '../constants/searchSite';
 
 export interface EndcardVariant {
@@ -48,12 +47,12 @@ export const ENDCARDS: Record<string, EndcardVariant> = {
     motion: 'endcard_motion_pro.mp4',
     // MKT-82 F4 (2026-10-10): tier 4 is never commercial — the first-access
     // line is gone. 2026-12-17 (Ledger 11:40 AM ET): line 2 no longer says every board is posted before the draw (late boards exist).
-    lines: ['HITMASTER ZK6', "TODAY'S BOARDS. UNCOVERED.", 'VERIFIED TOMORROW MORNING'],
+    lines: ['HITMASTER ZK6', "TODAY'S BOARDS. UNCOVERED.", ''],
     out: 'allday_pro_endcard.mp4',
   },
   allday_free: {
     motion: 'endcard_motion_free.mp4',
-    lines: ['HITMASTER ZK6', "TODAY'S FULL DROP — FREE", 'VERIFIED TOMORROW MORNING'],
+    lines: ['HITMASTER ZK6', "TODAY'S FULL DROP — FREE", ''],
     out: 'allday_free_endcard.mp4',
   },
   // Verify reuses the pro motion too. Its close is the endcard's FINAL 2.5s, so
@@ -80,12 +79,12 @@ export const ENDCARDS: Record<string, EndcardVariant> = {
   // Phase 2 — session wave. Same pro motion file, zero new generations.
   midday_pro: {
     motion: 'endcard_motion_pro.mp4',
-    lines: ['HITMASTER ZK6', "TODAY'S MIDDAY BOARD. UNCOVERED.", 'RECEIPTS IN THE MORNING'],
+    lines: ['HITMASTER ZK6', "TODAY'S MIDDAY BOARD. UNCOVERED.", ''],
     out: 'midday_pro_endcard.mp4',
   },
   evening_pro: {
     motion: 'endcard_motion_pro.mp4',
-    lines: ['HITMASTER ZK6', "TODAY'S EVENING BOARD. UNCOVERED.", 'RECEIPTS AT SUNUP'],
+    lines: ['HITMASTER ZK6', "TODAY'S EVENING BOARD. UNCOVERED.", ''],
     out: 'evening_pro_endcard.mp4',
   },
 
@@ -102,9 +101,8 @@ export const ENDCARDS: Record<string, EndcardVariant> = {
   // would have failed the lint sitting next to it. `DIGITS` is the system's own
   // term for the withheld values — same word the captions use.
   //
-  // Pricing on the endcard is sanctioned because the free group is tier 2, the
-  // only surface where brandLint §6 permits it (public/cross-post and Pro are
-  // all barred). These endcards must never be reused on another tier.
+  // No price here since REEL-OPEN-2 (2026-12-18). These endcards must never be
+  // reused on another tier.
   // MKT-77 (2026-09-09) — `cta`: the CTA-cut close, copy DELIVERED tier 2 by
   // the content agent ("the gap as FACT from both sides, checkable tomorrow —
   // do not soften, do not hype"). IDENTICAL on both kinds by order: a
@@ -112,14 +110,14 @@ export const ENDCARDS: Record<string, EndcardVariant> = {
   midday_free: {
     motion: 'endcard_motion_free.mp4',
     out: 'midday_free_endcard.mp4',
-    lines: ['HITMASTER ZK6', 'DIGITS COVERED HERE', `FULL SIX IN PRO · ${PRO_PRICE_DISPLAY_CAPS}`],
-    cta: { lines: ['HITMASTER ZK6', 'PRO READS THESE DIGITS BEFORE THE DRAW', `FREE READS THEM TOMORROW · ${PRO_PRICE_DISPLAY_CAPS}`], out: 'midday_free_cta_endcard.mp4' },
+    lines: ['HITMASTER ZK6', 'DIGITS COVERED HERE', 'FULL SIX IN PRO'],
+    cta: { lines: ['HITMASTER ZK6', 'PRO SEES THESE DIGITS BEFORE THE DRAW', ''], out: 'midday_free_cta_endcard.mp4' },
   },
   evening_free: {
     motion: 'endcard_motion_free.mp4',
     out: 'evening_free_endcard.mp4',
-    lines: ['HITMASTER ZK6', 'DIGITS COVERED HERE', `FULL SIX IN PRO · ${PRO_PRICE_DISPLAY_CAPS}`],
-    cta: { lines: ['HITMASTER ZK6', 'PRO READS THESE DIGITS BEFORE THE DRAW', `FREE READS THEM TOMORROW · ${PRO_PRICE_DISPLAY_CAPS}`], out: 'evening_free_cta_endcard.mp4' },
+    lines: ['HITMASTER ZK6', 'DIGITS COVERED HERE', 'FULL SIX IN PRO'],
+    cta: { lines: ['HITMASTER ZK6', 'PRO SEES THESE DIGITS BEFORE THE DRAW', ''], out: 'evening_free_cta_endcard.mp4' },
   },
 
   // ── MKT-16 — the public kind. FREE-TIER MOTION SET (tierFor ruling in
@@ -152,15 +150,14 @@ export const ENDCARDS: Record<string, EndcardVariant> = {
   },
 
   // ── MKT-62 — verify_midday: the SAME-DAY MIDDAY VERIFY. FREE-GROUP ONLY
-  // (tier 2) by ruling, which is what makes the pricing line legal here and
-  // nowhere above it. Line 2 is the argument (true only because of the
-  // timestamp pair in the body), line 3 is the ask. Motion is PINNED
+  // (tier 2) by ruling. Line 2 is the public match card's own line (REEL-OPEN-2,
+  // 2026-12-18); the price line is gone. Motion is PINNED
   // (FIXED_ENDCARD_MOTION in brand-motion.ts) — never a tier pool. Gold
   // accent: the verify identity carries to the same-day cut.
   verify_midday: {
     motion: 'endcard_motion_sameday.mp4',
     out: 'verify_midday_endcard.mp4',
-    lines: ['HITMASTER ZK6', 'POSTED THIS MORNING · GRADED THIS AFTERNOON', `ZK PRO READS EVERY BOARD FIRST · ${PRO_PRICE_DISPLAY_CAPS}`],
+    lines: ['HITMASTER ZK6', 'PUBLISHED FIRST. CHECKED AFTER.', ''],
     line3Accent: '#FBBF24',
   },
 

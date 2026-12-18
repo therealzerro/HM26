@@ -48,7 +48,7 @@ export const RECORD_WINDOW_DAYS = 30;
 //   [2.4–2.9]   thirty tiles appear together, DIM; range label above
 //   [2.9–5.9]   gold marks land on matched days left→right, ~0.1s apart
 //   [5.9–6.9]   (retired 9/21 — the "N OF 30 DAYS" count; beat kept as a hold)
-//   [6.9–8.4]   body line, gold, two rows:  SIX SIGNALS · GRADED THE SAME DAY / 42 STATES & PROVINCES
+//   [6.9–8.4]   body line, gold, two rows:  SIX SIGNALS A DAY. / GRADED ACROSS 42 STATES AND PROVINCES.
 //   [8.4–9.4]   hold; rightmost tile carries a faint pulse
 //   [9.4–9.8]   dissolve into the endcard
 //   [9.8–16.3]  endcard, free-tier motion set (6.5s after the dissolve)
@@ -100,14 +100,14 @@ export const RECORD_HOOK_COPY = {
 // (37 states + 5 provinces, MASTER_AUDIT STAT-01), a constant, not a stat.
 // ⚠ "POSTED BEFORE THE DRAW" is a P2 claim and ships ONLY behind the E-2
 // P2-LINT (every board in the strip pre-cutoff, asserted at render time);
-// until that lint exists the line is the "GRADED THE SAME DAY" form.
-export const RECORD_BODY_LINES = ['SIX SIGNALS · GRADED THE SAME DAY', '42 STATES & PROVINCES'] as const;
+// the line since REEL-OPEN-2 (2026-12-18) makes neither claim, nor a same-day promise.
+export const RECORD_BODY_LINES = ['SIX SIGNALS A DAY.', 'GRADED ACROSS 42 STATES AND PROVINCES.'] as const;
 /** ENG-BOARD-FREEZE-01 P2-LINT (9/21, approved): when EVERY board in the
  *  30-day window (3 scopes × 30 days) has a pre-cutoff timestamp, the body
  *  line takes this form automatically; any failure falls back to
  *  RECORD_BODY_LINES with the failing keys in a NOTE. Never an abort.
  *  2026-12-17 (CAPTION-FIX-1): "before the draw" is never said of the record (R-C, amended 12/16), so both forms read the same. */
-export const RECORD_BODY_LINES_P2 = ['SIX SIGNALS · GRADED THE SAME DAY', '42 STATES & PROVINCES'] as const;
+export const RECORD_BODY_LINES_P2 = ['SIX SIGNALS A DAY.', 'GRADED ACROSS 42 STATES AND PROVINCES.'] as const;
 /** The G4 cutoff (10:00 ET midday/allday, 18:00 ET evening). */
 export const RECORD_CUTOFF_ET_HOUR: Record<string, number> = { midday: 10, allday: 10, evening: 18 };
 

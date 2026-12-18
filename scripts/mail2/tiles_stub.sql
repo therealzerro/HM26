@@ -1,0 +1,1 @@
+ALTER TABLE public.adaptive_tracking ADD COLUMN IF NOT EXISTS energy_score int, ADD COLUMN IF NOT EXISTS signal_box real, ADD COLUMN IF NOT EXISTS signal_pburst real, ADD COLUMN IF NOT EXISTS signal_co real, ADD COLUMN IF NOT EXISTS signal_burst real;

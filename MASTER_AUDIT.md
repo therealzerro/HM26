@@ -128,6 +128,12 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### REEL-OPEN-2 — CARD WORDS AND THE SAME-DAY OPENER (Ledger 12/18 2:00 PM) — BUILT 2026-12-18 on `reel-open-2` (from `main` aa43f33)
+- **Words:** no card names a price and none promises a time of day for grading. Taken out: "RECEIPTS IN THE MORNING", "RECEIPTS AT SUNUP", "VERIFIED TOMORROW MORNING" (twice), the price line of the two covered session cards and of the same-day card. The covered session cards now say "PRO SEES THESE DIGITS BEFORE THE DRAW"; the same-day card "PUBLISHED FIRST. CHECKED AFTER."; the record body "SIX SIGNALS A DAY. / GRADED ACROSS 42 STATES AND PROVINCES."; the covered board's label "COVERED UNTIL AFTER THE DRAW". Also changed, same rule: three lines written over the results screen that said "morning".
+- **Guard:** `PROMISE_WORDS` in `endcard-config.ts`; `reel:check` fails on any card, hook or record line that holds tomorrow, morning, sunup, afternoon or "$". The old check that wanted five priced cards is gone.
+- **Same-day opener (BUG):** the 12/17 cut, built after the evening results were in, opened on an Evening-board match under "TODAY'S MIDDAY DRAWS · GRADED", because the opener took the day's first featured row whatever its board. It now takes the Midday board's best match against a midday draw (`samedayOpener`), and no evening draw is held anywhere in that reel. **No Midday-board match = no reel** (before: no match on either board). This narrows MKT-69, where an All-Day match alone was enough.
+- **Left, not changed:** the "SIX SIGNALS. EVERY MORNING." picture panel (baked artwork, also shown in the app) and the same-day reel's spoken track.
+
 ### REEL-OPEN-1 — EVERY REEL OPENS ON THE PAYOFF (Ledger 12/18 7:29, 7:31, 8:25 AM ET) — BUILT on branch `reel-open-1` (on top of `caption-fix-2`), not on `main`
 - **First frame:** board reels = the six-number board at today's redaction, with "Today's six. Posted before the draw." ("Today's six." alone unless the board was stored by 8:30 AM Eastern on its day). Verify reels = the day's best match, straight before box (`hm_best_match`, written by the renderer; the public cut shows no number and no state). Record reel = the finished 30-day strip. No presenter clip, title card, stinger or chip.
 - **The ask,** from 2.5 s to the web app beat: "Free at hitmasterzk.com"; Pro reels "Your Pro is on in the app: app.hitmasterzk.com", and the sign-in line under the Pro closing card's headline. It replaces the "WEB APP OPEN" plate.
@@ -203,6 +209,14 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **Old runner off:** `.github/workflows/reel-daily.yml` and `scripts/setup-reel-button.sh` deleted; the Admin card is hidden and `startReelRun` refuses. The deployed `reel-run` function now has no workflow to start.
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
+
+### MAIL-DESIGN-1 — SCORED TILES IN EVERY BOARD EMAIL, R1 AND R2 REBUILT (Ledger 12/18 2:40 and 2:50 PM ET) — BUILT 2026-12-18 on `mail-design-1`. LIVE on the operator's yes: migration `mail_design1_tiles` applied, `list-mail` deployed; not on main; nothing sent
+- Every board tile: place, ZK6 score, four measures as bars (letters, colours and names are the Slates card's; a test holds them equal). Covered numbers are nowhere in the HTML or the text part. Yesterday: green any order, gold exact order, a miss is the number only.
+- Scores come from a new read-only function, `list_mail_tiles` (`2026_12_18_mail_design1_tiles.sql`, service role only): the public All-Day board on the site's own release clock; `cover` = the stored board, for R1, which covers all six. A score beside another number, or a missing one, refuses the email. Without the migration board emails refuse and R1/R2 go without tiles.
+- The builder throws on "no match" and "graded the same day" (`MAIL_BANNED`). No clock time in any email. "Midday and Evening are open to Pro now" shows only when both are stored (with the clock time gone, the old guard went too).
+- Found in the pictures, not by tests: dark mode hid R1's table, P2's week rows and the upper button's words; the Free-group link stayed in R1/R2 built the live way. Fixed; the preview scripts now fail on text under 4.5:1 contrast (`scripts/mail-contrast.ts`).
+- `scripts/mail2/check.sh` printed OK after an SQL error; it now stops.
+- Not done: Outlook, Yahoo and Gmail themselves (pictures are from a browser).
 
 ### ROSTER-MAIL-1 — EMAIL TO FACEBOOK PRO SUBSCRIBERS NOT IN THE APP (Ledger 12/18 12:58 PM ET) — BUILT on `roster-mail-1` (on MAIL-2). Nothing applied, deployed or sent
 - **Who:** active roster rows whose address has no account that ever signed in; never a stopped address, never someone whose row already gives an account Pro under another address (raised by the MEMBERS-VIEW-1 session). Worked out at send time and again for each address under the cap's lock.

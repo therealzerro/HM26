@@ -91,6 +91,97 @@ var FREE_LADDER_LINES = [
   "Every state's results, and the graded record"
 ];
 
+// lib/theme/palettes.ts
+var darkColors = {
+  // Surfaces
+  background: "#0a0613",
+  bgElevated: "#120a1f",
+  card: "rgba(20,12,38,0.72)",
+  border: "rgba(255,255,255,0.08)",
+  borderMed: "rgba(255,255,255,0.16)",
+  // Text
+  text: "#ffffff",
+  textSecondary: "rgba(255,255,255,0.72)",
+  textTertiary: "rgba(255,255,255,0.45)",
+  // Signal channels — unchanged across modes for now (designed on dark, used
+  // inside dark cards even in light mode, hence the "lighter chrome + dark
+  // cards" pattern).
+  cyan: "#2bffcc",
+  rose: "#ff3d9a",
+  amber: "#ff6a2b",
+  gold: "#ffd93d",
+  purple: "#9b5bff",
+  blue: "#22a3ff",
+  BOX: "#2bffcc",
+  PBURST: "#ff3d9a",
+  CO: "#9b5bff",
+  DGC: "#ffd93d",
+  freqSignal: "#2bffcc",
+  momoSignal: "#ff3d9a",
+  patternSignal: "#9b5bff",
+  consistSignal: "#ffd93d",
+  hotStreak: "#ff6a2b",
+  brand: "#9b5bff",
+  neutralCool: "rgba(43,255,204,0.12)",
+  neutralWarm: "rgba(255,106,43,0.12)",
+  hot: "#ff3b30",
+  warm: "#ffcc00",
+  mild: "#34c759",
+  cold: "#666666",
+  success: "#34c759",
+  successLight: "rgba(52,199,89,0.12)",
+  error: "#ff3b30",
+  errorLight: "rgba(255,59,48,0.12)",
+  warning: "#ffcc00",
+  free: "#666666",
+  premium: "#ffd93d",
+  admin: "#9b5bff",
+  surface2: "#0d0820",
+  primary: "#9b5bff",
+  primaryLight: "rgba(155,91,255,0.12)",
+  surface: "#120a1f",
+  surfaceLight: "rgba(255,255,255,0.06)",
+  surfaceMuted: "rgba(255,255,255,0.04)",
+  crownGold: "#ffd93d",
+  dataBlue: "#22a3ff",
+  dataGreen: "#34c759",
+  dataYellow: "#ffd93d",
+  dataPurple: "#9b5bff",
+  orange: "#ff6a2b",
+  teal: "#2bffcc",
+  tealLight: "rgba(43,255,204,0.12)",
+  cosmic: "#9b5bff",
+  cosmicLight: "rgba(155,91,255,0.12)",
+  goldLight: "rgba(255,217,61,0.12)",
+  roseLight: "rgba(255,61,154,0.12)"
+};
+
+// lib/theme/heat.ts
+function heatTier(energy, colors) {
+  if (energy >= 90) return { key: "onfire", label: "ON FIRE", emoji: "🔥", color: colors.hot };
+  if (energy >= 80) return { key: "blazing", label: "BLAZING", emoji: "⚡", color: colors.amber };
+  if (energy >= 65) return { key: "hot", label: "HOT", emoji: "✦", color: colors.orange };
+  if (energy >= 45) return { key: "warm", label: "WARM", emoji: "◈", color: colors.gold };
+  return { key: "cool", label: "COOL", emoji: "❄", color: colors.textTertiary };
+}
+function heatColor(energy, colors) {
+  return heatTier(energy, colors).color;
+}
+
+// lib/scopeAccent.ts
+function scopeAccent(scope, colors) {
+  switch ((scope ?? "").toLowerCase()) {
+    case "midday":
+      return colors.gold;
+    case "evening":
+      return colors.purple;
+    case "allday":
+      return colors.cyan;
+    default:
+      return colors.cyan;
+  }
+}
+
 // lib/mail1.ts
 var CENTS = Math.round(PRO_PRICE_USD * 100 / 30);
 var MAIL1_TOKENS = { price: PRO_PRICE_DISPLAY, cents: String(CENTS) };
@@ -363,6 +454,15 @@ var MAIL_BANNED = [/\bno match\b/i, /graded the same day/i];
 var MEASURES = [["b", "B", "#2BFFCC", "Set history"], ["p", "P", "#FF3D9A", "Position pairs"], ["c", "C", "#9B5BFF", "Pairs together"], ["d", "D", "#FFD93D", "Draw spacing"]];
 var MATCH_GREEN = "#34C759";
 var MATCH_GOLD = "#FFD93D";
+var CARD = { radius: 14, border: 1.5, pad: 8, gap: 6, digits: 26, digitsLine: 28, digitsSpace: 1.5, small: 9, rank: 10, bar: 4 };
+var px = (c) => c[0] === "#" ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).concat(c.length > 7 ? parseInt(c.slice(7, 9), 16) / 255 : 1) : c.match(/[\d.]+/g).map(Number);
+var solid = (c, over) => {
+  const [r, g, b, a = 1] = px(c), o = px(over);
+  return "#" + [r, g, b].map((v, i) => Math.round(v * a + o[i] * (1 - a)).toString(16).padStart(2, "0")).join("").toUpperCase();
+};
+var CARD_FILL = solid(darkColors.card, darkColors.background);
+var CARD_ROOM = 40;
+var typeOf = (n) => ["", "TPL", "DBL", "SGL"][new Set(n).size];
 var SCORE_KEY = "Each number is scored on four measures, and together they make its ZK6 score.";
 var SCORE_NOTE = "The score describes how a number sits in past draws. It does not measure how likely it is to be drawn.";
 var PLACE = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
@@ -410,16 +510,29 @@ function buildMail(id, c) {
   const text = [];
   const T = (attrs, inner) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"${attrs}>${inner}</table>`;
   const rowsOf = (cells, per) => Array.from({ length: Math.ceil(cells.length / per) }, (_, r) => `<tr>${cells.slice(r * per, r * per + per).join("")}</tr>`).join("");
-  const bar = (letter, colour, v) => `<tr><td width="14" style="${mono};font-size:11px;line-height:15px;font-weight:700;color:${colour};">${letter}</td><td style="padding:0 6px 0 2px;">${T("", `<tr><td width="${v}%" bgcolor="${colour}" style="height:5px;font-size:0;line-height:0;background:${colour};">&nbsp;</td>${v < 100 ? `<td width="${100 - v}%" bgcolor="#3B3466" style="height:5px;font-size:0;line-height:0;background:#3B3466;">&nbsp;</td>` : ""}</tr>`)}</td><td width="18" align="right" style="${mono};font-size:11px;line-height:15px;font-weight:700;color:#FFFFFF;">${v}</td></tr>`;
-  const tile = (x, i, open) => `<td width="50%" valign="top" style="padding:4px;">${T(
-    ` bgcolor="#14102B" style="background:#14102B;border:1px solid #3B3466;border-radius:12px;"`,
-    `<tr><td style="padding:9px 10px 10px;">${T("", `<tr><td style="${font};font-size:13px;line-height:16px;font-weight:700;color:#FFFFFF;">${PLACE[i]}</td><td align="right" style="${font};font-size:12px;line-height:16px;font-weight:700;color:#D9D6EE;white-space:nowrap;">ZK6 <span style="color:#FFFFFF;font-size:15px;">${x.score}</span></td></tr>`)}<div style="${mono};font-size:${open ? 30 : 24}px;line-height:42px;height:42px;overflow:hidden;font-weight:700;text-align:center;color:#FFFFFF;">${open ? esc(x.n.split("").join(" ")) : "&#128274;"}</div>${T("", MEASURES.map(([k, letter, colour]) => bar(letter, colour, x[k])).join(""))}</td></tr>`
-  )}</td>`;
+  const cardMono = "font-family:'JetBrains Mono','SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace";
+  const onCard = (colour) => solid(colour, CARD_FILL);
+  const tiny = (colour, size = CARD.small) => `${cardMono};font-size:${size}px;line-height:${size + 3}px;font-weight:900;color:${colour};`;
+  const gapRow = (h) => `<div style="height:${h}px;line-height:${h}px;font-size:0;">&nbsp;</div>`;
+  const slots = (tier) => {
+    const edge = onCard(tier + "66");
+    const slot = `<td width="22" height="28" bgcolor="${darkColors.surface2}" style="box-sizing:border-box;width:22px;height:28px;background:${darkColors.surface2};border:1px solid ${edge};border-radius:5px;font-size:0;line-height:0;">&nbsp;</td><td width="5" style="width:5px;font-size:0;line-height:0;">&nbsp;</td>`;
+    return `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${slot.repeat(3)}<td width="14" valign="middle" style="width:14px;font-size:0;line-height:0;"><table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td width="4" style="width:4px;height:5px;border:2px solid ${tier};border-bottom:0;border-radius:4px 4px 0 0;font-size:0;line-height:0;">&nbsp;</td></tr></table><table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td width="12" height="8" bgcolor="${tier}" style="width:12px;height:8px;background:${tier};border-radius:2px;font-size:0;line-height:0;">&nbsp;</td></tr></table></td></tr></table>`;
+  };
+  const tile = (x, i, open, scope) => {
+    const heat = heatColor(x.score, darkColors), tier = heat[0] === "#" ? heat : onCard(heat), chip = scopeAccent(scope, darkColors), dim = onCard(darkColors.textSecondary);
+    const top = T("", `<tr><td align="left" style="${tiny(chip, CARD.rank)}"><span style="display:inline-block;padding:1px 6px;border:1px solid ${onCard(chip + "66")};border-radius:6px;background:${onCard(chip + "14")};letter-spacing:0.3px;">${PLACE[i]}</span></td><td align="right" style="${tiny(tier)}white-space:nowrap;"><span style="display:inline-block;padding:1px 6px;border:1px solid ${tier};border-radius:999px;background:${darkColors.surface2};"><span style="letter-spacing:0.8px;">ZK6</span> ${x.score}</span></td></tr>`);
+    const digits = open ? `<div style="${cardMono};font-size:${CARD.digits}px;line-height:${CARD.digitsLine}px;height:${CARD.digitsLine}px;letter-spacing:${CARD.digitsSpace}px;font-weight:900;text-align:left;white-space:nowrap;color:${tier};">${esc(x.n.split("").join(" "))}</div>` : slots(tier);
+    const set = T("", `<tr><td align="left" style="${tiny(dim)}font-weight:400;">${open ? `{${x.n.split("").sort().join(",")}}` : "{&bull;,&bull;,&bull;}"}</td><td align="right" style="${tiny(tier)}letter-spacing:1px;">${typeOf(x.n)}</td></tr>`);
+    const track = onCard(darkColors.border);
+    const bars = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;"><tr>${MEASURES.map(([k, letter, colour], m) => `<td valign="bottom" style="padding-left:${m ? 4 : 0}px;">${T("", `<tr><td align="left" style="${tiny(colour)}letter-spacing:0.4px;">${letter}</td><td align="right" style="${tiny(colour)}">${x[k]}</td></tr>`)}${gapRow(1)}${T(` bgcolor="${track}" style="background:${track};border-radius:2px;"`, `<tr>${x[k] > 0 ? `<td width="${x[k]}%" bgcolor="${colour}" style="height:${CARD.bar}px;font-size:0;line-height:0;background:${colour};border-radius:2px;">&nbsp;</td>` : ""}${x[k] < 100 ? `<td width="${100 - x[k]}%" style="height:${CARD.bar}px;font-size:0;line-height:0;">&nbsp;</td>` : ""}</tr>`)}</td>`).join("")}</tr></table>`;
+    return `<td width="50%" valign="top" style="padding:${CARD.gap / 2}px;">${T(` class="card" bgcolor="${CARD_FILL}" style="background:${CARD_FILL};border:${CARD.border}px solid ${onCard(tier + "66")};border-radius:${CARD.radius}px;border-collapse:separate;"`, `<tr><td style="padding:${CARD.pad}px;">${top}${gapRow(4)}${digits}${gapRow(4)}${set}${gapRow(CARD_ROOM)}${bars}</td></tr>`)}</td>`;
+  };
   const measured = (x) => MEASURES.map(([k, letter]) => `${letter} ${x[k]}`).join(" ");
-  const board = (xs, label, open, key = true) => {
+  const board = (xs, label, open, key = true, scope = "allday") => {
     text.push(`${label}:`, ...xs.map((x, i) => `${PLACE[i]}: ${i < open ? x.n : "covered"}, ZK6 score ${x.score} (${measured(x)})`));
     if (key) text.push(MEASURES.map((m) => `${m[1]} ${m[3]}`).join(", ") + ".", SCORE_KEY, SCORE_NOTE);
-    return T(` aria-label="${esc(label)}"`, rowsOf(xs.map((x, i) => tile(x, i, i < open)), 2)) + (key ? `<p style="margin:6px 4px 4px;${font};font-size:13px;line-height:19px;color:${INK};">${MEASURES.map((m) => `<b>${m[1]}</b>&nbsp;${esc(m[3])}`).join(" &middot; ")}</p><p style="margin:0 4px 12px;${font};font-size:13px;line-height:19px;color:${INK};">${SCORE_KEY} ${SCORE_NOTE}</p>` : '<div style="height:6px;line-height:6px;font-size:0;">&nbsp;</div>');
+    return T(` aria-label="${esc(label)}"`, rowsOf(xs.map((x, i) => tile(x, i, i < open, scope)), 2)) + (key ? `<p style="margin:6px 4px 4px;${font};font-size:13px;line-height:19px;color:${INK};">${MEASURES.map((m) => `<b>${m[1]}</b>&nbsp;${esc(m[3])}`).join(" &middot; ")}</p><p style="margin:0 4px 12px;${font};font-size:13px;line-height:19px;color:${INK};">${SCORE_KEY} ${SCORE_NOTE}</p>` : '<div style="height:6px;line-height:6px;font-size:0;">&nbsp;</div>');
   };
   const scored = (numbers, xs, what) => {
     const whole = (v) => Number.isInteger(v) && v >= 0 && v <= 100;
@@ -476,10 +589,10 @@ function buildMail(id, c) {
       html.push(stampedGrid(y, "Yesterday's six"));
     } else if (b.k === "midday") {
       const m = need(c.middayToday, "today's Midday board");
-      html.push(board(scored(m, c.scores?.midday, "the Midday board"), "Today's Midday board, now open", 6));
+      html.push(board(scored(m, c.scores?.midday, "the Midday board"), "Today's Midday board, now open", 6, true, "midday"));
     } else if (b.k === "three") {
       const t = need(c.three, "today's three boards");
-      for (const [k, v, xs] of [["All-Day", t.allday, c.scores?.allday], ["Midday", t.midday, c.scores?.midday], ["Evening", t.evening, c.scores?.evening]]) html.push(`<h3 style="margin:12px 0 6px;${font};font-size:15px;color:${INK};">${k}</h3>` + board(scored(v, xs, k), k, 6, k === "Evening"));
+      for (const [k, v, xs, at] of [["All-Day", t.allday, c.scores?.allday, "allday"], ["Midday", t.midday, c.scores?.midday, "midday"], ["Evening", t.evening, c.scores?.evening, "evening"]]) html.push(`<h3 style="margin:12px 0 6px;${font};font-size:15px;color:${INK};">${k}</h3>` + board(scored(v, xs, k), k, 6, k === "Evening", at));
     } else if (b.k === "threeYesterday") {
       const t = need(c.threeYesterday, "yesterday's three");
       for (const [k, v] of [["All-Day", t.allday], ["Midday", t.midday], ["Evening", t.evening]]) html.push(`<h3 style="margin:12px 0 6px;${font};font-size:15px;color:${INK};">${k}</h3>` + stampedGrid(v, `Yesterday's ${k}`));
@@ -528,7 +641,7 @@ function buildMail(id, c) {
   const social = (d.group === "P" || d.group === "W" ? accountsFor(true) : publicAccounts()).filter((a) => d.group !== "R" || a.url !== FREE_GROUP_URL).map((a) => `<a href="${esc(mailLink(a.url, id))}" style="color:${LINK};font-weight:600;white-space:nowrap;">${esc(a.name)}</a>`).join(" &middot; ");
   const doc = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(subject)}</title>
-<style>@media (prefers-color-scheme: dark){.paper{background:#0F0D24 !important}.ink,.ink p,.ink li,.ink h2,.ink h3,.ink .cell{color:#ECEAF8 !important}.small,.small p{color:#B9B5D6 !important}.ink a,.small a{color:#C4B5FD !important}.ink a.btn{color:${INK} !important}.door2{border-color:#ECEAF8 !important}.door2 a{color:#ECEAF8 !important}}</style></head>
+<style>body{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (prefers-color-scheme: dark){.paper{background:#0F0D24 !important}.ink,.ink p,.ink li,.ink h2,.ink h3,.ink .cell{color:#ECEAF8 !important}.small,.small p{color:#B9B5D6 !important}.ink a,.small a{color:#C4B5FD !important}.ink a.btn{color:${INK} !important}.door2{border-color:#ECEAF8 !important}.door2 a{color:#ECEAF8 !important}}</style></head>
 <body class="paper" style="margin:0;padding:0;background:${PAPER};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="paper" style="background:${PAPER};"><tr><td align="center" style="padding:0 12px 24px;">

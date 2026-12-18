@@ -196,6 +196,7 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - Found in the pictures, not by tests: dark mode hid R1's table, P2's week rows and the upper button's words; the Free-group link stayed in R1/R2 built the live way. Fixed; the preview scripts now fail on text under 4.5:1 contrast (`scripts/mail-contrast.ts`).
 - `scripts/mail2/check.sh` printed OK after an SQL error; it now stops.
 - Not done: Outlook, Yahoo and Gmail themselves (pictures are from a browser).
+- **Item 12 (Ledger 12/18 3:45 PM ET, the operator's ruling), BUILT 2026-12-18, not deployed:** the email's signal card is the app's Slates Grid card. Tier, board and measure colours are imported from `lib/theme` and `lib/scopeAccent`; sizes are held to `components/SlatePosterCard.tsx` by a test. Covered cards: three dark slots and a lock drawn from table cells. `scripts/mail-card-compare.ts` compares every word, size, spacing and colour with the live card's. Fixed height 140 (the app's card stretches to the screen). A triple reads TPL; the app's own card prints SGL for a triple (found here, not changed).
 
 ### ROSTER-MAIL-1 — EMAIL TO FACEBOOK PRO SUBSCRIBERS NOT IN THE APP (Ledger 12/18 12:58 PM ET) — BUILT on `roster-mail-1` (on MAIL-2). Nothing applied, deployed or sent
 - **Who:** active roster rows whose address has no account that ever signed in; never a stopped address, never someone whose row already gives an account Pro under another address (raised by the MEMBERS-VIEW-1 session). Worked out at send time and again for each address under the cap's lock.

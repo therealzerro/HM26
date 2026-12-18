@@ -1,5 +1,8 @@
 /** MAIL-1 (Ledger 12/15 8:16 PM): the email set, files only. Nothing sends. */
-import { buildMail, MAIL1, MAIL_BANNED, MAIL_STANDING_LINE, MATCH_GOLD, MATCH_GREEN, MEASURES, COPY_CHANGES, EMAIL_IN_LINK, type MailId } from '../lib/mail1';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { theme } from '../constants/theme';
+import { CARD, CARD_FILL, solid, buildMail, MAIL1, MAIL_BANNED, MAIL_STANDING_LINE, MATCH_GOLD, MATCH_GREEN, MEASURES, COPY_CHANGES, EMAIL_IN_LINK, type MailId } from '../lib/mail1';
 import { MAIL1_ON, pickFor, planRun, type Recipient } from '../lib/mail1Plan';
 import { lintText } from '../site/lint';
 import { lintCaption } from '../lib/social/brandLint';
@@ -71,11 +74,28 @@ describe('MAIL-1: the set', () => {
     for (const id of ['L1', 'D1', 'F1', 'R1', 'R2'] as MailId[]) {
       const m = buildMail(id, c), words = strip(m.html);
       for (const p of ['1st', '2nd', '3rd', '4th', '5th', '6th']) expect(words).toMatch(new RegExp(`${p}\\s+ZK6`));
-      for (const x of c.scores!.allday!) expect(m.html).toContain(`>${x.score}</span>`);
+      for (const x of c.scores!.allday!) expect(m.html).toContain(`>ZK6</span> ${x.score}</span>`);
       expect(m.text).toContain('does not measure how likely');
       for (const bad of [/flex|grid-template|position:|@font-face|<svg|<button/i]) expect(m.html.replace(/<style[\s\S]*?<\/style>/, '')).not.toMatch(bad);
     }
-    expect(buildMail('P1', c).html.match(/ZK6 <span/g)).toHaveLength(18);
+    expect(buildMail('P1', c).html.match(/class="card"/g)).toHaveLength(18);
+  });
+  it('MAIL-DESIGN-1 item 12: the signal card is the app\'s Slates Grid card: its sizes, its tier colours, its board colour', () => {
+    const src = readFileSync(join(__dirname, '..', 'components/SlatePosterCard.tsx'), 'utf8');
+    for (const line of [`digits: {\n    fontSize: ${CARD.digits}`, `letterSpacing: ${CARD.digitsSpace}, lineHeight: ${CARD.digitsLine}`, `comboSet: { flex: 1, fontSize: ${CARD.small}`, `signalKey: { fontSize: ${CARD.small}`, `tempNum:   { fontSize: ${CARD.small}`, `rankNum: { fontSize: ${CARD.rank}`,
+      `barTrack: { height: ${CARD.bar}`, `borderWidth: ${CARD.border},\n    padding: ${CARD.pad}`, "borderColor: borderC", "tc + '66'"]) expect(src).toContain(line);
+    expect(theme.borderRadius.lg).toBe(CARD.radius);
+    const six = ['418', '905', '273', '660', '137', '582'], at = [95, 85, 70, 50, 30, 90], xs = sampleScores(six).map((x, i) => ({ ...x, score: at[i] }));
+    const html = buildMail('F1', sampleCtx({ scores: { allday: xs } })).html;
+    const colourOf = (n: string) => new RegExp(`color:([^;]+);">${n.split('').join(' ')}<`).exec(html)![1];
+    expect(six.map(colourOf)).toEqual([darkColors.hot, darkColors.amber, darkColors.orange, darkColors.gold, solid(darkColors.textTertiary, CARD_FILL), darkColors.hot]);
+    expect(html).toContain('{1,4,8}'); expect(html).toContain('>SGL<'); expect(html).toContain('>DBL<');
+    const p1 = buildMail('P1', sampleCtx()).html.split('<h3'); expect(p1[1]).toContain(`color:${darkColors.cyan};"><span`); expect(p1[2]).toContain(`color:${darkColors.gold};"><span`); expect(p1[3]).toContain(`color:${darkColors.purple};"><span`);
+  });
+  it('MAIL-DESIGN-1 item 12: a covered card is the same card with slots, the set hidden, the type kept, and no digit anywhere', () => {
+    const c = sampleCtx(), m = buildMail('R1', c);
+    expect(m.html.match(/\{&bull;,&bull;,&bull;\}/g)).toHaveLength(6); expect(m.html).not.toMatch(/\{\d,\d,\d\}|&#128274;/); expect(m.html.match(/>(SGL|DBL|TPL)</g)).toHaveLength(6);
+    for (const n of c.today!.numbers) expect(m.html + m.text).not.toContain(`{${n.split('').sort().join(',')}}`);
   });
   it('MAIL-DESIGN-1: a score that is missing, or belongs to another number, refuses the email', () => {
     const c = sampleCtx(), six = c.today!.numbers;
@@ -86,7 +106,7 @@ describe('MAIL-1: the set', () => {
     const c = sampleCtx(), six = c.today!.numbers;
     const shown = (id: MailId) => { const m = buildMail(id, c), all = m.html + m.text; return six.filter(n => new RegExp(`(^|[^0-9#])${n}([^0-9]|$)`).test(all) || all.includes(n.split('').join(' '))); };
     expect(shown('R1')).toEqual([]); expect(shown('R2')).toEqual([six[0]]); expect(shown('L1')).toEqual([six[0]]); expect(shown('F1')).toEqual(six);
-    for (const id of ['R1', 'R2'] as MailId[]) { const m = buildMail(id, { ...c, today: undefined, scores: {} }); expect(m.html).not.toMatch(/128274|ZK6 <span/); expect(m.text).not.toContain('are waiting for you'); }
+    for (const id of ['R1', 'R2'] as MailId[]) { const m = buildMail(id, { ...c, today: undefined, scores: {} }); expect(m.html).not.toMatch(/&bull;|class="card"/); expect(m.text).not.toContain('are waiting for you'); }
   });
   it('MAIL-DESIGN-1: yesterday: green for any order, gold for exact order, each with its place; a miss is the number and no words', () => {
     const m = buildMail('F1', sampleCtx());

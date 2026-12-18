@@ -25,14 +25,15 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] ?? 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 });
 const tap = (t: string | RegExp, nth = 0) => async (p: Page) => { const x = p.getByText(t, { exact: typeof t === 'string' }).nth(nth); await x.scrollIntoViewIfNeeded(); await x.click(); await p.waitForTimeout(1200); };
+const add = async (p: Page, n: string, what: string) => { await p.getByLabel('Add a number', { exact: true }).click(); await p.getByPlaceholder('3 digits').fill(n); await p.getByLabel(what, { exact: true }).click(); await p.waitForTimeout(1200); };
 type Shot = { name: string; path: string; pro?: boolean; act?: (p: Page) => Promise<void>; full?: boolean; empty?: boolean };
 const SHOTS: Shot[] = [
   { name: '01_my_plays_free', path: '/my-plays', full: true },
   { name: '02_my_plays_pro', path: '/my-plays', pro: true, full: true },
   { name: '03_my_plays_free_empty', path: '/my-plays', empty: true, full: true },
-  { name: '04_reach_log_8th_day', path: '/my-plays', act: tap('1 older play is kept') },
-  { name: '05_track_sheet', path: '/my-plays', act: tap('Track a number') },
-  { name: '06_reach_track_4th', path: '/my-plays', act: async p => { await tap('Track a number')(p); await p.getByLabel('Number', { exact: true }).fill('904'); await tap('Track')(p); await p.waitForTimeout(600); } },
+  { name: '04_reach_log_8th_day', path: '/my-plays', act: async p => { await tap('All plays')(p); await tap('1 older play is kept')(p); } },
+  { name: '05_track_sheet', path: '/numbers', act: p => add(p, '904', 'Track it') },
+  { name: '06_reach_track_4th', path: '/my-plays', act: async p => { await add(p, '904', 'Track it'); await tap('Track')(p); await p.waitForTimeout(600); } },
   { name: '07_search_free', path: '/draws?n=580', full: true },
   { name: '08_reach_search_state', path: '/draws?n=580', act: tap('Search every state') },
   { name: '09_search_pro', path: '/draws?n=580', pro: true },

@@ -22,13 +22,17 @@ export function MemberGate({ children }: { children: React.ReactNode }) {
     return () => { live = false; };
   }, [path]);
 
+  const wasIn = useRef(false);
+  useEffect(() => { if (seen?.signedIn) wasIn.current = true; }, [seen]);
   const open = isPublicPath(path);
   // A verdict counts for the address it was reached on; "signed in" carries across addresses until re-checked.
   const verdict = seen && (seen.signedIn || seen.path === path) ? seen.signedIn : null;
 
   useEffect(() => {
     if (!open && verdict === false && typeof window !== 'undefined') {
-      window.location.replace(signInAddress(window.location.pathname + window.location.search));
+      // WEBAPP-UI-1 note 3: an address opened signed out is kept and returned to. A sign-in that ran out while the app was in use is
+      // an ordinary return: it lands on Home, not on whatever tab was open.
+      window.location.replace(wasIn.current ? '/sign-in' : signInAddress(window.location.pathname + window.location.search));
     }
   }, [open, verdict]);
 

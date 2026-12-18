@@ -12,7 +12,7 @@ import { WELCOME_BACK, WELCOME_URL } from '../constants/searchSite';
 import { theme } from '../constants/theme';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const TABS = ['Home', 'Slates', 'Results', 'Number Book', 'Profile'];
+const TABS = ['Home', 'Slates', 'Results', 'My Numbers', 'Profile'];
 
 export const FIRST_CSS = `#hmf{position:fixed;top:0;right:0;bottom:0;left:0;z-index:99;overflow-y:auto;overflow-x:hidden;background:#0A0A14;color:#F4F2FF;font:18px/28px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 #hmf *{box-sizing:border-box}#hmf p,#hmf h1{margin:0}#hmf .b{display:flex;align-items:center;background:#141228;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08)}#hmf .b a{display:flex;align-items:center;gap:10px;min-height:48px;color:#F4F2FF;font-weight:700;text-decoration:none;line-height:normal}#hmf .b img{width:36px;height:36px;border-radius:18px}

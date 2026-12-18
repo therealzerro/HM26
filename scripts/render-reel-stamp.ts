@@ -173,7 +173,7 @@ const html = `<!doctype html><html><head><style>
   .bolt { width: 26px; height: 26px; flex: none; display: block; }
 </style></head><body>
   <div class="chip">
-    <div class="eyebrow">${purpose.eyebrow}</div>
+    ${purpose.eyebrow ? `<div class="eyebrow">${purpose.eyebrow}</div>` : ''}
     <div class="date">${dateLine}</div>
     <div class="brand">${BOLT_SVG}${BRAND_STRING}</div>
   </div>

@@ -1,12 +1,23 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-18 · v7.95
+Content Agent Handoff · 2026-12-18 · v7.96
 ================================================================================
 CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
+v7.96 (2026-12-18, morning Eastern) — REEL-OPEN-1: EVERY REEL OPENS ON THE PAYOFF. ANATOMY CHANGE.
+  1. Nothing plays before the board, the match or the strip: no presenter clip, title card, stinger or corner chip. Supersedes the
+     opening rules of MKT-17, 12, 22, 66, 75, 77 and 79 and the "WEB APP OPEN" plate, while REEL_OPEN_V2 is on (the default).
+  2. Board reels say "Today's six. Posted before the draw." in the first 2.5 seconds; "Today's six." alone if the board was late.
+  3. From 2.5 seconds to the web app beat one small line asks: "Free at hitmasterzk.com", or on Pro reels "Your Pro is on in the app:
+     app.hitmasterzk.com". The Pro closing card adds the sign-in line.
+  4. "PRO ROOM ONLY · EVERY MORNING" is off the Pro stamp.
+  5. Back to the old openings: REEL_OPEN_V2=0.
+  6. Closing cards: "TAP OUR NAME · FREE BOARD PINNED" is "FREE AT HITMASTERZK.COM" on every non-Pro kind, the three public ones
+     included. "JOIN THE COMMUNITY" and "JOIN THE FREE COMMUNITY" are "CHECKED AGAINST THE DRAW RESULTS". Pro cards are unchanged.
+
 v7.95 (2026-12-18, morning Eastern) — CAPTION-FIX-2: THE FREE-WEEK CLOSING LINE IS GONE; PRO CAPTIONS TELL THE ROSTER TO SIGN IN. CAPTION CHANGE.
   1. "The free week closes ..." is off every caption, brief and Buffer text, and blocked by the lint. Supersedes v7.94 item 2.
   2. Every Pro caption ends with: "Your Pro is on in the HitMaster app. Sign in with the email on your Facebook subscription and Pro

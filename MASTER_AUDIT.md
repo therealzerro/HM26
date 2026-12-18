@@ -128,6 +128,16 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### REEL-OPEN-1 — EVERY REEL OPENS ON THE PAYOFF (Ledger 12/18 7:29, 7:31, 8:25 AM ET) — BUILT on branch `reel-open-1` (on top of `caption-fix-2`), not on `main`
+- **First frame:** board reels = the six-number board at today's redaction, with "Today's six. Posted before the draw." ("Today's six." alone unless the board was stored by 8:30 AM Eastern on its day). Verify reels = the day's best match, straight before box (`hm_best_match`, written by the renderer; the public cut shows no number and no state). Record reel = the finished 30-day strip. No presenter clip, title card, stinger or chip.
+- **The ask,** from 2.5 s to the web app beat: "Free at hitmasterzk.com"; Pro reels "Your Pro is on in the app: app.hitmasterzk.com", and the sign-in line under the Pro closing card's headline. It replaces the "WEB APP OPEN" plate.
+- **Sound:** the narration track starts at 0.0 s. The board is held as long as the voice used to lead it, so no word is lost.
+- **The closing card (Ledger 12/18 10:02 AM):** "TAP OUR NAME · FREE BOARD PINNED" is "FREE AT HITMASTERZK.COM", same size and place. It sat on five kinds (All-Day, Midday and Evening Free, verify, same-day verify) and is now on the three public kinds too, in place of "JOIN THE COMMUNITY" (All-Day public) and "JOIN THE FREE COMMUNITY" (record), whose line reads "CHECKED AGAINST THE DRAW RESULTS". Pro cards never had it: there the reel's own line gives the app's address. All eight kinds' cards rebuilt (`scripts/build-endcard.ts <kind>`).
+- **The graded board in the match reels:** "5 OF 6 LANDED · RECEIPTS BELOW" is "RECEIPTS BELOW" (it stood at 3.0 s; no count in an opening), and a miss carries no "NO MATCH" (Ledger 12/18 11:20 AM).
+- **The match count card** ("5 of 6 signals verified") and "Pro is reading these digits now" play on no kind while the switch is on.
+- **Also:** "PRO ROOM ONLY · EVERY MORNING" is off the Pro stamp (date, board and brand stay).
+- **Switch:** `REEL_OPEN_V2` (default on; `REEL_OPEN_V2=0` = the old openings). A verify body that cannot name its match opens the old way. `REEL_APP_BASE` points the two body renderers at another copy of the app. Code: `scripts/reel-open.ts`; tests `__tests__/reelOpen1.test.ts`.
+
 ### CAPTION-FIX-2 — REEL CAPTIONS REWRITTEN (Ledger 12/18 7:40 AM ET) — BUILT on branch `caption-fix-2`, not on `main`
 - **Live rows, 2026-12-18 about 8 AM ET, his yes in the session:** `marketing_reels.caption` replaced on nine rows (seven of 12/18; `verify` and `verify_public` of 12/17). No other column. Today only, the three Pro captions end with the site's address, not the app's: the published Admin's lint blocks the app address and would have disabled their send buttons.
 - **Closing line gone:** "The free week closes ..." is no longer written by any caption, brief or Buffer text; `brandLint` rule `no-week-closes` blocks it at every tier; `stripWebApp` still clears it from old saved captions. Until Admin is published, its Buffer rows and brief text still add it.

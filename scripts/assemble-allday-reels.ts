@@ -39,10 +39,12 @@ import { probeStinger, stingerAdds } from './reel-stinger';
 import { bedWindow, BED_TARGET_RMS, BED_MIX_DB, MAX_BED_CORRECTION, type BedWindow } from './reel-bed';
 import { STINGERS, STINGER_DUR, INTRO_XFADE } from './stinger-config';
 import { REEL_SCOPES, parseScopeFlag, parseVariantFlag, parseSkipVariantFlag, positionals, reelKind, bodyFile, captureModeFor, type Variant } from './reel-scopes';
+import { TEXT_FADE_DUR, TEXT_FADE_IN } from './endcard-config';
+import { REEL_OPEN_V2, ASK_FROM, boardStoredEarly, drawAsk, drawBoardLine, drawSignIn, isProKind, openLayers, type Layer, type Tier } from './reel-open';
 import { PRO_ROOM_FROM, PRO_ROOM_STAMP_EYEBROW, isSealedKind } from './pro-room-config';
 import { assertBodyDate, assertBodyRedaction, assertBodyPublic, readTriple, readHookCount } from './reel-provenance';
 import { resolveEndcard } from './reel-endcard';
-import { webLine, webLineSuffix, webTail } from './reel-web-line';
+import { webLine, webLineOn, webLineSuffix, webTail } from './reel-web-line';
 import { CHIP_LABELS } from './intro-chip-config';
 import {
   HOOK_DUR, HOOK_DISSOLVE, CTA_CUT_KINDS, CTA_BOARD_DUR, CTA_VO_LEAD, CTA_VOICE_DEFAULT, CTA_VOICE_FILES, type CtaVoice,
@@ -253,6 +255,8 @@ const ONLY_VARIANT = parseVariantFlag(process.argv);
 // MKT-94: `--skip-variant=public` = the group cuts only (the runner builds the
 // public cut afterwards, isolated). A scope with no such variant is a no-op.
 const SKIP_VARIANT = parseSkipVariantFlag(process.argv);
+// REEL-OPEN-1: may this board say "Posted before the draw."? Read once, before any encode.
+const storedEarlyP = REEL_OPEN_V2 ? boardStoredEarly(SCOPE, isoDate) : Promise.resolve(false);
 const VARIANTS = (ONLY_VARIANT ? SPEC.variants.filter(v => v === ONLY_VARIANT) : SPEC.variants).filter(v => v !== SKIP_VARIANT);
 if (VARIANTS.length === 0) {
   console.error(`ABORT: scope "${SCOPE}" declares no "${ONLY_VARIANT ?? `non-${SKIP_VARIANT}`}" variant.`);
@@ -294,6 +298,7 @@ const proSealStampPng = join(REELS, `_stamp_pro_${stamp}.png`);
 const wantsProSeal = (v: Variant): boolean => isSealedKind(reelKind(SCOPE, v)) && !CLASSIC_PRO && (FORCE_PRO_SEAL || proSealFlipped);
 if (VARIANTS.some(wantsProSeal)) sh(`npx tsx scripts/render-reel-stamp.ts pro_room ${stamp} ${SPEC.stampLabel} "${proSealStampPng}"`);
 
+void (async () => {
 for (const v of VARIANTS) {
   const kind = reelKind(SCOPE, v);
   const proSeal = wantsProSeal(v);
@@ -369,7 +374,7 @@ for (const v of VARIANTS) {
   // of aborting.
   const publicHook = bodyMode === 'public' ? join(REELS, `_hook_${kind}_${stamp}.mp4`) : null;
   let hookFailed = false;
-  if (publicHook && !process.argv.includes('--classic-open')) {
+  if (publicHook && !REEL_OPEN_V2 && !process.argv.includes('--classic-open')) {
     try {
       sh(`npx tsx scripts/render-public-hook.ts ${stamp} "${publicHook}"`);
       const count = readHookCount(publicHook);
@@ -385,8 +390,10 @@ for (const v of VARIANTS) {
   const coldOpen = bodyMode === 'public' && !hookFailed && !process.argv.includes('--classic-open');
   // MKT-77: the CTA cut opens on a hook card too — the same machinery, a
   // different card (--kind=cta: fixed copy, tier-2 lint, drop cyan).
-  const hookOpen = coldOpen || ctaCut;
-  let intro = hookOpen ? null : probeAnchorIntro(ASSETS, kind, isoDate);
+  // REEL-OPEN-1: the board is frame one. No card, presenter clip, stinger or chip on any kind.
+  const v2 = REEL_OPEN_V2;
+  const hookOpen = !v2 && (coldOpen || ctaCut);
+  let intro = hookOpen || v2 ? null : probeAnchorIntro(ASSETS, kind, isoDate);
   let dissolve = intro ? INTRO_DISSOLVE : OPEN;
   if (hookOpen) {
     const hook = join(REELS, `_hook_${kind}_${stamp}.mp4`);
@@ -406,10 +413,11 @@ for (const v of VARIANTS) {
     process.exit(1);
   }
   if (stampHook) console.log(`NOTE(${v}): STAMP HOOK (MKT-80) — board segment (${GRID_DUR}s) stamped "${PUBLIC_STAMP_HOOK_EYEBROW}", modals keep the drop stamp${STAMP_HOOK_PREVIEW ? `; PREVIEW output (live from ${PUBLIC_STAMP_HOOK_FROM})` : ''}.`);
-  const openBase = intro ? intro.dur : OPEN;
+  // The board is held as long as the voice used to lead it, so every word still fits and lands where it did.
+  const openBase = v2 ? (ctaCut ? CTA_VO_LEAD : bodyMode === 'public' ? HOOK_DUR : INTRO_VO_LEAD) : intro ? intro.dur : OPEN;
   // MKT-12: prebuilt per-variant stinger. Missing/disabled → null and the reel
   // assembles exactly as before. Crossfaded into, so it adds dur − INTRO_XFADE.
-  const sting = hookOpen ? null : probeStinger(ASSETS, kind, isoDate, FORCE_STING);
+  const sting = hookOpen || v2 ? null : probeStinger(ASSETS, kind, isoDate, FORCE_STING);
   const openDur = +(openBase + stingerAdds(sting)).toFixed(3);
   const total = +(openDur + bodyDur + CARD).toFixed(3);
   if (sting) console.log(`NOTE(${v}): stinger ${STINGERS[kind].lines[1]} — open ${openBase}s + ${stingerAdds(sting)}s = ${openDur}s, reel ${total}s.`);
@@ -532,7 +540,7 @@ for (const v of VARIANTS) {
   const out1x1 = join(REELS, `${kind}_${stamp}_1x1.mp4`);
   const sheet = join(REELS, `${kind}_${stamp}${outSuffix}_contact.png`);
 
-  if (!intro) sh(`ffmpeg -y -loglevel error -sseof -0.1 -i "${endcard}" -frames:v 1 -vf "scale=1080:1920:flags=lanczos" "${lockup}"`);
+  if (!intro && !v2) sh(`ffmpeg -y -loglevel error -sseof -0.1 -i "${endcard}" -frames:v 1 -vf "scale=1080:1920:flags=lanczos" "${lockup}"`);
 
   // MKT-22: the intro identity chip. Rendered per kind, and ONLY when an intro
   // is active — the legacy 1.2s open is a bolt still with no anchor and nothing
@@ -543,13 +551,16 @@ for (const v of VARIANTS) {
   const chipPng = intro && !hookOpen && CHIP_LABELS[kind] ? join(REELS, `_chip_${kind}_${stamp}.png`) : null;
   if (chipPng) sh(`npx tsx scripts/render-intro-chip.ts ${kind} "${chipPng}" ${stamp}`);
 
-  const wl = webLine(total, openDur + bodyDur, 6 + (sting ? 1 : 0) + (chipPng ? 1 : 0) + (stampHook ? 1 : 0), 'vid', REELS);   // null while the switch is off
+  const wl = v2 ? await boardLayers(v, kind, bodyMode === 'public' ? 1 : isProKind(kind) ? 4 : 2, total, openDur + bodyDur, 6 + (stampHook ? 1 : 0)) : webLine(total, openDur + bodyDur, 6 + (sting ? 1 : 0) + (chipPng ? 1 : 0) + (stampHook ? 1 : 0), 'vid', REELS);   // null while the switch is off
+  const stampIn = v2 ? '' : `fade=t=in:st=${+(openDur - 0.1).toFixed(2)}:d=0.45:alpha=1,`;   // on from frame one
   const msVoice = Math.round(voiceStart * 1000);
   const msBed = Math.round((voiceStart + voiceSpan) * 1000);
   const msOutro = Math.round((openDur + bodyDur) * 1000);
   sh(
     `ffmpeg -y -loglevel error ` +
-    (intro
+    (v2
+      ? `-f lavfi -t 0.1 -i anullsrc=r=48000:cl=stereo -i "${body}" -i "${endcard}" `   // [0] unused: keeps every index below
+      : intro
       ? `-i "${intro.path}" -i "${body}" -i "${endcard}" `
       : `-loop 1 -framerate 60 -t ${OPEN} -i "${lockup}" -i "${body}" -i "${endcard}" `) +
     `-i "${carrier}" -i "${endcard}" ` +
@@ -567,13 +578,13 @@ for (const v of VARIANTS) {
     (stampHook ? `-loop 1 -framerate 60 -t ${total} -i "${publicHookStampPng}" ` : ``) +
     (wl ? wl.inputs : ``) +
     `-filter_complex "` + (wl ? wl.graph : ``) +
-    (intro
+    (v2 ? `` : intro
       ? `[0:v]scale=1080:1920:flags=lanczos,format=yuv420p,setsar=1,fps=60,settb=AVTB,trim=duration=${openBase},setpts=PTS-STARTPTS[lk0];`
       : `[0:v]format=yuv420p,setsar=1,fps=60,settb=AVTB[lk0];`) +
     // Intro smoke → stinger smoke. Both are full-frame smoke but NOT the same
     // smoke (saturation 98.5 vs 119.8, different texture), so a hard cut pops —
     // hence a short dissolve rather than the butt-cut Phase 0 assumed.
-    (sting
+    (v2 ? `` : sting
       ? `[6:v]scale=1080:1920:flags=lanczos,format=yuv420p,setsar=1,fps=60,settb=AVTB,trim=duration=${STINGER_DUR},setpts=PTS-STARTPTS[stg];` +
         `[lk0][stg]xfade=transition=fade:duration=${INTRO_XFADE}:offset=${+(openBase - INTRO_XFADE).toFixed(2)}[lk];`
       : `[lk0]null[lk];`) +
@@ -581,8 +592,8 @@ for (const v of VARIANTS) {
     // covers exactly the crossfade window and real body motion starts at
     // openDur. Legacy (dissolve=OPEN, offset=0) is byte-identical to before.
     // MKT-77: the CTA cut trims the body to its grid still BEFORE the pad.
-    `[1:v]${ctaCut ? `trim=duration=${bodyDur},setpts=PTS-STARTPTS,` : ''}tpad=start_duration=${dissolve}:start_mode=clone,format=yuv420p,setsar=1,fps=60,settb=AVTB[uix];` +
-    `[lk][uix]xfade=transition=custom:expr=${EASED}:duration=${dissolve}:offset=${+(openDur - dissolve).toFixed(2)}[openbody];` +
+    `[1:v]${ctaCut ? `trim=duration=${bodyDur},setpts=PTS-STARTPTS,` : ''}tpad=start_duration=${v2 ? openDur : dissolve}:start_mode=clone,format=yuv420p,setsar=1,fps=60,settb=AVTB[${v2 ? 'openbody' : 'uix'}];` +
+    (v2 ? `` : `[lk][uix]xfade=transition=custom:expr=${EASED}:duration=${dissolve}:offset=${+(openDur - dissolve).toFixed(2)}[openbody];`) +
     `[2:v]scale=1080:1920:flags=lanczos,format=yuv420p,setsar=1,fps=60,settb=AVTB,trim=duration=${CARD},setpts=PTS-STARTPTS[cardv];` +
     `[openbody][cardv]concat=n=2:v=1:a=0[vraw];` +
     // Stamp rides the body only: in as the open dissolve settles, out before
@@ -595,9 +606,9 @@ for (const v of VARIANTS) {
     // 9/13 preview). The eyebrow snaps where the body content snaps.
     (stampHook
       ? `[5:v]format=rgba,fade=t=in:st=${(openDur + GRID_DUR).toFixed(2)}:d=0.034:alpha=1,fade=t=out:st=${(openDur + bodyDur - 0.55).toFixed(2)}:d=0.5:alpha=1[stmp];` +
-        `[${6 + (sting ? 1 : 0) + (chipPng ? 1 : 0)}:v]format=rgba,fade=t=in:st=${+(openDur - 0.1).toFixed(2)}:d=0.45:alpha=1,fade=t=out:st=${(openDur + GRID_DUR - 0.034).toFixed(3)}:d=0.034:alpha=1[hstmp];` +
+        `[${6 + (sting ? 1 : 0) + (chipPng ? 1 : 0)}:v]format=rgba,${stampIn}fade=t=out:st=${(openDur + GRID_DUR - 0.034).toFixed(3)}:d=0.034:alpha=1[hstmp];` +
         `[vraw][hstmp]overlay=0:0[vidh];[vidh][stmp]overlay=0:0,format=yuv420p[vidst];`
-      : `[5:v]format=rgba,fade=t=in:st=${+(openDur - 0.1).toFixed(2)}:d=0.45:alpha=1,fade=t=out:st=${(openDur + bodyDur - 0.55).toFixed(2)}:d=0.5:alpha=1[stmp];` +
+      : `[5:v]format=rgba,${stampIn}fade=t=out:st=${(openDur + bodyDur - 0.55).toFixed(2)}:d=0.5:alpha=1[stmp];` +
         `[vraw][stmp]overlay=0:0,format=yuv420p[vidst];`) +
     // MKT-22/MKT-35: chip rides the INTRO only — FULL OPACITY FROM FRAME ONE
     // (frame one is the thumbnail; no fade-in by ruling), out well before the
@@ -608,12 +619,12 @@ for (const v of VARIANTS) {
         `fade=t=out:st=${CHIP_OUT}:d=0.25:alpha=1[chip];` +
         `[vidst][chip]overlay=0:0,format=yuv420p[vid];`
       : `[vidst]null[vid];`) +
-    (intro
+    (intro || v2
       // Intro mode: everything positioned by adelay and amixed — intro's own
       // audio 0→openDur, VO enters at openDur−0.4, hum bed fills any VO gap,
       // endcard outro audio from the scene cut (crack stays synced).
-      ? `[0:a]atrim=0:${openBase},asetpts=PTS-STARTPTS,aresample=48000,apad=whole_dur=${openBase},` +
-        `afade=t=in:st=0:d=0.01,afade=t=out:st=${(openBase - 0.3).toFixed(2)}:d=0.3[introaud];` +
+      ? (v2 ? `` : `[0:a]atrim=0:${openBase},asetpts=PTS-STARTPTS,aresample=48000,apad=whole_dur=${openBase},` +
+        `afade=t=in:st=0:d=0.01,afade=t=out:st=${(openBase - 0.3).toFixed(2)}:d=0.3[introaud];`) +
         // Stinger keeps its own impact at its native position; it lands well
         // before the VO enters and ~22-25s clear of the endcard crack.
         (sting
@@ -631,7 +642,7 @@ for (const v of VARIANTS) {
         `[2:a]atrim=0:${CARD},asetpts=PTS-STARTPTS,aresample=48000,` +
         `afade=t=in:st=0:d=0.05,afade=t=out:st=${(CARD - 0.4).toFixed(2)}:d=0.4,` +
         `adelay=${msOutro}|${msOutro}[outroaud];` +
-        `[introaud]${sting ? '[stgaud]' : ''}${voiceOff ? '' : '[voice]'}${bedLen > 0.05 ? '[bed]' : ''}[outroaud]amix=inputs=${2 + (voiceOff ? 0 : 1) + (bedLen > 0.05 ? 1 : 0) + (sting ? 1 : 0)}:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]" `
+        `${v2 ? '' : '[introaud]'}${sting ? '[stgaud]' : ''}${voiceOff ? '' : '[voice]'}${bedLen > 0.05 ? '[bed]' : ''}[outroaud]amix=inputs=${(v2 ? 1 : 2) + (voiceOff ? 0 : 1) + (bedLen > 0.05 ? 1 : 0) + (sting ? 1 : 0)}:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]" `
       : overlap
       ? `[3:a]atrim=0:${voiceSpan},asetpts=PTS-STARTPTS,aresample=48000,` +
         `afade=t=in:st=0:d=0.01,afade=t=out:st=${(voiceSpan - 0.25).toFixed(2)}:d=0.25[voice];` +
@@ -650,10 +661,11 @@ for (const v of VARIANTS) {
     `-map "[${wl ? wl.out : 'vid'}]" -map "[a]" -t ${total} -r 60 -c:v libx264 -profile:v high -crf 18 -pix_fmt yuv420p ` +
     // MKT-77: the CTA cut records itself in the final's container (hm_cut +
     // the voice choice) so a published file can be told from a classic one.
-    `-c:a aac -ar 48000 -movflags +faststart${ctaCut || stampHook || proSeal ? '+use_metadata_tags' : ''} ` +
+    `-c:a aac -ar 48000 -movflags +faststart${v2 || ctaCut || stampHook || proSeal ? '+use_metadata_tags' : ''} ` +
     // MKT-90: the final records the seal so a published file can be told from
     // a classic-stamp one (the hm_cut / hm_stamp_hook rule).
-    (proSeal ? `-metadata hm_pro_seal="${PRO_ROOM_STAMP_EYEBROW}" ` : ``) +
+    (proSeal ? `-metadata hm_pro_seal="${PRO_ROOM_STAMP_EYEBROW || 'on'}" ` : ``) +
+    (v2 ? `-metadata hm_open="v2" ` : ``) +
     (ctaCut ? `-metadata hm_cut="cta" -metadata hm_cta_voice="${CTA_VOICE}" ` : ``) +
     // MKT-80: the final records the stamp hook so a published file can be told
     // from a classic-stamp one (same reason as hm_cut).
@@ -703,4 +715,21 @@ for (const v of VARIANTS) {
       `voice ${voiceOff ? 'none (bed)' : `${voiceStart}–${(voiceStart + voiceSpan).toFixed(2)}s`}.`,
     );
   }
+}
+})().catch(e => { console.error(String(e?.message ?? e)); process.exit(1); });
+
+/** REEL-OPEN-1: the line over the board, then the ask (in the gap under the date stamp on the board and the pick pages, lower on the closing card). */
+async function boardLayers(v: string, kind: string, tier: Tier, total: number, cardAt: number, first: number) {
+  const f = (n: string) => join(REELS, `_open_${n}_${v}_${stamp}.png`);
+  const layers: Layer[] = [{ path: await drawBoardLine(f('line'), await storedEarlyP, tier), from: 0, to: ASK_FROM }];
+  if (webLineOn()) {
+    layers.push({ path: await drawAsk(f('ask'), kind, 1284, tier), from: ASK_FROM, to: cardAt });
+    // The closing card of every other kind carries the address itself (endcard-config ENDCARD_TAP_LINE).
+    if (isProKind(kind)) {
+      layers.push({ path: await drawAsk(f('askcard'), kind, 1580, tier), from: cardAt, to: total });
+      layers.push({ path: await drawSignIn(f('signin')), from: +(cardAt + TEXT_FADE_IN).toFixed(2), to: total, fade: TEXT_FADE_DUR });   // with the card's own text
+    }
+  }
+  console.log(`NOTE(${v}): OPENS ON THE BOARD (REEL-OPEN-1), "${(await storedEarlyP) ? "Today's six. Posted before the draw." : "Today's six."}"`);
+  return openLayers(layers, first, 'vid', total);
 }

@@ -1,5 +1,7 @@
 # CONSOLE-3 D: Google Analytics in the console (PLAN ONLY, nothing built)
 
+**Way 3 was built 2026-12-18 on `console-visits` (Growth, Visits). Ways 1 and 2 are not built.**
+
 Ledger 12/17 9:45 PM: "He wants the numbers inside the console. Reading them needs a credential from Google, and the standing rule on keys holds: none made or added unless he does it himself. So write the plan, do not build it."
 
 ## What he would see (Growth, a new section "Visits")

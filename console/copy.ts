@@ -13,7 +13,7 @@ export const COPY = {
   },
   areasLabel: 'Places', areas: { today: 'Today', members: 'Members', results: 'Results', growth: 'Growth', settings: 'Settings' },
   sections: { today: 'Today', members: 'Members', requests: 'Requests', pro: 'Pro', roster: 'Roster', import: 'Import', howto: 'How to play', counts: 'Counts', visits: 'Visits', list: 'Email list', switches: 'Switches', payments: 'Payments', log: 'Log', session: 'Session' },
-  seek: { label: 'Find a member', hint: 'Email or id', go: 'Find member' },
+  seek: { label: 'Find a member', hint: 'Email or id', go: 'Find' },
   session: { title: 'This session', who: 'Signed in as', code: 'Second step', noCode: 'Not asked on this device yet.', note: 'Sign out ends this browser only. Sign me out everywhere ends every device, and the next sign-in needs a new email link and a code.' },
   importer: {
     title: 'Results import', previewOnly: 'Preview only. No result is written. Writing has its own switch.',

@@ -89,3 +89,19 @@ describe('Growth, Visits (part D, way 3)', () => {
     expect(app.match(/https?:\/\/[a-z.]*google[a-z.]*/g)).toEqual(['https://analytics.google.com']);
   });
 });
+
+describe('CONSOLE-4: friction only', () => {
+  it('Today: what needs him first, the rest in the ruled order, and no line lost', () => {
+    expect(app).toContain("[...lines.filter(l => l.state === 'check'), ...lines.filter(l => l.state !== 'check')]");
+  });
+  it('a table of counts stays a table on a phone; the member list and the log stay cards with their labels', () => {
+    const counts = app.slice(app.indexOf('async function countsTab('), app.indexOf('/** CONSOLE-3 part D, way 3'));
+    expect(counts).not.toMatch(/(?<!\w)table\(/); expect(counts.match(/tight\(/g)!.length).toBe(6);
+    expect(app).toContain('table([M.col.email, M.col.plan'); expect(app).toContain('table([G.col.at, G.col.by');
+  });
+  it('the import answer comes to the top of the screen: the count, what is missing, what is held, then the write button', () => {
+    const tab = app.slice(app.indexOf('async function importTab('), app.indexOf('// OPS-15 D2: one confirm with the count'));
+    const at = ['I.summary', 'I.missing.replace', 'list(I.held', 'I.guardOff', 'writePart(p,', 'I.byState', 'list(I.warnings', 'list(I.dropped', 'list(I.other,', 'list(I.pageOnly', "out.scrollIntoView({ block: 'start' })"].map(x => tab.indexOf(x));
+    expect(at.every(i => i > 0)).toBe(true); expect([...at].sort((a, b) => a - b)).toEqual(at);
+  });
+});

@@ -1,7 +1,8 @@
 -- ROSTER-MAIL-1 (Ledger 12/18 12:58 PM ET) and R2_finish_signin (1:10 PM ET): the two emails sent only by the operator's own press.
 -- DRAFT: not applied; applying it is the operator's own word. Needs 2026_12_18_mail2_list_mail.sql first. Then the functions list-mail and lead-unsubscribe.
 --
--- R1  Facebook Pro subscribers not in the app: an ACTIVE row of pro_subscribers whose address has no account that has ever signed in.
+-- R1  Facebook Pro subscribers not in the app: an ACTIVE row of pro_subscribers whose address has no account that has ever signed in,
+--     and whose row gives no account Pro under another address.
 --     Never churned, comped, paused or unknown.
 -- R2  Asked for a link, never signed in: an account never signed in, not blocked, not the operator's or a test one, made AND last mailed a
 --     link more than 2 hours ago. An address on the active roster is left to R1: R2 offers a free week to people who may have none to start.
@@ -29,7 +30,10 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $f$
       FROM public.pro_subscribers s WHERE s.status = 'active' ORDER BY lower(trim(s.email)), s.created_at
   ), r AS (
     SELECT x.id, x.email, x.name, false AS week FROM roster x
-     WHERE p_mail = 'R1' AND NOT EXISTS (SELECT 1 FROM auth.users u WHERE lower(trim(u.email)) = x.email AND u.last_sign_in_at IS NOT NULL)
+     WHERE p_mail = 'R1' AND NOT EXISTS (SELECT 1 FROM auth.users u WHERE lower(trim(u.email)) = x.email AND (u.last_sign_in_at IS NOT NULL OR public.is_internal_account(u.id)))
+       -- already in the app under another address: an account tied to this row, or with Pro through it (the Roster section's rule)
+       AND NOT EXISTS (SELECT 1 FROM public.member_roster_pin k JOIN auth.users u ON u.id = k.user_id WHERE k.roster_id = x.id AND u.last_sign_in_at IS NOT NULL)
+       AND NOT EXISTS (SELECT 1 FROM public.pro_entitlements e WHERE e.roster_id = x.id AND e.status = 'active' AND (e.expires_at IS NULL OR e.expires_at > now()))
     UNION ALL
     SELECT u.id, lower(trim(u.email)), NULL, coalesce((public.pro_week_window() ->> 'open')::boolean, false) AND NOT public.member_week_used(u.id) FROM auth.users u
      WHERE p_mail = 'R2' AND u.last_sign_in_at IS NULL AND u.deleted_at IS NULL AND coalesce(u.banned_until <= now(), true) AND NOT public.is_internal_account(u.id)

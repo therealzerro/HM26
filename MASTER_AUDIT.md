@@ -182,7 +182,7 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
 ### ROSTER-MAIL-1 — EMAIL TO FACEBOOK PRO SUBSCRIBERS NOT IN THE APP (Ledger 12/18 12:58 PM ET) — BUILT on `roster-mail-1` (on MAIL-2). Nothing applied, deployed or sent
-- **Who:** active roster rows whose address has no account that ever signed in; never a stopped address. Worked out at send time and again for each address under the cap's lock.
+- **Who:** active roster rows whose address has no account that ever signed in; never a stopped address, never someone whose row already gives an account Pro under another address (raised by the MEMBERS-VIEW-1 session). Worked out at send time and again for each address under the cap's lock.
 - **Limits, in the database** (`2026_12_18_roster_mail.sql`): once in 7 days, 3 in all, the shared 200 a day. The operator can start the 3 again. Checked in a throwaway database (`scripts/mail2/check.sh`).
 - **Sending:** the operator's console press only, never a trigger; needs the list mail switch on, a test to himself in the last 7 days, and the number he confirmed, which is also the most that can go.
 - **Link:** a signed token naming one send, after the #. The page's early script takes it off before the router reads the address (found by `scripts/roster-fill-check.ts`: the router otherwise wrote it back in front of the query, as in BUG-191, and the box stayed empty). The sign-in page gets the address by POST. 30 days.

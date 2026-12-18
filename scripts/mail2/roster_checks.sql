@@ -10,6 +10,11 @@ INSERT INTO web_leads (email, source_page, consent_text_version, unsubscribed_at
 INSERT INTO auth.users (email, created_at, confirmation_sent_at, banned_until, deleted_at) VALUES ('late@x.com', now() - interval '3 hours', now() - interval '3 hours', NULL, NULL), ('used@x.com', now() - interval '3 hours', NULL, NULL, NULL),
   ('fresh@x.com', now() - interval '1 hour', NULL, NULL, NULL), ('again@x.com', now() - interval '9 hours', now() - interval '1 hour', NULL, NULL), ('ban@x.com', now() - interval '9 hours', NULL, now() + interval '1 year', NULL), ('gone@x.com', now() - interval '9 hours', NULL, NULL, now()),
   ('test@x.com', now() - interval '9 hours', NULL, NULL, NULL), ('stopped@x.com', now() - interval '9 hours', NULL, NULL, NULL);
+-- already in the app under another address: tied to the row, or Pro through it; and a test account's address. None may be mailed.
+INSERT INTO pro_subscribers (email, facebook_name) VALUES ('pin@x.com','P'), ('thru@x.com','T'), ('test@x.com','Q');
+INSERT INTO auth.users (email, last_sign_in_at) VALUES ('pin-other@x.com', now()), ('thru-other@x.com', now());
+INSERT INTO member_roster_pin SELECT u.id, s.id FROM auth.users u, pro_subscribers s WHERE u.email = 'pin-other@x.com' AND s.email = 'pin@x.com';
+INSERT INTO pro_entitlements (user_id, source, starts_at, status, roster_id) SELECT u.id, 'facebook', now(), 'active', s.id FROM auth.users u, pro_subscribers s WHERE u.email = 'thru-other@x.com' AND s.email = 'thru@x.com';
 DO $$ DECLARE r text; a uuid; u uuid; b bigint; h text; d date := (now() AT TIME ZONE 'America/New_York')::date; op uuid := '00000000-0000-0000-0000-000000000001'; BEGIN
   ASSERT (SELECT string_agg(email || ':' || stand, ',' ORDER BY email) FROM press_mail_people('R1')) = 'made@x.com:go,new@x.com:go', 'who: active, never signed in, not stopped, one row per address';
   SELECT who, hash INTO a, h FROM press_mail_people('R1') WHERE email = 'new@x.com';

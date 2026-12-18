@@ -48,3 +48,15 @@ docs/private/
 
 # MKT-108 M5 member web build output
 dist-member/
+
+# Finished reels, their bodies, frames and caption sheets (Ledger 2026-12-18): never in this public repo.
+# The parts an assembly is made from (intros, stingers, end cards, music, panels, the two voice files) stay tracked.
+# npm run check:reel-files fails a commit that holds one.
+assets/marketing/*_reels/**/*.mp4
+assets/marketing/*_reels/**/*.mov
+assets/marketing/*_reels/**/*.webm
+assets/marketing/*_reels/**/*.png
+assets/marketing/*_reels/**/*.jpg
+assets/marketing/*_reels/**/*.jpeg
+assets/marketing/*_reels/**/*.pdf
+hm_captions_*

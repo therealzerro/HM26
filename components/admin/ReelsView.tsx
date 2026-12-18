@@ -37,7 +37,7 @@ import {
   shareAssetToApps, fetchAssetBlob, canWebSharePdf, webShareFile, downloadBlobWeb,
 } from '@/lib/marketingReels';
 import { Pill, SectionTitle, Card, useSt, timeAgo } from './AdminShared';
-import { fetchReelRunStatus, startReelRun, isReelRunActive, supportsMinimumDay, REEL_RUN_KINDS, type ReelRun, type ReelRunKind } from '@/lib/reelRun';
+import { REEL_RUN_BUTTON_ON, fetchReelRunStatus, startReelRun, isReelRunActive, supportsMinimumDay, REEL_RUN_KINDS, type ReelRun, type ReelRunKind } from '@/lib/reelRun';
 import { MINIMUM_DAY_DESTINATION, MINIMUM_DAY_KEY, MINIMUM_DAY_LABEL, parseMinimumSummary, type MinimumDaySummary } from '@/lib/minimumDay';
 import { buildSocialBrief, type SocialBriefData } from '@/lib/social/socialBrief';
 import { SocialBriefCard, type BriefFit } from '@/components/social/SocialBriefCard';
@@ -1504,7 +1504,7 @@ export default function ReelsView() {
         the next unposted reel opens automatically.
       </Text>
 
-      <ReelRunCard onProgress={load} />
+      {REEL_RUN_BUTTON_ON ? <ReelRunCard onProgress={load} /> : null}
 
       {reels === null && <ActivityIndicator size="small" color={colors.primary} style={{ marginTop: 30 }} />}
       {error && (

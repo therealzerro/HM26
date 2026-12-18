@@ -153,6 +153,13 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - `session-check` ALL PASS in both engines. It runs against a made-up server; the live console was not signed in to.
 
 
+### REELS-REPO-01 — NO FINISHED REEL IN THE PUBLIC REPO (Ledger 12/18 11:12 AM ET) — BUILT on `reels-not-in-repo`, not on `main`
+- **Why:** the daily routine committed finished reels, Pro ones included, to this public repo.
+- **Change:** 974 pictures and videos in the five `*_reels` folders are no longer tracked (the files stay on the machine); ignore rules; `scripts/check-reel-files.ts` in `npm run lint` and in `.githooks/pre-commit`. The two voice files in `allday_reels` stay, with every intro, stinger, end card, music and panel.
+- **Old runner off:** `.github/workflows/reel-daily.yml` and `scripts/setup-reel-button.sh` deleted; the Admin card is hidden and `startReelRun` refuses. The deployed `reel-run` function now has no workflow to start.
+- **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
+- **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
+
 ### WEBAPP-UI-1, Ledger's two changes (12/18 7:15 AM ET) — BUILT on `webapp-ui-1`, not on `main`, not published
 - **Stamps cover nothing.** In the web app the Grid stamp is a row of the tile, no longer laid over it. On a short phone screen it becomes a small stamp beside the digits (tap the tile for where it landed). Under about 600 px of height the grid scrolls; before, the tiles overlapped. The phone app and the export posters keep their centred stamp.
 - **The page link survives the state pick.** A first-time member who came from a page link picks a state and then gets that page; with no link, Home. The claim page drops its own address, so the pick never loops back.

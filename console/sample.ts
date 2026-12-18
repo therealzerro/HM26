@@ -5,7 +5,7 @@
  */
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY } from '../constants/wherePlay';
 import { SWITCHES, TYPE_ON, TYPE_OPEN } from '../supabase/functions/_shared/switches';   // sample only: the real text of each switch
-import { Refused, type WherePlayRow, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberPage, type MemberRow, type OrderRow, type PeopleFilter, type Person, type ProKind, type SupportMessage } from './types';
+import { Refused, WHO, type RosterPerson, type WherePlayRow, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberPage, type MemberRow, type OrderRow, type PeopleFilter, type Person, type ProKind, type SupportMessage } from './types';
 
 const day = 86_400_000;
 const iso = (offsetDays: number, now: number) => new Date(now + offsetDays * day).toISOString();
@@ -35,7 +35,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
   for (let i = 0; i < 53; i++) full.push({ id: i + 1, at: iso(-60 + i, now), by: 'SAMPLE00', action: ['claim_approved', 'pro_granted', 'pro_ended'][i % 3], account: member(1 + (i % 5)).account, reason: ['Facebook subscription confirmed', 'support: missed week', 'asked to stop'][i % 3], meta: {} });
   const STATES = ['FL', 'TX', 'NY', 'GA', 'PA', null], TAGS = ['fb_group', 'fb_page', 'email', null];
   const everyone = (): MemberRow[] => Array.from({ length: 64 }, (_, i) => i + 1).map(n => ({ ...member(n), joined: iso(-n * 0.9, now), seen: n % 6 === 0 ? iso(-20 - n, now) : iso(-(n % 9), now), stream: STATES[n % 6], tag: TAGS[n % 4], pro: rows.some(x => x.user === n && live(x)) }));
-  const gone = new Set<string>(), shut = new Set<string>();
+  const gone = new Set<string>(), shut = new Set<string>(), tests = new Set<string>([member(60).account]);
   const folk = (): Person[] => everyone().map((m, i) => ({ email: m.email, account: m.account, source: m.pro ? (rows.find(r => r.user === i + 1)?.source ?? 'facebook') : i % 7 === 5 ? 'trial' : null, created: m.joined,
     last_sign_in: i % 8 === 6 ? null : m.seen, never: i % 8 === 6, blocked: shut.has(m.account), state: i % 8 === 6 ? null : m.stream, tag: m.tag }));
   const count = (xs: (string | null)[], none: string): Count[] => [...xs.reduce((m, x) => m.set(x ?? none, (m.get(x ?? none) ?? 0) + 1), new Map<string, number>())].map(([key, n]) => ({ key, n })).sort((a, b) => b.n - a.n || a.key.localeCompare(b.key));
@@ -139,14 +139,23 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     // CONSOLE-2 part A: 64 invented people. The numbers follow from the rows, as on the server.
     people: async (q: string, filter: PeopleFilter, page: number) => {
       const s = q.trim().toLowerCase(), all = folk().filter(p => !gone.has(p.account));
-      const is: Record<PeopleFilter, (p: Person) => boolean> = { all: () => true, free: p => !p.source, trial: p => p.source === 'trial', pro: p => !!p.source && p.source !== 'trial', never: p => p.never, week: p => Date.parse(p.created) > now - 7 * day, blocked: p => p.blocked };
-      const hit = all.filter(p => (!s || p.email.includes(s) || p.account.toLowerCase() === s) && is[filter](p));
-      return { new_today: 2, never: all.filter(p => p.never).length, never_old: all.filter(p => p.never && Date.parse(p.created) < now - 7 * day).length, found: hit.length, page, rows: hit.slice(page * 50, page * 50 + 50) };
+      const et = (t: number) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+      // As on the server: each account gets its keys once; a count and its list read the same keys.
+      const keys = (p: Person): PeopleFilter[] => tests.has(p.account) ? ['test'] : (['all', p.never ? 'never' : 'signed', p.source ? 'pro' : p.never ? null : 'free',
+        p.source && (({ facebook: 'paying', trial: 'trial', admin: 'given', invite: 'invite' } as Record<string, PeopleFilter>)[p.source] ?? 'other'), p.source === 'trial' && Number.parseInt(p.account, 16) % 2 === 0 && 'ending',
+        et(Date.parse(p.created)) === et(now) && 'today', Date.parse(p.created) > now - 7 * day && 'week', p.blocked && 'blocked'] as (PeopleFilter | null | false)[]).filter((k): k is PeopleFilter => !!k);
+      const paid: RosterPerson[] = Array.from({ length: listed }, (_, i) => ({ email: i < 3 ? member(i + 1).email : `subscriber${i + 1}@example.com`, name: `Sample Person ${i + 1}`, since: iso(-30 - i * 3, now).slice(0, 10), account: i < 3 ? member(i + 1).account : null, came: i < 3 }));
+      const has = new Map(all.map(p => [p.account, keys(p)]));
+      const on = (r: RosterPerson): PeopleFilter[] => ['roster', r.came ? 'roster_in' : 'roster_out'];
+      const who = Object.fromEntries(WHO.map(k => [k, all.filter(p => has.get(p.account)!.includes(k)).length + paid.filter(r => on(r).includes(k)).length])) as Record<PeopleFilter, number>;
+      const hit = all.filter(p => has.get(p.account)!.includes(filter) && (!s || p.email.includes(s) || p.account.toLowerCase() === s)), rhit = paid.filter(r => on(r).includes(filter) && (!s || r.email.includes(s) || (r.name ?? '').toLowerCase().includes(s)));
+      return { who, new_today: who.today, never: who.never, never_old: all.filter(p => has.get(p.account)!.includes('never') && Date.parse(p.created) < now - 7 * day).length, found: hit.length + rhit.length, page,
+        rows: hit.slice(page * 50, page * 50 + 50), roster_rows: rhit.slice(page * 50, page * 50 + 50) };
     },
     memberPage: async (q: string): Promise<MemberPage> => {
       const s = q.trim().toLowerCase(), p = folk().find(x => !gone.has(x.account) && (x.email === s || x.account.toLowerCase() === s)); if (!p) return { found: false as const };
       const trial = p.source === 'trial';
-      return { found: true as const, account: p.account, email: p.email, internal: false, tier: p.source ? 'pro' as const : 'free' as const, pro_source: p.source, pinned: false, source: p.tag, state: p.state,
+      return { found: true as const, account: p.account, email: p.email, internal: tests.has(p.account), tier: tests.has(p.account) ? 'internal' as const : p.source ? 'pro' as const : 'free' as const, pro_source: p.source, pinned: false, source: p.tag, state: p.state,
         first_seen: p.created, last_seen: p.last_sign_in, last_sign_in: p.last_sign_in, never: p.never, blocked: p.blocked, plays: p.never ? 0 : 12, photo: !p.never,
         messages: p.never ? [] : [{ id: 2, topic: 'email_change', created_at: '2026-12-17T12:40:00Z', status: 'open' as const }],
         pro_history: p.source ? [{ id: id(900), source: p.source, status: 'active', starts_at: p.created, expires_at: trial ? iso(4, now) : null, created_at: p.created, note: null }] : [],
@@ -173,6 +182,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     supportList: async () => messages.map(m => ({ ...m })),
     supportDone: async (id: number) => { const m = messages.find(x => x.id === id && x.status === 'open'); if (!m) throw new Refused('That message is not open. Nothing was changed.', 422); m.status = 'done'; m.done_at = new Date(now).toISOString(); return { done: id }; },
     supportUndo: async (id: number) => { const m = messages.find(x => x.id === id && x.status === 'done'); if (!m) throw new Refused('That message is not done. Nothing was changed.', 422); m.status = 'open'; m.done_at = null; return { open: id }; },
+    memberTest: async (q: string, on: boolean, reason: string) => { need(reason); const a = q.toUpperCase(); if (tests.has(a) === on) throw new Refused('It is already set that way. Nothing was changed.', 422); if (on) tests.add(a); else tests.delete(a); write(on ? 'test_account_on' : 'test_account_off', a, reason, a); return { test: on }; },
     // CONSOLE-2 part B, sample: invented counts and addresses.
     todayMore: async () => ({ reels: { ready: 6, posted: 4, last_at: new Date(now - 2 * 3600e3).toISOString() }, accounts: { made: 6, came: 21 },
       waiting: [{ email: TYPO, account: member(3).account, sent_at: new Date(now - 1800e3).toISOString() }, { email: 'member4@example.com', account: member(4).account, sent_at: new Date(now - 5400e3).toISOString() }],
@@ -230,7 +240,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
           { session: 'midday' as const, rows: 34, states: 31, expected: 33, missing: ['AR', 'WI'], odd: [], last_at: t(2), graded_at: t(1.5), graded: true, grade_errors: false },
           { session: 'evening' as const, rows: 0, states: 0, expected: 38, missing: [], odd: [], last_at: null, graded_at: t(1.5), graded: false, grade_errors: false },
         ],
-        links: { today: 41, cap: 300 }, claims: 2, roster: { on_roster: 120, signed_in: 87 },
+        links: { today: 41, cap: 300 }, claims: 2, roster: { on_roster: listed, signed_in: Math.min(3, listed) },
         faults: [{ at: t(50), what: 'grading' as const, date: '2026-12-15', errors: 1, first: 'scope evening: timeout' }],
         publishes: { site: { at: t(3), status: 'completed', conclusion: 'success', sha: 'c0ffee1' }, app: { at: t(20), status: 'completed', conclusion: 'success', sha: '328746a' }, join: { at: t(20), status: 'completed', conclusion: 'success', sha: '328746a' }, behind: 3,
           good: { site: { at: t(3), status: 'completed', conclusion: 'success', sha: 'c0ffee1' }, join: { at: t(20), status: 'completed', conclusion: 'success', sha: '328746a' } },

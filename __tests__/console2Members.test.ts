@@ -65,7 +65,7 @@ describe('the console', () => {
   });
   it('the filters add up', async () => {
     const api = sampleApi(now), n = async (f: Parameters<typeof api.people>[1]) => (await api.people('', f, 0))!.found;
-    expect((await n('free')) + (await n('trial')) + (await n('pro'))).toBe(await n('all'));
+    expect((await n('signed')) + (await n('never'))).toBe(await n('all'));   // MEMBERS-VIEW-1: Pro now holds the free week; the full split is held in membersView.test.ts
   });
   it('says the two things a delete must say', () => {
     const c = read('console/copy.ts');

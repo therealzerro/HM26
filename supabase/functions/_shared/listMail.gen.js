@@ -925,6 +925,7 @@ function keyReminder(todayISO) {
   const days2 = Math.round((Date.parse(LIST_KEY_EXPIRES) - Date.parse(todayISO)) / 864e5);
   return Number.isFinite(days2) && days2 <= KEY_REMIND_DAYS ? { days: days2 } : null;
 }
+var DAILY_STARTED = false;
 var DAILY = ["2026-12-15a", "2026-12-15b", "login-2026-12-15a"];
 var NOTICE = ["join-2026-12-17a", "site-2026-12-17a", "login-2026-12-17a"];
 function consentKind(version) {
@@ -932,9 +933,10 @@ function consentKind(version) {
   return DAILY.includes(version) ? "daily" : NOTICE.includes(version) ? "notice" : null;
 }
 var days = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
-function mayMail(p, id) {
+function mayMail(p, id, started = DAILY_STARTED) {
   const k = consentKind(p.consent);
   if (!k) return "no consent sentence on file";
+  if (k === "notice" && !p.chosen && !started) return "asked only to be told when the daily email starts, and it has not started";
   if (k === "notice" && !p.chosen && !(p.ever === 0 && (id === "L1" || id === "F1"))) return "asked only to be told when it starts: one email, then their own choice";
   return null;
 }
@@ -1098,6 +1100,7 @@ function testPerson(email, kind) {
 }
 export {
   ANCHOR,
+  DAILY_STARTED,
   DAILY_SWITCH,
   DOORS,
   KEY_REMIND_DAYS,

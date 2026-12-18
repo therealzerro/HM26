@@ -4,8 +4,8 @@ import { join } from 'path';
 import { buildMail, MAIL1, MAIL_ADULT_LINE, type MailId } from '../lib/mail1';
 import { MAIL1_ON, triggersAfterHandoff, triggersAfterImport } from '../lib/mail1Plan';
 import {
-  compose, consentKind, ctxFor, DOORS, footRefusal, keyReminder, lateRefusal, LIST_KEY_EXPIRES, LIST_SENDER, LIVE_FEATURES, mayMail,
-  planFromData, sendBody, testPerson, TEST_KINDS, toRecipient, type Links, type Person, type RunData,
+  compose, consentKind, ctxFor, DAILY_STARTED, DOORS, footRefusal, keyReminder, lateRefusal, LIST_KEY_EXPIRES, LIST_SENDER, LIVE_FEATURES, mayMail,
+  planDaily, planFromData, sendBody, testPerson, TEST_KINDS, toRecipient, type Links, type Person, type RunData,
 } from '../lib/listMail';
 import { LIST_MAIL_HOST, REPLY_TO, SIGN_IN_SENDER } from '../constants/mail';
 import { CONSENTS } from '../supabase/functions/_shared/webLead';
@@ -49,10 +49,19 @@ describe('MAIL-2: who may be mailed', () => {
     expect(consentKind('made-up')).toBeNull(); expect(consentKind(null)).toBeNull(); expect(consentKind('toString')).toBeNull();
     expect(mayMail(person({ consent: 'made-up' }), 'L1')).toMatch(/no consent/);
     const n = person({ consent: 'site-2026-12-17a' });
-    expect(mayMail(n, 'L1')).toBeNull(); expect(mayMail({ ...n, member: true }, 'F1')).toBeNull();
-    expect(mayMail({ ...n, ever: 1 }, 'L2')).toMatch(/one email/); expect(mayMail(n, 'L2')).toMatch(/one email/);
+    // once a daily series has started (the last argument):
+    expect(mayMail(n, 'L1', true)).toBeNull(); expect(mayMail({ ...n, member: true }, 'F1', true)).toBeNull();
+    expect(mayMail({ ...n, ever: 1 }, 'L2', true)).toMatch(/one email/); expect(mayMail(n, 'L2', true)).toMatch(/one email/);
     expect(mayMail({ ...n, ever: 1, chosen: true }, 'L2')).toBeNull();
     expect(mayMail(person(), 'L5')).toBeNull();
+  });
+  it('L1-CONSENT-1: with only L1 on, the daily has not started, so every "tell me when it starts" sentence is skipped and every daily one is sent', () => {
+    expect(DAILY_STARTED).toBe(false);
+    const people = Object.keys(CONSENTS).map((consent, i) => person({ lead: 20 + i, consent }));
+    const p = planDaily('allday_post', '2026-12-18', data({ people }), ['L1']);
+    expect(p.sends.map(s => [s.person.consent, s.id])).toEqual([['2026-12-15a', 'L1'], ['2026-12-15b', 'L1'], ['login-2026-12-15a', 'L1']]);
+    expect(p.why['asked only to be told when the daily email starts, and it has not started']).toBe(3);
+    expect(planDaily('allday_post', '2026-12-18', data({ people: people.map(x => ({ ...x, chosen: true })) }), ['L1']).sends).toHaveLength(6);   // they chose on the settings page
   });
   it('a plan holds only people the database listed (it lists nobody who said stop), and drops a person with no consent on file', () => {
     expect(sql).toMatch(/FROM web_leads l[\s\S]*?WHERE l\.unsubscribed_at IS NULL AND \(u\.id IS NULL OR NOT public\.is_internal_account\(u\.id\)\)/);

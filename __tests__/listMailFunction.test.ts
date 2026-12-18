@@ -172,7 +172,7 @@ describe('list-mail: the operator\'s posts and imports, by switch', () => {
     rpcs.list_mail_run_data = () => runData({ people: [person(7), person(8, { consent: 'unknown' }), person(9, { consent: 'site-2026-12-17a', ever: 1 }), person(10, { member: true })] });
     const out = await run();
     expect(out).toMatchObject({ sent: 1, failed: 0, stopped: false });
-    expect(out.why).toEqual({ 'no consent sentence on file': 1, 'asked only to be told when it starts: one email, then their own choice': 1, 'F1 off': 1 });
+    expect(out.why).toEqual({ 'no consent sentence on file': 1, 'asked only to be told when the daily email starts, and it has not started': 1, 'F1 off': 1 });
     const bodies = sentTo().map(c => JSON.parse(String(c.init.body)));
     expect(bodies.map(b => b.to)).toEqual([[{ email: 'p7@example.com' }]]);
     expect(bodies[0].headers['List-Unsubscribe']).toMatch(/^<https:\/\/proj\.supabase\.co\/functions\/v1\/lead-unsubscribe\?t=7\.[A-Za-z0-9_-]{43}>$/);

@@ -64,9 +64,12 @@ export function keyReminder(todayISO: string): { days: number } | null {
 
 /**
  * What the sentence under the form promised. 'daily' = one email a day. 'notice' = "we'll write when the daily board email starts":
- * ONE email, the first, until the person picks daily or weekly on the settings page. Unknown sentence = no mail.
- * LEDGER CHECK: the 'notice' reading is the cautious one.
+ * nothing at all until it does start (DAILY_STARTED), then ONE email, the first, until the person picks daily or weekly on the
+ * settings page. Unknown sentence = no mail.
+ * L1-CONSENT-1 (Ledger 12/18 5:00 PM): L1 goes once and no daily email follows it, so L1 is not the email the 'notice' sentence named.
  */
+/** Turns true only with a daily series switched on (L2 onward approved). Until then the 'notice' group gets no list email. */
+export const DAILY_STARTED = false;
 const DAILY: readonly string[] = ['2026-12-15a', '2026-12-15b', 'login-2026-12-15a'];
 const NOTICE: readonly string[] = ['join-2026-12-17a', 'site-2026-12-17a', 'login-2026-12-17a'];
 export function consentKind(version: string | null | undefined): 'daily' | 'notice' | null {
@@ -91,9 +94,10 @@ export interface RunData {
 
 const days = (a: string, b: string) => Math.round((Date.parse(a) - Date.parse(b)) / 86_400_000);
 /** Why this person gets no email at all, or null. Said without the address. */
-export function mayMail(p: Person, id: MailId): string | null {
+export function mayMail(p: Person, id: MailId, started: boolean = DAILY_STARTED): string | null {
   const k = consentKind(p.consent);
   if (!k) return 'no consent sentence on file';
+  if (k === 'notice' && !p.chosen && !started) return 'asked only to be told when the daily email starts, and it has not started';
   if (k === 'notice' && !p.chosen && !(p.ever === 0 && (id === 'L1' || id === 'F1'))) return 'asked only to be told when it starts: one email, then their own choice';
   return null;
 }

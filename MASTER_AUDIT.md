@@ -195,6 +195,10 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### L1-CONSENT-1 — L1 SKIPS PEOPLE WHO ONLY ASKED TO BE TOLD WHEN THE DAILY EMAIL STARTS (Ledger 12/18 5:00 PM ET) — BUILT 2026-12-18 on `l1-consent-1`; `list-mail` not deployed
+
+`mayMail` let a 'notice' consent (the three 2026-12-17a sentences) receive L1 as its one email. L1 goes once and no daily series follows, so that is not the email the sentence named. New `DAILY_STARTED = false` in `lib/listMail.ts`: that group gets no list email until a daily series is approved or the person picks on the settings page. The 2026-12-15 sentences promise a daily email and cover L1. Sentences, dates and unpublished drafts: `docs/L1_CONSENT_1.md`. OPEN: the live privacy text says "No email is sent yet", untrue from the first L1; the `LIST_MAIL_LIVE` drafts are out of date (sender, link tag) and must not be switched on as they are.
+
 ### MAIL-SWITCHES-1 — LIST MAIL, L1 AND F1, EACH BEHIND ITS OWN SWITCH (Ledger 12/18 4:25 PM ET) — BUILT 2026-12-18 on `mail-switches-1`; migration not applied, nothing deployed, every switch off
 - **Found:** the `list_mail` switch could not be turned on at all (its launch check was fixed to FAIL), and its card said it started the daily email. So R1 and R2 could not be sent either.
 - Now `list_mail` only opens the two "Send to them" cards (check: the operator's own test of R1 and of R2 in the last 7 days). `mail_l1` and `mail_f1` are new, off, and also need `list_mail` on and their own test.

@@ -24,6 +24,7 @@
  *          · plays (WEB-2 section 4) · where_play · where_play_set { url, words, on, paid, reason } (LAUNCH-1 7b: the one "Where to play" link; the link and the
  *            words are checked here by _shared/wherePlay.ts, and the https and own-domain rules again in the database)
  *          · people { q, filter, page } · member_signout · member_block { on } · member_pro_give { until, kind } (CONSOLE-2 part A) · member_test { on } (MEMBERS-VIEW-1)
+ *          · reels { day } · reel_posted { id, on } (CONSOLE-REELS-1 A: the reels made on a day; marks one posted with the time, or takes that back)
  *          · member_link · member_email { next } · member_erase { email } · unfinished_erase { count, confirm }: their own handler, because each
  *            also asks the sign-in or the storage service. The two deletes need an authenticator code typed in the last two minutes.
  * Logs: account id and action only. Never an email.
@@ -321,6 +322,9 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
   result_find: b => (typeof b.stream === 'string' && /^[A-Za-z,]{2,12}$/.test(b.stream) && typeof b.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.date)
     ? ['console_result_find', { p_stream: b.stream, p_date: b.date }] : null),
   import_stored: b => (typeof b.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? ['console_import_stored', { p_date: b.date }] : null),
+  // CONSOLE-REELS-1 A: one day's reels as stored, and posted or not. The captions and file names are never logged.
+  reels: b => (b.day === null || (typeof b.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.day)) ? ['console_reels', { p_day: b.day }] : null),
+  reel_posted: b => (typeof b.id === 'string' && /^[0-9a-f-]{36}$/.test(b.id) && typeof b.on === 'boolean' ? ['console_reel_posted', { p_id: b.id, p_on: b.on }] : null),
   plays: () => ['console_plays', {}],   // WEB-2 section 4: plays logged and matched per day; no member detail
   invites: () => ['console_invites', {}],   // CTA-2 item 9: counts only
   where_play: () => ['console_where_to_play', {}],
@@ -377,7 +381,7 @@ Deno.serve(async (req: Request) => {
   if (!res.ok) {
     const said = (() => { try { return JSON.parse(text) as { code?: string; message?: string }; } catch { return {}; } })();
     // The funnel and the link count are later migrations: until each is applied the MEMBERS tab still opens, and says it is not counted yet.
-    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week' || body!.action === 'today_more' || body!.action === 'import_more' || body!.action === 'import_preview_log')) return json(200, null);
+    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'reels' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week' || body!.action === 'today_more' || body!.action === 'import_more' || body!.action === 'import_preview_log')) return json(200, null);
     if (said.code === '42501') { console.warn(`[console-pro] ${user.id}: not an operator (${body!.action})`); return json(403, { error: 'closed' }); }
     console.error(`[console-pro] ${user.id}: ${body!.action} refused (${res.status})`);
     // P0001 = a rule the function states in plain words ("A reason is required."): safe to show the operator.

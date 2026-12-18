@@ -12,7 +12,7 @@ import { FB_SITE_LINK_LIVE, JOIN_HOST, JOIN_LINK_LIVE } from '../constants/searc
 import { parseSubscriberEmailExport } from '../lib/subscriberEmailParser';
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY, WHERE_PLAY_URL_MAX, WHERE_PLAY_WORDS_MAX } from '../constants/wherePlay';
 import { COPY as C } from './copy';
-import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type ListMail, type PressKind, type LogRow, type OrderRow, type Overview, type ImportMore, type People, type PeopleFilter, type ProKind, type SupportMessage, type SwitchRow, type TodayMore } from './types';
+import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type ListMail, type PressKind, type Reel, type LogRow, type OrderRow, type Overview, type ImportMore, type People, type PeopleFilter, type ProKind, type SupportMessage, type SwitchRow, type TodayMore } from './types';
 import { sampleApi } from './sample';
 import { faultWords, lastFaults, todayLines, todayStamp, todaySummary } from './today';
 import { likelyTypo } from './typo';
@@ -179,6 +179,51 @@ async function visitsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
         h('p', { class: 'fine' }, V.proNote)),
       h('section', null, h('h2', null, V.days), dayTable(days)),
     ] : [h('section', null, h('p', { class: 'empty' }, V.off))]));
+}
+
+/** CONSOLE-REELS-1 part A: the reels made on one day. Plays and downloads the stored file, copies the caption as stored, marks it posted. It posts nothing. */
+async function reelsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
+  const R = C.reels;
+  const draw = async (day: string | null): Promise<void> => {
+    const got = await load(() => api.reels(day).then(d => ({ d })), host, onClosed); if (!got) return;
+    const d = got.d;
+    if (!d) { host.replaceChildren(h('section', null, h('h2', null, R.title), h('p', { class: 'empty' }, R.off))); return; }
+    const total = h('p', { class: 'totals', role: 'status' });
+    const tally = () => { total.textContent = R.count.replace('{posted}', String(d.reels.filter(r => r.posted_at).length)).replace('{n}', String(d.reels.length)); };
+    const pick = field(R.day, { type: 'date', value: d.day, ...(d.days.length ? { min: d.days[d.days.length - 1], max: d.days[0] > d.day ? d.days[0] : d.day } : {}) });
+    pick.i.addEventListener('change', () => { if (/^\d{4}-\d{2}-\d{2}$/.test(pick.i.value)) void draw(pick.i.value); });
+    const group = (g: keyof typeof R.group) => { const mine = d.reels.filter(r => reelRoom(r.kind) === g); return mine.length > 0 && h('section', null, h('h2', null, R.group[g]), h('div', { class: 'reels' }, ...mine.map(r => reelCard(api, r, tally)))); };
+    tally();
+    host.replaceChildren(h('section', null, h('h2', null, R.title), h('p', { class: 'fine' }, R.help), h('form', { class: 'find' }, pick.el), d.reels.length ? total : h('p', { class: 'empty' }, R.none),
+      d.pdf && h('p', null, h('a', { class: 'out', href: api.reelFile(d.pdf), target: '_blank', rel: 'noopener noreferrer' }, R.pdf))), ...(['pro', 'free', 'public'] as const).map(group).filter((x): x is HTMLElement => !!x));
+  };
+  await draw(null);
+}
+const reelRoom = (kind: string): 'pro' | 'free' | 'public' => (kind.endsWith('_pro') ? 'pro' : kind.endsWith('_public') ? 'public' : 'free');
+function reelCard(api: ConsoleApi, r: Reel, tally: () => void): HTMLElement {
+  const R = C.reels, said = h('p', { class: 'said', role: 'status' }), state = h('p', { class: 'state' }), act = h('div', { class: 'act' });
+  const at = (iso: string) => todayStamp(iso);
+  const copy = (label: string, text: string) => { const b = button(label, () => { void navigator.clipboard.writeText(text).then(() => { b.textContent = R.copied; setTimeout(() => { b.textContent = label; }, 2000); }, () => { said.textContent = R.copyFailed; }); }); return b; };
+  const paint = () => {
+    state.textContent = r.status === 'archived' ? (r.posted_at ? R.oldPosted.replace('{at}', at(r.posted_at)) : R.old) : r.posted_at ? R.posted.replace('{at}', at(r.posted_at)) : R.ready;
+    state.className = 'state' + (r.posted_at ? ' done' : '');
+    act.replaceChildren(...(r.status === 'archived' ? [] : [r.status === 'posted' ? button(R.undo, undo) : mark()]));
+    tally();
+  };
+  const mark = () => { const b = button(R.mark, async () => {
+    b.disabled = true; said.textContent = R.marking;
+    try { Object.assign(r, await api.reelPosted(r.id, true)); said.textContent = ''; paint(); } catch (e) { said.textContent = e instanceof Refused ? e.message : C.failed; b.disabled = false; }
+  }, 'primary'); return b; };
+  const undo = () => act.replaceChildren(confirmBox({ title: R.undoAsk, help: [R.undoHelp], go: R.undoGo, run: async () => { Object.assign(r, await api.reelPosted(r.id, false)); return R.undone; } }, paint, line => { said.textContent = line; paint(); }));
+  const name = R.kind[r.kind] ?? r.kind, file = r.video && r.video.split('/').pop()!, src = r.video ? api.reelFile(r.video) : '';
+  const film = src ? h('video', { src: src + '#t=0.1', controls: '', playsinline: '', preload: 'metadata', 'aria-label': name }) : h('p', { class: 'nofilm fine' }, R.gone);
+  film.addEventListener('error', () => { film.replaceWith(h('p', { class: 'nofilm fine' }, R.noPlay)); });
+  paint();
+  return h('article', { class: 'reel', 'data-kind': r.kind }, film, h('div', { class: 'reel-side' },
+    h('h3', null, name), h('p', { class: 'fine' }, `${when(r.date + 'T12:00:00Z')}${r.seconds ? ` · ${Math.round(r.seconds)} s` : ''}`), state,
+    src && h('a', { class: 'btn', href: api.reelFile(r.video!, file!), download: file! }, R.download),
+    copy(r.caption_pro !== null ? R.copyFree : R.copy, r.caption), r.caption_pro !== null && copy(R.copyPro, r.caption_pro), act, said),
+    h('details', null, h('summary', null, R.words), h('p', { class: 'msg-body' }, r.caption), r.caption_pro !== null && h('p', { class: 'msg-body' }, R.group.pro + ':\n' + r.caption_pro)));
 }
 
 /** PRO-WEEK-1: Pro weeks started, ended, still running and become paid Pro (roster match), by day. Counts only. */
@@ -579,7 +624,7 @@ async function todayTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
   // CONSOLE-3: what he does every day, one tap from the first screen. A path with nothing waiting is not shown; the import always is.
   const path = (label: string, n: number | null, on: () => void) => { const b = button('', on, n ? 'need' : ''); b.replaceChildren(h('span', null, label), n ? h('span', { class: 'count' }, String(n)) : ''); return b; };
   const fast = h('div', { class: 'fast' }, !!more?.unread && path(T.fast.requests, more.unread, () => nav.go('requests')), !!t.claims && path(T.fast.claims, t.claims, () => nav.go('pro')),
-    !!more?.waiting.length && path(T.fast.waiting, more.waiting.length, () => nav.go('list', { card: 'R2' })), path(T.fast.import, null, () => nav.go('import')));
+    !!more?.waiting.length && path(T.fast.waiting, more.waiting.length, () => nav.go('list', { card: 'R2' })), path(T.fast.import, null, () => nav.go('import')), path(T.fast.reels, null, () => nav.go('reels')));
   host.replaceChildren(h('section', { class: 'today' }, h('h2', null, T.title), h('p', { class: 'answer ' + (sum.fine ? 'fine-day' : 'needs'), role: 'status' }, sum.said),
     // MEMBERS-VIEW-1: who we have, in one line; each opens its list. Left out until the count is there.
     !!got.who && h('div', { class: 'who-line' }, ...(Object.keys(W.today) as (keyof typeof W.today)[]).map(k => { const b = button('', () => nav.go('members', { filter: k }), 'link'); b.replaceChildren(h('b', null, got.who![k].toLocaleString('en-US')), ' ' + W.today[k]); return b; })), fast, more === undefined && h('p', { class: 'said' }, T.moreFailed),
@@ -782,7 +827,7 @@ async function proWeekCard(api: ConsoleApi, again: () => void): Promise<HTMLElem
     h('p', { class: 'fine' }, W.reads), change, slot);
 }
 
-const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void, nav: Nav, arg?: NavArg) => Promise<void>> = { today: todayTab, requests: requestsTab, import: importTab, switches: switchesTab, pro: proTab, members: membersTab, counts: countsTab, visits: visitsTab, roster: rosterTab, list: listTab, log: (a, b, c) => logTab(a, b, c), payments: paymentsTab, howto: howtoTab };
+const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void, nav: Nav, arg?: NavArg) => Promise<void>> = { today: todayTab, requests: requestsTab, import: importTab, switches: switchesTab, pro: proTab, members: membersTab, counts: countsTab, visits: visitsTab, reels: reelsTab, roster: rosterTab, list: listTab, log: (a, b, c) => logTab(a, b, c), payments: paymentsTab, howto: howtoTab };
 /** CONSOLE-3: the five places. Line pictures drawn here: the page may load no picture file but its own mark. */
 const ICON: Record<Area, string> = {
   today: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',

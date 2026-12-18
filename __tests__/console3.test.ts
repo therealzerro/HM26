@@ -83,7 +83,7 @@ describe('Growth, Visits (part D, way 3)', () => {
     expect(visitSteps([]).map(s => s.share)).toEqual(['', '', '', '']);
   });
   it('one door to the report, told nothing about where it was opened; it reads what Today reads and nothing else', () => {
-    const tab = app.slice(app.indexOf('async function visitsTab('), app.indexOf('/** PRO-WEEK-1: Pro weeks started, ended,'));
+    const tab = app.slice(app.indexOf('async function visitsTab('), app.indexOf('/** CONSOLE-REELS-1 part A'));
     expect(tab).toContain("href: 'https://analytics.google.com/analytics/web/', target: '_blank', rel: 'noopener noreferrer'");
     expect([...tab.matchAll(/\bapi\.(\w+)/g)].map(m => m[1])).toEqual(['todayMore']);
     expect(app.match(/https?:\/\/[a-z.]*google[a-z.]*/g)).toEqual(['https://analytics.google.com']);

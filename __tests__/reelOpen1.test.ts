@@ -61,4 +61,8 @@ describe('REEL-OPEN-1', () => {
     const words = [ENDCARD_TAP_LINE, ...Object.values(ENDCARDS).flatMap(c => c.lines)].join('\n');
     expect(words).not.toMatch(/TAP OUR NAME|PINNED|JOIN THE/i);
   });
+  it('the graded board shows no count of matches, and no word on a miss', () => {
+    const board = src('render-verify-slate.ts').replace(/^\s*(\*|\/\/).*$/gm, '');
+    expect(board).not.toMatch(/LANDED ·|>NO MATCH</); expect(board).toContain("labels.foot ?? 'RECEIPTS BELOW'");
+  });
 });

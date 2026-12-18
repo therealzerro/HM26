@@ -191,6 +191,6 @@ void basename;
 async function recordLayers(first: number) {
   if (!webLineOn()) return null;
   const f = join(REELS, `_open_ask_${stamp}.png`);
-  return openLayers([{ path: await drawAsk(f, RECORD_KIND, 1540, 1), from: ASK_FROM, to: total }], first, 'v', total);
+  return openLayers([{ path: await drawAsk(f, RECORD_KIND, 1540, 1), from: ASK_FROM, to: cardAt }], first, 'v', total);
 }
 })().catch(e => { console.error(String(e?.message ?? e)); process.exit(1); });

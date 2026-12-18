@@ -1,9 +1,10 @@
 /** REEL-OPEN-1 (Ledger 12/18): the payoff is frame one, the ask comes at 2.5 s, and the old opening is one switch away. */
 import fs from 'fs';
 import path from 'path';
-import { ASK_FROM, OPEN_WORDS, REEL_OPEN_V2, askFor, openLayers, storedEarly, tileWords } from '../scripts/reel-open';
+import { ASK_FROM, OPEN_WORDS, REEL_OPEN_V2, askFor, isProKind, openLayers, storedEarly, tileWords } from '../scripts/reel-open';
 import { bestTagArgs, parseBest } from '../scripts/reel-provenance';
 import { lintCaption } from '@/lib/social/brandLint';
+import { ENDCARDS, ENDCARD_TAP_KINDS, ENDCARD_TAP_LINE } from '../scripts/endcard-config';
 import { PRO_ROOM_STAMP_EYEBROW } from '../scripts/pro-room-config';
 
 const src = (f: string) => fs.readFileSync(path.join(__dirname, '..', 'scripts', f), 'utf8');
@@ -52,4 +53,12 @@ describe('REEL-OPEN-1', () => {
   });
   it('the "every morning" stamp line is gone', () => { expect(PRO_ROOM_STAMP_EYEBROW).toBe(''); });
   it('all three assemblers use the switch', () => { for (const f of ['assemble-allday-reels.ts', 'assemble-verification-reel.ts', 'assemble-record-reel.ts']) expect(src(f)).toContain('REEL_OPEN_V2'); });
+  it('the closing card of every non-Pro kind carries our address; none sends a viewer to the Facebook Page or a pinned post', () => {
+    expect(ENDCARD_TAP_LINE).toBe('FREE AT HITMASTERZK.COM');
+    for (const k of ['allday_free', 'midday_free', 'evening_free', 'verify', 'verify_midday', 'allday_public', 'verify_public', 'record_public']) expect(ENDCARD_TAP_KINDS).toContain(k);
+    expect(ENDCARD_TAP_KINDS.filter(isProKind)).toEqual([]);
+    for (const t of [1, 2] as const) expect(blocked(ENDCARD_TAP_LINE, t)).toEqual([]);
+    const words = [ENDCARD_TAP_LINE, ...Object.values(ENDCARDS).flatMap(c => c.lines)].join('\n');
+    expect(words).not.toMatch(/TAP OUR NAME|PINNED|JOIN THE/i);
+  });
 });

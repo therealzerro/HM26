@@ -39,7 +39,8 @@ import { probeStinger, stingerAdds } from './reel-stinger';
 import { bedWindow, BED_TARGET_RMS, BED_MIX_DB, MAX_BED_CORRECTION, type BedWindow } from './reel-bed';
 import { STINGERS, STINGER_DUR, INTRO_XFADE } from './stinger-config';
 import { REEL_SCOPES, parseScopeFlag, parseVariantFlag, parseSkipVariantFlag, positionals, reelKind, bodyFile, captureModeFor, type Variant } from './reel-scopes';
-import { REEL_OPEN_V2, ASK_FROM, boardStoredEarly, drawAsk, drawBoardLine, drawSignIn, isProKind, openLayers, type Tier } from './reel-open';
+import { TEXT_FADE_DUR, TEXT_FADE_IN } from './endcard-config';
+import { REEL_OPEN_V2, ASK_FROM, boardStoredEarly, drawAsk, drawBoardLine, drawSignIn, isProKind, openLayers, type Layer, type Tier } from './reel-open';
 import { PRO_ROOM_FROM, PRO_ROOM_STAMP_EYEBROW, isSealedKind } from './pro-room-config';
 import { assertBodyDate, assertBodyRedaction, assertBodyPublic, readTriple, readHookCount } from './reel-provenance';
 import { resolveEndcard } from './reel-endcard';
@@ -720,11 +721,14 @@ for (const v of VARIANTS) {
 /** REEL-OPEN-1: the line over the board, then the ask (in the gap under the date stamp on the board and the pick pages, lower on the closing card). */
 async function boardLayers(v: string, kind: string, tier: Tier, total: number, cardAt: number, first: number) {
   const f = (n: string) => join(REELS, `_open_${n}_${v}_${stamp}.png`);
-  const layers = [{ path: await drawBoardLine(f('line'), await storedEarlyP, tier), from: 0, to: ASK_FROM }];
+  const layers: Layer[] = [{ path: await drawBoardLine(f('line'), await storedEarlyP, tier), from: 0, to: ASK_FROM }];
   if (webLineOn()) {
     layers.push({ path: await drawAsk(f('ask'), kind, 1284, tier), from: ASK_FROM, to: cardAt });
-    layers.push({ path: await drawAsk(f('askcard'), kind, isProKind(kind) ? 1580 : 1540, tier), from: cardAt, to: total });
-    if (isProKind(kind)) layers.push({ path: await drawSignIn(f('signin')), from: +(cardAt + 4.4).toFixed(2), to: total });   // with the card's own text
+    // The closing card of every other kind carries the address itself (endcard-config ENDCARD_TAP_LINE).
+    if (isProKind(kind)) {
+      layers.push({ path: await drawAsk(f('askcard'), kind, 1580, tier), from: cardAt, to: total });
+      layers.push({ path: await drawSignIn(f('signin')), from: +(cardAt + TEXT_FADE_IN).toFixed(2), to: total, fade: TEXT_FADE_DUR });   // with the card's own text
+    }
   }
   console.log(`NOTE(${v}): OPENS ON THE BOARD (REEL-OPEN-1), "${(await storedEarlyP) ? "Today's six. Posted before the draw." : "Today's six."}"`);
   return openLayers(layers, first, 'vid', total);

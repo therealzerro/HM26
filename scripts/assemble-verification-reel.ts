@@ -511,7 +511,6 @@ async function verifyLayers(first: number) {
   return openLayers([
     { path: await drawAsk(f('ask_board'), KIND, 300, tier), from: ASK_FROM, to: ledger },
     { path: await drawAsk(f('ask'), KIND, 1462, tier, true), from: ledger, to: card },
-    { path: await drawAsk(f('askcard'), KIND, 1540, tier), from: card, to: total },
   ], first, 'v', total);
 }
 })().catch(e => { console.error(String(e?.message ?? e)); process.exit(1); });

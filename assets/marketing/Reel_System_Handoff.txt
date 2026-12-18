@@ -15,6 +15,8 @@ v7.96 (2026-12-18, morning Eastern) — REEL-OPEN-1: EVERY REEL OPENS ON THE PAY
      app.hitmasterzk.com". The Pro closing card adds the sign-in line.
   4. "PRO ROOM ONLY · EVERY MORNING" is off the Pro stamp.
   5. Back to the old openings: REEL_OPEN_V2=0.
+  6. Closing cards: "TAP OUR NAME · FREE BOARD PINNED" is "FREE AT HITMASTERZK.COM" on every non-Pro kind, the three public ones
+     included. "JOIN THE COMMUNITY" and "JOIN THE FREE COMMUNITY" are "CHECKED AGAINST THE DRAW RESULTS". Pro cards are unchanged.
 
 v7.95 (2026-12-18, morning Eastern) — CAPTION-FIX-2: THE FREE-WEEK CLOSING LINE IS GONE; PRO CAPTIONS TELL THE ROSTER TO SIGN IN. CAPTION CHANGE.
   1. "The free week closes ..." is off every caption, brief and Buffer text, and blocked by the lint. Supersedes v7.94 item 2.

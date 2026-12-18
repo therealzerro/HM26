@@ -462,6 +462,21 @@ var MAIL1 = [
     ],
     button: ["Open the app", "signIn"],
     after: [`If you see Free after you sign in, tap "I subscribed on Facebook" in your account and we'll match it by hand.`, "Nothing changes with your subscription. It stays on Facebook."]
+  },
+  // R2 (Ledger 12/18 1:10 PM): asked for a sign-in link and never signed in. The free-week line shows only while this person can still start it.
+  {
+    id: "R2",
+    group: "R",
+    subject: "Finish signing in to HitMaster",
+    pre: "Here's a fresh start.",
+    blocks: [
+      { k: "p", t: "Hi there," },
+      { k: "p", t: "You asked to sign in to HitMaster, but the link didn't get used. Links can arrive late with some email providers, so here's a fresh start." },
+      { k: "p", t: "Tap the button and we'll send a new sign-in link to this address." },
+      { k: "p", t: "Inside: today's six, every state's results, and your own record." },
+      { k: "p", t: "§PROWEEK 7 days of Pro free. No card. Ends by itself." }
+    ],
+    button: ["Sign me in", "signIn"]
   }
 ];
 var MAIL_ADULT_LINE = "18 and over.";
@@ -599,7 +614,7 @@ function buildMail(id, c) {
   }
   const button = tok(!hasState && d.stateFallback?.button ? d.stateFallback.button : d.button[0]);
   const second = d.second ? tok(d.second[0]) : null;
-  const social = (d.group === "P" || d.group === "W" || d.group === "R" ? accountsFor(true) : publicAccounts()).map((a) => `<a href="${esc(mailLink(a.url, id))}" style="color:${LINK};font-weight:600;white-space:nowrap;">${esc(a.name)}</a>`).join(" &middot; ");
+  const social = (d.group === "P" || d.group === "W" || d.id === "R1" ? accountsFor(true) : publicAccounts()).map((a) => `<a href="${esc(mailLink(a.url, id))}" style="color:${LINK};font-weight:600;white-space:nowrap;">${esc(a.name)}</a>`).join(" &middot; ");
   const doc = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(subject)}</title>
 <style>@media (prefers-color-scheme: dark){.paper{background:#0F0D24 !important}.ink,.ink p,.ink li,.ink h2,.ink h3,.ink td{color:#ECEAF8 !important}.small,.small p{color:#B9B5D6 !important}.ink a,.small a{color:#C4B5FD !important}.door2{border-color:#ECEAF8 !important}.door2 a{color:#ECEAF8 !important}}</style></head>
@@ -823,16 +838,17 @@ var LIST_SENDER = `board@${LIST_MAIL_HOST}`;
 var TRIGGERS = ["pro_post", "allday_post", "evening_import", "sunday_import"];
 var LIVE_FEATURES = ["tracking", "search_all"];
 var TEST_KINDS = ["L1", "F1"];
-var ROSTER_MAIL = "R1";
+var PRESS_MAILS = ["R1", "R2"];
 function firstName(full) {
   const w = (full ?? "").normalize("NFC").trim().split(/\s+/)[0] ?? "";
   return /^\p{L}[\p{L}'\u2019-]{1,19}$/u.test(w) && !/^(mr|mrs|ms|dr|the|facebook|hitmaster|unknown|user|member)$/i.test(w) ? w.charAt(0).toUpperCase() + w.slice(1) : null;
 }
-function composeRoster(name, day, links, postalAddress) {
-  const ctx = { ...ctxFor(testPerson("", ROSTER_MAIL), { today: day }, links, postalAddress), firstName: firstName(name) };
+function composePress(id, p, day, links, postalAddress) {
+  if (!PRESS_MAILS.includes(id)) return { refusal: "not one of the two" };
+  const ctx = { ...ctxFor(testPerson("", id), { today: day }, links, postalAddress), firstName: firstName(p.name), proWeekOpen: p.week === true };
   let mail;
   try {
-    mail = buildMail(ROSTER_MAIL, ctx);
+    mail = buildMail(id, ctx);
   } catch (e) {
     return { refusal: e.message.replace(/^MAIL-1 \w+: /, "") };
   }
@@ -1025,11 +1041,11 @@ export {
   LIST_SENDER,
   LIVE_FEATURES,
   MAIL1_ON,
-  ROSTER_MAIL,
+  PRESS_MAILS,
   TEST_KINDS,
   TRIGGERS,
   compose,
-  composeRoster,
+  composePress,
   consentKind,
   ctxFor,
   firstName,

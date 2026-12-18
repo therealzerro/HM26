@@ -31,17 +31,20 @@ export const LIVE_FEATURES: readonly MailFeature[] = ['tracking', 'search_all'];
 export const TEST_KINDS: readonly MailId[] = ['L1', 'F1'];
 
 /** ROSTER-MAIL-1: the email to Facebook Pro subscribers who have not signed in to the app. Sent only by the operator's own press, never by a trigger. */
-export const ROSTER_MAIL: MailId = 'R1';
-export interface RosterPerson { roster_id: string; email: string; name: string | null; stand: 'go' | 'wait' | 'done' }
+/** R2 (1:10 PM): the same, for accounts that asked for a link and never signed in. */
+export const PRESS_MAILS: readonly MailId[] = ['R1', 'R2'];
+/** A row of public.press_mail_people. `week` = this person can still start the free week now. */
+export interface PressPerson { who: string; email: string; name: string | null; stand: 'go' | 'wait' | 'done'; week: boolean }
 /** The first name as the roster holds it, or null ("Hi there,") for anything that does not read as one: a page name, an initial, an address. */
 export function firstName(full: string | null | undefined): string | null {
   const w = (full ?? '').normalize('NFC').trim().split(/\s+/)[0] ?? '';
   return /^\p{L}[\p{L}'\u2019-]{1,19}$/u.test(w) && !/^(mr|mrs|ms|dr|the|facebook|hitmaster|unknown|user|member)$/i.test(w) ? w.charAt(0).toUpperCase() + w.slice(1) : null;
 }
-export function composeRoster(name: string | null, day: string, links: Links, postalAddress: string): { mail: Mail } | { refusal: string } {
-  const ctx = { ...ctxFor(testPerson('', ROSTER_MAIL), { today: day }, links, postalAddress), firstName: firstName(name) };
+export function composePress(id: MailId, p: { name: string | null; week: boolean }, day: string, links: Links, postalAddress: string): { mail: Mail } | { refusal: string } {
+  if (!PRESS_MAILS.includes(id)) return { refusal: 'not one of the two' };
+  const ctx = { ...ctxFor(testPerson('', id), { today: day }, links, postalAddress), firstName: firstName(p.name), proWeekOpen: p.week === true };
   let mail: Mail;
-  try { mail = buildMail(ROSTER_MAIL, ctx); } catch (e) { return { refusal: (e as Error).message.replace(/^MAIL-1 \w+: /, '') }; }
+  try { mail = buildMail(id, ctx); } catch (e) { return { refusal: (e as Error).message.replace(/^MAIL-1 \w+: /, '') }; }
   const no = footRefusal(mail, links, postalAddress);
   return no ? { refusal: no } : { mail };
 }

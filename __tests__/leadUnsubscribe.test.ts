@@ -83,11 +83,11 @@ describe('the function file', () => {
     expect(settings.indexOf("rpc('web_lead_cadence'")).toBeGreaterThan(settings.indexOf("return page(200, settingsPage('ask', token ?? '', s));"));
     // The one thing a GET may write is the day of a click (MAIL-2). One fetch in the file: the database call.
     expect((code.match(/fetch\(/g) ?? []).length).toBe(1);
-    expect([...code.matchAll(/rpc\('([a-z_]+)'/g)].map(m => m[1]).sort()).toEqual(['roster_mail_address', 'roster_mail_stop', 'web_lead_cadence', 'web_lead_clicked', 'web_lead_setting']);
+    expect([...code.matchAll(/rpc\('([a-z_]+)'/g)].map(m => m[1]).sort()).toEqual(['press_mail_address', 'press_mail_stop', 'web_lead_cadence', 'web_lead_clicked', 'web_lead_setting']);
     // ROSTER-MAIL-1: its GETs return before its one change, and the address is answered to a POST from the app only.
     const roster = code.slice(code.indexOf("if (token?.startsWith('R.')) {"), code.indexOf('const id = await readLeadToken'));
-    expect(roster.indexOf("rpc('roster_mail_stop'")).toBeGreaterThan(roster.indexOf("if (req.method === 'GET') return page(200, rosterPage('ask', token));"));
-    expect(roster.indexOf("rpc('roster_mail_address'")).toBeGreaterThan(roster.indexOf("if (req.method !== 'POST' || !APP_ORIGINS.includes(origin) || sendId === null) return said(400, null);"));
+    expect(roster.indexOf("rpc('press_mail_stop'")).toBeGreaterThan(roster.indexOf("if (req.method === 'GET') return page(200, rosterPage('ask', token));"));
+    expect(roster.indexOf("rpc('press_mail_address'")).toBeGreaterThan(roster.indexOf("if (req.method !== 'POST' || !APP_ORIGINS.includes(origin) || sendId === null) return said(400, null);"));
   });
   it('checks the signed link before the database is touched, and refuses every call without the secret', () => {
     expect(code).toMatch(/LINK_SECRET\.length < MIN_SECRET\) return page\(503/);

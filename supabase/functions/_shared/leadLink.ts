@@ -145,8 +145,8 @@ export async function readRosterToken(token: string | null | undefined, secret: 
   for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ (m[2].charCodeAt(i) || 0);
   return diff === 0 ? id : null;
 }
-export const ROSTER_STOP_COPY = { sub: 'One tap and it stops. Your Pro subscription does not change.' } as const;
+export const ROSTER_STOP_COPY = { sub: 'One tap and it stops. Your Pro subscription does not change.', subR2: 'One tap and it stops. You can still sign in any time.' } as const;
 /** The same page, without "Delete my address": this address is on the subscription record, not on our list. */
-export function rosterPage(kind: 'ask' | 'unsubscribed', token: string): string {
-  return unsubPage(kind, token).replace(/<form[^>]*><input type="hidden" name="action" value="delete">[\s\S]*?<\/form>/, '').replace(esc(UNSUB_COPY.askSub), esc(ROSTER_STOP_COPY.sub));
+export function rosterPage(kind: 'ask' | 'unsubscribed', token: string, mail: string | null = 'R1'): string {
+  return unsubPage(kind, token).replace(/<form[^>]*><input type="hidden" name="action" value="delete">[\s\S]*?<\/form>/, '').replace(esc(UNSUB_COPY.askSub), esc(mail === 'R2' ? ROSTER_STOP_COPY.subR2 : ROSTER_STOP_COPY.sub));
 }

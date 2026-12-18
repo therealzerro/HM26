@@ -6,7 +6,7 @@
 import { chromium } from 'playwright';
 import { mkdirSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { compose, composeRoster, type Person, type RunData } from '../lib/listMail';
+import { compose, composePress, type Person, type RunData } from '../lib/listMail';
 import { goLink, leadLink, settingsLink, settingsPage } from '../supabase/functions/_shared/leadLink';
 
 const BASE = 'https://example.supabase.co/functions/v1/lead-unsubscribe', TOKEN = '16.' + 'a'.repeat(43);
@@ -23,7 +23,7 @@ const data: RunData = { today: '2026-12-18', board: ['418', '905', '273', '660',
   const anchor = readFileSync(join(__dirname, '..', 'site', 'assets', 'anchor.jpg'));
   const mails = ([['L1', person({})], ['F1', person({ member: true, home: 'FL' })]] as const).map(([id, p]) => { const m = compose(p, id, data, links, '100 Sample Street, Sample City, ST 00000'); if (!('mail' in m)) throw new Error(`${id}: ${m.refusal}`); return m.mail; });
   // ROSTER-MAIL-1: with a name and without one.
-  if (process.argv.includes('--roster')) { mails.length = 0; for (const [tag, name] of [['R1', 'Ann Sample'], ['R1_no_name', null]] as const) { const m = composeRoster(name, data.today, links, '100 Sample Street, Sample City, ST 00000'); if (!('mail' in m)) throw new Error(m.refusal); mails.push({ ...m.mail, id: tag as 'R1' }); } }
+  if (process.argv.includes('--roster')) { mails.length = 0; for (const [tag, name] of [['R1', 'Ann Sample'], ['R1_no_name', null], ['R2', 'week'], ['R2_no_week', null]] as const) { const m = composePress(tag.slice(0, 2) as 'R1', { name, week: name === 'week' }, data.today, links, '100 Sample Street, Sample City, ST 00000'); if (!('mail' in m)) throw new Error(m.refusal); mails.push({ ...m.mail, id: tag as 'R1' }); } }
   const browser = await chromium.launch(); let n = 0;
   for (const scheme of ['light', 'dark'] as const) for (const width of [390, 600]) {
     const ctx = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme });

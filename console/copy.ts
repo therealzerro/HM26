@@ -243,8 +243,9 @@ export const COPY = {
       testSent: 'Sent: "{subject}". Check your inbox.', testNot: 'Not sent: {why}.',
     },
     // ROSTER-MAIL-1 (Ledger 12/18 12:58 PM ET).
-    roster: {
-      title: 'Roster: Pro members not in the app yet', off: 'Not here yet: its migration is not applied, or the list email function is not deployed.',
+    press: {
+      title: { R1: 'Roster: Pro members not in the app yet', R2: 'Asked for a link, never signed in' },
+      who: { R1: 'Active Facebook Pro members whose email has never signed in.', R2: 'Asked more than 2 hours ago. Blocked, unsubscribed and test addresses are left out. Facebook Pro members get the card above instead.' }, open: 'Email them', off: 'Not here yet: its migration is not applied, or the list email function is not deployed.',
       go: 'would get it now', wait: 'had it in the last 7 days', done: 'had it 3 times', last: 'Last sent {when}.', never: 'Not sent yet.',
       rule: 'One address gets it at most once in 7 days and 3 times in all. It stops once they sign in or unsubscribe.',
       cap: 'These count toward the 200 list emails a day. Left today: {n}.',

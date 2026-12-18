@@ -3,6 +3,8 @@
 export interface Claim { id: string; created_at: string; email: string; account: string; name?: string | null; row?: 'email' | 'name' | 'none' }
 /** LAUNCH-1 6: counts for the operator's screen only, and the live key of the claim link. */
 export interface Roster { on_roster: number; signed_in: number; not_yet: number; claims_no_row: number; in_grace: number; uploaded_at: string | null; key: string | null; key_made_at: string | null; by_day: Count[] }
+/** The two emails sent only by the operator's press: R1 roster not in the app, R2 asked for a link and never signed in. */
+export type PressKind = 'R1' | 'R2';
 export interface RosterRow { email: string; date: string; name: string }
 export interface RosterLook { applied: boolean; listed: number; joining: number; staying: number; leaving: number }
 export interface ActiveRow { id: string; email: string; account: string; source: string; starts_at: string; expires_at: string | null; linked: boolean; note: string | null }
@@ -91,7 +93,7 @@ export interface ListMail {
   off?: boolean; today?: string; cap?: number; sent?: number; tests?: number | string[]; failed?: number; refused?: number; stops?: number; on_list?: number; weekly?: number;
   by_kind?: Record<string, number>; days?: { day: string; sent: number; refused: number }[];
   /** ROSTER-MAIL-1. null = its migration is not applied. Counts only. */
-  roster?: { go: number; wait: number; done: number; left_today: number; last_at: string | null; tested: boolean } | null;
+  press?: Record<PressKind, { go: number; wait: number; done: number; left_today: number; last_at: string | null; tested: boolean }> | null;
   ready: { key: boolean; postal: boolean; links: boolean }; on: Record<string, boolean>; switch_on?: boolean; sender?: string; key_expires?: string; key_reminder?: { days: number } | null;
 }
 export interface Leads { total: number; on_list: number; unsubscribed: number; members: number; by_day: Count[]; by_stream: Count[]; by_page: Count[]; by_tag: Count[] }
@@ -158,9 +160,9 @@ export interface ConsoleApi {
   /** One email to the signed-in operator's own address. The call names no address. */
   listMailTest(kind: string): Promise<{ sent: boolean; why: string; subject?: string }>;
   /** ROSTER-MAIL-1. `expect` = the number the operator confirmed; the server never sends to more. */
-  rosterTest(): Promise<{ sent: boolean; why: string; subject?: string }>;
-  rosterSend(expect: number): Promise<{ sent: number; failed: number; stopped: boolean; why: Record<string, number>; report: string[] }>;
-  rosterReset(): Promise<void>;
+  pressTest(kind: PressKind): Promise<{ sent: boolean; why: string; subject?: string }>;
+  pressSend(kind: PressKind, expect: number): Promise<{ sent: number; failed: number; stopped: boolean; why: Record<string, number>; report: string[] }>;
+  pressReset(kind: PressKind): Promise<void>;
   /** The hook at the end of a results import. Best effort; answers the function's own report lines. */
   listMailRun(trigger: string): Promise<string[]>;
   log(before: number | null): Promise<LogRow[]>;

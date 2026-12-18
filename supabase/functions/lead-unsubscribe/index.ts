@@ -59,18 +59,18 @@ Deno.serve(async (req: Request) => {
     if (q.get('p') === 'address') {
       const said = (status: number, email: string | null) => new Response(JSON.stringify({ email }), { status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
       if (req.method !== 'POST' || !APP_ORIGINS.includes(origin) || sendId === null) return said(400, null);
-      const res = await rpc('roster_mail_address', { p_send: sendId });
+      const res = await rpc('press_mail_address', { p_send: sendId });
       const email = res?.ok ? await res.json().catch(() => null) as string | null : null;
       return said(200, typeof email === 'string' ? email : null);   // never logged
     }
     if (sendId === null) return page(400, unsubPage('bad'));
     if (go !== null) {
-      const to = req.method === 'GET' && go === 'signIn' ? goTarget(DOORS, go, 'R1') : null;
+      const to = req.method === 'GET' && go === 'signIn' ? goTarget(DOORS, go, q.get('m') === 'R2' ? 'R2' : 'R1') : null;
       if (!to) return page(400, unsubPage('bad'));
       return new Response(null, { status: 302, headers: { Location: `${to}&mode=signin#r=${token}`, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
     }
-    if (req.method === 'GET') return page(200, rosterPage('ask', token));   // a GET changes nothing
-    const res = await rpc('roster_mail_stop', { p_send: sendId });
+    if (req.method === 'GET') return page(200, rosterPage('ask', token, q.get('m')));   // a GET changes nothing
+    const res = await rpc('press_mail_stop', { p_send: sendId });
     if (!res || !res.ok) { console.error(`[lead-unsubscribe] roster stop: database refused (${res?.status ?? 'no answer'})`); return page(500, unsubPage('failed', token)); }
     console.log('[lead-unsubscribe] roster stop: done');
     return page(200, rosterPage('unsubscribed', token));

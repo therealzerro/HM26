@@ -47,7 +47,7 @@ describe('MAIL-DELAY-1: a used or expired link, one tap to a new one', () => {
   const store = new Map<string, string>();
   beforeAll(() => { (globalThis as unknown as { window: unknown }).window = { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) } }; });
   afterAll(() => { delete (globalThis as unknown as { window?: unknown }).window; });
-  it('the address asked with is kept on this browser for three days, longer than the link's 24 hours, and cleared at sign-in', () => {
+  it('the address asked with is kept on this browser for three days, longer than the 24 hours a link lives, and cleared at sign-in', () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { askedAddress, forgetAsked, rememberAsked } = require('../lib/webMember') as typeof import('../lib/webMember');
     expect(askedAddress()).toBeNull();

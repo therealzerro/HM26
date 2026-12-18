@@ -104,7 +104,7 @@ export function HomeGraded({ today, pro, weekUsed, boards, matches, now }: { tod
     <View testID="home-graded" style={{ gap: 12, borderRadius: 16, borderWidth: 1.5, borderColor: colors.premium + '88', backgroundColor: colors.surface, padding: 12, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
       <View style={{ gap: 4 }}>
         <Text accessibilityRole="header" aria-level={2} style={{ fontSize: 19, lineHeight: 25, fontWeight: '900', color: colors.text }}>{card.title}</Text>
-        <Text style={small}>{card.sub}</Text>
+        <Text style={small}>{card.sub.replace('Pick 3', 'Pick\u00a03')}</Text>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{card.tiles.map((t, i) => <Tile key={i} t={t} triple={tripled.has(t.digits)} />)}</View>
       {card.tiles.some(t => tripled.has(t.digits)) ? <TripleLegend label={TRIPLE_COPY.number} /> : null}

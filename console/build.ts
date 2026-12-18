@@ -5,6 +5,7 @@
  * It publishes nothing. The build stops if the script holds a member-screen marker, a service key name, or (in a
  * live build) any sample account.
  */
+import { createHash } from 'crypto';
 import { buildSync } from 'esbuild';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
@@ -30,12 +31,15 @@ const banned = ['Number Book', 'Pattern Explorer', 'Budget Planner', 'service_ro
 const hit = banned.filter(b => js.includes(b));
 if (hit.length) { console.error('console build stopped: the script holds ' + hit.join(', ')); process.exit(1); }
 
+// Each file's address carries its own fingerprint, so a new page can never run with an older style sheet or script (Ledger 12/18 1:45 AM).
+const css = readFileSync(join(__dirname, 'console.css'), 'utf8');
+const v = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 8);
 writeFileSync(join(out, 'index.html'), `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>Operator console</title>
-<link rel="stylesheet" href="console.css"></head><body><div id="app"></div><script src="console.js"></script></body></html>
+<link rel="stylesheet" href="console.css?v=${v(css)}"></head><body><div id="app"></div><script src="console.js?v=${v(js)}"></script></body></html>
 `);
-writeFileSync(join(out, 'console.css'), readFileSync(join(__dirname, 'console.css'), 'utf8'));
+writeFileSync(join(out, 'console.css'), css);
 const check = sample ? '' : ' https://challenges.cloudflare.com';
 const connect = sample ? "'none'" : new URL(url).origin;
 writeFileSync(join(out, '_headers'), `/*

@@ -65,6 +65,11 @@ describe('CONSOLE-3: the sheet', () => {
     expect(css).toMatch(/@media \(min-width:820px\)\{\s*\.frame\{display:grid;grid-template-columns:var\(--rail\) minmax\(0,1fr\)/);
     expect(css).not.toMatch(/nav[^{]*\{[^}]*overflow-x:auto/);
   });
+  it('the bar clears the home-bar area, and a new page cannot run with an older style sheet or script', () => {
+    expect(css).toMatch(/\.rail\{[^}]*padding-bottom:var\(--safe\)/); expect(css).toContain('--safe:env(safe-area-inset-bottom,0px)');
+    const build = read('console/build.ts');
+    expect(build).toContain('href="console.css?v=${v(css)}"'); expect(build).toContain('src="console.js?v=${v(js)}"'); expect(build).toContain('Cache-Control: no-store');
+  });
   it('the console still carries no analytics tag (part D is a plan)', () => {
     expect(app).not.toMatch(/gtag|googletagmanager|google-analytics/); expect(read('console/build.ts')).toContain("'googletagmanager', 'google-analytics'");
   });

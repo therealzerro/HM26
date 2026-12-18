@@ -128,6 +128,14 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### CONSOLE-3 follow-up — THE FIVE AREAS ON THE VISIBLE SCREEN (Ledger 12/18 1:40 and 1:45 AM) — BUILT 2026-12-18 on `console-3b`, not on `main`
+
+The operator reported no menu after the publish, then reported seeing it. **The missing menu was not reproduced.** Checked and tightened:
+- **Bar pinned:** `position:fixed; bottom:0`, not at the end of the page. `scripts/console-visible.ts` (new) pictures the window only and checks each of the five buttons is inside it, uncovered and answers a tap, at the top and at the end of the page: 360, 390, 430 (short and full window), 768, 820, 1024 (portrait and landscape), Chrome and Safari's engine, 12 of 12 each. The toolbars are stood in for by a shorter window; a real iPhone was not used.
+- **Home-bar area:** the bar had no allowance for it. Now `viewport-fit=cover` with `env(safe-area-inset-*)` padding. The engines here report 0 for those, so this is held by rule, not seen.
+- **Old files after a deploy:** every file was already `no-store`. The style sheet and script now also carry their own fingerprint in the address, so a page loaded while a deploy is landing cannot mix old and new. A tab left open keeps its old page until reloaded.
+- `session-check` ALL PASS in both engines. It runs against a made-up server; the live console was not signed in to.
+
 ### CONSOLE-3 — THE CONSOLE REDESIGN (Ledger 12/17 9:45 PM and 9:50 PM) — BUILT 2026-12-18 on `console-3`, not on `main`, nothing published
 
 Layout and looks only. No action, server check, second step or fresh-code rule changed; the shell calls the server for nothing (held by test).

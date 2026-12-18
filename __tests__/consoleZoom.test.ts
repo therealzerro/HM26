@@ -24,7 +24,7 @@ describe('console fields never make an iPhone zoom', () => {
   });
   test('the page keeps the plain viewport line: zoom by hand stays allowed', () => {
     const build = readFileSync(join(__dirname, '..', 'console', 'build.ts'), 'utf8');
-    expect(build).toContain('<meta name="viewport" content="width=device-width,initial-scale=1">');
+    expect(build).toContain('<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">');
     expect(build).not.toMatch(/user-scalable|maximum-scale/);
   });
 });

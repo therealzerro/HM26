@@ -270,7 +270,7 @@ function PublishInner({ initialPreset, onPresetConsumed }: PublishInnerProps) {
       session: cnt === 'slate_drop' ? sess : undefined,
     };
     // The offer line follows the same window the site reads; asked at each build, so a closed window drops it at once.
-    if (cnt === 'brief' && FB_SITE_LINK_LIVE && srf !== 'pro') { const w = await fetchProWeek(); data.proWeekOpen = w.open; data.weekCloses = w.closes; }
+    if (cnt === 'brief' && FB_SITE_LINK_LIVE && srf !== 'pro') { const w = await fetchProWeek(); data.proWeekOpen = w.open; }
     if (cnt === 'report_card' || cnt === 'brief') {
       const yesterday = getYesterdayET();
       const rc = await fetchReportCardData(yesterday);

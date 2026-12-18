@@ -3,7 +3,7 @@
 // must stay tier-2 clean with the Pro link substituted, carry the link, and
 // never leak a literal token when publish-reels has no URL to substitute.
 import { buildReelCaption, samedayProCta, PRO_URL_TOKEN, type SamedayCtx } from '../scripts/reel-captions';
-import { SOCIAL_PRO_URL, PRO_PRICE_DISPLAY } from '../constants/proOffer';
+import { SOCIAL_PRO_URL } from '../constants/proOffer';
 import { lintCaption } from '../lib/social/brandLint';
 
 const URL = SOCIAL_PRO_URL;
@@ -39,7 +39,7 @@ describe('MKT-89 same-day verify Pro CTA', () => {
     for (const sd of CTXS) {
       const text = sub(buildReelCaption('verify_midday', '2026-10-16', null, sd), '');
       expect(text).not.toContain('{pro_url}');
-      expect(text).toContain(PRO_PRICE_DISPLAY);
+      expect(text).not.toMatch(/\$/);   // CAPTION-FIX-2: no price on a Free caption
     }
   });
   test('the straight-day escalation names the board honestly', () => {
@@ -48,17 +48,12 @@ describe('MKT-89 same-day verify Pro CTA', () => {
     expect(samedayProCta({ elapsed: '1h', straights: 0, straightBoard: null })).not.toMatch(/exact order/);
     expect(samedayProCta(null)).toContain(PRO_URL_TOKEN);
   });
-  test('MKT-89b: multiple straights read as number words in the lead and the CTA, never digits', () => {
-    const two = buildReelCaption('verify_midday', '2026-10-16', null, { elapsed: '1h', straights: 2, straightBoard: 'both' });
-    expect(two.startsWith('STRAIGHT MATCH ×2 ⚡ Two exact orders, one on each of this morning\'s boards')).toBe(true);
-    expect(two).toMatch(/Two exact orders today, one on each board/);
-    expect(samedayProCta({ elapsed: '1h', straights: 2, straightBoard: 'midday' })).toMatch(/^Two exact orders on one board/);
-    expect(samedayProCta({ elapsed: '1h', straights: 3, straightBoard: 'allday' })).toMatch(/^Three exact orders on this morning's All-Day board/);
-    expect(samedayProCta({ elapsed: '1h', straights: 3, straightBoard: 'both' })).toMatch(/^Three exact orders today, across both boards/);
+  test('CAPTION-FIX-2: several straights are named without a count, in words or digits', () => {
     for (const sd of CTXS) if (sd && sd.straights > 1) {
-      const t = samedayProCta(sd);
-      expect(t).not.toMatch(/\b\d+ exact orders/);
-      expect((t.match(/\p{Extended_Pictographic}/gu) ?? []).length).toBe(0);
+      const t = buildReelCaption('verify_midday', '2026-10-16', null, sd);
+      expect(t.startsWith('STRAIGHT MATCHES ⚡ Exact orders, ')).toBe(true);
+      expect(t).not.toMatch(/×\d|\b(?:two|three|four|five|six|\d+) (?:dead-on |exact )/i);
+      expect((samedayProCta(sd).match(/\p{Extended_Pictographic}/gu) ?? []).length).toBe(0);
     }
   });
 });

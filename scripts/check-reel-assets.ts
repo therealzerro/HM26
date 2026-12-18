@@ -1075,7 +1075,7 @@ function checkOneStinger(variant: string, cfg: (typeof STINGERS)[string], file: 
 // the free room's full board).
 function checkProRoom(): void {
   const lint = lintProRoomStrings();
-  if (lint.ok) add('PASS', 'pro-room', `seal "${PRO_ROOM_STAMP_EYEBROW}" · brand line "${PRO_BOARD_BRAND_LINE}" · caption line — tier-4 lint clean; live from ${PRO_ROOM_FROM}`);
+  if (lint.ok) add('PASS', 'pro-room', `seal "${PRO_ROOM_STAMP_EYEBROW}" · brand line "${PRO_BOARD_BRAND_LINE}" — tier-4 lint clean; live from ${PRO_ROOM_FROM}`);
   else add('FAIL', 'pro-room', `string lint: ${lint.problems.join(' · ')}`);
   for (const k of SEALED_KINDS) {
     if (!/^PRO ROOM · /.test(CHIP_LABELS[k]?.text ?? '')) add('FAIL', `${k} chip`, 'MKT-90: the session Pro chip must open PRO ROOM · (the thumbnail names the room)');

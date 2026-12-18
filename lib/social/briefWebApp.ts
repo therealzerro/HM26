@@ -15,7 +15,7 @@
 import { WEB_APP_CAPTION } from './webAppCaption';
 
 export type BriefRoom = 'free' | 'pro' | 'public';
-export interface BriefWebAppData { dateLabel: string; proWeekOpen?: boolean; /** FB-PLAN-1: when the free week closes; Free and Page only. */ weekCloses?: string }
+export interface BriefWebAppData { dateLabel: string; proWeekOpen?: boolean }
 
 const DOOR = {
   free: `👉 Sign in free: ${WEB_APP_CAPTION.link}`,
@@ -51,7 +51,7 @@ export function briefWebApp(room: BriefRoom, d: BriefWebAppData, variant: number
   const t = TEXTS[room](d)[((variant % BRIEF_VARIANTS) + BRIEF_VARIANTS) % BRIEF_VARIANTS];
   return [
     `${emoji} ${t.lead}`, DOOR[room], '',
-    ...(room === 'pro' ? [PRO_HOW, ''] : d.proWeekOpen ? [OFFER, ...(d.weekCloses ? [d.weekCloses] : []), ''] : []),
+    ...(room === 'pro' ? [PRO_HOW, ''] : d.proWeekOpen ? [OFFER, ''] : []),
     t.more,
   ].join('\n');
 }

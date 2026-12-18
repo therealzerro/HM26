@@ -4,7 +4,7 @@
 import { lintCaption, lintProOffer, type SocialTier } from '../lib/social/brandLint';
 import { lintBanks, CAPTION_BANKS } from '../lib/social/captionBanks';
 import { assembleCaption } from '../lib/social/captionAssembler';
-import { buildReelCaption, samedayProCta, MIDDAY_VERIFY_CTA } from '../scripts/reel-captions';
+import { buildReelCaption, samedayProCta } from '../scripts/reel-captions';
 import { ENDCARDS } from '../scripts/endcard-config';
 import { scanProOffer } from '../scripts/check-pro-offer';
 import {
@@ -92,21 +92,18 @@ describe('every price-bearing surface reads the mirror', () => {
     }
     expect(sawPrice).toBe(true);
   });
-  it('legacy reel captions: free session kinds + same-day verify, 30 days, tier-2 clean', () => {
+  it('legacy reel captions: free session kinds + same-day verify, 30 days, tier-2 clean, no price (CAPTION-FIX-2)', () => {
     const sd = { elapsed: '4h 12m', straights: 1, straightBoard: 'midday' } as any;
-    let priced = 0;
     for (let d = 0; d < 30; d++) {
       const iso = new Date(Date.UTC(2026, 11, 13 + d)).toISOString().slice(0, 10);
       for (const k of ['midday_free', 'evening_free', 'verify_midday'] as const) {
         const text = buildReelCaption(k as any, iso, null, k === 'verify_midday' ? sd : null).replace(/\{pro_url\}/g, SOCIAL_PRO_URL);
         expect(lintProOffer(text)).toEqual([]);
         expect(rules(text, 2)).toEqual([]);
-        if (text.includes(PRO_PRICE_DISPLAY)) priced++;
+        expect(text).not.toMatch(/\$|\/mo\b/);
       }
     }
-    expect(priced).toBeGreaterThan(0);
-    expect(MIDDAY_VERIFY_CTA).toContain(PRO_PRICE_DISPLAY);
-    expect(samedayProCta(null)).toContain(PRO_PRICE_DISPLAY);
+    expect(samedayProCta(null)).not.toContain(PRO_PRICE_DISPLAY);
   });
   it('endcards: every priced line carries the caps mirror; none carries a retired price', () => {
     const lines = Object.values(ENDCARDS).flatMap(v => [...v.lines, ...(v.cta?.lines ?? [])]);

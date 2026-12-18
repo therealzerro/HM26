@@ -128,6 +128,13 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### CAPTION-FIX-2 — REEL CAPTIONS REWRITTEN (Ledger 12/18 7:40 AM ET) — BUILT on branch `caption-fix-2`, not on `main`
+- **Live rows, 2026-12-18 about 8 AM ET, his yes in the session:** `marketing_reels.caption` replaced on nine rows (seven of 12/18; `verify` and `verify_public` of 12/17). No other column. Today only, the three Pro captions end with the site's address, not the app's: the published Admin's lint blocks the app address and would have disabled their send buttons.
+- **Closing line gone:** "The free week closes ..." is no longer written by any caption, brief or Buffer text; `brandLint` rule `no-week-closes` blocks it at every tier; `stripWebApp` still clears it from old saved captions. Until Admin is published, its Buffer rows and brief text still add it.
+- **Templates (`scripts/reel-captions.ts`):** no count of matches (the receipts line is off the Pro board captions; `verify_pro` names states only; several straights are "Exact orders", no number), no grading time, no price on a Free caption (same-day verify included), no "always" / "every morning" / "daily", "the app" for "the community". The "Members' board" caption line is removed; the Pro sign-in block ends every Pro caption.
+- **Valve:** a tier-4 caption may carry the app's address, typed plainly, while `FB_SITE_LINK_LIVE` is on. Nothing else may.
+- **Guard:** `__tests__/captionFix2.test.ts` renders every template of every kind. Full suite 1,440 of 1,440; lint 0 errors; three scans OK.
+
 ### CONFIG-21 — MIDDAY BOARD OF 4 ON 2026-12-18, RE-RUN ONCE AT FLOOR 60 (operator override, his yes in the session) — DONE AND ROLLED BACK
 **Cause:** `min_energy_threshold` = 70 is never relaxed; only four Midday sets cleared it after the blocks, so the engine stored 4 picks (hash 7B6E2152) and `member_boards()` hid the board (it needs six). **Not an accuracy claim.** Replay through 12/17, Midday boards with a match (then pick rate): floor 70 21/30, 43/60 (16.7, 17.8%); floor 60 22/30, 44/60 (16.1, 17.5%): inside the noise, pick rate slightly lower; 50 and none are worse.
 **Done, 7:05 to 7:08 AM ET, before any draw and before the 10:00 AM freeze:** set `min_energy_threshold_midday` = 60; one re-run with the app's own exclusions (58 sets); new board CEB833DA, six picks, posted 153, 735, 764, 785, 378, 430; deleted the four old `adaptive_tracking` rows; removed the key. Live setting is 70 again. All-Day and Evening untouched. **Rollback condition:** met the same minute. **Review:** none owed, one day only.
@@ -156,6 +163,16 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **Old files after a deploy:** every file was already `no-store`. The style sheet and script now also carry their own fingerprint in the address, so a page loaded while a deploy is landing cannot mix old and new. A tab left open keeps its old page until reloaded.
 - `session-check` ALL PASS in both engines. It runs against a made-up server; the live console was not signed in to.
 
+
+### WEBAPP-UI-1, Ledger's two changes (12/18 7:15 AM ET) — BUILT on `webapp-ui-1`, not on `main`, not published
+- **Stamps cover nothing.** In the web app the Grid stamp is a row of the tile, no longer laid over it. On a short phone screen it becomes a small stamp beside the digits (tap the tile for where it landed). Under about 600 px of height the grid scrolls; before, the tiles overlapped. The phone app and the export posters keep their centred stamp.
+- **The page link survives the state pick.** A first-time member who came from a page link picks a state and then gets that page; with no link, Home. The claim page drops its own address, so the pick never loops back.
+- **Measured:** `scripts/slates-shots.ts` now fails if a stamp touches any digit or label, and takes `HEIGHTS`. `scripts/tap-check.ts` has two new ways.
+
+### WEBAPP-UI-1 — SLATES NUMBERS, MY NUMBERS, WHERE A SIGN-IN LANDS (Ledger 12/18 1:00 AM) — BUILT 2026-12-18 ON BRANCH `webapp-ui-1`, NOT ON MAIN, NOT PUBLISHED
+- **Note 1, cause:** in List the number was drawn at a fixed 26 px on one line; the phone app shrinks it to fit, a browser does not, so in a narrow column the last digit became "…". Reproduced at about 320 px and below; at 360 to 430 nothing was cut before the fix, and Grid never was. **Fix:** the number is sized to its measured room (`fitDigits`, 26 down to 15). Under 380 px the List/Grid switch takes its own line. The NO MATCH stamp is gone from the board cards; a miss shows nothing. Check: `scripts/slates-shots.ts`.
+- **Note 2:** Number Book and My plays are one tab, My Numbers: Your week, Playing, Tracking, Saved, one "Add a number" button (then play, track or save). The whole log is under "All plays". Same stores, no migration, nothing moved. `/my-plays` sends to `/numbers`. Meters read `constants/ladder.ts`. Check: `scripts/mynumbers-shots.ts`.
+- **Note 3:** an address asked for on an earlier day was kept on the browser with no end, so a later plain sign-in could land there. Opening the sign-in page without one now clears it. A sign-in that ran out while the app was in use returns to Home. A claim link whose account is already Pro goes straight on. On the first day Home says "Pro is on, through your Facebook subscription." Check: `scripts/tap-check.ts` (three new ways).
 
 ### CONSOLE-3 — THE CONSOLE REDESIGN (Ledger 12/17 9:45 PM and 9:50 PM) — BUILT 2026-12-18 on `console-3`, not on `main`, nothing published
 

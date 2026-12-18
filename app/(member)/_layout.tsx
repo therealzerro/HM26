@@ -50,7 +50,7 @@ const TABS: [string, string, ComponentType<LucideIconProps>][] = [
   ['home', 'Home', Crown],
   ['slates', 'Slates', Zap],
   ['results', 'Results', ClipboardList],
-  ['numbers', 'Number Book', BookMarked],
+  ['numbers', 'My Numbers', BookMarked],
   ['my-account', 'Profile', User],
 ];
 const HIDDEN = ['replay', 'learn', 'patterns', 'budget', 'track-record', 'draws', 'claim', 'how-to-play', 'my-plays'];

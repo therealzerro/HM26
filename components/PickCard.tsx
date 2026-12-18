@@ -142,7 +142,23 @@ interface PickCardProps {
   triple?: boolean;
 }
 
+/** Web only: marks the number so scripts/slates-shots.ts can measure that every digit is whole (WEBAPP-UI-1). */
+const DIGITS_MARK = Platform.OS === 'web' ? ({ dataSet: { slateDigits: '1' } } as object) : {};
+const CARD_MARK = Platform.OS === 'web' ? ({ dataSet: { slateCard: '1' } } as object) : {};
+
+/**
+ * WEBAPP-UI-1: the cause of the cut numbers. The posted number is drawn at a fixed 26 px on one line; a phone app shrinks it to fit
+ * (adjustsFontSizeToFit), a browser does not, so where the column is narrower than the text the last digit became "…".
+ * On web the size now follows the room measured for it, and there is no one-line cut to hide a digit.
+ * "d - d - d" is nine characters of the mono face: 0.62 of the size each, plus the letter spacing (3 at 26 px, scaled with the size).
+ */
+const DIGITS_FULL = 26, DIGITS_MIN = 15, DIGITS_PER_PX = 9 * (0.62 + 3 / DIGITS_FULL);
+export const fitDigits = (room: number): number => (room <= 0 ? DIGITS_FULL : Math.max(DIGITS_MIN, Math.min(DIGITS_FULL, Math.floor((room - 2) / DIGITS_PER_PX * 2) / 2)));
+
 export function PickCard({ pick, onTap, onUnlock, noMatch, triple }: PickCardProps) {
+  const [digitsRoom, setDigitsRoom] = React.useState(0);
+  const digitsSize = fitDigits(digitsRoom);
+  const fitted = WEB_MEMBER && digitsSize < DIGITS_FULL ? { fontSize: digitsSize, letterSpacing: 3 * digitsSize / DIGITS_FULL, lineHeight: Math.round(digitsSize * 1.25) } : null;
   const { colors, shadows, scheme } = useTheme();
   const s = useMemo(() => makeS(colors, shadows), [colors, shadows]);
   const SIGNAL_COLORS = useMemo(() => signalColors(colors), [colors]);
@@ -290,6 +306,7 @@ export function PickCard({ pick, onTap, onUnlock, noMatch, triple }: PickCardPro
       <TouchableOpacity
         onPress={handleTap}
         onLongPress={handleLongPress}
+        {...CARD_MARK}
         delayLongPress={600}
         activeOpacity={0.85}
         accessibilityRole="button"
@@ -305,7 +322,7 @@ export function PickCard({ pick, onTap, onUnlock, noMatch, triple }: PickCardPro
             </Text>
           </View>
         )}
-        {noMatch && !isHit ? <View style={[s.hitBanner, { borderColor: colors.border }]}><Text style={[s.hitBannerText, { color: colors.textSecondary }]}>NO MATCH</Text></View> : null}
+        {/* WEBAPP-UI-1 (Ledger 12/18 1:00 AM): a miss on a graded board carries no stamp and no word in its place. `noMatch` still keeps the score banner off a graded card. */}
         {triple ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 8 }}><TripleMark size={16} color={colors.orange} /><Text style={{ fontSize: 12, fontWeight: '900', letterSpacing: 1.2, color: colors.orange }}>TRIPLE BOARD SIGNAL</Text></View> : null}
         {/* ── HOT STREAK banner ── */}
         {isHotStreak && !isHit && !noMatch && (
@@ -338,7 +355,7 @@ export function PickCard({ pick, onTap, onUnlock, noMatch, triple }: PickCardPro
           {/* Body */}
           <View style={{ flex: 1 }}>
             {/* Best Straight — primary */}
-            <View style={{ marginBottom: 6 }}>
+            <View style={{ marginBottom: 6 }} onLayout={WEB_MEMBER ? e => setDigitsRoom(e.nativeEvent.layout.width) : undefined}>
               <Text style={[s.bestStraightLabel, { color: tempC }]}>{WEB_MEMBER ? `⚡ Posted ${M_ORD[pick.rank - 1] ?? ''}` : '⚡ Best Straight'}</Text>
               <Text
                 style={[
@@ -349,9 +366,11 @@ export function PickCard({ pick, onTap, onUnlock, noMatch, triple }: PickCardPro
                     textShadowRadius: 14,
                     textShadowOffset: { width: 0, height: 0 },
                   },
+                  fitted,
                 ]}
+                {...DIGITS_MARK}
                 maxFontSizeMultiplier={1.4}
-                numberOfLines={1}
+                numberOfLines={WEB_MEMBER ? undefined : 1}
                 adjustsFontSizeToFit
               >
                 {(pick.bestOrder ?? pick.combo).split('').join(' - ')}

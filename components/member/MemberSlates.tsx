@@ -21,7 +21,7 @@ import BookmarkPlus from 'lucide-react-native/dist/esm/icons/bookmark-plus';
 import CalendarDays from 'lucide-react-native/dist/esm/icons/calendar-days';
 import Search from 'lucide-react-native/dist/esm/icons/search';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Settings from 'lucide-react-native/dist/esm/icons/settings';
 import X from 'lucide-react-native/dist/esm/icons/x';
@@ -64,6 +64,8 @@ export default function MemberSlates() {
   const [tab, setTab] = useState<Tab>('picks');
   const wide = useWide(), gutter = useGutter();
   const band = wide ? { paddingHorizontal: gutter } : undefined;
+  // WEBAPP-UI-1: under 380 px the three board buttons and the List / Grid switch do not fit one row (the names were cut to "Eve…"): the switch takes the next line.
+  const tight = useWindowDimensions().width < 380 && tab === 'picks';
   const three = wide && tab === 'picks'; // P6: the three boards side by side, so no board switch on this tab
   const [viewMode, setViewMode] = useState<'list' | 'compact'>('compact');
   const [controlsOpen, setControlsOpen] = useState(false);
@@ -182,8 +184,8 @@ export default function MemberSlates() {
 
       {/* 1.5: the board switch stays on all three tabs; the List / Grid switch belongs to Signals only. */}
       {(
-        <View style={[s.scopeBigRowWrap, band]}>
-          <View style={{ flex: 1 }}>
+        <View style={[s.scopeBigRowWrap, band, tight && { flexWrap: 'wrap', rowGap: 8, justifyContent: 'flex-end' }]}>
+          <View style={tight ? { flexBasis: '100%' } : { flex: 1 }}>
             {three ? null : <ScopeSegment value={scope as any} onChange={setScope as any} size="tall" dense />}
           </View>
           {tab === 'picks' && <View style={s.viewToggle}>
@@ -231,16 +233,16 @@ export default function MemberSlates() {
             </ScrollView>
           )}
           {tab === 'picks' && !wide && (viewMode === 'compact' && items.length > 0 ? (
-            // Grid (2×3): all six on one screen, no scroll. Rows share the height evenly.
+            // Grid (2×3): all six on one screen, rows sharing the height evenly. Only a screen too short for six whole cards scrolls.
             <View style={s.gridContainer}>
-              <View style={s.gridArea}>
+              <ScrollView style={{ flex: 1 }} contentContainerStyle={s.gridArea}>
                 {[0, 1, 2].map(row => (
                   <View key={row} style={s.gridRow}>
-                    {shown.slice(row * 2, row * 2 + 2).map(pick => <SlatePosterCard key={`grid-${pick.rank}`} pick={pick} triple={tripled.has(pick.bestOrder ?? '')} noMatch={graded(scope)} onPress={open(pick.rank)} />)}
+                    {shown.slice(row * 2, row * 2 + 2).map(pick => <SlatePosterCard key={`grid-${pick.rank}`} pick={pick} triple={tripled.has(pick.bestOrder ?? '')} onPress={open(pick.rank)} />)}
                     {shown.slice(row * 2, row * 2 + 2).length < 2 && <View style={{ flex: 1 }} />}
                   </View>
                 ))}
-              </View>
+              </ScrollView>
               {!pro && scope !== 'allday' && proFirst && <Text style={{ fontSize: 11, color: darkColors.textTertiary, textAlign: 'center', paddingBottom: 6 }}>{PRO_COPY.where.boardAfter}</Text>}
             </View>
           ) : (
@@ -377,8 +379,8 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
 
   // 1.6: the six poster tiles are dark by design (the screen people screenshot); in Light they sit on a dark board, so they read the same.
   gridContainer: { flex: 1, backgroundColor: darkColors.background },
-  gridArea: { flex: 1, padding: 8, gap: 6 },
-  gridRow: { flex: 1, flexDirection: 'row', alignItems: 'stretch', gap: 6 },
+  gridArea: { flexGrow: 1, padding: 8, gap: 6 },
+  gridRow: { flexGrow: 1, flexBasis: 0, minHeight: 110, flexDirection: 'row', alignItems: 'stretch', gap: 6 },
 
   sectionTitle: { fontSize: 10, fontWeight: '900', color: colors.textTertiary, letterSpacing: 1.5, fontFamily: theme.typography.fontFamily.monoBold, marginBottom: 8 },
 

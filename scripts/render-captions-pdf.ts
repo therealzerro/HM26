@@ -19,7 +19,6 @@
 // PDF path mirrors render-handoff-pdf.ts: write HTML, open via file:// (NOT
 // setContent — the MKT-10 serif lesson), print with Chromium. Web-safe system
 // sans only; no brand fonts, this is an operator sheet, not a public asset.
-import { weekCloses } from '../lib/social/commentPrompts';
 import { config as loadEnv } from 'dotenv';
 import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -49,7 +48,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 // build like the brief cards: Pro group = tier 4, free group = tier 2.
 const SETUP_BLOCK_UNTIL = '2026-10-17'; // 2.4 prints while dayISO <= this; bump if the run slips
 const PRO_ROOM_TEMPLATES = {
-  day1: `Welcome to Pro, {name} 💎 Your boards land here every morning — All-Day, Midday and Evening, every signal uncovered. Quick question to get you started: which state are you checking from?`,
+  day1: `Welcome to Pro, {name} 💎 Your boards land here — All-Day, Midday and Evening, every signal uncovered. Quick question to get you started: which state are you checking from?`,
   day3: `{name}, here's the quick guide to reading your board 👉 it's pinned at the top of the group. Ask anything in the comments; we read every one.`,
   day21: `{name}, three weeks in 💎 Glad you're here. Anything you'd like to see on the board or in the brief? Tell us; we read every reply.`,
 };
@@ -195,7 +194,7 @@ export function proRoomCards(dayISO: string, cfg: BriefCfg, anchorQuestion: stri
 // group / free group / public page). Same generator as the Publish console
 // (lib/social/captions.ts 'brief'), variant deterministic on the date,
 // tier-lint-checked at build; a blocking violation prints on the card.
-interface BriefCfg { freeGroupUrl?: string; proUrl?: string; proPrice?: string; proWeekOpen?: boolean; weekCloses?: string }
+interface BriefCfg { freeGroupUrl?: string; proUrl?: string; proPrice?: string; proWeekOpen?: boolean }
 /** PRO-WEEK-1: the launch offer window, read once per run (public.pro_week_window). Closed on any error. */
 let PRO_WEEK_OPEN = false;
 async function fetchBriefCfg(url: string, key: string): Promise<BriefCfg> {
@@ -212,7 +211,7 @@ async function fetchBriefCfg(url: string, key: string): Promise<BriefCfg> {
   try {
     const w = await fetch(`${url}/rest/v1/rpc/pro_week_window`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: '{}' });
     const win = w.ok ? ((await w.json()) as { open?: boolean; ends_at?: string | null } | null) : null;
-    cfg.proWeekOpen = win?.open === true; cfg.weekCloses = weekCloses(win);
+    cfg.proWeekOpen = win?.open === true;
   } catch { cfg.proWeekOpen = false; }
   PRO_WEEK_OPEN = cfg.proWeekOpen === true;
   return cfg;

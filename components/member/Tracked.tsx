@@ -1,7 +1,7 @@
 /**
  * CTA-2 items 2, 3 and 7 — tracked numbers: "Tell me when my number draws", in the app.
  *  - TrackButton    on a number: opens a small sheet (the member's own state, a change of state, "Track").
- *  - TrackedCard    in My plays: the list, each with its draws of the last 7 days, and a way to add and to stop.
+ *  - TrackingSection in My Numbers: the list, each with its draws of the last 7 days, the plan's meter, and a way to stop.
  *  - DrawnAlerts    on Home: the tracked numbers that were drawn. Nothing is drawn here when there is none.
  * The server holds the limits (lib/memberTracked.ts). When it says the limit is reached, and only then, the Pro sheet opens with that
  * moment's own line. Facts only: drawn, where, when. Nothing here says a number is likelier to be drawn, and no email is sent.
@@ -11,12 +11,17 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpa
 import BellRing from 'lucide-react-native/dist/esm/icons/bell-ring';
 import X from 'lucide-react-native/dist/esm/icons/x';
 import { useTheme, type ColorTokens } from '@/lib/theme';
+import { SectionTitle } from '@/components/SectionTitle';
+import { HOME_COPY } from '@/constants/memberHomeCopy';
+import { LADDER } from '@/constants/ladder';
 import { useReach } from '@/components/member/ProCovered';
 import { getHomeStream, getSession } from '@/lib/memberAuth';
 import { MemberDataError, fmtShort, threeDigits } from '@/lib/memberData';
 import { drawOf } from '@/lib/memberMatch';
 import { TRACK_COPY as T, addTracked, drawnAlerts, getTracked, removeTracked, trackedPlace, type Tracked } from '@/lib/memberTracked';
 import { STREAMS, streamByCode } from '@/site/streams';
+
+const M = HOME_COPY.mine;
 
 // One list for every place that shows it; a change anywhere is seen everywhere.
 let kept: Tracked[] | null = null;
@@ -33,7 +38,7 @@ function useTracked(): Tracked[] | null {
 }
 
 /** The sheet. `digits` empty = the member types one. */
-function TrackSheet({ digits, onClose }: { digits: string; onClose: () => void }) {
+export function TrackSheet({ digits, onClose }: { digits: string; onClose: () => void }) {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
   const reach = useReach();
@@ -125,31 +130,30 @@ export function DrawnAlerts({ inset = 0, max = 4 }: { inset?: number; max?: numb
   );
 }
 
-/** My plays: the whole list, to add to and to take from. */
-export function TrackedCard() {
+/** My Numbers, the Tracking part: the whole list, to take from. Adding is the tab's one button. */
+export function TrackingSection({ pro }: { pro: boolean }) {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
   const list = useTracked();
-  const [adding, setAdding] = useState(false);
   const stop = useCallback(async (id: string) => { const ses = await getSession(); if (!ses) return; try { await removeTracked(ses, id); } catch { /* the row stays */ } void refresh(); }, []);
   if (list === null) return null;   // not set up yet, or the phone app
+  const on = list.filter(t => t.active).length;
   return (
-    <View style={s.card}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text accessibilityRole="header" style={s.head}>{T.list}</Text>
-        <TouchableOpacity onPress={() => setAdding(true)} style={s.textBtn} accessibilityRole="button"><Text style={s.link}>{T.more}</Text></TouchableOpacity>
-      </View>
-      {list.length === 0 ? <Text style={s.small}>{T.none}</Text> : list.map(t => (
-        <View key={t.id} style={s.alert}>
-          <Text style={[s.digits, !t.active && { color: colors.textTertiary }]}>{t.digits}</Text>
-          <View style={{ flex: 1 }}>
-            <Text style={s.value}>{trackedPlace(t)}</Text>
-            <Text style={s.small}>{!t.active ? T.paused : t.draws.length ? `${T.drawn} ${t.draws[0].digits}, ${drawOf({ jurisdiction: t.draws[0].stream, session: t.draws[0].session })}, ${fmtShort(t.draws[0].date)}` : T.quiet}</Text>
+    <View style={{ gap: 8, marginTop: 18 }}>
+      <SectionTitle style={{ marginBottom: 0 }}>{M.tracking}</SectionTitle>
+      <View style={s.card}>
+        {list.length === 0 ? <Text style={s.small}>{T.none}</Text> : list.map((t, i) => (
+          <View key={t.id} style={[s.alert, i === 0 && { borderTopWidth: 0, paddingTop: 0 }]}>
+            <Text style={[s.digits, !t.active && { color: colors.textTertiary }]}>{t.digits}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={s.value}>{trackedPlace(t)}</Text>
+              <Text style={s.small}>{!t.active ? T.paused : t.draws.length ? `${T.drawn} ${t.draws[0].digits}, ${drawOf({ jurisdiction: t.draws[0].stream, session: t.draws[0].session })}, ${fmtShort(t.draws[0].date)}` : T.quiet}</Text>
+            </View>
+            <TouchableOpacity onPress={() => { void stop(t.id); }} style={s.x} accessibilityRole="button" accessibilityLabel={`${T.remove} ${t.digits}`}><X size={18} color={colors.textSecondary} /></TouchableOpacity>
           </View>
-          <TouchableOpacity onPress={() => { void stop(t.id); }} style={s.x} accessibilityRole="button" accessibilityLabel={`${T.remove} ${t.digits}`}><X size={18} color={colors.textSecondary} /></TouchableOpacity>
-        </View>
-      ))}
-      {adding ? <TrackSheet digits="" onClose={() => setAdding(false)} /> : null}
+        ))}
+      </View>
+      <Text style={s.small}>{pro ? M.trackedPro(on, LADDER.trackedPro) : M.trackedFree(on, LADDER.trackedFree, LADDER.trackedPro)}</Text>
     </View>
   );
 }

@@ -1,12 +1,10 @@
 /**
  * FB-PLAN-1 (Ledger 12/17 1:50 PM ET), public Page only.
  *
- * 1. Every Page post ends with ONE comment prompt, the last line. The day picks it, so two posts of one day can be told apart by
+ * Every Page post ends with ONE comment prompt, the last line. The day picks it, so two posts of one day can be told apart by
  *    `offset` and the same line does not come back for twelve days.
  *    A prompt asks about the reader: their state, the game's name there, draw times, how they keep records. It never asks which
  *    numbers will draw, and it passes the strictest caption list (tier 1) with no exception.
- * 2. While the launch offer window is open, the Page and Free texts say when it closes. Read from the window itself, never typed.
- *    The Pro room never carries it.
  */
 export const COMMENT_PROMPTS = [
   'Which state do you follow?',
@@ -35,14 +33,6 @@ export function withCommentPrompt(text: string, dayISO: string, offset = 0): str
   return [text.split('\n').filter(l => !isCommentPrompt(l)).join('\n').replace(/\n{3,}/g, '\n\n').trim(), commentPrompt(dayISO, offset)].filter(Boolean).join('\n\n');
 }
 
-const et = (d: Date, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', ...o }).format(d);
-/** "The free week closes Dec 24 at 11:59 PM ET." while the window is open; "tonight" on its last day; '' when closed or unknown. `on` = when the post is read. */
-export function weekCloses(w: { open?: boolean; ends_at?: string | null } | null | undefined, on: Date = new Date()): string {
-  const end = w?.open === true && w.ends_at ? new Date(w.ends_at) : null;
-  if (!end || Number.isNaN(end.getTime()) || on >= end) return '';
-  const last = new Date(end.getTime() - 1);   // a window that ends exactly at midnight closes the day before
-  const day = (d: Date) => et(d, { year: 'numeric', month: '2-digit', day: '2-digit' });
-  const at = et(end.getSeconds() === 0 && et(end, { hour: 'numeric', minute: '2-digit' }) === '12:00 AM' ? new Date(end.getTime() - 60_000) : end, { hour: 'numeric', minute: '2-digit' });
-  return day(last) === day(on) ? `The free week closes tonight at ${at} ET.` : `The free week closes ${et(last, { month: 'short', day: 'numeric' })} at ${at} ET.`;
-}
+/** CAPTION-FIX-2 (operator, 2026-12-18): the line that said when the free week closes is gone from every caption. Nothing writes it;
+ *  this only recognises it, so stripWebApp clears it from captions saved before. The lint blocks it (brandLint no-week-closes). */
 export const isWeekCloses = (line: string): boolean => /^The free week closes (?:tonight|[A-Z][a-z]{2} \d{1,2}) at \d{1,2}:\d{2} [AP]M ET\.$/.test(line.trim());

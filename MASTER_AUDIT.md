@@ -170,6 +170,11 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### WEBAPP-UI-2 — NO WORDS ON A MISS, AND "LAST WEEK" (Ledger 12/18 11:20 AM ET) — BUILT on `webapp-ui-2`, not on `main`, not published
+- **A missed number shows its digits only, dim.** Removed "NO MATCH" from: the graded boards on Home, the Pro sheet, the match sheet and their seven-day key (`ProSaw.tsx`); the share picture (`lib/boardImage.ts`); a logged play (`MemberPlays.tsx`); the record's day row, now a dash (`MemberRecord.tsx`); the site's board tile (`site/render.ts`). A screen reader still hears "no match" on a tile.
+- **Kept:** sentences that explain an empty screen ("No match on this day."), the site's state list line and how-it-works text, the emails, operator screens, the reel's verify board (`render-verify-slate.ts`).
+- **Week card:** it counts the last whole week on purpose (`member_week()` on the server), so it is titled "Last week". No migration.
+
 ### WEBAPP-UI-1, Ledger's two changes (12/18 7:15 AM ET) — BUILT on `webapp-ui-1`, not on `main`, not published
 - **Stamps cover nothing.** In the web app the Grid stamp is a row of the tile, no longer laid over it. On a short phone screen it becomes a small stamp beside the digits (tap the tile for where it landed). Under about 600 px of height the grid scrolls; before, the tiles overlapped. The phone app and the export posters keep their centred stamp.
 - **The page link survives the state pick.** A first-time member who came from a page link picks a state and then gets that page; with no link, Home. The claim page drops its own address, so the pick never loops back.

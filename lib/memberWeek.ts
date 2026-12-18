@@ -1,5 +1,5 @@
 /**
- * CTA-2 item 11: the member's own week, Monday to Sunday, shown from the next Monday. The server counts (member_week()). Counts only, no
+ * CTA-2 item 11: the member's last whole week, Monday to Sunday, shown from the next Monday. Titled "Last week" (Ledger 12/18 11:20 AM). The server counts (member_week()). Counts only, no
  * money. Free gets its own number of plays and nothing about a match, so the covered card cannot hint at one. The email is for when list
  * mail is on; nothing is sent from here.
  */
@@ -16,7 +16,7 @@ const nameOf = (c: string | null) => STREAMS.find(x => x.code === c)?.name ?? nu
 const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
 /** LEDGER CHECK (words). */
 export const WEEK_COPY = {
-  title: 'Your week', range: (w: MemberWeek) => `${fmtShort(w.from)} to ${fmtShort(w.to)}`,
+  title: 'Last week', range: (w: MemberWeek) => `${fmtShort(w.from)} to ${fmtShort(w.to)}`,
   plays: (w: MemberWeek) => `${n(w.plays, 'play', 'plays')} logged${w.plays > 0 && nameOf(w.state) ? ` in ${nameOf(w.state)}` : ''}`,
   straight: (k: number) => n(k, 'straight match', 'straight matches'), any: (k: number) => n(k, 'any-order match', 'any-order matches'),
   waiting: (k: number) => `${n(k, 'play waits', 'plays wait')} for a result.`,

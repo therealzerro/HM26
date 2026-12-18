@@ -111,15 +111,15 @@ describe('3b: a board still covered for this member', () => {
 describe('"As Pro saw it"', () => {
   const now = Date.parse('2026-12-16T15:00:00Z'), done = [res('midday'), res('evening')];
   const card = (o: { matches?: MatchRow[]; results?: ResultRow[]; now?: number } = {}) => createElement(SawCard, { date: D, today: '2026-12-16', scopes: ['midday', 'evening'], now: o.now ?? now, rows: { boards: [...board('midday'), ...board('evening')], matches: o.matches ?? [], results: o.results ?? done } });
-  it('is the whole board: every tile is stamped, and a board with no match reads the same as one with', () => {
-    expect((textOf(card()).match(/NO MATCH/g) ?? []).length).toBe(12);
+  it('is the whole board, misses included: a missed tile shows its number and no words (WEBAPP-UI-2)', () => {
+    const none = textOf(card()); expect(none).not.toMatch(/no match/i); for (const b of [...board('midday'), ...board('evening')]) expect(none).toContain(b.posted_order);
     const t = textOf(card({ matches: [mk({ scope: 'midday' })] }));
-    expect((t.match(/NO MATCH/g) ?? []).length).toBe(11); expect(t).toContain('Florida');
+    expect(t).not.toMatch(/no match/i); expect(t).toContain('Florida');
     expect(t).not.toMatch(/\d+ match/i);                                      // never a match total
   });
-  it('a board whose results are not in is never stamped "No match"', () => {
+  it('a board whose results are not in says so, and a graded miss does not', () => {
     const t = textOf(card({ results: [res('midday')] }));
-    expect((t.match(/NO MATCH/g) ?? []).length).toBe(6); expect((t.match(/NOT GRADED YET/g) ?? []).length).toBe(6);
+    expect(t).not.toMatch(/no match/i); expect((t.match(/NOT GRADED YET/g) ?? []).length).toBe(6);
     expect(gradedOn('allday', D, [res('midday')])).toBe(false); expect(gradedOn('midday', D, [res('midday')])).toBe(true);
   });
   it('says Pro had it before the draws, with no clock time, and when Free could see it', () => {

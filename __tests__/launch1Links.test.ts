@@ -48,12 +48,17 @@ it('a signed-in browser is never sent a second link: the form checks before ever
   expect(read('app/auth-callback.tsx')).toContain('inIfSignedIn(live)');
 });
 
-it('2b, 2d: no server function can send an email; the sign-in service is the only sender', () => {
+// MAIL-2 (Ledger 12/17 9:50 PM ET): was "no server function can send an email". Now: only ONE can, list-mail, and only list mail —
+// from the news. sender, to a consented address, with the foot complete. Those three are held in __tests__/listMail.test.ts.
+it('2b, 2d: only list-mail can send an email, and only list email; the sign-in service is the only sender of sign-in mail', () => {
   const files: string[] = []; const walk = (d: string) => { for (const n of readdirSync(join(root, d))) { const p = `${d}/${n}`; if (n === 'node_modules' || n === 'dist') continue; if (statSync(join(root, p)).isDirectory()) walk(p); else if (/\.(ts|tsx|sql|js)$/.test(n)) files.push(p); } };
   ['supabase/functions', 'join', 'app', 'lib', 'site'].forEach(walk);
   expect(files.length).toBeGreaterThan(100);
   const sender = /api\.(brevo|sendinblue|resend|sendgrid|mailgun|postmarkapp)\b|smtp-relay|email\.[a-z0-9-]+\.amazonaws|nodemailer|SendEmailCommand|smtps?:\/\//i;
-  expect(files.filter(f => sender.test(readFileSync(join(root, f), 'utf8')))).toEqual([]);
+  expect(files.filter(f => sender.test(readFileSync(join(root, f), 'utf8')))).toEqual(['supabase/functions/list-mail/index.ts']);
+  const fn = readFileSync(join(root, 'supabase/functions/list-mail/index.ts'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+  expect(fn.match(/await send\(/g)).toHaveLength(fn.match(/await send\(sendBody\(/g)!.length);   // every send goes through the checked body: list sender, one address, foot, one-click headers
+  expect(fn).not.toMatch(/signin@|SIGN_IN_SENDER|MAIL_HOST\b/);
 });
 
 it('2e: the count holds an hour and a number, is closed to browsers, and the open question answers only yes or no', () => {

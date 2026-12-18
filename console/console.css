@@ -202,3 +202,19 @@ form.draws{background:var(--bg);border:1px solid var(--op);border-left-width:4px
 form.draws>.row{margin-top:12px}
 .draw-line{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:12px 0;border-bottom:1px solid var(--line)}
 .draw-line label{flex:1 1 130px}
+/* MEMBERS-VIEW-1: who we have. Each number is a button; the pressed one is the list below. No colour says good or bad. */
+.who-now{margin:0 0 24px}
+.blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px;margin:8px 0 12px}
+.block{border:1px solid var(--line);border-radius:12px;padding:4px;background:var(--bg)}
+.block button,.who-now .aside button{display:flex;align-items:baseline;gap:8px;width:100%;padding:8px 12px;line-height:1.25;border:1px solid transparent;background:none;text-align:left;font-weight:400}
+.block button b,.who-now .aside button b{min-width:2.5ch;font-variant-numeric:tabular-nums}
+.block button span{overflow-wrap:anywhere}
+.block button.big{align-items:center}.block button.big b{font-size:var(--t4);line-height:1}.block button.big span{font-weight:700}
+.who-now button[aria-pressed=true]{border-color:var(--op);background:var(--raise)}
+.who-now .aside{margin-top:12px}.who-now .aside button{width:auto;color:var(--dim)}
+.goal{flex:none}.goal b{color:var(--ink);font-size:var(--t2)}
+.goal progress{appearance:none;width:100%;height:8px;border:0;border-radius:4px;background:var(--raise);overflow:hidden}
+.goal progress::-webkit-progress-bar{background:var(--raise)}.goal progress::-webkit-progress-value{background:var(--dim)}.goal progress::-moz-progress-bar{background:var(--dim)}
+#who-list{scroll-margin-top:12px}#who-list~form.find{margin-top:12px}
+.who-line{display:flex;flex-wrap:wrap;gap:0 20px;margin:0 0 12px}
+.who-line button.link{color:var(--ink);font-weight:400;text-decoration-color:var(--dim)}

@@ -88,3 +88,14 @@ export function planRun(trigger: Trigger, day: string, todayET: string, people: 
   if (stopped) report.push(`STOPPED at the list cap (${LIST_DAY_CAP} a day; 100 kept for sign-in). ${skipped.filter(s => s.why.startsWith('list cap')).length} not sent, and not queued to tomorrow.`);
   return { sends, skipped, stopped, report };
 }
+
+// ── MAIL-2: which trigger an operator action is. Pure; the hooks (lib/listMailRun.ts, the console import) only pass these on. ──
+/** A logged hand-off: the All-Day board to the Free group is the morning All-Day post; any Pro hand-off is the morning Pro post. */
+export function triggersAfterHandoff(tier: number, kind: string): Trigger[] {
+  if (tier === 2 && /allday/i.test(kind)) return ['allday_post'];
+  return tier === 4 ? ['pro_post'] : [];
+}
+/** A results import that stored new rows. An evening draw among them is the evening import; the Sunday mail rides any import, and the function refuses it on every day but Sunday. */
+export function triggersAfterImport(scopes: readonly string[]): Trigger[] {
+  return scopes.includes('evening') ? ['evening_import', 'sunday_import'] : scopes.length ? ['sunday_import'] : [];
+}

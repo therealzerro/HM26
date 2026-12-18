@@ -81,10 +81,11 @@ describe('console TODAY: read-only and no timer', () => {
   it('the screen has no timer and no control but Refresh', () => {
     const tab = app.slice(app.indexOf('async function todayTab'), app.indexOf('/** CONSOLE-2 part B: under the lines'));
     expect(tab).not.toMatch(/setInterval|setTimeout|requestAnimationFrame/);
-    // CONSOLE-3 (Ledger 12/17 9:45 PM, item 5): besides Refresh, the fast paths. They only move to another section or down the page: no call, no write.
-    expect((tab.match(/button\(/g) ?? []).length).toBe(2);
+    // CONSOLE-3 (Ledger 12/17 9:45 PM, item 5): besides Refresh, the fast paths. They only move to another section or down the page: no call, no write. ROSTER-MAIL-1: unfinished sign-ins opens its email card.
+    // MEMBERS-VIEW-1: and the line of who we have, whose links only open Members on a filter.
+    expect((tab.match(/button\(/g) ?? []).length).toBe(3); expect(tab).toContain("nav.go('members', { filter: k })");
     const fast = tab.slice(tab.indexOf('const path ='), tab.indexOf('host.replaceChildren(h(\'section\', { class: \'today\' }'));
-    expect(fast).not.toMatch(/\bapi\./); expect((fast.match(/nav\.go\(/g) ?? []).length).toBe(3);
+    expect(fast).not.toMatch(/\bapi\./); expect((fast.match(/nav\.go\(/g) ?? []).length).toBe(4);
     expect(tab).toContain('T.refresh');
   });
   it('console-pro reads GitHub only after the database call passed, and only reads', () => {

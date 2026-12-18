@@ -14,8 +14,8 @@ import { accountsFor, publicAccounts } from '../constants/social';
 import { LIST_MAIL_HOST, isListSender } from '../constants/mail';
 import { LADDER, PRO_LADDER_LINES } from '../constants/ladder';
 
-export type MailGroup = 'L' | 'F' | 'B' | 'W' | 'P' | 'N';
-export type MailId = 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7' | 'D1' | 'F1' | 'N1' | 'B1' | 'B2' | 'B3' | 'B4' | 'B5' | 'B6' | 'W1' | 'W3' | 'W5' | 'W7' | 'W8' | 'P1' | 'P2';
+export type MailGroup = 'L' | 'F' | 'B' | 'W' | 'P' | 'N' | 'R';
+export type MailId = 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7' | 'D1' | 'F1' | 'N1' | 'B1' | 'B2' | 'B3' | 'B4' | 'B5' | 'B6' | 'W1' | 'W3' | 'W5' | 'W7' | 'W8' | 'P1' | 'P2' | 'R1' | 'R2';
 /** PRO2 tools an email talks about. An email that needs one refuses to build until the caller says it is live. */
 export type MailFeature = 'tracking' | 'search_all' | 'my_states' | 'history_tools' | 'checklist';
 export type Door = 'signIn' | 'app' | 'proSheet' | 'record' | 'freeGroup' | 'proFacebook' | 'track' | 'states' | 'search';
@@ -51,6 +51,8 @@ export interface MailCtx {
   /** Pro week: its end, YYYY-MM-DD (Eastern), and the steps done of 5 (W1). */
   proWeekEnds?: string; stepsDone?: number;
   /** P2: one row per day of the member's week; their tracked numbers that were drawn; states followed. */
+  /** R1: the first name on the roster, when it is one (lib/listMail.ts firstName). */
+  firstName?: string | null;
   week?: WeekRow[]; theirDrawn?: string[]; statesFollowed?: string[];
   /** The operator's Pro week window is open now (public.pro_week_window). L5 and L7's line exist only then. */
   proWeekOpen?: boolean;
@@ -70,6 +72,7 @@ export const MAIL1_TOKENS = { price: PRO_PRICE_DISPLAY, cents: String(CENTS) } a
  * The lines changed from Ledger's text, and why (reported on the channel). Everything else is as written.
  */
 export const COPY_CHANGES = [
+  { id: 'R1', was: "Every state's results in one place, your state first.", now: "Every state's results in one place. Choose your state and it comes first.", why: 'True only once the member has chosen a state; someone who never signed in has none.' },
   { id: 'W3, W5', was: 'Day 3 of 7: … / Day 5 of 7: …', now: 'Your Pro week: …', why: 'PRO-WEEK-1 (12/16 10:18 PM): dates, never a countdown.' },
   { id: 'W7', was: 'Your Pro week ends tonight', now: 'Your Pro week ends tomorrow', why: 'The built week ends 7 x 24 h after first sign-in (PRO2 Phase 0 Q2 open); W7 goes the day before the end date, the same day as the app\'s card.' },
   { id: 'F1, B1', was: '8:30 / 8:30 this morning', now: '{proAt}, the time on the board', why: 'A fixed time is untrue on a late day. The time comes from the board.' },
@@ -95,7 +98,7 @@ type Block =
   | { k: 'paused' };                        // B mail's first line when {paused} > 0
 interface Def {
   id: MailId; group: MailGroup; subject: string; pre: string; h1?: string; blocks: Block[];
-  button: [string, Door]; second?: [string, Door]; needs?: MailFeature[]; proWeekOnly?: true; stateFallback?: { subject?: string; button?: string };
+  button: [string, Door]; /** Lines under the button. */ after?: readonly string[]; second?: [string, Door]; needs?: MailFeature[]; proWeekOnly?: true; stateFallback?: { subject?: string; button?: string };
   /** The daily subject (CTA-2 item 7), used when the state's midday number is in hand and no older than yesterday. */
   daily?: string;
 }
@@ -170,8 +173,25 @@ export const MAIL1: readonly Def[] = [
     blocks: [{ k: 'three' }, { k: 'p', t: "Yesterday's three:" }, { k: 'threeYesterday' }], button: ['Open the app', 'app'] },
   { id: 'P2', group: 'P', subject: 'Your week on the record', pre: 'Seven days. Every board. Every match and miss.',
     blocks: [{ k: 'week' }, { k: 'theirs' }], button: ['Open the record', 'record'], second: ['The full public record', 'record'] },
+  // GROUP R (ROSTER-MAIL-1, Ledger 12/18 12:58 PM): a Facebook Pro subscriber who has not signed in to the app. No price, no selling: they already pay.
+  { id: 'R1', group: 'R', subject: 'Your HitMaster Pro now works in the app', pre: 'Sign in with the email on your Facebook subscription.',
+    blocks: [{ k: 'p', t: 'Hi {first},' }, { k: 'p', t: "You're a HitMaster Pro member through Facebook. Your Pro now opens the HitMaster web app, and it does far more than the group can." }, { k: 'p', t: 'In the app, with your Pro:' },
+      { k: 'list', items: ["Boards the moment they're stored. No waiting for a Facebook post.", 'All 18 signals across Midday, Evening and All-Day, each with its ZK6 score and the four measures behind it.',
+        "Every state's results in one place. Choose your state and it comes first.", `Track up to ${LADDER.trackedPro} numbers and see when each one is drawn.`, 'Log your own plays and see your week.',
+        'Every board graded, every match marked, every miss on the record.', "Look up any number's history."] },
+      { k: 'p', t: 'Sign in with this email address, the one on your Facebook subscription, and Pro turns on by itself.' }],
+    button: ['Open the app', 'signIn'],
+    after: ['If you see Free after you sign in, tap "I subscribed on Facebook" in your account and we\'ll match it by hand.', 'Nothing changes with your subscription. It stays on Facebook.'] },
+  // R2 (Ledger 12/18 1:10 PM): asked for a sign-in link and never signed in. The free-week line shows only while this person can still start it.
+  { id: 'R2', group: 'R', subject: 'Finish signing in to HitMaster', pre: "Here's a fresh start.",
+    blocks: [{ k: 'p', t: 'Hi there,' }, { k: 'p', t: "You asked to sign in to HitMaster, but the link didn't get used. Links can arrive late with some email providers, so here's a fresh start." },
+      { k: 'p', t: "Tap the button and we'll send a new sign-in link to this address." }, { k: 'p', t: "Inside: today's six, every state's results, and your own record." },
+      { k: 'p', t: '§PROWEEK 7 days of Pro free. No card. Ends by itself.' }],
+    button: ['Sign me in', 'signIn'] },
 ];
 
+/** MAIL-2 (Ledger 12/17 9:50 PM): the last line of every list email's foot. */
+export const MAIL_ADULT_LINE = '18 and over.';
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const https = (u: unknown): u is string => typeof u === 'string' && /^https:\/\/[^\s]+$/.test(u);
 const WEEKDAY = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
@@ -212,7 +232,7 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
   const tok = (s: string) => s
     .replace(/\{state\}/g, hasState ? c.state!.trim() : '')
     .replace(/\{weekday\}/g, WEEKDAY(c.date)).replace(/\{date\}/g, MONDAY(c.date))
-    .replace(/\{price\}/g, PRO_PRICE_DISPLAY).replace(/\{cents\}/g, String(CENTS))
+    .replace(/\{first\}/g, () => c.firstName || 'there').replace(/\{price\}/g, PRO_PRICE_DISPLAY).replace(/\{cents\}/g, String(CENTS))
     .replace(/\{tracked\}/g, String(c.tracked ?? 0)).replace(/\{paused\}/g, String(c.paused ?? 0))
     .replace(/\{endDate\}/g, c.proWeekEnds ? `${WEEKDAY(c.proWeekEnds)}, ${MONDAY(c.proWeekEnds)}` : '')
     .replace(/\{proAt\}/g, () => { if (!c.proAt) throw new Error(`MAIL-1 ${id}: the time the board went up to Pro is required`); return c.proAt; })
@@ -284,7 +304,7 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
 
   const button = tok(!hasState && d.stateFallback?.button ? d.stateFallback.button : d.button[0]);
   const second = d.second ? tok(d.second[0]) : null;
-  const social = (d.group === 'P' || d.group === 'W' ? accountsFor(true) : publicAccounts()).map(a => `<a href="${esc(mailLink(a.url, id))}" style="color:${LINK};font-weight:600;white-space:nowrap;">${esc(a.name)}</a>`).join(' &middot; ');
+  const social = (d.group === 'P' || d.group === 'W' || d.id === 'R1' ? accountsFor(true) : publicAccounts()).map(a => `<a href="${esc(mailLink(a.url, id))}" style="color:${LINK};font-weight:600;white-space:nowrap;">${esc(a.name)}</a>`).join(' &middot; ');
   const doc = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(subject)}</title>
 <style>@media (prefers-color-scheme: dark){.paper{background:#0F0D24 !important}.ink,.ink p,.ink li,.ink h2,.ink h3,.ink td{color:#ECEAF8 !important}.small,.small p{color:#B9B5D6 !important}.ink a,.small a{color:#C4B5FD !important}.door2{border-color:#ECEAF8 !important}.door2 a{color:#ECEAF8 !important}}</style></head>
@@ -302,17 +322,18 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
 ${html.join('\n')}
 </td></tr>
 <tr><td style="padding:14px 4px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${GOLD}" style="border-radius:14px;"><a href="${esc(L(d.button[1]))}" style="display:block;padding:16px 20px;${font};font-size:17px;font-weight:700;color:${INK};text-decoration:none;">${esc(button)}</a></td></tr></table>
-${second ? `<p class="ink" style="margin:12px 0 0;text-align:center;${font};font-size:15px;"><a href="${esc(L(d.second![1]))}" style="color:${LINK};font-weight:700;">${esc(second)}</a></p>` : ''}</td></tr>
+${(d.after ?? []).map(t => `<p class="ink" style="margin:14px 0 0;${font};font-size:15px;line-height:22px;color:${INK};">${esc(t)}</p>`).join('')}${second ? `<p class="ink" style="margin:12px 0 0;text-align:center;${font};font-size:15px;"><a href="${esc(L(d.second![1]))}" style="color:${LINK};font-weight:700;">${esc(second)}</a></p>` : ''}</td></tr>
 <tr><td class="small" style="padding:24px 4px 0;${font};font-size:13px;line-height:19px;color:${SMALL};">
 <p style="margin:0 0 10px;">${esc(MEMBER_COPY.canonical)}</p>
 <p style="margin:0 0 10px;">${social}</p>
-<p style="margin:0 0 10px;"><a href="${esc(mailLink(c.urls.unsubscribe, id))}" style="color:${LINK};">Unsubscribe</a> &middot; <a href="${esc(mailLink(c.urls.settings, id))}" style="color:${LINK};">Email settings</a> (daily, weekly or stop)</p>
-<p style="margin:0;">HitMaster ZK6 · ${esc(c.postalAddress.trim())} · ${esc(SEARCH_SITE_HOST)}</p>
+<p style="margin:0 0 10px;"><a href="${esc(mailLink(c.urls.unsubscribe, id))}" style="color:${LINK};">Unsubscribe</a> &middot; <a href="${esc(mailLink(c.urls.settings, id))}" style="color:${LINK};">Email settings</a>${d.group === 'R' ? '' : ' (daily, weekly or stop)'}</p>
+<p style="margin:0 0 10px;">HitMaster ZK6 · ${esc(c.postalAddress.trim())} · ${esc(SEARCH_SITE_HOST)}</p>
+<p style="margin:0;">${esc(MAIL_ADULT_LINE)}</p>
 </td></tr>
 </table></td></tr></table>
 </body></html>
 `;
-  const plain = [subject, '', ...text, '', `${button}: ${L(d.button[1])}`, ...(second ? [`${second}: ${L(d.second![1])}`] : []), '',
-    MEMBER_COPY.canonical, `Unsubscribe: ${mailLink(c.urls.unsubscribe, id)}`, `Email settings: ${mailLink(c.urls.settings, id)}`, `HitMaster ZK6 · ${c.postalAddress.trim()}`].join('\n');
+  const plain = [subject, '', ...text, '', `${button}: ${L(d.button[1])}`, ...(second ? [`${second}: ${L(d.second![1])}`] : []), ...(d.after ?? []), '',
+    MEMBER_COPY.canonical, `Unsubscribe: ${mailLink(c.urls.unsubscribe, id)}`, `Email settings: ${mailLink(c.urls.settings, id)}`, `HitMaster ZK6 · ${c.postalAddress.trim()}`, MAIL_ADULT_LINE].join('\n');
   return { id, group: d.group, subject, preheader, html: doc, text: plain };
 }

@@ -1,0 +1,217 @@
+// list-mail — MAIL-2 (Ledger 12/17 9:50 PM ET). THE ONE server function that may send an email, and only list email:
+//   from "HitMaster ZK6" <board@news.…>, reply-to the help address, to ONE address at a time that is on the list and has not
+//   said stop, with the foot complete (unsubscribe link, email-settings link, postal address, the 18 and over line) and the
+//   one-click unsubscribe headers. Sign-in email is not sent here: the sign-in service sends its own.
+// NOT DEPLOYED. Deploying it, and applying 2026_12_18_mail2_list_mail.sql first, are the operator's own word.
+//
+// NO TIMER (OPS-01). A run is started only at the end of an operator's own action:
+//   {action:'run', trigger:'allday_post'|'pro_post'|'evening_import'|'sunday_import'}   today (Eastern) only; a missed day is never sent late.
+// Two more, for the console's list area:
+//   {action:'status'}            counts, which kinds are on, whether the stored names are present. Never a value.
+//   {action:'press_test'|'press_send'|'press_reset', kind:'R1'|'R2', expect:<for press_send: the number the operator confirmed>}   ROSTER-MAIL-1. Never on a trigger:
+//                                the operator's console session only, the list mail switch on, a test of it in the last 7 days, and never more than `expect`.
+//   {action:'test', kind:'L1'|'F1'}   one email to the SIGNED-IN OPERATOR'S OWN address. No other address can be named: none is read from the call.
+//
+// WHO MAY CALL: the operator's console session (email link + authenticator code, checked as console-pro checks it), or the app's
+//   Admin with the operator's stored key (X-Admin-Key). The test needs the console session, because the address comes from it.
+// GATES ON A RUN, each of them enough to send nothing: the kind is on in MAIL1_ON (all false in this build); the console switch
+//   list_mail is on; today's board is up; the caps in the database (200 a day, two a day to one address) — at the cap the run STOPS and reports.
+// Secrets, by NAME only: LIST_MAIL_KEY (the mail provider's key), LIST_POSTAL_ADDRESS (the foot's address), LEAD_LINK_SECRET
+//   (signs each person's links), ADMIN_OPS_KEY. No value is ever logged or answered. No address is ever logged or answered.
+
+import { emailTooOld, readClaims, secondFactorRefusal } from '../_shared/consoleGate.ts';
+import { goLink, leadLink, leadToken, rosterToken, settingsLink, MIN_SECRET, TEST_TOKEN } from '../_shared/leadLink.ts';
+// Bundled from lib/listMail.ts (npm run build:list-mail): the email builders, the trigger plan and every gate, as tested.
+import { compose, composePress, keyReminder, PRESS_MAILS, planFromData, sendBody, testPerson, LIST_KEY_EXPIRES, LIST_SENDER, MAIL1_ON, TEST_KINDS, TRIGGERS } from '../_shared/listMail.gen.js';
+
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
+const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+const ADMIN_OPS_KEY = Deno.env.get('ADMIN_OPS_KEY') ?? '';
+const CONSOLE_ORIGIN = Deno.env.get('CONSOLE_ORIGIN') ?? '';
+const LINK_SECRET = Deno.env.get('LEAD_LINK_SECRET') ?? '';
+const MAIL_KEY = Deno.env.get('LIST_MAIL_KEY') ?? '';
+const POSTAL = (Deno.env.get('LIST_POSTAL_ADDRESS') ?? '').trim();
+// The mail provider's one address. No other file under supabase/functions, app, lib, site or join may name a mail service (__tests__/launch1Links.test.ts).
+const PROVIDER_SEND = 'https://api.brevo.com/v3/smtp/email';
+const LINK_BASE = `${SUPABASE_URL}/functions/v1/lead-unsubscribe`;
+
+const cors = (origin: string | null) => ({
+  'Access-Control-Allow-Origin': CONSOLE_ORIGIN && origin === CONSOLE_ORIGIN ? CONSOLE_ORIGIN : '*', Vary: 'Origin',
+  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info, x-admin-key',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+});
+const todayET = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+const same = (a: string, b: string) => { let d = a.length ^ b.length; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ (b.charCodeAt(i) || 0); return d === 0; };
+
+async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<{ ok: true; data: T } | { ok: false; status: number }> {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST', headers: { apikey: SERVICE_KEY, Authorization: 'Bearer ' + SERVICE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args),
+  }).catch(() => null);
+  if (!res || !res.ok) return { ok: false, status: res?.status ?? 0 };
+  const text = await res.text();
+  return { ok: true, data: (text ? JSON.parse(text) : null) as T };
+}
+
+/** The one send. true with the provider's id, or false. Neither the address nor the key leaves this function. */
+async function send(body: unknown): Promise<{ ok: boolean; id: string }> {
+  try {
+    const res = await fetch(PROVIDER_SEND, { method: 'POST', headers: { 'api-key': MAIL_KEY, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
+    const out = await res.json().catch(() => null) as { messageId?: string; code?: string } | null;
+    return res.status === 201 && out?.messageId ? { ok: true, id: String(out.messageId) } : { ok: false, id: `${res.status} ${out?.code ?? ''}`.trim() };
+  } catch { return { ok: false, id: 'no answer' }; }
+}
+
+const rosterLinks = async (send: number) => { const t = await rosterToken(send, LINK_SECRET); return { unsubscribe: leadLink(LINK_BASE, t), settings: settingsLink(LINK_BASE, t), go: (door: string) => goLink(LINK_BASE, t, door) }; };
+interface PressRow { who: string; email: string; name: string | null; stand: string; week: boolean }
+const linksFor = async (lead: number | null) => {
+  const token = lead === null ? TEST_TOKEN : await leadToken(lead, LINK_SECRET);
+  return { unsubscribe: leadLink(LINK_BASE, token), settings: settingsLink(LINK_BASE, token), go: (door: string) => goLink(LINK_BASE, token, door) };
+};
+
+Deno.serve(async (req: Request) => {
+  const headers = { ...cors(req.headers.get('origin')), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+  const json = (status: number, payload: unknown) => new Response(JSON.stringify(payload), { status, headers });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers });
+  if (req.method !== 'POST') return json(405, { error: 'POST only' });
+  if (!SUPABASE_URL || !ANON_KEY || !SERVICE_KEY) return json(500, { error: 'not configured' });
+
+  // 1. Who is this? The app's Admin key, or the operator's console session.
+  let operator: string | null = null;
+  const adminKey = req.headers.get('x-admin-key') ?? '';
+  const byKey = ADMIN_OPS_KEY.length >= 16 && adminKey.length > 0 && same(adminKey, ADMIN_OPS_KEY);
+  if (!byKey) {
+    const bearer = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+    if (!bearer || bearer === ANON_KEY) return json(401, { error: 'sign in first' });
+    const who = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: ANON_KEY, Authorization: 'Bearer ' + bearer } });
+    const user = who.ok ? await who.json().catch(() => null) as { id?: string } | null : null;
+    if (!user?.id) return json(401, { error: 'sign in first' });
+    const claims = readClaims(bearer), now = Math.floor(Date.now() / 1000);
+    const refusal = secondFactorRefusal(claims, now);
+    if (refusal) return json(401, { error: refusal });
+    if (emailTooOld(claims, now)) return json(401, { error: 'sign in first' });
+    operator = user.id;
+  }
+
+  const body = await req.json().catch(() => null) as Record<string, unknown> | null;
+  const day = todayET();
+  const ready = { key: MAIL_KEY.length > 0, postal: POSTAL.length >= 10, links: LINK_SECRET.length >= MIN_SECRET };
+
+  if (body?.action === 'status') {
+    // The counts need the operator (the database checks it); the app's Admin key gets the switches and names only.
+    const counts = operator ? await rpc<Record<string, unknown>>('console_list_mail', { p_operator: operator }) : null;
+    if (counts && !counts.ok) return json(counts.status === 404 ? 200 : 403, counts.status === 404 ? { off: true, ready, on: MAIL1_ON } : { error: 'not the operator' });
+    const sw = await rpc<boolean>('switch_on', { p_key: 'list_mail' });
+    const press = operator ? await rpc<Record<string, unknown>>('console_press_mail', { p_operator: operator }) : null;   // null until its migration is applied
+    return json(200, { ...(counts?.ok ? counts.data : {}), press: press?.ok ? press.data : null, ready, on: MAIL1_ON, switch_on: sw.ok && sw.data === true, sender: LIST_SENDER, key_expires: LIST_KEY_EXPIRES, key_reminder: keyReminder(day), tests: TEST_KINDS });
+  }
+
+  if (!ready.key || !ready.postal || !ready.links) return json(503, { error: 'not ready', ready });
+
+  if (body?.action === 'test') {
+    if (!operator) return json(401, { error: 'sign in first' });
+    if (typeof body.kind !== 'string' || !TEST_KINDS.includes(body.kind)) return json(400, { error: 'kind' });
+    // The address is the signed-in operator's own, read from the account. Nothing in the call can name another.
+    const self = await rpc<string>('console_list_mail_self', { p_operator: operator });
+    if (!self.ok || !self.data) return json(403, { error: 'not the operator' });
+    const data = await rpc<Record<string, unknown>>('list_mail_run_data', { p_day: day });
+    if (!data.ok) return json(502, { error: 'try again' });
+    const links = await linksFor(null);
+    const made = compose(testPerson(self.data, body.kind), body.kind, data.data, links, POSTAL);
+    if ('refusal' in made) return json(200, { sent: false, why: made.refusal });
+    const claim = await rpc<string>('list_mail_claim', { p_lead: null, p_mail: body.kind, p_day: day, p_trigger: 'test' });
+    if (!claim.ok || !String(claim.data).startsWith('ok:')) return json(200, { sent: false, why: claim.ok ? (claim.data === 'cap' ? 'the day\'s 200 are used' : String(claim.data)) : 'try again' });
+    const out = await send(sendBody(made.mail, self.data, links, POSTAL, 'test'));
+    await rpc('list_mail_done', { p_id: Number(String(claim.data).slice(3)), p_ok: out.ok, p_provider: out.id });
+    console.log(`[list-mail] test ${body.kind}: ${out.ok ? 'sent' : 'not sent (' + out.id + ')'}`);   // never the address
+    return json(200, { sent: out.ok, why: out.ok ? '' : `the mail provider answered ${out.id}`, subject: made.mail.subject });
+  }
+
+  // ── ROSTER-MAIL-1 ──
+  if (body?.action === 'press_test' || body?.action === 'press_send' || body?.action === 'press_reset') {
+    if (!operator) return json(401, { error: 'sign in first' });   // the Admin key may not start this one
+    const kind = String(body.kind ?? '');
+    if (!PRESS_MAILS.includes(kind)) return json(400, { error: 'kind' });
+    const self = await rpc<string>('console_list_mail_self', { p_operator: operator });   // refuses anyone but the operator
+    if (!self.ok || !self.data) return json(403, { error: 'not the operator' });
+    if (body.action === 'press_reset') { const r = await rpc('console_press_mail_reset', { p_operator: operator, p_mail: kind }); return r.ok ? json(200, { done: true }) : json(502, { error: 'try again' }); }
+    if (body.action === 'press_test') {
+      const links = await linksFor(null);
+      const win = await rpc<{ open?: boolean }>('pro_week_window', {});
+      const made = composePress(kind, { name: null, week: win.ok && win.data?.open === true }, day, links, POSTAL);
+      if ('refusal' in made) return json(200, { sent: false, why: made.refusal });
+      const claim = await rpc<string>('list_mail_claim', { p_lead: null, p_mail: kind, p_day: day, p_trigger: 'test' });
+      if (!claim.ok || !String(claim.data).startsWith('ok:')) return json(200, { sent: false, why: claim.ok ? (claim.data === 'cap' ? 'the day\'s 200 are used' : String(claim.data)) : 'try again' });
+      const out = await send(sendBody(made.mail, self.data, links, POSTAL, 'test'));
+      await rpc('list_mail_done', { p_id: Number(String(claim.data).slice(3)), p_ok: out.ok, p_provider: out.id });
+      console.log(`[list-mail] test ${kind}: ${out.ok ? 'sent' : 'not sent (' + out.id + ')'}`);
+      return json(200, { sent: out.ok, why: out.ok ? '' : `the mail provider answered ${out.id}`, subject: made.mail.subject });
+    }
+    const expect = body.expect;
+    if (typeof expect !== 'number' || !Number.isInteger(expect) || expect < 1) return json(400, { error: 'expect' });
+    const no = (why: string) => json(200, { sent: 0, failed: 0, stopped: false, why: {}, report: [why] });
+    const sw = await rpc<boolean>('switch_on', { p_key: 'list_mail' });
+    if (!sw.ok || sw.data !== true) return no('The list mail switch is off. Nothing was sent.');
+    const card = await rpc<Record<string, { tested?: boolean }>>('console_press_mail', { p_operator: operator });
+    if (!card.ok) return json(502, { error: 'try again' });
+    if (card.data?.[kind]?.tested !== true) return no('Send yourself a test first. Nothing was sent.');
+    const people = await rpc<PressRow[]>('press_mail_people', { p_mail: kind });
+    if (!people.ok) return json(502, { error: 'try again' });
+    const go = (people.data ?? []).filter(p => p.stand === 'go').slice(0, expect);   // never more than the number confirmed
+    let sent = 0, failed = 0, stopped = false; const why: Record<string, number> = {};
+    const note = (w: string) => { why[w] = (why[w] ?? 0) + 1; };
+    const began = Date.now();
+    for (const p of go) {
+      if (Date.now() - began > 110_000) { note('out of time: press again for the rest'); continue; }   // nothing is claimed for these
+      const claim = await rpc<string>('press_mail_claim', { p_mail: kind, p_who: p.who, p_day: day });
+      const c = claim.ok ? String(claim.data) : 'no answer';
+      if (c === 'cap') { stopped = true; note('list cap 200 reached'); break; }
+      if (!c.startsWith('ok:')) { note(c === 'two' ? 'two emails already today' : c === 'no' ? 'signed in, stopped or at a limit since the list was read' : c); continue; }
+      const id = Number(c.slice(3));
+      const links = await rosterLinks(id);
+      const made = composePress(kind, p, day, links, POSTAL);
+      if ('refusal' in made) { await rpc('list_mail_done', { p_id: id, p_ok: false, p_provider: 'not built' }); failed++; note(made.refusal); continue; }
+      const out = await send(sendBody(made.mail, p.email, links, POSTAL, 'press'));
+      await rpc('list_mail_done', { p_id: id, p_ok: out.ok, p_provider: out.id });
+      if (out.ok) sent++; else { failed++; note(`the mail provider answered ${out.id}`); }
+    }
+    const report = [`${kind === 'R1' ? 'Roster email' : 'Finish signing in'} ${day}: ${sent} sent, ${failed} failed.`, ...(stopped ? ['STOPPED at the list cap (200 a day). The rest are not sent, and not queued.'] : [])];
+    console.log(`[list-mail] ${report.join(' ')}`);   // counts only
+    return json(200, { sent, failed, stopped, why, report });
+  }
+
+  if (body?.action === 'run') {
+    if (typeof body.trigger !== 'string' || !TRIGGERS.includes(body.trigger)) return json(400, { error: 'trigger' });
+    const asked = typeof body.day === 'string' ? body.day : day;
+    const anyOn = Object.values(MAIL1_ON).some(Boolean);
+    if (!anyOn) return json(200, { sent: 0, stopped: false, report: ['Every list email is off in this build. Nothing was sent.'] });
+    const sw = await rpc<boolean>('switch_on', { p_key: 'list_mail' });
+    if (!sw.ok || sw.data !== true) return json(200, { sent: 0, stopped: false, report: ['The list mail switch is off. Nothing was sent.'] });
+    const data = await rpc<Record<string, unknown>>('list_mail_run_data', { p_day: asked });
+    if (!data.ok) return json(502, { error: 'try again' });
+    const plan = planFromData(body.trigger, asked, data.data, MAIL1_ON);
+    if (plan.stopped) return json(200, { sent: 0, failed: 0, stopped: false, why: {}, report: plan.report });   // not today, or the Sunday mail on another day
+    let sent = 0, failed = 0, stopped = false;   // the cap: the database decides, under a lock
+    const why: Record<string, number> = { ...plan.why };
+    const note = (w: string) => { why[w] = (why[w] ?? 0) + 1; };
+    for (const s of plan.sends) {
+      // Past the cap nothing more is built or sent today; each one left is put on record as refused, so the console can count them.
+      if (stopped) { await rpc('list_mail_claim', { p_lead: s.person.lead, p_mail: s.id, p_day: asked, p_trigger: body.trigger }); note('list cap 200 reached'); continue; }
+      const links = await linksFor(s.person.lead);
+      const made = compose(s.person, s.id, data.data, links, POSTAL);
+      if ('refusal' in made) { note(made.refusal); continue; }
+      const claim = await rpc<string>('list_mail_claim', { p_lead: s.person.lead, p_mail: s.id, p_day: asked, p_trigger: body.trigger });
+      const c = claim.ok ? String(claim.data) : 'no answer';
+      if (c === 'cap') { stopped = true; note('list cap 200 reached'); continue; }   // STOP: nothing more today, nothing queued
+      if (!c.startsWith('ok:')) { note(c === 'two' ? 'two emails already today' : c === 'dup' ? 'this email already sent today' : c === 'stopped' ? 'email settings: stop' : c); continue; }
+      const out = await send(sendBody(made.mail, s.person.email, links, POSTAL, body.trigger));
+      await rpc('list_mail_done', { p_id: Number(c.slice(3)), p_ok: out.ok, p_provider: out.id });
+      if (out.ok) sent++; else { failed++; note(`the mail provider answered ${out.id}`); }
+    }
+    const report = [...plan.report, `${body.trigger} ${asked}: ${sent} sent, ${failed} failed.`, ...(stopped ? ['STOPPED at the list cap (200 a day). The rest are not sent, and not queued to tomorrow.'] : [])];
+    console.log(`[list-mail] ${report.join(' ')}`);   // counts only
+    return json(200, { sent, failed, stopped, why, report });
+  }
+
+  return json(400, { error: 'action' });
+});

@@ -19,6 +19,7 @@ import { MEMBER_HELP_EMAIL } from '@/constants/searchSite';
 import { BOT_CHECK_ELEMENT_ID, botCheckToken, loadBotCheck } from '@/lib/botCheck';
 import { afterPaint, takeFirstView } from '@/lib/memberFirst';
 import { MEMBER_HOME, WEB_MEMBER, askedAddress, rememberAsked, rememberNext, rememberSrc, seenBefore, signUpSrc, signInMode, takeNext, type SignInMode } from '@/lib/webMember';
+import { rosterAddress, takeRosterToken } from '@/lib/rosterFill';
 import { slowMail } from '@/constants/slowMail';
 
 /** LAUNCH-1 2a: a browser that is already signed in goes in, and no link is sent. */
@@ -77,6 +78,11 @@ export default function SignIn() {
 
   // SPEED-01 step A: the early view in the page hands over what was typed, and a press of the button made before the app was ready.
   const field = useRef<TextInput>(null);
+  // ROSTER-MAIL-1: from the email to Facebook Pro subscribers. Fills an empty box only; what the visitor typed is never replaced.
+  useEffect(() => {
+    const t = WEB_MEMBER ? takeRosterToken() : null;
+    if (t) void rosterAddress(t).then(a => { if (a) setEmail(now => now || a); });
+  }, []);
   useEffect(() => {
     void goInIfSignedIn().then(async went => {
       if (went) return;

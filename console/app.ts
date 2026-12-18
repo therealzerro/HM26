@@ -12,7 +12,7 @@ import { FB_SITE_LINK_LIVE, JOIN_HOST, JOIN_LINK_LIVE } from '../constants/searc
 import { parseSubscriberEmailExport } from '../lib/subscriberEmailParser';
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY, WHERE_PLAY_URL_MAX, WHERE_PLAY_WORDS_MAX } from '../constants/wherePlay';
 import { COPY as C } from './copy';
-import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type LogRow, type OrderRow, type Overview, type ImportMore, type People, type PeopleFilter, type ProKind, type SupportMessage, type SwitchRow, type TodayMore } from './types';
+import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type ListMail, type PressKind, type LogRow, type OrderRow, type Overview, type ImportMore, type People, type PeopleFilter, type ProKind, type SupportMessage, type SwitchRow, type TodayMore } from './types';
 import { sampleApi } from './sample';
 import { TYPED_DAYS, TYPED_MAX, TYPED_NAMES, TYPED_STATES, TYPED_ZONES, clock12, typedRefusal, type TypedDraw } from '../constants/typedTimes';
 import { faultWords, lastFaults, todayLines, todayStamp, todaySummary } from './today';
@@ -195,7 +195,7 @@ function proWeekCounts(api: ConsoleApi): HTMLElement {
 }
 
 /** Moving between tabs: a message opens its member, a member opens its message, and REQUESTS wears its count. */
-type NavArg = { member?: string; del?: boolean; message?: number; q?: string };
+type NavArg = { card?: PressKind; member?: string; del?: boolean; message?: number; q?: string; filter?: PeopleFilter };
 interface Nav { go(tab: string, arg?: NavArg): void; unread(n: number): void }
 
 /** CONSOLE-2 part B. REQUESTS: the member app's Contact support messages, newest first. Done and Undo are logged by the server. The console sends no mail: replies are copied. */
@@ -252,13 +252,34 @@ const needReason = (i: HTMLInputElement) => (i.value.trim().length < 3 ? P.needR
 const codeField = () => field(C.people.code, { type: 'text', inputmode: 'numeric', pattern: '[0-9]{6}', maxlength: '6', autocomplete: 'one-time-code', required: '' });
 
 /** CONSOLE-2 part A: the list, one member's page and its actions. `arg` opens one member at once: a message's or an address's shortcut. */
+/** The operator's goal for paying Facebook Pro members (Ledger 12/18). */
+const PRO_GOAL = 4000;
+
 function peoplePart(api: ConsoleApi, nav: Nav, arg?: NavArg): HTMLElement {
   const M = C.people, R = C.requests;
   const el = h('section', { class: 'people' }, h('h2', null, M.title), h('p', { class: 'fine' }, C.loading));
   const put = (...kids: (Kid | undefined)[]) => el.replaceChildren(...kids.filter((k): k is Node | string => !!k));
-  let q = arg?.q ?? '', filter: PeopleFilter = 'all', turn = 0;   // a slow answer never replaces a newer one
+  let q = arg?.q ?? '', filter: PeopleFilter = arg?.filter ?? 'all', turn = 0;   // a slow answer never replaces a newer one
   const plan = (src: string | null | undefined) => (!src ? M.plan.free : src === 'trial' ? M.plan.trial : M.plan.pro);
   const fail = (e: unknown) => h('p', { class: 'said', role: 'alert' }, e instanceof Refused ? e.message : C.failed);
+
+  // MEMBERS-VIEW-1: every number is a button, and the list under it is exactly that many people. Both come from one answer.
+  const W = M.who;
+  const pick = (k: PeopleFilter) => { q = ''; filter = k; void list().then(() => document.getElementById('who-list')?.scrollIntoView({ block: 'start' })); };
+  const whoPart = (w: Record<PeopleFilter, number>): HTMLElement => {
+    const num = (k: PeopleFilter, big = '') => { const b = button('', () => pick(k), big && 'big'); b.replaceChildren(h('b', null, w[k].toLocaleString('en-US')), h('span', null, big || W.of[k])); b.setAttribute('aria-pressed', String(k === filter)); return b; };
+    // Pro from anywhere else is shown when there is any, so the split always adds up to the number over it.
+    const block = (title: string, head: PeopleFilter, ...rest: PeopleFilter[]) => h('div', { class: 'block' }, num(head, title), ...rest.map(k => num(k)));
+    return h('div', { class: 'who-now' }, h('p', { class: 'fine' }, W.help), h('div', { class: 'blocks' },
+        block(W.block.all, 'all', 'signed', 'never'),
+        block(W.block.pro, 'pro', 'paying', 'trial', 'ending', 'given', ...(['left', 'invite', 'other'] as const).filter(k => w[k] > 0)),
+        block(W.block.roster, 'roster', 'roster_out', 'roster_in'),
+        block(W.block.free, 'free'),
+        block(W.block.new, 'today', 'week')),
+      h('label', { class: 'goal' }, h('b', null, W.goal.replace('{n}', w.roster.toLocaleString('en-US')).replace('{of}', PRO_GOAL.toLocaleString('en-US'))), h('progress', { max: String(PRO_GOAL), value: String(w.roster) })),
+      h('p', { class: 'fine' }, W.goalNote),
+      h('div', { class: 'row aside' }, num('test'), num('blocked')));
+  };
 
   const list = async (page = 0, note = ''): Promise<void> => {
     const mine = ++turn;
@@ -268,7 +289,7 @@ function peoplePart(api: ConsoleApi, nav: Nav, arg?: NavArg): HTMLElement {
     const f = field(M.q, { type: 'search', autocomplete: 'off' }); f.i.value = q;
     const form = h('form', { class: 'find' }, f.el, h('button', { type: 'submit' }, M.search));
     form.addEventListener('submit', ev => { ev.preventDefault(); q = f.i.value.trim(); void list(); });
-    const chips = h('div', { class: 'row chips', role: 'group', 'aria-label': M.filters }, ...(Object.keys(M.filter) as PeopleFilter[]).map(k => {
+    const chips = p.who ? null : h('div', { class: 'row chips', role: 'group', 'aria-label': M.filters }, ...(Object.keys(M.filter) as (keyof typeof M.filter)[]).map(k => {
       const b = button(M.filter[k], () => { filter = k; void list(); }); b.setAttribute('aria-pressed', String(k === filter)); return b; }));
     const slot = h('div', null), old = p.never_old;
     const clean = button(M.clean, () => {
@@ -277,10 +298,13 @@ function peoplePart(api: ConsoleApi, nav: Nav, arg?: NavArg): HTMLElement {
       slot.replaceChildren(confirmBox({ title: M.cleanCount.replace('{n}', String(old)), help: M.cleanHelp, extra: [c.el, why.el, code.el], go: M.delGo, danger: true, busy: M.working, ready: () => needReason(why.i),
         run: async () => { await api.freshCode(code.i.value); return M.cleanDone.replace('{n}', String((await api.unfinishedErase(old, c.i.value, why.i.value)).deleted)); } }, () => slot.replaceChildren(), said => void list(0, said)));
     }, 'danger');
+    // R2 (Ledger 12/18 1:10 PM): from the count to the card that emails them.
+    const mailNever = p.never > 0 && h('div', { class: 'row' }, button(C.list.press.open, () => nav.go('list', { card: 'R2' })));
     put(h('h2', null, M.title), note && h('p', { class: 'said', role: 'status' }, note),
-      h('p', { class: 'totals' }, total(p.new_today, M.today), total(p.never, M.never)), h('p', { class: 'fine' }, M.neverNote),
-      form, chips, h('p', { class: 'fine', role: 'status' }, M.found.replace('{n}', String(p.found))),
-      table([M.col.email, M.col.plan, M.col.from, M.col.created, M.col.last, M.col.state, M.col.tag], p.rows.map(r => [button(r.email, () => void open(r.account), 'link'),
+      ...(p.who ? [whoPart(p.who), mailNever, h('h3', { id: 'who-list' }, W.list[filter]), filter !== 'all' && h('div', { class: 'row' }, button(W.showAll, () => pick('all')))]
+        : [h('p', { class: 'totals' }, total(p.new_today, M.today), total(p.never, M.never)), h('p', { class: 'fine' }, M.neverNote), mailNever]),
+      form, chips ?? undefined, h('p', { class: 'fine', role: 'status' }, M.found.replace('{n}', String(p.found))),
+      filter.startsWith('roster') ? table([W.col.name, W.col.email, W.col.since, W.col.app], (p.roster_rows ?? []).map(r => [r.name ?? '', r.account ? button(r.email, () => void open(r.account!), 'link') : r.email, r.since ? when(r.since + 'T12:00:00Z') : '', r.came ? W.inApp : W.notIn]), M.none) : table([M.col.email, M.col.plan, M.col.from, M.col.created, M.col.last, M.col.state, M.col.tag], p.rows.map(r => [button(r.email, () => void open(r.account), 'link'),
         h('span', null, plan(r.source), r.blocked && h('b', { class: 'bad' }, ' ' + M.blocked)), r.source ? M.from[r.source] ?? r.source : '', h('span', { class: 'at' }, stamp(r.created)), r.never || !r.last_sign_in ? M.neverIn : h('span', { class: 'at' }, stamp(r.last_sign_in)), r.state ?? '', r.tag ?? '']), M.none),
       (p.page > 0 || (p.page + 1) * 50 < p.found) && h('div', { class: 'row pager' }, p.page > 0 && button(M.newer, () => void list(p!.page - 1)), (p.page + 1) * 50 < p.found && button(M.older, () => void list(p!.page + 1))),
       h('div', { class: 'clean' }, clean, slot));
@@ -306,14 +330,15 @@ function peoplePart(api: ConsoleApi, nav: Nav, arg?: NavArg): HTMLElement {
           return M.delDone.replace('{rows}', Object.entries(r.removed).filter(([, n]) => n > 0).map(([k, n]) => `${R.storedNames[k] ?? k} ${n}`).join(', ') || R.none);
         } }, said => void list(0, said), dslot);
     };
-    const acts = m.internal ? h('p', { class: 'fine' }, M.internal) : h('div', { class: 'row acts' },
+    const test = (on: boolean) => button(on ? M.test : M.untest, () => withReason(on ? M.test : M.untest, [on ? M.testHelp : M.untestHelp], on ? M.test : M.untest, async why => ((await api.memberTest(id, on, why)).test ? M.testDone : M.untestDone)));
+    const acts = m.internal ? h('div', null, h('p', { class: 'fine' }, M.internal), h('div', { class: 'row acts' }, test(false))) : h('div', { class: 'row acts' },
       button(M.link, () => ask({ title: M.linkAsk.replace('{email}', email), go: M.link, run: async () => { await api.memberLink(id); return M.linkSent.replace('{email}', email); } }), 'primary'),
       button(M.email, () => { const n = field(M.emailNew, { type: 'email', autocomplete: 'off', required: '' }); withReason(M.email, [M.emailHelp], M.email, async why => M.emailDone.replace('{email}', (await api.memberEmail(id, n.i.value, why)).email), false, [n.el]); }),
       button(M.give, () => {
         const until = field(M.giveUntil, { type: 'date', required: '' }), kind = h('select', null, ...(Object.keys(M.kind) as ProKind[]).map(k => h('option', { value: k }, M.kind[k])));
         withReason(M.give, [M.giveHelp], M.give, async why => M.giveDone.replace('{date}', when((await api.memberProGive(id, until.i.value, kind.value as ProKind, why)).until)), false, [until.el, h('label', null, h('span', null, M.giveKind), kind)]);
       }),
-      button(M.out, () => withReason(M.out, [M.outHelp], M.out, async why => M.outDone.replace('{n}', String((await api.memberSignout(id, why)).sessions)))));
+      button(M.out, () => withReason(M.out, [M.outHelp], M.out, async why => M.outDone.replace('{n}', String((await api.memberSignout(id, why)).sessions)))), test(true));
     // The two that close a door or remove a member: last on the page, in their own box.
     const zone = m.internal ? null : h('div', { class: 'zone' }, h('h4', null, M.zone), h('p', { class: 'fine' }, M.zoneNote), h('div', { class: 'row' },
       button(m.blocked ? M.unblock : M.block, () => withReason(m.blocked ? M.unblock : M.block, m.blocked ? [] : [M.blockHelp], m.blocked ? M.unblock : M.block, async why => ((await api.memberBlock(id, !m.blocked, why)).blocked ? M.blockDone : M.unblockDone), !m.blocked, [], dslot), m.blocked ? '' : 'danger'),
@@ -399,13 +424,69 @@ async function rosterTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
     h('div', { class: 'grid' }, counts(R.byDay, r.by_day, C.list.none)));
 }
 
-async function listTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
+async function listTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void, _nav?: Nav, arg?: NavArg): Promise<void> {
   const L = C.list;
   const l = await load(() => api.list(), host, onClosed); if (!l) return;
   host.replaceChildren(listAddressPart(api),
     h('section', null, h('h2', null, L.totals), h('p', { class: 'totals' }, total(l.on_list, L.onList), total(l.unsubscribed, L.unsubscribed), total(l.members, L.members), total(l.total, L.all)), h('p', { class: 'fine' }, L.note)),
-    h('div', { class: 'grid' }, counts(L.byDay, l.by_day, L.none), counts(L.byStream, l.by_stream, L.none), counts(L.byPage, l.by_page, L.none), counts(L.byTag, l.by_tag, L.none)));
+    h('div', { class: 'grid' }, counts(L.byDay, l.by_day, L.none), counts(L.byStream, l.by_stream, L.none), counts(L.byPage, l.by_page, L.none), counts(L.byTag, l.by_tag, L.none)),
+    ...(await listMailPanel(api)));
+  if (arg?.card) host.querySelector(`[data-press="${arg.card}"]`)?.scrollIntoView({ block: 'start' });
 }
+/** MAIL-2: which list-mail trigger a results import is. The Sunday mail rides any import; the function refuses it on every day but Sunday. */
+export const importTriggers = (session: 'midday' | 'evening'): string[] => (session === 'evening' ? ['evening_import', 'sunday_import'] : ['sunday_import']);
+/** MAIL-2: sent today, refused by the cap, stops, the key's end date from 30 days before, and a test to the operator's own address. Counts only. */
+async function listMailPanel(api: ConsoleApi): Promise<HTMLElement[]> {
+  const M = C.list.mail;
+  const m = await api.listMail().catch(() => null);
+  if (!m || m.off) return [h('section', null, h('h2', null, M.title), h('p', { class: 'fine' }, M.off), ...(m ? [h('p', { class: 'fine' }, storedLine(m))] : [])), ...pressCards(api, null)];
+  const on = Object.entries(m.on).filter(([, v]) => v).map(([k]) => k);
+  const key = m.key_reminder && m.key_expires ? h('p', { class: 'said', role: 'status' }, (m.key_reminder.days < 0 ? M.keyEnded : M.keyEnds).replace('{date}', m.key_expires).replace('{days}', String(m.key_reminder.days))) : null;
+  const said = h('p', { class: 'said', role: 'status' });
+  const tests = (Object.keys(M.kind) as (keyof typeof M.kind)[]).map(k => { const b = button(M.kind[k], async () => {
+    b.disabled = true; said.textContent = '';
+    try { const r = await api.listMailTest(k); said.textContent = r.sent ? M.testSent.replace('{subject}', r.subject ?? '') : M.testNot.replace('{why}', r.why); }
+    catch (e) { said.textContent = e instanceof Refused ? e.message : C.failed; }
+    b.disabled = false;
+  }); return b; });
+  return [h('section', null, h('h2', null, M.title), ...(key ? [key] : []),
+    h('p', { class: 'totals' }, total(m.sent ?? 0, M.sent.replace('{cap}', String(m.cap ?? 200))), total(m.refused ?? 0, M.refused), total(m.stops ?? 0, M.stops), total(typeof m.tests === 'number' ? m.tests : 0, M.tests), total(m.failed ?? 0, M.failed)),
+    h('p', null, on.length ? M.kindsOn.replace('{kinds}', on.join(', ')) : M.allOff, ' ', m.switch_on ? M.switchOn : M.switchOff),
+    h('p', { class: 'fine' }, M.from.replace('{sender}', m.sender ?? M.listSender)), h('p', { class: 'fine' }, storedLine(m)),
+    h('h3', null, M.test), h('p', { class: 'fine' }, M.testNote), h('div', { class: 'row' }, ...tests), said), ...pressCards(api, m)];
+}
+const pressCards = (api: ConsoleApi, m: ListMail | null) => [pressCard(api, m, 'R1'), pressCard(api, m, 'R2')];
+/** ROSTER-MAIL-1 and R2: the two emails sent only from here. Counts only; the second button asks once, with the number. */
+function pressCard(api: ConsoleApi, m: ListMail | null, kind: PressKind): HTMLElement {
+  const R = C.list.press, r = m?.press?.[kind] ?? null;
+  if (!m || !r) return h('section', { 'data-press': kind }, h('h2', null, R.title[kind]), h('p', { class: 'fine' }, R.off));
+  const said = h('p', { class: 'said', role: 'status' }), ask = h('div', { class: 'row' });
+  const n = Math.min(r.go, r.left_today);
+  const again = async (line: string) => { const fresh = pressCard(api, await api.listMail().catch(() => m), kind); fresh.querySelector('.said')!.textContent = line; box.replaceWith(fresh); };
+  const test = button(R.test, async () => {
+    test.disabled = true; said.textContent = '';
+    try { const t = await api.pressTest(kind); await again(t.sent ? C.list.mail.testSent.replace('{subject}', t.subject ?? '') : C.list.mail.testNot.replace('{why}', t.why)); }
+    catch (e) { said.textContent = e instanceof Refused ? e.message : C.failed; test.disabled = false; }
+  });
+  const confirm = (line: string, yes: string, act: () => Promise<string>) => {
+    const go = button(yes, async () => { go.disabled = true; no.disabled = true; said.textContent = R.sending; try { await again(await act()); } catch (e) { ask.replaceChildren(); said.textContent = e instanceof Refused ? e.message : C.failed; } });
+    const no = button(R.no, () => { ask.replaceChildren(); said.textContent = ''; });
+    said.textContent = line; ask.replaceChildren(go, no);
+  };
+  const send = button(R.send, () => confirm(R.sure.replace('{n}', String(n)), R.yes.replace('{n}', String(n)), async () => {
+    const o = await api.pressSend(kind, n); return [...o.report, ...Object.entries(o.why).map(([w, k]) => `${w}: ${k}.`)].join(' ');
+  }));
+  const block = !m.switch_on ? R.switchOff : !r.tested ? R.testFirst : n < 1 ? R.none : '';
+  send.disabled = block !== '';
+  const reset = r.done > 0 ? button(R.reset, () => confirm(R.resetSure, R.resetYes, async () => { await api.pressReset(kind); return ''; })) : null;
+  const box: HTMLElement = h('section', { 'data-press': kind }, h('h2', null, R.title[kind]),
+    h('p', { class: 'totals' }, total(r.go, R.go), total(r.wait, R.wait), total(r.done, R.done)),
+    h('p', null, r.last_at ? R.last.replace('{when}', new Date(r.last_at).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET') : R.never),
+    h('p', { class: 'fine' }, R.who[kind]), h('p', { class: 'fine' }, R.rule), h('p', { class: 'fine' }, R.cap.replace('{n}', String(r.left_today))),
+    h('div', { class: 'row' }, test, send, ...(reset ? [reset] : [])), ...(block ? [h('p', { class: 'fine' }, block)] : []), said, ask);
+  return box;
+}
+const storedLine = (m: { ready: { key: boolean; postal: boolean; links: boolean } }) => { const M = C.list.mail, w = (b: boolean) => (b ? M.yes : M.no); return M.stored.replace('{key}', w(m.ready.key)).replace('{postal}', w(m.ready.postal)).replace('{links}', w(m.ready.links)); };
 
 async function logTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void, seen: LogRow[] = []): Promise<void> {
   const G = C.log;
@@ -523,9 +604,9 @@ async function howtoTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
 
 /** OPS-15 B: one read when opened and on Refresh. No timer. Read-only: no control here changes anything. */
 async function todayTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void, nav: Nav): Promise<void> {
-  const T = C.today;
+  const T = C.today, W = C.people.who;
   // The two reads are apart on purpose: if the second one fails, the first is still shown.
-  const got = await load(() => Promise.all([api.today(), api.todayMore().catch(() => undefined)]).then(([v, more]) => ({ v, more })), host, onClosed); if (!got) return;   // failed: load has said so
+  const got = await load(() => Promise.all([api.today(), api.todayMore().catch(() => undefined), api.people('', 'all', 0).catch(() => null)]).then(([v, more, p]) => ({ v, more, who: p?.who })), host, onClosed); if (!got) return;   // failed: load has said so
   const t = got.v, more = got.more;
   if (more) nav.unread(more.unread);
   // Refresh reads again into this same panel (the tab bar owns the panel; switching tabs detaches it, so a late answer lands nowhere).
@@ -536,8 +617,10 @@ async function todayTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
   // CONSOLE-3: what he does every day, one tap from the first screen. A path with nothing waiting is not shown; the import always is.
   const path = (label: string, n: number | null, on: () => void) => { const b = button('', on, n ? 'need' : ''); b.replaceChildren(h('span', null, label), n ? h('span', { class: 'count' }, String(n)) : ''); return b; };
   const fast = h('div', { class: 'fast' }, !!more?.unread && path(T.fast.requests, more.unread, () => nav.go('requests')), !!t.claims && path(T.fast.claims, t.claims, () => nav.go('pro')),
-    !!more?.waiting.length && path(T.fast.waiting, more.waiting.length, () => document.getElementById('waiting')?.scrollIntoView({ block: 'start' })), path(T.fast.import, null, () => nav.go('import')));
-  host.replaceChildren(h('section', { class: 'today' }, h('h2', null, T.title), h('p', { class: 'answer ' + (sum.fine ? 'fine-day' : 'needs'), role: 'status' }, sum.said), fast, more === undefined && h('p', { class: 'said' }, T.moreFailed),
+    !!more?.waiting.length && path(T.fast.waiting, more.waiting.length, () => nav.go('list', { card: 'R2' })), path(T.fast.import, null, () => nav.go('import')));
+  host.replaceChildren(h('section', { class: 'today' }, h('h2', null, T.title), h('p', { class: 'answer ' + (sum.fine ? 'fine-day' : 'needs'), role: 'status' }, sum.said),
+    // MEMBERS-VIEW-1: who we have, in one line; each opens its list. Left out until the count is there.
+    !!got.who && h('div', { class: 'who-line' }, ...(Object.keys(W.today) as (keyof typeof W.today)[]).map(k => { const b = button('', () => nav.go('members', { filter: k }), 'link'); b.replaceChildren(h('b', null, got.who![k].toLocaleString('en-US')), ' ' + W.today[k]); return b; })), fast, more === undefined && h('p', { class: 'said' }, T.moreFailed),
     // CONSOLE-4: what needs him comes first; the rest keeps the ruled order (todayLines).
     h('ul', { class: 'lines' }, ...[...lines.filter(l => l.state === 'check'), ...lines.filter(l => l.state !== 'check')].map(l => h('li', { class: 'line ' + l.state },
       h('span', { class: 'state' }, T.state[l.state]), h('span', { class: 'what' }, h('b', null, l.label), h('span', null, l.said))))),
@@ -620,6 +703,9 @@ async function importTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
           await api.freshCode(code.i.value);
           const page = p.pageRows;
           const r = await api.importWrite({ date: p.draw.date, session: p.draw.session, rows: p.keep, page_only: page, count: p.newRows, correction: corr.checked, reason: why.i.value });
+          // MAIL-2: the import is the evening and Sunday trigger. The function sends nothing while every kind is off; a failure never touches the import.
+          // The same two names as lib/mail1Plan.ts triggersAfterImport (held equal by a test); the console imports nothing from the app.
+          if (r.written > 0 && !corr.checked) for (const t of importTriggers(p.draw.session)) void api.listMailRun(t).catch(() => undefined);
           slot.replaceChildren(h('p', null, h('b', null, I.written.replace('{n}', String(r.written)).replace('{repeats}', String(r.repeats))
               .replace('{conflicts}', String(r.conflicts ?? 0)).replace('{other}', String(r.other_holds ?? 0)).replace('{page}', String(r.page_only)))),
             h('p', null, I.missing.replace('{session}', S) + ': ' + (p.missing.length ? `${p.missing.length} (${p.missing.join(', ')})` : I.none)),

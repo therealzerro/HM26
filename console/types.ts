@@ -3,6 +3,8 @@
 export interface Claim { id: string; created_at: string; email: string; account: string; name?: string | null; row?: 'email' | 'name' | 'none' }
 /** LAUNCH-1 6: counts for the operator's screen only, and the live key of the claim link. */
 export interface Roster { on_roster: number; signed_in: number; not_yet: number; claims_no_row: number; in_grace: number; uploaded_at: string | null; key: string | null; key_made_at: string | null; by_day: Count[] }
+/** The two emails sent only by the operator's press: R1 roster not in the app, R2 asked for a link and never signed in. */
+export type PressKind = 'R1' | 'R2';
 export interface RosterRow { email: string; date: string; name: string }
 export interface RosterLook { applied: boolean; listed: number; joining: number; staying: number; leaving: number }
 export interface ActiveRow { id: string; email: string; account: string; source: string; starts_at: string; expires_at: string | null; linked: boolean; note: string | null }
@@ -74,8 +76,12 @@ export interface ConsoleToday {
 export interface ConsolePlays { members: number; sharing: number; by_day: { key: string; logged: number; matched: number; straight: number }[] }
 /** CONSOLE-2 part A: one line of the MEMBERS list. `source` null = Free. `never` = asked for a link and never opened one. */
 export interface Person { email: string; account: string; source: string | null; created: string; last_sign_in: string | null; never: boolean; blocked: boolean; state: string | null; tag: string | null }
-export type PeopleFilter = 'all' | 'free' | 'trial' | 'pro' | 'never' | 'week' | 'blocked';
-export interface People { new_today: number; never: number; never_old: number; found: number; page: number; rows: Person[] }
+/** MEMBERS-VIEW-1: each key is a count and the list it opens. The three roster ones list roster rows, the others accounts. */
+export const WHO = ['all', 'signed', 'never', 'pro', 'paying', 'left', 'trial', 'ending', 'given', 'invite', 'other', 'free', 'today', 'week', 'blocked', 'test', 'roster', 'roster_in', 'roster_out'] as const;
+export type PeopleFilter = typeof WHO[number];
+/** One person on the paid roster. `account` null = no account with that address. */
+export interface RosterPerson { email: string; name: string | null; since: string | null; account: string | null; came: boolean }
+export interface People { new_today: number; never: number; never_old: number; found: number; page: number; rows: Person[]; /** absent until MEMBERS-VIEW-1's migration is applied */ who?: Record<PeopleFilter, number>; roster_rows?: RosterPerson[] }
 export type ProKind = 'comp' | 'refund' | 'test';
 export interface MemberRow { email: string; account: string; joined: string; seen: string | null; stream: string | null; tag: string | null; pro: boolean }
 export interface Members { total: number; pro: number; free: number; active_7: number; active_30: number; never_opened: number; left_out: number; by_day: Count[]; by_stream: Count[]; by_tag: Count[]; found: number; page: number; rows: MemberRow[] }
@@ -86,6 +92,14 @@ export interface Links { cap: number; today: number; last_24h: number; by_day: C
 /** The on-time and late split (Ledger 2026-12-16): the operator's only. */
 export interface BoardDay { key: string; on_time: number; late: number; matches_on_time: number; matches_late: number }
 export interface Boards { from: string; through: string; on_time: number; after_some: number; after_all: number; left_out: number; matches_on_time: number; matches_late: number; straight_on_time: number; straight_late: number; by_day: BoardDay[] }
+/** MAIL-2: the list email panel. Counts only; `ready` says whether each stored NAME is present, never a value. */
+export interface ListMail {
+  off?: boolean; today?: string; cap?: number; sent?: number; tests?: number | string[]; failed?: number; refused?: number; stops?: number; on_list?: number; weekly?: number;
+  by_kind?: Record<string, number>; days?: { day: string; sent: number; refused: number }[];
+  /** ROSTER-MAIL-1. null = its migration is not applied. Counts only. */
+  press?: Record<PressKind, { go: number; wait: number; done: number; left_today: number; last_at: string | null; tested: boolean }> | null;
+  ready: { key: boolean; postal: boolean; links: boolean }; on: Record<string, boolean>; switch_on?: boolean; sender?: string; key_expires?: string; key_reminder?: { days: number } | null;
+}
 export interface Leads { total: number; on_list: number; unsubscribed: number; members: number; by_day: Count[]; by_stream: Count[]; by_page: Count[]; by_tag: Count[] }
 export interface LogRow { id: number; at: string; by: string; action: string; account: string | null; reason: string | null; meta: Record<string, unknown> }
 export interface OrderRow { id: string; account: string; email: string; pass: string; days: number; cents: number; currency: string; state: string; provider: string; created_at: string; paid_at: string | null; internal: boolean }
@@ -118,6 +132,8 @@ export interface ConsoleApi {
   memberEmail(q: string, next: string, reason: string): Promise<{ email: string; pinned: boolean }>;
   memberProGive(q: string, until: string, kind: ProKind, reason: string): Promise<{ until: string }>;
   memberBlock(q: string, on: boolean, reason: string): Promise<{ blocked: boolean }>;
+  /** MEMBERS-VIEW-1: a test account is in no count but its own. */
+  memberTest(q: string, on: boolean, reason: string): Promise<{ test: boolean }>;
   /** Proves the authenticator again, now. The two deletes below are refused without it. */
   freshCode(code: string): Promise<void>;
   memberErase(q: string, email: string, reason: string): Promise<{ removed: Record<string, number> }>;
@@ -146,6 +162,16 @@ export interface ConsoleApi {
   rosterUpload(rows: RosterRow[], apply: boolean, reason: string): Promise<RosterLook>;
   claimKey(reason: string): Promise<{ key: string }>;
   list(): Promise<Leads>;
+  /** MAIL-2. null = the list-mail function is not deployed, or its migration is not applied. */
+  listMail(): Promise<ListMail | null>;
+  /** One email to the signed-in operator's own address. The call names no address. */
+  listMailTest(kind: string): Promise<{ sent: boolean; why: string; subject?: string }>;
+  /** ROSTER-MAIL-1. `expect` = the number the operator confirmed; the server never sends to more. */
+  pressTest(kind: PressKind): Promise<{ sent: boolean; why: string; subject?: string }>;
+  pressSend(kind: PressKind, expect: number): Promise<{ sent: number; failed: number; stopped: boolean; why: Record<string, number>; report: string[] }>;
+  pressReset(kind: PressKind): Promise<void>;
+  /** The hook at the end of a results import. Best effort; answers the function's own report lines. */
+  listMailRun(trigger: string): Promise<string[]>;
   log(before: number | null): Promise<LogRow[]>;
   orders(): Promise<Orders>;
   orderCreate(account: string, pass: string): Promise<unknown>;

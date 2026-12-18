@@ -19,7 +19,7 @@
 // in a log line or in an answer. Every answer for a bad token is the same, whatever was wrong with it.
 // Without the secret every call is refused (503), as web-lead is without its bot-check secret.
 
-import { goTarget, leadAction, readLeadToken, readSetting, settingsPage, unsubPage, MIN_SECRET, TEST_TOKEN, type Setting } from '../_shared/leadLink.ts';
+import { goTarget, leadAction, readLeadToken, readRosterToken, readSetting, rosterPage, settingsPage, unsubPage, MIN_SECRET, TEST_TOKEN, type Setting } from '../_shared/leadLink.ts';
 // The doors a click may lead to: the same table the emails are built from (bundled from lib/listMail.ts).
 import { DOORS } from '../_shared/listMail.gen.js';
 
@@ -35,7 +35,13 @@ const page = (status: number, html: string) => new Response(html, {
   },
 });
 
+// ROSTER-MAIL-1: the two addresses the member app is served from. Only its sign-in page asks for the address to fill in.
+const APP_ORIGINS = ['https://app.hitmasterzk.com', 'https://hitmasterzk-app.pages.dev'];
+
 Deno.serve(async (req: Request) => {
+  const origin = req.headers.get('origin') ?? '';
+  const cors: Record<string, string> = APP_ORIGINS.includes(origin) ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : { Vary: 'Origin' };
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'content-type' } });
   if (req.method !== 'GET' && req.method !== 'POST') return page(405, unsubPage('bad'));
   if (!SUPABASE_URL || !SERVICE_KEY || LINK_SECRET.length < MIN_SECRET) return page(503, unsubPage('failed'));
 
@@ -47,6 +53,27 @@ Deno.serve(async (req: Request) => {
   if (token === TEST_TOKEN) {
     const to = req.method === 'GET' ? goTarget(DOORS, go, q.get('m')) : null;
     return to ? Response.redirect(to, 302) : page(200, settingsPage('test'));
+  }
+  if (token?.startsWith('R.')) {
+    const sendId = await readRosterToken(token, LINK_SECRET);
+    if (q.get('p') === 'address') {
+      const said = (status: number, email: string | null) => new Response(JSON.stringify({ email }), { status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+      if (req.method !== 'POST' || !APP_ORIGINS.includes(origin) || sendId === null) return said(400, null);
+      const res = await rpc('roster_mail_address', { p_send: sendId });
+      const email = res?.ok ? await res.json().catch(() => null) as string | null : null;
+      return said(200, typeof email === 'string' ? email : null);   // never logged
+    }
+    if (sendId === null) return page(400, unsubPage('bad'));
+    if (go !== null) {
+      const to = req.method === 'GET' && go === 'signIn' ? goTarget(DOORS, go, 'R1') : null;
+      if (!to) return page(400, unsubPage('bad'));
+      return new Response(null, { status: 302, headers: { Location: `${to}&mode=signin#r=${token}`, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
+    }
+    if (req.method === 'GET') return page(200, rosterPage('ask', token));   // a GET changes nothing
+    const res = await rpc('roster_mail_stop', { p_send: sendId });
+    if (!res || !res.ok) { console.error(`[lead-unsubscribe] roster stop: database refused (${res?.status ?? 'no answer'})`); return page(500, unsubPage('failed', token)); }
+    console.log('[lead-unsubscribe] roster stop: done');
+    return page(200, rosterPage('unsubscribed', token));
   }
   const id = await readLeadToken(token, LINK_SECRET);
   if (id === null) return page(400, unsubPage('bad'));

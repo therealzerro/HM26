@@ -22,7 +22,7 @@ var PRICE_NOTICE = {
   text: [
     "💎 Pro update — please read",
     "Starting with your next renewal, Pro is $4.99/month (it's been $2.49).",
-    "What you get stays the same, and it's getting stronger: every board, every session, uncovered every morning before the draw — and we're putting this into showing up every single day, without gaps.",
+    "What you get stays the same, and it's getting stronger: every board, every session, uncovered before the draw — and we're putting this into showing up every single day, without gaps.",
     "If you have questions, comment here or message us. We read every one. Thank you for being here — you're the reason this keeps going."
   ].join("\n\n")
 };
@@ -32,6 +32,7 @@ var SEARCH_SITE_HOST = "hitmasterzk.com";
 var SEARCH_SITE_ORIGIN = `https://${SEARCH_SITE_HOST}`;
 var JOIN_HOST = `join.${SEARCH_SITE_HOST}`;
 var REEL_OPEN_LINE = `WEB APP OPEN · ${SEARCH_SITE_HOST.toUpperCase()}`;
+var MEMBER_APP_HOST = `app.${SEARCH_SITE_HOST}`;
 var DOT = "(?:\\.|\\(dot\\)|\\[dot\\]|\\bdot\\b)";
 var ANY_HOST_RE = new RegExp(`((?:[a-z0-9-]+\\s*${DOT}\\s*)*)hitmasterzk\\s*${DOT}\\s*com`, "gi");
 var WELCOME_URL = `${SEARCH_SITE_ORIGIN}/?welcome`;
@@ -209,6 +210,7 @@ var FREE_LADDER_LINES = [
 var CENTS = Math.round(PRO_PRICE_USD * 100 / 30);
 var MAIL1_TOKENS = { price: PRO_PRICE_DISPLAY, cents: String(CENTS) };
 var COPY_CHANGES = [
+  { id: "R1", was: "Every state's results in one place, your state first.", now: "Every state's results in one place. Choose your state and it comes first.", why: "True only once the member has chosen a state; someone who never signed in has none." },
   { id: "W3, W5", was: "Day 3 of 7: … / Day 5 of 7: …", now: "Your Pro week: …", why: "PRO-WEEK-1 (12/16 10:18 PM): dates, never a countdown." },
   { id: "W7", was: "Your Pro week ends tonight", now: "Your Pro week ends tomorrow", why: "The built week ends 7 x 24 h after first sign-in (PRO2 Phase 0 Q2 open); W7 goes the day before the end date, the same day as the app's card." },
   { id: "F1, B1", was: "8:30 / 8:30 this morning", now: "{proAt}, the time on the board", why: "A fixed time is untrue on a late day. The time comes from the board." },
@@ -436,6 +438,30 @@ var MAIL1 = [
     blocks: [{ k: "week" }, { k: "theirs" }],
     button: ["Open the record", "record"],
     second: ["The full public record", "record"]
+  },
+  // GROUP R (ROSTER-MAIL-1, Ledger 12/18 12:58 PM): a Facebook Pro subscriber who has not signed in to the app. No price, no selling: they already pay.
+  {
+    id: "R1",
+    group: "R",
+    subject: "Your HitMaster Pro now works in the app",
+    pre: "Sign in with the email on your Facebook subscription.",
+    blocks: [
+      { k: "p", t: "Hi {first}," },
+      { k: "p", t: "You're a HitMaster Pro member through Facebook. Your Pro now opens the HitMaster web app, and it does far more than the group can." },
+      { k: "p", t: "In the app, with your Pro:" },
+      { k: "list", items: [
+        "Boards the moment they're stored. No waiting for a Facebook post.",
+        "All 18 signals across Midday, Evening and All-Day, each with its ZK6 score and the four measures behind it.",
+        "Every state's results in one place. Choose your state and it comes first.",
+        `Track up to ${LADDER.trackedPro} numbers and see when each one is drawn.`,
+        "Log your own plays and see your week.",
+        "Every board graded, every match marked, every miss on the record.",
+        "Look up any number's history."
+      ] },
+      { k: "p", t: "Sign in with this email address, the one on your Facebook subscription, and Pro turns on by itself." }
+    ],
+    button: ["Open the app", "signIn"],
+    after: [`If you see Free after you sign in, tap "I subscribed on Facebook" in your account and we'll match it by hand.`, "Nothing changes with your subscription. It stays on Facebook."]
   }
 ];
 var MAIL_ADULT_LINE = "18 and over.";
@@ -470,7 +496,7 @@ function buildMail(id, c) {
   if (d.group === "W" && !c.proWeekEnds) throw new Error(`MAIL-1 ${id}: Pro week mail needs the member's end date`);
   if (/^\d{4}-\d\d-\d\d$/.test(c.date) === false) throw new Error(`MAIL-1 ${id}: bad date`);
   const hasState = !!c.state && c.state.trim().length > 0;
-  const tok = (s2) => s2.replace(/\{state\}/g, hasState ? c.state.trim() : "").replace(/\{weekday\}/g, WEEKDAY(c.date)).replace(/\{date\}/g, MONDAY(c.date)).replace(/\{price\}/g, PRO_PRICE_DISPLAY).replace(/\{cents\}/g, String(CENTS)).replace(/\{tracked\}/g, String(c.tracked ?? 0)).replace(/\{paused\}/g, String(c.paused ?? 0)).replace(/\{endDate\}/g, c.proWeekEnds ? `${WEEKDAY(c.proWeekEnds)}, ${MONDAY(c.proWeekEnds)}` : "").replace(/\{proAt\}/g, () => {
+  const tok = (s2) => s2.replace(/\{state\}/g, hasState ? c.state.trim() : "").replace(/\{weekday\}/g, WEEKDAY(c.date)).replace(/\{date\}/g, MONDAY(c.date)).replace(/\{first\}/g, () => c.firstName || "there").replace(/\{price\}/g, PRO_PRICE_DISPLAY).replace(/\{cents\}/g, String(CENTS)).replace(/\{tracked\}/g, String(c.tracked ?? 0)).replace(/\{paused\}/g, String(c.paused ?? 0)).replace(/\{endDate\}/g, c.proWeekEnds ? `${WEEKDAY(c.proWeekEnds)}, ${MONDAY(c.proWeekEnds)}` : "").replace(/\{proAt\}/g, () => {
     if (!c.proAt) throw new Error(`MAIL-1 ${id}: the time the board went up to Pro is required`);
     return c.proAt;
   }).replace(/\{freeAt\}/g, () => {
@@ -573,7 +599,7 @@ function buildMail(id, c) {
   }
   const button = tok(!hasState && d.stateFallback?.button ? d.stateFallback.button : d.button[0]);
   const second = d.second ? tok(d.second[0]) : null;
-  const social = (d.group === "P" || d.group === "W" ? accountsFor(true) : publicAccounts()).map((a) => `<a href="${esc(mailLink(a.url, id))}" style="color:${LINK};font-weight:600;white-space:nowrap;">${esc(a.name)}</a>`).join(" &middot; ");
+  const social = (d.group === "P" || d.group === "W" || d.group === "R" ? accountsFor(true) : publicAccounts()).map((a) => `<a href="${esc(mailLink(a.url, id))}" style="color:${LINK};font-weight:600;white-space:nowrap;">${esc(a.name)}</a>`).join(" &middot; ");
   const doc = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(subject)}</title>
 <style>@media (prefers-color-scheme: dark){.paper{background:#0F0D24 !important}.ink,.ink p,.ink li,.ink h2,.ink h3,.ink td{color:#ECEAF8 !important}.small,.small p{color:#B9B5D6 !important}.ink a,.small a{color:#C4B5FD !important}.door2{border-color:#ECEAF8 !important}.door2 a{color:#ECEAF8 !important}}</style></head>
@@ -591,11 +617,11 @@ function buildMail(id, c) {
 ${html.join("\n")}
 </td></tr>
 <tr><td style="padding:14px 4px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${GOLD}" style="border-radius:14px;"><a href="${esc(L(d.button[1]))}" style="display:block;padding:16px 20px;${font};font-size:17px;font-weight:700;color:${INK};text-decoration:none;">${esc(button)}</a></td></tr></table>
-${second ? `<p class="ink" style="margin:12px 0 0;text-align:center;${font};font-size:15px;"><a href="${esc(L(d.second[1]))}" style="color:${LINK};font-weight:700;">${esc(second)}</a></p>` : ""}</td></tr>
+${(d.after ?? []).map((t) => `<p class="ink" style="margin:14px 0 0;${font};font-size:15px;line-height:22px;color:${INK};">${esc(t)}</p>`).join("")}${second ? `<p class="ink" style="margin:12px 0 0;text-align:center;${font};font-size:15px;"><a href="${esc(L(d.second[1]))}" style="color:${LINK};font-weight:700;">${esc(second)}</a></p>` : ""}</td></tr>
 <tr><td class="small" style="padding:24px 4px 0;${font};font-size:13px;line-height:19px;color:${SMALL};">
 <p style="margin:0 0 10px;">${esc(MEMBER_COPY.canonical)}</p>
 <p style="margin:0 0 10px;">${social}</p>
-<p style="margin:0 0 10px;"><a href="${esc(mailLink(c.urls.unsubscribe, id))}" style="color:${LINK};">Unsubscribe</a> &middot; <a href="${esc(mailLink(c.urls.settings, id))}" style="color:${LINK};">Email settings</a> (daily, weekly or stop)</p>
+<p style="margin:0 0 10px;"><a href="${esc(mailLink(c.urls.unsubscribe, id))}" style="color:${LINK};">Unsubscribe</a> &middot; <a href="${esc(mailLink(c.urls.settings, id))}" style="color:${LINK};">Email settings</a>${d.group === "R" ? "" : " (daily, weekly or stop)"}</p>
 <p style="margin:0 0 10px;">HitMaster ZK6 · ${esc(c.postalAddress.trim())} · ${esc(SEARCH_SITE_HOST)}</p>
 <p style="margin:0;">${esc(MAIL_ADULT_LINE)}</p>
 </td></tr>
@@ -609,6 +635,7 @@ ${second ? `<p class="ink" style="margin:12px 0 0;text-align:center;${font};font
     "",
     `${button}: ${L(d.button[1])}`,
     ...second ? [`${second}: ${L(d.second[1])}`] : [],
+    ...d.after ?? [],
     "",
     MEMBER_COPY.canonical,
     `Unsubscribe: ${mailLink(c.urls.unsubscribe, id)}`,
@@ -796,6 +823,22 @@ var LIST_SENDER = `board@${LIST_MAIL_HOST}`;
 var TRIGGERS = ["pro_post", "allday_post", "evening_import", "sunday_import"];
 var LIVE_FEATURES = ["tracking", "search_all"];
 var TEST_KINDS = ["L1", "F1"];
+var ROSTER_MAIL = "R1";
+function firstName(full) {
+  const w = (full ?? "").normalize("NFC").trim().split(/\s+/)[0] ?? "";
+  return /^\p{L}[\p{L}'\u2019-]{1,19}$/u.test(w) && !/^(mr|mrs|ms|dr|the|facebook|hitmaster|unknown|user|member)$/i.test(w) ? w.charAt(0).toUpperCase() + w.slice(1) : null;
+}
+function composeRoster(name, day, links, postalAddress) {
+  const ctx = { ...ctxFor(testPerson("", ROSTER_MAIL), { today: day }, links, postalAddress), firstName: firstName(name) };
+  let mail;
+  try {
+    mail = buildMail(ROSTER_MAIL, ctx);
+  } catch (e) {
+    return { refusal: e.message.replace(/^MAIL-1 \w+: /, "") };
+  }
+  const no = footRefusal(mail, links, postalAddress);
+  return no ? { refusal: no } : { mail };
+}
 var LIST_KEY_EXPIRES = "2027-12-18";
 var KEY_REMIND_DAYS = 30;
 function keyReminder(todayISO) {
@@ -982,11 +1025,14 @@ export {
   LIST_SENDER,
   LIVE_FEATURES,
   MAIL1_ON,
+  ROSTER_MAIL,
   TEST_KINDS,
   TRIGGERS,
   compose,
+  composeRoster,
   consentKind,
   ctxFor,
+  firstName,
   footRefusal,
   keyReminder,
   lateRefusal,

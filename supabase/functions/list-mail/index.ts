@@ -8,6 +8,8 @@
 //   {action:'run', trigger:'allday_post'|'pro_post'|'evening_import'|'sunday_import'}   today (Eastern) only; a missed day is never sent late.
 // Two more, for the console's list area:
 //   {action:'status'}            counts, which kinds are on, whether the stored names are present. Never a value.
+//   {action:'roster_test'} / {action:'roster_send', expect:<the number the operator confirmed>} / {action:'roster_reset'}   ROSTER-MAIL-1. Never on a trigger:
+//                                the operator's console session only, the list mail switch on, a test of it in the last 7 days, and never more than `expect`.
 //   {action:'test', kind:'L1'|'F1'}   one email to the SIGNED-IN OPERATOR'S OWN address. No other address can be named: none is read from the call.
 //
 // WHO MAY CALL: the operator's console session (email link + authenticator code, checked as console-pro checks it), or the app's
@@ -18,9 +20,9 @@
 //   (signs each person's links), ADMIN_OPS_KEY. No value is ever logged or answered. No address is ever logged or answered.
 
 import { emailTooOld, readClaims, secondFactorRefusal } from '../_shared/consoleGate.ts';
-import { goLink, leadLink, leadToken, settingsLink, MIN_SECRET, TEST_TOKEN } from '../_shared/leadLink.ts';
+import { goLink, leadLink, leadToken, rosterToken, settingsLink, MIN_SECRET, TEST_TOKEN } from '../_shared/leadLink.ts';
 // Bundled from lib/listMail.ts (npm run build:list-mail): the email builders, the trigger plan and every gate, as tested.
-import { compose, keyReminder, planFromData, sendBody, testPerson, LIST_KEY_EXPIRES, LIST_SENDER, MAIL1_ON, TEST_KINDS, TRIGGERS } from '../_shared/listMail.gen.js';
+import { compose, composeRoster, keyReminder, ROSTER_MAIL, planFromData, sendBody, testPerson, LIST_KEY_EXPIRES, LIST_SENDER, MAIL1_ON, TEST_KINDS, TRIGGERS } from '../_shared/listMail.gen.js';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
@@ -60,6 +62,8 @@ async function send(body: unknown): Promise<{ ok: boolean; id: string }> {
   } catch { return { ok: false, id: 'no answer' }; }
 }
 
+const rosterLinks = async (send: number) => { const t = await rosterToken(send, LINK_SECRET); return { unsubscribe: leadLink(LINK_BASE, t), settings: settingsLink(LINK_BASE, t), go: (door: string) => goLink(LINK_BASE, t, door) }; };
+interface RosterRow { roster_id: string; email: string; name: string | null; stand: string }
 const linksFor = async (lead: number | null) => {
   const token = lead === null ? TEST_TOKEN : await leadToken(lead, LINK_SECRET);
   return { unsubscribe: leadLink(LINK_BASE, token), settings: settingsLink(LINK_BASE, token), go: (door: string) => goLink(LINK_BASE, token, door) };
@@ -98,7 +102,8 @@ Deno.serve(async (req: Request) => {
     const counts = operator ? await rpc<Record<string, unknown>>('console_list_mail', { p_operator: operator }) : null;
     if (counts && !counts.ok) return json(counts.status === 404 ? 200 : 403, counts.status === 404 ? { off: true, ready, on: MAIL1_ON } : { error: 'not the operator' });
     const sw = await rpc<boolean>('switch_on', { p_key: 'list_mail' });
-    return json(200, { ...(counts?.ok ? counts.data : {}), ready, on: MAIL1_ON, switch_on: sw.ok && sw.data === true, sender: LIST_SENDER, key_expires: LIST_KEY_EXPIRES, key_reminder: keyReminder(day), tests: TEST_KINDS });
+    const roster = operator ? await rpc<Record<string, unknown>>('console_roster_mail', { p_operator: operator }) : null;   // null until its migration is applied
+    return json(200, { ...(counts?.ok ? counts.data : {}), roster: roster?.ok ? roster.data : null, ready, on: MAIL1_ON, switch_on: sw.ok && sw.data === true, sender: LIST_SENDER, key_expires: LIST_KEY_EXPIRES, key_reminder: keyReminder(day), tests: TEST_KINDS });
   }
 
   if (!ready.key || !ready.postal || !ready.links) return json(503, { error: 'not ready', ready });
@@ -120,6 +125,56 @@ Deno.serve(async (req: Request) => {
     await rpc('list_mail_done', { p_id: Number(String(claim.data).slice(3)), p_ok: out.ok, p_provider: out.id });
     console.log(`[list-mail] test ${body.kind}: ${out.ok ? 'sent' : 'not sent (' + out.id + ')'}`);   // never the address
     return json(200, { sent: out.ok, why: out.ok ? '' : `the mail provider answered ${out.id}`, subject: made.mail.subject });
+  }
+
+  // ── ROSTER-MAIL-1 ──
+  if (body?.action === 'roster_test' || body?.action === 'roster_send' || body?.action === 'roster_reset') {
+    if (!operator) return json(401, { error: 'sign in first' });   // the Admin key may not start this one
+    const self = await rpc<string>('console_list_mail_self', { p_operator: operator });   // refuses anyone but the operator
+    if (!self.ok || !self.data) return json(403, { error: 'not the operator' });
+    if (body.action === 'roster_reset') { const r = await rpc('console_roster_mail_reset', { p_operator: operator }); return r.ok ? json(200, { done: true }) : json(502, { error: 'try again' }); }
+    if (body.action === 'roster_test') {
+      const links = await linksFor(null);
+      const made = composeRoster(null, day, links, POSTAL);
+      if ('refusal' in made) return json(200, { sent: false, why: made.refusal });
+      const claim = await rpc<string>('list_mail_claim', { p_lead: null, p_mail: ROSTER_MAIL, p_day: day, p_trigger: 'test' });
+      if (!claim.ok || !String(claim.data).startsWith('ok:')) return json(200, { sent: false, why: claim.ok ? (claim.data === 'cap' ? 'the day\'s 200 are used' : String(claim.data)) : 'try again' });
+      const out = await send(sendBody(made.mail, self.data, links, POSTAL, 'test'));
+      await rpc('list_mail_done', { p_id: Number(String(claim.data).slice(3)), p_ok: out.ok, p_provider: out.id });
+      console.log(`[list-mail] test ${ROSTER_MAIL}: ${out.ok ? 'sent' : 'not sent (' + out.id + ')'}`);
+      return json(200, { sent: out.ok, why: out.ok ? '' : `the mail provider answered ${out.id}`, subject: made.mail.subject });
+    }
+    const expect = body.expect;
+    if (typeof expect !== 'number' || !Number.isInteger(expect) || expect < 1) return json(400, { error: 'expect' });
+    const no = (why: string) => json(200, { sent: 0, failed: 0, stopped: false, why: {}, report: [why] });
+    const sw = await rpc<boolean>('switch_on', { p_key: 'list_mail' });
+    if (!sw.ok || sw.data !== true) return no('The list mail switch is off. Nothing was sent.');
+    const card = await rpc<{ tested?: boolean }>('console_roster_mail', { p_operator: operator });
+    if (!card.ok) return json(502, { error: 'try again' });
+    if (card.data?.tested !== true) return no('Send yourself a test first. Nothing was sent.');
+    const people = await rpc<RosterRow[]>('roster_mail_people', {});
+    if (!people.ok) return json(502, { error: 'try again' });
+    const go = (people.data ?? []).filter(p => p.stand === 'go').slice(0, expect);   // never more than the number confirmed
+    let sent = 0, failed = 0, stopped = false; const why: Record<string, number> = {};
+    const note = (w: string) => { why[w] = (why[w] ?? 0) + 1; };
+    const began = Date.now();
+    for (const p of go) {
+      if (Date.now() - began > 110_000) { note('out of time: press again for the rest'); continue; }   // nothing is claimed for these
+      const claim = await rpc<string>('roster_mail_claim', { p_roster: p.roster_id, p_day: day });
+      const c = claim.ok ? String(claim.data) : 'no answer';
+      if (c === 'cap') { stopped = true; note('list cap 200 reached'); break; }
+      if (!c.startsWith('ok:')) { note(c === 'two' ? 'two emails already today' : c === 'no' ? 'signed in, stopped or at a limit since the list was read' : c); continue; }
+      const id = Number(c.slice(3));
+      const links = await rosterLinks(id);
+      const made = composeRoster(p.name, day, links, POSTAL);
+      if ('refusal' in made) { await rpc('list_mail_done', { p_id: id, p_ok: false, p_provider: 'not built' }); failed++; note(made.refusal); continue; }
+      const out = await send(sendBody(made.mail, p.email, links, POSTAL, 'roster'));
+      await rpc('list_mail_done', { p_id: id, p_ok: out.ok, p_provider: out.id });
+      if (out.ok) sent++; else { failed++; note(`the mail provider answered ${out.id}`); }
+    }
+    const report = [`Roster email ${day}: ${sent} sent, ${failed} failed.`, ...(stopped ? ['STOPPED at the list cap (200 a day). The rest are not sent, and not queued.'] : [])];
+    console.log(`[list-mail] ${report.join(' ')}`);   // counts only
+    return json(200, { sent, failed, stopped, why, report });
   }
 
   if (body?.action === 'run') {

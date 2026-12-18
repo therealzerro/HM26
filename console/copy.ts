@@ -242,6 +242,16 @@ export const COPY = {
       kind: { L1: 'The list email (one number open)', F1: 'The Free member email (all six)' },
       testSent: 'Sent: "{subject}". Check your inbox.', testNot: 'Not sent: {why}.',
     },
+    // ROSTER-MAIL-1 (Ledger 12/18 12:58 PM ET).
+    roster: {
+      title: 'Roster: Pro members not in the app yet', off: 'Not here yet: its migration is not applied, or the list email function is not deployed.',
+      go: 'would get it now', wait: 'had it in the last 7 days', done: 'had it 3 times', last: 'Last sent {when}.', never: 'Not sent yet.',
+      rule: 'One address gets it at most once in 7 days and 3 times in all. It stops once they sign in or unsubscribe.',
+      cap: 'These count toward the 200 list emails a day. Left today: {n}.',
+      test: 'Send me a test', send: 'Send to them', sure: 'Send to {n} now?', yes: 'Yes, send to {n}', no: 'Not now', sending: 'Sending. Keep this page open.',
+      testFirst: 'Send yourself a test first.', switchOff: 'The list mail switch is off, so nothing can be sent.', none: 'Nobody to send to now.',
+      reset: 'Start the 3 again', resetSure: 'Let everyone who had it 3 times get it again? The 7 days still hold.', resetYes: 'Yes, start again',
+    },
   },
   log: {
     title: 'Every operator action', none: 'No action yet. Every change made in this console is listed here.', older: 'Older',

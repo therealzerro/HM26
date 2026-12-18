@@ -181,6 +181,13 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### ROSTER-MAIL-1 — EMAIL TO FACEBOOK PRO SUBSCRIBERS NOT IN THE APP (Ledger 12/18 12:58 PM ET) — BUILT on `roster-mail-1` (on MAIL-2). Nothing applied, deployed or sent
+- **Who:** active roster rows whose address has no account that ever signed in; never a stopped address. Worked out at send time and again for each address under the cap's lock.
+- **Limits, in the database** (`2026_12_18_roster_mail.sql`): once in 7 days, 3 in all, the shared 200 a day. The operator can start the 3 again. Checked in a throwaway database (`scripts/mail2/check.sh`).
+- **Sending:** the operator's console press only, never a trigger; needs the list mail switch on, a test to himself in the last 7 days, and the number he confirmed, which is also the most that can go.
+- **Link:** a signed token naming one send, after the #. The page's early script takes it off before the router reads the address (found by `scripts/roster-fill-check.ts`: the router otherwise wrote it back in front of the query, as in BUG-191, and the box stayed empty). The sign-in page gets the address by POST. 30 days.
+- **Copy:** one line changed: "your state first" is true only once a state is chosen.
+
 ### WEBAPP-UI-2 — NO WORDS ON A MISS, AND "LAST WEEK" (Ledger 12/18 11:20 AM ET) — BUILT on `webapp-ui-2`, not on `main`, not published
 - **A missed number shows its digits only, dim.** Removed "NO MATCH" from: the graded boards on Home, the Pro sheet, the match sheet and their seven-day key (`ProSaw.tsx`); the share picture (`lib/boardImage.ts`); a logged play (`MemberPlays.tsx`); the record's day row, now a dash (`MemberRecord.tsx`); the site's board tile (`site/render.ts`). A screen reader still hears "no match" on a tile.
 - **Kept:** sentences that explain an empty screen ("No match on this day."), the site's state list line and how-it-works text, the emails, operator screens, the reel's verify board (`render-verify-slate.ts`).

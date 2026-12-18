@@ -90,6 +90,8 @@ export interface Boards { from: string; through: string; on_time: number; after_
 export interface ListMail {
   off?: boolean; today?: string; cap?: number; sent?: number; tests?: number | string[]; failed?: number; refused?: number; stops?: number; on_list?: number; weekly?: number;
   by_kind?: Record<string, number>; days?: { day: string; sent: number; refused: number }[];
+  /** ROSTER-MAIL-1. null = its migration is not applied. Counts only. */
+  roster?: { go: number; wait: number; done: number; left_today: number; last_at: string | null; tested: boolean } | null;
   ready: { key: boolean; postal: boolean; links: boolean }; on: Record<string, boolean>; switch_on?: boolean; sender?: string; key_expires?: string; key_reminder?: { days: number } | null;
 }
 export interface Leads { total: number; on_list: number; unsubscribed: number; members: number; by_day: Count[]; by_stream: Count[]; by_page: Count[]; by_tag: Count[] }
@@ -155,6 +157,10 @@ export interface ConsoleApi {
   listMail(): Promise<ListMail | null>;
   /** One email to the signed-in operator's own address. The call names no address. */
   listMailTest(kind: string): Promise<{ sent: boolean; why: string; subject?: string }>;
+  /** ROSTER-MAIL-1. `expect` = the number the operator confirmed; the server never sends to more. */
+  rosterTest(): Promise<{ sent: boolean; why: string; subject?: string }>;
+  rosterSend(expect: number): Promise<{ sent: number; failed: number; stopped: boolean; why: Record<string, number>; report: string[] }>;
+  rosterReset(): Promise<void>;
   /** The hook at the end of a results import. Best effort; answers the function's own report lines. */
   listMailRun(trigger: string): Promise<string[]>;
   log(before: number | null): Promise<LogRow[]>;

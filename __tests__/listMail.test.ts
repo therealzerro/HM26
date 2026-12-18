@@ -220,8 +220,8 @@ describe('MAIL-2: only this one function can send, and only list mail', () => {
   it('one send call, fed only by the checked request body', () => {
     const c = code(fn);
     expect(c.match(/fetch\(PROVIDER_SEND/g)).toHaveLength(1);
-    expect(c.match(/await send\(/g)).toHaveLength(2);
-    expect(c.match(/await send\(sendBody\(/g)).toHaveLength(2);   // the test and the run, both through sendBody
+    expect(c.match(/await send\(/g)).toHaveLength(4);
+    expect(c.match(/await send\(sendBody\(/g)).toHaveLength(4);   // the test and the run, and ROSTER-MAIL-1's two, all through sendBody
     expect(c).toMatch(/const PROVIDER_SEND = 'https:\/\/api\.brevo\.com\/v3\/smtp\/email';/);
     expect(c).not.toMatch(/\b(cc|bcc)\b\s*:/);
   });

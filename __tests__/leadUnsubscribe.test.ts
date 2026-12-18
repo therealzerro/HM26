@@ -83,17 +83,23 @@ describe('the function file', () => {
     expect(settings.indexOf("rpc('web_lead_cadence'")).toBeGreaterThan(settings.indexOf("return page(200, settingsPage('ask', token ?? '', s));"));
     // The one thing a GET may write is the day of a click (MAIL-2). One fetch in the file: the database call.
     expect((code.match(/fetch\(/g) ?? []).length).toBe(1);
-    expect([...code.matchAll(/rpc\('([a-z_]+)'/g)].map(m => m[1]).sort()).toEqual(['web_lead_cadence', 'web_lead_clicked', 'web_lead_setting']);
+    expect([...code.matchAll(/rpc\('([a-z_]+)'/g)].map(m => m[1]).sort()).toEqual(['roster_mail_address', 'roster_mail_stop', 'web_lead_cadence', 'web_lead_clicked', 'web_lead_setting']);
+    // ROSTER-MAIL-1: its GETs return before its one change, and the address is answered to a POST from the app only.
+    const roster = code.slice(code.indexOf("if (token?.startsWith('R.')) {"), code.indexOf('const id = await readLeadToken'));
+    expect(roster.indexOf("rpc('roster_mail_stop'")).toBeGreaterThan(roster.indexOf("if (req.method === 'GET') return page(200, rosterPage('ask', token));"));
+    expect(roster.indexOf("rpc('roster_mail_address'")).toBeGreaterThan(roster.indexOf("if (req.method !== 'POST' || !APP_ORIGINS.includes(origin) || sendId === null) return said(400, null);"));
   });
   it('checks the signed link before the database is touched, and refuses every call without the secret', () => {
     expect(code).toMatch(/LINK_SECRET\.length < MIN_SECRET\) return page\(503/);
-    expect(code.indexOf('readLeadToken(token, LINK_SECRET)')).toBeLessThan(code.indexOf('await rpc('));
+    const list = code.slice(code.indexOf('const id = await readLeadToken'));
+    expect(list.indexOf('await rpc(')).toBeGreaterThan(0);   // the list links: after the check
+    expect(code.indexOf('readRosterToken(token, LINK_SECRET)')).toBeLessThan(code.indexOf('await rpc('));   // ROSTER-MAIL-1's: the same
     expect(code).toContain("if (id === null) return page(400, unsubPage('bad'));");
     // A test email's token names no row: its branch ends before any database call.
-    const test = code.slice(code.indexOf('if (token === TEST_TOKEN) {'), code.indexOf('const id = await readLeadToken'));
+    const test = code.slice(code.indexOf('if (token === TEST_TOKEN) {'), code.indexOf("if (token?.startsWith('R.')) {"));
     expect(test).not.toMatch(/rpc\(/); expect(test).toMatch(/settingsPage\('test'\)/);
   });
-  it('writes only through its database functions, never reads an address, never sends', () => {
+  it('writes only through its database functions, reads no table, never sends', () => {
     expect(code).toMatch(/rpc\(action === 'delete' \? 'web_lead_delete' : 'web_lead_unsubscribe', \{ p_id: id \}\)/);
     expect(code).not.toMatch(/rest\/v1\/web_leads|select=|\.email|amazonaws|smtp|sendEmail/i);
     expect((code.match(/console\.(log|error)\(([^)]*)\)/g) ?? []).join(' ')).not.toMatch(/\bid\b|token|email/);

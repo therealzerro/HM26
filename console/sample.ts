@@ -189,7 +189,11 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     // MAIL-2, invented: every kind off, as shipped.
     listMail: async () => ({ today: iso(0, now), cap: 200, sent: 0, tests: 1, failed: 0, refused: 0, stops: 3, on_list: 38, weekly: 2, by_kind: {}, days: [],
       ready: { key: true, postal: true, links: true }, on: { L: false, N1: false, F1: false, B: false, W: false, P1: false, P2: false }, switch_on: false,
+      roster: { go: 24, wait: 0, done: 0, left_today: 200, last_at: null, tested: true },
       key_expires: '2027-12-18', key_reminder: null }),
+    rosterTest: async () => ({ sent: true, why: '', subject: 'Your HitMaster Pro now works in the app' }),
+    rosterSend: async (n: number) => ({ sent: n, failed: 0, stopped: false, why: {}, report: [`Roster email: ${n} sent, 0 failed.`] }),
+    rosterReset: async () => undefined,
     listMailTest: async (kind: string) => ({ sent: true, why: '', subject: kind === 'L1' ? "Today's board is up. One number is open." : 'All-Day board' }),
     listMailRun: async () => ['Every list email is off in this build. Nothing was sent.'],
     list: async () => {

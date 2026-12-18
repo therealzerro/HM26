@@ -8,9 +8,9 @@
 const enc = new TextEncoder();
 const b64url = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-async function sign(id: number, secret: string): Promise<string> {
+async function sign(id: number, secret: string, use = 'lead-v1'): Promise<string> {
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  return b64url(await crypto.subtle.sign('HMAC', key, enc.encode(`lead-v1:${id}`)));
+  return b64url(await crypto.subtle.sign('HMAC', key, enc.encode(`${use}:${id}`)));
 }
 
 /** A secret shorter than this is refused: a short one could be guessed. */
@@ -124,3 +124,29 @@ export function settingsPage(kind: 'ask' | 'done' | 'test', token = '', setting:
 }
 /** The token a test email carries: it names no row. */
 export const TEST_TOKEN = 'test';
+
+// ── ROSTER-MAIL-1 (Ledger 12/18 12:58 PM ET): the links of the email to Facebook Pro subscribers ──────────────
+// "R." in front, and its own signing word: a list token never works here, nor this one there. It names one SEND, never a person.
+//   ?t=R.<token>            GET shows the stop page; POST stops all list email to that address. There is nothing to delete: the subscription record stays.
+//   ?t=R.<token>&go=signIn  the sign-in page, with the token after the # (a browser never sends that part to a server, and the analytics tag drops it).
+//   POST ?t=R.<token>&p=address   from the sign-in page only: the address to fill in. The address is in no link, no log and no query.
+export async function rosterToken(send: number, secret: string): Promise<string> {
+  if (!Number.isSafeInteger(send) || send <= 0) throw new Error('roster link: bad row id');
+  if (secret.length < MIN_SECRET) throw new Error('roster link: no signing secret');
+  return `R.${send.toString(36)}.${await sign(send, secret, 'roster-v1')}`;
+}
+export async function readRosterToken(token: string | null | undefined, secret: string): Promise<number | null> {
+  const m = /^R\.([0-9a-z]{1,11})\.([A-Za-z0-9_-]{43})$/.exec(token ?? '');
+  if (!m || secret.length < MIN_SECRET) return null;
+  const id = parseInt(m[1], 36);
+  if (!Number.isSafeInteger(id) || id <= 0 || id.toString(36) !== m[1]) return null;
+  const want = await sign(id, secret, 'roster-v1');
+  let diff = want.length ^ m[2].length;
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ (m[2].charCodeAt(i) || 0);
+  return diff === 0 ? id : null;
+}
+export const ROSTER_STOP_COPY = { sub: 'One tap and it stops. Your Pro subscription does not change.' } as const;
+/** The same page, without "Delete my address": this address is on the subscription record, not on our list. */
+export function rosterPage(kind: 'ask' | 'unsubscribed', token: string): string {
+  return unsubPage(kind, token).replace(/<form[^>]*><input type="hidden" name="action" value="delete">[\s\S]*?<\/form>/, '').replace(esc(UNSUB_COPY.askSub), esc(ROSTER_STOP_COPY.sub));
+}

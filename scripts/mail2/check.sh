@@ -9,7 +9,8 @@ docker run -d --name $N -e POSTGRES_PASSWORD=x --tmpfs /var/lib/postgresql/data 
 trap 'docker rm -f $N >/dev/null 2>&1' EXIT
 for i in $(seq 1 30); do docker exec $N pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done; sleep 2
 M=supabase/migrations
-for f in scripts/mail2/stub.sql $M/2026_12_15_mkt109_web_leads.sql $M/2026_12_15_mkt110_c1_lead_unsubscribe.sql $M/2026_12_18_mail2_list_mail.sql scripts/mail2/checks.sql $M/2026_12_18_mail2_list_mail.sql; do
+for f in scripts/mail2/stub.sql $M/2026_12_15_mkt109_web_leads.sql $M/2026_12_15_mkt110_c1_lead_unsubscribe.sql $M/2026_12_18_mail2_list_mail.sql scripts/mail2/checks.sql $M/2026_12_18_mail2_list_mail.sql \
+  scripts/mail2/roster_stub.sql $M/2026_12_18_roster_mail.sql scripts/mail2/roster_checks.sql $M/2026_12_18_roster_mail.sql; do
   echo "== $f"; docker exec -i $N psql -U postgres -v ON_ERROR_STOP=1 -q < "$f" 2>&1 | grep -v '^$\|NOTICE' || true
 done
 echo "OK: applied, checked, applied again"

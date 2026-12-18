@@ -10,8 +10,8 @@ const IDS = MAIL1.map(d => d.id);
 const strip = (h: string) => h.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&middot;|&#9889;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"');
 
 describe('MAIL-1: the set', () => {
-  it('23 emails: the order\'s 21, and D1 and N1 of CTA-2 item 7 (L1-L7, F1, B1-B6, W1/3/5/7/8, P1, P2)', () => {
-    expect(IDS).toEqual(['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'D1', 'F1', 'N1', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'W1', 'W3', 'W5', 'W7', 'W8', 'P1', 'P2']);
+  it('24 emails: the order\'s 21, D1 and N1 of CTA-2 item 7, and R1 of ROSTER-MAIL-1', () => {
+    expect(IDS).toEqual(['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'D1', 'F1', 'N1', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'W1', 'W3', 'W5', 'W7', 'W8', 'P1', 'P2', 'R1']);
   });
   it.each(IDS)('%s: lint clean (site copy law, headline rule on subject, preheader and heading; R-A/R-B)', id => {
     const m = buildMail(id as MailId, sampleCtx());

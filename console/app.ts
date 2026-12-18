@@ -12,7 +12,7 @@ import { FB_SITE_LINK_LIVE, JOIN_HOST, JOIN_LINK_LIVE } from '../constants/searc
 import { parseSubscriberEmailExport } from '../lib/subscriberEmailParser';
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY, WHERE_PLAY_URL_MAX, WHERE_PLAY_WORDS_MAX } from '../constants/wherePlay';
 import { COPY as C } from './copy';
-import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type LogRow, type OrderRow, type Overview, type ImportMore, type People, type PeopleFilter, type ProKind, type SupportMessage, type SwitchRow, type TodayMore } from './types';
+import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type ListMail, type LogRow, type OrderRow, type Overview, type ImportMore, type People, type PeopleFilter, type ProKind, type SupportMessage, type SwitchRow, type TodayMore } from './types';
 import { sampleApi } from './sample';
 import { faultWords, lastFaults, todayLines, todayStamp, todaySummary } from './today';
 import { likelyTypo } from './typo';
@@ -404,15 +404,15 @@ async function listTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void)
   host.replaceChildren(listAddressPart(api),
     h('section', null, h('h2', null, L.totals), h('p', { class: 'totals' }, total(l.on_list, L.onList), total(l.unsubscribed, L.unsubscribed), total(l.members, L.members), total(l.total, L.all)), h('p', { class: 'fine' }, L.note)),
     h('div', { class: 'grid' }, counts(L.byDay, l.by_day, L.none), counts(L.byStream, l.by_stream, L.none), counts(L.byPage, l.by_page, L.none), counts(L.byTag, l.by_tag, L.none)),
-    await listMailPanel(api));
+    ...(await listMailPanel(api)));
 }
 /** MAIL-2: which list-mail trigger a results import is. The Sunday mail rides any import; the function refuses it on every day but Sunday. */
 export const importTriggers = (session: 'midday' | 'evening'): string[] => (session === 'evening' ? ['evening_import', 'sunday_import'] : ['sunday_import']);
 /** MAIL-2: sent today, refused by the cap, stops, the key's end date from 30 days before, and a test to the operator's own address. Counts only. */
-async function listMailPanel(api: ConsoleApi): Promise<HTMLElement> {
+async function listMailPanel(api: ConsoleApi): Promise<HTMLElement[]> {
   const M = C.list.mail;
   const m = await api.listMail().catch(() => null);
-  if (!m || m.off) return h('section', null, h('h2', null, M.title), h('p', { class: 'fine' }, M.off), ...(m ? [h('p', { class: 'fine' }, storedLine(m))] : []));
+  if (!m || m.off) return [h('section', null, h('h2', null, M.title), h('p', { class: 'fine' }, M.off), ...(m ? [h('p', { class: 'fine' }, storedLine(m))] : [])), rosterCard(api, null)];
   const on = Object.entries(m.on).filter(([, v]) => v).map(([k]) => k);
   const key = m.key_reminder && m.key_expires ? h('p', { class: 'said', role: 'status' }, (m.key_reminder.days < 0 ? M.keyEnded : M.keyEnds).replace('{date}', m.key_expires).replace('{days}', String(m.key_reminder.days))) : null;
   const said = h('p', { class: 'said', role: 'status' });
@@ -422,11 +422,41 @@ async function listMailPanel(api: ConsoleApi): Promise<HTMLElement> {
     catch (e) { said.textContent = e instanceof Refused ? e.message : C.failed; }
     b.disabled = false;
   }); return b; });
-  return h('section', null, h('h2', null, M.title), ...(key ? [key] : []),
+  return [h('section', null, h('h2', null, M.title), ...(key ? [key] : []),
     h('p', { class: 'totals' }, total(m.sent ?? 0, M.sent.replace('{cap}', String(m.cap ?? 200))), total(m.refused ?? 0, M.refused), total(m.stops ?? 0, M.stops), total(typeof m.tests === 'number' ? m.tests : 0, M.tests), total(m.failed ?? 0, M.failed)),
     h('p', null, on.length ? M.kindsOn.replace('{kinds}', on.join(', ')) : M.allOff, ' ', m.switch_on ? M.switchOn : M.switchOff),
     h('p', { class: 'fine' }, M.from.replace('{sender}', m.sender ?? M.listSender)), h('p', { class: 'fine' }, storedLine(m)),
-    h('h3', null, M.test), h('p', { class: 'fine' }, M.testNote), h('div', { class: 'row' }, ...tests), said);
+    h('h3', null, M.test), h('p', { class: 'fine' }, M.testNote), h('div', { class: 'row' }, ...tests), said), rosterCard(api, m)];
+}
+/** ROSTER-MAIL-1: the email to Facebook Pro subscribers who have not signed in. Counts only; the second button asks once, with the number. */
+function rosterCard(api: ConsoleApi, m: ListMail | null): HTMLElement {
+  const R = C.list.roster, r = m?.roster ?? null;
+  if (!m || !r) return h('section', { 'data-roster': '' }, h('h2', null, R.title), h('p', { class: 'fine' }, R.off));
+  const said = h('p', { class: 'said', role: 'status' }), ask = h('div', { class: 'row' });
+  const n = Math.min(r.go, r.left_today);
+  const again = async (line: string) => { const fresh = rosterCard(api, await api.listMail().catch(() => m)); fresh.querySelector('.said')!.textContent = line; box.replaceWith(fresh); };
+  const test = button(R.test, async () => {
+    test.disabled = true; said.textContent = '';
+    try { const t = await api.rosterTest(); await again(t.sent ? C.list.mail.testSent.replace('{subject}', t.subject ?? '') : C.list.mail.testNot.replace('{why}', t.why)); }
+    catch (e) { said.textContent = e instanceof Refused ? e.message : C.failed; test.disabled = false; }
+  });
+  const confirm = (line: string, yes: string, act: () => Promise<string>) => {
+    const go = button(yes, async () => { go.disabled = true; no.disabled = true; said.textContent = R.sending; try { await again(await act()); } catch (e) { ask.replaceChildren(); said.textContent = e instanceof Refused ? e.message : C.failed; } });
+    const no = button(R.no, () => { ask.replaceChildren(); said.textContent = ''; });
+    said.textContent = line; ask.replaceChildren(go, no);
+  };
+  const send = button(R.send, () => confirm(R.sure.replace('{n}', String(n)), R.yes.replace('{n}', String(n)), async () => {
+    const o = await api.rosterSend(n); return [...o.report, ...Object.entries(o.why).map(([w, k]) => `${w}: ${k}.`)].join(' ');
+  }));
+  const block = !m.switch_on ? R.switchOff : !r.tested ? R.testFirst : n < 1 ? R.none : '';
+  send.disabled = block !== '';
+  const reset = r.done > 0 ? button(R.reset, () => confirm(R.resetSure, R.resetYes, async () => { await api.rosterReset(); return ''; })) : null;
+  const box: HTMLElement = h('section', { 'data-roster': '' }, h('h2', null, R.title),
+    h('p', { class: 'totals' }, total(r.go, R.go), total(r.wait, R.wait), total(r.done, R.done)),
+    h('p', null, r.last_at ? R.last.replace('{when}', new Date(r.last_at).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET') : R.never),
+    h('p', { class: 'fine' }, R.rule), h('p', { class: 'fine' }, R.cap.replace('{n}', String(r.left_today))),
+    h('div', { class: 'row' }, test, send, ...(reset ? [reset] : [])), ...(block ? [h('p', { class: 'fine' }, block)] : []), said, ask);
+  return box;
 }
 const storedLine = (m: { ready: { key: boolean; postal: boolean; links: boolean } }) => { const M = C.list.mail, w = (b: boolean) => (b ? M.yes : M.no); return M.stored.replace('{key}', w(m.ready.key)).replace('{postal}', w(m.ready.postal)).replace('{links}', w(m.ready.links)); };
 

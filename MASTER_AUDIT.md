@@ -189,7 +189,7 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
-### MAIL-DESIGN-1 — SCORED TILES IN EVERY BOARD EMAIL, R1 AND R2 REBUILT (Ledger 12/18 2:40 and 2:50 PM ET) — BUILT 2026-12-18 on `mail-design-1`. Migration not applied, function not deployed, nothing sent
+### MAIL-DESIGN-1 — SCORED TILES IN EVERY BOARD EMAIL, R1 AND R2 REBUILT (Ledger 12/18 2:40 and 2:50 PM ET) — BUILT 2026-12-18 on `mail-design-1`. LIVE on the operator's yes: migration `mail_design1_tiles` applied, `list-mail` deployed; not on main; nothing sent
 - Every board tile: place, ZK6 score, four measures as bars (letters, colours and names are the Slates card's; a test holds them equal). Covered numbers are nowhere in the HTML or the text part. Yesterday: green any order, gold exact order, a miss is the number only.
 - Scores come from a new read-only function, `list_mail_tiles` (`2026_12_18_mail_design1_tiles.sql`, service role only): the public All-Day board on the site's own release clock; `cover` = the stored board, for R1, which covers all six. A score beside another number, or a missing one, refuses the email. Without the migration board emails refuse and R1/R2 go without tiles.
 - The builder throws on "no match" and "graded the same day" (`MAIL_BANNED`). No clock time in any email. "Midday and Evening are open to Pro now" shows only when both are stored (with the clock time gone, the old guard went too).

@@ -1,5 +1,5 @@
 -- MAIL-DESIGN-1 (Ledger 12/18 2:40 PM ET): the score and the four measures of today's boards, for the email tiles.
--- DRAFT: not applied; applying it is the operator's own word. Needs 2026_12_18_mail2_list_mail.sql (live). Then the function list-mail.
+-- APPLIED 2026-12-18 on the operator's yes. Needs 2026_12_18_mail2_list_mail.sql (live). Then the function list-mail.
 -- One read-only function, service role only. No table, no column, nothing existing is changed.
 --   allday            only once the public may see that board (site_public_boards): the same release clock as the site
 --   cover             the same board the moment it is stored, for R1, which covers every number

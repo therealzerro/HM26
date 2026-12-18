@@ -97,6 +97,22 @@ describe('MAIL-1: the set', () => {
     expect(m.html.match(/\{&bull;,&bull;,&bull;\}/g)).toHaveLength(6); expect(m.html).not.toMatch(/\{\d,\d,\d\}|&#128274;/); expect(m.html.match(/>(SGL|DBL|TPL)</g)).toHaveLength(6);
     for (const n of c.today!.numbers) expect(m.html + m.text).not.toContain(`{${n.split('').sort().join(',')}}`);
   });
+  it.each(IDS)('item 13, %s: the inbox preview is its own line, first in the body, padded; no link or bracket in it or in the first 200 of the text', id => {
+    const m = buildMail(id as MailId, sampleCtx()), body = m.html.slice(m.html.indexOf('<body'));
+    const first = /^<body[^>]*>\s*<div style="([^"]*)">([^<]+)<\/div>\s*<div aria-hidden="true" style="([^"]*)">((?:&#847;&zwnj;&nbsp;)+)<\/div>/.exec(body)!;
+    expect(first[2].replace(/&amp;/g, '&')).toBe(m.preheader); for (const st of [first[1], first[3]]) expect(st).toMatch(/^display:none;.*mso-hide:all;.*max-height:0;/);
+    expect(first[4].length / 18).toBeGreaterThanOrEqual(100);
+    expect(m.preheader).not.toMatch(/http|\[/); expect(m.text.slice(0, 200)).not.toMatch(/http|\[/); expect(m.text.startsWith(m.preheader)).toBe(true);
+    for (const l of m.text.split('\n').filter(x => /https?:/.test(x))) expect(l).toMatch(/^https:\/\/\S+$/);
+  });
+  it.each(IDS)('item 13, %s: no link stands inside a board of the text part', id => expect(buildMail(id as MailId, sampleCtx()).text).not.toMatch(/https?:\S+\n[2-6](nd|rd|th): /));
+  it('item 13: the four tested previews, word for word; a late board never says "before the draw"', () => {
+    const pre = (id: MailId, over = {}) => buildMail(id, sampleCtx(over)).preheader;
+    expect(pre('R2')).toBe('Your board is waiting. One tap sends a fresh sign-in link.');
+    expect(pre('R1')).toBe('Sign in with the email on your Facebook subscription. Pro turns on by itself.');
+    expect(pre('F1')).toBe('Six signals, scored and ranked, posted before the draw.'); expect(pre('F1', { boardBefore: false })).toBe('Six signals, scored and ranked.');
+    expect(pre('L1')).toBe('The other five open when you log in.');
+  });
   it('MAIL-DESIGN-1: a score that is missing, or belongs to another number, refuses the email', () => {
     const c = sampleCtx(), six = c.today!.numbers;
     for (const allday of [undefined, sampleScores(six).slice(1), sampleScores([...six].reverse()), sampleScores(six).map(x => ({ ...x, c: 101 })), sampleScores(six).map(x => ({ ...x, d: null as unknown as number }))])

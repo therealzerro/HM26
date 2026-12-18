@@ -89,7 +89,7 @@ describe('MAIL-2: the email itself', () => {
     const l = links(); const made = compose(person(), 'L1', data(), l, POSTAL); if (!('mail' in made)) throw new Error(made.refusal);
     const m = made.mail;
     expect(footRefusal(m, l, POSTAL)).toBeNull();
-    expect(footRefusal({ ...m, text: m.text.replace(`Unsubscribe: ${l.unsubscribe}`, 'Unsubscribe: https://x.example/u') }, l, POSTAL)).toMatch(/unsubscribe/);
+    expect(footRefusal({ ...m, text: m.text.replace(`Unsubscribe:\n${l.unsubscribe}`, "Unsubscribe:\nhttps://x.example/u") }, l, POSTAL)).toMatch(/unsubscribe/);
     expect(footRefusal({ ...m, html: m.html.replace(/<a href="[^"]*p=settings[^"]*"/, '<a href="https://x.example/s"') }, l, POSTAL)).toMatch(/settings/);
     expect(footRefusal(m, { ...l, settings: l.unsubscribe }, POSTAL)).toMatch(/settings/);
     expect(footRefusal(m, { ...l, unsubscribe: 'http://plain.example/u' }, POSTAL)).toMatch(/unsubscribe/);

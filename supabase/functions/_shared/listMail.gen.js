@@ -205,7 +205,7 @@ var MAIL1 = [
     id: "L1",
     group: "L",
     subject: "Today's six are scored. One is open.",
-    pre: "The other five open when you log in. Free.",
+    pre: "The other five open when you log in.",
     blocks: [{ k: "lead" }, { k: "p", t: "Six signals, posted before the draw. You are looking at one. Log in and the cover comes off the rest." }, { k: "p", t: "§PROWEEK 7 days of Pro free. No card. Ends by itself." }],
     button: ["Open today's six", "signIn"]
   },
@@ -265,7 +265,7 @@ var MAIL1 = [
     id: "D1",
     group: "L",
     subject: "Today's six are scored. One is open.",
-    pre: "The other five open when you log in. Free.",
+    pre: "The other five open when you log in.",
     daily: "{ST}: {midday} midday. Today's six are scored.",
     blocks: [{ k: "result" }, { k: "lead" }, { k: "p", t: "§PROWEEK 7 days of Pro free. No card. Ends by itself." }],
     button: ["Open today's six", "signIn"]
@@ -275,7 +275,8 @@ var MAIL1 = [
     id: "F1",
     group: "F",
     subject: "Today's six, scored and ranked",
-    pre: "Six signals, posted before the draw.",
+    pre: "Six signals, scored and ranked, posted before the draw.",
+    preLate: "Six signals, scored and ranked.",
     daily: "{ST}: {midday} midday. Today's six, scored and ranked.",
     blocks: [{ k: "result" }, { k: "today" }, { k: "h", t: "Yesterday's six, put to the test" }, { k: "yesterday" }, { k: "p", t: "§PROOPEN Midday and Evening are open to Pro now." }],
     button: ["Open the app", "app"]
@@ -413,7 +414,7 @@ var MAIL1 = [
     id: "R1",
     group: "R",
     subject: "Your HitMaster Pro now works in the app",
-    pre: "Sign in with the email on your Facebook subscription.",
+    pre: "Sign in with the email on your Facebook subscription. Pro turns on by itself.",
     blocks: [
       { k: "p", t: "Hi {first}," },
       { k: "p", t: "You're a HitMaster Pro member through Facebook. Your Pro now opens the HitMaster web app, and it does far more than the group can." },
@@ -437,7 +438,7 @@ var MAIL1 = [
     id: "R2",
     group: "R",
     subject: "Finish signing in to HitMaster",
-    pre: "Here's a fresh start.",
+    pre: "Your board is waiting. One tap sends a fresh sign-in link.",
     h1: "Your board is waiting",
     blocks: [
       { k: "p", t: "You asked to sign in, but the link didn't get used. Links can arrive late with some email providers." },
@@ -463,6 +464,31 @@ var solid = (c, over) => {
 var CARD_FILL = solid(darkColors.card, darkColors.background);
 var CARD_ROOM = 40;
 var typeOf = (n) => ["", "TPL", "DBL", "SGL"][new Set(n).size];
+var HIDE = "display:none;visibility:hidden;mso-hide:all;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;";
+var PREVIEW_PAD = "&#847;&zwnj;&nbsp;".repeat(120);
+var LINK_FREE = 200;
+function layText(lines) {
+  let out = "";
+  const held = [];
+  const put = (l) => {
+    out += (out ? "\n" : "") + l;
+  };
+  for (const l of lines.flatMap((x) => x.split("\n"))) {
+    if (out.length >= LINK_FREE && !/^\d(st|nd|rd|th): /.test(l)) while (held.length) put(held.shift());
+    const m = /^(.*\S)\s+(https?:\/\/\S+)$/.exec(l);
+    if (!m) put(l);
+    else if (out.length >= LINK_FREE) put(`${m[1]}
+${m[2]}`);
+    else {
+      held.push(`${m[1]}
+${m[2]}`);
+      continue;
+    }
+  }
+  if (out.length >= LINK_FREE) while (held.length) put(held.shift());
+  if (held.length) throw new Error("mail: the text part is too short to keep its links out of the preview");
+  return out;
+}
 var SCORE_KEY = "Each number is scored on four measures, and together they make its ZK6 score.";
 var SCORE_NOTE = "The score describes how a number sits in past draws. It does not measure how likely it is to be drawn.";
 var PLACE = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
@@ -501,7 +527,8 @@ function buildMail(id, c) {
   const mid = c.midday && /^\d{3}$/.test(c.midday.number) && c.midday.date <= c.date && (Date.parse(c.date) - Date.parse(c.midday.date)) / 864e5 <= 1 ? c.midday : null;
   const head = d.daily && mid ? `${mid.code}: ${mid.number} midday.` : "";
   const subject = head ? d.daily.replace("{ST}: {midday} midday.", head) : tok(!hasState && d.stateFallback?.subject ? d.stateFallback.subject : d.subject);
-  const preheader = tok(d.pre);
+  const preheader = tok(c.boardBefore === false && d.preLate ? d.preLate : d.pre);
+  if (/https?:|\[/i.test(preheader)) throw new Error(`MAIL-1 ${id}: a link or bracket in the preview line`);
   if (DIGITS.test(subject.replace(head, "")) || DIGITS.test(preheader)) throw new Error(`MAIL-1 ${id}: a board number in the subject or preheader`);
   const INK = "#15132E", NIGHT = "#1E1B4B", PAPER = "#F7F6FC", GOLD = "#FBBF24", LINK = "#6D28D9", SMALL = "#4A4863";
   const font = "font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
@@ -643,7 +670,8 @@ function buildMail(id, c) {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(subject)}</title>
 <style>body{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (prefers-color-scheme: dark){.paper{background:#0F0D24 !important}.ink,.ink p,.ink li,.ink h2,.ink h3,.ink .cell{color:#ECEAF8 !important}.small,.small p{color:#B9B5D6 !important}.ink a,.small a{color:#C4B5FD !important}.ink a.btn{color:${INK} !important}.door2{border-color:#ECEAF8 !important}.door2 a{color:#ECEAF8 !important}}</style></head>
 <body class="paper" style="margin:0;padding:0;background:${PAPER};">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(preheader)}</div>
+<div style="${HIDE}">${esc(preheader)}</div>
+<div aria-hidden="true" style="${HIDE}">${PREVIEW_PAD}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="paper" style="background:${PAPER};"><tr><td align="center" style="padding:0 12px 24px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
 <tr><td style="background:${NIGHT};border-radius:0 0 16px 16px;padding:16px 20px;${font};">
@@ -667,8 +695,8 @@ ${(d.after ?? []).map((t) => `<p class="ink" style="margin:14px 0 0;${font};font
 </table></td></tr></table>
 </body></html>
 `;
-  const plain = [
-    subject,
+  const plain = layText([
+    preheader,
     "",
     ...d.h1 ? [d.h1] : [],
     ...text,
@@ -682,7 +710,7 @@ ${(d.after ?? []).map((t) => `<p class="ink" style="margin:14px 0 0;${font};font
     `Email settings: ${mailLink(c.urls.settings, id)}`,
     `HitMaster ZK6 · ${c.postalAddress.trim()}`,
     MAIL_ADULT_LINE
-  ].join("\n");
+  ]);
   for (const no of MAIL_BANNED) if (no.test(`${subject}
 ${preheader}
 ${plain}`) || no.test(doc)) throw new Error(`MAIL-1 ${id}: a banned line (${no.source})`);
@@ -952,6 +980,7 @@ function ctxFor(p, d, links, postalAddress) {
   const urls = Object.fromEntries(Object.keys(DOORS).map((k) => [k, links.go(k)]));
   return {
     date: d.today,
+    boardBefore: d.board_before === true,
     state: st?.name ?? null,
     today: six(d.board) ? { numbers: d.board, graded: false } : void 0,
     scores: tilesOf(three ? d.tiles : { allday: d.tiles?.allday }),

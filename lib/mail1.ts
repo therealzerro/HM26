@@ -31,6 +31,8 @@ export interface WeekRow { day: string; boards: number; matches: { state: string
 export interface MailCtx {
   /** The send day, YYYY-MM-DD, Eastern. */
   date: string;
+  /** False = today's board was not up before the first draw: no line may say it was. */
+  boardBefore?: boolean;
   /** The member's state's name, when known; otherwise the fallback line is used. */
   state?: string | null;
   /** Today's All-Day board in posted order, and whether its day is fully graded. */
@@ -110,7 +112,7 @@ type Block =
   | { k: 'teaser' }                         // R2: one number open, five covered. Left out when no board is public yet
   | { k: 'table'; head: [string, string]; rows: [string, string, string][] };
 interface Def {
-  id: MailId; group: MailGroup; subject: string; pre: string; h1?: string; blocks: Block[];
+  id: MailId; group: MailGroup; subject: string; pre: string; /** item 13: the preview on a day today's board was not up before the first draw */ preLate?: string; h1?: string; blocks: Block[];
   button: [string, Door]; /** Lines under the button. */ after?: readonly string[]; second?: [string, Door]; needs?: MailFeature[]; proWeekOnly?: true; stateFallback?: { subject?: string; button?: string };
   /** The daily subject (CTA-2 item 7), used when the state's midday number is in hand and no older than yesterday. */
   daily?: string;
@@ -121,7 +123,7 @@ const DRAWN_LINE = 'This shows what was drawn. It does not show what will be dra
 
 export const MAIL1: readonly Def[] = [
   // GROUP L: gave an email, no account.
-  { id: 'L1', group: 'L', subject: "Today's six are scored. One is open.", pre: 'The other five open when you log in. Free.',
+  { id: 'L1', group: 'L', subject: "Today's six are scored. One is open.", pre: 'The other five open when you log in.',
     blocks: [{ k: 'lead' }, { k: 'p', t: 'Six signals, posted before the draw. You are looking at one. Log in and the cover comes off the rest.' }, { k: 'p', t: '§PROWEEK 7 days of Pro free. No card. Ends by itself.' }],
     button: ["Open today's six", 'signIn'] },
   { id: 'L2', group: 'L', subject: "Yesterday's board, graded in the open", pre: 'Every match and every miss. Nothing edited.',
@@ -144,10 +146,10 @@ export const MAIL1: readonly Def[] = [
     blocks: [{ k: 'lead' }, { k: 'p', t: 'FREE: the All-Day six, results for your state, three tracked numbers, the last 7 days of your own log.' }, { k: 'p', t: `PRO, {price}: your whole log, up to ${LADDER.trackedPro} tracked numbers in any state, search in every state with the full history, and all three boards before the draw.` }, { k: 'p', t: '§PROWEEK Your first week is Pro. No card.' }],
     button: ['Log in free', 'signIn'] },
   // After the first seven (CTA-2 item 7): Tuesday and Friday. "Today's board is up", not "six inside": a lead's mail shows one of the six.
-  { id: 'D1', group: 'L', subject: "Today's six are scored. One is open.", pre: 'The other five open when you log in. Free.', daily: "{ST}: {midday} midday. Today's six are scored.",
+  { id: 'D1', group: 'L', subject: "Today's six are scored. One is open.", pre: 'The other five open when you log in.', daily: "{ST}: {midday} midday. Today's six are scored.",
     blocks: [{ k: 'result' }, { k: 'lead' }, { k: 'p', t: '§PROWEEK 7 days of Pro free. No card. Ends by itself.' }], button: ["Open today's six", 'signIn'] },
   // GROUP F: Free members.
-  { id: 'F1', group: 'F', subject: "Today's six, scored and ranked", pre: 'Six signals, posted before the draw.', daily: "{ST}: {midday} midday. Today's six, scored and ranked.",
+  { id: 'F1', group: 'F', subject: "Today's six, scored and ranked", pre: 'Six signals, scored and ranked, posted before the draw.', preLate: 'Six signals, scored and ranked.', daily: "{ST}: {midday} midday. Today's six, scored and ranked.",
     blocks: [{ k: 'result' }, { k: 'today' }, { k: 'h', t: "Yesterday's six, put to the test" }, { k: 'yesterday' }, { k: 'p', t: '§PROOPEN Midday and Evening are open to Pro now.' }],
     button: ['Open the app', 'app'] },
   // CTA-2 item 7, "Tell me when my number draws", by email. Sells nothing. The subject holds no number.
@@ -186,7 +188,7 @@ export const MAIL1: readonly Def[] = [
   { id: 'P2', group: 'P', subject: 'Your week on the record', pre: 'Seven days. Every board. Every match and miss.',
     blocks: [{ k: 'week' }, { k: 'theirs' }], button: ['Open the record', 'record'], second: ['The full public record', 'record'] },
   // GROUP R (ROSTER-MAIL-1, Ledger 12/18 12:58 PM): a Facebook Pro subscriber who has not signed in to the app. No price, no selling: they already pay.
-  { id: 'R1', group: 'R', subject: 'Your HitMaster Pro now works in the app', pre: 'Sign in with the email on your Facebook subscription.',
+  { id: 'R1', group: 'R', subject: 'Your HitMaster Pro now works in the app', pre: 'Sign in with the email on your Facebook subscription. Pro turns on by itself.',
     blocks: [{ k: 'p', t: 'Hi {first},' }, { k: 'p', t: "You're a HitMaster Pro member through Facebook. Your Pro now opens the HitMaster web app, and it does far more than the group can." },
       { k: 'button', note: 'Sign in with this email address, the one on your Facebook subscription, and Pro turns on by itself.' }, { k: 'covered' },
       { k: 'table', head: ['In the Facebook group', 'In the app with your Pro'], rows: [
@@ -196,7 +198,7 @@ export const MAIL1: readonly Def[] = [
     button: ['Open my Pro', 'signIn'],
     after: ['If you see Free after you sign in, tap "I subscribed on Facebook" in your account and we\'ll match it by hand.', 'Nothing changes with your subscription. It stays on Facebook.'] },
   // R2 (Ledger 12/18 1:10 PM; MAIL-DESIGN-1 2:50 PM): asked for a sign-in link and never signed in. The free-week lines show only while this person can still start it.
-  { id: 'R2', group: 'R', subject: 'Finish signing in to HitMaster', pre: "Here's a fresh start.", h1: 'Your board is waiting',
+  { id: 'R2', group: 'R', subject: 'Finish signing in to HitMaster', pre: 'Your board is waiting. One tap sends a fresh sign-in link.', h1: 'Your board is waiting',
     blocks: [{ k: 'p', t: "You asked to sign in, but the link didn't get used. Links can arrive late with some email providers." },
       { k: 'button', note: "It arrives in a minute or two. Check Promotions or Spam if you don't see it." }, { k: 'teaser' },
       { k: 'p', t: '§PROWEEK Then start 7 days of Pro free: Midday and Evening before the draws, all 18 signals. No card. Ends by itself.' }],
@@ -223,6 +225,23 @@ type Scope3 = 'allday' | 'midday' | 'evening';
 /** The empty space between the set line and the measures. The app's card stretches to fill the phone's screen; an email has no such height, so it is fixed here. */
 const CARD_ROOM = 40;
 const typeOf = (n: string) => (['', 'TPL', 'DBL', 'SGL'] as const)[new Set(n).size];
+/** Item 13 (Ledger 12/18 4:05 PM ET): the preview line is hidden in the opened email, and invisible characters after it keep the body out of the inbox list. */
+const HIDE = 'display:none;visibility:hidden;mso-hide:all;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;';
+const PREVIEW_PAD = '&#847;&zwnj;&nbsp;'.repeat(120);
+/** The plain-text part: each link on a line of its own under its label, and no link before character 200 (an earlier one moves down, label and all). */
+export const LINK_FREE = 200;
+export function layText(lines: readonly string[]): string {
+  let out = ''; const held: string[] = [];
+  const put = (l: string) => { out += (out ? '\n' : '') + l; };
+  for (const l of lines.flatMap(x => x.split('\n'))) {
+    if (out.length >= LINK_FREE && !/^\d(st|nd|rd|th): /.test(l)) while (held.length) put(held.shift()!);   // never inside a board
+    const m = /^(.*\S)\s+(https?:\/\/\S+)$/.exec(l);
+    if (!m) put(l); else if (out.length >= LINK_FREE) put(`${m[1]}\n${m[2]}`); else { held.push(`${m[1]}\n${m[2]}`); continue; }
+  }
+  if (out.length >= LINK_FREE) while (held.length) put(held.shift()!);
+  if (held.length) throw new Error('mail: the text part is too short to keep its links out of the preview');
+  return out;
+}
 const SCORE_KEY = 'Each number is scored on four measures, and together they make its ZK6 score.';
 const SCORE_NOTE = 'The score describes how a number sits in past draws. It does not measure how likely it is to be drawn.';
 const PLACE = ['1st', '2nd', '3rd', '4th', '5th', '6th'] as const;
@@ -274,7 +293,8 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
   const mid = c.midday && /^\d{3}$/.test(c.midday.number) && c.midday.date <= c.date && (Date.parse(c.date) - Date.parse(c.midday.date)) / 86_400_000 <= 1 ? c.midday : null;
   const head = d.daily && mid ? `${mid.code}: ${mid.number} midday.` : '';
   const subject = head ? d.daily!.replace('{ST}: {midday} midday.', head) : tok(!hasState && d.stateFallback?.subject ? d.stateFallback.subject : d.subject);
-  const preheader = tok(d.pre);
+  const preheader = tok(c.boardBefore === false && d.preLate ? d.preLate : d.pre);
+  if (/https?:|\[/i.test(preheader)) throw new Error(`MAIL-1 ${id}: a link or bracket in the preview line`);
   // No board number in any subject or preheader.
   if (DIGITS.test(subject.replace(head, '')) || DIGITS.test(preheader)) throw new Error(`MAIL-1 ${id}: a board number in the subject or preheader`);
 
@@ -387,7 +407,8 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(subject)}</title>
 <style>body{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (prefers-color-scheme: dark){.paper{background:#0F0D24 !important}.ink,.ink p,.ink li,.ink h2,.ink h3,.ink .cell{color:#ECEAF8 !important}.small,.small p{color:#B9B5D6 !important}.ink a,.small a{color:#C4B5FD !important}.ink a.btn{color:${INK} !important}.door2{border-color:#ECEAF8 !important}.door2 a{color:#ECEAF8 !important}}</style></head>
 <body class="paper" style="margin:0;padding:0;background:${PAPER};">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(preheader)}</div>
+<div style="${HIDE}">${esc(preheader)}</div>
+<div aria-hidden="true" style="${HIDE}">${PREVIEW_PAD}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="paper" style="background:${PAPER};"><tr><td align="center" style="padding:0 12px 24px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
 <tr><td style="background:${NIGHT};border-radius:0 0 16px 16px;padding:16px 20px;${font};">
@@ -411,8 +432,8 @@ ${(d.after ?? []).map(t => `<p class="ink" style="margin:14px 0 0;${font};font-s
 </table></td></tr></table>
 </body></html>
 `;
-  const plain = [subject, '', ...(d.h1 ? [d.h1] : []), ...text, '', `${button}: ${L(d.button[1])}`, ...(second ? [`${second}: ${L(d.second![1])}`] : []), ...(d.after ?? []), '',
-    MAIL_STANDING_LINE, `Unsubscribe: ${mailLink(c.urls.unsubscribe, id)}`, `Email settings: ${mailLink(c.urls.settings, id)}`, `HitMaster ZK6 · ${c.postalAddress.trim()}`, MAIL_ADULT_LINE].join('\n');
+  const plain = layText([preheader, '', ...(d.h1 ? [d.h1] : []), ...text, '', `${button}: ${L(d.button[1])}`, ...(second ? [`${second}: ${L(d.second![1])}`] : []), ...(d.after ?? []), '',
+    MAIL_STANDING_LINE, `Unsubscribe: ${mailLink(c.urls.unsubscribe, id)}`, `Email settings: ${mailLink(c.urls.settings, id)}`, `HitMaster ZK6 · ${c.postalAddress.trim()}`, MAIL_ADULT_LINE]);
   for (const no of MAIL_BANNED) if (no.test(`${subject}\n${preheader}\n${plain}`) || no.test(doc)) throw new Error(`MAIL-1 ${id}: a banned line (${no.source})`);
   return { id, group: d.group, subject, preheader, html: doc, text: plain };
 }

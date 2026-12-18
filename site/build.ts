@@ -12,7 +12,7 @@
  *   - a board in the HTML whose release time has not passed (R3 / E2),
  *   - the search-site host missing from a canonical, or a duplicate path.
  */
-import { ogFile, ogPath } from './og';
+import { OG_SITE_PATH, ogFile, ogPath, ogSiteFile } from './og';
 import { PAGE_JS_FILE, pageJs } from './render';
 import { TAG_FILE, TAG_STATIC_JS } from '../constants/analytics';
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -280,6 +280,7 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     'fonts/jetbrains-mono-700-subset.woff2': join(__dirname, 'assets/fonts/jetbrains-mono-700-subset.woff2'),
     'fonts/LICENSE-JetBrainsMono-OFL.txt': join(__dirname, 'assets/fonts/LICENSE-JetBrainsMono-OFL.txt'),
     'anchor.jpg': join(__dirname, 'assets/anchor.jpg'),
+    [OG_SITE_PATH.slice(1)]: ogSiteFile(),   // the general share picture, a PNG; /og.svg stays for links shared before 12/18
     // SEO-2 C: the share picture of each state that has a page in this build.
     ...Object.fromEntries([...STREAMS, ...PAGE_ONLY].filter(s => ogPath(s) && pages.some(p => p.path === `/${s.slug}/`)).map(s => [ogPath(s)!.slice(1), ogFile(s)])),
     ...(brief ? { [`img/pro-brief-${brief.date}.png`]: brief.file } : {}),

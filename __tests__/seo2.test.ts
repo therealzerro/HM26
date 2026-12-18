@@ -3,12 +3,12 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { buildSite } from '@/site/build';
-import { DRAW_TIMES, READ_ON, scheduleRows, scheduleSource } from '@/site/drawTimes';
+import { DRAW_TIMES, HAND_TIMES, READ_ON, byHand, nextDraw, scheduleRows, scheduleSource, timeAnswer } from '@/site/drawTimes';
 import { predictionQuestion } from '@/site/keywords';
 import { PART_MIN_DAYS, PART_STATES, partsOf } from '@/site/render';
 import { VERBATIM, visibleText } from '@/site/lint';
 import { NEIGHBORS, PAGE_ONLY, STREAMS } from '@/site/streams';
-import { OG_LINE, ogFile } from '@/site/og';
+import { OG_SITE_LINE, ogFile, ogLine, ogSiteFile } from '@/site/og';
 import { crawl, sampleSite } from '../scripts/seo-report';
 import { maxFor } from '@/lib/resultGuard';
 
@@ -48,12 +48,21 @@ describe('SEO-2 A: the draw schedule, above the archive', () => {
       expect([s.code, /sales close|closes at|cut-?off (is|at) \d|minutes before/i.test(t)]).toEqual([s.code, false]);
     }
   });
-  it('a state with no time on file names its draws and says the times are not on file; no time is made up', () => {
+  it('NC, TN and NY: times typed by the operator, in the schedule only, marked as entered by hand (Ledger 12/18 12:45 AM)', () => {
+    expect(Object.keys(HAND_TIMES).sort()).toEqual(['NC', 'NY', 'TN']);
+    expect(scheduleRows('NC')).toEqual([{ name: 'Daytime', time: '3:00 p.m. ET', days: 'daily' }, { name: 'Evening', time: '11:22 p.m. ET', days: 'daily' }]);
+    expect(scheduleRows('TN').map(r => `${r.name} ${r.time} ${r.days}`)).toEqual(['Morning 9:28 a.m. CT Monday to Saturday', 'Midday 12:28 p.m. CT Monday to Saturday', 'Evening 6:28 p.m. CT daily']);
+    expect(scheduleRows('NY').map(r => `${r.name} ${r.time}`)).toEqual(['Midday 2:30 p.m. ET', 'Evening 10:30 p.m. ET']);
     for (const code of ['NC', 'TN', 'NY']) {
-      expect(DRAW_TIMES[code]).toBeUndefined(); expect(scheduleRows(code)).toEqual([]);
+      // nothing else reads them: not the read-from-the-lottery table, not "next draw", not the time answer
+      expect(DRAW_TIMES[code]).toBeUndefined(); expect(byHand(code)).toBe(true); expect(timeAnswer(code)).toBe(''); expect(nextDraw(by(code), new Date('2026-12-18T15:00:00Z'))).toBeNull();
       const h = html(`/${by(code).slug}/`), t = visibleText(h.slice(h.indexOf('<h2 id="schedule">'), h.indexOf('<nav class="jump"')));
-      expect([code, t.includes('The times of the draws are not on file here.'), /\d{1,2}:\d\d|\d ?[ap]\.?m/i.test(t)]).toEqual([code, true, false]);
+      expect([code, t.includes("Times entered by hand on December 18, 2026, not read from the lottery's page. The lottery's own site is the authority."), t.includes('Times as written on')]).toEqual([code, true, false]);
+      expect([code, /sales (stop|close)|2:45|11:00/i.test(t)]).toEqual([code, false]);   // the NC cutoff note is held, not shown
     }
+    expect(byHand('GA')).toBe(false);
+    // three draws in Tennessee's schedule, and still no "morning" page
+    expect(out.pages.some(p => p.path.includes('/tennessee/morning'))).toBe(false);
     expect(scheduleRows('IN').map(r => [r.name, r.time === null])).toEqual([['Evening', false], ['Midday', true]]);
     expect(scheduleSource('KY')).toBe('kylottery.com');
     expect(visibleText(html('/ohio/'))).toContain('Saturday: between 7:30 p.m. and 8:00 p.m.');
@@ -164,9 +173,13 @@ describe('SEO-2 C: share pictures, the sitemap and what a crawler meets', () => 
       expect([s.code, out.assets[`og/${s.slug}.png`] === ogFile(s)]).toEqual([s.code, true]);
     }
     expect(html('/north-carolina/evening/')).toContain('content="https://hitmasterzk.com/og/north-carolina.png"');
-    for (const p of out.pages.filter(x => x.type !== 'state' && x.type !== 'statepart')) expect([p.path, p.html.includes('/og.svg">'), p.html.includes('/og/')]).toEqual([p.path, true, false]);
+    for (const p of out.pages.filter(x => x.type !== 'state' && x.type !== 'statepart')) expect([p.path, p.html.includes('<meta property="og:image" content="https://hitmasterzk.com/og.png"><meta property="og:image:width" content="1200">'), p.html.includes('/og/'), p.html.includes('og.svg')]).toEqual([p.path, true, false, false]);
     // the picture's one line: no number, no count, no claim, and nothing of WTP-RULE-1
-    expect(OG_LINE).toBe('Results, updated after every draw'); expect(/\d|where to play|win|predict/i.test(OG_LINE)).toBe(false);
+    expect(ogLine(by('NC'))).toBe('North Carolina Pick 3 results and draw history.');
+    for (const s of STREAMS) expect([s.code, /where to play|win\b|predict|updated|every draw/i.test(ogLine(s))]).toEqual([s.code, false]);
+    // the general picture is a PNG of the same size (Facebook, X and iMessage draw no SVG), and the old file stays for links shared before
+    const g = fs.readFileSync(ogSiteFile()); expect([g.readUInt32BE(0), g.readUInt32BE(16), g.readUInt32BE(20), g.length < 80 * 1024]).toEqual([0x89504e47, 1200, 630, true]);
+    expect(out.assets['og.png']).toBe(ogSiteFile()); expect(out.files['og.svg']).toContain(OG_SITE_LINE);
   });
   it('a sitemap date is the day that page\'s own data last changed: a state page and its parts carry the state\'s last import', () => {
     const live = buildSite({ now: new Date('2026-12-13T17:00:00Z'), fixtures: withResults(), index: true });

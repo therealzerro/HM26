@@ -63,6 +63,21 @@ export const NO_TIME: Record<string, string> = {
   NY: 'the page could not be read', OK: 'not re-read', AZ: 'lottery site not read', IL: 'lottery site not read', KS: 'lottery site not read', MO: 'lottery site not read', NC: 'lottery site not read', TN: 'lottery site not read', 'W.Canada': 'lottery site not read',
 };
 
+/**
+ * Times TYPED BY THE OPERATOR (Ledger 12/18 12:45 AM), not read from the lottery's own page: he read them from a search summary and
+ * will confirm them against each lottery's page. They are shown in a state's draw schedule ONLY, marked as entered by hand with the
+ * date. Nothing else reads them: not "next draw", not the Played log, not the on-time rule, not How to play. A state gets into
+ * DRAW_TIMES only by a read of the lottery's own page.
+ * Held as a note, not shown (cutoffs are on no page): North Carolina ticket sales stop 2:45 p.m. (daytime) and 11:00 p.m. (evening).
+ */
+export const HAND_ON = '2026-12-18';
+export const HAND_TIMES: Record<string, { zone: string; draws: { name: string; at: string; days: string }[] }> = {
+  NC: { zone: 'ET', draws: [{ name: 'Daytime', at: '3:00 p.m.', days: 'daily' }, { name: 'Evening', at: '11:22 p.m.', days: 'daily' }] },
+  TN: { zone: 'CT', draws: [{ name: 'Morning', at: '9:28 a.m.', days: 'Monday to Saturday' }, { name: 'Midday', at: '12:28 p.m.', days: 'Monday to Saturday' }, { name: 'Evening', at: '6:28 p.m.', days: 'daily' }] },
+  NY: { zone: 'ET', draws: [{ name: 'Midday', at: '2:30 p.m.', days: 'daily' }, { name: 'Evening', at: '10:30 p.m.', days: 'daily' }] },
+};
+export const byHand = (code: string): boolean => !DRAW_TIMES[code] && !!HAND_TIMES[code];
+
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const written = (x: DrawTimes, at: string, exact = false) => `${x.about && !exact ? `${x.about} ` : ''}${at}${x.zone ? ` ${x.zone}` : ''}`;
 
@@ -73,7 +88,7 @@ const written = (x: DrawTimes, at: string, exact = false) => `${x.about && !exac
 export interface ScheduleRow { name: string; time: string | null; days: string }
 export function scheduleRows(code: string): ScheduleRow[] {
   const x = DRAW_TIMES[code];
-  if (!x) return [];
+  if (!x) return (HAND_TIMES[code]?.draws ?? []).map(d => ({ name: d.name, time: `${d.at} ${HAND_TIMES[code].zone}`, days: d.days }));
   return [
     ...x.draws.map(d => ({ name: d.name, time: written(x, d.at), days: `${d.days ?? ''}${d.except ? `${d.days ? '; ' : ''}${WEEKDAYS[d.except.day]}: ${d.except.at}` : ''}` })),
     ...(x.untimed ?? []).map(name => ({ name, time: null, days: '' })),

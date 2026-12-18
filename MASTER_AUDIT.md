@@ -251,6 +251,16 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### SEO-2 follow-up — GENERAL SHARE PICTURE AS A PNG, THE STATE PICTURE LINE, TYPED DRAW TIMES FOR NC, TN, NY (Ledger 12/18 12:45 AM and 1:10 AM) — BUILT 2026-12-18 on `seo-2b`, not on `main`
+
+- **General share picture:** `/og.png`, 1200 x 630, 27 KB, the old SVG drawn the same way in the site's own type. Every page that is not a state's names it, with its size. `/og.svg` is still written, for links shared before today.
+- **State picture line (ruled):** "{State} {game} results and draw history." All 40 redrawn.
+- **Typed draw times:** `HAND_TIMES` in `site/drawTimes.ts`, NC two draws, TN three, NY two, each in the state's own zone. Shown in the state's draw schedule ONLY, under the line "Times entered by hand on December 18, 2026, not read from the lottery's page. The lottery's own site is the authority." Nothing else reads them: not "next draw", not the Played log, not the on-time rule, not How to play (held by test). Tennessee shows three rows and has no morning page. The NC sales-stop times are held as a code note and shown nowhere.
+- **CORRECTION to my 12/18 report "no bet cutoffs on file":** that was true of the site's own tables only. The database holds `draw_cutoffs` (stream, name, cutoff_et, no_sunday; MKT-107, 75 rows, the operator's list of 12/13, all Eastern, the earlier time where the list gave two). Its own header rules that the times are never printed. The on-time rule (`board_before_draw`) judges each draw against its row; the Played log closes at `play_close_at` = the earliest `cutoff_et` of that state in that part of the day, and falls back to 11:00 AM / 6:00 PM Eastern for a state with no row.
+- **Two stored cutoffs differ from what the operator typed tonight:** North Carolina stored 2:25 PM and 10:38 PM; his note says sales stop 2:45 PM and 11:00 PM. The stored ones are earlier, so nothing closes late; plays close 20 minutes sooner than they need to. Not changed (the operator corrects a row, not code).
+- **Not built yet:** the console place to type draw times (Ledger 12:40 AM item 2). It needs a table and a migration; scoped next, in Results.
+- **Live after the 1:03 AM publish of `07c0565`:** sitemap entries 1,682 (pages 17, states 412, dates 253, numbers 1,000); 19 draw-part pages; heaviest pages DC 55,425, Texas 54,921, Georgia 54,730, Tennessee 52,940, New Mexico 51,468 bytes (the stop is 61,440); `/north-carolina/evening/` 200, 31,708 bytes, its picture and `/hm.js` both 200.
+
 ### SEO-2 C — SHARE PICTURES, SITEMAP DATES, THE CRAWLER REPORT, THE SEARCH-ENGINES PLAN (Ledger 12/17 9:55 PM) — BUILT 2026-12-18 on `seo-2`, not on `main`, nothing published
 
 - **Share picture per state:** 40 PNGs, 1200 x 630, `site/assets/og/<slug>.png` (1.35 MB in all), drawn once by `scripts/site-og.ts` and committed, so the publish needs no browser. The wordmark, the state, its game name, and one line: "Results, updated after every draw" (LEDGER CHECK the words). No number, no count, no claim. A state page and its draw-part pages name their picture, with its size; every other page keeps the general one.

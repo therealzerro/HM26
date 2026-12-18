@@ -10,7 +10,7 @@
  * Every page reads and every link works with scripts off. The one inline
  * script only shows/hides the sticky bar and plays the one grading motion.
  */
-import { OG_SIZE, ogPath } from './og';
+import { OG_SITE_PATH, OG_SIZE, ogPath } from './og';
 import { createHash } from 'crypto';
 import { ANALYTICS_PRIVACY, TAG_LINE } from '../constants/analytics';
 import { MEMBER_HELP_EMAIL } from '../constants/searchSite';
@@ -21,7 +21,7 @@ import { VERBATIM } from './lint';
 import { trimStyles } from './css';
 import { WELCOME_BACK } from '../constants/searchSite';
 import { LISTED_DRAWS, NEIGHBORS, PAGE_ONLY, PAGE_ONLY_LINE, STREAMS, allDraws, drawName, streamByCode, streamLabel, titleDraws, type Stream } from './streams';
-import { READ_ON, drawSpanET, partTime, scheduleRows, scheduleSource, timeAnswer } from './drawTimes';
+import { HAND_ON, READ_ON, byHand, drawSpanET, partTime, scheduleRows, scheduleSource, timeAnswer } from './drawTimes';
 import { PLAIN_HELP_BEFORE, PLAIN_HELP_LINK, PLAIN_HELP_URL, PLAIN_PRO_LINE, PRO_WEEK_TIMELINE } from '../constants/plainLines';
 import { LADDER } from '../constants/ladder';
 import { VIDEO_CSS, VIDEO_JS } from './videos';
@@ -387,7 +387,7 @@ function layout(ctx: Ctx, raw: LayoutIn): Page {
 <link rel="canonical" href="${esc(canonical)}">
 ${index ? '' : '<meta name="robots" content="noindex">\n'}<meta property="og:type" content="website"><meta property="og:site_name" content="${esc(SITE.name)}">
 <meta property="og:title" content="${esc(p.title)}"><meta property="og:description" content="${esc(p.description)}">
-<meta property="og:url" content="${esc(canonical)}"><meta property="og:image" content="${SITE.origin}${p.og ?? '/og.svg'}">${p.og ? `<meta property="og:image:width" content="${OG_SIZE.width}"><meta property="og:image:height" content="${OG_SIZE.height}"><meta name="twitter:card" content="summary_large_image">` : ''}
+<meta property="og:url" content="${esc(canonical)}"><meta property="og:image" content="${SITE.origin}${p.og ?? OG_SITE_PATH}"><meta property="og:image:width" content="${OG_SIZE.width}"><meta property="og:image:height" content="${OG_SIZE.height}"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 ${p.hero ? '<link rel="preload" href="/fonts/atkinson-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/jetbrains-mono-700-subset.woff2" as="font" type="font/woff2" crossorigin>\n' : ''}<style>${CSS}${p.body.includes('data-vid=') ? VIDEO_CSS : ''}</style>
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
@@ -1370,7 +1370,7 @@ ${ref}
  * page says so. A stream with no time on file lists its draws by name and says the times are not on file. LEDGER CHECK (both).
  */
 const SCHEDULE = {
-  noCutoff: 'The cutoff to buy a ticket for each draw is set by the lottery and is not listed here.',
+  byHand: "Times entered by hand on {date}, not read from the lottery's page. The lottery's own site is the authority.", noCutoff: 'The cutoff to buy a ticket for each draw is set by the lottery and is not listed here.',
   noTimes: 'The times of the draws are not on file here.',
   noTime: 'not on file',
 } as const;
@@ -1383,7 +1383,7 @@ function scheduleBlock(s: Stream): string {
   if (!rows.length) return `${h}\n<p>${esc(`${names.length === 1 ? 'One draw a day' : `${names.length} draws a day`}: ${listNames(names)}. ${SCHEDULE.noTimes}`)}</p>\n${foot}`;
   return `${h}
 <div class="tw"><table class="res sch"><thead><tr><th scope="col">Draw</th><th scope="col">Time, ${esc(s.name)} time</th>${days ? '<th scope="col">Days</th>' : ''}</tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${esc(r.name)}</th><td>${esc(r.time ?? SCHEDULE.noTime)}</td>${days ? `<td>${esc(r.days)}</td>` : ''}</tr>`).join('')}</tbody></table></div>
-<p class="small">${esc(`Times as written on ${scheduleSource(s.code)}, read ${fmtDate(READ_ON)}.`)} ${esc(SCHEDULE.noCutoff)} ${esc(VERBATIM.notAffiliated.replace(/^18\+ only\. /, ''))}</p>`;
+<p class="small">${esc(byHand(s.code) ? SCHEDULE.byHand.replace('{date}', fmtDate(HAND_ON)) : `Times as written on ${scheduleSource(s.code)}, read ${fmtDate(READ_ON)}.`)} ${esc(SCHEDULE.noCutoff)} ${esc(VERBATIM.notAffiliated.replace(/^18\+ only\. /, ''))}</p>`;
 }
 /** SEO-2 A: the four search pages, linked from every state page (the New York one from New York's). */
 const SEARCH_LINKS: [string, string][] = [['/pick-3-numbers-today/', 'Pick 3 numbers for today'], ['/all-states-lottery-results/', 'All states lottery results'], ['/3-digit-lottery/', '3 digit lottery'], ['/win-3-today/', 'Win 3 today']];

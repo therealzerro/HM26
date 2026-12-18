@@ -13,6 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RELEASE, SITE, type Scope } from './config';
+import type { TypedTimes } from '../constants/typedTimes';
 
 export interface BoardRow { slate_date: string; scope: Scope; rank: number; posted_order: string; /** When the board was set (the stored slate's creation time). Absent until the view carries it. */ board_set_at?: string | null; /** Set after every draw it covers (the database's board_after_draw). Shown and marked, labelled, in no verified total. */ after_draw?: boolean; /** ENERGY, the value the reels print under a number (MKT-111). Absent until the view carries it. */ energy?: number | null }
 export interface MatchRow { slate_date: string; scope: Scope; rank: number; posted_order: string; jurisdiction: string; session: 'midday' | 'evening'; match_type: 'straight' | 'box'; /** the board came after this draw: labelled, in no verified total */ after_draw?: boolean }
@@ -210,6 +211,23 @@ export function readProWeekFromDatabase(): { open: boolean; ends_at: string | nu
     const j = out ? JSON.parse(out) as { open?: boolean; ends_at?: string | null } : null;
     return { open: j?.open === true, ends_at: j?.ends_at ?? null };
   } catch { return { open: false, ends_at: null }; }
+}
+
+/**
+ * DRAW-TIMES-1: the draw times the operator typed in the console, read once at build time (public.site_typed_draw_times(), granted to the
+ * site's read-only login). Undefined = not readable (no SITE_DB_URL, not applied yet, any error): the build then keeps the times in site/drawTimes.ts.
+ */
+export function readTypedTimesFromDatabase(): TypedTimes[] | undefined {
+  const url = process.env.SITE_DB_URL;
+  if (!url) return undefined;
+  try {
+    const out = execFileSync('psql', ['-X', '-At', '-v', 'ON_ERROR_STOP=1', '-c', 'select public.site_typed_draw_times()'], {
+      env: { ...process.env, PGDATABASE: undefined, DATABASE_URL: undefined, PGCONNECT_TIMEOUT: '20', PGAPPNAME: 'site-build', PGSERVICEFILE: '/dev/null', ...pgEnv(url) } as NodeJS.ProcessEnv,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).toString().trim();
+    const rows = JSON.parse(out) as unknown;
+    return Array.isArray(rows) ? rows as TypedTimes[] : undefined;
+  } catch { return undefined; }
 }
 
 function pgEnv(url: string): Record<string, string> {

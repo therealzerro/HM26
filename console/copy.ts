@@ -12,7 +12,7 @@ export const COPY = {
     days: 'By day of sign-up', off: 'Our own counts are not on yet: their database step is not applied.',
   },
   areasLabel: 'Places', areas: { today: 'Today', members: 'Members', results: 'Results', growth: 'Growth', settings: 'Settings' },
-  sections: { today: 'Today', members: 'Members', requests: 'Requests', pro: 'Pro', roster: 'Roster', import: 'Import', howto: 'How to play', counts: 'Counts', visits: 'Visits', list: 'Email list', switches: 'Switches', payments: 'Payments', log: 'Log', session: 'Session' },
+  sections: { today: 'Today', members: 'Members', requests: 'Requests', pro: 'Pro', roster: 'Roster', import: 'Import', times: 'Draw times', howto: 'How to play', counts: 'Counts', visits: 'Visits', list: 'Email list', switches: 'Switches', payments: 'Payments', log: 'Log', session: 'Session' },
   seek: { label: 'Find a member', hint: 'Email or id', go: 'Find' },
   session: { title: 'This session', who: 'Signed in as', code: 'Second step', noCode: 'Not asked on this device yet.', note: 'Sign out ends this browser only. Sign me out everywhere ends every device, and the next sign-in needs a new email link and a code.' },
   importer: {
@@ -234,9 +234,17 @@ export const COPY = {
     action: { claim_approved: 'Claim approved', claim_rejected: 'Claim rejected', pro_granted: 'Pro granted by hand', pro_ended: 'Pro ended',
       roster_uploaded: 'Roster uploaded', claim_link_changed: 'Claim link changed',
       order_created: 'Test order made', order_paid: 'Order marked paid', order_cancelled: 'Order cancelled', order_refunded: 'Order marked refunded',
-      where_to_play_changed: 'Where to play link changed', link_asked: 'Sign-in link sent', signed_out_everywhere: 'Signed out everywhere', email_changed: 'Email changed', member_blocked: 'Blocked', member_unblocked: 'Unblocked',
+      where_to_play_changed: 'Where to play link changed', draw_times_typed: 'Draw times typed', link_asked: 'Sign-in link sent', signed_out_everywhere: 'Signed out everywhere', email_changed: 'Email changed', member_blocked: 'Blocked', member_unblocked: 'Unblocked',
       member_deleted: 'Member deleted', support_done: 'Message marked done', support_reopened: 'Message reopened', switch_changed: 'Switch changed', unfinished_deleted: 'Unfinished sign-ins deleted' } as Record<string, string>,
     col: { at: 'When', by: 'Operator', action: 'Action', id: 'Account', reason: 'Reason' },
+  },
+  times: {
+    off: 'Not set up yet: its migration is not applied. The site shows the times you gave for North Carolina, Tennessee and New York.',
+    title: 'Draw times you type', note: "For the states whose times could not be read on the lottery's own page. Read the times on the lottery's own site, then type them here. They show in that state's draw schedule on the site, marked as entered by hand with the date, from the next site publish.",
+    only: 'Draw times only, never ticket cutoffs. Nothing else reads them: not the boards, not the on-time rule, not the Played log.',
+    col: { state: 'State', draws: 'Draws', on: 'Typed' }, none: 'not typed', change: 'Type', edit: 'Change',
+    form: '{state}: draw times', zone: "Zone (the state's own time)", name: 'Draw', at: 'Time', days: 'Days', add: 'Add a draw', drop: 'Remove this draw', save: 'Save these times', take: "Take this state's times away",
+    takeReason: 'Not confirmed', saved: 'Saved: {state}. It shows on the site after the next publish.', empty: 'Add at least one draw.',
   },
   howto: {
     off: 'Not set up yet: its migration is not applied.',

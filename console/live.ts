@@ -142,6 +142,8 @@ export function liveApi(s: () => Session | null, keep: (next: Session) => void):
     funnel: days => call('funnel', { days }),
     links: () => call('links'),
     boards: () => call('boards'),
+    drawTimes: () => call('draw_times'),
+    drawTimesSet: (stream, zone, draws, reason) => call('draw_times_set', { stream, zone, draws, reason }),
     roster: () => call('roster'),
     rosterUpload: (rows, apply, reason) => call('roster_upload', { rows, apply, reason }),
     claimKey: reason => call('claim_key', { reason }),

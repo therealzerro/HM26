@@ -49,7 +49,7 @@ describe('SEO-2 A: the draw schedule, above the archive', () => {
     }
   });
   it('NC, TN and NY: times typed by the operator, in the schedule only, marked as entered by hand (Ledger 12/18 12:45 AM)', () => {
-    expect(Object.keys(HAND_TIMES).sort()).toEqual(['NC', 'NY', 'TN']);
+    expect(HAND_TIMES.map(t => t.stream).sort()).toEqual(['NC', 'NY', 'TN']);
     expect(scheduleRows('NC')).toEqual([{ name: 'Daytime', time: '3:00 p.m. ET', days: 'daily' }, { name: 'Evening', time: '11:22 p.m. ET', days: 'daily' }]);
     expect(scheduleRows('TN').map(r => `${r.name} ${r.time} ${r.days}`)).toEqual(['Morning 9:28 a.m. CT Monday to Saturday', 'Midday 12:28 p.m. CT Monday to Saturday', 'Evening 6:28 p.m. CT daily']);
     expect(scheduleRows('NY').map(r => `${r.name} ${r.time}`)).toEqual(['Midday 2:30 p.m. ET', 'Evening 10:30 p.m. ET']);
@@ -57,7 +57,7 @@ describe('SEO-2 A: the draw schedule, above the archive', () => {
       // nothing else reads them: not the read-from-the-lottery table, not "next draw", not the time answer
       expect(DRAW_TIMES[code]).toBeUndefined(); expect(byHand(code)).toBe(true); expect(timeAnswer(code)).toBe(''); expect(nextDraw(by(code), new Date('2026-12-18T15:00:00Z'))).toBeNull();
       const h = html(`/${by(code).slug}/`), t = visibleText(h.slice(h.indexOf('<h2 id="schedule">'), h.indexOf('<nav class="jump"')));
-      expect([code, t.includes("Times entered by hand on December 18, 2026, not read from the lottery's page. The lottery's own site is the authority."), t.includes('Times as written on')]).toEqual([code, true, false]);
+      expect([code, t.includes("Times entered by hand on December 18, 2026. The lottery's own site is the authority."), t.includes('Times as written on')]).toEqual([code, true, false]);
       expect([code, /sales (stop|close)|2:45|11:00/i.test(t)]).toEqual([code, false]);   // the NC cutoff note is held, not shown
     }
     expect(byHand('GA')).toBe(false);

@@ -19,10 +19,12 @@ import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { SCOPES, SITE, assertBotSiteKey, boardStillPath, type PageType, type Scope } from './config';
-import { etClock, etDate, isReleased, loadData, struckKey, struckRows, readProBriefFromDatabase, readProWeekFromDatabase, releaseInstant, type ResultRow, type SiteData } from './data';
+import { etClock, etDate, isReleased, loadData, struckKey, struckRows, readProBriefFromDatabase, readProWeekFromDatabase, readTypedTimesFromDatabase, releaseInstant, type ResultRow, type SiteData } from './data';
 import { lintPage, VERBATIM, type SiteFinding } from './lint';
 import { SOCIAL_SPRITE, boardSetAt, onTime, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamMonthPage, partPage, partsOf, resultsIndexPage, searchPages, gamePage, aboutPage, gradePage, GAME_PAGES, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
 import { PAGE_ONLY, STREAMS } from './streams';
+import { setTypedTimes } from './drawTimes';
+import type { TypedTimes } from '../constants/typedTimes';
 import { VIDEO_LIST_PATH, videoCoverPath } from '../constants/social';
 import { fetchVideos, latestJson, type SiteVideo } from './videos';
 
@@ -34,6 +36,8 @@ export interface BuildOptions {
   proBrief?: { date: string; file: string };
   /** PRO-WEEK-1: the offer window as read at build time (readProWeekFromDatabase). Absent = closed. */
   proWeek?: { open: boolean; ends_at: string | null };
+  /** DRAW-TIMES-1: the draw times typed in the console (readTypedTimesFromDatabase). Absent = the list in site/drawTimes.ts. */
+  typedTimes?: TypedTimes[];
   /** Also build one stream, one date and one number page from MADE-UP rows, marked SAMPLE. Never uploaded. */
   samples?: boolean;
   /** Where the email's board stills are (board_allday_<date>.jpg). Default: assets/marketing/email. */
@@ -131,6 +135,7 @@ const OG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630"><rect
 export function buildSite(opts: BuildOptions = {}): BuildResult {
   assertBotSiteKey('SITE_TURNSTILE_SITE_KEY', SITE.lead.siteKey);
   const now = opts.now ?? new Date();
+  setTypedTimes(opts.typedTimes);
   const data = loadData(now, { fixtures: opts.fixtures, empty: opts.empty });
   const index = !!opts.index;
   const today = etDate(now);
@@ -344,6 +349,7 @@ if (require.main === module) {
       fixtures: has('fixtures') ? join(__dirname, 'fixtures', 'sample.json') : undefined,
       index: process.env.SITE_INDEX === '1',
       proWeek: has('empty') || has('fixtures') ? undefined : readProWeekFromDatabase(),
+      typedTimes: has('empty') || has('fixtures') ? undefined : readTypedTimesFromDatabase(),
       analyticsToken: process.env.SITE_CF_ANALYTICS_TOKEN || undefined,
       analytics: process.env.ANALYTICS_LIVE === '1' && !has('empty') && !has('fixtures'),   // GA-1: the operator's switch
     });

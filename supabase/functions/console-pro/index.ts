@@ -323,6 +323,9 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
   invites: () => ['console_invites', {}],   // CTA-2 item 9: counts only
   where_play: () => ['console_where_to_play', {}],
   where_play_set: wherePlaySet,
+  // DRAW-TIMES-1: the draw times he types, one state at a time. The database checks every name, time and day.
+  draw_times: () => ['console_draw_times', {}],
+  draw_times_set: b => (typeof b.stream === 'string' && typeof b.zone === 'string' && Array.isArray(b.draws) && b.draws.length <= 5 && typeof b.reason === 'string' ? ['console_draw_times_set', { p_stream: b.stream, p_zone: b.zone, p_draws: b.draws, p_reason: b.reason }] : null),
 };
 
 Deno.serve(async (req: Request) => {
@@ -375,7 +378,7 @@ Deno.serve(async (req: Request) => {
   if (!res.ok) {
     const said = (() => { try { return JSON.parse(text) as { code?: string; message?: string }; } catch { return {}; } })();
     // The funnel and the link count are later migrations: until each is applied the MEMBERS tab still opens, and says it is not counted yet.
-    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week' || body!.action === 'today_more' || body!.action === 'import_more' || body!.action === 'import_preview_log')) return json(200, null);
+    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'draw_times' || body!.action === 'plays' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week' || body!.action === 'today_more' || body!.action === 'import_more' || body!.action === 'import_preview_log')) return json(200, null);
     if (said.code === '42501') { console.warn(`[console-pro] ${user.id}: not an operator (${body!.action})`); return json(403, { error: 'closed' }); }
     console.error(`[console-pro] ${user.id}: ${body!.action} refused (${res.status})`);
     // P0001 = a rule the function states in plain words ("A reason is required."): safe to show the operator.

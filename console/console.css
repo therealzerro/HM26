@@ -196,3 +196,9 @@ form.import select{min-height:44px;background:#0f131b;color:var(--ink);border:1p
 /* CONSOLE-3 B (Ledger 12/17 9:45 PM): an iPhone zooms the whole page when a field with text under 16 px takes focus.
    KEEP THIS BLOCK LAST: a later rule with a smaller size brings the zoom back (__tests__/consoleZoom.test.ts). */
 input,select,textarea,form.seek input,form.import textarea,form.import select,label.check input{font-size:16px}
+
+/* DRAW-TIMES-1: one line per draw; on a phone the fields stack. */
+form.draws{background:var(--bg);border:1px solid var(--op);border-left-width:4px;border-radius:12px;padding:16px;margin:16px 0}
+form.draws>.row{margin-top:12px}
+.draw-line{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:12px 0;border-bottom:1px solid var(--line)}
+.draw-line label{flex:1 1 130px}

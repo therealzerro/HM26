@@ -8,6 +8,7 @@
  *
  * `min` (minutes after midnight) and `clock` are never printed. They let the app pick which draw comes next.
  */
+import { clock12, typedRefusal, type TypedTimes } from '../constants/typedTimes';
 import type { Stream } from './streams';
 
 export const READ_ON = '2026-12-15';
@@ -70,13 +71,23 @@ export const NO_TIME: Record<string, string> = {
  * DRAW_TIMES only by a read of the lottery's own page.
  * Held as a note, not shown (cutoffs are on no page): North Carolina ticket sales stop 2:45 p.m. (daytime) and 11:00 p.m. (evening).
  */
-export const HAND_ON = '2026-12-18';
-export const HAND_TIMES: Record<string, { zone: string; draws: { name: string; at: string; days: string }[] }> = {
-  NC: { zone: 'ET', draws: [{ name: 'Daytime', at: '3:00 p.m.', days: 'daily' }, { name: 'Evening', at: '11:22 p.m.', days: 'daily' }] },
-  TN: { zone: 'CT', draws: [{ name: 'Morning', at: '9:28 a.m.', days: 'Monday to Saturday' }, { name: 'Midday', at: '12:28 p.m.', days: 'Monday to Saturday' }, { name: 'Evening', at: '6:28 p.m.', days: 'daily' }] },
-  NY: { zone: 'ET', draws: [{ name: 'Midday', at: '2:30 p.m.', days: 'daily' }, { name: 'Evening', at: '10:30 p.m.', days: 'daily' }] },
-};
-export const byHand = (code: string): boolean => !DRAW_TIMES[code] && !!HAND_TIMES[code];
+export const HAND_TIMES: TypedTimes[] = [
+  { stream: 'NC', zone: 'ET', typed_on: '2026-12-18', draws: [{ name: 'Daytime', at: '15:00', days: 'daily' }, { name: 'Evening', at: '23:22', days: 'daily' }] },
+  { stream: 'TN', zone: 'CT', typed_on: '2026-12-18', draws: [{ name: 'Morning', at: '09:28', days: 'Monday to Saturday' }, { name: 'Midday', at: '12:28', days: 'Monday to Saturday' }, { name: 'Evening', at: '18:28', days: 'daily' }] },
+  { stream: 'NY', zone: 'ET', typed_on: '2026-12-18', draws: [{ name: 'Midday', at: '14:30', days: 'daily' }, { name: 'Evening', at: '22:30', days: 'daily' }] },
+];
+/**
+ * DRAW-TIMES-1: he types them in the console now (Results, Draw times). The build reads that table and gives it here: it then REPLACES the
+ * list above, so a state he takes away is gone. The list above is used only when the table could not be read. A row that breaks a rule is dropped.
+ */
+let typed: Record<string, TypedTimes> = {};
+export function setTypedTimes(rows: TypedTimes[] | undefined): void {
+  typed = Object.fromEntries((rows ?? HAND_TIMES).filter(r => r.draws.length > 0 && /^\d{4}-\d{2}-\d{2}$/.test(r.typed_on) && typedRefusal(r) === null).map(r => [r.stream, r]));
+}
+setTypedTimes(undefined);
+export const byHand = (code: string): boolean => !DRAW_TIMES[code] && !!typed[code];
+/** The day he typed this state's times. */
+export const handOn = (code: string): string => typed[code]?.typed_on ?? '';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const written = (x: DrawTimes, at: string, exact = false) => `${x.about && !exact ? `${x.about} ` : ''}${at}${x.zone ? ` ${x.zone}` : ''}`;
@@ -88,7 +99,7 @@ const written = (x: DrawTimes, at: string, exact = false) => `${x.about && !exac
 export interface ScheduleRow { name: string; time: string | null; days: string }
 export function scheduleRows(code: string): ScheduleRow[] {
   const x = DRAW_TIMES[code];
-  if (!x) return (HAND_TIMES[code]?.draws ?? []).map(d => ({ name: d.name, time: `${d.at} ${HAND_TIMES[code].zone}`, days: d.days }));
+  if (!x) return (typed[code]?.draws ?? []).map(d => ({ name: d.name, time: `${clock12(d.at)} ${typed[code].zone}`, days: d.days }));
   return [
     ...x.draws.map(d => ({ name: d.name, time: written(x, d.at), days: `${d.days ?? ''}${d.except ? `${d.days ? '; ' : ''}${WEEKDAYS[d.except.day]}: ${d.except.at}` : ''}` })),
     ...(x.untimed ?? []).map(name => ({ name, time: null, days: '' })),

@@ -95,6 +95,7 @@ export type AdjustWhat = 'mark_paid' | 'cancel' | 'refund_mark';
 /** LAUNCH-1 7b: the one "Where to play" link, as stored. */
 export type { WherePlayRow } from '../constants/wherePlay';
 import type { WherePlayRow } from '../constants/wherePlay';
+import type { TypedDraw, TypedTimes } from '../constants/typedTimes';
 
 /** One door to the server. The live one calls console-pro; the sample one is in console/sample.ts. */
 export interface ConsoleApi {
@@ -167,6 +168,9 @@ export interface ConsoleApi {
   invites(): Promise<{ links: number; joined: number; finished: number; months: number; waiting: number } | null>;
   /** LAUNCH-1 7b. Null until its migration is applied. */
   wherePlay(): Promise<WherePlayRow | null>;
+  /** DRAW-TIMES-1. Null until its migration is applied. Draws empty = take the state's times away. */
+  drawTimes(): Promise<TypedTimes[] | null>;
+  drawTimesSet(stream: string, zone: string, draws: TypedDraw[], reason: string): Promise<TypedTimes[]>;
   wherePlaySet(v: { url: string; words: string; on: boolean; paid: boolean }, reason: string): Promise<WherePlayRow>;
 }
 /** A refusal the operator may read as written ("A reason is required."). */

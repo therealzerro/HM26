@@ -14,6 +14,7 @@ import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY, WHERE_PLAY_URL_MAX, WHERE_PL
 import { COPY as C } from './copy';
 import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type LogRow, type OrderRow, type Overview, type ImportMore, type People, type PeopleFilter, type ProKind, type SupportMessage, type SwitchRow, type TodayMore } from './types';
 import { sampleApi } from './sample';
+import { TYPED_DAYS, TYPED_MAX, TYPED_NAMES, TYPED_STATES, TYPED_ZONES, clock12, typedRefusal, type TypedDraw } from '../constants/typedTimes';
 import { faultWords, lastFaults, todayLines, todayStamp, todaySummary } from './today';
 import { likelyTypo } from './typo';
 import { SLOW_MAIL_MARK, slowMail } from '../constants/slowMail';
@@ -442,6 +443,43 @@ async function paymentsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => v
 }
 
 /** LAUNCH-1 7b (Ledger 12/16 7:07 PM): the one "Where to play" link. One card; every save asks a reason and writes operator_log. */
+/** DRAW-TIMES-1: one state's draw times, typed by the operator. Names, days and zones are picked from lists: no free text reaches the site. */
+async function timesTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void, _nav?: Nav, _arg?: NavArg, note = ''): Promise<void> {
+  const D = C.times;
+  const got = await load(async () => ({ r: await api.drawTimes() }), host, onClosed); if (!got) return;
+  const rows = got.r;
+  if (!rows) { host.replaceChildren(h('section', null, h('h2', null, D.title), h('p', { class: 'empty' }, D.off))); return; }
+  const slot = h('div', null), of = (k: string) => rows.find(r => r.stream === k);
+  const choose = (label: string, from: readonly string[], now: string) => { const i = h('select', null, ...from.map(x => h('option', { value: x }, x))); i.value = now; return { i, el: h('label', null, h('span', null, label), i) }; };
+  const edit = (k: string) => {
+    const was = of(k), name = TYPED_STATES[k].name, zone = choose(D.zone, TYPED_ZONES, was?.zone ?? TYPED_STATES[k].zone);
+    const said = h('p', { class: 'said', role: 'status' }), ask = h('div', null), list = h('div', null);
+    let lines: { name: HTMLSelectElement; at: HTMLInputElement; days: HTMLSelectElement; el: HTMLElement }[] = [];
+    const draw = () => list.replaceChildren(...lines.map(l => l.el));
+    const add = (d?: TypedDraw) => {
+      const n = choose(D.name, TYPED_NAMES, d?.name ?? (lines.length ? 'Evening' : 'Midday')), at = field(D.at, { type: 'time', required: '' }), days = choose(D.days, TYPED_DAYS, d?.days ?? 'daily'); at.i.value = d?.at ?? '';
+      const line = { name: n.i, at: at.i, days: days.i, el: h('div', { class: 'draw-line' }, n.el, at.el, days.el, button(D.drop, () => { lines = lines.filter(x => x !== line); draw(); })) };
+      lines.push(line); draw();
+    };
+    if (was) was.draws.forEach(add); else add();
+    const done = () => { void timesTab(api, host, onClosed, undefined, undefined, D.saved.replace('{state}', name)); };
+    const confirm = (what: string, draws: TypedDraw[], why: string) => { ask.replaceChildren(askReason(what, r => api.drawTimesSet(k, zone.i.value, draws, r), done, why)); ask.scrollIntoView({ block: 'nearest' }); };
+    const form = h('form', { class: 'draws' }, h('h3', null, D.form.replace('{state}', name)), zone.el, list, h('div', { class: 'row' }, button(D.add, () => { if (lines.length < TYPED_MAX) add(); })),
+      h('div', { class: 'row' }, h('button', { type: 'submit', class: 'primary' }, D.save), was ? button(D.take, () => confirm(`${D.take} · ${name}`, [], D.takeReason), 'danger') : ''), said);
+    form.addEventListener('submit', ev => {
+      ev.preventDefault();
+      const draws = lines.map(l => ({ name: l.name.value, at: l.at.value, days: l.days.value }));
+      const bad = draws.length ? typedRefusal({ stream: k, zone: zone.i.value, draws }) : D.empty;
+      said.textContent = bad ?? ''; if (bad) { ask.replaceChildren(); return; }
+      confirm(`${name}: ${draws.map(d => `${d.name} ${clock12(d.at)} ${zone.i.value}, ${d.days}`).join('; ')}`, draws, '');
+    });
+    slot.replaceChildren(form, ask); slot.scrollIntoView({ block: 'start' });
+  };
+  host.replaceChildren(h('section', null, h('h2', null, D.title), note ? h('p', { class: 'said', role: 'status' }, note) : '', h('p', { class: 'fine' }, D.note), h('p', { class: 'fine' }, D.only), slot,
+    table([D.col.state, D.col.draws, D.col.on, ''], Object.entries(TYPED_STATES).sort(([a, x], [b, y]) => Number(!!of(b)) - Number(!!of(a)) || x.name.localeCompare(y.name)).map(([k, s]) => { const r = of(k);
+      return [s.name, r ? r.draws.map(d => `${d.name} ${clock12(d.at)} ${r.zone}, ${d.days}`).join('; ') : D.none, r ? when(r.typed_on + 'T12:00:00Z') : '', button(r ? D.edit : D.change, () => edit(k))]; }), '')));
+}
+
 async function howtoTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
   const W = C.howto;
   const got = await load(async () => ({ r: await api.wherePlay() }), host, onClosed); if (!got) return;
@@ -696,7 +734,7 @@ async function proWeekCard(api: ConsoleApi, again: () => void): Promise<HTMLElem
     h('p', { class: 'fine' }, W.reads), change, slot);
 }
 
-const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void, nav: Nav, arg?: NavArg) => Promise<void>> = { today: todayTab, requests: requestsTab, import: importTab, switches: switchesTab, pro: proTab, members: membersTab, counts: countsTab, visits: visitsTab, roster: rosterTab, list: listTab, log: (a, b, c) => logTab(a, b, c), payments: paymentsTab, howto: howtoTab };
+const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void, nav: Nav, arg?: NavArg) => Promise<void>> = { today: todayTab, requests: requestsTab, import: importTab, switches: switchesTab, pro: proTab, members: membersTab, counts: countsTab, visits: visitsTab, roster: rosterTab, list: listTab, log: (a, b, c) => logTab(a, b, c), payments: paymentsTab, howto: howtoTab, times: timesTab };
 /** CONSOLE-3: the five places. Line pictures drawn here: the page may load no picture file but its own mark. */
 const ICON: Record<Area, string> = {
   today: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',

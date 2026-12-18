@@ -6,7 +6,7 @@
 export const AREAS = {
   today: ['today'],
   members: ['members', 'requests', 'pro', 'roster'],
-  results: ['import', 'howto'],
+  results: ['import', 'times', 'howto'],
   growth: ['counts', 'visits', 'list'],
   settings: ['switches', 'payments', 'log', 'session'],
 } as const;

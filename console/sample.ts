@@ -5,6 +5,7 @@
  */
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY } from '../constants/wherePlay';
 import { SWITCHES, TYPE_ON, TYPE_OPEN } from '../supabase/functions/_shared/switches';   // sample only: the real text of each switch
+import { typedRefusal, type TypedTimes } from '../constants/typedTimes';
 import { Refused, type WherePlayRow, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberPage, type MemberRow, type OrderRow, type PeopleFilter, type Person, type ProKind, type SupportMessage } from './types';
 
 const day = 86_400_000;
@@ -26,6 +27,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
   const need = (reason: string) => { if (reason.trim().length < 3) throw new Refused('A reason is required.', 422); };
   const find = (q: string) => [1, 2, 3, 4, 5, 8].find(n => { const m = member(n); return m.email === q.trim().toLowerCase() || m.account === q.trim().toUpperCase(); });
   let next = 50;
+  let typedRows: TypedTimes[] = [{ stream: 'TN', zone: 'CT', typed_on: '2026-12-18', draws: [{ name: 'Morning', at: '09:28', days: 'Monday to Saturday' }, { name: 'Evening', at: '18:28', days: 'daily' }] }];
   // Every write leaves one row, as in the database.
   const full: LogRow[] = [];
   const write = (action: string, target: string, reason: string, account: string | null, meta: Record<string, unknown> = {}) => {
@@ -114,6 +116,14 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     links: async () => ({ cap: 300, today: 34, last_24h: 41, by_day: [34, 29, 18, 22, 11, 9, 4].map((n, i) => ({ key: iso(-i, now).slice(0, 10), n })) }),
     boards: async () => ({ from: '2026-04-09', through: iso(-1, now).slice(0, 10), on_time: 494, after_some: 14, after_all: 92, left_out: 3, matches_on_time: 851, matches_late: 175, straight_on_time: 142, straight_late: 30,
       by_day: [0, 0, 1, 0, 3, 0, 0].map((late, i) => ({ key: iso(-1 - i, now).slice(0, 10), on_time: 3 - late, late, matches_on_time: (3 - late) * 2, matches_late: late })) }),
+    // DRAW-TIMES-1, sample: kept in memory, with the server's rules.
+    drawTimes: async () => structuredClone(typedRows),
+    drawTimesSet: async (stream, zone, draws, reason) => {
+      need(reason); const no = typedRefusal({ stream, zone, draws }); if (no) throw new Refused(no, 422);
+      typedRows = typedRows.filter(r => r.stream !== stream);
+      if (draws.length) typedRows.push({ stream, zone, draws: [...draws].sort((a, b) => a.at.localeCompare(b.at)), typed_on: new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) });
+      write('draw_times_typed', stream, reason, null, { state: stream, zone }); return structuredClone(typedRows);
+    },
     roster: async () => ({ on_roster: listed, signed_in: Math.min(3, listed), not_yet: Math.max(0, listed - 3), claims_no_row: claims.filter(c => c.row === 'none').length, in_grace: 1, uploaded_at: uploaded, key: key?.key ?? null, key_made_at: key?.at ?? null,
       by_day: [4, 2, 5, 0, 1, 3, 2].map((n, i) => ({ key: iso(-i, now).slice(0, 10), n })) }),
     rosterUpload: async (rows, apply, reason) => {

@@ -71,7 +71,7 @@ describe('the workflow', () => {
 
 describe('what reaches the public log', () => {
   const run = (step: string, extra: Record<string, string> = {}, dir = mkdtempSync(join(tmpdir(), 'reels-'))) => {
-    let out = '', code = 0; try { out = execFileSync('bash', [join(root, 'scripts/assemble/ci.sh'), step], { env: { PATH: process.env.PATH!, HOME: dir, RUNNER_TEMP: dir, ...extra }, stdio: ['ignore', 'pipe', 'pipe'] }).toString(); } catch (e) { const x = e as { stdout: Buffer; stderr: Buffer; status: number }; out = x.stdout.toString() + x.stderr.toString(); code = x.status; }
+    let out = '', code = 0; try { out = execFileSync('bash', [join(root, 'scripts/assemble/ci.sh'), step], { env: { PATH: process.env.PATH!, HOME: dir, RUNNER_TEMP: dir, ...extra } as unknown as NodeJS.ProcessEnv, stdio: ['ignore', 'pipe', 'pipe'] }).toString(); } catch (e) { const x = e as { stdout: Buffer; stderr: Buffer; status: number }; out = x.stdout.toString() + x.stderr.toString(); code = x.status; }
     return { out, code, dir };
   };
   it('a missing secret stops it, and only fixed words come out', () => {

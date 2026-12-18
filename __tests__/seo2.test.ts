@@ -8,6 +8,8 @@ import { predictionQuestion } from '@/site/keywords';
 import { PART_MIN_DAYS, PART_STATES, partsOf } from '@/site/render';
 import { VERBATIM, visibleText } from '@/site/lint';
 import { NEIGHBORS, PAGE_ONLY, STREAMS } from '@/site/streams';
+import { OG_LINE, ogFile } from '@/site/og';
+import { crawl, sampleSite } from '../scripts/seo-report';
 import { maxFor } from '@/lib/resultGuard';
 
 const fixtures = path.join(__dirname, '..', 'site', 'fixtures', 'sample.json');
@@ -147,5 +149,34 @@ describe('SEO-2 B: one page for each part of the day, in the listed states', () 
   });
   it('WTP-RULE-1 and the site laws hold on the new pages', () => {
     for (const p of parts) expect([p.path, /where to play|guarantee|jackpot|payout/i.test(visibleText(p.html))]).toEqual([p.path, false]);
+  });
+});
+
+describe('SEO-2 C: share pictures, the sitemap and what a crawler meets', () => {
+  it('every state has its own share picture, 1200 by 630, and its pages name it; no other page does', () => {
+    for (const s of [...STREAMS, ...PAGE_ONLY]) {
+      const f = ogFile(s); expect([s.code, fs.existsSync(f)]).toEqual([s.code, true]);
+      const b = fs.readFileSync(f); expect([s.code, b.readUInt32BE(0), b.readUInt32BE(16), b.readUInt32BE(20), b.length < 80 * 1024]).toEqual([s.code, 0x89504e47, 1200, 630, true]);
+    }
+    for (const s of STREAMS) {
+      const h = html(`/${s.slug}/`);
+      expect(h).toContain(`<meta property="og:image" content="https://hitmasterzk.com/og/${s.slug}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">`);
+      expect([s.code, out.assets[`og/${s.slug}.png`] === ogFile(s)]).toEqual([s.code, true]);
+    }
+    expect(html('/north-carolina/evening/')).toContain('content="https://hitmasterzk.com/og/north-carolina.png"');
+    for (const p of out.pages.filter(x => x.type !== 'state' && x.type !== 'statepart')) expect([p.path, p.html.includes('/og.svg">'), p.html.includes('/og/')]).toEqual([p.path, true, false]);
+    // the picture's one line: no number, no count, no claim, and nothing of WTP-RULE-1
+    expect(OG_LINE).toBe('Results, updated after every draw'); expect(/\d|where to play|win|predict/i.test(OG_LINE)).toBe(false);
+  });
+  it('a sitemap date is the day that page\'s own data last changed: a state page and its parts carry the state\'s last import', () => {
+    const live = buildSite({ now: new Date('2026-12-13T17:00:00Z'), fixtures: withResults(), index: true });
+    const map = live.files['sitemap-states.xml'];
+    for (const p of ['/north-carolina/', '/north-carolina/evening/', '/georgia/midday/']) expect(map).toContain(`<loc>https://hitmasterzk.com${p}</loc><lastmod>2026-12-13T21:18:00.000Z</lastmod>`);
+    expect((map.match(/<url>/g) ?? []).length).toBe((map.match(/<lastmod>/g) ?? []).length);
+  });
+  it('the crawler report has no hard finding on a full build', () => {
+    const r = crawl(sampleSite());
+    expect([r.sitemapNoPage, r.indexableNotInSitemap, r.noindexInSitemap, r.dupTitles, r.dupDescriptions, r.orphans, r.deadLinks, r.canonicalOff, r.h1Off, r.heavy]).toEqual([[], [], [], [], [], [], [], [], [], []]);
+    expect(r.noLastmod).toBe(0); expect(r.inSitemap).toBe(r.indexable);
   });
 });

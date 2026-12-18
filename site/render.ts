@@ -10,6 +10,7 @@
  * Every page reads and every link works with scripts off. The one inline
  * script only shows/hides the sticky bar and plays the one grading motion.
  */
+import { OG_SIZE, ogPath } from './og';
 import { createHash } from 'crypto';
 import { ANALYTICS_PRIVACY, TAG_LINE } from '../constants/analytics';
 import { MEMBER_HELP_EMAIL } from '../constants/searchSite';
@@ -299,6 +300,8 @@ interface LayoutIn {
   hero?: string; body: string; index?: boolean; sticky?: boolean; wide?: boolean; sample?: boolean;
   /** SEO-2 A: the page's visible questions and answers, as plain text, for the questions markup. Never a question the page does not show. */
   faq?: [string, string][];
+  /** SEO-2 C: this page's own share picture (a path of the build). Without it the page carries the site's general one. */
+  og?: string | null;
   /** MKT-111: the board card's state on this page (a, b, d, e). Pages with a card get the covered-numbers bar. */
   st?: string;
   /** SEO order 6: the instant (or, for a page of fixed words, the date) the page's own data was last stored. Printed and used as lastmod. */
@@ -384,7 +387,7 @@ function layout(ctx: Ctx, raw: LayoutIn): Page {
 <link rel="canonical" href="${esc(canonical)}">
 ${index ? '' : '<meta name="robots" content="noindex">\n'}<meta property="og:type" content="website"><meta property="og:site_name" content="${esc(SITE.name)}">
 <meta property="og:title" content="${esc(p.title)}"><meta property="og:description" content="${esc(p.description)}">
-<meta property="og:url" content="${esc(canonical)}"><meta property="og:image" content="${SITE.origin}/og.svg">
+<meta property="og:url" content="${esc(canonical)}"><meta property="og:image" content="${SITE.origin}${p.og ?? '/og.svg'}">${p.og ? `<meta property="og:image:width" content="${OG_SIZE.width}"><meta property="og:image:height" content="${OG_SIZE.height}"><meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 ${p.hero ? '<link rel="preload" href="/fonts/atkinson-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/jetbrains-mono-700-subset.woff2" as="font" type="font/woff2" crossorigin>\n' : ''}<style>${CSS}${p.body.includes('data-vid=') ? VIDEO_CSS : ''}</style>
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
@@ -1264,6 +1267,7 @@ ${proRow(RECORD.full)}` : `<p>No graded board is on record yet.</p>`;
     title: streamTitle(s),
     description: streamDescription(s),
     faq: qa.map(([q, a]) => [q, a.replace(/<[^>]+>/g, '')] as [string, string]),
+    og: ogPath(s),
     body: `<p class="eyebrow mono">${esc(s.abbr ? `${s.abbr} ${s.game}` : `${s.name} · ${s.game}`)}</p>
 <h1>${esc(h1)}</h1>
 ${compactTop(ctx, `${s.name} ${s.game}`, po ? [] : [s.code])}
@@ -1343,7 +1347,7 @@ export function partPage(ctx: Ctx, s: Stream, z: DayPart, results: ResultRow[]):
   const desc = [`${n} results today and the last 30 draws, updated after every draw. Plus today's six HitMaster numbers, free.`, `${n} results today and the last 30 draws, updated after every draw.`].find(t => t.length <= 155)!;
   return layout(ctx, {
     path: partHref(s, z), type: 'statepart', crumbs: [[s.name, `/${s.slug}/`], [partWord(s, z), partHref(s, z)]], wide: true, st: cardState(ctx).st, updated: streamAt(ctx, s.code),
-    title: partTitle(s, z), description: desc,
+    title: partTitle(s, z), description: desc, og: ogPath(s),
     body: `<p class="eyebrow mono">${esc(s.abbr ? `${s.abbr} ${s.game}` : `${s.name} · ${s.game}`)}</p>
 <h1>${esc(`${n} results today`)}</h1>
 <p>${esc(`${n} results for today and the last 30 draws, from ${theLottery(s) || 'the lottery'}.`)}${drawNamesLine(s) ? ` ${esc(drawNamesLine(s))}` : ''}</p>

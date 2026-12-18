@@ -5,11 +5,11 @@
  * Exit 1 when a hard finding is there (a sitemap address with no page, two pages with one title, a page nothing links to).
  */
 import fs from 'fs'; import os from 'os'; import path from 'path';
-import { buildSite } from '../site/build'; import { STREAMS } from '../site/streams'; import { maxFor } from '../lib/resultGuard';
+import { buildSite } from '../site/build'; import { SITE } from '../site/config'; import { STREAMS } from '../site/streams'; import { maxFor } from '../lib/resultGuard';
 
 export interface CrawlReport { pages: number; indexable: number; inSitemap: number; sitemapNoPage: string[]; indexableNotInSitemap: string[]; noindexInSitemap: string[]; dupTitles: [string, string[]][]; dupDescriptions: [string, string[]][]; longTitles: string[]; longDescriptions: string[]; orphans: string[]; deadLinks: [string, string][]; canonicalOff: string[]; heavy: [string, number][]; noLastmod: number; h1Off: string[] }
 
-export function crawl(site: ReturnType<typeof buildSite>, origin = 'https://hitmasterzk.com'): CrawlReport {
+export function crawl(site: ReturnType<typeof buildSite>, origin: string = SITE.origin): CrawlReport {
   const pages = site.pages.filter(p => p.path !== '/404.html' && !p.sample), byPath = new Map(pages.map(p => [p.path, p]));
   const idx = pages.filter(p => p.index);
   const locs = Object.entries(site.files).filter(([k]) => /^sitemap-.*\.xml$/.test(k)).flatMap(([, v]) => [...v.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1].replace(origin, '')));

@@ -251,6 +251,17 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### SEO-2 C — SHARE PICTURES, SITEMAP DATES, THE CRAWLER REPORT, THE SEARCH-ENGINES PLAN (Ledger 12/17 9:55 PM) — BUILT 2026-12-18 on `seo-2`, not on `main`, nothing published
+
+- **Share picture per state:** 40 PNGs, 1200 x 630, `site/assets/og/<slug>.png` (1.35 MB in all), drawn once by `scripts/site-og.ts` and committed, so the publish needs no browser. The wordmark, the state, its game name, and one line: "Results, updated after every draw" (LEDGER CHECK the words). No number, no count, no claim. A state page and its draw-part pages name their picture, with its size; every other page keeps the general one.
+- **Finding, not changed:** the site's general share picture is `/og.svg`. Facebook, X and iMessage do not draw an SVG share picture, so a shared link to any non-state page shows no picture. A PNG drawn the same way would fix it. LEDGER CHECK.
+- **Breadcrumb and canonical:** already on every page (SEO-1); held by the new report: one canonical each, its own address.
+- **Sitemap dates:** each entry carries the day that page's own data last changed; a state page and its parts carry the state's last import. Held by test; no entry is without a date.
+- **Crawler report:** `npx tsx scripts/seo-report.ts` → `docs/seo2/crawl_report.md`, on a full-month build with analytics on: 1,395 pages, 1,393 in the sitemaps. Zero: sitemap address with no page, page missing from the sitemap, "do not index" page in a sitemap, duplicate title, duplicate description, page nothing links to, dead link, canonical fault, page without exactly one H1, page over 54 KB. Redirects in the sitemap: none possible (plain files). **Soft findings, copy is Ledger's:** 56 titles are 61 or 62 characters (home, and the date pages of the long-named months); one description is 165 (`/all-states-lottery-results/`). A test holds the hard findings at zero.
+- **Other search engines:** plan only, `docs/plans/SEO2_SEARCH_ENGINES.md`. Bing: the operator imports the site from Search Console, nothing needed here. IndexNow: a key file and one request after a publish, a small build on an order. Others: skip.
+- **Part D:** no build; the weekly read is noted in the plan.
+- Tests `__tests__/seo2.test.ts` 19. Suite 101 suites, 1,398 tests, all pass. Lint 0 errors; scans pass; tsc 139.
+
 ### SEO-2 A and B — STATE PAGES: SCHEDULE, QUESTIONS WITH MARKUP, NEIGHBOURS; 22 DRAW-PART PAGES (Ledger 12/17 9:55 PM) — BUILT 2026-12-18 on `seo-2`, not on `main`, nothing published
 
 **A, every state page, above the archive.**

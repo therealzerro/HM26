@@ -251,6 +251,37 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### SITTING 12/17 — THE FINAL PUBLISH BATCH, ALL 14 STEPS — ✅ COMPLETE (2026-12-17 evening ET; Ledger 9:40 PM) · ⚠️ GA-1 NOT LIVE (the variable was empty in all three builds)
+
+Code: `8d5384f` on `main` (plain push from `8fbe9fd`, 25 commits). Every step on the operator's own yes in the session, one at a time. Steps 8, 9, 11 to 14 are the operator's, as he reported them to Ledger.
+
+| Step | What | Result |
+|---|---|---|
+| 1 | `2026_12_17_console2_members.sql` | applied, history `20261218013032`. Hash table 1 row; 3 new tables RLS on, no browser grant; `console_member_delete` gone; 24 functions one copy each; console functions service only; `member_erase` closed to the service role too |
+| 2 | `2026_12_17_console2b.sql` | applied, `20261218013143`. 5 functions one copy each, service only; `console_import_previews` RLS on, 0 policies, 0 rows |
+| 3 | `2026_12_17_ontime1.sql` | applied, `20261218013308`. `member_board_times` without `after_results` (the published app read it only as a fallback), members only; `console_today` asks the one rule |
+| 4 | `web-lead` | v12 (was 11), `verify_jwt` off by config. New and old consent wordings accepted, unknown refused, other origin 403 (six requests, all refused before any write) |
+| 5 | `site-board` | v5 (was 4). `?mark=1` = 401 without a real sign-in |
+| 6 | push `8d5384f` to `main` | done; no workflow starts on a push |
+| 7 | `ANALYTICS_LIVE` | ⚠️ reported set, but the three run logs print it EMPTY (site-deploy 50204512872, member-deploy 50203560418, join-deploy 50207421604). No Google tag is in any live page, script or content-security line. See below |
+| 8 | member-deploy | green, run 50203560418; operator's checks pass |
+| 9 | site-deploy | green, run 50204512872; `/pro/` heading and the email box wording right |
+| 10 | `console-pro` | v8 (was 7), `verify_jwt` on, signed-out 401 |
+| 11 | console-deploy | green, run 50205385185; operator's four checks pass |
+| 12 | join-deploy | green, run 50207421604 |
+| 13 | the two sign-in emails pasted | both arrive and sign in (operator). AUTH-ID-1 LEDGER CHECK 9 settled: the mail service does not break the button link |
+| 14 | SESSION-1 | passes (operator) |
+
+**How the migrations went in:** the Management API's migration call with the operator's own CLI login, file bytes taken from `git show 8d5384f:` (never retyped). Function deploys with the CLI from a clean checkout of `8d5384f`.
+
+**Owed checks after the sitting (Ledger 9:40 PM, 1 to 4), done 12/17 ~10:15 PM ET, signed out:**
+1. Site home, `/pro/`, a state page, the sitemap, the join front and log-in page, the web app and its return page: all 200, wording as built. The console's page: no analytics of any kind, and its content-security line allows no Google host.
+2. **GA-1 is not live.** `ANALYTICS_LIVE` reached none of the three builds (empty in each log). Most likely it was made as a secret, or under another name, or as an environment variable. It must be a repository VARIABLE named exactly `ANALYTICS_LIVE`, value `1`; then member-deploy, site-deploy and join-deploy once more. No hit can be checked before that. Nothing leaked: there is no tag to send anything.
+3. "The link works once and expires in one hour": the sign-in service's real setting was read today, 3600 seconds. The line is true. It is a fixed line in `constants/memberCopy.ts`, not read at build; if he changes the setting the line must change with it.
+4. `sweep1-notes` (`6fc5447`, one text file) is on `day-1217`; today's work is on `day-1218`, cut from it.
+
+**Not done by me:** the on-screen checks of steps 8, 9, 11, 12 (the operator's). `MASTER_AUDIT.md` was held back during the sitting so `main` stayed at the pinned commit.
+
 ### OPS-10 — LEDGER CHANNEL: GITHUB ISSUES (operator's idea, Ledger 2026-12-15 2:21 PM ET) · ✅ READY
 
 - **2026-12-15.** Rules added to `CLAUDE.md` ("Ledger channel — GitHub Issues"): one issue per order, title `LEDGER:`, label `ledger`; worked when the operator says "check the channel"; replies as comments; only the repo owner's account (`therealzerro`) is read as an order; an issue is never the operator's yes; the repo is PUBLIC (confirmed), so no key, address, lead row or private detail in any comment; the operator wins a disagreement; Ledger's issues are never closed by me. Label `ledger` created. Open issues under it at filing: 0. Not tested: posting a comment (none was asked for). Note: Ledger writes from the owner's account, so an issue cannot be told apart from the operator by author; rule 6 covers that.

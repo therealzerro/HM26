@@ -8,6 +8,8 @@ Audit list up to 2026-12-16.
 
 Standing rule (operator's word, Ledger 12/16 5:15 PM ET): work is pushed when the suite is green and NOT published one piece at a time. The operator runs this list in this order on the evening of 12/17. Each step names the commit that needs it and the check to run after it. Updated with every push. Last update: console member requests (OPS-15 E), 12/17.
 
+**✅ THE SITTING IS COMPLETE (12/17 evening; Ledger 9:40 PM). All 14 steps of the FINAL PUBLISH BATCH are done; `main` = `8d5384f`. Histories: `console2_members` 20261218013032, `console2b` 20261218013143, `ontime1` 20261218013308. Functions: `web-lead` v12, `site-board` v5, `console-pro` v8. Every row below marked N1c to N8 and B1 on is done. ⚠️ One thing is NOT live: Google Analytics. The variable `ANALYTICS_LIVE` was empty in all three builds (run logs), so no tag is on any page. It must be a repository VARIABLE of exactly that name, value 1, then the three deploys once more.**
+
 **TONIGHT — Ledger 12/17 2:35 AM, items 1 and 2. In this order; each on the operator's word in the session unless marked done.**
 
 | Step | What | Whose hand | Check after it | Way back |

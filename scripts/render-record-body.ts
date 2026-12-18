@@ -7,7 +7,7 @@
 //   0.4–0.9  2.4–2.9  thirty tiles appear together, ALL DIM; range label above
 //   0.9–3.9  2.9–5.9  gold marks land on the MATCHED days, left→right, ~0.1s apart
 //   3.9–4.9  5.9–6.9  hold (the "N OF 30 DAYS" count-up was RETIRED 9/21 — STAT-01 Phase 6 R-A)
-//   4.9–6.4  6.9–8.4  body line, gold, two rows:  SIX SIGNALS · GRADED THE SAME DAY / 42 STATES & PROVINCES
+//   4.9–6.4  6.9–8.4  body line, gold, two rows:  SIX SIGNALS A DAY. / GRADED ACROSS 42 STATES AND PROVINCES.
 //   6.4–7.4  8.4–9.4  hold; the rightmost tile carries a faint pulse
 //
 // ⛔ UNMATCHED DAYS STAY DIM AND VISIBLE. Never hidden, never removed. The

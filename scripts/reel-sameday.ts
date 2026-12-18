@@ -55,6 +55,20 @@ export type SamedayResult =
   // GRADED ≤ PUBLISHED — provenance inconsistent.
   | { ok: false; why: 'inverted'; publishedAt: Date; gradedAt: Date };
 
+/** The board a results row belongs to, from the row's own text ("… Midday ☀ Drew 123 in GA midday"). null = could not be read. */
+export function rowBoard(text: string): 'midday' | 'evening' | 'allday' | null {
+  const m = text.match(/(Midday|Evening|All[- ]?Day)[^A-Za-z]*Drew \d{3}\b/);
+  return m ? (m[1] === 'Midday' ? 'midday' : m[1] === 'Evening' ? 'evening' : 'allday') : null;
+}
+/**
+ * REEL-OPEN-2 (Ledger 12/18 2:00 PM ET): the same-day reel opens on the best match of the day's MIDDAY board against a midday draw:
+ * a straight before a box, else the first. Never the Evening board, never an evening draw, never the All-Day board. null = no reel.
+ */
+export function samedayOpener<T extends { board: string | null; session: string; straight: boolean }>(rows: readonly T[]): T | null {
+  const own = rows.filter(r => r.board === 'midday' && r.session === 'midday');
+  return own.find(r => r.straight) ?? own[0] ?? null;
+}
+
 type Get = <T>(path: string) => Promise<T>;
 
 /** "8h 33m" — the elapsed gap, whole minutes. */

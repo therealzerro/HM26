@@ -59,7 +59,7 @@ const PURPOSES = {
   // on every body frame (the board segment is a masked static still with no
   // modals, no notation strip and no shoulder chip — without this line the
   // covered tiles could read as a render fault). Drop cyan, drop placement.
-  covered: { eyebrow: 'COVERED UNTIL TOMORROW', accent: '#2bffcc', top: 1000 },
+  covered: { eyebrow: 'COVERED UNTIL AFTER THE DRAW', accent: '#2bffcc', top: 1000 },
   // MKT-80 — allday_public's BOARD-SEGMENT stamp from 2026-09-24: the measured
   // scale hook in the eyebrow slot, drop cyan, drop placement. Tier-1 linted
   // fail-closed below (public surface). The modal segment keeps `drop`.

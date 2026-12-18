@@ -1,12 +1,21 @@
 
 ================================================================================
 HITMASTER ZK6 — DAILY REEL SYSTEM
-Content Agent Handoff · 2026-12-17 · v7.94
+Content Agent Handoff · 2026-12-18 · v7.95
 ================================================================================
 CLAUDE CODE IS THE ONLY CODING AGENT ON THIS PROJECT (operator ruling, 12/14).
   Gemini CLI and Codex: both removed from this machine 12/14 (programs and their
   folders). Do not install either again. (The Gemini app used to generate reel
   video is not a coding agent and is not affected.)
+v7.95 (2026-12-18, morning Eastern) — CAPTION-FIX-2: THE FREE-WEEK CLOSING LINE IS GONE; PRO CAPTIONS TELL THE ROSTER TO SIGN IN. CAPTION CHANGE.
+  1. "The free week closes ..." is off every caption, brief and Buffer text, and blocked by the lint. Supersedes v7.94 item 2.
+  2. Every Pro caption ends with: "Your Pro is on in the HitMaster app. Sign in with the email on your Facebook subscription and Pro
+     turns on by itself. If you see Free, tap "I subscribed on Facebook" in your account and we match it by hand." and the app address.
+     The "Members' board" line is gone. The app address is allowed in a Pro room caption and nowhere else.
+  3. No count of matches in any caption, no grading time promised, no price on a Free caption, no "always", "every morning" or
+     "daily", and "the app", never "the community".
+  First used by the 12/19 run, once this is on main.
+
 v7.94 (2026-12-17, afternoon Eastern) — FB-PLAN-1: PUBLIC PAGE POSTS END WITH ONE COMMENT PROMPT; THE FREE WEEK SAYS WHEN IT CLOSES. CAPTION CHANGE.
   1. Public Page only: the last line of every Page text is one question for the comments. Twelve of them, picked by the day, with
      two posts of one day never sharing one (lib/social/commentPrompts.ts). They ask about the reader's state, the game's name

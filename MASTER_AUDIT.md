@@ -128,6 +128,13 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### CAPTION-FIX-2 — REEL CAPTIONS REWRITTEN (Ledger 12/18 7:40 AM ET) — BUILT on branch `caption-fix-2`, not on `main`
+- **Live rows, 2026-12-18 about 8 AM ET, his yes in the session:** `marketing_reels.caption` replaced on nine rows (seven of 12/18; `verify` and `verify_public` of 12/17). No other column. Today only, the three Pro captions end with the site's address, not the app's: the published Admin's lint blocks the app address and would have disabled their send buttons.
+- **Closing line gone:** "The free week closes ..." is no longer written by any caption, brief or Buffer text; `brandLint` rule `no-week-closes` blocks it at every tier; `stripWebApp` still clears it from old saved captions. Until Admin is published, its Buffer rows and brief text still add it.
+- **Templates (`scripts/reel-captions.ts`):** no count of matches (the receipts line is off the Pro board captions; `verify_pro` names states only; several straights are "Exact orders", no number), no grading time, no price on a Free caption (same-day verify included), no "always" / "every morning" / "daily", "the app" for "the community". The "Members' board" caption line is removed; the Pro sign-in block ends every Pro caption.
+- **Valve:** a tier-4 caption may carry the app's address, typed plainly, while `FB_SITE_LINK_LIVE` is on. Nothing else may.
+- **Guard:** `__tests__/captionFix2.test.ts` renders every template of every kind. Full suite 1,440 of 1,440; lint 0 errors; three scans OK.
+
 ### CONFIG-21 — MIDDAY BOARD OF 4 ON 2026-12-18, RE-RUN ONCE AT FLOOR 60 (operator override, his yes in the session) — DONE AND ROLLED BACK
 **Cause:** `min_energy_threshold` = 70 is never relaxed; only four Midday sets cleared it after the blocks, so the engine stored 4 picks (hash 7B6E2152) and `member_boards()` hid the board (it needs six). **Not an accuracy claim.** Replay through 12/17, Midday boards with a match (then pick rate): floor 70 21/30, 43/60 (16.7, 17.8%); floor 60 22/30, 44/60 (16.1, 17.5%): inside the noise, pick rate slightly lower; 50 and none are worse.
 **Done, 7:05 to 7:08 AM ET, before any draw and before the 10:00 AM freeze:** set `min_energy_threshold_midday` = 60; one re-run with the app's own exclusions (58 sets); new board CEB833DA, six picks, posted 153, 735, 764, 785, 378, 430; deleted the four old `adaptive_tracking` rows; removed the key. Live setting is 70 again. All-Day and Evening untouched. **Rollback condition:** met the same minute. **Review:** none owed, one day only.

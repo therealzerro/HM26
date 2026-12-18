@@ -1,13 +1,15 @@
-import { PRO_ROOM_CAPTION_LINE } from './pro-room-config';
 import { fetchBare, fetchLate, lateKey } from './reel-late';
 import type { CaptionFacts, StraightEvent } from '../lib/social/captionAssembler';
-import { PRO_PRICE_DISPLAY } from '../constants/proOffer';
 /**
  * reel-captions — MKT-05: data-driven daily captions for the reel pipeline.
  *
  * Called by scripts/publish-reels.ts before the marketing_reels upsert so the
  * caption drafts in Admin → Reels are pre-customized and rotate creatively
  * day to day.
+ *
+ * CAPTION-FIX-2 (Ledger 2026-12-18 7:40 AM ET): no count of matches in any caption, no grading time promised, no price on a
+ * Free caption (the free week is the ask), no "always" / "every morning" / "daily", and the app, never "the community".
+ * __tests__/captionFix2.test.ts renders every template against these. It replaces the count rules below.
  *
  * NUMBERS POLICY (operator ruling 2026-07-27, gambling-adjacent safety):
  * real verification numbers (verified counts, state attributions, STRAIGHT
@@ -196,17 +198,13 @@ function fmtJx(jx: string): string {
   return jx === 'ME,NH,VT' ? 'Tri-State' : jx;
 }
 
-/** "GA", "GA and TX", "GA, TX and DE", "GA, TX, DE and 4 more" */
+/** "GA", "GA and TX", "GA, TX and DE", "GA, TX, DE and others" */
 function listJx(arr: string[], max = 3): string {
   const names = arr.map(fmtJx);
   const head = names.slice(0, max);
   const extra = names.length - head.length;
-  if (extra > 0) return `${head.join(', ')} and ${extra} more`;
+  if (extra > 0) return `${head.join(', ')} and others`;   // never how many (R-A)
   return head.length <= 1 ? (head[0] ?? '') : `${head.slice(0, -1).join(', ')} and ${head[head.length - 1]}`;
-}
-
-function plural(n: number, one: string, many: string): string {
-  return n === 1 ? one : many;
 }
 
 function dayOfYear(iso: string): number {
@@ -249,20 +247,18 @@ interface ProCtx {
  * attributions: scale words, spread words, and STRAIGHT MATCH presence only.
  */
 interface QualCtx {
-  matchPhrase: string;     // "a verified MATCH" / "multiple verified MATCHES" / "a stack of verified MATCHES"
+  matchPhrase: string;     // "a verified MATCH" / "verified MATCHES"
   spreadPhrase: string;    // "" / " across several state boards" / " from coast to coast"
-  straightPhrase: string;  // "" / " — one of them a dead-on STRAIGHT MATCH" / " — including dead-on STRAIGHT MATCHES"
+  straightPhrase: string;  // "" / " — including a dead-on STRAIGHT MATCH" / " — including dead-on STRAIGHT MATCHES"
 }
 
 function makeQualCtx(r: ReceiptsData): QualCtx {
   const jxCount = r.straightJx.length + r.boxJx.length;
   return {
-    matchPhrase: r.verifiedCount === 1 ? 'a verified MATCH'
-      : r.verifiedCount <= 3 ? 'multiple verified MATCHES'
-      : 'a stack of verified MATCHES',
+    matchPhrase: r.verifiedCount === 1 ? 'a verified MATCH' : 'verified MATCHES',
     spreadPhrase: jxCount <= 1 ? '' : jxCount <= 3 ? ' across several state boards' : ' from coast to coast',
     straightPhrase: r.straightJx.length === 0 ? ''
-      : r.straightJx.length === 1 ? ' — one of them a dead-on STRAIGHT MATCH'
+      : r.straightJx.length === 1 ? ' — including a dead-on STRAIGHT MATCH'
       : ' — including dead-on STRAIGHT MATCHES',
   };
 }
@@ -368,11 +364,6 @@ const linkFirst = <T,>(fns: ((c: T) => string)[], lead: string = PUBLIC_LINK_LEA
  * difference between free and Pro is WHEN you see the board, never a
  * different board — never write "Pro signals vs free signals".
  */
-// MKT-69: "this board" → "the session boards" — the caption now describes two
-// boards (Midday covered, All-Day in full), and the Pro difference is still
-// WHEN, never WHAT.
-export const MIDDAY_VERIFY_CTA = `Pro had this morning's session boards uncovered before the draw. ${PRO_PRICE_DISPLAY} — HitMaster ZK Pro.`;
-
 /**
  * MKT-89 (2026-10-16, operator: "up the captions pdf with extreme cta for
  * viewers to join the pro group") — THE HARD SELL on the same-day verify.
@@ -393,29 +384,24 @@ export const MIDDAY_VERIFY_CTA = `Pro had this morning's session boards uncovere
  */
 export const PRO_URL_TOKEN = '{pro_url}';
 export function samedayProCta(sd: SamedayCtx | null): string {
-  const close = `Join the Pro room: ${PRO_URL_TOKEN}\n${PRO_PRICE_DISPLAY} — HitMaster ZK Pro. Same six for everyone. Pro just stops waiting.`;
+  const close = `Join the Pro room: ${PRO_URL_TOKEN}\nHitMaster ZK Pro. Same six for everyone. Pro just stops waiting.`;
   if (!sd || !sd.straights) {
     return `Pro had all three of today's boards uncovered before the draw. Free waits for the cover to come off.\n${close}`;
   }
   const n = sd.straights;
-  const N = cap(numWord(n));
   let open: string;
   if (n === 1) {
     open = sd.straightBoard === 'allday'
       ? `That exact order went up in full this morning, for everyone. The Midday and Evening boards did not: they went up covered, and Pro read them uncovered before the draw.`
       : `That exact order went up COVERED in here this morning. Pro read it uncovered before it drew.`;
   } else if (sd.straightBoard === 'both') {
-    open = n === 2
-      ? `Two exact orders today, one on each board. The Midday one went up COVERED in here this morning; Pro read it uncovered before it drew. The All-Day one went up in full, for everyone.`
-      : `${N} exact orders today, across both boards. The Midday board went up COVERED in here this morning; Pro read it uncovered before the draw. The All-Day board went up in full, for everyone.`;
+    open = `Exact orders today across both boards. The Midday board went up COVERED in here this morning; Pro read it uncovered before the draw. The All-Day board went up in full, for everyone.`;
   } else if (sd.straightBoard === 'allday') {
-    open = `${N} exact orders on this morning's All-Day board, in full, for everyone. The Midday and Evening boards did not go up that way: they went up covered, and Pro read them uncovered before the draw.`;
+    open = `Exact orders on this morning's All-Day board, in full, for everyone. The Midday and Evening boards did not go up that way: they went up covered, and Pro read them uncovered before the draw.`;
   } else {
-    open = `${N} exact orders on one board this morning, and the free room saw every one of them COVERED. Pro read them uncovered before they drew.`;
+    open = `Exact orders on this morning's Midday board, and the free room saw them COVERED. Pro read them uncovered before they drew.`;
   }
-  const next = n === 1
-    ? `Tomorrow's boards go up at 8:30 AM. Pro reads all three then, uncovered. Free waits for the cover to come off.`
-    : `Tomorrow's boards go up at 8:30 AM, same six for everyone. Pro reads all three then, uncovered. Free waits for the cover to come off, again.`;
+  const next = `Tomorrow's boards go up at 8:30 AM. Pro reads all three then, uncovered. Free waits for the cover to come off.`;
   return `${open}\n${next}\n${close}`;
 }
 const withProCta = (fns: ((c: TemplateCtx) => string)[]): ((c: TemplateCtx) => string)[] =>
@@ -440,7 +426,6 @@ const withProCta = (fns: ((c: TemplateCtx) => string)[]): ((c: TemplateCtx) => s
 // line, never a hook or a running total (R-A).
 export const NUM_WORD = ['', 'one', 'two', 'three', 'four', 'five', 'six'] as const;
 export const numWord = (n: number): string => NUM_WORD[n] ?? String(n);
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function samedayStraightLead(sd: SamedayCtx | null): string {
   if (!sd || !sd.straights) return '';
   const n = sd.straights;
@@ -451,10 +436,10 @@ export function samedayStraightLead(sd: SamedayCtx | null): string {
     return `STRAIGHT MATCH ⚡ Exact order, on ${where} — graded the same afternoon.\n`;
   }
   const where = sd.straightBoard === 'both'
-    ? (n === 2 ? "one on each of this morning's boards" : "across both of this morning's boards")
+    ? "across both of this morning's boards"
     : sd.straightBoard === 'allday' ? "on this morning's All-Day board"
     : "on this morning's Midday board";
-  return `STRAIGHT MATCH ×${n} ⚡ ${cap(numWord(n))} exact orders, ${where} — graded the same afternoon.\n`;
+  return `STRAIGHT MATCHES ⚡ Exact orders, ${where} — graded the same afternoon.\n`;
 }
 const straightLed = (fns: ((c: TemplateCtx) => string)[]): ((c: TemplateCtx) => string)[] =>
   fns.map(f => (c: TemplateCtx) => `${samedayStraightLead(c.sd)}${f(c)}`);
@@ -477,21 +462,6 @@ function straightLine(c: ProCtx): string {
     : ` — including STRAIGHT MATCHES in ${listJx(c.straightJx, 2)}`;
 }
 
-/** Yesterday-credibility line, real numbers (pro only). Handles 0-match days. */
-function credLine(c: ProCtx, seed: number): string {
-  if (c.v > 0) {
-    const opts = [
-      `Yesterday's receipts: ${c.v} of ${c.t} signals verified across ${c.jxCount} ${plural(c.jxCount, 'state', 'states')}${straightLine(c)}.`,
-      `Yesterday the board verified ${c.v} ${plural(c.v, 'signal', 'signals')} in ${listJx(c.jxAll)}${straightLine(c)}.`,
-      `${c.rcptMd} closed with ${c.v} verified ${plural(c.v, 'match', 'matches')}${straightLine(c)}.`,
-    ];
-    return opts[seed % opts.length];
-  }
-  // STAT-01 Phase 6 (2026-09-21, R-A): the zero-match day no longer reaches
-  // for the 30-day total — a miss day says so and points at the record.
-  return `Yesterday's board went on the record with no match — the misses stay on it, same as the matches.`;
-}
-
 /**
  * MKT-13 — session-wave (Midday / Evening) PRO captions.
  *
@@ -508,39 +478,24 @@ function credLine(c: ProCtx, seed: number): string {
  * labels as strict-tier only (public page / cross-posts), and these are group
  * captions. Real numbers are allowed because this is a pro surface.
  */
-/**
- * MKT-90 (2026-10-16, operator: "the pro reels need to explicitly represent
- * that they can only be seen daily by being a member of the facebook pro
- * group") — THE ROOM'S LINE closes every SESSION Pro caption (midday_pro,
- * evening_pro; never allday_pro — its board is the free room's full board
- * too). Identity, not a sale: no price, no upgrade word, no first-access
- * phrase (tier 4, MKT-82 F4). The same cut sometimes lands in the free room
- * on loan; the line still reads true there, which is the point. Appended
- * after the credLine so the delivered bodies stay verbatim.
- */
-const withProRoomLine = (fns: ((c: TemplateCtx) => string)[]): ((c: TemplateCtx) => string)[] =>
-  fns.map(f => (c: TemplateCtx) => `${f(c)}\n\n${PRO_ROOM_CAPTION_LINE}`);
-
 function sessionProKind(label: string, when: string, offset: number): KindSpec {
   return {
     offset,
-    realNumbers: true,
-    fallback: m => `The ${m} ${label} board, posted before the draw. Six signals straight from the engine, in full detail. 📊` + `\n\n${PRO_ROOM_CAPTION_LINE}`,
-    templates: withProRoomLine([
-      c => `Pro first look 💎 The ${label} board for ${c.reelMd} is on your screen before ${when}. ${credLine(c.pro!, c.seed)}`,
-      c => `${c.reelMd} ${label}: six signals, full detail, posted early as always. ${credLine(c.pro!, c.seed)}`,
-      c => `Your ${label} board is live — all six signals for ${c.reelMd}, nothing held back. ${credLine(c.pro!, c.seed)}`,
-      c => `Ahead of ${when}: the complete ${label} six for ${c.reelMd} 💎 ${credLine(c.pro!, c.seed)}`,
-      c => `${label} intelligence for ${c.reelMd} just landed — six signals built from national pattern data. ${credLine(c.pro!, c.seed)}`,
-      c => `First in, as always: ${c.reelMd}'s ${label} board, all six signals in full. ${credLine(c.pro!, c.seed)}`,
-      c => `The ${label} session board for ${c.reelMd} is yours now, in complete detail 💎 ${credLine(c.pro!, c.seed)}`,
-      c => `Six ${label} signals for ${c.reelMd}, straight from the engine and graded in the open tomorrow. ${credLine(c.pro!, c.seed)}`,
-      // MKT-37 — templates 9-12, delivered 2026-07-31 ({scope} → label).
-      () => `${label} board is set. Six signals ranked and stamped ahead of the draw.`,
-      () => `${label}: six signals, four measures behind each. First look, same as always.`,
-      () => `Published before the ${label} draw, graded at sunup. That order is the whole method. ⚡`,
-      () => `${label} board's live — ranked, explained, on the record.`,
-    ]),
+    realNumbers: false,   // CAPTION-FIX-2: no receipts line, so nothing here can carry a count
+    templates: [
+      c => `The ${label} board for ${c.reelMd} is on your screen before ${when}. All six signals, in full. 💎`,
+      c => `${c.reelMd} ${label}: six signals, full detail, reasoning on each.`,
+      c => `Your ${label} board is live: all six signals for ${c.reelMd}, nothing held back.`,
+      c => `Ahead of ${when}: the complete ${label} six for ${c.reelMd}. 💎`,
+      c => `${label} intelligence for ${c.reelMd} just landed: six signals built from national pattern data.`,
+      c => `${c.reelMd}'s ${label} board is in. All six signals, in full.`,
+      c => `The ${label} session board for ${c.reelMd} is yours now, in complete detail. 💎`,
+      c => `Six ${label} signals for ${c.reelMd}, straight from the engine and graded in the open.`,
+      () => `${label} board is set. Six signals, ranked, stored ahead of the draw.`,
+      () => `${label}: six signals, four measures behind each.`,
+      () => `Today's ${label} board, posted before the ${label} draw. Six signals, ranked, reasoning on each. ⚡`,
+      () => `${label} board's live: ranked, explained, on the record.`,
+    ],
   };
 }
 
@@ -592,19 +547,19 @@ function sessionFreeKind(label: string, when: string, offset: number): KindSpec 
     realNumbers: false,
     templates: proLinkFirst([
       c => `The ${label} board for ${c.reelMd} is up 🔆 You get the whole breakdown — signal strength, confidence, the reasoning behind each one. The digits stay covered here.`,
-      c => `Six ${label} signals for ${c.reelMd}, methodology wide open and digits covered. Pro reads the same board in full at ${PRO_PRICE_DISPLAY}.`,
+      c => `Six ${label} signals for ${c.reelMd}, methodology wide open and digits covered. Pro sees the same board in full before the draw.`,
       c => `Here's how the ${label} board reads for ${c.reelMd}: every signal's pattern breakdown, in the open. The digits themselves are the Pro side of the line 💎`,
-      c => `${c.reelMd} ${label}: the reasoning is yours, the digits are covered. Pro sees all six in full detail — ${PRO_PRICE_DISPLAY}, same board, nothing masked.`,
+      c => `${c.reelMd} ${label}: the reasoning is yours, the digits are covered. Pro sees all six in full detail: same board, nothing masked.`,
       c => `The ${label} board lands before ${when} 📊 This room sees the structure — signal strength, confidence, state coverage. Pro sees the digits.`,
-      c => `Watch the ${label} six get built for ${c.reelMd} — pair analysis, co-occurrence, draw-gap consistency, all of it. Digits covered; Pro reads them straight through at ${PRO_PRICE_DISPLAY}.`,
-      c => `Every ${label} signal for ${c.reelMd} shows its work. What's covered is the digits — that's the line between this room and Pro 💎 ${PRO_PRICE_DISPLAY}.`,
+      c => `Watch the ${label} six get built for ${c.reelMd} — pair analysis, co-occurrence, draw-gap consistency, all of it. Digits covered; Pro reads them straight through.`,
+      c => `Every ${label} signal for ${c.reelMd} shows its work. What's covered is the digits — that's the line between this room and Pro 💎`,
       c => `${label} intelligence for ${c.reelMd}, posted before ${when}. Full methodology in the open, digits covered. The complete six live in Pro.`,
       // MKT-37 — templates 9-12, delivered 2026-07-31 ({scope} → label; pricing
       // sanctioned at tier 2, carried in 9 and 12 per the delivered set).
-      () => `${label} board is up — ranked, explained, digits covered. Pro reads them before the draw. ${PRO_PRICE_DISPLAY}.`,
+      () => `${label} board is up: ranked, explained, digits covered. Pro sees it in full before the draw.`,
       () => `You're seeing the whole method here: six signals, four measures each. The digits stay covered on this one — Pro has them now.`,
-      () => `Everything but the digits. Cover comes off in the morning for everyone; Pro isn't waiting.`,
-      () => `${label} signals ranked and explained. The values are the gap — that's what Pro closes. ${PRO_PRICE_DISPLAY}.`,
+      () => `Everything but the digits. Pro isn't waiting for the cover to come off.`,
+      () => `${label} signals ranked and explained. The values are the gap — that's what Pro closes.`,
     ]),
   };
 }
@@ -624,8 +579,8 @@ const CAPTION_REGISTRY = {
       c => `${c.reelMd}, graded: ${c.q!.matchPhrase}${c.q!.spreadPhrase}${c.q!.straightPhrase}. Every signal checked in the open, match or miss.`,
       c => `Last night's board came back with ${c.q!.matchPhrase}${c.q!.spreadPhrase}${c.q!.straightPhrase} 🧾 Breakdown's in the reel.`,
       c => `Grade day: ${c.reelMd} closed with ${c.q!.matchPhrase}${c.q!.spreadPhrase}${c.q!.straightPhrase}. Pull your state's results and compare.`,
-      c => `Scoreboard check 📊 ${c.q!.matchPhrase} on ${c.reelMd}'s board${c.q!.spreadPhrase}${c.q!.straightPhrase}. Tomorrow's signals drop in the morning.`,
-      c => `The record grew again: ${c.q!.matchPhrase} from ${c.reelMd}${c.q!.spreadPhrase}${c.q!.straightPhrase}. Watch it verified, board by board. 🧾`,
+      c => `Scoreboard check 📊 ${c.q!.matchPhrase} on ${c.reelMd}'s board${c.q!.spreadPhrase}${c.q!.straightPhrase}. Pull your state and compare.`,
+      c => `On the record: ${c.q!.matchPhrase} from ${c.reelMd}${c.q!.spreadPhrase}${c.q!.straightPhrase}. Watch it verified, board by board. 🧾`,
       c => `Signals in, results in, ${c.q!.matchPhrase} out${c.q!.spreadPhrase}${c.q!.straightPhrase} — that's ${c.reelMd} on the record. 📊`,
       // MKT-37 — delivered 2026-07-31. The originally-delivered #9 ("Grade
       // day: {date} closed with…") duplicated shipped template 5 verbatim
@@ -653,21 +608,18 @@ const CAPTION_REGISTRY = {
     realNumbers: true,
     fallback: m => `Pro receipts for ${m}: every signal graded against observed outcomes, board by board, in the reel. 🧾`,
     templates: [
-      c => `Pro receipts, full detail: ${c.pro!.v} of ${c.pro!.t} signals verified on ${c.pro!.rcptMd} across ${c.pro!.jxCount} ${plural(c.pro!.jxCount, 'state', 'states')}${straightLine(c.pro!)}. 🧾`,
-      c => `${c.pro!.rcptMd}, graded: ${c.pro!.v} verified ${plural(c.pro!.v, 'MATCH', 'MATCHES')} — ${listJx(c.pro!.jxAll)}${straightLine(c.pro!)}. The tape's in the reel.`,
-      c => `Numbers on the table: ${c.pro!.v}/${c.pro!.t} verified in ${listJx(c.pro!.jxAll)}${straightLine(c.pro!)}. Graded the same way every day, misses included. 💎`,
-      c => `${c.pro!.rcptMd} closed at ${c.pro!.v} verified across ${c.pro!.jxCount} ${plural(c.pro!.jxCount, 'state', 'states')}${straightLine(c.pro!)}. Full breakdown, board by board.`,
-      c => `Your receipts: ${c.pro!.v} of ${c.pro!.t} signals matched on ${c.pro!.rcptMd}${straightLine(c.pro!)}. Every day goes on the record, match or miss. 💎`,
-      c => `On the record for ${c.pro!.rcptMd}: ${c.pro!.v} verified in ${listJx(c.pro!.jxAll)}${straightLine(c.pro!)}. Watch it graded in the open.`,
-      c => `Graded in full: ${c.pro!.v} ${plural(c.pro!.v, 'MATCH', 'MATCHES')} across ${c.pro!.jxCount} ${plural(c.pro!.jxCount, 'state', 'states')} on ${c.pro!.rcptMd}${straightLine(c.pro!)}. 🧾`,
-      c => `${c.pro!.v} verified, ${c.pro!.jxCount} ${plural(c.pro!.jxCount, 'state', 'states')}, zero spin${straightLine(c.pro!)} — ${c.pro!.rcptMd}'s tape inside.`,
-      // MKT-37 — templates 9-12, delivered 2026-07-31. {n_straight} clauses
-      // render ONLY when a straight exists — "including 0 STRAIGHT" is a
-      // sentence no receipts caption should ever say.
-      c => `Graded in full: ${c.pro!.v} ${plural(c.pro!.v, 'MATCH', 'MATCHES')} across ${c.pro!.jxCount} ${plural(c.pro!.jxCount, 'state', 'states')} on ${c.pro!.rcptMd}${c.pro!.straightJx.length ? `, including ${c.pro!.straightJx.length} STRAIGHT` : ''}. Draw by draw below. 🧾`,
-      c => `${c.pro!.rcptMd} receipts: ${c.pro!.v} ${plural(c.pro!.v, 'MATCH', 'MATCHES')} on the board we published the morning before. Every row checked against the draw results.`,
-      c => `Yesterday's record — ${c.pro!.v} ${plural(c.pro!.v, 'MATCH', 'MATCHES')} across ${c.pro!.jxCount} ${plural(c.pro!.jxCount, 'state', 'states')}${c.pro!.straightJx.length ? `, ${c.pro!.straightJx.length} of them dead-on` : ''}. On the record, like every day.`,
-      c => `Published first, graded after. ${c.pro!.rcptMd}: ${c.pro!.v} ${plural(c.pro!.v, 'MATCH', 'MATCHES')}${c.pro!.straightJx.length ? `, ${c.pro!.straightJx.length} STRAIGHT` : ''}, all attributed. ⚡`,
+      c => `Pro receipts, full detail: ${c.pro!.rcptMd} verified in ${listJx(c.pro!.jxAll)}${straightLine(c.pro!)}. 🧾`,
+      c => `${c.pro!.rcptMd}, graded: MATCHED in ${listJx(c.pro!.jxAll)}${straightLine(c.pro!)}. The tape's in the reel.`,
+      c => `Receipts on the table: ${c.pro!.rcptMd} verified in ${listJx(c.pro!.jxAll)}${straightLine(c.pro!)}. Misses included. 💎`,
+      c => `${c.pro!.rcptMd}: verified in ${listJx(c.pro!.jxAll)}${straightLine(c.pro!)}. Full breakdown, board by board.`,
+      c => `Your receipts for ${c.pro!.rcptMd}: ${listJx(c.pro!.jxAll)}${straightLine(c.pro!)}. On the record, match or miss. 💎`,
+      c => `On the record for ${c.pro!.rcptMd}: verified in ${listJx(c.pro!.jxAll)}${straightLine(c.pro!)}. Watch it graded in the open.`,
+      c => `Graded in full: ${c.pro!.rcptMd}, verified in ${listJx(c.pro!.jxAll)}${straightLine(c.pro!)}. 🧾`,
+      c => `${listJx(c.pro!.jxAll)}, zero spin${straightLine(c.pro!)}. ${c.pro!.rcptMd}'s tape is inside.`,
+      c => `${c.pro!.rcptMd}, draw by draw: verified in ${listJx(c.pro!.jxAll)}${straightLine(c.pro!)}. 🧾`,
+      c => `${c.pro!.rcptMd} receipts: verified in ${listJx(c.pro!.jxAll)}. Every row checked against the draw results.`,
+      c => `${c.pro!.rcptMd}'s record: verified in ${listJx(c.pro!.jxAll)}${straightLine(c.pro!)}. Matches and misses, all of it.`,
+      c => `${c.pro!.rcptMd}, attributed state by state: ${listJx(c.pro!.jxAll)}${straightLine(c.pro!)}. ⚡`,
     ],
   },
   // Qualitative by ruling; pure value, no Pro pitch (SOCIAL-13).
@@ -677,16 +629,16 @@ const CAPTION_REGISTRY = {
     templates: [
       c => `Today's All-Day board is live 🔆 Six signals, every session, coast to coast. Run your state against the reel.`,
       c => `Fresh six for ${c.reelMd} — one board covering day and night sessions. Full breakdown above ⬆️`,
-      c => `The engine doesn't sleep 📊 ${c.reelMd}'s six All-Day signals are posted. Grade us yourself tomorrow — every outcome goes on the record.`,
+      c => `The engine doesn't sleep 📊 ${c.reelMd}'s six All-Day signals are posted. Every outcome goes on the record.`,
       c => `New day, new board: six pattern signals for ${c.reelMd}, live now. Yesterday's tape is already graded in the open.`,
-      c => `All-Day intelligence for ${c.reelMd} just dropped — six signals built from national pattern data, verified in the open every morning after.`,
-      c => `Six signals. 42 states & provinces. One reel 🎬 ${c.reelMd}'s All-Day board is up — watch the signal-by-signal breakdown.`,
-      c => `${c.reelMd}'s All-Day drop is in. Watch all six signals, find your state, and check the receipts tomorrow.`,
+      c => `All-Day intelligence for ${c.reelMd} just dropped — six signals built from national pattern data, graded in the open.`,
+      c => `Six signals. 42 states and provinces. One reel 🎬 ${c.reelMd}'s All-Day board is up — watch the signal-by-signal breakdown.`,
+      c => `${c.reelMd}'s All-Day board is in. Six signals, ranked. Find your state and check the receipts tomorrow.`,
       c => `Board's set for ${c.reelMd} ☀️🌙 Six All-Day signals covering both sessions — the breakdown's in the reel.`,
       // MKT-37 — templates 9-12, delivered 2026-07-31 (pure value, SOCIAL-13).
-      () => `Full board, free: six signals ranked, with the reasoning behind every one. Grade it against tomorrow's receipts.`,
+      () => `Full board, free: six signals ranked, with the reasoning behind every one. Check it against your state's results.`,
       () => `Six signals, four measures each, nothing held back. This is the whole method.`,
-      () => `Today's board is yours — ranked, explained, published before the draw. Come back in the morning and check the work.`,
+      () => `Today's board is yours — ranked, explained, published before the draw. Check the work against the draw results.`,
       () => `Every signal shows why it ranked where it did. That's the part most methods never show. ⚡`,
     ],
   },
@@ -694,22 +646,20 @@ const CAPTION_REGISTRY = {
   // framing (MKT-82 F4, 2026-10-10; brandLint tier-4 rule is BLOCKING).
   allday_pro: {
     offset: 5,
-    realNumbers: true,
-    fallback: m => `The ${m} All-Day board, posted before the draw. Six signals straight from the engine, in full detail. 📊`,
+    realNumbers: false,   // CAPTION-FIX-2: no receipts line, so nothing here can carry a count
     templates: [
-      c => `Pro first look 💎 ${c.reelMd}'s All-Day six are on your board before anywhere else. ${credLine(c.pro!, c.seed)}`,
-      c => `You see it first: the ${c.reelMd} All-Day board, all six signals in full detail. ${credLine(c.pro!, c.seed)}`,
-      c => `Early access delivered — six All-Day signals for ${c.reelMd}, straight from the engine. ${credLine(c.pro!, c.seed)}`,
-      c => `The ${c.reelMd} board is yours before the crowd 💎 Six signals, both sessions covered. ${credLine(c.pro!, c.seed)}`,
-      c => `First in, as always: ${c.reelMd}'s All-Day intelligence, all six signals in full. ${credLine(c.pro!, c.seed)}`,
-      c => `Pro drop for ${c.reelMd} is live — six signals, complete detail, zero waiting. ${credLine(c.pro!, c.seed)}`,
-      c => `Your head start for ${c.reelMd} 💎 The full All-Day six, posted here first. ${credLine(c.pro!, c.seed)}`,
-      c => `Before the rest of the room sees the board: ${c.reelMd}'s six All-Day signals, full breakdown inside. ${credLine(c.pro!, c.seed)}`,
-      // MKT-37 — templates 9-12, delivered 2026-07-31.
-      () => `Board's up. Six signals ranked, every one time-stamped before the first draw. Reasoning included, as always. ⚡`,
-      () => `Today's six are live — energy, momentum, pattern and consistency scored across 42 states & provinces. You see them first.`,
-      () => `Ranked, explained, locked. Nothing changes after the stamp — that's the whole point of publishing early.`,
-      () => `The engine ran overnight. Six signals out, first look yours. 🤠`,
+      c => `${c.reelMd}'s All-Day six are on your board. All of them, in full. 💎`,
+      c => `The ${c.reelMd} All-Day board: all six signals in full detail.`,
+      c => `Six All-Day signals for ${c.reelMd}, straight from the engine, reasoning on each.`,
+      c => `The ${c.reelMd} board is yours 💎 Six signals, both sessions covered.`,
+      c => `${c.reelMd}'s All-Day intelligence is in: all six signals, in full.`,
+      c => `The ${c.reelMd} board is live: six signals, complete detail.`,
+      c => `The full All-Day six for ${c.reelMd}, ranked and explained. 💎`,
+      c => `${c.reelMd}'s six All-Day signals, full breakdown inside.`,
+      () => `Board's up. Six signals ranked, every one stored before the first draw, reasoning on each. ⚡`,
+      () => `Today's six are live: energy, momentum, pattern and consistency, scored across 42 states and provinces.`,
+      () => `Ranked, explained, locked. Nothing changes after the stamp. That's the whole point of publishing early.`,
+      () => `The engine ran overnight. Six signals out, reasoning on each. 🤠`,
     ],
   },
   // MKT-13 session wave — offsets 7 and 11 keep all three pro kinds (5/7/11) on
@@ -844,16 +794,16 @@ const CAPTION_REGISTRY = {
     // stays FALSE and unwritten: the difference is WHEN, never WHAT.
     fallback: () => `Same-day receipts 🧾 This morning's boards — Midday covered, All-Day in full — graded against today's midday results before the evening session. The reel is the receipt.` + `\n\n${samedayProCta(null)}`,
     templates: withProCta(straightLed([
-      c => `Posted this morning. Graded this afternoon. 🧾⚡\n${c.sd!.elapsed} between the boards going up and the midday results coming in — and we checked them in the open, same day.\nThe Midday board goes up covered in here; the All-Day board goes up in full. Those covered digits come off the next morning for everybody. ZK Pro had them uncovered this morning, before the draw. ${PRO_PRICE_DISPLAY}.`,
-      c => `Same-day receipts 🧾\nYou saw this morning's boards go up — All-Day in full, Midday covered. Here they are, graded against the midday draws ${c.sd!.elapsed} later — before the evening draw, not tomorrow.\nThat gap is the whole thing. ZK Pro closes it on every session. ${PRO_PRICE_DISPLAY}.`,
-      c => `We didn't wait until tomorrow ⚡\nThis morning's boards, checked against the midday draw results and posted back to you the same day. ${c.sd!.elapsed}, start to finish.\nVerified MATCH on the boards${c.sd!.straights > 1 ? ` — with ${numWord(c.sd!.straights)} dead-on STRAIGHT MATCHES in there` : c.sd!.straights ? ' — with a dead-on STRAIGHT MATCH in there' : ''}. Check the timestamps yourself.`,
-      c => `The cover comes off early today 🧾⚡\nMidday board published covered this morning, All-Day board in full — both graded this afternoon, ${c.sd!.elapsed} apart. Same six signals per board, same stamp, nothing edited in between.\nFree sees the Midday digits now because it already drew. Pro saw them before it did. ${PRO_PRICE_DISPLAY}.`,
-      c => `This is a rare one 🤠\nMost days you get yesterday's receipts. Today you get this morning's — both boards graded ${c.sd!.elapsed} after they published, in the open, same as always.\nAnalysis first. Receipts after. Just faster.`,
-      c => `Timestamps don't lie 🧾\nPUBLISHED this morning · GRADED this afternoon · ${c.sd!.elapsed} between them. Every signal on both boards went up before the draw and got checked after it.\nThe full method's free in here. The timing is what Pro buys. ${PRO_PRICE_DISPLAY}.`,
+      c => `Posted this morning. Graded this afternoon. 🧾⚡\n${c.sd!.elapsed} between the boards going up and the midday results coming in — and we checked them in the open, same day.\nThe Midday board goes up covered in here; the All-Day board goes up in full. ZK Pro had the covered digits uncovered this morning, before the draw.`,
+      c => `Same-day receipts 🧾\nYou saw this morning's boards go up — All-Day in full, Midday covered. Here they are, graded against the midday draws ${c.sd!.elapsed} later — before the evening draw, not tomorrow.\nThat gap is the whole thing. ZK Pro closes it.`,
+      c => `We didn't wait until tomorrow ⚡\nThis morning's boards, checked against the midday draw results and posted back to you the same day. ${c.sd!.elapsed}, start to finish.\nVerified MATCH on the boards${c.sd!.straights > 1 ? ' — with dead-on STRAIGHT MATCHES in there' : c.sd!.straights ? ' — with a dead-on STRAIGHT MATCH in there' : ''}. Check the timestamps yourself.`,
+      c => `The cover comes off early today 🧾⚡\nMidday board published covered this morning, All-Day board in full — both graded this afternoon, ${c.sd!.elapsed} apart. Same six signals per board, same stamp, nothing edited in between.\nFree sees the Midday digits now because it already drew. Pro saw them before it did.`,
+      c => `This is a rare one 🤠\nMost days you get yesterday's receipts. Today you get this morning's — both boards graded ${c.sd!.elapsed} after they published, in the open.\nAnalysis first. Receipts after. Just faster.`,
+      c => `Timestamps don't lie 🧾\nPUBLISHED this morning · GRADED this afternoon · ${c.sd!.elapsed} between them. Every signal on both boards went up before the draw and got checked after it.\nThe full method's free in here. The timing is what Pro buys.`,
       c => `Extended receipts — midday draws, same day ⚡\nBoth boards went up this morning. The midday draws happened. Here's the grading, ${c.sd!.elapsed} later, before the evening boards even land.\nVerified MATCH, checked against the draw results.`,
       // #8 keeps the 8/20 content-agent headline (echoes the sameday
       // carrier's closing VO line; the repetition is design).
-      c => `Same day. Not tomorrow. 🧾⚡\nThis morning's boards, graded and posted back ${c.sd!.elapsed} later. You watched the Midday board go up covered — now you can see how both landed.\nZK Pro doesn't wait for the cover to come off. ${PRO_PRICE_DISPLAY}.`,
+      c => `Same day. Not tomorrow. 🧾⚡\nThis morning's boards, graded and posted back ${c.sd!.elapsed} later. You watched the Midday board go up covered — now you can see how both landed.\nZK Pro doesn't wait for the cover to come off.`,
     ])),
   },
   verify_public: {
@@ -864,7 +814,7 @@ const CAPTION_REGISTRY = {
       () => `Six signals published yesterday. Every one checked this morning against the draw results, in public. Across 42 states and provinces. Read the record free: {free_group_url}`,
       () => `Scored across 42 states and provinces. Yesterday's six, graded where anyone can see it, misses included. That is what makes a record worth reading: {free_group_url}`,
       () => `Yesterday's board, checked draw by draw across 42 states and provinces. Every signal we published, graded against what actually drew — including the ones that missed. Free to read: {free_group_url}`,
-      () => `Four measures, six signals, 42 states and provinces — and a record that keeps every miss. The values are covered here. They're open in the community: {free_group_url}`,
+      () => `Four measures, six signals, 42 states and provinces — and a record that keeps every miss. The values are covered here. They're open free in the app: {free_group_url}`,
       () => `We grade our own analysis in public, across 42 states and provinces. No edits, no retroactive claims, misses included. See the full record free: {free_group_url}`,
       () => `42 states and provinces. Yesterday's six signals, every one checked against the draw results. Most methods never show what happened next. Ours does: {free_group_url}`,
       () => `Yesterday's six, graded. Scored across 42 states and provinces, checked draw by draw, every match and every miss. The whole record is free: {free_group_url}`,

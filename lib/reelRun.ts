@@ -19,6 +19,12 @@ const extra = Constants.expoConfig?.extra || {};
 const SUPABASE_URL = extra.supabaseUrl ?? process.env.EXPO_PUBLIC_SUPABASE_URL;
 const SUPABASE_ANON_KEY = extra.supabaseAnonKey ?? process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
+/**
+ * OFF (Ledger 2026-12-18): the old runner workflow committed finished reels to the public repo and printed the board in its
+ * public log. It is deleted. The console's "Assemble today's reels" replaces it; nothing can be started from here.
+ */
+export const REEL_RUN_BUTTON_ON: boolean = false;
+
 /** Order the run walks; `verify` = the full run. Mirrors scripts/run-daily-reels.sh ORDER. */
 export const REEL_RUN_KINDS = ['verify', 'allday', 'midday', 'evening', 'record'] as const;
 export type ReelRunKind = typeof REEL_RUN_KINDS[number];
@@ -87,4 +93,4 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
 export const fetchReelRunStatus = (): Promise<ReelRunStatus> => call<ReelRunStatus>({ action: 'status' });
 
 export const startReelRun = (from: ReelRunKind = 'verify', mode: ReelRunMode = 'full'): Promise<{ started: true; from: ReelRunKind; mode?: ReelRunMode }> =>
-  call({ action: 'start', from, mode });
+  REEL_RUN_BUTTON_ON ? call({ action: 'start', from, mode }) : Promise.reject(new Error('The old reel runner is switched off.'));

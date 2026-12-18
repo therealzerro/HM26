@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# No finished reel or caption file goes into this public repo (Ledger 2026-12-18). Turned on by: git config core.hooksPath .githooks
+[ -f scripts/check-reel-files.ts ] || exit 0
+exec npx tsx scripts/check-reel-files.ts

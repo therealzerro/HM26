@@ -251,6 +251,15 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### SEO-2 step 1 — THE SITE'S PAGE SCRIPT IS ONE SHARED FILE (Ledger 12/17 11:30 PM) — BUILT 2026-12-18 on `seo-2`, not on `main`, nothing published
+
+Up to 9.6 KB of script sat inside every page. Now the card, email-box, moment-form and video parts are one file, `/hm.js` (9.7 KB), loaded with `defer` from an address that carries the file's own fingerprint (`?v=<8 hex>`), kept for a year. A page carries the line only when it has a mark the file acts on, and each part runs only where its mark is, as the build chose before. Inline stays what must run before first paint: the `js` class, the header's account link, the sticky bar (1.3 KB).
+- **Found while moving it:** the style trimmer keeps a rule only when the page names its class, and it read the classes a script adds from the inline script. With the script out of the page, rules like `.again .agn` were dropped. `trimStyles(html, outside)` now also reads the parts of the shared file that page calls for; the page's styles are the same as before.
+- **Weight, full-month fixture (every draw a state can have), analytics switch ON:** Texas 52,472; DC 50,756; Georgia 49,910; Tennessee 49,606; Ohio 46,576. About 9 KB under the 61,440 mark. `siteWeight.test` now builds with the switch on (it measured with it off, which is how the 12/17 failure passed here).
+- `site/lint.ts` accepts that one file by its exact form, once. `scripts/check-site-welcome.ts` serves the build's own files; `npm run site:welcome` all passed (the six open in place, the 4-hour rule, the member marker) with the script deferred.
+- LEDGER CHECK: on a first visit the card and form behaviour starts when the file has loaded (it is not in the page); a returning reader has it cached. No change seen in the browser check.
+- Suite 100 suites, 1,379 tests, all pass; lint 0 errors; three scans pass; tsc 139.
+
 ### SITE-SIZE-1 + MAIL-DELAY-1 + LEDGER CHECK 3 — SITE PUBLISH FAILED WITH ANALYTICS ON; YAHOO/AOL SIGN-IN MAIL; WHERE TO PLAY IN THE PRO BLOCK (Ledger 12/17 11:05, 11:10, 11:15 PM) — BUILT 2026-12-18 on `day-1218`, nothing published
 
 **SITE-SIZE-1 (fault, live).** The 11:05 PM ET `site-deploy` run was the first with `ANALYTICS_LIVE = 1`. The tag was inline: 2,407 bytes in each of 1,663 pages, plus the Pro-door marks (2,549 in all). `/district-of-columbia/` went 59,844 → 62,393 and `/texas/` 59,057 → 61,606, over the 61,440 mark; the build's own guard stopped it and wrote nothing. The live site stayed on the 8:52 PM build (checked: home, `/pro/`, DC, Texas, Florida, sitemap all 200). Nothing else grew on those two pages between the builds. Why local runs passed: the sample rows open no state page, and the analytics test built with the switch on but never measured a page.

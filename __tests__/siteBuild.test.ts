@@ -117,8 +117,9 @@ describe('pages', () => {
     for (const p of live.pages) {
       expect(p.html).not.toMatch(/connect\.facebook\.net|fbq\(|facebook-domain-verification/);
       // One own inline script (sticky bar + the grading motion) and the JSON-LD block; nothing else.
-      expect(p.html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '').match(/<script[^>]*>/g)).toEqual(['<script data-hm>']);
-      expect(p.html).not.toMatch(/<script[^>]+src=/);
+      // SEO-2 step 1: and, on a page that carries a card, a form or a video, the one shared file of our own.
+      expect(p.html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '').match(/<script[^>]*>/g)!.filter(s => !/^<script defer src="\/hm\.js\?v=[0-9a-f]{8}">$/.test(s))).toEqual(['<script data-hm>']);
+      expect(p.html).not.toMatch(/<script[^>]+src="(?!\/hm\.js\?v=)/);
       // MKT-109: the email box's form target is the one address of ours a page may carry (no key travels with it).
       expect(p.html.split('https://tgagarhwqbdcwoqhpapi.supabase.co/functions/v1/web-lead').join('').split('https://tgagarhwqbdcwoqhpapi.supabase.co/functions/v1/site-board').join('')).not.toMatch(/supabase|postgres|eyJhbGciOi/i);
     }
@@ -985,7 +986,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     it('loads nothing from outside with the page: the bot check is fetched only when the field is touched', () => {
       const h = pg('/');
       expect(h).not.toMatch(/<script[^>]+src="https:\/\/challenges\.cloudflare\.com/);
-      expect(h).toMatch(/inp\.addEventListener\('focus',load\)/);
+      expect(rr.files['hm.js']).toMatch(/inp\.addEventListener\('focus',load\)/);
       expect((h.match(/<script data-hm>/g) ?? []).length).toBe(1);
     });
     it('a bot-check key of the wrong length stops the build, and the message does not repeat it (C4)', () => {
@@ -1010,7 +1011,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
       } finally { process.env.SITE_TURNSTILE_SITE_KEY = keep; }
     });
     it('the ?src= tag is letters, digits and underscore, 24 at most, or it is dropped', () => {
-      expect(pg('/')).toContain("/^[A-Za-z0-9_]{1,24}$/.test(q)?q:''");
+      expect(rr.files['hm.js']).toContain("/^[A-Za-z0-9_]{1,24}$/.test(q)?q:''");
     });
   });
 });

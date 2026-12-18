@@ -137,7 +137,8 @@ describe('the page script', () => {
     expect(/<section class="after"[\s\S]*?<\/section>/.exec(h)![0]).toContain('href="/?welcome"');
   });
   it('the web-lead answer opens the six in place, and an answer with no token still thanks the visitor as before', () => {
-    const h = buildSite({ now: at('09:10'), fixtures }).pages[0].html;
+    const b = buildSite({ now: at('09:10'), fixtures }), h = b.files['hm.js'];   // SEO-2 step 1: the page script is the shared file
+    expect(b.pages[0].html).toMatch(/<script defer src="\/hm\.js\?v=[0-9a-f]{8}"><\/script>/);
     expect(h).toContain("if(j.token&&window.hmIn){window.hmDone=sh;window.hmIn(j.token,sl()||'')}else sh()");
   });
 });

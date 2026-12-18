@@ -10,6 +10,7 @@
  * Every page reads and every link works with scripts off. The one inline
  * script only shows/hides the sticky bar and plays the one grading motion.
  */
+import { createHash } from 'crypto';
 import { ANALYTICS_PRIVACY, TAG_LINE } from '../constants/analytics';
 import { MEMBER_HELP_EMAIL } from '../constants/searchSite';
 import { CONSENT_TEXT, CONSENT_VERSION, LIST_MAIL_LIVE, type SourcePage } from '../supabase/functions/_shared/webLead';
@@ -189,6 +190,18 @@ export function momentsOf(ctx: Ctx, s: Stream, mail: boolean = LIST_MAIL_LIVE) {
   const x = drawSpanET(s.code, new Date(ctx.today + 'T17:00:00Z')), w = (k: keyof typeof MOMENTS) => [MOMENTS[k].tag, MOMENTS[k].h(s), MOMENTS[k].b(s), MOMENTS[k].p];
   return { f: x ? x.first : beforeLimit(ctx.today, ctx.data.cutoffs), before: w('before'), ...(mail ? { ...(x ? { after: w('after') } : {}), night: w('night') } : {}) };
 }
+/**
+ * SEO-2 step 1 (Ledger 12/17 11:30 PM): the page's own script is ONE shared file, not up to 9.6 KB inside every page. A state page
+ * had 1.4 KB of room under the 60 KB mark; this gives back about 8 KB a page, and a returning reader's browser already holds the file.
+ * Inline stays only what must run before the first paint: the `js` class, the header's account link and the sticky bar (1.3 KB).
+ * Each part runs only on a page that carries its mark, exactly as the build chose before. The address carries the file's own
+ * fingerprint, so a changed file is a new address and the old one can be kept for a year.
+ */
+const part = (mark: string, js: string) => `if(document.querySelector('${mark}')){${js}}`;
+export const pageJs = (): string => [part('[data-vid]', VIDEO_JS), part('[data-card],[data-gate]', V3_JS), part('form[data-lead]', LEAD_JS), part('form[data-mo]', MOMENT_JS)].join('\n') + '\n';
+export const PAGE_JS_FILE = 'hm.js';
+let lineMemo = '';
+export const pageJsLine = (): string => (lineMemo ||= `<script defer src="/${PAGE_JS_FILE}?v=${createHash('sha256').update(pageJs()).digest('hex').slice(0, 8)}"></script>`);
 const MOMENT_JS = String.raw`(function(){var d=document,f=d.querySelector('form[data-mo]');if(!f)return;var M;try{M=JSON.parse(f.getAttribute('data-mo'))}catch(e){return}var h=f.querySelector('.moh'),p=f.querySelector('.mop'),b=f.querySelector('button'),c=d.querySelector('[data-card]'),std=b.textContent;function go(){var q={};new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).forEach(function(x){q[x.type]=x.value});var m=+q.hour*60+ +q.minute,t=c&&c.querySelector('[data-board="allday:'+q.year+'-'+q.month+'-'+q.day+'"]'),k=t&&m<M.f&&c.getAttribute('data-st')==='b'?M.before:(m>=1320||m<360)?M.night:m>=M.f?M.after:null;f.setAttribute('data-mt',k?k[0]:'m_plain');h.hidden=p.hidden=!k;h.textContent=k?k[1]:'';p.textContent=k?k[3]:'';b.textContent=k?k[2]:std}go();setInterval(go,60000);if(c&&window.MutationObserver)new MutationObserver(go).observe(c,{attributes:true,attributeFilter:['data-st']})})();`;
 /** The field and its button (one a page). Scripts off: the one ruled line stands in its place (Q1). */
 export function emailBox(ctx: Ctx, page: SourcePage, type: PageType, o: { stream?: Stream; door?: boolean } = {}): string {
@@ -358,6 +371,8 @@ function layout(ctx: Ctx, raw: LayoutIn): Page {
   const app = SITE.siteDoors.freeAccountUrl;
   const sticky = p.sticky === false ? ''
     : `<div class="sticky" hidden>${app ? `<a class="btn app" href="${esc(app)}">${STICKY.app}</a>` : ''}<a class="${app ? 'tb' : 'btn'}" href="${esc(freeUrl(ctx, p.type, 'sticky'))}" rel="noopener">${COPY.button}</a></div>`;
+  // SEO-2 step 1: the parts of the shared script this page's marks call for. Their words keep the same style rules as when they were inline.
+  const shared = `${all.includes('data-vid=') ? VIDEO_JS : ''}${all.includes('data-card') || all.includes('data-gate') ? V3_JS : ''}${all.includes('data-lead=') ? LEAD_JS : ''}${all.includes('data-mo=') ? MOMENT_JS : ''}`;
   const html = `<!doctype html>
 <html lang="en"${p.st ? ` data-st="${p.st}"` : ''}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -385,10 +400,10 @@ ${SOCIAL_ROW}
 <p>${esc(VERBATIM.short)}</p>
 </div></footer>
 ${sticky}
-<script data-hm>${SITE.siteDoors.freeAccountUrl ? ACCT_JS : ''}${JS}${all.includes('data-vid=') ? VIDEO_JS : ''}${all.includes('data-card') || all.includes('data-gate') ? V3_JS : ''}${all.includes('data-lead=') ? LEAD_JS : ''}${all.includes('data-mo=') ? MOMENT_JS : ''}</script>${ctx.analytics ? '\n' + TAG_LINE : ''}
+<script data-hm>${SITE.siteDoors.freeAccountUrl ? ACCT_JS : ''}${JS}</script>${shared ? '\n' + pageJsLine() : ''}${ctx.analytics ? '\n' + TAG_LINE : ''}
 ${beacon}</body></html>
 `;
-  return { path: p.path, html: lighter(trimStyles(html)), type: p.type, index, sample: p.sample, title: p.title, description: p.description, lastmod: p.updated };
+  return { path: p.path, html: lighter(trimStyles(html, shared)), type: p.type, index, sample: p.sample, title: p.title, description: p.description, lastmod: p.updated };
 }
 
 // ── The hero board and its four states (3.3) ────────────────────────────────

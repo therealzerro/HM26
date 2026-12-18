@@ -13,6 +13,7 @@ import { HELPLINE } from '../constants/helpline';
 import { SEARCH_QUESTIONS } from './keywords';
 
 const OWN_TAG = TAG_LINE.replace('</script>', '');
+const OWN_PAGE_JS = /^<script defer src="\/hm\.js\?v=[0-9a-f]{8}">$/;
 export interface SiteFinding { page: string; where: string; rule: string; term: string }
 
 /** I1 — banned on the site in every vocabulary mode. */
@@ -166,9 +167,11 @@ export function lintPage(path: string, html0: string): SiteFinding[] {
   // R1d — nothing of Meta's runs on the search site.
   if (/connect\.facebook\.net|fbq\(|facebook-domain-verification|fb-root/i.test(html)) out.push({ page: path, where: 'html', rule: 'no-meta-pixel', term: 'meta sdk / pixel' });
   // G3 — no script is needed to read a page; only the analytics beacon may load.
-  const scripts = [...html.matchAll(/<script\b[^>]*>/gi)].map(m => m[0]).filter(s => !/application\/ld\+json/.test(s) && !/static\.cloudflareinsights\.com/.test(s) && s !== '<script data-hm>' && s !== OWN_TAG);
+  const scripts = [...html.matchAll(/<script\b[^>]*>/gi)].map(m => m[0]).filter(s => !/application\/ld\+json/.test(s) && !/static\.cloudflareinsights\.com/.test(s) && s !== '<script data-hm>' && s !== OWN_TAG && !OWN_PAGE_JS.test(s));
   // SITE-SIZE-1: our own analytics file, by its exact line, once. Any other file, host or spelling is still refused.
   if (html.split(OWN_TAG).length > 2) out.push({ page: path, where: 'html', rule: 'one-own-script', term: OWN_TAG });
+  // SEO-2 step 1: the page's own shared script, by its exact form, once.
+  if ((html.match(/<script defer src="\/hm\.js\?v=/g) ?? []).length > 1) out.push({ page: path, where: 'html', rule: 'one-own-script', term: 'hm.js' });
   // Exactly one own inline script (sticky bar + the one grading motion, design 4.2).
   if ((html.match(/<script data-hm>/g) ?? []).length > 1) out.push({ page: path, where: 'html', rule: 'one-own-script', term: '' });
   if (scripts.length) out.push({ page: path, where: 'html', rule: 'no-client-script', term: scripts[0].slice(0, 60) });

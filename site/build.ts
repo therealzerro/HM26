@@ -12,6 +12,7 @@
  *   - a board in the HTML whose release time has not passed (R3 / E2),
  *   - the search-site host missing from a canonical, or a duplicate path.
  */
+import { PAGE_JS_FILE, pageJs } from './render';
 import { TAG_FILE, TAG_STATIC_JS } from '../constants/analytics';
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -281,6 +282,8 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     // `allday` holds released boards only (loadData drops the rest), so no picture gets ahead of its board.
     ...(data.source === 'live' || opts.boardStillDir ? boardStills(allday.filter(d => data.days.some(x => x.slate_date === d && x.scope === 'allday' && x.graded_final)), opts.boardStillDir ?? join(__dirname, '..', 'assets', 'marketing', 'email')) : {}),
   };
+  // SEO-2 step 1: the page's own script, one shared file. Its address changes when it does, so it is kept for a year.
+  files[PAGE_JS_FILE] = pageJs(); files['_headers'] += `\n/${PAGE_JS_FILE}\n  Cache-Control: public, max-age=31536000, immutable\n`;
   // SITE-SIZE-1: the analytics tag is one shared file, kept by the browser for a day; a page carries one line for it.
   if (opts.analytics) { files[TAG_FILE] = TAG_STATIC_JS + '\n'; files['_headers'] += `\n/${TAG_FILE}\n  Cache-Control: public, max-age=86400\n`; }
   const partial: BuildResult = { pages, files, assets, findings, data, now, flags };

@@ -85,11 +85,12 @@ export function signInMode(o: { mode?: string | null; out?: string | null; seen?
 }
 /** Called when a link lands and the session is saved. Holds no address and no id: one mark, on this browser only. */
 /**
- * MAIL-DELAY-1: the address this browser last asked a sign-in link for, kept on this browser for a day, so the "used or expired"
+ * MAIL-DELAY-1: the address this browser last asked a sign-in link for, kept on this browser for three days, so the "used or expired"
  * page can send a new one in one tap. Cleared at sign-in. Never sent anywhere but to the sign-in service, as the address typed.
  */
 const ASKED_KEY = 'hm:asked-email';
-const ASKED_MS = 24 * 3_600_000;
+/** Longer than the link lives (24 hours since 2026-12-18), or it would be forgotten just as the link it is for expires. */
+const ASKED_MS = 72 * 3_600_000;
 export function rememberAsked(email: string, now = Date.now()): void { try { window.localStorage.setItem(ASKED_KEY, JSON.stringify({ e: email, at: now })); } catch { /* private mode: the page asks for the address */ } }
 export function askedAddress(now = Date.now()): string | null {
   try {

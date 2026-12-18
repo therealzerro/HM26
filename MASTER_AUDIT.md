@@ -197,6 +197,10 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **Copy:** one line changed: "your state first" is true only once a state is chosen.
 - **R2_finish_signin (1:10 PM), same branch, same limits and gates:** accounts never signed in, made and last mailed a link more than 2 hours ago; not blocked, deleted, unsubscribed, or the operator's or test accounts. An address on the active roster is left to R1 (LEDGER CHECK). The free-week line is decided per person at send time: the offer window is open and that account has not used its week. The Members count and Today's "Unfinished sign-ins" open its card.
 - **Found by the full suite and fixed:** the early script failed where an address has no # part (tests' pretend page); `lead-unsubscribe` added to the link scan's list of server allow-lists.
+### LINK-24H — SIGN-IN LINKS LAST 24 HOURS (operator's setting, 12/18 1:11 PM ET) — code side BUILT on `link-24h`, not on `main`
+- No member screen and neither current sign-in email names a link's life. Two old templates and two check lists did; changed.
+- **Found:** the address kept for the one-tap "Email me a new link" was forgotten after 24 hours, the same moment the link now expires. Kept 72 hours (`lib/webMember.ts` ASKED_MS).
+- Not changed: the console's unfinished sign-ins (by day, and 7 days for deleting) assume no link life; "or within the hour" in the console is about a signed-in session.
 
 ### WEBAPP-UI-2 — NO WORDS ON A MISS, AND "LAST WEEK" (Ledger 12/18 11:20 AM ET) — BUILT on `webapp-ui-2`, not on `main`, not published
 - **A missed number shows its digits only, dim.** Removed "NO MATCH" from: the graded boards on Home, the Pro sheet, the match sheet and their seven-day key (`ProSaw.tsx`); the share picture (`lib/boardImage.ts`); a logged play (`MemberPlays.tsx`); the record's day row, now a dash (`MemberRecord.tsx`); the site's board tile (`site/render.ts`). A screen reader still hears "no match" on a tile.

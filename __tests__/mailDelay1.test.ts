@@ -21,7 +21,7 @@ describe('MAIL-DELAY-1: the slow-mail line', () => {
     expect(MEMBER_COPY.sentHelp).toBe("Didn't get it? Check your spam folder. The link works once.");
     expect(SLOW_MAIL_LINE).toContain(MEMBER_COPY.sendAgain);
     // no screen names how long the link lives: that is the operator's setting in the sign-in service
-    for (const f of ['constants/memberCopy.ts', 'app/sign-in.tsx', 'app/auth-callback.tsx', 'join/config.ts', 'join/render.ts']) expect([f, /expires? in|one hour|60 minutes/i.test(read(f))]).toEqual([f, false]);
+    for (const f of ['constants/memberCopy.ts', 'app/sign-in.tsx', 'app/auth-callback.tsx', 'join/config.ts', 'join/render.ts', 'docs/signin_email_template.html', 'docs/signin_email_template.txt', 'docs/signup_email_template.html', 'docs/signup_email_template.txt']) expect([f, /expires? in|one hour|60 minutes/i.test(read(f))]).toEqual([f, false]);
   });
   it('the web app shows it only for those addresses, above "Send it again"', () => {
     const s = read('app/sign-in.tsx');
@@ -47,13 +47,13 @@ describe('MAIL-DELAY-1: a used or expired link, one tap to a new one', () => {
   const store = new Map<string, string>();
   beforeAll(() => { (globalThis as unknown as { window: unknown }).window = { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) } }; });
   afterAll(() => { delete (globalThis as unknown as { window?: unknown }).window; });
-  it('the address asked with is kept on this browser for a day, and cleared at sign-in', () => {
+  it('the address asked with is kept on this browser for three days, longer than the 24 hours a link lives, and cleared at sign-in', () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { askedAddress, forgetAsked, rememberAsked } = require('../lib/webMember') as typeof import('../lib/webMember');
     expect(askedAddress()).toBeNull();
     rememberAsked('reader@yahoo.com', 1_000_000);
     expect(askedAddress(1_000_000 + 3_600_000)).toBe('reader@yahoo.com');
-    expect(askedAddress(1_000_000 + 25 * 3_600_000)).toBeNull();
+    expect(askedAddress(1_000_000 + 25 * 3_600_000)).toBe('reader@yahoo.com'); expect(askedAddress(1_000_000 + 73 * 3_600_000)).toBeNull();
     store.set('hm:asked-email', JSON.stringify({ e: '<script>', at: Date.now() })); expect(askedAddress()).toBeNull();
     store.set('hm:asked-email', 'not json'); expect(askedAddress()).toBeNull();
     rememberAsked('reader@yahoo.com'); forgetAsked(); expect(askedAddress()).toBeNull();

@@ -105,6 +105,8 @@ const CAPTION_ONLY: typeof UNIVERSAL_VOCAB = [
   // CAPTION-FIX-1 (Ledger 12/17 11:25 AM, R-C as amended 12/16): "before the draw" is said of today's board or an on-time past
   // board, never of every day. A habit word and the claim in one sentence is blocked; say "today's" instead.
   { re: new RegExp(`${HABIT}${GAP}${BEFORE}|${BEFORE}${GAP}${HABIT}`, 'gi'), rule: 'no-habit-before-draw', suggestion: "say it of today's board only: \"posted this morning before the draw\"" },
+  // CAPTION-FIX-2 (operator, 2026-12-18): no caption says when the free week closes.
+  { re: /\bfree week closes\b|\bcloses Dec(?:ember|\.)? 24\b/gi, rule: 'no-week-closes', suggestion: '(remove: "7 days of Pro free. No card. Ends by itself." is the whole offer line)' },
 ];
 export const HABIT_BEFORE_DRAW = CAPTION_ONLY.find(r => r.rule === 'no-habit-before-draw')!;
 /**
@@ -201,14 +203,14 @@ const SESSION_LABEL_RE = /\b(midday|evening|all-?day)\b/gi;
  * is bound for a Meta surface or YouTube, and none of them may name or link the
  * search site. Blocking on every tier; there is no carve-out.
  */
-export function lintSearchSite(text: string, webApp = false): LintViolation[] {
+export function lintSearchSite(text: string, webApp = false, proRoom = false): LintViolation[] {
   // 2026-12-15: the valve also covers the member app; the join page is the one exception, once the operator turns it on.
   const why = { 'no-search-site-link': '(remove — no Meta or YouTube string links to the search site, MKT-107 R1)', 'no-member-app-link': '(remove — no Meta or YouTube string links to the member app, rule of 2026-12-15)', 'join-link-not-live': '(remove — the join page is not turned on yet; the operator turns it on)' } as const;
-  return valveHits(text, undefined, webApp).map(h => ({ term: h.term, rule: h.rule, suggestion: why[h.rule], blocking: true }));
+  return valveHits(text, undefined, webApp, webApp && proRoom).map(h => ({ term: h.term, rule: h.rule, suggestion: why[h.rule], blocking: true }));
 }
 
 export function lintCaption(caption: string, tier: SocialTier, opts: LintOpts = {}): LintResult {
-  const violations: LintViolation[] = [...lintProOffer(caption, opts), ...lintSearchSite(caption, opts.webApp === true)];
+  const violations: LintViolation[] = [...lintProOffer(caption, opts), ...lintSearchSite(caption, opts.webApp === true, tier === 4)];
   const noticeBlock = opts.blockId === PRICE_NOTICE.id && caption === PRICE_NOTICE.text;
   const strict = tier === 1 || tier === 3;
 

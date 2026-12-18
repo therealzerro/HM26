@@ -155,6 +155,7 @@ export function PlayLog({ log, sharing, onBack }: { log: PlayLogState; sharing: 
 
 type S = ReturnType<typeof makeS>;
 function Mark({ g, s }: { g: Play['grade']; s: S }) {
+  if (g === 'none') return null;   // WEBAPP-UI-2: no word on a miss; the row still shows what was drawn
   return <Text style={[s.mark, g === 'straight' ? s.markGold : g === 'any_order' ? s.markGreen : s.markPlain]}>{P.grade[g]}</Text>;
 }
 function PlayRow({ p, s, onEdit }: { p: Play; s: S; onEdit: () => void }) {

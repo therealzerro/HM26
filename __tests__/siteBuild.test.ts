@@ -278,7 +278,7 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
     expect(card).toContain('data-st="d"');
     expect((card.match(/class="tl[^"]*" role="img"/g) ?? []).length).toBe(6);
     expect(card).not.toContain('tl cv');
-    expect((card.match(/<u>(No match|STRAIGHT MATCH|BOX MATCH)<\/u>/g) ?? []).length).toBe(6);
+    expect((card.match(/<u>(|STRAIGHT MATCH|BOX MATCH)<\/u>/g) ?? []).length).toBe(6);
   });
   it('proof line: one match, straight preferred, real date word, no count or rate, links to the record', () => {
     const raw = JSON.parse(require('fs').readFileSync(fixtures, 'utf8'));
@@ -340,7 +340,7 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
     for (const r of rows) {
       expect((r.match(/<div class="tl/g) ?? []).length).toBe(6);                             // the whole board, misses included
       expect(r).toMatch(/Florida Evening<\/b><small>Dec \d+, on that morning's board/);
-      expect((r.match(/No match<\/u>/g) ?? []).length).toBe(4);
+      expect(r).not.toMatch(/No match<\/u>/); expect((r.match(/class="tl ms"/g) ?? []).length).toBe(4);   // a miss: its number, no words
     }
     expect(text(six.replace(/<div class="bcard">[\s\S]*?<\/details>/g, ''))).not.toMatch(/\d+ of \d+|\d+ (straight )?match(es)?\b|%/i);             // never a total or a rate
     // a board set after the day's first draw is not in the strip; nothing older than 30 days is

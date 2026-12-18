@@ -42,15 +42,17 @@ function Tile({ t, graded, triple }: { t: SawTile; graded: boolean; triple: bool
   const look = useLook(t.match?.match_type ?? 'box');
   const hit = t.match;
   const word = hit ? (hit.match_type === 'straight' ? 'STRAIGHT' : 'BOX') : t.digits === null ? C.saw.covered : graded ? C.saw.noMatch : C.saw.notGraded;
+  const miss = !hit && t.digits !== null && graded;
   return (
     <View {...tagged(hit?.match_type)} accessible accessibilityLabel={`${t.digits ? t.digits.split('').join(' ') : C.saw.covered}. ${hit ? `${look.stamp}, ${look.under}` : word}${triple ? `. ${TRIPLE_COPY.number}` : ''}`}
       style={{ flexBasis: '31%', flexGrow: 1, height: 58, borderRadius: 10, borderWidth: triple ? 3 : 1.5, alignItems: 'center', justifyContent: 'center', gap: 2, borderColor: triple ? ember : hit ? look.fill : 'rgba(167,139,250,0.45)', backgroundColor: hit ? look.fill : 'rgba(13,7,22,0.82)' }}>
-      {t.digits ? <Text style={{ fontSize: 22, lineHeight: 26, letterSpacing: 2, fontFamily: MONO, fontWeight: '900', color: hit ? look.ink : '#FFFFFF' }}>{t.digits}</Text>
+      {t.digits ? <Text style={{ fontSize: 22, lineHeight: 26, letterSpacing: 2, fontFamily: MONO, fontWeight: '900', color: hit ? look.ink : miss ? '#B9B0D0' : '#FFFFFF' }}>{t.digits}</Text>
         : <View style={{ flexDirection: 'row', gap: 4, height: 26, alignItems: 'center' }}>{[0, 1, 2].map(i => <View key={i} style={{ width: 13, height: 20, borderRadius: 4, backgroundColor: 'rgba(167,139,250,0.35)' }} />)}</View>}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+      {/* WEBAPP-UI-2 (operator's rule): a miss shows its number only, dim. The word stays for a screen reader. */}
+      {!miss ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
         {hit ? <MatchMark type={hit.match_type} size={10} color={look.ink} /> : null}
         <Text numberOfLines={1} style={{ fontSize: 10, fontWeight: '900', letterSpacing: 0.5, fontFamily: MONO, color: hit ? look.ink : '#D6CFEA' }}>{word.toUpperCase()}</Text>
-      </View>
+      </View> : null}
       {triple ? <View style={{ position: 'absolute', top: 3, right: 3 }}><TripleMark size={12} color={hit ? look.ink : ember} /></View> : null}
     </View>
   );
@@ -142,7 +144,6 @@ export function SawWeek({ days, today, rows, now }: { days: readonly string[]; t
       <Text accessibilityRole="header" aria-level={2} style={{ fontSize: 15, fontWeight: '900', color: colors.text }}>{run ? C.saw.week : C.saw.recent}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4 }}>
         {(['straight', 'box'] as const).map(t => <Key key={t} type={t} />)}
-        <Text style={{ fontSize: 11, color: colors.textSecondary }}>–  {C.saw.noMatch}</Text>
         {[...tripled.values()].some(x => x.size > 0) ? <TripleLegend label={TRIPLE_COPY.number} /> : null}
       </View>
       {days.map(date => (

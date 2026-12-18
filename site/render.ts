@@ -458,7 +458,7 @@ const CARD = {
   notYet: `Today's board posts at ${COPY.release} Eastern.`,
   notPosted: 'No board was posted today.',
   yesterday: "Yesterday's board, graded",
-  covered: 'Free members', noMatch: 'No match',
+  covered: 'Free members',
   setBefore: "Set {t} Eastern, before the day's draws.",
   set: 'Set {t} Eastern.',
   graded: 'Set {t} Eastern. Graded after the draws.', gradedOnly: 'Graded after the draws.',
@@ -469,7 +469,7 @@ const CARD = {
 function openTile(r: BoardRow, m: MatchRow | undefined, graded: boolean): string {
   const name = `Number posted ${ORD[r.rank - 1]}: ${spaced(r.posted_order)}${m ? `, ${m.match_type} match in ${streamLabel(m.jurisdiction)} ${m.session}` : graded ? ', no match' : ''}`;
   const cls = m ? (m.match_type === 'straight' ? ' st' : ' bx') : graded ? ' ms' : '';
-  const under = m ? labelOf(m) : graded ? CARD.noMatch : r.energy ? `Energy ${Math.round(r.energy)}` : '';
+  const under = m ? labelOf(m) : graded ? '' : r.energy ? `Energy ${Math.round(r.energy)}` : '';
   return `<div class="tl${cls}" role="img" aria-label="${esc(name)}"><i>#${r.rank}</i><b>${esc(r.posted_order)}</b><u>${under}</u></div>`;
 }
 /** A covered tile: three blank blocks, the lock and its label. No digit, blurred or otherwise, is in it. */

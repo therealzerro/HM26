@@ -44,7 +44,7 @@ import { PRO_BOARD_BRAND_LINE } from './pro-room-config';
 import { fetchTriple, installTripleFire, setFirePhase, removeTripleBand, installTripleFireModal, removeTripleFireModal } from './reel-triple';
 import { FIRE_PHASES, firePhaseAt, tripleTagValue, NO_TRIPLE, TRIPLE_RING } from './reel-triple-core';
 
-const BASE = 'http://localhost:8081';
+const BASE = process.env.REEL_APP_BASE ?? 'http://localhost:8081';
 const ARGS = positionals(process.argv.slice(2));
 const SCOPE = parseScopeFlag(process.argv);
 /**

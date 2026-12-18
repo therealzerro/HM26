@@ -182,6 +182,23 @@ export function readRecordStats(file: string): RecordStatsTags | null {
  * here because movflags is one combined option; splitting it across two flags
  * means the last one wins and the other is lost.
  */
+/** REEL-OPEN-1: the match the reel opens on: the first featured row (a straight before a box). A public body records only which of the two. */
+export const BEST_TAG = 'hm_best_match';
+export interface BestMatch { straight: boolean; number?: string; drawn?: string; state?: string; session?: string }
+export const bestTagArgs = (b: BestMatch | null, isPublic: boolean): string => {
+  if (!b) return '';
+  const v = [b.straight ? 'straight' : 'box', ...(isPublic ? [] : [b.number, b.drawn, b.state, b.session])].join('|');
+  return BEST_RE.test(v) ? ` -metadata ${BEST_TAG}="${v}"` : '';
+};
+const BEST_RE = /^(straight|box)(?:\|(\d{3})\|(\d{3})\|([A-Za-z.,]{2,12})\|(midday|evening))?$/;
+export function parseBest(v: string): BestMatch | null {
+  const m = v.match(BEST_RE);
+  return m ? { straight: m[1] === 'straight', number: m[2], drawn: m[3], state: m[4], session: m[5] } : null;
+}
+export function readBest(file: string): BestMatch | null {
+  try { return parseBest(execSync(`ffprobe -v error -show_entries format_tags=${BEST_TAG} -of default=nw=1:nk=1 "${file}"`).toString().trim()); } catch { return null; }
+}
+
 export function provenanceArgs(dateISO: string, redacted = false, isPublic = false, strikeAt: number | null = null, landed: { landed: number; total: number } | null = null, straightState: string | null = null, triple: string | null = null): string {
   return `-movflags +faststart+use_metadata_tags -metadata ${DATE_TAG}="${dateISO}"` +
     ` -metadata ${REDACT_TAG}="${redacted ? '1' : '0'}"` +

@@ -128,6 +128,13 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### REEL-OPEN-1 — EVERY REEL OPENS ON THE PAYOFF (Ledger 12/18 7:29, 7:31, 8:25 AM ET) — BUILT on branch `reel-open-1` (on top of `caption-fix-2`), not on `main`
+- **First frame:** board reels = the six-number board at today's redaction, with "Today's six. Posted before the draw." ("Today's six." alone unless the board was stored by 8:30 AM Eastern on its day). Verify reels = the day's best match, straight before box (`hm_best_match`, written by the renderer; the public cut shows no number and no state). Record reel = the finished 30-day strip. No presenter clip, title card, stinger or chip.
+- **The ask,** from 2.5 s to the web app beat: "Free at hitmasterzk.com"; Pro reels "Your Pro is on in the app: app.hitmasterzk.com", and the sign-in line under the Pro closing card's headline. It replaces the "WEB APP OPEN" plate.
+- **Sound:** the narration track starts at 0.0 s. The board is held as long as the voice used to lead it, so no word is lost.
+- **Also:** "PRO ROOM ONLY · EVERY MORNING" is off the Pro stamp (date, board and brand stay).
+- **Switch:** `REEL_OPEN_V2` (default on; `REEL_OPEN_V2=0` = the old openings). A verify body that cannot name its match opens the old way. `REEL_APP_BASE` points the two body renderers at another copy of the app. Code: `scripts/reel-open.ts`; tests `__tests__/reelOpen1.test.ts`.
+
 ### CAPTION-FIX-2 — REEL CAPTIONS REWRITTEN (Ledger 12/18 7:40 AM ET) — BUILT on branch `caption-fix-2`, not on `main`
 - **Live rows, 2026-12-18 about 8 AM ET, his yes in the session:** `marketing_reels.caption` replaced on nine rows (seven of 12/18; `verify` and `verify_public` of 12/17). No other column. Today only, the three Pro captions end with the site's address, not the app's: the published Admin's lint blocks the app address and would have disabled their send buttons.
 - **Closing line gone:** "The free week closes ..." is no longer written by any caption, brief or Buffer text; `brandLint` rule `no-week-closes` blocks it at every tier; `stripWebApp` still clears it from old saved captions. Until Admin is published, its Buffer rows and brief text still add it.

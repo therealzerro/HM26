@@ -140,6 +140,7 @@ ${[0, 2, 4].map(r => `<tr>${tile(i.numbers[r], r)}${tile(i.numbers[r + 1], r + 1
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(subject)}</title></head>
 <body style="margin:0;padding:0;background:${PAPER};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(preheader)}</div>
+<div aria-hidden="true" style="display:none;max-height:0;overflow:hidden;opacity:0;">${'&#847;&zwnj;&nbsp;'.repeat(120)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAPER};"><tr><td align="center" style="padding:0 12px 24px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
 <tr><td style="padding:20px 4px 12px;${font};font-size:17px;font-weight:700;color:${INK};">HitMaster ZK6</td></tr>

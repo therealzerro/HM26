@@ -26,8 +26,8 @@ it('no code file spells a sender: the constants file is the only place', () => {
 });
 it('both sign-in emails: the button to our own return page (8c: no sign-in on open), the site in the foot, one hosted mark, nothing else', () => {
   const words: Record<string, string[]> = {
-    signup: ['<title>Welcome to HitMaster: confirm your email</title>', 'Tap below to finish your free account.</div>', '>Welcome to HitMaster</h1>', "Tap below to finish your free account. Then: today's six, every state's results, and your own record.", '>Confirm and sign me in</a>', '>New account</td>'],
-    signin: ['<title>Your HitMaster sign-in link</title>', 'One tap and you are in.</div>', '>Sign in to HitMaster</h1>', 'Welcome back. Tap the button on the phone or computer where you want to sign in.', '>Sign me in</a>', '>Sign in</td>'],
+    signup: ['<title>Welcome to HitMaster: confirm your email</title>', 'Confirm your email and your HitMaster account is ready.</div>', '>Welcome to HitMaster</h1>', "Tap below to finish your free account. Then: today's six, every state's results, and your own record.", '>Confirm and sign me in</a>', '>New account</td>'],
+    signin: ['<title>Your HitMaster sign-in link</title>', 'One tap and you\'re in. The link works once.</div>', '>Sign in to HitMaster</h1>', 'Welcome back. Tap the button on the phone or computer where you want to sign in.', '>Sign me in</a>', '>Sign in</td>'],
   };
   for (const [f, lines] of Object.entries(words)) {
     const t = read(`docs/${f}_email_template.html`);

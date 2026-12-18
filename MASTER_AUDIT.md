@@ -195,6 +195,10 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### SYSMAIL-PREVIEW-1 — THE SIGN-IN EMAILS' INBOX PREVIEW (Ledger 12/18 5:10 and 5:12 PM ET) — BUILT 2026-12-18 on `sysmail-preview-1`; the two templates wait on the operator's paste
+
+`[https://` in the preview was the header LOGO: the mail relay adds a text part and writes a picture as its address in brackets (the sign-in service sends HTML only). Both templates: set line first, 120 blanks, logo moved to the foot, no link before the first paragraph. The console's sign-in email is the same "Magic link" template, so it needs no change of its own. Test `__tests__/sysmailPreview.test.ts` also fails if a new place starts sending email. List, cause and paste steps: `docs/SYSMAIL_PREVIEW_1.md`.
+
 ### L1-CONSENT-1 — L1 SKIPS PEOPLE WHO ONLY ASKED TO BE TOLD WHEN THE DAILY EMAIL STARTS (Ledger 12/18 5:00 PM ET) — BUILT 2026-12-18 on `l1-consent-1`; `list-mail` not deployed
 
 `mayMail` let a 'notice' consent (the three 2026-12-17a sentences) receive L1 as its one email. L1 goes once and no daily series follows, so that is not the email the sentence named. New `DAILY_STARTED = false` in `lib/listMail.ts`: that group gets no list email until a daily series is approved or the person picks on the settings page. The 2026-12-15 sentences promise a daily email and cover L1. Sentences, dates and unpublished drafts: `docs/L1_CONSENT_1.md`. OPEN: the live privacy text says "No email is sent yet", untrue from the first L1; the `LIST_MAIL_LIVE` drafts are out of date (sender, link tag) and must not be switched on as they are.

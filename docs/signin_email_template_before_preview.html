@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="supported-color-schemes" content="light dark">
+    <title>Your HitMaster sign-in link</title>
+    <style>
+      :root { color-scheme: light dark; supported-color-schemes: light dark; }
+      @media (prefers-color-scheme: dark) {
+        .bg { background: #0a0a14 !important; }
+        .card { background: #141228 !important; }
+        .ink { color: #f4f2ff !important; }
+        .dim { color: #c9c5e6 !important; }
+      }
+    </style>
+  </head>
+  <body class="bg" style="margin:0;padding:0;background:#f6f5fb;">
+    <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#f6f5fb;">One tap and you are in.</div>
+    <table role="presentation" class="bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f6f5fb;">
+      <tr>
+        <td align="center" style="padding:24px 12px;">
+          <table role="presentation" class="card" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;">
+            <tr>
+              <td bgcolor="#15132e" style="background:#15132e;padding:18px 24px;border-bottom:4px solid #b9a6ff;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td width="40" style="padding-right:10px;"><img src="https://hitmasterzk.com/anchor.jpg" width="40" height="40" alt="ZK6" style="display:block;border:0;border-radius:20px;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#ffffff;"></td>
+                    <td style="font-family:Arial,Helvetica,sans-serif;font-size:19px;line-height:24px;font-weight:bold;color:#ffffff;">HitMaster ZK6<br><span style="font-size:12px;line-height:18px;font-weight:normal;white-space:nowrap;color:#c9c5e6;">On the record since Apr 9, 2026</span></td>
+                    <td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:18px;font-weight:bold;color:#b9a6ff;white-space:nowrap;">Sign in</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td class="ink" style="padding:28px 24px 8px 24px;font-family:Arial,Helvetica,sans-serif;color:#1a1730;font-size:17px;line-height:26px;">
+                <h1 class="ink" style="margin:0 0 12px 0;font-size:26px;line-height:32px;font-weight:bold;color:#1a1730;">Sign in to HitMaster</h1>
+                <p style="margin:0 0 24px 0;">Welcome back. Tap the button on the phone or computer where you want to sign in.</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td align="center" bgcolor="#fbbf24" style="background:#fbbf24;border-radius:10px;mso-padding-alt:16px 30px;"><a href="{{ .RedirectTo }}#token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;padding:16px 30px;font-family:Arial,Helvetica,sans-serif;font-size:18px;line-height:22px;font-weight:bold;color:#15132e;text-decoration:none;">Sign me in</a></td>
+                  </tr>
+                </table>
+                <p style="margin:24px 0 24px 0;">Or type this code: <strong style="font-size:20px;letter-spacing:2px;">{{ .Token }}</strong></p>
+              </td>
+            </tr>
+            <tr>
+              <td class="dim" style="padding:16px 24px 24px 24px;border-top:1px solid #8d88b0;font-family:Arial,Helvetica,sans-serif;color:#5b5870;font-size:14px;line-height:21px;">
+                <p style="margin:0 0 8px 0;">You asked for this at <a class="ink" href="https://hitmasterzk.com" style="color:#1a1730;">hitmasterzk.com</a>. If it wasn't you, ignore this email and nothing happens.</p>
+                <p style="margin:0;">Need help? Email zerro@hitmasterzk.com<br>HitMaster ZK6. 18+ only.</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

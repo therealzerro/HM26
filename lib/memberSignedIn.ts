@@ -13,8 +13,8 @@ export async function finishSignIn(s: MemberSession, claim: string | null, live:
   forgetAsked(); // MAIL-DELAY-1: signed in, so the address kept for a new link is not needed
   markSeen(); // this browser has an account now: the sign-in page opens on "Sign in" next time
   if (claim) { if (live()) router.replace(`/claim?k=${claim}` as never); return; }
-  // P5.1: no state chosen yet = the first sign-in. Pick one, then Home. A failed look never holds up the sign-in.
-  if (WEB_MEMBER && (await getHomeStream(s).catch(() => 'unknown')) === null) { takeNext(); if (live()) router.replace('/my-account?first=1' as never); return; }
+  // P5.1: no state chosen yet = the first sign-in. Pick one, then the page the visitor came for (kept for MemberAccount), else Home. A failed look never holds up the sign-in.
+  if (WEB_MEMBER && (await getHomeStream(s).catch(() => 'unknown')) === null) { if (live()) router.replace('/my-account?first=1' as never); return; }
   // M5: in the member build, back to the address the visitor asked for, else home.
   if (live()) router.replace((WEB_MEMBER ? takeNext() ?? MEMBER_HOME : '/my-account') as never);
 }

@@ -10,7 +10,7 @@ import { MEMBER_COPY } from '@/constants/memberCopy';
 import { LINK, MemberPage, m } from '@/components/member/MemberPage';
 import { claimByLink, getHomeStream, getSession } from '@/lib/memberAuth';
 import { getAccess } from '@/lib/memberData';
-import { MEMBER_HOME } from '@/lib/webMember';
+import { MEMBER_HOME, takeNext } from '@/lib/webMember';
 
 const C = MEMBER_COPY.claimPage;
 export default function MemberClaim() {
@@ -24,6 +24,7 @@ export default function MemberClaim() {
   const open = async () => {
     const s = await getSession().catch(() => null);
     const first = s ? (await getHomeStream(s).catch(() => 'unknown')) === null : false;
+    takeNext();   // the address kept was this page: the state pick goes on to Home, not back here
     router.replace((first ? '/my-account?first=1' : MEMBER_HOME) as never);
   };
   useEffect(() => {

@@ -35,7 +35,7 @@ import { theme } from '@/constants/theme';
 import { useTheme, type ColorTokens, type ShadowTokens, type ThemeMode } from '@/lib/theme';
 import { MEMBER_COPY as M } from '@/constants/memberCopy';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { MEMBER_HOME } from '@/lib/webMember';
+import { MEMBER_HOME, takeNext } from '@/lib/webMember';
 import { ACCOUNT_EXTRA_COPY as A } from '@/constants/memberAccountCopy';
 import { SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
 import { go } from '@/components/member/parts';
@@ -108,7 +108,7 @@ export default function MemberAccount() {
   const save = async () => {
     if (!session || !choice || busy) return;
     setBusy(true); setErr(null);
-    try { await setHomeStream(session, choice, CODES); void countEvent('state_picked'); if (first === '1') { router.replace(MEMBER_HOME as never); return; } setHome(choice); setPicking(false); } catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
+    try { await setHomeStream(session, choice, CODES); void countEvent('state_picked'); if (first === '1') { router.replace((takeNext() ?? MEMBER_HOME) as never); return; } setHome(choice); setPicking(false); } catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
   };
   const preview = async (toPro: boolean) => {
     if (!session || busy || !op || op.pro === toPro) return;

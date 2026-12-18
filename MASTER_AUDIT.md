@@ -128,6 +128,11 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### WEBAPP-UI-1, Ledger's two changes (12/18 7:15 AM ET) — BUILT on `webapp-ui-1`, not on `main`, not published
+- **Stamps cover nothing.** In the web app the Grid stamp is a row of the tile, no longer laid over it. On a short phone screen it becomes a small stamp beside the digits (tap the tile for where it landed). Under about 600 px of height the grid scrolls; before, the tiles overlapped. The phone app and the export posters keep their centred stamp.
+- **The page link survives the state pick.** A first-time member who came from a page link picks a state and then gets that page; with no link, Home. The claim page drops its own address, so the pick never loops back.
+- **Measured:** `scripts/slates-shots.ts` now fails if a stamp touches any digit or label, and takes `HEIGHTS`. `scripts/tap-check.ts` has two new ways.
+
 ### WEBAPP-UI-1 — SLATES NUMBERS, MY NUMBERS, WHERE A SIGN-IN LANDS (Ledger 12/18 1:00 AM) — BUILT 2026-12-18 ON BRANCH `webapp-ui-1`, NOT ON MAIN, NOT PUBLISHED
 - **Note 1, cause:** in List the number was drawn at a fixed 26 px on one line; the phone app shrinks it to fit, a browser does not, so in a narrow column the last digit became "…". Reproduced at about 320 px and below; at 360 to 430 nothing was cut before the fix, and Grid never was. **Fix:** the number is sized to its measured room (`fitDigits`, 26 down to 15). Under 380 px the List/Grid switch takes its own line. The NO MATCH stamp is gone from the board cards; a miss shows nothing. Check: `scripts/slates-shots.ts`.
 - **Note 2:** Number Book and My plays are one tab, My Numbers: Your week, Playing, Tracking, Saved, one "Add a number" button (then play, track or save). The whole log is under "All plays". Same stores, no migration, nothing moved. `/my-plays` sends to `/numbers`. Meters read `constants/ladder.ts`. Check: `scripts/mynumbers-shots.ts`.

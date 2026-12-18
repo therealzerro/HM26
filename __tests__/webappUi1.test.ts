@@ -2,6 +2,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { fitDigits } from '@/components/PickCard';
+import { stampRoom } from '@/components/SlatePosterCard';
 import { HOME_COPY } from '@/constants/memberHomeCopy';
 import { LADDER } from '@/constants/ladder';
 
@@ -17,6 +18,16 @@ describe('note 1: Slates', () => {
   it('a miss shows no stamp on either card', () => {
     for (const f of ['components/PickCard.tsx', 'components/SlatePosterCard.tsx']) expect([f, />NO MATCH</.test(read(f))]).toEqual([f, false]);
   });
+});
+
+describe('no stamp covers a digit or a label (Ledger 12/18 7:15 AM)', () => {
+  const card = read('components/SlatePosterCard.tsx');
+  it('the web app stamp is a row of the tile, never an overlay; the phone app keeps its own', () => {
+    expect(card).not.toContain('hitStampWrapMember');
+    expect(card).toContain('!WEB_MEMBER ? <View pointerEvents="none" style={gt.hitStampWrap}>');
+    expect(card).toContain("stampRow: { flex: 1, alignItems: 'center', justifyContent: 'center' }");
+  });
+  it('a short tile gets the small stamp', () => { expect([0, 171, 168, 167, 124, 110].map(stampRoom)).toEqual([null, 'full', 'full', 'line', 'line', 'small']); });
 });
 
 describe('note 2: one tab, My Numbers', () => {
@@ -42,6 +53,10 @@ describe('note 2: one tab, My Numbers', () => {
 });
 
 describe('note 3: where a sign-in lands', () => {
+  it('a first-time member keeps the page link through the state pick', () => {
+    expect(read('lib/memberSignedIn.ts')).not.toMatch(/=== null\) \{ takeNext/);
+    expect(read('components/member/MemberAccount.tsx')).toContain("if (first === '1') { router.replace((takeNext() ?? MEMBER_HOME) as never); return; }");
+  });
   it('a sign-in page opened with no address asked for forgets an older one; a used link keeps it', () => {
     expect(read('app/sign-in.tsx')).toContain("(typeof next === 'string' || !again)) rememberNext(typeof next === 'string' ? next : null)");
   });

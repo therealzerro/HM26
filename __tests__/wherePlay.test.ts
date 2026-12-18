@@ -94,7 +94,7 @@ describe('Where to play: storage and the console', () => {
     expect(f).toContain("where_play_set: wherePlaySet,");
   });
   it('the console: a HOW TO PLAY tab, every save needs a reason and leaves a log row; a bad link is refused', async () => {
-    expect(COPY.tabs.howto).toBe('HOW TO PLAY');
+    expect(COPY.sections.howto).toBe('How to play');   // CONSOLE-3: a section of Results
     expect(COPY.log.action.where_to_play_changed).toBeTruthy();
     const api = sampleApi(Date.parse('2026-12-17T15:00:00Z'));
     expect(await api.wherePlay()).toMatchObject({ url: null, on: false, paid: false, words: 'Where to play online' });

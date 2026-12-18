@@ -128,6 +128,21 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### CONSOLE-3 — THE CONSOLE REDESIGN (Ledger 12/17 9:45 PM and 9:50 PM) — BUILT 2026-12-18 on `console-3`, not on `main`, nothing published
+
+Layout and looks only. No action, server check, second step or fresh-code rule changed; the shell calls the server for nothing (held by test).
+
+- **Five areas for eleven tabs** (`console/areas.ts`): Today · Members (Members, Requests, Pro, Roster) · Results (Import, How to play) · Growth (Counts, Email list) · Settings (Switches, Payments, Log, Session). A bar at the bottom of a phone, a rail on the left from 820 px. An area's sections are one short row, never a scrolling strip. `MOVED` lists old place → new place; a test holds that nothing is missing.
+- **Changed from Ledger's proposal, and why:** (1) *Invites* is a counts table with no action, so it sits in Growth, Counts with the other counts, not in Members. (2) The old MEMBERS tab was the member list plus nine count panels; the list now opens alone and at once, and the panels are Growth, Counts. (3) The one-address list check moved to Growth, Email list. (4) The two sign-out buttons left the header for Settings, Session, to make room for the search box on a phone. All four LEDGER CHECK.
+- **Fast paths on Today:** under the answer, a button for each thing waiting (requests, Pro claims, unfinished sign-ins) with its count, and Import results always. They only move; no call. The older "no control but Refresh" test now allows them and holds that they call nothing.
+- **Find a member from any screen:** a box in the header hands its words to the member list.
+- **One pattern per kind:** a list is cards when its panel is under 760 px and a table when wider (the panel is measured, so the rail never squeezes a table). A member's page: who, facts, what you can do, the record, and last a red boxed section with Block and Delete. A question opens beside the button that asked it. Every confirm is the same box; red-edged when it removes or blocks. Empty states say what would appear.
+- **The sheet** (`console/console.css`, rewritten): four type sizes (13, 16, 20, 28) and no other; every button and field at least 44 px; amber is the one accent for "needs you"; teal is the operator's colour (band, chosen place, main button); red only on what removes or blocks.
+- **Measured** (`scripts/console3-shots.ts`, sample build, 17 screens at 390, 820 and 1280, Chrome and Safari's engine): sideways overflow 0, tap targets under 44 px 0, fields under 16 px 0, scrolling strips 0, page faults 0, zoom after focusing every import field 1.0, text sizes in use 13/16/20/28. The older walk (`console-shots.ts`, 105 screens, every action) passes through the new layout with no finding. `session-check` ALL PASS in both engines.
+- **Part D, Google Analytics in the console:** plan only, `docs/plans/CONSOLE3_ANALYTICS.md`. Recommends a link out with our own counts now, the read API through a server function when the operator makes the credential himself; an embedded report is not recommended (it would open the console to outside frames).
+- **Known limits:** the list-as-cards switch needs a browser from 2023 or later; an older one shows the table with sideways scroll inside its box. Branch `mail-2` adds a panel to the Email list section and will need a small merge.
+- Tests `__tests__/console3.test.ts` 10. Pictures `docs/console3/after/`.
+
 ### MKT-15 P2 RELABEL — ✅ BUILT 2026-07-30 as MKT-30 (`--redact --relabel`); spec below kept for the record
 
 **Written as a spec rather than started, because the relabel needs a full `--redact --relabel` capture with frames inspected to verify, and isolation testing on `/explore` produced two false passes during the redaction work.** The traps below cost six attempts to find; they are recorded so the next pass does not re-pay for them.

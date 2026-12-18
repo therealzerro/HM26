@@ -4,6 +4,7 @@
  * Where to play rules from constants/wherePlay.ts); and the member build cannot import this folder (metro stops it).
  * Every text goes on the page through textContent: nothing a member typed is ever read as markup.
  */
+import { AREAS, areaOf, type Area, type Section } from './areas';
 import MARK from './mark.webp';
 import { BOT_CHECK_ELEMENT_ID, loadBotCheck } from '../lib/botCheck';
 import { FB_SITE_LINK_LIVE, JOIN_HOST, JOIN_LINK_LIVE } from '../constants/searchSite';
@@ -124,13 +125,17 @@ async function load<T>(get: () => Promise<T>, host: HTMLElement, onClosed: () =>
   }
 }
 
-async function membersTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void, nav: Nav, arg?: NavArg): Promise<void> {
+/** CONSOLE-3: Members is the list and a member's page, and nothing else: it opens at once, with no count to wait for. */
+async function membersTab(api: ConsoleApi, host: HTMLElement, _onClosed: () => void, nav: Nav, arg?: NavArg): Promise<void> {
+  host.replaceChildren(peoplePart(api, nav, arg));
+}
+
+/** CONSOLE-3: Growth, Counts. Every count panel that sat under the member list, unchanged. Counts only. */
+async function countsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
   const M = C.members;
   const got = await load(() => Promise.all([api.members('', 0), api.funnel(30), api.links(), api.boards(), api.plays(), api.invites()]), host, onClosed); if (!got) return;
   const [m, u, k, b, pl, iv] = got;
-  const people = peoplePart(api, nav, arg);
-  host.replaceChildren(people, listAddressPart(api),
-    h('section', null, h('h2', null, M.totals), h('p', { class: 'totals' }, total(m.total, M.total), total(m.free, M.free), total(m.pro, M.pro), total(m.active_7, M.active7), total(m.active_30, M.active30)),
+  host.replaceChildren(    h('section', null, h('h2', null, M.totals), h('p', { class: 'totals' }, total(m.total, M.total), total(m.free, M.free), total(m.pro, M.pro), total(m.active_7, M.active7), total(m.active_30, M.active30)),
       h('p', { class: 'fine' }, P.leftOut.replace('{n}', String(m.left_out))), h('p', { class: 'fine' }, M.neverOpened.replace('{n}', String(m.never_opened))), h('p', { class: 'fine' }, M.activeNote)),
     ((k ? h('section', null, h('h2', null, M.links.replace('{n}', String(k.today)).replace('{cap}', String(k.cap))), h('p', { class: 'fine' }, M.linksMore.replace('{n}', String(k.last_24h)).replace('{cap}', String(k.cap))))
       : h('section', null, h('p', { class: 'fine' }, M.linksOff)))) || '',
@@ -167,7 +172,7 @@ function proWeekCounts(api: ConsoleApi): HTMLElement {
 }
 
 /** Moving between tabs: a message opens its member, a member opens its message, and REQUESTS wears its count. */
-type NavArg = { member?: string; del?: boolean; message?: number };
+type NavArg = { member?: string; del?: boolean; message?: number; q?: string };
 interface Nav { go(tab: string, arg?: NavArg): void; unread(n: number): void }
 
 /** CONSOLE-2 part B. REQUESTS: the member app's Contact support messages, newest first. Done and Undo are logged by the server. The console sends no mail: replies are copied. */
@@ -209,7 +214,7 @@ type Ask = { title: string; help?: readonly string[]; extra?: HTMLElement[]; go:
 function confirmBox(a: Ask, close: () => void, done: (said: string) => void): HTMLElement {
   const said = h('p', { class: 'said', role: 'status' });
   const go = h('button', { type: 'submit', class: a.danger ? 'danger' : 'primary' }, a.go), no = button(P.cancel, close);
-  const f = h('form', { class: 'reason act' }, h('h4', null, a.title), ...(a.help ?? []).map(t => h('p', { class: 'fine' }, t)), ...(a.extra ?? []), h('div', { class: 'row' }, go, no), said);
+  const f = h('form', { class: 'reason act' + (a.danger ? ' danger' : '') }, h('h4', null, a.title), ...(a.help ?? []).map(t => h('p', { class: 'fine' }, t)), ...(a.extra ?? []), h('div', { class: 'row' }, go, no), said);
   f.addEventListener('submit', async ev => {
     ev.preventDefault();
     const bad = a.ready?.(); if (bad) { said.textContent = bad; return; }
@@ -228,7 +233,7 @@ function peoplePart(api: ConsoleApi, nav: Nav, arg?: NavArg): HTMLElement {
   const M = C.people, R = C.requests;
   const el = h('section', { class: 'people' }, h('h2', null, M.title), h('p', { class: 'fine' }, C.loading));
   const put = (...kids: (Kid | undefined)[]) => el.replaceChildren(...kids.filter((k): k is Node | string => !!k));
-  let q = '', filter: PeopleFilter = 'all', turn = 0;   // a slow answer never replaces a newer one
+  let q = arg?.q ?? '', filter: PeopleFilter = 'all', turn = 0;   // a slow answer never replaces a newer one
   const plan = (src: string | null | undefined) => (!src ? M.plan.free : src === 'trial' ? M.plan.trial : M.plan.pro);
   const fail = (e: unknown) => h('p', { class: 'said', role: 'alert' }, e instanceof Refused ? e.message : C.failed);
 
@@ -264,11 +269,11 @@ function peoplePart(api: ConsoleApi, nav: Nav, arg?: NavArg): HTMLElement {
     if (mine !== turn) return;
     const back = button(M.back, () => void list());
     if (!m || !m.found) { el.replaceChildren(h('h2', null, M.title), back, h('p', { class: 'empty', role: 'status' }, m ? R.notFound : R.off)); return; }
-    const id = m.account, email = m.email, slot = h('div', { class: 'slot' });
-    const close = () => slot.replaceChildren();
-    const ask = (a: Ask, done: (said: string) => void = said => void open(id, false, said)) => { slot.replaceChildren(confirmBox(a, close, done)); slot.scrollIntoView({ block: 'nearest' }); };
-    const withReason = (title: string, help: readonly string[], go: string, run: (why: string) => Promise<string>, danger = false, extra: HTMLElement[] = []) => {
-      const why = reasonField(M.delReason); ask({ title, help, extra: [...extra, why.el], go, danger, ready: () => needReason(why.i), run: () => run(why.i.value) }); };
+    // CONSOLE-3: the question opens beside the button that asked it: under the actions, under the Pro record, or inside the boxed last section.
+    const id = m.account, email = m.email, slot = h('div', { class: 'slot' }), pslot = h('div', { class: 'slot' }), dslot = h('div', { class: 'slot' });
+    const ask = (a: Ask, done: (said: string) => void = said => void open(id, false, said), where: HTMLElement = slot) => { where.replaceChildren(confirmBox(a, () => where.replaceChildren(), done)); where.scrollIntoView({ block: 'nearest' }); };
+    const withReason = (title: string, help: readonly string[], go: string, run: (why: string) => Promise<string>, danger = false, extra: HTMLElement[] = [], where: HTMLElement = slot) => {
+      const why = reasonField(M.delReason); ask({ title, help, extra: [...extra, why.el], go, danger, ready: () => needReason(why.i), run: () => run(why.i.value) }, undefined, where); };
     const erase = () => {
       const e = field(M.delEmail, { type: 'email', autocomplete: 'off', required: '' }), why = reasonField(M.delReason), code = codeField();
       ask({ title: M.delTitle, help: M.delHelp, extra: [e.el, why.el, code.el], go: M.delGo, danger: true, busy: M.working, ready: () => needReason(why.i),
@@ -276,7 +281,7 @@ function peoplePart(api: ConsoleApi, nav: Nav, arg?: NavArg): HTMLElement {
           await api.freshCode(code.i.value);
           const r = await api.memberErase(id, e.i.value, why.i.value);
           return M.delDone.replace('{rows}', Object.entries(r.removed).filter(([, n]) => n > 0).map(([k, n]) => `${R.storedNames[k] ?? k} ${n}`).join(', ') || R.none);
-        } }, said => void list(0, said));
+        } }, said => void list(0, said), dslot);
     };
     const acts = m.internal ? h('p', { class: 'fine' }, M.internal) : h('div', { class: 'row acts' },
       button(M.link, () => ask({ title: M.linkAsk.replace('{email}', email), go: M.link, run: async () => { await api.memberLink(id); return M.linkSent.replace('{email}', email); } }), 'primary'),
@@ -285,23 +290,26 @@ function peoplePart(api: ConsoleApi, nav: Nav, arg?: NavArg): HTMLElement {
         const until = field(M.giveUntil, { type: 'date', required: '' }), kind = h('select', null, ...(Object.keys(M.kind) as ProKind[]).map(k => h('option', { value: k }, M.kind[k])));
         withReason(M.give, [M.giveHelp], M.give, async why => M.giveDone.replace('{date}', when((await api.memberProGive(id, until.i.value, kind.value as ProKind, why)).until)), false, [until.el, h('label', null, h('span', null, M.giveKind), kind)]);
       }),
-      button(M.out, () => withReason(M.out, [M.outHelp], M.out, async why => M.outDone.replace('{n}', String((await api.memberSignout(id, why)).sessions)))),
-      button(m.blocked ? M.unblock : M.block, () => withReason(m.blocked ? M.unblock : M.block, m.blocked ? [] : [M.blockHelp], m.blocked ? M.unblock : M.block, async why => ((await api.memberBlock(id, !m.blocked, why)).blocked ? M.blockDone : M.unblockDone), !m.blocked)),
-      button(M.del, erase, 'danger'));
+      button(M.out, () => withReason(M.out, [M.outHelp], M.out, async why => M.outDone.replace('{n}', String((await api.memberSignout(id, why)).sessions)))));
+    // The two that close a door or remove a member: last on the page, in their own box.
+    const zone = m.internal ? null : h('div', { class: 'zone' }, h('h4', null, M.zone), h('p', { class: 'fine' }, M.zoneNote), h('div', { class: 'row' },
+      button(m.blocked ? M.unblock : M.block, () => withReason(m.blocked ? M.unblock : M.block, m.blocked ? [] : [M.blockHelp], m.blocked ? M.unblock : M.block, async why => ((await api.memberBlock(id, !m.blocked, why)).blocked ? M.blockDone : M.unblockDone), !m.blocked, [], dslot), m.blocked ? '' : 'danger'),
+      button(M.del, erase, 'danger')), dslot);
     const fact = (k: string, v: string) => [h('dt', null, k), h('dd', null, v)];
     const live = (e: { status: string; expires_at: string | null }) => e.status === 'active' && (!e.expires_at || Date.parse(e.expires_at) > Date.now());
     put(h('h2', null, M.title), back, note && h('p', { class: 'said', role: 'status' }, note),
-      h('h3', null, email), h('p', { class: 'totals' }, h('span', null, h('b', null, m.internal ? R.tier.internal : plan(m.pro_source)), m.pro_source ? ' ' + (M.from[m.pro_source] ?? m.pro_source) : ''), m.blocked ? h('span', { class: 'bad' }, h('b', null, M.blocked)) : null),
+      h('div', { class: 'head' }, h('h3', null, email), h('span', { class: 'plan' }, h('b', null, m.internal ? R.tier.internal : plan(m.pro_source)), m.pro_source ? ' ' + (M.from[m.pro_source] ?? m.pro_source) : ''), m.blocked ? h('span', { class: 'bad' }, h('b', null, M.blocked)) : null),
       h('dl', { class: 'facts' }, ...fact(P.col.id, id), ...fact(M.facts.created, m.first_seen ? stamp(m.first_seen) : R.none), ...fact(M.facts.last, m.never || !m.last_sign_in ? M.neverIn : stamp(m.last_sign_in)), ...fact(M.facts.state, m.state ?? R.none), ...fact(M.facts.tag, m.source ?? R.none),
         ...fact(M.facts.plays, String(m.plays ?? 0)), ...fact(M.facts.tracked, String(m.stored.member_tracked ?? 0)), ...fact(M.facts.photo, m.photo ? M.yes : M.no)),
       m.pinned && h('p', { class: 'fine' }, M.facts.pin + '.'),
-      acts, slot,
+      h('h4', null, M.actions), acts, slot,
       h('h4', null, M.messages), m.messages?.length ? h('ul', null, ...m.messages.map(x => h('li', null, `${when(x.created_at)} · ${C.support.topic[x.topic] ?? x.topic} · ${x.status} `, button(M.see, () => nav.go('requests', { message: x.id }), 'link')))) : h('p', { class: 'empty' }, M.noMessages),
       h('h4', null, R.proHistory),
       table([R.proCol.source, R.proCol.status, R.proCol.starts, R.proCol.ends, ''], m.pro_history.map(e => [M.from[e.source] ?? e.source, e.status, e.starts_at ? when(e.starts_at) : '', when(e.expires_at),
-        e.id && !m.internal && live(e) ? button(M.end, () => withReason(M.end, [M.endHelp], M.end, async why => { await api.end(e.id!, why); return M.endDone; }, true)) : '']), R.noPro),
+        e.id && !m.internal && live(e) ? button(M.end, () => withReason(M.end, [M.endHelp], M.end, async why => { await api.end(e.id!, why); return M.endDone; }, true, [], pslot)) : '']), R.noPro), pslot,
       h('p', { class: 'fine' }, m.list ? R.onList.replace('{date}', when(m.list.joined)) + (m.list.unsubscribed_at ? R.unsubscribed.replace('{date}', when(m.list.unsubscribed_at)) : '') : R.offList),
-      h('h4', null, R.stored), h('ul', null, ...Object.entries(m.stored).filter(([, n]) => n > 0).map(([k, n]) => h('li', null, `${R.storedNames[k] ?? k}: ${n}`))));
+      h('h4', null, R.stored), h('ul', null, ...Object.entries(m.stored).filter(([, n]) => n > 0).map(([k, n]) => h('li', null, `${R.storedNames[k] ?? k}: ${n}`))),
+      zone);
     if (del && !m.internal) erase();
   };
   if (arg?.member) void open(arg.member, arg.del); else void list();
@@ -371,7 +379,7 @@ async function rosterTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
 async function listTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
   const L = C.list;
   const l = await load(() => api.list(), host, onClosed); if (!l) return;
-  host.replaceChildren(
+  host.replaceChildren(listAddressPart(api),
     h('section', null, h('h2', null, L.totals), h('p', { class: 'totals' }, total(l.on_list, L.onList), total(l.unsubscribed, L.unsubscribed), total(l.members, L.members), total(l.total, L.all)), h('p', { class: 'fine' }, L.note)),
     h('div', { class: 'grid' }, counts(L.byDay, l.by_day, L.none), counts(L.byStream, l.by_stream, L.none), counts(L.byPage, l.by_page, L.none), counts(L.byTag, l.by_tag, L.none)));
 }
@@ -465,7 +473,11 @@ async function todayTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
   if (!t) { host.replaceChildren(h('section', null, h('h2', null, T.title), h('p', { class: 'empty' }, T.off), again)); return; }
   const lines = todayLines(t, Date.now(), more), sum = todaySummary(lines);
   const faults = lastFaults(t);
-  host.replaceChildren(h('section', { class: 'today' }, h('h2', null, T.title), h('p', { class: 'answer ' + (sum.fine ? 'fine-day' : 'needs'), role: 'status' }, sum.said), more === undefined && h('p', { class: 'said' }, T.moreFailed),
+  // CONSOLE-3: what he does every day, one tap from the first screen. A path with nothing waiting is not shown; the import always is.
+  const path = (label: string, n: number | null, on: () => void) => { const b = button('', on, n ? 'need' : ''); b.replaceChildren(h('span', null, label), n ? h('span', { class: 'count' }, String(n)) : ''); return b; };
+  const fast = h('div', { class: 'fast' }, !!more?.unread && path(T.fast.requests, more.unread, () => nav.go('requests')), !!t.claims && path(T.fast.claims, t.claims, () => nav.go('pro')),
+    !!more?.waiting.length && path(T.fast.waiting, more.waiting.length, () => document.getElementById('waiting')?.scrollIntoView({ block: 'start' })), path(T.fast.import, null, () => nav.go('import')));
+  host.replaceChildren(h('section', { class: 'today' }, h('h2', null, T.title), h('p', { class: 'answer ' + (sum.fine ? 'fine-day' : 'needs'), role: 'status' }, sum.said), fast, more === undefined && h('p', { class: 'said' }, T.moreFailed),
     h('ul', { class: 'lines' }, ...lines.map(l => h('li', { class: 'line ' + l.state },
       h('span', { class: 'state' }, T.state[l.state]), h('span', { class: 'what' }, h('b', null, l.label), h('span', null, l.said))))),
     h('h2', null, T.lastFive),
@@ -484,7 +496,7 @@ function todayMoreParts(m: TodayMore, api: ConsoleApi, nav: Nav): HTMLElement[] 
     const ask = () => slot.replaceChildren(confirmBox({ title: T.sendAsk.replace('{email}', w.email), go: T.sendGo, run: async () => { await api.memberLink(w.account); return C.people.linkSent.replace('{email}', w.email); } }, rest, said => slot.replaceChildren(h('p', { class: 'said', role: 'status' }, said))));
     rest(); return slot;
   };
-  if (m.waiting.length) out.push(h('section', null, h('h2', null, T.waitingTitle), h('p', { class: 'fine' }, T.waitingHelp), table([K.email, K.at, K.typo, K.slow, ''], m.waiting.map(w => [button(w.email, () => nav.go('members', { member: w.account }), 'link'), todayStamp(w.sent_at), likelyTypo(w.email) ?? '', slowMail(w.email) ? h('b', null, SLOW_MAIL_MARK) : '', send(w)]), '')));
+  if (m.waiting.length) out.push(h('section', { id: 'waiting' }, h('h2', null, T.waitingTitle), h('p', { class: 'fine' }, T.waitingHelp), table([K.email, K.at, K.typo, K.slow, ''], m.waiting.map(w => [button(w.email, () => nav.go('members', { member: w.account }), 'link'), todayStamp(w.sent_at), likelyTypo(w.email) ?? '', slowMail(w.email) ? h('b', null, SLOW_MAIL_MARK) : '', send(w)]), '')));
   out.push(h('section', null, h('h2', null, T.countsTitle), h('p', { class: 'fine' }, T.countsHelp), h('table', { class: 'tight' },
     h('thead', null, h('tr', null, ...[T.countsCol.day, T.countsCol.made, T.countsCol.came, T.countsCol.week, T.countsCol.pro].map(x => h('th', { scope: 'col' }, x)))),
     h('tbody', null, line(T.countsTotal, { made: sum('made'), came: sum('came'), week: sum('week'), pro: sum('pro') }), ...m.counts.map(d => line(d.day.slice(5), d))))));
@@ -655,31 +667,66 @@ async function proWeekCard(api: ConsoleApi, again: () => void): Promise<HTMLElem
     h('p', { class: 'fine' }, W.reads), change, slot);
 }
 
-const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void, nav: Nav, arg?: NavArg) => Promise<void>> = { today: todayTab, requests: requestsTab, import: importTab, switches: switchesTab, pro: proTab, members: membersTab, roster: rosterTab, list: listTab, log: (a, b, c) => logTab(a, b, c), payments: paymentsTab, howto: howtoTab };
+const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void, nav: Nav, arg?: NavArg) => Promise<void>> = { today: todayTab, requests: requestsTab, import: importTab, switches: switchesTab, pro: proTab, members: membersTab, counts: countsTab, roster: rosterTab, list: listTab, log: (a, b, c) => logTab(a, b, c), payments: paymentsTab, howto: howtoTab };
+/** CONSOLE-3: the five places. Line pictures drawn here: the page may load no picture file but its own mark. */
+const ICON: Record<Area, string> = {
+  today: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+  members: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c0-3.3 3.6-5 8-5s8 1.7 8 5',
+  results: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3',
+  growth: 'M4 19h16M6 15l4-4 3 3 5-6',
+  settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+};
+const icon = (a: Area): SVGElement => {
+  const NS = 'http://www.w3.org/2000/svg', v = document.createElementNS(NS, 'svg'), d = document.createElementNS(NS, 'path');
+  v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); d.setAttribute('d', ICON[a]); v.append(d); return v;
+};
+
+/**
+ * CONSOLE-3: five areas in a bar at the bottom of a phone and a rail on the left from 820 px; an area's sections in one short row.
+ * Layout only: each section runs what its tab ran (TABS), and the second step, the fresh code and every server check are untouched.
+ */
 function shell(api: ConsoleApi, account: string, onSignOut: (everywhere: boolean) => void, onClosed: () => void): void {
-  let body = h('main', null);
-  const names = Object.keys(C.tabs) as (keyof typeof C.tabs)[];
-  const go = (k: string, arg?: NavArg) => {
-    tabs.forEach((t, i) => t.setAttribute('aria-selected', String(names[i] === k)));
-    tabs[names.indexOf(k as typeof names[number])]?.scrollIntoView({ block: 'nearest', inline: 'center' });
-    // A fresh panel each time, so a slow answer for one tab can never land in another.
-    const next = h('main', null); body.replaceWith(next); body = next;
-    void TABS[k](api, next, onClosed, nav, arg);
+  let body = h('main', null), at: Section = 'today', unread = 0;
+  const areas = Object.keys(AREAS) as Area[];
+  const title = h('h1', null, C.areas.today), seg = h('div', { class: 'seg', role: 'tablist' });
+  const badge = (n: number) => (n ? h('span', { class: 'count' }, String(n)) : '');
+  const q = h('input', { type: 'search', 'aria-label': C.seek.label, placeholder: C.seek.hint, autocomplete: 'off' });
+  const seek = h('form', { class: 'seek', role: 'search' }, q, h('button', { type: 'submit' }, C.seek.go));
+  seek.addEventListener('submit', ev => { ev.preventDefault(); const said = q.value.trim(); if (!said) return; q.value = ''; go('members', { q: said }); });
+  const place = areas.map(a => { const b = button('', () => go(AREAS[a][0])); return b; });
+  const paint = () => {
+    const a = areaOf(at), parts = AREAS[a] as readonly Section[];
+    place.forEach((b, i) => {
+      b.replaceChildren(icon(areas[i]), h('span', null, C.areas[areas[i]]), areas[i] === 'members' ? badge(unread) : '');
+      if (areas[i] === a) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    title.textContent = C.areas[a];
+    seek.hidden = at === 'members';   // the member list has the same box, with its filters
+    seg.hidden = parts.length < 2;
+    seg.replaceChildren(...parts.map(k => { const b = button('', () => go(k)); b.replaceChildren(C.sections[k], k === 'requests' ? badge(unread) : ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === at)); return b; }));
   };
-  const tabs = names.map(k => {
-    const b = button(C.tabs[k], () => go(k));
-    b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === 'today'));
-    return b;
-  });
-  const nav: Nav = { go, unread: n => { const b = tabs[names.indexOf('requests')]; b.replaceChildren(C.tabs.requests, n ? h('span', { class: 'count' }, String(n)) : ''); } };
+  const go = (k: string, arg?: NavArg) => {
+    at = k as Section; paint();
+    // A fresh panel each time, so a slow answer for one section can never land in another.
+    const next = h('main', null); body.replaceWith(next); body = next;
+    window.scrollTo(0, 0);
+    if (at === 'session') next.replaceChildren(session()); else void TABS[at](api, next, onClosed, nav, arg);
+  };
+  const nav: Nav = { go, unread: n => { unread = n; paint(); } };
   // CONSOLE-2 part B: who is signed in, and when the second step is asked again. Read from the token on this device; no call to the server.
   const left = h('span', { class: 'left' });
   const tick = () => { const ms = (api.codeUntil() ?? 0) - Date.now(), m = Math.floor(ms / 60000);
     left.textContent = api.codeUntil() === null ? '' : m < 1 ? C.gate.codeSoon : C.gate.codeIn.replace('{t}', C.gate.hm.replace('{h}', String(Math.floor(m / 60))).replace('{m}', String(m % 60))); };
   tick(); const timer = setInterval(() => { if (left.isConnected) tick(); else clearInterval(timer); }, 30_000);
   show(h('div', { class: 'opbar' }, h('b', null, C.gate.asOperator), h('span', { class: 'who' }, account), left), __SAMPLE__ && h('p', { class: 'sample', role: 'note' }, C.sample),
-    h('header', null, h('h1', null, C.title), button(C.gate.signOut, () => onSignOut(false)), button(C.gate.signOutAll, () => onSignOut(true))),
-    h('nav', { role: 'tablist' }, ...tabs), body);
+    h('div', { class: 'frame' },
+      h('div', { class: 'rail' }, h('p', { class: 'brand' }, C.title), h('nav', { class: 'areas', 'aria-label': C.areasLabel }, ...place)),
+      h('div', { class: 'page' }, h('header', null, title, seek), seg, body)));
+  /** Settings, Session: the two sign-out buttons that sat in the header, with who is signed in and when the next code is asked. */
+  const session = () => h('section', { class: 'session' }, h('h2', null, C.session.title),
+    h('dl', { class: 'facts' }, h('dt', null, C.session.who), h('dd', null, account), h('dt', null, C.session.code), h('dd', null, left.textContent || C.session.noCode)),
+    h('div', { class: 'row' }, button(C.gate.signOut, () => onSignOut(false)), button(C.gate.signOutAll, () => onSignOut(true))), h('p', { class: 'fine' }, C.session.note));
+  paint();
   void todayTab(api, body, onClosed, nav);
 }
 

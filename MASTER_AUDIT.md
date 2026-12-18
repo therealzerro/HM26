@@ -181,6 +181,11 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### LINK-24H — SIGN-IN LINKS LAST 24 HOURS (operator's setting, 12/18 1:11 PM ET) — code side BUILT on `link-24h`, not on `main`
+- No member screen and neither current sign-in email names a link's life. Two old templates and two check lists did; changed.
+- **Found:** the address kept for the one-tap "Email me a new link" was forgotten after 24 hours, the same moment the link now expires. Kept 72 hours (`lib/webMember.ts` ASKED_MS).
+- Not changed: the console's unfinished sign-ins (by day, and 7 days for deleting) assume no link life; "or within the hour" in the console is about a signed-in session.
+
 ### WEBAPP-UI-2 — NO WORDS ON A MISS, AND "LAST WEEK" (Ledger 12/18 11:20 AM ET) — BUILT on `webapp-ui-2`, not on `main`, not published
 - **A missed number shows its digits only, dim.** Removed "NO MATCH" from: the graded boards on Home, the Pro sheet, the match sheet and their seven-day key (`ProSaw.tsx`); the share picture (`lib/boardImage.ts`); a logged play (`MemberPlays.tsx`); the record's day row, now a dash (`MemberRecord.tsx`); the site's board tile (`site/render.ts`). A screen reader still hears "no match" on a tile.
 - **Kept:** sentences that explain an empty screen ("No match on this day."), the site's state list line and how-it-works text, the emails, operator screens, the reel's verify board (`render-verify-slate.ts`).

@@ -96,7 +96,7 @@ Build pieces 1–6 now as files. Publish after the operator's first "a sign-in l
 - The button and the typed code spend the same secret: using one cancels the other.
 - The code must leave the address bar as soon as the page has read it, as the session does now.
 - What the service puts in `RedirectTo` when the return page is not on its allow-list.
-- Typed codes can be guessed at. The service allows 30 checks per 5 minutes per network address, and a code lasts an hour. Eight digits instead of six is a setting, if Ledger wants more margin.
+- Typed codes can be guessed at. The service allows 30 checks per 5 minutes per network address, and a code lasts 24 hours (since 2026-12-18; it was an hour). Eight digits instead of six is a setting, if Ledger wants more margin.
 
 **Words needed from Ledger**
 

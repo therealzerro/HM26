@@ -25,7 +25,7 @@ Use an address that was **never** verified at Amazon, and not a Microsoft 365 on
 | 2 | Before tapping, hold the button and read the address | It starts with the project's own `supabase.co` address, and there is no added logo, footer or unsubscribe line | Any other address = the provider is rewriting the link. **Stop: do not open sign-in to the public** |
 | 3 | Tap it | Signed in, Home opens | Note the line shown |
 | 4 | Tap the same link again | "That link has expired or was already used. Ask for a new one." | It worked twice = stop |
-| 5 | Ask for a new one, wait 65 minutes, tap | The same line as test 4 | Expiry is not one hour |
+| 5 | Ask for a new one, wait 25 hours, tap | The same line as test 4 | Expiry is not 24 hours (86400 seconds, set by the operator 2026-12-18; it was one hour) |
 | 6 | Ask in one browser, open in another | Signed in, in the browser that opened it | Note both browsers |
 | 7 | Write to `zerro@hitmasterzk.com` from that address | It reaches the mailbox | The help line in the email is wrong |
 

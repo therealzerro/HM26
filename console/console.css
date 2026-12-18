@@ -31,7 +31,7 @@ nav.areas button[aria-current=page]{color:var(--ink);box-shadow:inset 0 3px 0 va
 nav.areas svg{width:24px;height:24px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav.areas .count{position:absolute;top:5px;left:calc(50% + 6px)}
 .count{display:inline-block;min-width:22px;padding:1px 6px;border-radius:11px;background:var(--need);color:#1a1200;font-size:var(--t1);font-weight:800;letter-spacing:0;text-align:center}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;margin:0 0 4px;background:var(--card);border:1px solid var(--line);border-radius:12px;max-width:640px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:4px;padding:4px;margin:0 0 4px;background:var(--card);border:1px solid var(--line);border-radius:12px;max-width:640px}
 .seg button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:0 4px;border:0;background:none;color:var(--dim);font-size:var(--t1);font-weight:700}
 .seg button[aria-selected=true]{background:var(--raise);color:var(--ink);box-shadow:inset 0 -3px 0 var(--op)}
 main{min-height:60vh;container-type:inline-size}
@@ -116,6 +116,23 @@ table.tight{min-width:0;table-layout:fixed}table.tight thead{position:static;wid
 table.tight td,table.tight th{display:table-cell;padding:8px 4px;border-bottom:1px solid var(--line);min-width:0;white-space:normal;text-align:right;font-variant-numeric:tabular-nums}table.tight th:first-child{text-align:left}
 table.tight td:not([data-label]){padding-top:8px}
 
+table.tight.two th:first-child{width:70%}table.tight.auto{table-layout:auto}
+table.tight tbody th{color:var(--ink);font-weight:400;font-size:var(--t2)}
+
+/* CONSOLE-4 (Ledger 12/18 10:07 AM). Friction only: an address keeps to one line, the member list is half as long, and nothing is glued to the line above it. */
+@container (max-width:760px){
+td:has(>button.link:first-child){display:block;flex-basis:100%}td:has(>button.link:first-child)::before{content:none}
+.people .scroll tr{display:flex;flex-wrap:wrap;gap:0 20px;padding:4px 12px 8px}
+.people .scroll td{flex:0 1 auto;gap:8px}.people .scroll td[data-label]::before{flex:0 0 auto}
+.people .scroll td:has(>button.link:first-child),.people .scroll td:has(>.at),.people .scroll td:not([data-label]){flex:1 0 100%}
+}
+@container (min-width:700px){.fast{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.fine+button,.fine+form,.fine+label,.fine+table,.fine+.scroll,.fine+.switch,.fine+.row,.fine+p:not(.fine),form+button,table+.fine,section+.fine{margin-top:12px}
+form.seek button{flex:0 0 auto}
+form.import{display:flex;flex-direction:column;align-items:stretch;gap:12px}form.import label{flex:0 0 auto}form.import>button{align-self:flex-start}
+.answer-at{scroll-margin-top:12px}.answer-at:not(:empty){margin-top:16px}
+.msg .from{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}.msg .plan{color:var(--dim);font-size:var(--t1)}
+
 /* TODAY. One line per fact, its state first. */
 .today ul.lines{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:8px}
 .today li.line{display:grid;grid-template-columns:5.5em 1fr;gap:12px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:8px}
@@ -129,7 +146,7 @@ table.tight td:not([data-label]){padding-top:8px}
 .today .answer.fine-day{border-color:var(--ok)}
 .today ul.faults{padding-left:20px;overflow-wrap:anywhere}
 /* The fast paths: what he does every day, one tap from the first screen. */
-.fast{display:grid;grid-template-columns:repeat(auto-fit,minmax(152px,1fr));gap:8px;margin:0 0 16px}
+.fast{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}
 .fast button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:8px 12px;min-height:52px}
 .fast button.need{border-color:var(--need)}
 .send .said{min-height:0}

@@ -82,7 +82,11 @@ describe('where the tag is', () => {
   });
   it('never in the console: its build stops if the tag reaches it', () => {
     expect(read('console/build.ts')).toMatch(/'googletagmanager', 'google-analytics'/);
-    for (const f of fs.readdirSync(path.join(root, 'console')).filter(x => x.endsWith('.ts') && x !== 'build.ts')) expect([f, /analytics|googletag/i.test(read(`console/${f}`).replace(/cloudflare/gi, ''))]).toEqual([f, false]);
+    for (const f of fs.readdirSync(path.join(root, 'console')).filter(x => x.endsWith('.ts') && x !== 'build.ts')) {
+      // Growth, Visits (Ledger 12/18): one plain link out to the report and its label. Nothing else may carry the word, and no part of the tag at all.
+      const text = read(`console/${f}`).replace(/cloudflare/gi, '').replace("href: 'https://analytics.google.com/analytics/web/'", '').replace("open: 'Open Google Analytics'", '');
+      expect([f, /analytics|googletag|gtag|dataLayer|G-[A-Z0-9]{8,}/i.test(text)]).toEqual([f, false]);
+    }
   });
   it('one switch, the operator\'s: unset means no tag, on all three', () => {
     for (const f of ['site', 'join']) expect(read(`.github/workflows/${f}-deploy.yml`)).toContain('ANALYTICS_LIVE: ${{ vars.ANALYTICS_LIVE }}');

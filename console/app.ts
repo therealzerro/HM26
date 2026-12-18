@@ -39,6 +39,11 @@ const table = (head: string[], rows: Kid[][], empty: string) => rows.length === 
   h('thead', null, h('tr', null, ...head.map(t => h('th', { scope: 'col' }, t)))),
   h('tbody', null, ...rows.map(r => h('tr', null, ...r.map((c, i) => h('td', head[i] ? { 'data-label': head[i] } : null, c)))))));
 
+/** CONSOLE-4: a table of short counts stays a table on a phone: one line a row, the headings once. The words lead, the numbers sit right. */
+const tight = (head: string[], rows: string[][], empty: string) => rows.length === 0 ? h('p', { class: 'empty' }, empty) : h('table', { class: 'tight' + (head.length === 2 ? ' two' : ' auto') },
+  h('thead', null, h('tr', null, ...head.map(t => h('th', { scope: 'col' }, t)))),
+  h('tbody', null, ...rows.map(([name, ...cells]) => h('tr', null, h('th', { scope: 'row' }, name.replace(/^(\d\d)-(\d\d)$/, '$1\u2011$2')), ...cells.map(c => h('td', null, c))))));
+
 /** Every write asks for a reason first, in the page (no browser prompt), and says what it is about to do. */
 /** `fresh`: the actions that ask for a code typed for them (SESSION-1). The server refuses them without one. */
 function askReason(what: string, run: (reason: string) => Promise<unknown>, after: () => void, prefill = '', fresh?: ConsoleApi, typed?: { word: string; note: string }): HTMLElement {
@@ -141,20 +146,20 @@ async function countsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
     ((k ? h('section', null, h('h2', null, M.links.replace('{n}', String(k.today)).replace('{cap}', String(k.cap))), h('p', { class: 'fine' }, M.linksMore.replace('{n}', String(k.last_24h)).replace('{cap}', String(k.cap))))
       : h('section', null, h('p', { class: 'fine' }, M.linksOff)))) || '',
     ((u ? h('section', null, h('h2', null, M.funnel.replace('{n}', String(u.days))),
-      table([M.step, M.count], (Object.keys(M.steps) as (keyof typeof M.steps)[]).map(k => [M.steps[k], u[k].toLocaleString('en-US')]), ''),
+      tight([M.step, M.count], (Object.keys(M.steps) as (keyof typeof M.steps)[]).map(k => [M.steps[k], u[k].toLocaleString('en-US')]), ''),
       h('p', { class: 'fine' }, M.also.replace('{a}', String(u.numbers_saved)).replace('{b}', String(u.states_picked))), h('p', { class: 'fine' }, M.funnelNote),
-      h('h2', null, M.byOrigin), table([M.originCol.where, M.originCol.opens, M.originCol.facebook, M.originCol.site, M.originCol.claims],
+      h('h2', null, M.byOrigin), tight([M.originCol.where, M.originCol.opens, M.originCol.facebook, M.originCol.site, M.originCol.claims],
         u.by_origin.map(o => [M.origin[o.origin] ?? o.origin, String(o.opens), String(o.facebook), String(o.site), String(o.claims)]), C.list.none))
       : h('section', null, h('p', { class: 'fine' }, M.funnelOff)))) || '',
-    ((b ? h('section', null, h('h2', null, M.boards), table([M.boardsCol.kind, M.boardsCol.n], (['on_time', 'after_some', 'after_all'] as const).map(x => [M.boardsRow[x], b[x].toLocaleString('en-US')]), ''),
+    ((b ? h('section', null, h('h2', null, M.boards), tight([M.boardsCol.kind, M.boardsCol.n], (['on_time', 'after_some', 'after_all'] as const).map(x => [M.boardsRow[x], b[x].toLocaleString('en-US')]), ''),
       h('p', { class: 'fine' }, M.boardsMatches.replace('{a}', String(b.matches_on_time)).replace('{b}', String(b.straight_on_time)).replace('{c}', String(b.matches_late)).replace('{d}', String(b.straight_late))),
       h('p', { class: 'fine' }, M.boardsNote.replace('{from}', b.from).replace('{through}', b.through).replace('{n}', String(b.left_out))),
-      h('h2', null, M.boardsDay), table([M.boardsCol.day, M.boardsCol.on, M.boardsCol.late, M.boardsCol.mOn, M.boardsCol.mLate], b.by_day.map(x => [x.key, String(x.on_time), String(x.late), String(x.matches_on_time), String(x.matches_late)]), C.list.none))
+      h('h2', null, M.boardsDay), tight([M.boardsCol.day, M.boardsCol.on, M.boardsCol.late, M.boardsCol.mOn, M.boardsCol.mLate], b.by_day.map(x => [x.key.slice(5), String(x.on_time), String(x.late), String(x.matches_on_time), String(x.matches_late)]), C.list.none))
       : h('section', null, h('p', { class: 'fine' }, M.boardsOff)))) || '',
     ((pl ? h('section', null, h('h2', null, M.plays), h('p', { class: 'fine' }, M.playsNote.replace('{m}', String(pl.members)).replace('{s}', String(pl.sharing))),
-      table([M.playsCol.day, M.playsCol.logged, M.playsCol.matched, M.playsCol.straight], pl.by_day.filter(x => x.logged > 0).map(x => [x.key, String(x.logged), String(x.matched), String(x.straight)]), C.list.none))
+      tight([M.playsCol.day, M.playsCol.logged, M.playsCol.matched, M.playsCol.straight], pl.by_day.filter(x => x.logged > 0).map(x => [x.key.slice(5), String(x.logged), String(x.matched), String(x.straight)]), C.list.none))
       : h('section', null, h('p', { class: 'fine' }, M.playsOff)))) || '',
-    ((iv ? h('section', null, h('h2', null, M.invites), table([M.step, M.count], (Object.keys(M.invitesCol) as (keyof typeof M.invitesCol)[]).map(x => [M.invitesCol[x], iv[x].toLocaleString('en-US')]), ''), h('p', { class: 'fine' }, M.invitesNote))
+    ((iv ? h('section', null, h('h2', null, M.invites), tight([M.step, M.count], (Object.keys(M.invitesCol) as (keyof typeof M.invitesCol)[]).map(x => [M.invitesCol[x], iv[x].toLocaleString('en-US')]), ''), h('p', { class: 'fine' }, M.invitesNote))
       : h('section', null, h('p', { class: 'fine' }, M.invitesOff)))) || '',
     proWeekCounts(api),
     h('div', { class: 'grid' }, (k && counts(M.linksByDay, k.by_day, C.list.none)) || '', counts(M.byDay, m.by_day, C.list.none), counts(M.byStream, m.by_stream, C.list.none), counts(M.byTag, m.by_tag, C.list.none)));
@@ -183,7 +188,7 @@ function proWeekCounts(api: ConsoleApi): HTMLElement {
     if (!c) { box.replaceChildren(h('h2', null, W.countsTitle), h('p', { class: 'empty' }, W.off)); return; }
     box.replaceChildren(h('h2', null, W.countsTitle),
       h('p', { class: 'totals' }, W.totals.replace('{s}', String(c.started)).replace('{r}', String(c.running)).replace('{e}', String(c.ended)).replace('{p}', String(c.paid))),
-      table([W.col.day, W.col.started, W.col.ended, W.col.paid], c.by_day.map(d => [d.day, String(d.started), String(d.ended), String(d.paid)]), W.none));
+      tight([W.col.day, W.col.started, W.col.ended, W.col.paid], c.by_day.map(d => [d.day.slice(5), String(d.started), String(d.ended), String(d.paid)]), W.none));
   }).catch(() => box.replaceChildren(h('h2', null, W.countsTitle), h('p', { class: 'said' }, C.failed)));
   return box;
 }
@@ -206,7 +211,7 @@ async function requestsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => v
     const act = async (run: () => Promise<unknown>) => { said.textContent = ''; try { await run(); m.status = m.status === 'open' ? 'done' : 'open'; m.done_at = m.status === 'done' ? new Date().toISOString() : null; draw(); } catch (e) { said.textContent = e instanceof Refused ? e.message : C.failed; } };
     return h('article', { class: 'msg ' + m.status, id: 'message-' + m.id, tabindex: '-1' },
       h('p', { class: 'msg-top' }, h('b', null, S.topic[m.topic] ?? m.topic), h('span', { class: 'at' }, stamp(m.created_at)), h('span', { class: 'state' }, m.status === 'open' ? S.open : S.doneAt.replace('{date}', m.done_at ? when(m.done_at) : ''))),
-      h('p', null, button(m.email, () => nav.go('members', { member: m.account }), 'link'), plan(m) && ` · ${S.plan}: ${plan(m)}`),
+      h('p', { class: 'from' }, button(m.email, () => nav.go('members', { member: m.account }), 'link'), plan(m) && h('span', { class: 'plan' }, `${S.plan}: ${plan(m)}`)),
       h('p', { class: 'msg-body' }, m.body),
       h('div', { class: 'row' }, m.status === 'open' ? button(S.done, () => void act(() => api.supportDone(m.id)), 'primary') : button(S.undo, () => void act(() => api.supportUndo(m.id))),
         button(S.copyTo, () => copy(m.email)), m.topic === 'delete_account' && m.status === 'open' && button(M.del, () => nav.go('members', { member: m.account, del: true }), 'danger')),
@@ -495,7 +500,8 @@ async function todayTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
   const fast = h('div', { class: 'fast' }, !!more?.unread && path(T.fast.requests, more.unread, () => nav.go('requests')), !!t.claims && path(T.fast.claims, t.claims, () => nav.go('pro')),
     !!more?.waiting.length && path(T.fast.waiting, more.waiting.length, () => document.getElementById('waiting')?.scrollIntoView({ block: 'start' })), path(T.fast.import, null, () => nav.go('import')));
   host.replaceChildren(h('section', { class: 'today' }, h('h2', null, T.title), h('p', { class: 'answer ' + (sum.fine ? 'fine-day' : 'needs'), role: 'status' }, sum.said), fast, more === undefined && h('p', { class: 'said' }, T.moreFailed),
-    h('ul', { class: 'lines' }, ...lines.map(l => h('li', { class: 'line ' + l.state },
+    // CONSOLE-4: what needs him comes first; the rest keeps the ruled order (todayLines).
+    h('ul', { class: 'lines' }, ...[...lines.filter(l => l.state === 'check'), ...lines.filter(l => l.state !== 'check')].map(l => h('li', { class: 'line ' + l.state },
       h('span', { class: 'state' }, T.state[l.state]), h('span', { class: 'what' }, h('b', null, l.label), h('span', null, l.said))))),
     h('h2', null, T.lastFive),
     faults.length ? h('ul', { class: 'faults' }, ...faults.map(f => h('li', null, h('b', null, todayStamp(f.at)), ' ', faultWords(f)))) : h('p', { class: 'empty' }, T.noFaults),
@@ -533,7 +539,7 @@ async function importTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
   const date = field(I.date, { type: 'date', max: today });
   date.i.value = today;
   const ses = h('select', { 'aria-label': I.session }, h('option', { value: 'midday' }, I.midday), h('option', { value: 'evening' }, I.evening));
-  const out = h('div', { role: 'status' });
+  const out = h('div', { role: 'status', class: 'answer-at' });
   const form = h('form', { class: 'import' }, h('label', null, h('span', null, I.paste), text), date.el, h('label', null, h('span', null, I.session), ses),
     h('button', { type: 'submit', class: 'primary' }, I.preview));
   form.addEventListener('submit', async ev => {
@@ -549,16 +555,17 @@ async function importTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
     out.replaceChildren(
       h('p', null, h('b', null, I.summary.replace('{rows}', String(p.keep.length)).replace('{date}', p.draw.date).replace('{session}', S)
         .replace('{new}', String(p.newRows)).replace('{repeat}', String(p.repeatRows)).replace('{states}', String(p.byState.length)))),
-      h('h3', null, I.byState), table([I.col.state, I.col.rows, I.col.new, I.col.repeat], p.byState.map(r => [r.state, String(r.rows), String(r.new), String(r.repeat)]), I.none),
       list(I.missing.replace('{session}', S), p.missing.length ? [p.missing.join(', ')] : []),
       // IMPORT-INC-1: held rows are listed with the typo guard on or off (off, a conflict is still held).
       list(I.held, p.held.map(x => I.heldLine.replace('{state}', x.state).replace('{digits}', x.digits).replace('{detail}', x.detail))),
       p.guardOn ? '' : h('p', { class: 'said' }, I.guardOff),
+      writePart(p, got.v.write_on === true, got.v.rows.filter(r => r.session === session).length, S),
+      h('section', null, h('h3', null, I.byState), tight([I.col.state, I.col.rows, I.col.new, I.col.repeat], p.byState.map(r => [r.state, String(r.rows), String(r.new), String(r.repeat)]), I.none)),
       list(I.warnings, p.warnings),
       list(I.dropped, p.dropped),
       list(I.other, p.otherDraw.map(o => I.otherLine.replace('{date}', o.date).replace('{session}', o.session).replace('{rows}', String(o.rows)))),
-      list(I.pageOnly, p.pageOnly.map(o => I.pageLine.replace('{state}', o.state).replace('{rows}', String(o.rows)))),
-      writePart(p, got.v.write_on === true, got.v.rows.filter(r => r.session === session).length, S));
+      list(I.pageOnly, p.pageOnly.map(o => I.pageLine.replace('{state}', o.state).replace('{rows}', String(o.rows)))));
+    out.scrollIntoView({ block: 'start' });   // CONSOLE-4: the answer opens below the form; bring it to the top of the screen
   });
   // OPS-15 D2: one confirm with the count; a draw that already has rows needs "This is a correction" and a reason.
   const writePart = (p: ReturnType<typeof previewImport>, on: boolean, had: number, S: string): HTMLElement => {

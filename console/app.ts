@@ -4,6 +4,7 @@
  * Where to play rules from constants/wherePlay.ts); and the member build cannot import this folder (metro stops it).
  * Every text goes on the page through textContent: nothing a member typed is ever read as markup.
  */
+import { visitSteps } from './visits';
 import { AREAS, areaOf, type Area, type Section } from './areas';
 import MARK from './mark.webp';
 import { BOT_CHECK_ELEMENT_ID, loadBotCheck } from '../lib/botCheck';
@@ -157,6 +158,22 @@ async function countsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
       : h('section', null, h('p', { class: 'fine' }, M.invitesOff)))) || '',
     proWeekCounts(api),
     h('div', { class: 'grid' }, (k && counts(M.linksByDay, k.by_day, C.list.none)) || '', counts(M.byDay, m.by_day, C.list.none), counts(M.byStream, m.by_stream, C.list.none), counts(M.byTag, m.by_tag, C.list.none)));
+}
+
+/** CONSOLE-3 part D, way 3: Growth, Visits. One door to Google's report, then our own steps. Reads what Today reads; sends nothing to Google. */
+async function visitsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
+  const V = C.visits;
+  const got = await load(() => api.todayMore().then(m => ({ m })), host, onClosed); if (!got) return;
+  const days = got.m?.counts;
+  host.replaceChildren(
+    h('section', null, h('h2', null, V.report), h('p', { class: 'fine' }, V.reportHelp), h('p', null, h('a', { class: 'out', href: 'https://analytics.google.com/analytics/web/', target: '_blank', rel: 'noopener noreferrer' }, V.open))),
+    ...(days ? [
+      h('section', null, h('h2', null, V.steps.replace('{n}', String(days.length))), h('p', { class: 'fine' }, V.stepsHelp),
+        h('table', { class: 'tight' }, h('thead', null, h('tr', null, ...[V.col.step, V.col.n, V.col.share].map(x => h('th', { scope: 'col' }, x)))),
+          h('tbody', null, ...visitSteps(days).map(s => h('tr', null, h('th', { scope: 'row' }, V.step[s.key]), h('td', null, s.n.toLocaleString('en-US')), h('td', null, s.share))))),
+        h('p', { class: 'fine' }, V.proNote)),
+      h('section', null, h('h2', null, V.days), dayTable(days)),
+    ] : [h('section', null, h('p', { class: 'empty' }, V.off))]));
 }
 
 /** PRO-WEEK-1: Pro weeks started, ended, still running and become paid Pro (roster match), by day. Counts only. */
@@ -485,11 +502,18 @@ async function todayTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
     h('p', { class: 'fine' }, T.read.replace('{at}', todayStamp(t.read_at))), again), ...(more ? todayMoreParts(more, api, nav) : []));
 }
 
+/** Accounts by day of sign-up, the sum first: Today and Growth, Visits. */
+function dayTable(days: TodayMore['counts']): HTMLElement {
+  const T = C.today, sum = (k: 'made' | 'came' | 'week' | 'pro') => days.reduce((n, d) => n + d[k], 0);
+  const line = (a: string, d: { made: number; came: number; week: number; pro: number }) => h('tr', null, h('th', { scope: 'row' }, a), ...[d.made, d.came, d.week, d.pro].map(n => h('td', null, String(n))));
+  return h('table', { class: 'tight' },
+    h('thead', null, h('tr', null, ...[T.countsCol.day, T.countsCol.made, T.countsCol.came, T.countsCol.week, T.countsCol.pro].map(x => h('th', { scope: 'col' }, x)))),
+    h('tbody', null, line(T.countsTotal, { made: sum('made'), came: sum('came'), week: sum('week'), pro: sum('pro') }), ...days.map(d => line(d.day.slice(5), d))));
+}
+
 /** CONSOLE-2 part B: under the lines, the addresses to help and 14 days of counts. One action: a new sign-in link, asked first and logged by the server as on the member's page. */
 function todayMoreParts(m: TodayMore, api: ConsoleApi, nav: Nav): HTMLElement[] {
   const T = C.today, K = T.whoCol;
-  const sum = (k: 'made' | 'came' | 'week' | 'pro') => m.counts.reduce((n, d) => n + d[k], 0);
-  const line = (a: string, d: { made: number; came: number; week: number; pro: number }) => h('tr', null, h('th', { scope: 'row' }, a), ...[d.made, d.came, d.week, d.pro].map(n => h('td', null, String(n))));
   const out: HTMLElement[] = [];
   const send = (w: TodayMore['waiting'][number]) => {
     const slot = h('div', { class: 'send' }), rest = () => slot.replaceChildren(button(T.sendLink, ask));
@@ -497,9 +521,7 @@ function todayMoreParts(m: TodayMore, api: ConsoleApi, nav: Nav): HTMLElement[] 
     rest(); return slot;
   };
   if (m.waiting.length) out.push(h('section', { id: 'waiting' }, h('h2', null, T.waitingTitle), h('p', { class: 'fine' }, T.waitingHelp), table([K.email, K.at, K.typo, K.slow, ''], m.waiting.map(w => [button(w.email, () => nav.go('members', { member: w.account }), 'link'), todayStamp(w.sent_at), likelyTypo(w.email) ?? '', slowMail(w.email) ? h('b', null, SLOW_MAIL_MARK) : '', send(w)]), '')));
-  out.push(h('section', null, h('h2', null, T.countsTitle), h('p', { class: 'fine' }, T.countsHelp), h('table', { class: 'tight' },
-    h('thead', null, h('tr', null, ...[T.countsCol.day, T.countsCol.made, T.countsCol.came, T.countsCol.week, T.countsCol.pro].map(x => h('th', { scope: 'col' }, x)))),
-    h('tbody', null, line(T.countsTotal, { made: sum('made'), came: sum('came'), week: sum('week'), pro: sum('pro') }), ...m.counts.map(d => line(d.day.slice(5), d))))));
+  out.push(h('section', null, h('h2', null, T.countsTitle), h('p', { class: 'fine' }, T.countsHelp), dayTable(m.counts)));
   return out;
 }
 
@@ -667,7 +689,7 @@ async function proWeekCard(api: ConsoleApi, again: () => void): Promise<HTMLElem
     h('p', { class: 'fine' }, W.reads), change, slot);
 }
 
-const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void, nav: Nav, arg?: NavArg) => Promise<void>> = { today: todayTab, requests: requestsTab, import: importTab, switches: switchesTab, pro: proTab, members: membersTab, counts: countsTab, roster: rosterTab, list: listTab, log: (a, b, c) => logTab(a, b, c), payments: paymentsTab, howto: howtoTab };
+const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void, nav: Nav, arg?: NavArg) => Promise<void>> = { today: todayTab, requests: requestsTab, import: importTab, switches: switchesTab, pro: proTab, members: membersTab, counts: countsTab, visits: visitsTab, roster: rosterTab, list: listTab, log: (a, b, c) => logTab(a, b, c), payments: paymentsTab, howto: howtoTab };
 /** CONSOLE-3: the five places. Line pictures drawn here: the page may load no picture file but its own mark. */
 const ICON: Record<Area, string> = {
   today: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',

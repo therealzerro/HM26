@@ -3,6 +3,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { AREAS, MOVED, OLD_TABS, areaOf, type Section } from '../console/areas';
 import { COPY as C } from '../console/copy';
+import { visitSteps } from '../console/visits';
 
 const read = (f: string) => readFileSync(join(__dirname, '..', f), 'utf8');
 const app = read('console/app.ts'), css = read('console/console.css').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -72,5 +73,19 @@ describe('CONSOLE-3: the sheet', () => {
   });
   it('the console still carries no analytics tag (part D is a plan)', () => {
     expect(app).not.toMatch(/gtag|googletagmanager|google-analytics/); expect(read('console/build.ts')).toContain("'googletagmanager', 'google-analytics'");
+  });
+});
+
+describe('Growth, Visits (part D, way 3)', () => {
+  const day = (made: number, came: number, week: number, pro: number) => ({ day: '2026-12-18', made, came, week, pro });
+  it('each step with its share of the step it comes from; nothing to divide by shows no share', () => {
+    expect(visitSteps([day(10, 8, 4, 1), day(10, 4, 2, 2)])).toEqual([{ key: 'made', n: 20, share: '' }, { key: 'came', n: 12, share: '60%' }, { key: 'week', n: 6, share: '50%' }, { key: 'pro', n: 3, share: '25%' }]);
+    expect(visitSteps([]).map(s => s.share)).toEqual(['', '', '', '']);
+  });
+  it('one door to the report, told nothing about where it was opened; it reads what Today reads and nothing else', () => {
+    const tab = app.slice(app.indexOf('async function visitsTab('), app.indexOf('/** PRO-WEEK-1: Pro weeks started, ended,'));
+    expect(tab).toContain("href: 'https://analytics.google.com/analytics/web/', target: '_blank', rel: 'noopener noreferrer'");
+    expect([...tab.matchAll(/\bapi\.(\w+)/g)].map(m => m[1])).toEqual(['todayMore']);
+    expect(app.match(/https?:\/\/[a-z.]*google[a-z.]*/g)).toEqual(['https://analytics.google.com']);
   });
 });

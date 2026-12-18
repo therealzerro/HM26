@@ -154,6 +154,12 @@ The earlier gap in this same block — preflight probing file existence rather t
 **Cause:** ONTIME-1 step 2 made `lib/memberTriple.ts` load `lib/memberMatch.ts`, which took three date helpers from `lib/memberData.ts`; that file loads the sign-in file and, through it, `expo-constants`, which plain Node cannot read. The step that adds the app clip and last card failed on every kind; nothing was uploaded. **Fix:** the helpers and `SCOPES` come from `lib/memberClock.ts`. No change in behaviour. **Now held by** `__tests__/reelToolsLoad.test.ts`.
 - **Run of 12/18 (operator's word):** built 7 (verify, verify_public, All-Day Pro, Free and public, Evening Pro and Free), run from a clean copy of main plus this fix, no site step. Skipped: Midday Pro and Free (the board has 4 numbers: the score floor is never relaxed), record_public (30 of 30).
 
+### CONSOLE-3 part D — GROWTH, VISITS (Ledger 12/18 1:15 and 10:08 AM) — BUILT 2026-12-18 on `console-visits`, not on `main`, nothing published
+- Way 3 of `docs/plans/CONSOLE3_ANALYTICS.md`: a third section in Growth. One button opens the Google Analytics report in a new tab (no referrer, no opener). Beside it our own steps for accounts made in the last 14 days: made, signed in, took a free Pro week, pay for Pro now, each with its share, and the by-day table Today already has (one shared function now, `dayTable`).
+- Reads `todayMore` and nothing else. No new function, migration, key or secret. No analytics tag on the console; Google's numbers are never on the page. Steps before sign-up (visit, join click) are only in Google's report: our tables do not hold them.
+- The share of Pro is of those who signed in, not of those who took the week: a member can pay without the week.
+- Proof: `__tests__/console3.test.ts`; `scripts/console3-shots.ts` 390/820/1280; `scripts/console-visible.ts` both engines.
+
 ### CONSOLE-3 follow-up — THE FIVE AREAS ON THE VISIBLE SCREEN (Ledger 12/18 1:40 and 1:45 AM) — BUILT 2026-12-18 on `console-3b`, not on `main`
 
 The operator reported no menu after the publish, then reported seeing it. **The missing menu was not reproduced.** Checked and tightened:

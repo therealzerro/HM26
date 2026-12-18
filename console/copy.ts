@@ -3,8 +3,16 @@ export const COPY = {
   title: 'HitMaster operator console',
   sample: 'SAMPLE DATA. Nothing on this page is a real member, and no button changes anything.',
   // CONSOLE-3: five places, and the sections inside each. NOT RULED word for word (LEDGER CHECK).
+  // CONSOLE-3 part D, way 3 (Ledger 12/18): our own steps, and the door to Google's report. Google's numbers are never on this page.
+  visits: {
+    report: 'Visitors', reportHelp: "How many people visit, where they come from, the top pages and the device are in Google's report. It opens in a new tab and asks for your Google sign-in.", open: 'Open Google Analytics',
+    steps: 'From sign-up to Pro, accounts made in the last {n} days', stepsHelp: 'From our own tables. The share is of the step above. Operator and test accounts are left out.',
+    col: { step: 'Step', n: 'Accounts', share: 'Share' }, step: { made: 'Made an account', came: 'Signed in', week: 'Took a free Pro week', pro: 'Pay for Pro now' },
+    proNote: 'Someone can pay for Pro without taking the free week, so the last share is of those who signed in.',
+    days: 'By day of sign-up', off: 'Our own counts are not on yet: their database step is not applied.',
+  },
   areasLabel: 'Places', areas: { today: 'Today', members: 'Members', results: 'Results', growth: 'Growth', settings: 'Settings' },
-  sections: { today: 'Today', members: 'Members', requests: 'Requests', pro: 'Pro', roster: 'Roster', import: 'Import', howto: 'How to play', counts: 'Counts', list: 'Email list', switches: 'Switches', payments: 'Payments', log: 'Log', session: 'Session' },
+  sections: { today: 'Today', members: 'Members', requests: 'Requests', pro: 'Pro', roster: 'Roster', import: 'Import', howto: 'How to play', counts: 'Counts', visits: 'Visits', list: 'Email list', switches: 'Switches', payments: 'Payments', log: 'Log', session: 'Session' },
   seek: { label: 'Find a member', hint: 'Email or id', go: 'Find member' },
   session: { title: 'This session', who: 'Signed in as', code: 'Second step', noCode: 'Not asked on this device yet.', note: 'Sign out ends this browser only. Sign me out everywhere ends every device, and the next sign-in needs a new email link and a code.' },
   importer: {

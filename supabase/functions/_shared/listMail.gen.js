@@ -719,6 +719,7 @@ ${plain}`) || no.test(doc)) throw new Error(`MAIL-1 ${id}: a banned line (${no.s
 
 // lib/mail1Plan.ts
 var MAIL1_ON = { L: false, N1: false, F1: false, B: false, W: false, P1: false, P2: false };
+var DAILY_SWITCH = { L1: "mail_l1", F1: "mail_f1" };
 var dowET = (dayISO) => (/* @__PURE__ */ new Date(dayISO + "T12:00:00Z")).getUTCDay();
 function pickFor(r, trigger, day, on = MAIL1_ON) {
   if (r.cadence === "stop") return { id: null, why: "email settings: stop" };
@@ -1033,7 +1034,8 @@ function sendBody(m, to, links, postalAddress, tag) {
     tags: ["list", tag, m.id]
   };
 }
-function planFromData(trigger, day, d, on = MAIL1_ON) {
+var planDaily = (trigger, day, d, on) => planFromData(trigger, day, d, { ...MAIL1_ON, L: on.includes("L1"), F1: on.includes("F1") }, on);
+function planFromData(trigger, day, d, on = MAIL1_ON, only) {
   const why = {};
   const note = (w) => {
     why[w] = (why[w] ?? 0) + 1;
@@ -1046,6 +1048,10 @@ function planFromData(trigger, day, d, on = MAIL1_ON) {
     const pick = pickFor(toRecipient(person, day), trigger, day, on);
     if (!pick.id) {
       note(pick.why ?? "no email today");
+      continue;
+    }
+    if (only && !only.includes(pick.id)) {
+      note(`${pick.id} is not turned on`);
       continue;
     }
     const no = mayMail(person, pick.id);
@@ -1092,6 +1098,7 @@ function testPerson(email, kind) {
 }
 export {
   ANCHOR,
+  DAILY_SWITCH,
   DOORS,
   KEY_REMIND_DAYS,
   LIST_DAY_CAP,
@@ -1111,6 +1118,7 @@ export {
   keyReminder,
   lateRefusal,
   mayMail,
+  planDaily,
   planFromData,
   sendBody,
   testPerson,

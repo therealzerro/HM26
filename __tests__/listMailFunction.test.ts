@@ -83,10 +83,10 @@ describe('list-mail: status', () => {
 });
 
 describe('list-mail: a run', () => {
-  it('sends NOTHING in this build: every kind is off, so the list is not even read', async () => {
+  it('sends NOTHING while list mail is off, as shipped, so the list is not even read', async () => {
     for (const trigger of ['allday_post', 'pro_post', 'evening_import', 'sunday_import']) {
       const out = await (await post({ action: 'run', trigger }, { 'X-Admin-Key': ENV.ADMIN_OPS_KEY })).json();
-      expect(out).toEqual({ sent: 0, stopped: false, report: ['Every list email is off in this build. Nothing was sent.'] });
+      expect(out).toEqual({ sent: 0, stopped: false, report: ['The list mail switch is off. Nothing was sent.'] });
     }
     expect(sentTo()).toEqual([]);
     expect(calls.filter(c => c.url.includes('list_mail_run_data'))).toEqual([]);
@@ -144,24 +144,31 @@ describe('list-mail: the test email', () => {
   });
 });
 
-// Every kind is off in the build. To prove the run path, ONE kind is turned on here, in the test's own copy of the bundle.
-describe('list-mail: a run, with the lead email turned on in this test only', () => {
-  const GEN = '../supabase/functions/_shared/listMail.gen.js';
+// MAIL-SWITCHES-1: list mail (R1, R2) and the two daily emails, each behind its own switch.
+const switchedOn = (...on: string[]) => { rpcs.switch_on = (a: { p_key?: string }) => on.includes(String(a.p_key)); };
+describe('list-mail: the operator\'s posts and imports, by switch', () => {
   const person = (lead: number, over: Record<string, unknown> = {}) => ({ ...runData().people[0], lead, email: `p${lead}@example.com`, ...over });
-  beforeAll(() => {
-    jest.resetModules();
-    jest.doMock(GEN, () => { const real = jest.requireActual(GEN); return { ...real, MAIL1_ON: { ...real.MAIL1_ON, L: true } }; });
-    require('../supabase/functions/list-mail/index.ts');   // eslint-disable-line @typescript-eslint/no-require-imports
-  });
-  afterAll(() => { jest.dontMock(GEN); jest.resetModules(); });
   const run = async (trigger = 'allday_post') => (await post({ action: 'run', trigger }, { 'X-Admin-Key': ENV.ADMIN_OPS_KEY })).json();
 
-  it('still nothing while the console switch is off', async () => {
-    expect(await run()).toEqual({ sent: 0, stopped: false, report: ['The list mail switch is off. Nothing was sent.'] });
-    expect(sentTo()).toEqual([]);
+  it('list mail ON, L1 and F1 OFF: no post and no import sends anything, and nobody is even read', async () => {
+    switchedOn('list_mail'); rpcs.list_mail_run_data = () => runData({ people: [person(1), person(2, { member: true }), person(3, { member: true, pro: true })] });
+    for (const t of ['allday_post', 'pro_post', 'evening_import', 'sunday_import']) expect(await run(t)).toEqual({ sent: 0, stopped: false, report: ['Both daily emails are off. Nothing was sent.'] });
+    expect(sentTo()).toEqual([]); expect(calls.filter(c => /list_mail_(run_data|claim)/.test(c.url))).toEqual([]);
+  });
+  it('L1 and F1 ON, list mail OFF: nothing', async () => {
+    switchedOn('mail_l1', 'mail_f1'); expect(await run()).toEqual({ sent: 0, stopped: false, report: ['The list mail switch is off. Nothing was sent.'] }); expect(sentTo()).toEqual([]);
+  });
+  it('a switch that cannot be read is off', async () => {
+    rpcs.switch_on = (a: { p_key?: string }) => (a.p_key === 'list_mail' ? true : answer(500, {})); expect((await run()).report[0]).toMatch(/Both daily emails are off/); expect(sentTo()).toEqual([]);
+  });
+  it('each switch opens its own email and no other: L2 to L7, D1, B, W, N1, P1 and P2 stay off with everything switched on', async () => {
+    const people = [person(1), person(2, { member: true }), person(3, { next_l: 2, ever: 1 }), person(4, { next_l: 8, ever: 7 }), person(5, { member: true, pro: true }), person(6, { joined: '2026-01-01', last_click: null })];
+    const to = async (trigger: string, ...on: string[]) => { calls.length = 0; switchedOn('list_mail', ...on); rpcs.list_mail_run_data = () => runData({ people }); await run(trigger); return sentTo().map(c => { const b = JSON.parse(String(c.init.body)); return `${b.to[0].email.split('@')[0]} ${b.tags[2]}`; }); };
+    expect(await to('allday_post', 'mail_l1')).toEqual(['p1 L1']); expect(await to('allday_post', 'mail_f1')).toEqual(['p2 F1']); expect(await to('allday_post', 'mail_l1', 'mail_f1')).toEqual(['p1 L1', 'p2 F1']);
+    for (const t of ['pro_post', 'evening_import', 'sunday_import']) expect(await to(t, 'mail_l1', 'mail_f1')).toEqual([]);
   });
   it('switch on: one email each to the people the database listed, each with their own signed links; nobody without a consent on file', async () => {
-    rpcs.switch_on = () => true;
+    switchedOn('list_mail', 'mail_l1');
     rpcs.list_mail_run_data = () => runData({ people: [person(7), person(8, { consent: 'unknown' }), person(9, { consent: 'site-2026-12-17a', ever: 1 }), person(10, { member: true })] });
     const out = await run();
     expect(out).toMatchObject({ sent: 1, failed: 0, stopped: false });
@@ -173,7 +180,7 @@ describe('list-mail: a run, with the lead email turned on in this test only', ()
     expect(JSON.stringify(out)).not.toContain('example.com');   // the answer holds counts, never an address
   });
   it('at the cap the run STOPS: nothing more is sent, each one left is put on record, nothing is queued', async () => {
-    rpcs.switch_on = () => true;
+    switchedOn('list_mail', 'mail_l1');
     rpcs.list_mail_run_data = () => runData({ people: [1, 2, 3, 4, 5].map(i => person(i)) });
     let n = 0; rpcs.list_mail_claim = () => (++n <= 2 ? `ok:${n}` : 'cap');
     const out = await run();
@@ -182,14 +189,14 @@ describe('list-mail: a run, with the lead email turned on in this test only', ()
     expect(sentTo()).toHaveLength(2); expect(n).toBe(5);
   });
   it('the database\'s other refusals send nothing: two today, already sent, said stop since the list was read', async () => {
-    rpcs.switch_on = () => true;
+    switchedOn('list_mail', 'mail_l1');
     rpcs.list_mail_run_data = () => runData({ people: [person(1), person(2), person(3)] });
     const said = ['two', 'dup', 'stopped']; rpcs.list_mail_claim = () => said.shift();
     expect(await run()).toMatchObject({ sent: 0, why: { 'two emails already today': 1, 'this email already sent today': 1, 'email settings: stop': 1 } });
     expect(sentTo()).toEqual([]);
   });
   it('a day that is not today, a late board, or no board: nothing', async () => {
-    rpcs.switch_on = () => true;
+    switchedOn('list_mail', 'mail_l1');
     rpcs.list_mail_run_data = () => ({ today, not_today: true });
     expect((await (await post({ action: 'run', trigger: 'allday_post', day: '2026-12-01' }, { 'X-Admin-Key': ENV.ADMIN_OPS_KEY })).json()).report[0]).toMatch(/is not today .* never sent late/);
     rpcs.list_mail_run_data = () => runData({ board_before: false });

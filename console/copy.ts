@@ -245,7 +245,7 @@ export const COPY = {
     mail: {
       title: 'List email', off: 'The list email function is not here yet: it is not deployed, or its migration is not applied.',
       sent: 'sent today, of {cap}', refused: 'refused by the cap today', stops: 'addresses that said stop', tests: 'tests today', failed: 'failed today',
-      allOff: 'Every list email is off. Nothing is sent to the list.', kindsOn: 'On: {kinds}.', switchOff: 'The list mail switch is off.', switchOn: 'The list mail switch is on.',
+      allOff: 'Both daily emails (L1, F1) are off: no post and no import sends anything.', kindsOn: 'Daily emails on: {kinds}.', switchOff: 'The list mail switch is off.', switchOn: 'The list mail switch is on: the two cards below can send when you press.',
       from: 'Sent only from {sender}. At most 200 a day, and two a day to one address. At the cap the run stops; nothing is queued to the next day.',
       stored: 'Stored names: mail key {key}, postal address {postal}, link secret {links}.', yes: 'present', no: 'MISSING',
       keyEnds: 'The mail key ends on {date}: {days} days left. Make a new one at the mail provider and store it under the same name.',

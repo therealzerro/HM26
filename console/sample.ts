@@ -198,14 +198,14 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     listRemove: async (id: number, what: 'unsubscribe' | 'delete', reason: string) => { need(reason); return { done: what, id }; },
     // MAIL-2, invented: every kind off, as shipped.
     listMail: async () => ({ today: iso(0, now), cap: 200, sent: 0, tests: 1, failed: 0, refused: 0, stops: 3, on_list: 38, weekly: 2, by_kind: {}, days: [],
-      ready: { key: true, postal: true, links: true }, on: { L: false, N1: false, F1: false, B: false, W: false, P1: false, P2: false }, switch_on: false,
+      ready: { key: true, postal: true, links: true }, on: { L1: switchesOn.has('mail_l1'), F1: switchesOn.has('mail_f1') }, switch_on: switchesOn.has('list_mail'),
       press: { R1: { go: 24, wait: 0, done: 0, left_today: 200, last_at: null, tested: true }, R2: { go: 7, wait: 2, done: 1, left_today: 200, last_at: iso(-2, now), tested: true } },
       key_expires: '2027-12-18', key_reminder: null }),
     pressTest: async k => ({ sent: true, why: '', subject: k === 'R1' ? 'Your HitMaster Pro now works in the app' : 'Finish signing in to HitMaster' }),
     pressSend: async (_k, n: number) => ({ sent: n, failed: 0, stopped: false, why: {}, report: [`${n} sent, 0 failed.`] }),
     pressReset: async () => undefined,
     listMailTest: async (kind: string) => ({ sent: true, why: '', subject: kind === 'L1' ? "Today's six are scored. One is open." : "Today's six, scored and ranked" }),
-    listMailRun: async () => ['Every list email is off in this build. Nothing was sent.'],
+    listMailRun: async () => ['Both daily emails are off. Nothing was sent.'],
     list: async () => {
       const n = Array.from({ length: 41 }, (_, i) => i);
       return { total: 41, on_list: 38, unsubscribed: 3, members: 12, by_day: byDay(n.map(i => iso(-i * 0.6, now))), by_stream: count(n.map(i => ['florida', 'texas', 'georgia', null][i % 4]), 'none given'), by_page: count(n.map(i => ['site_home', 'join', 'site_stream'][i % 3]), ''), by_tag: count(n.map(i => TAGS[i % 4]), 'no tag') };
@@ -213,14 +213,16 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     // Invented counts, so the screen can be exercised.
     // OPS-15 C. All off, as shipped; the checks as they read before the real domains exist.
     switches: async () => ({ rows: SWITCHES.map(s => ({ ...s, on: switchesOn.has(s.key), changed_at: switchesOn.has(s.key) ? new Date(now).toISOString() : null, changed_by: switchesOn.has(s.key) ? 'console:SAMPLE00' : null,
-      in_code: s.key === 'payments' || s.key === 'list_mail' ? false : null,
+      in_code: s.key === 'payments' ? false : null,
       check: s.key === 'join_link' ? [{ what: 'the join page is on the real domain', ok: true, note: '' }]
         : s.key === 'fb_site_link' ? [{ what: 'the site is on the real domain', ok: false, note: 'no answer' }, { what: 'a sign-in link arrives', ok: false, note: 'ask for one on the join page, open it on your phone, then tick the box' }]
+        : s.key === 'list_mail' ? ['R1', 'R2'].map(k => ({ what: `your own test of ${k} went out in the last 7 days`, ok: true, note: '' }))
+        : s.key === 'mail_l1' || s.key === 'mail_f1' ? [{ what: `your own test of ${s.key === 'mail_l1' ? 'L1' : 'F1'} went out in the last 7 days`, ok: true, note: '' }, { what: 'list mail is on', ok: switchesOn.has('list_mail'), note: switchesOn.has('list_mail') ? '' : 'turn on list mail first' }]
         : [{ what: 'the launch check', ok: false, note: 'not ruled yet' }] })) }),
     switchSet: async (key: string, on: boolean, reason: string, _arrived: boolean, confirm: string) => {
       if (on && SWITCHES.find(x => x.key === key)?.once && confirm !== TYPE_ON) throw new Refused(`Type ${TYPE_ON} to confirm. Nothing was changed.`, 422);
       if (reason.trim().length < 3) throw new Refused('A reason is required.', 422);
-      if (on && key !== 'join_link') throw new Refused('The switch stays off: its launch check did not pass.', 422);
+      if (on && !(['join_link', 'list_mail'].includes(key) || (/^mail_/.test(key) && switchesOn.has('list_mail')))) throw new Refused('The switch stays off: its launch check did not pass.', 422);
       if (on) switchesOn.add(key); else switchesOn.delete(key); return { ok: true };
     },
     // OPS-15 D1. Two invented stored rows, so a paste shows a repeat.

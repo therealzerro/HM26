@@ -239,9 +239,9 @@ describe('MAIL-2: only this one function can send, and only list mail', () => {
   });
   it('a run sends nothing while every kind is off, or the console switch is off; the caller is the operator or the Admin key', () => {
     const c = code(fn);
-    expect(c).toMatch(/if \(!anyOn\) return json\(200, \{ sent: 0/);
+    expect(c).toMatch(/if \(!daily\.length\) return json\(200, \{ sent: 0/);
     expect(c).toMatch(/rpc<boolean>\('switch_on', \{ p_key: 'list_mail' \}\);\s*if \(!sw\.ok \|\| sw\.data !== true\) return json\(200, \{ sent: 0/);
-    expect(c.indexOf("if (!anyOn)")).toBeLessThan(c.indexOf("'list_mail_run_data', { p_day: asked }"));
+    expect(c.indexOf("if (!daily.length)")).toBeLessThan(c.indexOf("'list_mail_run_data', { p_day: asked }"));
     expect(c).toMatch(/secondFactorRefusal\(claims, now\)/); expect(c).toMatch(/emailTooOld\(claims, now\)/);
     expect(c).toMatch(/ADMIN_OPS_KEY\.length >= 16 && adminKey\.length > 0 && same\(adminKey, ADMIN_OPS_KEY\)/);
     expect(c).not.toMatch(/MAIL1_ON\s*=|body\.on\b/);

@@ -14,15 +14,15 @@
 //
 // WHO MAY CALL: the operator's console session (email link + authenticator code, checked as console-pro checks it), or the app's
 //   Admin with the operator's stored key (X-Admin-Key). The test needs the console session, because the address comes from it.
-// GATES ON A RUN, each of them enough to send nothing: the kind is on in MAIL1_ON (all false in this build); the console switch
-//   list_mail is on; today's board is up; the caps in the database (200 a day, two a day to one address) — at the cap the run STOPS and reports.
+// GATES ON A RUN, each of them enough to send nothing: the kind's OWN console switch is on (mail_l1, mail_f1; no other kind has one, so none can send);
+//   the console switch list_mail is on; today's board is up; the caps in the database (200 a day, two a day to one address) — at the cap the run STOPS and reports.
 // Secrets, by NAME only: LIST_MAIL_KEY (the mail provider's key), LIST_POSTAL_ADDRESS (the foot's address), LEAD_LINK_SECRET
 //   (signs each person's links), ADMIN_OPS_KEY. No value is ever logged or answered. No address is ever logged or answered.
 
 import { emailTooOld, readClaims, secondFactorRefusal } from '../_shared/consoleGate.ts';
 import { goLink, leadLink, leadToken, rosterToken, settingsLink, MIN_SECRET, TEST_TOKEN } from '../_shared/leadLink.ts';
 // Bundled from lib/listMail.ts (npm run build:list-mail): the email builders, the trigger plan and every gate, as tested.
-import { compose, composePress, keyReminder, PRESS_MAILS, planFromData, sendBody, testPerson, LIST_KEY_EXPIRES, LIST_SENDER, MAIL1_ON, TEST_KINDS, TRIGGERS } from '../_shared/listMail.gen.js';
+import { compose, composePress, keyReminder, PRESS_MAILS, planDaily, sendBody, testPerson, DAILY_SWITCH, LIST_KEY_EXPIRES, LIST_SENDER, TEST_KINDS, TRIGGERS } from '../_shared/listMail.gen.js';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
@@ -66,6 +66,12 @@ const rosterLinks = async (send: number) => { const t = await rosterToken(send, 
 interface PressRow { who: string; email: string; name: string | null; stand: string; week: boolean }
 /** MAIL-DESIGN-1: today's boards with each number's score and four measures. Null until its migration is applied: board emails then refuse, R1 and R2 go without the tiles. */
 const tilesFor = async (day: string) => { const r = await rpc<Record<string, unknown>>('list_mail_tiles', { p_day: day }); return (r.ok ? r.data : null) as never; };
+/** The daily emails whose own switch is on. A read that fails is off. */
+const dailyOn = async (): Promise<string[]> => {
+  const on: string[] = [];
+  for (const [id, key] of Object.entries(DAILY_SWITCH)) { const r = await rpc<boolean>('switch_on', { p_key: key }); if (r.ok && r.data === true) on.push(id); }
+  return on;
+};
 const linksFor = async (lead: number | null) => {
   const token = lead === null ? TEST_TOKEN : await leadToken(lead, LINK_SECRET);
   return { unsubscribe: leadLink(LINK_BASE, token), settings: settingsLink(LINK_BASE, token), go: (door: string) => goLink(LINK_BASE, token, door) };
@@ -102,10 +108,11 @@ Deno.serve(async (req: Request) => {
   if (body?.action === 'status') {
     // The counts need the operator (the database checks it); the app's Admin key gets the switches and names only.
     const counts = operator ? await rpc<Record<string, unknown>>('console_list_mail', { p_operator: operator }) : null;
-    if (counts && !counts.ok) return json(counts.status === 404 ? 200 : 403, counts.status === 404 ? { off: true, ready, on: MAIL1_ON } : { error: 'not the operator' });
+    if (counts && !counts.ok) return json(counts.status === 404 ? 200 : 403, counts.status === 404 ? { off: true, ready, on: { L1: false, F1: false } } : { error: 'not the operator' });
     const sw = await rpc<boolean>('switch_on', { p_key: 'list_mail' });
+    const daily = await dailyOn();
     const press = operator ? await rpc<Record<string, unknown>>('console_press_mail', { p_operator: operator }) : null;   // null until its migration is applied
-    return json(200, { ...(counts?.ok ? counts.data : {}), press: press?.ok ? press.data : null, ready, on: MAIL1_ON, switch_on: sw.ok && sw.data === true, sender: LIST_SENDER, key_expires: LIST_KEY_EXPIRES, key_reminder: keyReminder(day), tests: TEST_KINDS });
+    return json(200, { ...(counts?.ok ? counts.data : {}), press: press?.ok ? press.data : null, ready, on: Object.fromEntries(Object.keys(DAILY_SWITCH).map(k => [k, daily.includes(k)])), switch_on: sw.ok && sw.data === true, sender: LIST_SENDER, key_expires: LIST_KEY_EXPIRES, key_reminder: keyReminder(day), tests: TEST_KINDS });
   }
 
   if (!ready.key || !ready.postal || !ready.links) return json(503, { error: 'not ready', ready });
@@ -185,14 +192,14 @@ Deno.serve(async (req: Request) => {
   if (body?.action === 'run') {
     if (typeof body.trigger !== 'string' || !TRIGGERS.includes(body.trigger)) return json(400, { error: 'trigger' });
     const asked = typeof body.day === 'string' ? body.day : day;
-    const anyOn = Object.values(MAIL1_ON).some(Boolean);
-    if (!anyOn) return json(200, { sent: 0, stopped: false, report: ['Every list email is off in this build. Nothing was sent.'] });
     const sw = await rpc<boolean>('switch_on', { p_key: 'list_mail' });
     if (!sw.ok || sw.data !== true) return json(200, { sent: 0, stopped: false, report: ['The list mail switch is off. Nothing was sent.'] });
+    const daily = await dailyOn();
+    if (!daily.length) return json(200, { sent: 0, stopped: false, report: ['Both daily emails are off. Nothing was sent.'] });
     const data = await rpc<Record<string, unknown>>('list_mail_run_data', { p_day: asked });
     if (!data.ok) return json(502, { error: 'try again' });
     data.data.tiles = await tilesFor(asked);
-    const plan = planFromData(body.trigger, asked, data.data, MAIL1_ON);
+    const plan = planDaily(body.trigger, asked, data.data, daily);
     if (plan.stopped) return json(200, { sent: 0, failed: 0, stopped: false, why: {}, report: plan.report });   // not today, or the Sunday mail on another day
     let sent = 0, failed = 0, stopped = false;   // the cap: the database decides, under a lock
     const why: Record<string, number> = { ...plan.why };

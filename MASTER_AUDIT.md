@@ -195,6 +195,13 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### MAIL-SWITCHES-1 — LIST MAIL, L1 AND F1, EACH BEHIND ITS OWN SWITCH (Ledger 12/18 4:25 PM ET) — BUILT 2026-12-18 on `mail-switches-1`; migration not applied, nothing deployed, every switch off
+- **Found:** the `list_mail` switch could not be turned on at all (its launch check was fixed to FAIL), and its card said it started the daily email. So R1 and R2 could not be sent either.
+- Now `list_mail` only opens the two "Send to them" cards (check: the operator's own test of R1 and of R2 in the last 7 days). `mail_l1` and `mail_f1` are new, off, and also need `list_mail` on and their own test.
+- A post or an import sends nothing while both are off; the list is not even read. L2 to L7, D1, B, W, N1, P1 and P2 have no switch and are refused in code.
+- `LIST_MAIL_LIVE` (the sign-up consent words on the site and join page) is unchanged and no longer tied to the switch.
+- Order: `2026_12_18_mail_switches.sql`, then `list-mail` and `console-pro`, then the console.
+
 ### HOME-GRADED-1 — HOME'S GRADED CARD SHOWS THE SCORING (Ledger 12/18 3:20 PM ET) — BUILT 2026-12-18 on `home-graded-1`; full suite 1,597 pass, pictures in `docs/home_graded`. Not on main, not deployed
 - `lib/homeGraded.ts` (what is shown), `components/member/HomeGraded.tsx`, `constants/homeGradedCopy.ts`. Yesterday's All-Day six for Free and Pro; replaces "Yesterday's board, graded" and, on Home only, "Yesterday, as Pro saw it" (the Pro sheet keeps it).
 - The card stands only for a day graded in full. Until yesterday is, the day before shows under its own name.

@@ -13,8 +13,9 @@ const none: typeof fetch = () => Promise.reject(new Error('no answer'));
 const facts = { linksToday: 10, linkArrived: true, catalogSize: 0, importProofDays: 0 };
 
 describe('switches: one list, one check', () => {
-  it('the five switches Ledger named, in order, the same in the table', () => {
-    expect(SWITCHES.map(s => s.key)).toEqual(['fb_site_link', 'join_link', 'payments', 'list_mail', 'import_write']);
+  it('the switches Ledger named, in order, the same in the table', () => {
+    expect(SWITCHES.map(s => s.key)).toEqual(['fb_site_link', 'join_link', 'payments', 'list_mail', 'mail_l1', 'mail_f1', 'import_write']);
+    expect(read('supabase/migrations/2026_12_18_mail_switches.sql')).toContain("CHECK (key IN ('fb_site_link', 'join_link', 'payments', 'list_mail', 'mail_l1', 'mail_f1', 'import_write'))");
     expect(MIG).toContain("CHECK (key IN ('fb_site_link', 'join_link', 'payments', 'list_mail', 'import_write'))");
     for (const s of SWITCHES) expect(s.does.length).toBeGreaterThan(10);
   });
@@ -36,12 +37,26 @@ describe('switches: one list, one check', () => {
     expect((await launchChecks('join_link', facts, () => page('parked')))[0].ok).toBe(false);
     expect((await launchChecks('join_link', facts, allOurs))[0].ok).toBe(true);
   });
-  it('payments waits for a catalog; list mail never turns on here; import write waits for three proven days', async () => {
+  it('payments waits for a catalog; import write waits for three proven days', async () => {
     expect((await launchChecks('payments', facts, none))[0].ok).toBe(false);
     expect((await launchChecks('payments', { ...facts, catalogSize: 1 }, none))[0].ok).toBe(true);
-    expect((await launchChecks('list_mail', { ...facts, catalogSize: 9, importProofDays: 9 }, allOurs))[0].ok).toBe(false);
     expect(IMPORT_PROOF_DAYS).toBe(0);
     expect((await launchChecks('import_write', { ...facts, importProofDays: 3 }, none))[0].ok).toBe(true);
+  });
+});
+
+describe('MAIL-SWITCHES-1: list mail, L1 and F1', () => {
+  const ok = async (k: Parameters<typeof launchChecks>[0], f: object) => (await launchChecks(k, { ...facts, ...f }, none)).every(l => l.ok);
+  it('list mail needs a test of R1 and R2; each daily email needs its own test and list mail on; unknown = refused', async () => {
+    expect(await ok('list_mail', {})).toBe(false); expect(await ok('list_mail', { mailTested: { R1: true } })).toBe(false); expect(await ok('list_mail', { mailTested: { R1: true, R2: true } })).toBe(true);
+    for (const [k, id] of [['mail_l1', 'L1'], ['mail_f1', 'F1']] as const) {
+      expect(await ok(k, { mailTested: { [id]: true } })).toBe(false); expect(await ok(k, { listMailOn: true, mailTested: { R1: true, R2: true } })).toBe(false);
+      expect(await ok(k, { listMailOn: true, mailTested: { [id]: true } })).toBe(true);
+    }
+  });
+  it('each names what it sends, asks for the typed word, and takes effect at once', () => {
+    for (const k of ['list_mail', 'mail_l1', 'mail_f1']) { const s = SWITCHES.find(x => x.key === k)!; expect(s.once).toBeTruthy(); expect(s.read).toBe('run'); }
+    expect(SWITCHES.find(x => x.key === 'list_mail')!.does).toContain('It sends nothing by itself.');
   });
 });
 
@@ -68,7 +83,7 @@ describe('switches: server rules', () => {
     expect(f).toMatch(/catch \{ return false; \}/);
   });
   it('the build-time switches say "next publish"; the plan for the reel rig is written', () => {
-    expect(SWITCHES.filter(s => s.read === 'build').map(s => s.key)).toEqual(['fb_site_link', 'join_link', 'list_mail']);
+    expect(SWITCHES.filter(s => s.read === 'build').map(s => s.key)).toEqual(['fb_site_link', 'join_link']);
     expect(read('console/copy.ts')).toContain('takes effect at the next publish');
     expect(read('docs/plans/OPS15C_SWITCH_READERS.md')).toMatch(/Reel rig/);
   });

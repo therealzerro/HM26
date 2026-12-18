@@ -16,6 +16,13 @@ export type Trigger = 'pro_post' | 'allday_post' | 'evening_import' | 'sunday_im
 /** OFF until Ledger says (OPS-14 (e)): "Sequences (L, B, W, P2) stay off". F1 and P1 are off too until the first list send is approved. */
 export const MAIL1_ON: Record<'L' | 'N1' | 'F1' | 'B' | 'W' | 'P1' | 'P2', boolean> = { L: false, N1: false, F1: false, B: false, W: false, P1: false, P2: false };
 
+/**
+ * MAIL-SWITCHES-1 (Ledger 12/18 4:25 PM ET): the only emails a trigger may send, each behind its own console switch, off by default. Every
+ * other kind stays off in code, whatever is switched on. R1 and R2 are never on a trigger. MAIL1_ON above stays all false.
+ */
+export const DAILY_SWITCH = { L1: 'mail_l1', F1: 'mail_f1' } as const;
+export type DailyId = keyof typeof DAILY_SWITCH;
+
 export interface Recipient {
   /** An opaque key, never an address. */
   key: string;

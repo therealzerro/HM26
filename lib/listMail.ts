@@ -13,7 +13,7 @@
  *   - the caps are held in the database (list_mail_claim), mirrored in planRun.
  */
 import { buildMail, mailLink, MAIL_ADULT_LINE, type Door, type Mail, type MailCtx, type MailFeature, type MailId, type Scored, type Stamped } from './mail1';
-import { MAIL1_ON, pickFor, planRun, type Recipient, type Trigger } from './mail1Plan';
+import { DAILY_SWITCH, MAIL1_ON, pickFor, planRun, type DailyId, type Recipient, type Trigger } from './mail1Plan';
 import { LIST_DAY_CAP, LIST_MAIL_HOST, REPLY_TO, SENDER_NAME, isListSender } from '../constants/mail';
 import { SEARCH_SITE_HOST } from '../constants/searchSite';
 import { SOCIAL_PRO_URL } from '../constants/proOffer';
@@ -22,7 +22,7 @@ import { STREAMS } from '../site/streams';
 import { CONSENTS } from '../supabase/functions/_shared/webLead';
 import { listUnsubscribeHeaders } from '../supabase/functions/_shared/leadLink';
 
-export { MAIL1_ON, LIST_DAY_CAP };
+export { DAILY_SWITCH, MAIL1_ON, LIST_DAY_CAP };
 export const LIST_SENDER = `board@${LIST_MAIL_HOST}`;
 export const TRIGGERS: readonly Trigger[] = ['pro_post', 'allday_post', 'evening_import', 'sunday_import'];
 /** PRO2 tools that are live in the web app today (CTA-2): tracked numbers, and the number search in every state. An email about any other tool refuses to build. */
@@ -174,8 +174,11 @@ export function sendBody(m: Mail, to: string, links: Pick<Links, 'unsubscribe' |
 
 export interface Planned { person: Person; id: MailId }
 export interface RunPlan { sends: Planned[]; why: Record<string, number>; stopped: boolean; report: string[] }
+/** One trigger's plan with only the switched-on emails: the rest of their series (L2 to L7, D1) is refused even while L1 is on. */
+export const planDaily = (trigger: Trigger, day: string, d: RunData, on: readonly DailyId[]): RunPlan =>
+  planFromData(trigger, day, d, { ...MAIL1_ON, L: on.includes('L1'), F1: on.includes('F1') }, on);
 /** One trigger's plan, from the day's data: the trigger rules (planRun), then the consent gate. Counts only in the report; never an address. */
-export function planFromData(trigger: Trigger, day: string, d: RunData, on = MAIL1_ON): RunPlan {
+export function planFromData(trigger: Trigger, day: string, d: RunData, on = MAIL1_ON, only?: readonly MailId[]): RunPlan {
   const why: Record<string, number> = {}; const note = (w: string) => { why[w] = (why[w] ?? 0) + 1; };
   if (d.not_today || day !== d.today) return { sends: [], why, stopped: true, report: [`${trigger} for ${day} is not today (${d.today}): skipped, never sent late.`] };
   // The day rules (today only; the Sunday mail on a Sunday only) are planRun's. The 200 a day is NOT judged here: the database
@@ -186,6 +189,7 @@ export function planFromData(trigger: Trigger, day: string, d: RunData, on = MAI
   for (const person of d.people ?? []) {
     const pick = pickFor(toRecipient(person, day), trigger, day, on);
     if (!pick.id) { note(pick.why ?? 'no email today'); continue; }
+    if (only && !only.includes(pick.id)) { note(`${pick.id} is not turned on`); continue; }
     const no = mayMail(person, pick.id);
     if (no) note(no); else sends.push({ person, id: pick.id });
   }

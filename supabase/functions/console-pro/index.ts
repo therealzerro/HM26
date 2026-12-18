@@ -33,7 +33,6 @@ import { PASS_CATALOG } from '../_shared/passCatalog.ts';
 import { ADJUST, PAYMENTS_LIVE, testProvider } from '../_shared/payments.ts';
 import { urlRefusal, wordsRefusal } from '../_shared/wherePlay.ts';
 import { APP_ADDRESS, IMPORT_PROOF_DAYS, SWITCHES, TYPE_ON, TYPE_OPEN, launchChecks, type SwitchKey } from '../_shared/switches.ts';
-import { LIST_MAIL_LIVE } from '../_shared/webLead.ts';
 import { CONFLICT_REASONS, guardResults, keyOnly, type ResultRow } from '../_shared/resultGuard.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
@@ -127,9 +126,9 @@ async function switches(operator: string, b: Record<string, unknown>, json: (s: 
     r.code === 'PGRST202' ? json(200, null) : r.code === '42501' ? json(403, { error: 'closed' }) : r.code === 'P0001' ? json(422, { error: r.message }) : json(500, { error: 'try again' });
   const got = await rpc('console_switches', { p_operator: operator });   // the operator check
   if (!got.ok) return refused(got);
-  const db = got.data as { rows: { key: SwitchKey; on: boolean; changed_at: string | null; changed_by: string | null }[]; links_today: number | null };
-  const facts = { linksToday: db.links_today, linkArrived: b.link_arrived === true, catalogSize: PASS_CATALOG.length, importProofDays: Math.max(IMPORT_PROOF_DAYS, await provenDays(operator)) };
-  const code: Partial<Record<SwitchKey, boolean>> = { payments: PAYMENTS_LIVE, list_mail: LIST_MAIL_LIVE };
+  const db = got.data as { rows: { key: SwitchKey; on: boolean; changed_at: string | null; changed_by: string | null }[]; links_today: number | null; mail_tested?: Partial<Record<'L1' | 'F1' | 'R1' | 'R2', boolean>> };
+  const facts = { linksToday: db.links_today, linkArrived: b.link_arrived === true, catalogSize: PASS_CATALOG.length, importProofDays: Math.max(IMPORT_PROOF_DAYS, await provenDays(operator)), listMailOn: db.rows.some(r => r.key === 'list_mail' && r.on), mailTested: db.mail_tested };
+  const code: Partial<Record<SwitchKey, boolean>> = { payments: PAYMENTS_LIVE };
   if (b.action === 'switch_set') {
     const key = b.key as SwitchKey;
     if (!SWITCHES.some(s => s.key === key) || typeof b.on !== 'boolean' || typeof b.reason !== 'string') return json(400, { error: 'bad request' });

@@ -136,6 +136,7 @@ The earlier gap in this same block — preflight probing file existence rather t
 - **The graded board in the match reels:** "5 OF 6 LANDED · RECEIPTS BELOW" is "RECEIPTS BELOW" (it stood at 3.0 s; no count in an opening), and a miss carries no "NO MATCH" (Ledger 12/18 11:20 AM).
 - **The match count card** ("5 of 6 signals verified") and "Pro is reading these digits now" play on no kind while the switch is on.
 - **Also:** "PRO ROOM ONLY · EVERY MORNING" is off the Pro stamp (date, board and brand stay).
+- **Proof, 2026-12-18:** dry run of all eleven kinds, nothing uploaded. Frames old beside new: `docs/reel_open1/after_A.jpg`, `after_B.jpg` (Midday and Evening Pro blurred). Each file: both tracks full length, 0 decode errors. `reel:check` in the fresh checkout: 13 fails, all file dates (5 voices, 8 panels; bytes identical to the operator's folder). The same-day kind failed once at its last ffmpeg step and passed unchanged on the next run; its error text was not kept, so the cause is not known. A failed assembly is never uploaded (`run-daily-reels.sh` chains the steps).
 - **Switch:** `REEL_OPEN_V2` (default on; `REEL_OPEN_V2=0` = the old openings). A verify body that cannot name its match opens the old way. `REEL_APP_BASE` points the two body renderers at another copy of the app. Code: `scripts/reel-open.ts`; tests `__tests__/reelOpen1.test.ts`.
 
 ### CAPTION-FIX-2 — REEL CAPTIONS REWRITTEN (Ledger 12/18 7:40 AM ET) — BUILT on branch `caption-fix-2`, not on `main`

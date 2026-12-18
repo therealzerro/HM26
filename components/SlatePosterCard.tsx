@@ -14,7 +14,7 @@
    posters, so colors come from darkColors, never from useTheme().
    ============================================================================ */
 import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Platform, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 // One file per icon: the package's main entry would add every icon to the member script.
 import Lock from 'lucide-react-native/dist/esm/icons/lock';
 import { theme } from '@/constants/theme';
@@ -49,13 +49,15 @@ interface SlatePosterCardProps {
   onPress?: () => void;
   /** When true, replace pick digits + comboSet with block characters for redacted export. */
   redact?: boolean;
-  /** Member web build only: a graded past board; this number matched nothing. */
-  noMatch?: boolean;
   /** This exact order is on all three of the day's boards: ember edge and mark. Absent = the card as it always was. */
   triple?: boolean;
 }
 
-export function SlatePosterCard({ pick, onPress, redact = false, noMatch = false, triple = false }: SlatePosterCardProps) {
+/** Web only: marks the number and its card so scripts/slates-shots.ts can measure that every digit is whole (WEBAPP-UI-1). */
+const DIGITS_MARK = Platform.OS === 'web' ? ({ dataSet: { slateDigits: '1' } } as object) : {};
+const CARD_MARK = Platform.OS === 'web' ? ({ dataSet: { slateCard: '1' } } as object) : {};
+
+export function SlatePosterCard({ pick, onPress, redact = false, triple = false }: SlatePosterCardProps) {
   const stampPress = useStampPress();   // member web build only: {} everywhere else
   // LIGHT-01 mode lock: dark palette regardless of the phone's theme.
   const colors = darkColors;
@@ -90,6 +92,7 @@ export function SlatePosterCard({ pick, onPress, redact = false, noMatch = false
 
   return (
     <TouchableOpacity
+      {...CARD_MARK}
       style={[gt.card, { borderColor: borderC, shadowColor: shadowC }, isHit && gt.cardHit]}
       onPress={onPress}
       activeOpacity={onPress ? 0.85 : 1}
@@ -127,6 +130,7 @@ export function SlatePosterCard({ pick, onPress, redact = false, noMatch = false
         </View>
       ) : (
         <Text
+          {...DIGITS_MARK}
           style={[gt.digits, { color: tc, textShadowColor: tc + 'aa' }]}
           numberOfLines={1}
           adjustsFontSizeToFit
@@ -188,14 +192,7 @@ export function SlatePosterCard({ pick, onPress, redact = false, noMatch = false
           redact=true — otherwise it would defeat the digit-tile redaction.
           The context line ("6/3 NC Midday") gives the viewer where/when the
           match landed — date · jurisdiction · session. */}
-      {/* Member web build only: on a graded past board a tile with no match is stamped too, at the same size. */}
-      {noMatch && !isHit && !isLocked ? (
-        <View pointerEvents="none" style={[gt.hitStampWrap, gt.hitStampWrapMember]}>
-          <View style={[gt.hitStamp, gt.hitStampMember, { borderColor: colors.textTertiary, backgroundColor: colors.background, shadowOpacity: 0 }]}>
-            <Text style={[gt.hitStampText, { color: colors.textSecondary }]} numberOfLines={1}>NO MATCH</Text>
-          </View>
-        </View>
-      ) : null}
+      {/* WEBAPP-UI-1 (Ledger 12/18 1:00 AM): a miss on a graded board carries no stamp and no word in its place. */}
       {isHit && !isLocked && (() => {
         const context = redact ? '' : formatHitContext(pick);
         return (

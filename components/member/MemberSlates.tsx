@@ -21,7 +21,7 @@ import BookmarkPlus from 'lucide-react-native/dist/esm/icons/bookmark-plus';
 import CalendarDays from 'lucide-react-native/dist/esm/icons/calendar-days';
 import Search from 'lucide-react-native/dist/esm/icons/search';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Settings from 'lucide-react-native/dist/esm/icons/settings';
 import X from 'lucide-react-native/dist/esm/icons/x';
@@ -64,6 +64,8 @@ export default function MemberSlates() {
   const [tab, setTab] = useState<Tab>('picks');
   const wide = useWide(), gutter = useGutter();
   const band = wide ? { paddingHorizontal: gutter } : undefined;
+  // WEBAPP-UI-1: under 380 px the three board buttons and the List / Grid switch do not fit one row (the names were cut to "Eve…"): the switch takes the next line.
+  const tight = useWindowDimensions().width < 380 && tab === 'picks';
   const three = wide && tab === 'picks'; // P6: the three boards side by side, so no board switch on this tab
   const [viewMode, setViewMode] = useState<'list' | 'compact'>('compact');
   const [controlsOpen, setControlsOpen] = useState(false);
@@ -182,8 +184,8 @@ export default function MemberSlates() {
 
       {/* 1.5: the board switch stays on all three tabs; the List / Grid switch belongs to Signals only. */}
       {(
-        <View style={[s.scopeBigRowWrap, band]}>
-          <View style={{ flex: 1 }}>
+        <View style={[s.scopeBigRowWrap, band, tight && { flexWrap: 'wrap', rowGap: 8, justifyContent: 'flex-end' }]}>
+          <View style={tight ? { flexBasis: '100%' } : { flex: 1 }}>
             {three ? null : <ScopeSegment value={scope as any} onChange={setScope as any} size="tall" dense />}
           </View>
           {tab === 'picks' && <View style={s.viewToggle}>
@@ -236,7 +238,7 @@ export default function MemberSlates() {
               <View style={s.gridArea}>
                 {[0, 1, 2].map(row => (
                   <View key={row} style={s.gridRow}>
-                    {shown.slice(row * 2, row * 2 + 2).map(pick => <SlatePosterCard key={`grid-${pick.rank}`} pick={pick} triple={tripled.has(pick.bestOrder ?? '')} noMatch={graded(scope)} onPress={open(pick.rank)} />)}
+                    {shown.slice(row * 2, row * 2 + 2).map(pick => <SlatePosterCard key={`grid-${pick.rank}`} pick={pick} triple={tripled.has(pick.bestOrder ?? '')} onPress={open(pick.rank)} />)}
                     {shown.slice(row * 2, row * 2 + 2).length < 2 && <View style={{ flex: 1 }} />}
                   </View>
                 ))}

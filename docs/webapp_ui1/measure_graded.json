@@ -1,0 +1,182 @@
+[
+ {
+  "name": "graded_midday_grid__360",
+  "numbers": 6,
+  "cut": 0,
+  "covered": 0,
+  "stamps": 0,
+  "overflow": 0,
+  "size": "26",
+  "errs": []
+ },
+ {
+  "name": "graded_evening_grid__360",
+  "numbers": 6,
+  "cut": 0,
+  "covered": 0,
+  "stamps": 0,
+  "overflow": 0,
+  "size": "26",
+  "errs": []
+ },
+ {
+  "name": "graded_allday_grid__360",
+  "numbers": 6,
+  "cut": 0,
+  "covered": 0,
+  "stamps": 0,
+  "overflow": 0,
+  "size": "26",
+  "errs": []
+ },
+ {
+  "name": "graded_midday_list__360",
+  "numbers": 6,
+  "cut": 0,
+  "covered": 0,
+  "stamps": 0,
+  "overflow": 0,
+  "size": "26",
+  "errs": []
+ },
+ {
+  "name": "graded_evening_list__360",
+  "numbers": 6,
+  "cut": 0,
+  "covered": 0,
+  "stamps": 0,
+  "overflow": 0,
+  "size": "26",
+  "errs": []
+ },
+ {
+  "name": "graded_allday_list__360",
+  "numbers": 6,
+  "cut": 0,
+  "covered": 0,
+  "stamps": 0,
+  "overflow": 0,
+  "size": "26",
+  "errs": []
+ },
+ {
+  "name": "graded_midday_grid__390",
+  "numbers": 6,
+  "cut": 0,
+  "covered": 0,
+  "stamps": 0,
+  "overflow": 0,
+  "size": "26",
+  "errs": []
+ },
+ {
+  "name": "graded_evening_grid__390",
+  "numbers": 6,
+  "cut": 0,
+  "covered": 0,
+  "stamps": 0,
+  "overflow": 0,
+  "size": "26",
+  "errs": []
+ },
+ {
+  "name": "graded_allday_grid__390",
+  "numbers": 6,
+  "cut": 0,
+  "covered": 0,
+  "stamps": 0,
+  "overflow": 0,
+  "size": "26",
+  "errs": []
+ },
+ {
+  "name": "graded_midday_list__390",
+  "numbers": 6,
+  "cut": 0,
+  "covered": 0,
+  "stamps": 0,
+  "overflow": 0,
+  "size": "26",
+  "errs": []
+ },
+ {
+  "name": "graded_evening_list__390",
+  "numbers": 6,
+  "cut": 0,
+  "covered": 0,
+  "stamps": 0,
+  "overflow": 0,
+  "size": "26",
+  "errs": []
+ },
+ {
+  "name": "graded_allday_list__390",
+  "numbers": 6,
+  "cut": 0,
+  "covered": 0,
+  "stamps": 0,
+  "overflow": 0,
+  "size": "26",
+  "errs": []
+ },
+ {
+  "name": "graded_midday_grid__430",
+  "numbers": 6,
+  "cut": 0,
+  "covered": 0,
+  "stamps": 0,
+  "overflow": 0,
+  "size": "26",
+  "errs": []
+ },
+ {
+  "name": "graded_evening_grid__430",
+  "numbers": 6,
+  "cut": 0,
+  "covered": 0,
+  "stamps": 0,
+  "overflow": 0,
+  "size": "26",
+  "errs": []
+ },
+ {
+  "name": "graded_allday_grid__430",
+  "numbers": 6,
+  "cut": 0,
+  "covered": 0,
+  "stamps": 0,
+  "overflow": 0,
+  "size": "26",
+  "errs": []
+ },
+ {
+  "name": "graded_midday_list__430",
+  "numbers": 6,
+  "cut": 0,
+  "covered": 0,
+  "stamps": 0,
+  "overflow": 0,
+  "size": "26",
+  "errs": []
+ },
+ {
+  "name": "graded_evening_list__430",
+  "numbers": 6,
+  "cut": 0,
+  "covered": 0,
+  "stamps": 0,
+  "overflow": 0,
+  "size": "26",
+  "errs": []
+ },
+ {
+  "name": "graded_allday_list__430",
+  "numbers": 6,
+  "cut": 0,
+  "covered": 0,
+  "stamps": 0,
+  "overflow": 0,
+  "size": "26",
+  "errs": []
+ }
+]

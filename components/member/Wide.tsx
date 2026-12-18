@@ -68,7 +68,7 @@ export function BoardsRow({ access, boards, matches, at, view, date, graded = ()
             </TouchableOpacity>
           );
         }) : view === 'grid' ? [0, 1, 2].map(r => (
-          <View key={r} style={s.gridRow}>{items.slice(r * 2, r * 2 + 2).map(x => <SlatePosterCard key={x.rank} pick={x} triple={tripled.has(x.bestOrder ?? '')} noMatch={graded(scope)} onPress={open(x.rank)} />)}{items.slice(r * 2, r * 2 + 2).length === 1 ? <View style={{ flex: 1 }} /> : null}</View>
+          <View key={r} style={s.gridRow}>{items.slice(r * 2, r * 2 + 2).map(x => <SlatePosterCard key={x.rank} pick={x} triple={tripled.has(x.bestOrder ?? '')} onPress={open(x.rank)} />)}{items.slice(r * 2, r * 2 + 2).length === 1 ? <View style={{ flex: 1 }} /> : null}</View>
         )) : items.map(x => <PickCard key={x.rank} pick={x} triple={tripled.has(x.bestOrder ?? '')} noMatch={graded(scope)} onTap={open(x.rank)} />)}
         {!pro && scope !== 'allday' && onTime(st.picks[0], times) === true ? <Text style={s.after}>{PRO_COPY.where.boardAfter}</Text> : null}
       </View>

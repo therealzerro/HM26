@@ -136,7 +136,7 @@ describe('"As Pro saw it"', () => {
     expect(sawDays(['midday', 'evening', 'allday'], '2026-12-15', '2026-04-09', times, 7)).toHaveLength(7);
     expect(sawDays(['midday'], '2026-12-15', '2026-12-15', times)).toEqual([]);
     const src = read('components/member/ProSaw.tsx');
-    expect(src).not.toContain('useBoardTimes'); expect((src.match(/sawDays\(/g) ?? []).length).toBe(3);   // Home, the sheet, the tapped board
+    expect(src).not.toContain('useBoardTimes'); expect((src.match(/sawDays\(/g) ?? []).length).toBe(2);   // the sheet, the tapped board
     expect(read('components/member/boardTimes.ts')).not.toMatch(/catch\(\(\) => \[\]\)/);                   // a failed read is never "all on time"
   });
   it('the words: none of the refused ones, and the record block waits for Ledger', () => {

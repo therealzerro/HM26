@@ -189,6 +189,13 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### HOME-GRADED-1 — HOME'S GRADED CARD SHOWS THE SCORING (Ledger 12/18 3:20 PM ET) — CODE WRITTEN 2026-12-18 on `home-graded-1`; pictures and full suite owed. Not on main, not deployed
+- `lib/homeGraded.ts` (what is shown), `components/member/HomeGraded.tsx`, `constants/homeGradedCopy.ts`. Yesterday's All-Day six for Free and Pro; replaces "Yesterday's board, graded" and, on Home only, "Yesterday, as Pro saw it" (the Pro sheet keeps it).
+- The card stands only for a day graded in full. Until yesterday is, the day before shows under its own name.
+- "Scored before the first draw" and the "Posted to Pro" line only when the server says that board was on time.
+- No match count; a test refuses "of 6" and "out of 6" in every member file.
+- Finding: the free week starts by itself at a member's first sign-in (`member_trial_grant`), so the card's "7 days free" line will almost never be true of a signed-in Free member, and almost never shows.
+
 ### ROSTER-MAIL-1 — EMAIL TO FACEBOOK PRO SUBSCRIBERS NOT IN THE APP (Ledger 12/18 12:58 PM ET) — BUILT on `roster-mail-1` (on MAIL-2). Nothing applied, deployed or sent
 - **Who:** active roster rows whose address has no account that ever signed in; never a stopped address, never someone whose row already gives an account Pro under another address (raised by the MEMBERS-VIEW-1 session). Worked out at send time and again for each address under the cap's lock.
 - **Limits, in the database** (`2026_12_18_roster_mail.sql`): once in 7 days, 3 in all, the shared 200 a day. The operator can start the 3 again. Checked in a throwaway database (`scripts/mail2/check.sh`).

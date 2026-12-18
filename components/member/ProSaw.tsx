@@ -58,8 +58,8 @@ function Tile({ t, graded, triple }: { t: SawTile; graded: boolean; triple: bool
   );
 }
 
-/** `compact` (Home, Ledger 12/16 5:52 PM): the 3x2 tiles only, no anchor art and no match lines under them; the stamps, fills and ember frame stay. */
-export function SawBoard({ scope, date, rows, now, tripled, compact = false, noHead = false }: { scope: Scope; date: string; rows: SawRows; now: number; tripled: ReadonlySet<string>; compact?: boolean; noHead?: boolean }) {
+/** One whole board in the Brief frame, its matches written out under it. */
+export function SawBoard({ scope, date, rows, now, tripled }: { scope: Scope; date: string; rows: SawRows; now: number; tripled: ReadonlySet<string> }) {
   const { colors } = useTheme();
   const { open, tiles } = sawTiles(scope, date, rows.boards, rows.matches);
   const graded = gradedOn(scope, date, rows.results);
@@ -69,11 +69,11 @@ export function SawBoard({ scope, date, rows, now, tripled, compact = false, noH
   const missing = !open && !mine.length && freeReleased(scope, date, now);
   return (
     <View style={{ gap: 8 }}>
-      {noHead ? null : <Text accessibilityRole="header" aria-level={3} style={{ fontSize: 13, fontWeight: '900', letterSpacing: 1.2, color: colors.textSecondary, textTransform: 'uppercase' }}>{C.board[scope]} · {fmtShort(date)}</Text>}
+      <Text accessibilityRole="header" aria-level={3} style={{ fontSize: 13, fontWeight: '900', letterSpacing: 1.2, color: colors.textSecondary, textTransform: 'uppercase' }}>{C.board[scope]} · {fmtShort(date)}</Text>
       {missing ? <Text style={{ fontSize: 14, color: colors.textSecondary }}>{C.saw.none}</Text> : (
         <>
-          {(() => { const grid = <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{tiles.map((t, i) => <Tile key={i} t={t} graded={graded} triple={!!t.digits && tripled.has(t.digits)} />)}</View>; return compact ? grid : <AnchorFrame>{grid}</AnchorFrame>; })()}
-          {compact ? null : numbers.map(k => {
+          <AnchorFrame><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{tiles.map((t, i) => <Tile key={i} t={t} graded={graded} triple={!!t.digits && tripled.has(t.digits)} />)}</View></AnchorFrame>
+          {numbers.map(k => {
             const [type, posted] = k.split('|') as [MatchRow['match_type'], string];
             const at = mine.filter(m => m.match_type === type && m.posted_order === posted);
             return (
@@ -90,31 +90,18 @@ export function SawBoard({ scope, date, rows, now, tripled, compact = false, noH
   );
 }
 
-/** The card: a title, the boards, and the one button. Used on Home (4b), in the Pro sheet (4c) and in the sheet a match opens (3c). */
-export function SawCard({ date, today, scopes, rows, now, onSeePro, own, compact = false, oneAtATime = false }: { date: string; today: string; scopes: readonly Scope[]; rows: SawRows; now: number; onSeePro?: () => void; /** Pro's own boards: titled as graded, not "as Pro saw it" */ own?: boolean; /** Home: tiles only */ compact?: boolean; /** Home at phone width: one board, a switch on top. Default: the board with a straight match, else the first. */ oneAtATime?: boolean }) {
+/** The card: a title, the boards, and the one button. Used in the Pro sheet (4c) and in the sheet a match opens (3c). */
+export function SawCard({ date, today, scopes, rows, now, onSeePro }: { date: string; today: string; scopes: readonly Scope[]; rows: SawRows; now: number; onSeePro?: () => void }) {
   const { colors, scheme } = useTheme();
   const tripled = tripledOn(date, today, rows);
-  const lead = scopes.find(sc => rows.matches.some(m => m.slate_date === date && m.scope === sc && m.match_type === 'straight')) ?? scopes[0];
-  const [pick, setPick] = useState<Scope | null>(null);
-  const one = oneAtATime && scopes.length > 1, shownScopes = one ? [pick && scopes.includes(pick) ? pick : lead] : scopes;
   return (
-    <View style={{ gap: compact ? 10 : 14, borderRadius: 16, borderWidth: 1.5, borderColor: colors.premium + '88', backgroundColor: colors.surface, padding: compact ? 12 : 14 }}>
-      <Text accessibilityRole="header" aria-level={2} style={{ fontSize: 17, lineHeight: 23, fontWeight: '900', color: colors.text }}>{date === addDays(today, -1) ? (own ? C.saw.own : C.saw.title) : (own ? C.saw.ownDay : C.saw.titleDay).replace('{day}', fmtDay(date))}</Text>
-      {one ? (
-        <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 6 }}>
-          {scopes.map(sc => { const on = sc === shownScopes[0]; return (
-            <TouchableOpacity key={sc} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setPick(sc)} style={{ flex: 1, minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: on ? colors.cyan : colors.border, backgroundColor: on ? colors.cyan + '1A' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-              <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '800', color: on ? colors.cyan : colors.textSecondary }}>{C.board[sc]}</Text>
-            </TouchableOpacity>
-          ); })}
-        </View>
-      ) : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>{shownScopes.map(s => <View key={s} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 280, maxWidth: 520 }}><SawBoard scope={s} date={date} rows={rows} now={now} tripled={tripled} compact={compact} noHead={one} /></View>)}</View>
+    <View style={{ gap: 14, borderRadius: 16, borderWidth: 1.5, borderColor: colors.premium + '88', backgroundColor: colors.surface, padding: 14 }}>
+      <Text accessibilityRole="header" aria-level={2} style={{ fontSize: 17, lineHeight: 23, fontWeight: '900', color: colors.text }}>{date === addDays(today, -1) ? C.saw.title : C.saw.titleDay.replace('{day}', fmtDay(date))}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>{scopes.map(s => <View key={s} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 280, maxWidth: 520 }}><SawBoard scope={s} date={date} rows={rows} now={now} tripled={tripled} /></View>)}</View>
       {tripled.size > 0 ? <TripleLegend label={TRIPLE_COPY.number} /> : null}
       {onSeePro ? (
-        <TouchableOpacity accessibilityRole="button" onPress={onSeePro} style={{ minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: compact ? 'transparent' : colors.premium }}>
-          {/* CTA-2 item 5: on Home (compact) the offer at the foot is the one filled button, so this is a text link. */}
-          <Text style={{ fontSize: 15, fontWeight: '900', color: compact ? colors.text : scheme === 'light' ? '#FFFFFF' : '#1A1200', textDecorationLine: compact ? 'underline' : 'none' }}>{C.seePro}</Text>
+        <TouchableOpacity accessibilityRole="button" onPress={onSeePro} style={{ minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.premium }}>
+          <Text style={{ fontSize: 15, fontWeight: '900', color: scheme === 'light' ? '#FFFFFF' : '#1A1200' }}>{C.seePro}</Text>
         </TouchableOpacity>
       ) : null}
     </View>
@@ -214,26 +201,6 @@ export function SawInSheet() {
   if (!days.length) return null;
   return <View style={{ gap: 16 }}><SawCard date={days[0]} today={s.today} scopes={['midday', 'evening']} rows={s.rows} now={s.now} /><SawWeek days={days} today={s.today} rows={s.rows} now={s.now} /></View>;
 }
-/** 4b: Home, Free. Yesterday's boards and matches are the ones Home already holds; an earlier day, when yesterday's were late, is read here. */
-/** WEB-2 section 2: Pro sees the same card for the boards it chose (no button); Free keeps 4b, the two Pro boards and See Pro. */
-export function SawYesterday({ today, history, boards, matches, now, onSeePro, scopes = ['midday', 'evening'], compact = false, oneAtATime = false }: { today: string; history: string; boards: readonly BoardRow[]; matches: readonly MatchRow[]; now: number; onSeePro?: () => void; scopes?: readonly Scope[]; compact?: boolean; oneAtATime?: boolean }) {
-  const [d, setD] = useState<{ date: string; results: ResultRow[]; own?: Pick<SawRows, 'boards' | 'matches'> } | null>(null);
-  useEffect(() => {
-    let live = true;
-    void (async () => {
-      try {
-        const ses = await getSession(); if (!ses) return;
-        const yesterday = addDays(today, -1), date = sawDays(scopes, yesterday, history, await readBoardTimes())[0]; if (!date) return;
-        const [results, b, m] = await Promise.all([getResults(ses, date, date), date === yesterday ? null : getBoards(ses, date, date), date === yesterday ? null : getMatches(ses, date, date)]);
-        if (live) setD({ date, results, ...(b && m ? { own: { boards: b, matches: m } } : {}) });
-      } catch { /* the card stays away */ }
-    })();
-    return () => { live = false; };
-  }, [today, history, scopes.join()]);   // eslint-disable-line react-hooks/exhaustive-deps
-  if (!d) return null;
-  return <SawCard own={!onSeePro} compact={compact} oneAtATime={oneAtATime} date={d.date} today={today} scopes={scopes} rows={{ boards: d.own?.boards ?? boards, matches: d.own?.matches ?? matches, results: d.results }} now={now} onSeePro={onSeePro} />;
-}
-
 /** 4d: below the offer, never the headline. Three numbers, one size. */
 export function RecordBlock() {
   const { colors } = useTheme();

@@ -32,11 +32,11 @@ import { ScopeSegment } from '@/components/ScopeSegment';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { BrandMark } from '@/components/BrandMark';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { CoveredBoard, PlanPill, PRO_COPY, ProBlock, useProSheet } from '@/components/member/ProCovered';
+import { CoveredBoard, PlanPill, PRO_COPY, ProBlock } from '@/components/member/ProCovered';
 import { BoardsRow, CheckButton, useGutter, useWide, wideCol } from '@/components/member/Wide';
 import { MatchStrip } from '@/components/member/Match';
 import { useBoardTimes } from '@/components/member/boardTimes';
-import { SawYesterday } from '@/components/member/ProSaw';
+import { HomeGraded } from '@/components/member/HomeGraded';
 import { coveredFinds, onTime, postedClock, stripOrder } from '@/lib/memberMatch';
 import { FollowRows, SocialIconRow, VideoCard } from '@/components/member/Social';
 import { VIDEO_COPY } from '@/constants/social';
@@ -122,7 +122,6 @@ const makeOs = (colors: ColorTokens) => StyleSheet.create({
 // ─── Home ───────────────────────────────────────────────────────────────
 export default function MemberHome() {
   const { colors } = useTheme();
-  const openPro = useProSheet();
   const s = useMemo(() => makeS(colors), [colors]);
   const insets = useSafeAreaInsets();
   const { scope: rawScope, setScope } = useScope();
@@ -251,11 +250,9 @@ export default function MemberHome() {
                 <MatchStrip rows={dayMatches} pro={pro} />
               </View>
             )}
-            {/* Free: yesterday's two Pro boards, whole, every tile stamped (LAUNCH-1 4b). Pro: yesterday's own board, graded. */}
+            {/* HOME-GRADED-1: yesterday's All-Day six, graded and scored, for Free and Pro. */}
             <View style={{ marginTop: 14, paddingHorizontal: theme.layout.screenInset }}>
-              {pro
-                ? <SawYesterday today={today} history={state.access.history_from} boards={state.data.boards} matches={state.data.matches} now={state.at} scopes={wide ? ['allday', 'midday', 'evening'] : [scope]} compact />
-                : <SawYesterday today={today} history={state.access.history_from} boards={state.data.boards} matches={state.data.matches} now={state.at} onSeePro={() => openPro('board')} compact oneAtATime={!wide} />}
+              <HomeGraded today={today} pro={pro} weekUsed={!!state.access.pro_week} boards={state.data.boards} matches={state.data.matches} now={state.at} />
             </View>
             <TripleBanner pro={pro} today={today} boards={state.data.boards} at={state.at} inset={theme.layout.screenInset} />
 

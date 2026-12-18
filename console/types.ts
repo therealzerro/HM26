@@ -7,6 +7,8 @@ export interface Roster { on_roster: number; signed_in: number; not_yet: number;
 export type PressKind = 'R1' | 'R2';
 /** One stored reel. `video` null = its file is no longer in storage (a newer day replaced it). */
 export interface Reel { id: string; kind: string; date: string; seconds: number | null; status: 'ready' | 'posted' | 'archived'; posted_at: string | null; target: string | null; caption: string; caption_pro: string | null; video: string | null }
+/** The newest assembly run. `missing` = the lanes today does not have; `minutes` = how long the last whole run took. */
+export interface ReelRun { missing: string[]; minutes: number | null; run: { state: 'started' | 'running' | 'done' | 'failed'; pressed_at: string; ended_at: string | null; stage: string | null; outcomes: { kind: string; status: 'built' | 'skipped' | 'failed'; why: string }[]; said: string | null } | null }
 export interface ReelDay { day: string; days: string[]; pdf: string | null; reels: Reel[] }
 export interface RosterRow { email: string; date: string; name: string }
 export interface RosterLook { applied: boolean; listed: number; joining: number; staying: number; leaving: number }
@@ -151,6 +153,9 @@ export interface ConsoleApi {
   /** CONSOLE-REELS-1 A. null day = today. Null answer = its migration is not applied. */
   reels(day: string | null): Promise<ReelDay | null>;
   reelPosted(id: string, on: boolean): Promise<Pick<Reel, 'status' | 'posted_at' | 'target'>>;
+  /** Part B. Null = not set up yet. */
+  reelRun(): Promise<ReelRun | null>;
+  reelRunStart(): Promise<unknown>;
   /** The stored file's address; with a name, the address that downloads it under that name. */
   reelFile(path: string, name?: string): string;
   importMore(): Promise<ImportMore | null>;

@@ -20,5 +20,8 @@ const T: Record<string, string> = { html: 'text/html', js: 'text/javascript', cs
   const tot = () => p.locator('.totals').innerText(); ok('2 of 9', (await tot()).startsWith('2 of 9'));
   await card.getByRole('button', { name: 'Mark posted' }).click(); await card.getByRole('button', { name: 'Undo' }).waitFor(); ok('posted, 3 of 9', (await tot()).startsWith('3 of 9') && /Posted/.test(await card.locator('.state').innerText()));
   await card.getByRole('button', { name: 'Undo' }).click(); await card.getByRole('button', { name: 'Yes, take it back' }).click(); await card.getByRole('button', { name: 'Mark posted' }).waitFor(); ok('taken back, 2 of 9', (await tot()).startsWith('2 of 9'));
+  // Part B: the button asks once, then shows the run.
+  const go = p.getByRole('button', { name: "Assemble today's reels" }); await go.click(); ok('asks once, with the minutes', /This takes about 58 minutes/.test(await p.locator('main').innerText())); await p.screenshot({ path: `${out}/${eng}_${w}_ask.png` });
+  await p.getByRole('button', { name: 'Yes, assemble them' }).click(); await p.getByText(/Running since/).waitFor(); ok('no stray word', !/null|undefined|false/.test(await p.locator('main').innerText())); ok('running, and no second button', await go.count() === 0); await p.screenshot({ path: `${out}/${eng}_${w}_running.png` });
   await p.locator('main input[type=date]').fill('2026-01-02'); await p.waitForTimeout(400); ok('empty day says so', /No reel was made/.test(await p.locator('main').innerText())); ok('no page error ' + errs.join(), !errs.length);
   await b.close(); } })();

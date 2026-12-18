@@ -199,6 +199,7 @@ form.import select{min-height:44px;background:#0f131b;color:var(--ink);border:1p
 .reel video,.reel .nofilm{width:100%;aspect-ratio:9/16;border-radius:8px;background:#000;margin:0}.reel .nofilm{display:flex;align-items:center;padding:8px;background:var(--raise)}
 .reel-side{display:grid;gap:8px}.reel-side h3,.reel-side p{margin:0}.reel-side button,.reel-side .btn{width:100%}.reel-side .said:empty{display:none}
 .reel .state{font-weight:700}.reel .state.done{color:var(--dim)}
+section pre.msg-body{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto}
 .reel details{grid-column:1/-1}.reel summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--dim)}
 a.btn{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--raise);color:var(--ink);font-weight:700;text-decoration:none}
 

@@ -1,0 +1,73 @@
+# CONSOLE-REELS-1 part B (Ledger 2026-12-18): "Assemble today's reels", started by the operator in the console and by nothing else.
+#
+# OPERATOR-TRIGGERED ONLY. There is no `schedule:` block and there must never be one (OPS-01).
+#
+# THE REPO IS PUBLIC, SO THIS LOG IS PUBLIC. No number, board, caption or file may reach it. Every step is scripts/assemble/ci.sh, which sends
+# all output to a private file and lets only fixed words out. No artifact, no cache, no commit, no step summary.
+# Films and captions go straight to the store, through the function reel-gate.
+#
+# Assembly only: no site build, no publish, no Pro Brief, no posting.
+# Secrets: REEL_SUPABASE_URL, REEL_SUPABASE_ANON_KEY (public values) and REEL_RUN_KEY, which opens only reel-gate's short list, and only while
+# a run started in the console is open. No service key. Started from this page instead of the console, the run stops at its first step.
+name: reels-assemble
+
+on:
+  workflow_dispatch:
+    inputs:
+      lanes:
+        description: 'Filled in by the console'
+        type: string
+        default: verify allday midday evening record
+
+concurrency:
+  group: reels-assemble
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  reels:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CI: '1'
+      PLAYWRIGHT_VERSION: '1.60.0'   # the version the reels are rendered with on the operator's machine
+      LANES: ${{ inputs.lanes }}
+      SUPABASE_URL: ${{ secrets.REEL_SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.REEL_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          package-manager-cache: false
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Set up
+        env:
+          REEL_RUN_KEY: ${{ secrets.REEL_RUN_KEY }}
+        run: bash scripts/assemble/ci.sh setup
+
+      - name: Check the day's data
+        run: bash scripts/assemble/ci.sh data
+
+      - name: Start the screens
+        run: bash scripts/assemble/ci.sh server
+
+      - name: Assemble
+        run: bash scripts/assemble/ci.sh assemble
+
+      - name: Check this log
+        run: bash scripts/assemble/ci.sh log
+
+      - name: Report to the console
+        if: always()
+        env:
+          REEL_RUN_KEY: ${{ secrets.REEL_RUN_KEY }}
+        run: bash scripts/assemble/ci.sh end

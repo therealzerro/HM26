@@ -273,7 +273,7 @@ export const COPY = {
       roster_uploaded: 'Roster uploaded', claim_link_changed: 'Claim link changed',
       order_created: 'Test order made', order_paid: 'Order marked paid', order_cancelled: 'Order cancelled', order_refunded: 'Order marked refunded',
       where_to_play_changed: 'Where to play link changed', link_asked: 'Sign-in link sent', signed_out_everywhere: 'Signed out everywhere', email_changed: 'Email changed', test_account_on: 'Marked as a test account', test_account_off: 'No longer a test account', member_blocked: 'Blocked', member_unblocked: 'Unblocked',
-      member_deleted: 'Member deleted', support_done: 'Message marked done', support_reopened: 'Message reopened', switch_changed: 'Switch changed', unfinished_deleted: 'Unfinished sign-ins deleted', reel_posted: 'Reel marked posted', reel_unposted: 'Reel mark taken back' } as Record<string, string>,
+      member_deleted: 'Member deleted', support_done: 'Message marked done', support_reopened: 'Message reopened', switch_changed: 'Switch changed', unfinished_deleted: 'Unfinished sign-ins deleted', reel_posted: 'Reel marked posted', reel_unposted: 'Reel mark taken back', reel_run_start: 'Reel assembly started' } as Record<string, string>,
     col: { at: 'When', by: 'Operator', action: 'Action', id: 'Account', reason: 'Reason' },
   },
   // CONSOLE-REELS-1 part A (Ledger 12/18 10:45 AM). NOT RULED word for word (LEDGER CHECK).
@@ -282,6 +282,14 @@ export const COPY = {
     help: 'Nothing here posts anything. Copy the caption, post in Facebook, then mark it.', count: '{posted} of {n} marked posted.', pdf: "The day's captions (PDF)",
     group: { pro: 'Pro', free: 'Free', public: 'Public' },
     kind: { verify: 'Match reel', verify_midday: 'Same-day match', verify_public: 'Match reel, public', allday_pro: 'All-Day', allday_free: 'All-Day', allday_public: 'All-Day, public', midday_pro: 'Midday', midday_free: 'Midday', evening_pro: 'Evening', evening_free: 'Evening', record_public: 'Record' } as Record<string, string>,
+    run: {
+      title: "Assemble today's reels", go: "Assemble today's reels", ask: "Assemble today's reels? This takes about {n} minutes.", only: 'This makes only what is missing: {what}.', yes: 'Yes, assemble them',
+      lane: { verify: 'Match reel', allday: 'All-Day', midday: 'Midday', evening: 'Evening', record: 'Record' } as Record<string, string>, all: "Today's reels are made.",
+      started: 'Started {at}. Waiting for GitHub.', running: 'Running since {at}.', done: 'Done {at}. {n} reels made.', failed: 'Failed {at}. {why}', made: '{n} reels were made before that.', again: 'Check again',
+      skipped: 'Not made', said: 'What the run said', noReason: 'Its own rule. See the run.',
+      why: { dispatch: 'GitHub did not start it.', setup: 'The machine was not ready: a secret is missing, or an install failed.', data: "The day's data is not complete: results, grading or a board is missing.", server: 'The screens did not start.',
+        assemble: 'A reel did not build.', log: 'A line was not allowed in the public log.', silent: 'It stopped without saying why.' } as Record<string, string>,
+    },
     ready: 'Not posted', posted: 'Posted {at}', old: 'Replaced by a newer day', oldPosted: 'Posted {at}, replaced since', gone: 'The file is no longer stored.', noPlay: 'This video did not load.',
     download: 'Download', copy: 'Copy caption', copyFree: 'Copy caption, Free group', copyPro: 'Copy caption, Pro group', copied: 'Copied', copyFailed: 'Not copied. Open the caption below and copy it by hand.', words: 'Read the caption',
     mark: 'Mark posted', marking: 'Saving...', undo: 'Undo', undoAsk: 'Take back "posted" for this reel?', undoHelp: 'The time is removed. The same-day match reel reads that time.', undoGo: 'Yes, take it back', undone: 'Taken back.',

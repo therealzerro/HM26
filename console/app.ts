@@ -194,10 +194,30 @@ async function reelsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
     pick.i.addEventListener('change', () => { if (/^\d{4}-\d{2}-\d{2}$/.test(pick.i.value)) void draw(pick.i.value); });
     const group = (g: keyof typeof R.group) => { const mine = d.reels.filter(r => reelRoom(r.kind) === g); return mine.length > 0 && h('section', null, h('h2', null, R.group[g]), h('div', { class: 'reels' }, ...mine.map(r => reelCard(api, r, tally)))); };
     tally();
-    host.replaceChildren(h('section', null, h('h2', null, R.title), h('p', { class: 'fine' }, R.help), h('form', { class: 'find' }, pick.el), d.reels.length ? total : h('p', { class: 'empty' }, R.none),
+    const run = h('section', null); void reelRunCard(api, run, () => { if (host.contains(run)) void draw(null); });
+    host.replaceChildren(run, h('section', null, h('h2', null, R.title), h('p', { class: 'fine' }, R.help), h('form', { class: 'find' }, pick.el), d.reels.length ? total : h('p', { class: 'empty' }, R.none),
       d.pdf && h('p', null, h('a', { class: 'out', href: api.reelFile(d.pdf), target: '_blank', rel: 'noopener noreferrer' }, R.pdf))), ...(['pro', 'free', 'public'] as const).map(group).filter((x): x is HTMLElement => !!x));
   };
   await draw(null);
+}
+/** Part B: the one button, and how the newest run stands. Asked again every 30 seconds only while a run is going and this card is on the screen. */
+async function reelRunCard(api: ConsoleApi, box: HTMLElement, finished: () => void, was = ''): Promise<void> {
+  const W = C.reels.run, got = await api.reelRun().catch(() => null);
+  if (!got) { box.remove(); return; }
+  const r = got.run, going = r?.state === 'started' || r?.state === 'running', today = !!r && todayStamp(r.pressed_at).split(',')[0] === todayStamp(new Date().toISOString()).split(',')[0];
+  const made = r ? r.outcomes.filter(o => o.status === 'built').length : 0, not = r ? r.outcomes.filter(o => o.status !== 'built') : [];
+  if (was === 'going' && !going) { finished(); return; }
+  const said = h('p', { class: 'said', role: 'status' }), act = h('div', { class: 'act' }), again = () => { if (box.isConnected) void reelRunCard(api, box, finished, going ? 'going' : ''); };
+  const line = !r || (!going && !today) ? null : r.state === 'started' ? W.started.replace('{at}', todayStamp(r.pressed_at)) : r.state === 'running' ? W.running.replace('{at}', todayStamp(r.pressed_at))
+    : r.state === 'done' ? W.done.replace('{at}', todayStamp(r.ended_at!)).replace('{n}', String(made)) : W.failed.replace('{at}', todayStamp(r.ended_at ?? r.pressed_at)).replace('{why}', W.why[r.stage ?? ''] ?? W.why.silent) + (made ? ' ' + W.made.replace('{n}', String(made)) : '');
+  const what = got.missing.map(l => W.lane[l] ?? l).join(', ');
+  const idle = () => act.replaceChildren(...(going ? [button(W.again, again)] : got.missing.length ? [button(W.go, ask, 'primary')] : []));
+  const ask = () => act.replaceChildren(confirmBox({ title: W.ask.replace('{n}', String(got.minutes ?? 60)), help: got.missing.length < 5 ? [W.only.replace('{what}', what)] : [], go: W.yes, run: async () => { await api.reelRunStart(); return ''; } }, idle, () => again()));
+  idle();
+  box.replaceChildren(h('div', null, h('h2', null, W.title), line && h('p', { class: r!.state === 'failed' ? 'state bad' : 'state' }, line), !going && !got.missing.length && h('p', { class: 'fine' }, W.all),
+    ...(line && not.length ? [h('p', { class: 'fine' }, W.skipped + ':'), h('ul', { class: 'fine' }, ...not.map(o => h('li', null, `${C.reels.kind[o.kind] ?? o.kind}: ${o.why || W.noReason}`)))] : []), act, said,
+    line && r!.said ? h('details', null, h('summary', null, W.said), h('pre', { class: 'msg-body' }, r!.said)) : null));
+  if (going) setTimeout(again, 30_000);
 }
 const reelRoom = (kind: string): 'pro' | 'free' | 'public' => (kind.endsWith('_pro') ? 'pro' : kind.endsWith('_public') ? 'public' : 'free');
 function reelCard(api: ConsoleApi, r: Reel, tally: () => void): HTMLElement {

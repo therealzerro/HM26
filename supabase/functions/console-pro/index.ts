@@ -25,6 +25,7 @@
  *            words are checked here by _shared/wherePlay.ts, and the https and own-domain rules again in the database)
  *          · people { q, filter, page } · member_signout · member_block { on } · member_pro_give { until, kind } (CONSOLE-2 part A) · member_test { on } (MEMBERS-VIEW-1)
  *          · reels { day } · reel_posted { id, on } (CONSOLE-REELS-1 A: the reels made on a day; marks one posted with the time, or takes that back)
+ *          · reel_run · reel_run_start (part B: one press starts reels-assemble.yml on GitHub; the database refuses a second run and a day already made)
  *          · member_link · member_email { next } · member_erase { email } · unfinished_erase { count, confirm }: their own handler, because each
  *            also asks the sign-in or the storage service. The two deletes need an authenticator code typed in the last two minutes.
  * Logs: account id and action only. Never an email.
@@ -324,12 +325,30 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
   import_stored: b => (typeof b.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? ['console_import_stored', { p_date: b.date }] : null),
   // CONSOLE-REELS-1 A: one day's reels as stored, and posted or not. The captions and file names are never logged.
   reels: b => (b.day === null || (typeof b.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.day)) ? ['console_reels', { p_day: b.day }] : null),
+  reel_run: () => ['console_reel_run', {}],   // part B: the newest assembly run and what today is missing
   reel_posted: b => (typeof b.id === 'string' && /^[0-9a-f-]{36}$/.test(b.id) && typeof b.on === 'boolean' ? ['console_reel_posted', { p_id: b.id, p_on: b.on }] : null),
   plays: () => ['console_plays', {}],   // WEB-2 section 4: plays logged and matched per day; no member detail
   invites: () => ['console_invites', {}],   // CTA-2 item 9: counts only
   where_play: () => ['console_where_to_play', {}],
   where_play_set: wherePlaySet,
 };
+
+/** CONSOLE-REELS-1 B. The database opens the run first (operator check, one at a time, only what is missing); then GitHub is asked. If GitHub says no, the run is closed again. */
+async function startReels(operator: string, json: (status: number, payload: unknown) => Response): Promise<Response> {
+  const own = { apikey: SERVICE_KEY, Authorization: 'Bearer ' + SERVICE_KEY, 'Content-Type': 'application/json' };
+  const rpc = (name: string, args: unknown) => fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, { method: 'POST', headers: own, body: JSON.stringify(args) });
+  if (!GH_TOKEN) return json(422, { error: 'The GitHub key is not set. Nothing was started.' });
+  const r = await rpc('console_reel_run_start', { p_operator: operator });
+  const run = await r.json().catch(() => null) as { id?: string; lanes?: string[]; code?: string; message?: string } | null;
+  if (!r.ok || !run?.id) return run?.code === 'P0001' ? json(422, { error: run.message }) : json(r.status === 403 || run?.code === '42501' ? 403 : 502, { error: 'not started' });
+  let ok = false;
+  try {
+    ok = (await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/reels-assemble.yml/dispatches`, { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { lanes: run.lanes!.join(' ') } }),
+      headers: { Authorization: 'Bearer ' + GH_TOKEN, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'console-pro-edge', 'Content-Type': 'application/json' } })).ok;
+  } catch { /* closed below */ }
+  if (!ok) { await rpc('reel_run_end', { p_id: run.id, p_ok: false, p_stage: 'dispatch', p_outcomes: [], p_said: '' }); return json(422, { error: 'GitHub did not start the run. Nothing was made.' }); }
+  return json(200, { lanes: run.lanes });
+}
 
 Deno.serve(async (req: Request) => {
   const headers = { ...cors(req.headers.get('origin')), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
@@ -366,6 +385,8 @@ Deno.serve(async (req: Request) => {
   // CONSOLE-2 part A: these four also ask the sign-in or the storage service.
   if (body?.action === 'member_link' || body?.action === 'member_email' || body?.action === 'member_erase' || body?.action === 'unfinished_erase') return await memberAct(user.id, body, claims, json);
 
+  if (body?.action === 'reel_run_start') return await startReels(user.id, json);
+
   const make = body && typeof body.action === 'string' && Object.hasOwn(FUNCTIONS, body.action) ? FUNCTIONS[body.action] : undefined;
   const call = make ? await make(body!) : null;
   if (!call) return json(400, { error: 'bad request' });
@@ -381,7 +402,7 @@ Deno.serve(async (req: Request) => {
   if (!res.ok) {
     const said = (() => { try { return JSON.parse(text) as { code?: string; message?: string }; } catch { return {}; } })();
     // The funnel and the link count are later migrations: until each is applied the MEMBERS tab still opens, and says it is not counted yet.
-    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'reels' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week' || body!.action === 'today_more' || body!.action === 'import_more' || body!.action === 'import_preview_log')) return json(200, null);
+    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'reels' || body!.action === 'reel_run' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week' || body!.action === 'today_more' || body!.action === 'import_more' || body!.action === 'import_preview_log')) return json(200, null);
     if (said.code === '42501') { console.warn(`[console-pro] ${user.id}: not an operator (${body!.action})`); return json(403, { error: 'closed' }); }
     console.error(`[console-pro] ${user.id}: ${body!.action} refused (${res.status})`);
     // P0001 = a rule the function states in plain words ("A reason is required."): safe to show the operator.

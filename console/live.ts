@@ -192,6 +192,8 @@ export function liveApi(s: () => Session | null, keep: (next: Session) => void):
     supportUndo: id => call('support_undo', { id }),
     reels: day => call('reels', { day }),
     reelPosted: (id, on) => call('reel_posted', { id, on }),
+    reelRun: () => call('reel_run'),
+    reelRunStart: () => call('reel_run_start'),
     reelFile: (path, name) => `${URL_}/storage/v1/object/public/marketing-reels/${path.split('/').map(encodeURIComponent).join('/')}${name ? '?download=' + encodeURIComponent(name) : ''}`,
     todayMore: () => call('today_more'),
     importMore: () => call('import_more'),

@@ -9,7 +9,7 @@ docker run -d --name $N -e POSTGRES_PASSWORD=x --tmpfs /var/lib/postgresql/data 
 trap 'docker rm -f $N >/dev/null 2>&1' EXIT
 for i in $(seq 1 30); do docker exec $N pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done; sleep 2
 M=supabase/migrations
-for f in scripts/console-media-check/stub.sql $M/2026_12_18_console_reels.sql scripts/console-media-check/checks.sql $M/2026_12_18_console_reels.sql; do
+for f in scripts/console-media-check/stub.sql $M/2026_12_18_console_reels.sql scripts/console-media-check/checks.sql $M/2026_12_18_console_reels.sql $M/2026_12_18_reel_runs.sql scripts/console-media-check/run_checks.sql $M/2026_12_18_reel_runs.sql; do
   echo "== $f"; out=$(docker exec -i $N psql -U postgres -v ON_ERROR_STOP=1 -q < "$f" 2>&1) || { echo "$out"; echo "FAILED in $f"; exit 1; }
   echo "$out" | grep -v '^$\|NOTICE' || true
 done

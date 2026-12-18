@@ -154,6 +154,13 @@ The earlier gap in this same block — preflight probing file existence rather t
 **Cause:** ONTIME-1 step 2 made `lib/memberTriple.ts` load `lib/memberMatch.ts`, which took three date helpers from `lib/memberData.ts`; that file loads the sign-in file and, through it, `expo-constants`, which plain Node cannot read. The step that adds the app clip and last card failed on every kind; nothing was uploaded. **Fix:** the helpers and `SCOPES` come from `lib/memberClock.ts`. No change in behaviour. **Now held by** `__tests__/reelToolsLoad.test.ts`.
 - **Run of 12/18 (operator's word):** built 7 (verify, verify_public, All-Day Pro, Free and public, Evening Pro and Free), run from a clean copy of main plus this fix, no site step. Skipped: Midday Pro and Free (the board has 4 numbers: the score floor is never relaxed), record_public (30 of 30).
 
+### CONSOLE-REELS-1 part A (2026-12-18) — the console's Reels section — BUILT, migration NOT applied
+Growth, Reels: the reels MADE on a day (Eastern, from `created_at`; the verify reel is dated the day before), grouped Pro, Free, Public. Plays the stored file in place, downloads it, copies `caption` (and the verify reel's `caption_pro`) exactly as stored, marks posted and takes it back. It posts nothing.
+- `2026_12_18_console_reels.sql`: `console_reels`, `console_reel_posted`, service role only. Writes the same fields Admin writes (`status`, `posted_at`, `target_name`); leaves `updated_at` alone, because Admin reads it as the day made. Replaced (archived) reels cannot be marked. One operator_log line each, no caption in it.
+- `console/build.ts`: `media-src` opened for the project's own address only. A stored public reel played in both engines under that rule.
+- Checks: `scripts/console-media-check/check.sh` (throwaway database) and `walk.ts`. Both database check scripts used to print OK after an SQL error; they now stop.
+- The folder is not named `console_reels` because `check:reel-files` refuses that name.
+
 ### MEMBERS-VIEW-1 — WHO WE HAVE, AT THE TOP OF MEMBERS (Ledger 12/18 12:55 PM) — BUILT 2026-12-18 on `members-view-1` (from `main` aa43f33), not on `main`, nothing applied or published
 - **What:** five blocks (members, Pro now with its split, Facebook Pro roster, free, new), the goal line "Paying Pro: N of 4,000", one line on Today, and "This is a test account" on a member's page. Every number is a button that opens exactly those people.
 - **One source:** `console_people` gives each account its keys once; the count and the list read the same keys. Checked on a throwaway local Postgres with invented rows: all 19 numbers equal their lists, every split adds up, an anonymous caller is refused; about 1 s with 8,000 accounts and 4,000 roster rows.

@@ -283,7 +283,7 @@ export const COPY = {
     group: { pro: 'Pro', free: 'Free', public: 'Public' },
     kind: { verify: 'Match reel', verify_midday: 'Same-day match', verify_public: 'Match reel, public', allday_pro: 'All-Day', allday_free: 'All-Day', allday_public: 'All-Day, public', midday_pro: 'Midday', midday_free: 'Midday', evening_pro: 'Evening', evening_free: 'Evening', record_public: 'Record' } as Record<string, string>,
     ready: 'Not posted', posted: 'Posted {at}', old: 'Replaced by a newer day', oldPosted: 'Posted {at}, replaced since', gone: 'The file is no longer stored.', noPlay: 'This video did not load.',
-    download: 'Download', copy: 'Copy caption', copyFree: 'Copy caption, Free group', copyPro: 'Copy caption, Pro group', copied: 'Copied', copyFailed: 'Not copied. Open the caption below and copy it by hand.', words: 'Caption',
+    download: 'Download', copy: 'Copy caption', copyFree: 'Copy caption, Free group', copyPro: 'Copy caption, Pro group', copied: 'Copied', copyFailed: 'Not copied. Open the caption below and copy it by hand.', words: 'Read the caption',
     mark: 'Mark posted', marking: 'Saving...', undo: 'Undo', undoAsk: 'Take back "posted" for this reel?', undoHelp: 'The time is removed. The same-day match reel reads that time.', undoGo: 'Yes, take it back', undone: 'Taken back.',
   },
   howto: {

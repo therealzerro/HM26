@@ -1,0 +1,24 @@
+/** CONSOLE-REELS-1 A: walks the Reels section on the sample build, both engines.  npx tsx console/build.ts --sample && npx tsx scripts/console-media-check/walk.ts <out-dir> */
+import { chromium, webkit } from 'playwright'; import { readFileSync, mkdirSync } from 'fs'; import { join } from 'path';
+const dist = join(__dirname, '../../console/dist'), out = process.argv[2]; mkdirSync(out, { recursive: true });
+const T: Record<string, string> = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
+(async () => { for (const [eng, w, ht] of [['cr', 390, 844], ['cr', 820, 1180], ['wk', 390, 844]] as const) {
+  const b = await (eng === 'wk' ? webkit : chromium).launch(); const c = await b.newContext({ viewport: { width: w, height: ht }, hasTouch: true, ...(eng === 'cr' ? { permissions: ['clipboard-read', 'clipboard-write'] } : {}) }); const p = await c.newPage(); const errs: string[] = []; p.on('pageerror', e => errs.push(e.message));
+  await p.route('**/*', r => { const u = new URL(r.request().url()); if (u.protocol === 'data:') return r.continue(); const f = u.pathname === '/' ? 'index.html' : u.pathname.slice(1); try { return r.fulfill({ body: readFileSync(join(dist, f)), contentType: T[f.split('.').pop()!] ?? 'application/octet-stream' }); } catch { return r.fulfill({ status: 404 }); } });
+  await p.goto('https://console.test/'); await p.waitForTimeout(800);
+  const nav = p.getByRole('navigation'); if (!(await nav.count())) { console.log('no nav:', (await p.locator('body').innerText()).slice(0, 300)); }
+  await nav.getByRole('button', { name: 'Growth' }).click(); await p.getByRole('tab', { name: /^Reels/ }).click(); await p.locator('.reel').first().waitFor();
+  await p.waitForTimeout(500); await p.screenshot({ path: `${out}/${eng}_${w}.png`, fullPage: true });
+  const ok = (n: string, v: boolean) => console.log(eng, w, v ? 'PASS' : 'FAIL', n);
+  ok('9 reels', await p.locator('.reel').count() === 9);
+  ok('no sideways scroll', await p.evaluate('document.documentElement.scrollWidth <= innerWidth') as boolean);
+  ok('targets 44', await p.evaluate(`[...document.querySelectorAll('.reel button,.reel a,.reel summary,main input')].every(e => e.getBoundingClientRect().height >= 44)`) as boolean);
+  ok('field 16px', await p.evaluate(`[...document.querySelectorAll('main input')].every(e => parseFloat(getComputedStyle(e).fontSize) >= 16)`) as boolean);
+  const card = p.locator('.reel[data-kind=midday_pro]');
+  if (eng === 'cr') { await card.getByRole('button', { name: 'Copy caption' }).click(); ok('copied exactly', await p.evaluate('navigator.clipboard.readText()') === 'Sample caption for midday_pro.\n\nSecond line.'); ok('says Copied', await card.getByRole('button', { name: 'Copied' }).count() === 1); }
+  ok('verify has both', await p.locator('.reel[data-kind=verify]').getByRole('button', { name: /^Copy caption, / }).count() === 2);
+  const tot = () => p.locator('.totals').innerText(); ok('2 of 9', (await tot()).startsWith('2 of 9'));
+  await card.getByRole('button', { name: 'Mark posted' }).click(); await card.getByRole('button', { name: 'Undo' }).waitFor(); ok('posted, 3 of 9', (await tot()).startsWith('3 of 9') && /Posted/.test(await card.locator('.state').innerText()));
+  await card.getByRole('button', { name: 'Undo' }).click(); await card.getByRole('button', { name: 'Yes, take it back' }).click(); await card.getByRole('button', { name: 'Mark posted' }).waitFor(); ok('taken back, 2 of 9', (await tot()).startsWith('2 of 9'));
+  await p.locator('main input[type=date]').fill('2026-01-02'); await p.waitForTimeout(400); ok('empty day says so', /No reel was made/.test(await p.locator('main').innerText())); ok('no page error ' + errs.join(), !errs.length);
+  await b.close(); } })();

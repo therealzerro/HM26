@@ -140,7 +140,7 @@ const FORBIDDEN: ForbiddenRule[] = [
   { pattern: /\bgambler\b/i,         why: 'gambling vocab (1-800 hotline removed per Q5)', source: 'CLAUDE.md' },
   { pattern: /\bjackpot\b/i,         why: 'gambling vocab',                source: 'CLAUDE.md' },
   { pattern: /\bpayout\b/i,          why: 'replaced by tier/win-tier',     source: 'CLAUDE.md' },
-  { pattern: /1[- ]?800[- ]?GAMBLER/i, why: 'hotline removed per Q5',      source: 'CLAUDE.md' },
+  { pattern: /1[- ]?800[- ]?GAMBLER/i, why: 'the old helpline number: 1-800-MY-RESET since HELPLINE-1 (constants/helpline.ts)', source: 'CLAUDE.md' },
   { pattern: /#Pick3\b/,             why: 'replaced by #DataIntelligence',  source: 'CLAUDE.md' },
   // Match-type vocab (BRAND-04 inversion, 2026-05-26): the prior 5/17 mapping
   // (Straight→Exact, Box→Partial) is RETIRED. The new public vocab is

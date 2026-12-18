@@ -225,7 +225,7 @@ describe('Budget Planner (rule B5)', () => {
   });
   it('carries the two fixed lines word for word and shows both always', () => {
     expect(BUDGET_COPY.limitLine).toBe("Set a limit you can afford. Spending more does not change any combination's chance.");
-    expect(BUDGET_COPY.helpLine).toBe('If gambling is a problem for you or someone you know, call 1-800-GAMBLER.');
+    expect(BUDGET_COPY.helpLine).toBe('If gambling is a problem for you or someone you know, call 1-800-MY-RESET.');
     const src = readFileSync(join(root, 'components/member/MemberBudget.tsx'), 'utf8');
     expect(src).toContain('{B.limitLine}'); expect(src).toContain('{B.helpLine}');
     // both sit outside every condition except "the member is Pro and the page loaded"

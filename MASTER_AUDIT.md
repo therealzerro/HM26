@@ -251,6 +251,25 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### HELPLINE-1 + WTP-RULE-1 — THE NEW HELPLINE NUMBER, AND "WHERE TO PLAY" NEVER PUBLIC (operator's orders, Ledger 12/17 9:55 PM) — BUILT 2026-12-17 on `day-1218`, NOT PUBLISHED
+
+**HELPLINE-1.** The National Council on Problem Gambling's helpline is 1-800-MY-RESET (1-800-697-3738) since 2026-01-29; 1-800-GAMBLER is the New Jersey council's. Checked against the council's own announcement (ncpgambling.org) before any edit.
+- One constant: `constants/helpline.ts` (`HELPLINE`, `HELPLINE_DIGITS`, `HELPLINE_TEL`, `HELPLINE_OLD`). Every printed line reads it: the site footer line, the plain lines under every Pro offer (site, join page, web app, the classic phone app shares the component), the Budget Planner's help line.
+- The link in the plain lines now DIALS (`tel:+18006973738`); it opened the council's website before. LEDGER CHECK.
+- The footer's sentence stays plain text, word for word (the build checks it verbatim); the tappable number is the one under each Pro offer. LEDGER CHECK.
+- The number does not break across two lines (it did on the join page at 390).
+- Where the old number was NOT found, so nothing changed: reel captions and caption banks, brief texts, the 21 emails, the console's replies.
+- It cannot come back: `old-helpline` in the public lints, and the app scan already refused it.
+
+**WTP-RULE-1 (standing, the operator's words):** "The 'where to play' benefit is never promoted publicly. It only appears within the end-funnel call to action for Free members."
+- Sweep: no public surface says it today. Live check 12/17: site home, `/pro/`, a state page, the join front: 0 mentions. Source: 0 on the site, the join host, captions, briefs, share pictures, emails.
+- **One thing differs from the order's note:** the Profile Pro card line "Every state: how to play, and where to play online" is no longer in the app. CTA-2 (`d9b359c`) replaced that card's list with the ladder lines, which say "how to play in every state". So today the benefit is named nowhere, not even in the Pro offer to a signed-in Free member. The rule allows it there; nothing was added. LEDGER CHECK: say if the Pro sheet and the Profile Pro card should name it again.
+- New lint `no-where-to-play-public` (`PUBLIC_ONLY` in `lib/social/brandLint.ts`): captions on every tier, the site, the join page, the share pictures' words, and emails (they pass the site's lint). It is not applied inside the signed-in app, where the tool keeps its button words.
+- "How to play in every state" still passes.
+
+Tests: `__tests__/publicRules.test.ts` (11). Full suite 1363 of 1363 (99 suites); lint 0 errors; the three scans and the app word scan pass; type errors unchanged from `8d5384f` (139, all older). Pictures: `docs/helpline1/` (site footer, site offer, join front, the app's Pro sheet).
+Rides the next publish: site, join page, member app. No function, no migration.
+
 ### SITTING 12/17 — THE FINAL PUBLISH BATCH, ALL 14 STEPS — ✅ COMPLETE (2026-12-17 evening ET; Ledger 9:40 PM) · ⚠️ GA-1 NOT LIVE (the variable was empty in all three builds)
 
 Code: `8d5384f` on `main` (plain push from `8fbe9fd`, 25 commits). Every step on the operator's own yes in the session, one at a time. Steps 8, 9, 11 to 14 are the operator's, as he reported them to Ledger.

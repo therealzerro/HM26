@@ -10,6 +10,15 @@ Standing rule (operator's word, Ledger 12/16 5:15 PM ET): work is pushed when th
 
 **✅ THE SITTING IS COMPLETE (12/17 evening; Ledger 9:40 PM). All 14 steps of the FINAL PUBLISH BATCH are done; `main` = `8d5384f`. Histories: `console2_members` 20261218013032, `console2b` 20261218013143, `ontime1` 20261218013308. Functions: `web-lead` v12, `site-board` v5, `console-pro` v8. Every row below marked N1c to N8 and B1 on is done. ⚠️ One thing is NOT live: Google Analytics. The variable `ANALYTICS_LIVE` was empty in all three builds (run logs), so no tag is on any page. It must be a repository VARIABLE of exactly that name, value 1, then the three deploys once more.**
 
+**NEXT PUBLISH (built after the sitting; each step on the operator's word).** Branch `day-1218`, not on `main`. Nothing here needs a function or a migration.
+
+| Step | What | Whose hand | Check after it |
+|---|---|---|---|
+| P1 | Optional, first: a repository VARIABLE named exactly `ANALYTICS_LIVE`, value `1` (Variables tab, not Secrets). It was empty in all three builds of the sitting | operator, a setting | the run log prints `ANALYTICS_LIVE: 1` |
+| P2 | Push `day-1218` to `main` (HELPLINE-1, WTP-RULE-1, audit) | Claude Code, on his yes | `origin/main` = the pushed commit |
+| P3 | `member-deploy` (target test), `site-deploy`, `join-deploy` (target test), branch `main` | operator, browser | "Help: 1-800-MY-RESET" under a Pro offer on each, and the number dials |
+| P4 | Separate, any time: push `console-3` (the zoom fix) to `main`, then `console-deploy` | Claude Code on his yes, then operator | on his iPhone, tapping a field no longer zooms the page |
+
 **TONIGHT — Ledger 12/17 2:35 AM, items 1 and 2. In this order; each on the operator's word in the session unless marked done.**
 
 | Step | What | Whose hand | Check after it | Way back |
@@ -244,6 +253,10 @@ State: live since the operator's publishes of 2026-12-16 11:30 AM ET; migration 
 **Board freeze (ENG-BOARD-FREEZE-01, 2026-09-21).** A board made after the cutoff never replaces the one that was up before it. No board is regenerated unless the operator asks.
 
 **BRAND-09 (operator, 2026-12-12; amended the same day).** Pro and Free reels may show digits on the Facebook Page, Instagram and cross-posts. YouTube gets covered cuts only. The Two-Question filter stays for YouTube and X. Unchanged everywhere: R-A, R-B, no Pro subscriber counts, no "official" for draw results, 42 as the honest count, never post a verify reel with no match.
+
+**WTP-RULE-1 (operator, 2026-12-17, standing).** "The 'where to play' benefit is never promoted publicly. It only appears within the end-funnel call to action for Free members." Never on the site, the join page, a caption, a card, a brief, a share picture or an email. "How to play in every state" may be named. Lint `no-where-to-play-public`.
+
+**HELPLINE-1 (2026-12-17).** The helpline is 1-800-MY-RESET (1-800-697-3738), from one constant. The old number is refused by the public lints.
 
 **Site words (MKT-107 R5, MKT-108 R-4).** The site and the web-only pages may say lottery, numbers, play, results and each state's game name. Still banned there: win and winner promises, guaranteed, system, secret, formula, prediction, every R-B word, and a match count as a headline. Member app screens keep the app's voice.
 

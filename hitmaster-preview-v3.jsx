@@ -1159,7 +1159,7 @@ function HomeScreen({user,onUpgrade,slate,loading,scope,setScope,wKey,setWKey}){
              React.createElement(Btn,{key:"btn",v:"cosmic",onClick:onUpgrade,style:{padding:"11px 28px",fontSize:14}},"Upgrade to Pro · $9.99/mo ♛")])]),
        React.createElement("div",{key:"rp",style:{marginTop:20,padding:"12px 16px",borderRadius:12,border:"1px solid "+C.border,background:C.bgMuted}},
          React.createElement("p",{style:{fontSize:11,color:C.inkSec,margin:0,lineHeight:1.7}},
-           ["⚠️ ",React.createElement("b",{key:"b"},"Responsible Play:")," HitMaster slate picks are for entertainment and analysis only — not guarantees. Play responsibly. ",React.createElement("b",{key:"b2"},"1-800-GAMBLER")])),
+           ["⚠️ ",React.createElement("b",{key:"b"},"Responsible Play:")," HitMaster slate picks are for entertainment and analysis only — not guarantees. Play responsibly. ",React.createElement("b",{key:"b2"},"1-800-MY-RESET")])),
        React.createElement("div",{key:"spacer",style:{height:40}})]),
      detail&&React.createElement(SlateDrawer,{key:"drawer",pick:detail,onClose:()=>setDetail(null),isPro:user.tier!=="FREE"})]);
 }

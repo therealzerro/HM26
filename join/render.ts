@@ -1,7 +1,7 @@
 /** MKT-109 — the join page and its privacy page. Two files of HTML, one inline style, one inline script, no font file. */
 import { COPY, CONSENT, JOIN, LOGIN, PRIVACY, PRO_WEEK_DOOR, SINCE, STATES } from './config';
 import { ANALYTICS_PRIVACY, TAG_STATIC_JS } from '../constants/analytics';
-import { PLAIN_HELP_LINE, PLAIN_HELP_URL, PLAIN_JOIN_LINE } from '../constants/plainLines';
+import { PLAIN_HELP_BEFORE, PLAIN_HELP_LINK, PLAIN_HELP_URL, PLAIN_JOIN_LINE } from '../constants/plainLines';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -10,7 +10,7 @@ main,footer{max-width:520px;margin:0 auto;padding:0 20px}header{max-width:520px;
 h1{font-size:30px;line-height:34px;margin:8px 0 8px}h2{font-size:19px;line-height:25px;margin:24px 0 6px}p{margin:0 0 14px}.sub{font-size:16px;line-height:23px;margin:0 0 14px}
 label{display:block;font-weight:700;font-size:15px;line-height:20px;margin:0 0 4px}input,select{display:block;width:100%;min-height:48px;padding:6px 12px;border:2px solid #F7F6FC;border-radius:12px;font:inherit;color:#15132E;background:#fff;margin:0 0 10px}
 button,.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:8px 20px;border:0;border-radius:14px;background:#FBBF24;color:#15132E;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}.btn.two{margin-top:12px;background:none;color:#F7F6FC;border:2px solid #F7F6FC}button[disabled]{opacity:.6}
-[data-ts]:not(:empty){margin:0 0 10px}.consent{font-size:14px;line-height:20px;text-align:center;margin:8px 0 0}.msg{font-weight:700;margin:10px 0 0}.done{font-weight:700;font-size:19px;line-height:27px;margin:8px 0 16px}
+[data-ts]:not(:empty){margin:0 0 10px}.consent{font-size:14px;line-height:20px;text-align:center;margin:8px 0 0}.consent a[href^=tel]{white-space:nowrap}.msg{font-weight:700;margin:10px 0 0}.done{font-weight:700;font-size:19px;line-height:27px;margin:8px 0 16px}
 .below{font-size:14px;line-height:21px;margin:18px 0 0;opacity:.92}footer{padding-top:14px;padding-bottom:24px;font-size:13px;line-height:19px;opacity:.85}footer p{margin:0 0 6px}a{color:#F7F6FC}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #FBBF24;outline-offset:2px}[hidden]{display:none!important}.nojs{font-weight:700}.js .nojs{display:none}form{display:none}.js form{display:block}.chk{display:flex;align-items:center;gap:12px;font-weight:400;font-size:16px;line-height:22px;min-height:48px;margin:0 0 10px}.chk input{display:inline-block;flex:none;width:24px;height:24px;min-height:0;padding:0;margin:0;border:0;accent-color:#FBBF24}
 header small{display:block;font-size:13px;line-height:18px;font-weight:400;opacity:.85}.six{display:flex;gap:6px;margin:4px 0 14px}.six i{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;height:34px;border:1px solid rgba(251,191,36,.45);border-radius:8px;background:#141228}.six s{width:7px;height:10px;border-radius:2px;background:rgba(244,242,255,.28)}
@@ -52,7 +52,7 @@ export function joinPage(index: boolean, proWeek = false, analytics = false): st
     body: `<div data-form><span class="tag n">${esc(LOGIN.tagNew)}</span><h1>${esc(COPY.h1)}</h1>
 <p class="sub">${esc(COPY.sub)}</p>
 <a class="btn" data-acc href="/login/">${esc(proWeek ? PRO_WEEK_DOOR.button : COPY.account)}</a>
-${proWeek ? `<p class="consent">${esc(PRO_WEEK_DOOR.line)}</p>\n<p class="consent">${esc(PLAIN_JOIN_LINE)} ${esc(PLAIN_HELP_LINE.replace(/ Help: 1-800-GAMBLER\.$/, ''))} <a href="${esc(PLAIN_HELP_URL)}" rel="noopener noreferrer">Help: 1-800-GAMBLER</a>.</p>\n` : ''}<p class="x">${esc(LOGIN.lead)} <a data-acc href="/login/?mode=signin">${esc(LOGIN.cross)}</a></p>
+${proWeek ? `<p class="consent">${esc(PRO_WEEK_DOOR.line)}</p>\n<p class="consent">${esc(PLAIN_JOIN_LINE)} ${esc(PLAIN_HELP_BEFORE)} <a href="${esc(PLAIN_HELP_URL)}">${esc(PLAIN_HELP_LINK)}</a>.</p>\n` : ''}<p class="x">${esc(LOGIN.lead)} <a data-acc href="/login/?mode=signin">${esc(LOGIN.cross)}</a></p>
 <div class="alt"><h2>${esc(COPY.listHead)}</h2>
 <p class="sub">${esc(COPY.list)}</p>
 <p class="nojs">This form needs JavaScript turned on.</p>

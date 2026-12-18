@@ -20,7 +20,7 @@ import { trimStyles } from './css';
 import { WELCOME_BACK } from '../constants/searchSite';
 import { LISTED_DRAWS, PAGE_ONLY, PAGE_ONLY_LINE, STREAMS, allDraws, drawName, streamByCode, streamLabel, titleDraws, type Stream } from './streams';
 import { drawSpanET, partTime, timeAnswer } from './drawTimes';
-import { PLAIN_HELP_LINE, PLAIN_HELP_URL, PLAIN_PRO_LINE, PRO_WEEK_TIMELINE } from '../constants/plainLines';
+import { PLAIN_HELP_BEFORE, PLAIN_HELP_LINK, PLAIN_HELP_URL, PLAIN_PRO_LINE, PRO_WEEK_TIMELINE } from '../constants/plainLines';
 import { LADDER } from '../constants/ladder';
 import { VIDEO_CSS, VIDEO_JS } from './videos';
 import { SOCIAL_ICON_PATHS, VIDEO_COPY, YOUTUBE_SUBSCRIBE_URL, publicAccounts } from '../constants/social';
@@ -100,7 +100,7 @@ p{margin:0 0 16px}.small{font-size:16px;line-height:24px;color:var(--small)}.nig
 .board.b3{grid-template-columns:repeat(3,max-content);gap:10px 14px;margin:12px auto 4px}.b3 .sig{gap:4px}.hero.b3 .sig b{width:30px;height:38px;font-size:22px;border-radius:8px}.b3 .pick{gap:3px}.b3 .lab{font-size:11px;line-height:14px;min-height:14px;letter-spacing:0}
 .first .stamp{margin:8px auto 12px;font-size:15px;line-height:21px;max-width:none}.first .stamp::before{margin-bottom:8px}.first .btn{min-height:52px}.first .note{margin-top:8px}
 .proof{display:block;text-align:center;margin:14px 0 0;color:var(--paper);font-weight:700;font-size:16px;line-height:22px}.night{padding-top:16px}
-.brief{margin:16px 0 0}.brief img{display:block;width:100%;height:auto;border-radius:14px}.brief figcaption{margin-top:8px}.doors{margin-bottom:28px}.sdoor{margin:12px 0 20px}.pwl{margin:10px 0 0}.wl{margin:10px 0 0}.wl a,.tlink{font-weight:700;text-decoration:underline}.plain{margin:10px 0 0;opacity:.85}.doors .btn{margin-top:12px}.btn.door{background:var(--paper);border:2px solid var(--ink)}.btn.soon{flex-direction:column;opacity:.6;cursor:default;border-style:dashed}.btn.soon small{font-weight:400;font-size:14px;line-height:18px}
+a[href^=tel]{white-space:nowrap}.brief{margin:16px 0 0}.brief img{display:block;width:100%;height:auto;border-radius:14px}.brief figcaption{margin-top:8px}.doors{margin-bottom:28px}.sdoor{margin:12px 0 20px}.pwl{margin:10px 0 0}.wl{margin:10px 0 0}.wl a,.tlink{font-weight:700;text-decoration:underline}.plain{margin:10px 0 0;opacity:.85}.doors .btn{margin-top:12px}.btn.door{background:var(--paper);border:2px solid var(--ink)}.btn.soon{flex-direction:column;opacity:.6;cursor:default;border-style:dashed}.btn.soon small{font-weight:400;font-size:14px;line-height:18px}
 .notice{border:2px solid var(--paper);border-radius:16px;padding:12px 16px;margin:0 0 8px}
 .lead{border:2px solid var(--ink);border-radius:16px;padding:20px 16px;margin:24px 0}.lead h2,.lead h3{font-size:20px;line-height:26px;margin:0 0 12px}.leadf{display:none}.js .leadf{display:block}.leadf[hidden],.js .leadf[hidden]{display:none}.leadf label{display:block;font-weight:700;margin:0 0 6px}.leadf input{display:block;width:100%;box-sizing:border-box;min-height:52px;padding:8px 14px;border:2px solid var(--ink);border-radius:12px;font:inherit;color:var(--ink);background:#fff;margin:0 0 12px}.leadf [data-ts]:not(:empty){margin:0 0 12px}.leadf button{width:100%;border:0;cursor:pointer;font:inherit;font-weight:700}.leadf button[disabled]{opacity:.6}.lead-msg{font-weight:700;margin:12px 0 0}.lead-done{font-weight:700;margin:12px 0 0}.night .lead{border-color:var(--paper);margin:16px 0 0}.night .lead-msg,.night .lead-done,.night .leadf label{color:var(--paper)}
 .card{border:2px solid var(--ink);border-radius:16px;padding:24px;margin:32px 0}.card p:first-child{margin-bottom:16px}
@@ -647,7 +647,7 @@ function straightRow(ctx: Ctx, m: MatchRow): string {
 }
 /** Two doors: today's six (the email box, or the board itself where the box is closed), then the web app. `away` = from a page with no board card. */
 /** Ledger 12/16 11:02 PM A4: the two plain lines, small, under a Pro offer's button. */
-export const PLAIN_HTML = `<p class="plain small">${esc(PLAIN_PRO_LINE)} ${esc(PLAIN_HELP_LINE.replace(/ Help: 1-800-GAMBLER\.$/, ''))} <a href="${esc(PLAIN_HELP_URL)}" rel="noopener">Help: 1-800-GAMBLER</a>.</p>`;
+export const PLAIN_HTML = `<p class="plain small">${esc(PLAIN_PRO_LINE)} ${esc(PLAIN_HELP_BEFORE)} <a href="${esc(PLAIN_HELP_URL)}">${esc(PLAIN_HELP_LINK)}</a>.</p>`;
 function welcomeDoors(away = false, proWeek = false): string {
   const app = SITE.siteDoors.freeAccountUrl, to = leadOpen() ? '#email' : '#board';
   const six = `href="${away ? '/' : ''}${to}"${leadOpen() && !away ? ' data-open' : ''}`;

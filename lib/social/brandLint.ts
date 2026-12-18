@@ -18,6 +18,7 @@
 
 import { RETIRED_PRICE_RES, STALE_PRO_LINK_RES, FB_SIGNUP_URL_RE, SOCIAL_PRO_URL, PRICE_NOTICE } from '../../constants/proOffer';
 import { valveHits } from '../../constants/searchSite';
+import { HELPLINE, HELPLINE_OLD } from '../../constants/helpline';
 
 export type SocialTier = 1 | 2 | 3 | 4;
 
@@ -106,6 +107,17 @@ const CAPTION_ONLY: typeof UNIVERSAL_VOCAB = [
   { re: new RegExp(`${HABIT}${GAP}${BEFORE}|${BEFORE}${GAP}${HABIT}`, 'gi'), rule: 'no-habit-before-draw', suggestion: "say it of today's board only: \"posted this morning before the draw\"" },
 ];
 export const HABIT_BEFORE_DRAW = CAPTION_ONLY.find(r => r.rule === 'no-habit-before-draw')!;
+/**
+ * Rules for every PUBLIC string: captions (every tier), the site, the join page, the share pictures' words and every email.
+ * Not for the signed-in app, where the Pro offer and the tool itself may name the benefit (so not in scripts/check-brand-voice.ts).
+ *  - WTP-RULE-1 (operator, Ledger 12/17 9:55 PM): "The 'where to play' benefit is never promoted publicly. It only appears within
+ *    the end-funnel call to action for Free members." "How to play in every state" may still be named.
+ *  - HELPLINE-1: the old helpline number never comes back (constants/helpline.ts).
+ */
+export const PUBLIC_ONLY: { re: RegExp; rule: string; suggestion: string }[] = [
+  { re: /\bwhere\s+(?:to|you\s+can|you\s+may|one\s+can)\s+play\b|\bplay(?:ing)?\s+online\b|\bwhere-to-play\b/gi, rule: 'no-where-to-play-public', suggestion: '(remove: WTP-RULE-1, never on a public surface; "how to play in every state" may stay)' },
+  { re: HELPLINE_OLD, rule: 'old-helpline', suggestion: `${HELPLINE} (HELPLINE-1)` },
+];
 /** Universal rules — apply to EVERY tier (brief: Tier 2/4 still ban these). */
 export const UNIVERSAL_VOCAB: { re: RegExp; rule: string; suggestion: string }[] = [
   { re: /\bguaranteed( wins?| results?)?\b/gi, rule: 'no-guarantees', suggestion: '(remove — never imply guaranteed outcomes)' },
@@ -213,7 +225,7 @@ export function lintCaption(caption: string, tier: SocialTier, opts: LintOpts = 
     if (sm) violations.push({ term: sm[0], rule: 'session-label', suggestion: 'daytime / nighttime / omit time-of-day', blocking: /\d{3}/.test(caption) });
   }
 
-  for (const { re, rule, suggestion } of [...UNIVERSAL_VOCAB, ...CAPTION_ONLY]) {
+  for (const { re, rule, suggestion } of [...UNIVERSAL_VOCAB, ...CAPTION_ONLY, ...PUBLIC_ONLY]) {
     if (noticeBlock && rule === 'no-habit-before-draw') continue;   // the one-time price notice, pinned word for word
     re.lastIndex = 0;
     const m = re.exec(caption);

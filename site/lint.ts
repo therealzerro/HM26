@@ -7,7 +7,8 @@
  */
 import { SITE } from './config';
 import { LIST_MAIL_LIVE } from '../supabase/functions/_shared/webLead';
-import { HABIT_BEFORE_DRAW, UNIVERSAL_VOCAB, lintProOffer } from '../lib/social/brandLint';
+import { HABIT_BEFORE_DRAW, PUBLIC_ONLY, UNIVERSAL_VOCAB, lintProOffer } from '../lib/social/brandLint';
+import { HELPLINE } from '../constants/helpline';
 import { SEARCH_QUESTIONS } from './keywords';
 
 export interface SiteFinding { page: string; where: string; rule: string; term: string }
@@ -66,7 +67,7 @@ export const VERBATIM = {
     'A signal is one of the six combinations HitMaster posts each day. It is an entry on the record, not a prediction. HitMaster does not claim its signals are more likely to draw than any other combination.',
   reference: 'Results shown for reference. Always confirm with your state lottery.',
   fairness: 'Past draws do not change future draws. Every combination is equally likely on every draw.',
-  helpline: 'If gambling is a problem for you or someone you know, call 1-800-GAMBLER.',
+  helpline: `If gambling is a problem for you or someone you know, call ${HELPLINE}.`,
   notAffiliated: '18+ only. HitMaster ZK6 is not affiliated with or endorsed by any state or provincial lottery.',
   short: 'A signal is a combination we post before the draw and grade in the open. We do not claim it is more likely to draw than any other.',
 } as const;
@@ -79,7 +80,7 @@ export const VERBATIM = {
  */
 export const RULED_LINES = ['The 45-day record: every match and every miss', 'One more tap: pick your state',
   // Ledger 12/16 11:02 PM A4: the plain lines under every Pro offer, word for word (constants/plainLines.ts).
-  'Pro keeps your records and tracks your numbers. It does not make any number likelier to draw.', '18+. Play responsibly.', 'Help: 1-800-GAMBLER'] as const;
+  'Pro keeps your records and tracks your numbers. It does not make any number likelier to draw.', '18+. Play responsibly.', `Help: ${HELPLINE}`] as const;
 
 export function lintText(page: string, where: string, raw: string, opts: { headline?: boolean } = {}): SiteFinding[] {
   const out: SiteFinding[] = [];
@@ -99,7 +100,7 @@ export function lintText(page: string, where: string, raw: string, opts: { headl
   if (SITE.vocab === 'brand') scan(BRAND_ONLY);
   // Reused blocking rules (I3): R-B edge words, streaks, "official", subscriber
   // counts, bare "40+ STATES"; plus the Pro price / link rules.
-  for (const u of [...UNIVERSAL_VOCAB, HABIT_BEFORE_DRAW]) {
+  for (const u of [...UNIVERSAL_VOCAB, HABIT_BEFORE_DRAW, ...PUBLIC_ONLY]) {
     if (u.rule === 'vocab-law' || u.rule === 'no-guarantees') continue; // covered above, with site wording
     u.re.lastIndex = 0;
     const m = u.re.exec(text);

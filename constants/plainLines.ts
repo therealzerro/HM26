@@ -4,13 +4,17 @@
  * exact sentences through and nothing else (site/lint.ts RULED_LINES, join/lint.ts RULED, scripts/check-brand-voice.ts).
  */
 import { LADDER } from './ladder';
+import { HELPLINE, HELPLINE_TEL } from './helpline';
 
 export const PLAIN_PRO_LINE = 'Pro keeps your records and tracks your numbers. It does not make any number likelier to draw.';
 /** The join host may not say "Pro" (join/lint.ts): the same line about the web app. LEDGER CHECK (flagged on the channel). */
 export const PLAIN_JOIN_LINE = 'The web app keeps your records and tracks your numbers. It does not make any number likelier to draw.';
-export const PLAIN_HELP_LINE = '18+. Play responsibly. Help: 1-800-GAMBLER.';
-/** The National Council on Problem Gambling. */
-export const PLAIN_HELP_URL = 'https://www.ncpgambling.org/';
+/** HELPLINE-1: the words before the number, and the number as the one tappable part. */
+export const PLAIN_HELP_BEFORE = '18+. Play responsibly.';
+export const PLAIN_HELP_LINK = `Help: ${HELPLINE}`;
+export const PLAIN_HELP_LINE = `${PLAIN_HELP_BEFORE} ${PLAIN_HELP_LINK}.`;
+/** HELPLINE-1 (Ledger 12/17 9:55 PM): the link dials the National Council on Problem Gambling's helpline. It opened the council's site before. */
+export const PLAIN_HELP_URL = HELPLINE_TEL;
 /**
  * A5: the Pro week, in the report's words. Shown on Home on the week's first day and on My account while it runs.
  */

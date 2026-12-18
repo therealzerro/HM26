@@ -170,13 +170,13 @@ describe('Part A', () => {
   });
   it('A4: the plain lines, small, UNDER the button, on every Pro offer', () => {
     expect(PLAIN_PRO_LINE).toBe('Pro keeps your records and tracks your numbers. It does not make any number likelier to draw.');
-    expect(PLAIN_HELP_LINE).toBe('18+. Play responsibly. Help: 1-800-GAMBLER.');
+    expect(PLAIN_HELP_LINE).toBe('18+. Play responsibly. Help: 1-800-MY-RESET.');
     const pc = read('components/member/ProCovered.tsx'), pw = read('components/member/ProWeek.tsx');
     expect(pc.indexOf('<PlainLines />')).toBeGreaterThan(pc.indexOf('{PRO_COPY.facebook}'));
     expect(pw.indexOf('<PlainLines />')).toBeGreaterThan(pw.indexOf('{W.daySixButton}'));
     const home = buildSite({ fixtures: path.join(__dirname, '..', 'site', 'fixtures', 'sample.json'), proWeek: { open: true, ends_at: null } }).files['index.html'];
     expect(home.indexOf(PLAIN_PRO_LINE)).toBeGreaterThan(home.indexOf('Get 7 days of Pro free'));
-    expect(home).toContain('href="https://www.ncpgambling.org/"');
+    expect(home).toContain('href="tel:+18006973738"');   // HELPLINE-1: the link dials
     const join = buildJoin({ proWeek: true });
     expect(join.findings.filter(f => f.file === 'index.html')).toEqual([]);
     expect(join.files['index.html'].indexOf(PLAIN_JOIN_LINE)).toBeGreaterThan(join.files['index.html'].indexOf('Get 7 days of Pro free'));

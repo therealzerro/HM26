@@ -48,3 +48,5 @@ export const partOf = (s: Stream): string => SEARCH[s.code]?.part ?? (s.abbr ? `
  * else, are spared by the site lint; the word stays barred everywhere else.
  */
 export const SEARCH_QUESTIONS = ['Is there a Pick 3 prediction for today?'] as const;
+/** SEO-2 A: the same question on a state page, with the state's own game name. The lint spares this exact form for the game names we follow, and nothing else. */
+export const predictionQuestion = (game: string): string => `Is there a ${game} prediction for today?`;

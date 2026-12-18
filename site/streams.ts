@@ -139,6 +139,20 @@ export const titleDraws = (st: Stream): string[] => {
   return LISTED_DRAWS[st.code]?.length === 2 ? LISTED_DRAWS[st.code] : [];
 };
 
+/**
+ * SEO-2 A: the states and provinces that share a border with each stream's own, among the streams we follow. Geography only.
+ * A test holds it two-way. The state page links the first five that are open.
+ */
+export const NEIGHBORS: Record<string, string[]> = {
+  AR: ['TN', 'MS', 'LA', 'TX', 'MO', 'OK'], AZ: ['CA', 'NM'], CA: ['AZ'], CO: ['NM', 'KS', 'NE', 'OK'], CT: ['NY'], DC: ['MD', 'VA'], DE: ['MD', 'PA', 'NJ'],
+  FL: ['GA'], GA: ['FL', 'SC', 'NC', 'TN'], IA: ['IL', 'MN', 'WI', 'MO', 'NE'], ID: ['WA', 'W.Canada'], IL: ['IN', 'WI', 'KY', 'MO', 'IA'], IN: ['OH', 'MI', 'KY', 'IL'],
+  KS: ['MO', 'OK', 'CO', 'NE'], KY: ['TN', 'OH', 'VA', 'IN', 'WV', 'IL', 'MO'], LA: ['TX', 'MS', 'AR'], 'ME,NH,VT': ['NY', 'QC'], MI: ['OH', 'IN', 'WI', 'ON'],
+  MN: ['WI', 'IA', 'ON', 'W.Canada'], MO: ['IL', 'TN', 'KY', 'AR', 'KS', 'IA', 'OK', 'NE'], MS: ['TN', 'LA', 'AR'], NC: ['SC', 'VA', 'GA', 'TN'], NE: ['IA', 'MO', 'KS', 'CO'],
+  NJ: ['NY', 'PA', 'DE'], NM: ['TX', 'AZ', 'CO', 'OK'], NY: ['NJ', 'PA', 'CT', 'ME,NH,VT', 'ON', 'QC'], OH: ['PA', 'KY', 'MI', 'IN', 'WV'], OK: ['TX', 'AR', 'MO', 'KS', 'CO', 'NM'],
+  ON: ['QC', 'NY', 'MI', 'MN', 'W.Canada'], PA: ['NJ', 'NY', 'OH', 'MD', 'DE', 'WV'], QC: ['ON', 'NY', 'ME,NH,VT'], SC: ['NC', 'GA'], TN: ['GA', 'KY', 'NC', 'VA', 'MS', 'AR', 'MO'],
+  TX: ['LA', 'OK', 'AR', 'NM'], VA: ['NC', 'DC', 'MD', 'TN', 'KY', 'WV'], 'W.Canada': ['ON', 'WA', 'ID', 'MN'], WA: ['ID', 'W.Canada'], WI: ['IL', 'MN', 'MI', 'IA'],
+  WV: ['VA', 'OH', 'PA', 'KY', 'MD'], MD: ['DC', 'VA', 'PA', 'DE', 'WV'],
+};
 export const streamByCode = (code: string) => STREAMS.find(x => x.code === code);
 /** Display name for a matched jurisdiction on the record ("Tri-State (Maine, New Hampshire, Vermont)"). */
 export function streamLabel(code: string): string {

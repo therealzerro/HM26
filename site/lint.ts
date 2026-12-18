@@ -10,8 +10,11 @@ import { SITE } from './config';
 import { LIST_MAIL_LIVE } from '../supabase/functions/_shared/webLead';
 import { HABIT_BEFORE_DRAW, PUBLIC_ONLY, UNIVERSAL_VOCAB, lintProOffer } from '../lib/social/brandLint';
 import { HELPLINE } from '../constants/helpline';
-import { SEARCH_QUESTIONS } from './keywords';
+import { SEARCH_QUESTIONS, predictionQuestion } from './keywords';
+import { PAGE_ONLY, STREAMS } from './streams';
 
+/** SEO-2 A: the searcher's question, once per game name we follow. */
+const GAME_QUESTIONS = [...new Set([...STREAMS, ...PAGE_ONLY].map(s => predictionQuestion(s.game)))];
 const OWN_TAG = TAG_LINE.replace('</script>', '');
 const OWN_PAGE_JS = /^<script defer src="\/hm\.js\?v=[0-9a-f]{8}">$/;
 export interface SiteFinding { page: string; where: string; rule: string; term: string }
@@ -90,7 +93,7 @@ export function lintText(page: string, where: string, raw: string, opts: { headl
   let text = raw;
   for (const v of Object.values(VERBATIM)) text = text.split(v).join(' ');
   for (const v of RULED_LINES) text = text.split(v).join(' ');
-  for (const v of SEARCH_QUESTIONS) text = text.split(v).join(' ');
+  for (const v of [...SEARCH_QUESTIONS, ...GAME_QUESTIONS]) text = text.split(v).join(' ');
   for (const re of SEARCHED_NAMES) text = text.replace(re, ' ');
   const scan = (list: { re: RegExp; rule: string }[]) => {
     for (const { re, rule } of list) {

@@ -19,8 +19,8 @@ import { FIRST_DRAW_ET, SITE, withUtm, type PageType, type Scope } from './confi
 import { VERBATIM } from './lint';
 import { trimStyles } from './css';
 import { WELCOME_BACK } from '../constants/searchSite';
-import { LISTED_DRAWS, PAGE_ONLY, PAGE_ONLY_LINE, STREAMS, allDraws, drawName, streamByCode, streamLabel, titleDraws, type Stream } from './streams';
-import { drawSpanET, partTime, timeAnswer } from './drawTimes';
+import { LISTED_DRAWS, NEIGHBORS, PAGE_ONLY, PAGE_ONLY_LINE, STREAMS, allDraws, drawName, streamByCode, streamLabel, titleDraws, type Stream } from './streams';
+import { READ_ON, drawSpanET, partTime, scheduleRows, scheduleSource, timeAnswer } from './drawTimes';
 import { PLAIN_HELP_BEFORE, PLAIN_HELP_LINK, PLAIN_HELP_URL, PLAIN_PRO_LINE, PRO_WEEK_TIMELINE } from '../constants/plainLines';
 import { LADDER } from '../constants/ladder';
 import { VIDEO_CSS, VIDEO_JS } from './videos';
@@ -34,7 +34,7 @@ import { lighter } from './css';
 import { releaseInstant } from './data';
 import { PAY_COPY, cryptoUrl } from '../constants/payCopy';
 import { annualLine } from '../constants/proOffer';
-import { SEARCH, SEARCH_QUESTIONS, akaOf, leadOf, partOf } from './keywords';
+import { SEARCH, SEARCH_QUESTIONS, akaOf, leadOf, partOf, predictionQuestion } from './keywords';
 
 export interface Page { path: string; html: string; type: PageType; index: boolean; sample?: boolean; title: string; description: string; /** ISO instant or date of the page's own data (sitemap lastmod). */ lastmod?: string }
 export interface Ctx {
@@ -297,6 +297,8 @@ const STICKY = { app: 'Log in free' } as const;
 interface LayoutIn {
   path: string; type: PageType; title: string; description: string; crumbs?: [string, string][];
   hero?: string; body: string; index?: boolean; sticky?: boolean; wide?: boolean; sample?: boolean;
+  /** SEO-2 A: the page's visible questions and answers, as plain text, for the questions markup. Never a question the page does not show. */
+  faq?: [string, string][];
   /** MKT-111: the board card's state on this page (a, b, d, e). Pages with a card get the covered-numbers bar. */
   st?: string;
   /** SEO order 6: the instant (or, for a page of fixed words, the date) the page's own data was last stored. Printed and used as lastmod. */
@@ -365,6 +367,7 @@ function layout(ctx: Ctx, raw: LayoutIn): Page {
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map(([name, href], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE.origin + href })) },
   ];
   if (gated) ld.push({ '@context': 'https://schema.org', '@type': 'WebPage', url: canonical, name: p.title, isAccessibleForFree: false, hasPart: [{ '@type': 'WebPageElement', isAccessibleForFree: false, cssSelector: `.${GATED_CLASS}` }] });
+  if (p.faq?.length) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
   const upd = p.updated && !all.includes('class="upd') ? `<p class="upd small">${esc(fmtUpdated(p.updated))}</p>\n` : '';
   const beacon = ctx.analyticsToken
     ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(ctx.analyticsToken)}"}'></script>` : '';
@@ -1210,7 +1213,10 @@ export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sampl
   const intro = s.covers ? `${s.name} ${s.game} is one draw shared by ${state}.`
     : `${opener} results for today and the past 30 days${sd.length && !drawNamesLine(s) ? `, ${sd[0]} and ${sd[1]}` : s.naming && !s.naming.stateLottery ? `, from ${theLottery(s)}` : ''}.${aka.length ? ` Also called ${listNames(aka)}.` : ''}`;
   const os = openStreams(ctx); const i = os.indexOf(s);
-  const near = i < 0 || os.length < 3 ? [] : [os[(i + os.length - 1) % os.length], os[(i + 1) % os.length]];
+  // SEO-2 A: the states next door (geography), where we follow them; a stream with none keeps the two next in the list.
+  const beside = (NEIGHBORS[s.code] ?? []).map(c => os.find(x => x.code === c)).filter((x): x is Stream => !!x).slice(0, 5);
+  const near = beside.length ? beside : i < 0 || os.length < 3 ? [] : [os[(i + os.length - 1) % os.length], os[(i + 1) % os.length]];
+  const qa = stateQA(s);
 
   // Two result cards: the most recent date on record for each part of the day.
   const latest = s.sessions.map(sess => {
@@ -1257,6 +1263,7 @@ ${proRow(RECORD.full)}` : `<p>No graded board is on record yet.</p>`;
     path: `/${s.slug}/`, type: 'state', crumbs: [[s.name, `/${s.slug}/`]], wide: true, sample: o.sample, st: cardState(ctx).st, updated: streamAt(ctx, s.code),
     title: streamTitle(s),
     description: streamDescription(s),
+    faq: qa.map(([q, a]) => [q, a.replace(/<[^>]+>/g, '')] as [string, string]),
     body: `<p class="eyebrow mono">${esc(s.abbr ? `${s.abbr} ${s.game}` : `${s.name} · ${s.game}`)}</p>
 <h1>${esc(h1)}</h1>
 ${compactTop(ctx, `${s.name} ${s.game}`, po ? [] : [s.code])}
@@ -1268,6 +1275,7 @@ ${latest ? `<div class="rcs">${latest}</div>` : '<p>No result on record yet.</p>
 ${ref}
 ${boardCard(ctx, 'site_stream', 'state', { stream: s })}
 ${po ? `<p>${esc(PAGE_ONLY_LINE.replace('{State}', s.name))}</p>` : ''}
+${scheduleBlock(s)}
 <nav class="jump" aria-label="On this page"><a href="#results">Results</a>${po ? '' : '<a href="#glance">At a glance</a><a href="#record">Our record</a>'}<a href="#how">How to read this page</a></nav>
 <h2 id="results" data-rl>${esc(wnOf(s))}</h2>
 <p>${esc(`The numbers ${theLottery(s) ? `${theLottery(s)} drew` : 'drawn'}${td.length ? `, ${td[0]} and ${td[1]}` : ''}.`)}</p>
@@ -1283,10 +1291,11 @@ ${leadOpen() ? `<div class="card close"><h2>${STATE.closeH}</h2><a class="btn" h
 <h2 id="how">How to read this page</h2>
 <ul class="list">${[...HOW_TO_READ, ...(s.naming?.former ? [`${s.game} was called ${s.naming.former.name} until ${s.naming.former.until}.`] : [])].map(l => `<li>${esc(l)}</li>`).join('')}</ul>
 <h2 id="questions">${esc(`Questions about ${s.name} ${s.game}`)}</h2>
-${stateQuestions(s)}
+${qa.map(([q, a, rl]) => `<h3${rl ? ' data-rl' : ''}>${esc(q)}</h3>\n<p>${a}</p>`).join('\n')}
 ${months.length ? `<h2 id="past" data-rl>${esc(s.covers ? `Past ${s.name} ${s.game} winning numbers` : s.game === 'Numbers' ? `Past ${leadOf(s)} results` : `Past ${leadOf(s)} winning numbers`)}</h2>
 <p class="small">By month: ${months.map(m => `<a href="${streamMonthHref(s, m)}">${fmtMonth(m)}</a>`).join(' &middot; ')}</p>` : ''}
-<p class="small"><a href="/results/">Every state's latest results</a>${gp && !po ? ` &middot; <a href="/${gp.slug}/">${esc(`${gp.name} in every state`)}</a>` : ''}${near.length ? ` &middot; Next in the list: ${near.map(n => `<a href="/${n.slug}/">${esc(`${n.name} ${n.game}`)}</a>`).join(' &middot; ')}` : ''}</p>`,
+<p class="small">${SEARCH_LINKS.filter(([p]) => p !== '/win-3-today/' || s.code === 'NY').map(([p, t]) => `<a href="${p}">${esc(t)}</a>`).join(' &middot; ')}</p>
+<p class="small"><a href="/results/">Every state's latest results</a>${gp && !po ? ` &middot; <a href="/${gp.slug}/">${esc(`${gp.name} in every state`)}</a>` : ''}${near.length ? ` &middot; ${beside.length ? 'Nearby' : 'Next in the list'}: ${near.map(n => `<a href="/${n.slug}/">${esc(`${n.name} ${n.game}`)}</a>`).join(' &middot; ')}` : ''}</p>`,
   });
 }
 
@@ -1294,7 +1303,35 @@ ${months.length ? `<h2 id="past" data-rl>${esc(s.covers ? `Past ${s.name} ${s.ga
  * SEO order 4: plain-text questions, visible, no markup, answered only from confirmed facts. The time question is there only
  * where site/drawTimes.ts holds a time read on the lottery's own page. The count question is left out where the number of draws a day was not confirmed (Oklahoma).
  */
-function stateQuestions(s: Stream): string {
+/**
+ * SEO-2 A: the draw schedule, above the archive. Each draw's name, its time as the lottery itself writes it (the state's own time),
+ * and its days. From site/drawTimes.ts only: no build reads a lottery site. Bet cutoffs are NOT on file, so none is shown and the
+ * page says so. A stream with no time on file lists its draws by name and says the times are not on file. LEDGER CHECK (both).
+ */
+const SCHEDULE = {
+  noCutoff: 'The cutoff to buy a ticket for each draw is set by the lottery and is not listed here.',
+  noTimes: 'The times of the draws are not on file here.',
+  noTime: 'not on file',
+} as const;
+function scheduleBlock(s: Stream): string {
+  const rows = scheduleRows(s.code), names = allDraws(s);
+  if (!rows.length && !names.length) return '';
+  const days = rows.some(r => r.days);   // the column is there only where the lottery states the days
+  const h = `<h2 id="schedule">${esc(`${leadOf(s)} draw schedule`)}</h2>`;
+  const foot = `<p class="small">${esc(SCHEDULE.noCutoff)} ${esc(VERBATIM.notAffiliated.replace(/^18\+ only\. /, ''))}</p>`;
+  if (!rows.length) return `${h}\n<p>${esc(`${names.length === 1 ? 'One draw a day' : `${names.length} draws a day`}: ${listNames(names)}. ${SCHEDULE.noTimes}`)}</p>\n${foot}`;
+  return `${h}
+<div class="tw"><table class="res sch"><thead><tr><th scope="col">Draw</th><th scope="col">Time, ${esc(s.name)} time</th>${days ? '<th scope="col">Days</th>' : ''}</tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${esc(r.name)}</th><td>${esc(r.time ?? SCHEDULE.noTime)}</td>${days ? `<td>${esc(r.days)}</td>` : ''}</tr>`).join('')}</tbody></table></div>
+<p class="small">${esc(`Times as written on ${scheduleSource(s.code)}, read ${fmtDate(READ_ON)}.`)} ${esc(SCHEDULE.noCutoff)} ${esc(VERBATIM.notAffiliated.replace(/^18\+ only\. /, ''))}</p>`;
+}
+/** SEO-2 A: the four search pages, linked from every state page (the New York one from New York's). */
+const SEARCH_LINKS: [string, string][] = [['/pick-3-numbers-today/', 'Pick 3 numbers for today'], ['/all-states-lottery-results/', 'All states lottery results'], ['/3-digit-lottery/', '3 digit lottery'], ['/win-3-today/', 'Win 3 today']];
+
+/**
+ * SEO-2 A (Ledger 12/17 9:55 PM): the questions people type, two lines each, with the questions markup. Added: how straight and box
+ * read, where the record starts, and the searcher's own "prediction" question with our standing answer (the one place the word may be).
+ */
+function stateQA(s: Stream): [string, string, boolean?][] {
   const draws = allDraws(s);
   const known = s.naming || LISTED_DRAWS[s.code];
   const count = !known || s.code === 'OK' ? '' : draws.length > 2 ? `${COUNT_WORD[draws.length].replace(/^./, c => c.toUpperCase())} a day.`
@@ -1303,9 +1340,12 @@ function stateQuestions(s: Stream): string {
     [`What are the ${wnOf(s)}?`, `The latest results are in the <a href="#results">results table</a> on this page, with the last 30 days of draws.`, true],
     ...(count ? [[`How many ${s.game} drawings are there each day in ${s.name}?`, esc(count)] as [string, string]] : []),
     ...(timeAnswer(s.code) ? [[`What time is the ${s.name} ${s.game} drawing?`, esc(timeAnswer(s.code))] as [string, string]] : []),
+    [`How do straight and box work in ${s.game}?`, 'Straight: your three digits in the exact order drawn. Box: the same three digits in any order.'],
     [`What does HitMaster post for ${s.name}?`, `${esc(VERBATIM.definition)} The six numbers are the same for every state.`],
+    ['Where does the HitMaster record start?', `On ${SITE.historyStartLabel}. Every board since then is on <a href="/record/">the record</a>, every match and every miss.`],
+    [predictionQuestion(s.game), esc(SEARCH_PAGES.today.answer)],
   ];
-  return qs.map(([q, a, rl]) => `<h3${rl ? ' data-rl' : ''}>${esc(q)}</h3>\n<p>${a}</p>`).join('\n');
+  return qs;
 }
 
 /**

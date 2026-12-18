@@ -66,6 +66,22 @@ export const NO_TIME: Record<string, string> = {
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const written = (x: DrawTimes, at: string, exact = false) => `${x.about && !exact ? `${x.about} ` : ''}${at}${x.zone ? ` ${x.zone}` : ''}`;
 
+/**
+ * SEO-2 A: the schedule as rows, for the state page's table. The time is the lottery's own writing, in the state's own time.
+ * A draw the stream holds with no time on file is a row with `time: null`. Empty when the stream has no entry at all.
+ */
+export interface ScheduleRow { name: string; time: string | null; days: string }
+export function scheduleRows(code: string): ScheduleRow[] {
+  const x = DRAW_TIMES[code];
+  if (!x) return [];
+  return [
+    ...x.draws.map(d => ({ name: d.name, time: written(x, d.at), days: `${d.days ?? ''}${d.except ? `${d.days ? '; ' : ''}${WEEKDAYS[d.except.day]}: ${d.except.at}` : ''}` })),
+    ...(x.untimed ?? []).map(name => ({ name, time: null, days: '' })),
+  ].sort((a, b) => (a.time === null ? 1 : 0) - (b.time === null ? 1 : 0));
+}
+/** Where the times were read, as a plain host name (never a link), and the day. */
+export const scheduleSource = (code: string): string => (DRAW_TIMES[code]?.source ?? '').split(/[/,]/)[0];
+
 /** The state page's answer: one sentence a draw. Empty when no time is shown for the stream. */
 export function timeAnswer(code: string): string {
   const x = DRAW_TIMES[code];

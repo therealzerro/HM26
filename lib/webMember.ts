@@ -84,5 +84,20 @@ export function signInMode(o: { mode?: string | null; out?: string | null; seen?
   return o.out || o.seen ? 'signin' : 'create';
 }
 /** Called when a link lands and the session is saved. Holds no address and no id: one mark, on this browser only. */
+/**
+ * MAIL-DELAY-1: the address this browser last asked a sign-in link for, kept on this browser for a day, so the "used or expired"
+ * page can send a new one in one tap. Cleared at sign-in. Never sent anywhere but to the sign-in service, as the address typed.
+ */
+const ASKED_KEY = 'hm:asked-email';
+const ASKED_MS = 24 * 3_600_000;
+export function rememberAsked(email: string, now = Date.now()): void { try { window.localStorage.setItem(ASKED_KEY, JSON.stringify({ e: email, at: now })); } catch { /* private mode: the page asks for the address */ } }
+export function askedAddress(now = Date.now()): string | null {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(ASKED_KEY) ?? 'null') as { e?: unknown; at?: unknown } | null;
+    if (!v || typeof v.e !== 'string' || typeof v.at !== 'number' || now - v.at > ASKED_MS || v.at > now + 60_000 || !/^[^\s@]{1,64}@[^\s@]{3,190}$/.test(v.e)) return null;
+    return v.e;
+  } catch { return null; }
+}
+export function forgetAsked(): void { try { window.localStorage.removeItem(ASKED_KEY); } catch { /* nothing kept */ } }
 export function markSeen(): void { try { window.localStorage.setItem(SEEN_KEY, '1'); } catch { /* private mode: the page opens on Create */ } }
 export function seenBefore(): boolean { try { return window.localStorage.getItem(SEEN_KEY) === '1'; } catch { return false; } }

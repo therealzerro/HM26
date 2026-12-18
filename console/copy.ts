@@ -54,7 +54,7 @@ export const COPY = {
     mail: 'Mail delivered or bounced', mailOff: 'Not connected. The unfinished sign-ins below are the addresses to look at.',
     accounts: 'New accounts', accountsSaid: '{n} made today. {came} people signed in today.', waiting: 'Unfinished sign-ins', waitingSaid: '{n} sent a link today and not signed in yet. Listed below.', waitingNone: 'None today.',
     unread: 'Messages from members', unreadNone: 'None waiting.', unreadSaid: '{n} waiting. See REQUESTS.',
-    waitingTitle: 'Sent a link today, not signed in yet', whoCol: { email: 'Address', at: 'Sent', typo: 'Probably meant' }, waitingHelp: 'Tap an address to open that member; a mistyped one is changed there.',
+    waitingTitle: 'Sent a link today, not signed in yet', whoCol: { email: 'Address', at: 'Sent', typo: 'Probably meant', slow: 'Yahoo or AOL' }, waitingHelp: 'Yahoo and AOL hold some first emails for hours: for a row marked "mail may be delayed", a new link is worth sending. Tap an address to open that member; a mistyped one is changed there.',
     sendLink: 'Send a new link', sendAsk: 'Send a new sign-in link to {email}?', sendGo: 'Send it',
     countsTitle: 'Last 14 days, by day of sign-up', countsHelp: 'Of the accounts made each day: how many have signed in, took a free Pro week, and pay for Pro now. From our own tables; operator and test accounts left out.',
     countsCol: { day: 'Day', made: 'New', came: 'Signed in', week: 'Pro week', pro: 'Pro' }, countsTotal: 'All',

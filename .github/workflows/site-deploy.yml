@@ -51,7 +51,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Tests (release clock, copy law, one-way valve)
-        run: npx jest __tests__/siteBuild.test.ts __tests__/searchSiteValve.test.ts
+        run: npx jest __tests__/siteBuild.test.ts __tests__/searchSiteValve.test.ts __tests__/analytics.test.ts
 
       - name: Repo scan (no Meta or YouTube string names the site)
         run: npx tsx scripts/check-search-site-link.ts

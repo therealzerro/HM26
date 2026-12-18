@@ -24,6 +24,16 @@ export const PRO_LADDER_LINES = [
   'All three boards at 8:30 AM Eastern, and the Triple Board Signal',
   'Pattern Explorer, the Budget Planner, and how to play in every state',
 ] as const;
+/**
+ * WTP-RULE-1, LEDGER CHECK 3 (Ledger 12/17 11:05 PM): "where to play" is named in two places only, the Pro sheet and the Profile Pro
+ * card, to a signed-in Free member, and only while the where-to-play link is live in the console. Ledger's line, word for word.
+ * With the link off the ladder reads as it always does (its last line already says "how to play in every state").
+ * LEDGER CHECK: with the link live the ladder's last line gives up its how-to-play half to this line, so it is not said twice.
+ */
+export const PRO_WHERE_LINE = 'How to play in every state, and where to play online';
+export function proSheetLines(whereLive: boolean): readonly string[] {
+  return whereLive ? [...PRO_LADDER_LINES.slice(0, -1), 'Pattern Explorer and the Budget Planner', PRO_WHERE_LINE] : PRO_LADDER_LINES;
+}
 /** The same ladder, Free's side. */
 export const FREE_LADDER_LINES = [
   `Your log: the last ${LADDER.logDays} days`,

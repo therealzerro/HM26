@@ -28,14 +28,15 @@ import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { claimFacebook, getSession } from '@/lib/memberAuth';
 import { localSource } from '@/lib/memberSource';
 import { countEvent, type ProEvent, type ProOrigin } from '@/lib/memberCount';
-import type { MatchRow, Scope } from '@/lib/memberData';
+import { getWherePlay, type MatchRow, type Scope } from '@/lib/memberData';
 import { ProWeekEnded } from '@/components/member/ProWeek';
 import { PlainLines } from '@/components/member/PlainLines';
 import { PAY_COPY, cryptoUrl } from '@/constants/payCopy';
 import { MatchTiles } from '@/components/member/Match';
 import { TripleTop } from '@/components/member/TripleArt';
 import { TRIPLE_COPY } from '@/constants/tripleCopy';
-import { PRO_LADDER_LINES } from '@/constants/ladder';
+import { PRO_LADDER_LINES, proSheetLines } from '@/constants/ladder';
+import { wherePlayShown } from '@/constants/wherePlay';
 import { getLadderFacts, reachTop, type Reach, type ReachTop } from '@/lib/ladder';
 import type { TripleFacts } from '@/lib/memberTriple';
 import { RECORD_BLOCK_ON, RecordBlock, SawDay, SawInSheet } from '@/components/member/ProSaw';
@@ -134,6 +135,10 @@ export function ProSheetProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Is the where-to-play link live? One question per visit; any doubt is "no", and a failure is asked again next time. */
+let whereLive: Promise<boolean> | null = null;
+const wherePlayLive = (): Promise<boolean> => (whereLive ??= getSession().then(s => (s ? getWherePlay(s) : null)).then(x => wherePlayShown(x) !== null).catch(() => { whereLive = null; return false; }));
+
 // ── the block (2.1) ──────────────────────────────────────────────────────────────────────────────
 /** `short`: the triple's own lines stand above it, so the price and the button come straight away. */
 /** `top`: the line and the button of the moment that opened it (CTA-2 item 3). */
@@ -143,6 +148,9 @@ export function ProBlock({ origin, bare, short, top }: { origin: ProOrigin; bare
   const s = useMemo(() => makeS(colors), [colors]);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<'sent' | 'failed' | null>(null);
+  // LEDGER CHECK 3: "where to play online" is named here only while the operator's link is live. Asked once per visit.
+  const [where, setWhere] = useState(false);
+  useEffect(() => { let on = true; void wherePlayLive().then(v => { if (on) setWhere(v); }); return () => { on = false; }; }, []);
   // On Account, Pattern Explorer and Budget Planner the block is part of the screen: opening the screen opens it. The sheet counts its own tap.
   useEffect(() => { if (!bare) proEvent('block_open', origin); }, [bare, origin]);
   const claim = async () => {
@@ -158,7 +166,7 @@ export function ProBlock({ origin, bare, short, top }: { origin: ProOrigin; bare
       <ProWeekEnded />
       {top ? <Text accessibilityRole="header" style={s.reach}>{top.line}</Text> : short ? null : <Text accessibilityRole="header" style={s.title}>{PRO_COPY.title}</Text>}
       {short ? null : <View style={{ gap: 6 }}>
-        {PRO_COPY.lines.map(l => (
+        {proSheetLines(where).map(l => (
           <View key={l} style={s.lineRow}><View style={s.dot} /><Text style={s.line}>{l}</Text></View>
         ))}
       </View>}

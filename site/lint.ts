@@ -5,12 +5,14 @@
  *
  * The app, store, push and social rules are untouched by this file.
  */
+import { TAG_LINE } from '../constants/analytics';
 import { SITE } from './config';
 import { LIST_MAIL_LIVE } from '../supabase/functions/_shared/webLead';
 import { HABIT_BEFORE_DRAW, PUBLIC_ONLY, UNIVERSAL_VOCAB, lintProOffer } from '../lib/social/brandLint';
 import { HELPLINE } from '../constants/helpline';
 import { SEARCH_QUESTIONS } from './keywords';
 
+const OWN_TAG = TAG_LINE.replace('</script>', '');
 export interface SiteFinding { page: string; where: string; rule: string; term: string }
 
 /** I1 — banned on the site in every vocabulary mode. */
@@ -164,7 +166,9 @@ export function lintPage(path: string, html0: string): SiteFinding[] {
   // R1d — nothing of Meta's runs on the search site.
   if (/connect\.facebook\.net|fbq\(|facebook-domain-verification|fb-root/i.test(html)) out.push({ page: path, where: 'html', rule: 'no-meta-pixel', term: 'meta sdk / pixel' });
   // G3 — no script is needed to read a page; only the analytics beacon may load.
-  const scripts = [...html.matchAll(/<script\b[^>]*>/gi)].map(m => m[0]).filter(s => !/application\/ld\+json/.test(s) && !/static\.cloudflareinsights\.com/.test(s) && s !== '<script data-hm>');
+  const scripts = [...html.matchAll(/<script\b[^>]*>/gi)].map(m => m[0]).filter(s => !/application\/ld\+json/.test(s) && !/static\.cloudflareinsights\.com/.test(s) && s !== '<script data-hm>' && s !== OWN_TAG);
+  // SITE-SIZE-1: our own analytics file, by its exact line, once. Any other file, host or spelling is still refused.
+  if (html.split(OWN_TAG).length > 2) out.push({ page: path, where: 'html', rule: 'one-own-script', term: OWN_TAG });
   // Exactly one own inline script (sticky bar + the one grading motion, design 4.2).
   if ((html.match(/<script data-hm>/g) ?? []).length > 1) out.push({ page: path, where: 'html', rule: 'one-own-script', term: '' });
   if (scripts.length) out.push({ page: path, where: 'html', rule: 'no-client-script', term: scripts[0].slice(0, 60) });

@@ -10,7 +10,7 @@
  * Every page reads and every link works with scripts off. The one inline
  * script only shows/hides the sticky bar and plays the one grading motion.
  */
-import { ANALYTICS_PRIVACY, TAG_STATIC_JS } from '../constants/analytics';
+import { ANALYTICS_PRIVACY, TAG_LINE } from '../constants/analytics';
 import { MEMBER_HELP_EMAIL } from '../constants/searchSite';
 import { CONSENT_TEXT, CONSENT_VERSION, LIST_MAIL_LIVE, type SourcePage } from '../supabase/functions/_shared/webLead';
 import { LEAD_COPY_NEXT } from '../constants/leadCopyNext';
@@ -385,7 +385,7 @@ ${SOCIAL_ROW}
 <p>${esc(VERBATIM.short)}</p>
 </div></footer>
 ${sticky}
-<script data-hm>${SITE.siteDoors.freeAccountUrl ? ACCT_JS : ''}${JS}${all.includes('data-vid=') ? VIDEO_JS : ''}${all.includes('data-card') || all.includes('data-gate') ? V3_JS : ''}${all.includes('data-lead=') ? LEAD_JS : ''}${all.includes('data-mo=') ? MOMENT_JS : ''}${ctx.analytics ? TAG_STATIC_JS : ''}</script>
+<script data-hm>${SITE.siteDoors.freeAccountUrl ? ACCT_JS : ''}${JS}${all.includes('data-vid=') ? VIDEO_JS : ''}${all.includes('data-card') || all.includes('data-gate') ? V3_JS : ''}${all.includes('data-lead=') ? LEAD_JS : ''}${all.includes('data-mo=') ? MOMENT_JS : ''}</script>${ctx.analytics ? '\n' + TAG_LINE : ''}
 ${beacon}</body></html>
 `;
   return { path: p.path, html: lighter(trimStyles(html)), type: p.type, index, sample: p.sample, title: p.title, description: p.description, lastmod: p.updated };

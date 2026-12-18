@@ -5,6 +5,7 @@
  * without a ruling. The two lines under `unruled` have no ruled wording yet.
  */
 // The address is spelled in constants/searchSite.ts only (MKT-107 R1 lint). These pages are never Meta-bound.
+import { SLOW_MAIL_LINE } from './slowMail';
 import { MEMBER_HELP_EMAIL } from './searchSite';
 
 export const MEMBER_COPY = {
@@ -45,7 +46,9 @@ export const MEMBER_COPY = {
   sentTip: 'Tip: open this in Safari or Chrome to stay signed in.',
   /** SESSION-1. LEDGER CHECK (words): shown once, when the session ended and nobody tapped Sign out here. */
   ended: 'You were signed out on this browser. Sign in again to go on. Your account and your records are kept.',
-  sentHelp: "Didn't get it? Check your spam folder. The link works once and expires in one hour.",
+  // MAIL-DELAY-1 (Ledger 12/17 11:05 PM): no time is named. The link's life is the operator's setting in the sign-in service, and these words must not go stale when he changes it.
+  sentHelp: "Didn't get it? Check your spam folder. The link works once.",
+  slowMail: SLOW_MAIL_LINE,
   sendAgain: 'Send it again',
   wrongAddress: 'Wrong address?',
   differentEmail: 'Change it',
@@ -53,6 +56,8 @@ export const MEMBER_COPY = {
   // Screen 8, Ledger's words.
   expiredTitle: 'This sign-in link has been used or has expired',
   expired: 'Ask for a new one. It takes a few seconds.',
+  /** MAIL-DELAY-1: shown when this browser asked for the link, so one tap sends a new one with no retyping. LEDGER CHECK (words). */
+  expiredTo: 'We will send it to {email}.',
   newLink: 'Email me a new link',
   // CONSOLE-2 (Ledger 12/17 12:55 PM): what a blocked member sees. The second part is the link to our help address.
   closed: 'This account is closed.',

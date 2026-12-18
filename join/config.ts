@@ -77,7 +77,7 @@ export const LOGIN = {
   buttonIn: MEMBER_COPY.sendButton,
   also: LOGIN_CONSENT_TEXT,
   alsoVersion: LOGIN_CONSENT_VERSION,
-  after: MEMBER_COPY.createSentTitle, afterIn: MEMBER_COPY.sentTitle, sent: MEMBER_COPY.sentBody, life: MEMBER_COPY.sentHelp,
+  after: MEMBER_COPY.createSentTitle, afterIn: MEMBER_COPY.sentTitle, sent: MEMBER_COPY.sentBody, life: MEMBER_COPY.sentHelp, slow: MEMBER_COPY.slowMail,
   again: MEMBER_COPY.sendAgain, wrong: MEMBER_COPY.wrongAddress, change: MEMBER_COPY.differentEmail,
   bad: COPY.bad,
   fail: COPY.fail,

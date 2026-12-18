@@ -5,10 +5,11 @@
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
-import { ANALYTICS_PRIVACY, GA_EVENTS, GA_ID, TAG_JS, TAG_STATIC_JS } from '@/constants/analytics';
+import { ANALYTICS_PRIVACY, GA_EVENTS, GA_ID, TAG_FILE, TAG_JS, TAG_LINE, TAG_PAGE_COST_MAX, TAG_STATIC_JS } from '@/constants/analytics';
 import { buildJoin } from '@/join/build';
 import { lintCode } from '@/join/lint';
 import { buildSite } from '@/site/build';
+import { lintPage } from '@/site/lint';
 
 const root = path.join(__dirname, '..');
 const read = (f: string) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -42,8 +43,37 @@ describe('where the tag is', () => {
     const j = buildJoin({ analytics: true }), s = buildSite({ fixtures, analytics: true });
     expect(j.findings).toEqual([]); expect(s.findings).toEqual([]);
     for (const f of ['index.html', 'login/index.html', 'privacy/index.html']) expect(j.files[f].split(TAG_STATIC_JS).length).toBe(2);
-    for (const p of s.pages) expect([p.path, p.html.split(TAG_STATIC_JS).length]).toEqual([p.path, 2]);
+    // SITE-SIZE-1: the site carries one line a page; the tag itself is one shared file
+    for (const p of s.pages) expect([p.path, p.html.split(TAG_LINE).length, p.html.includes(TAG_STATIC_JS.slice(0, 80))]).toEqual([p.path, 2, false]);
+    expect(s.files[TAG_FILE]).toBe(TAG_STATIC_JS + '\n'); expect(s.files['_headers']).toContain(`/${TAG_FILE}\n  Cache-Control: public, max-age=86400`);
+    expect(buildSite({ fixtures }).files[TAG_FILE]).toBeUndefined();
     for (const h of [j.files['privacy/index.html'], s.pages.find(p => p.path === '/privacy/')!.html]) { expect(h).toContain(ANALYTICS_PRIVACY[0]); expect(h).toContain('rough location'); expect(h).not.toMatch(/set no cookies|carries no tracking code|sets no other cookie/); }
+  });
+  it('SITE-SIZE-1: the switch adds one line to a site page, never the tag; and no page is over the mark with it on', () => {
+    // 12/17 11:05 PM: the first build with the switch on put 2.4 KB in every page, two state pages crossed 60 KB, nothing was published.
+    const off = buildSite({ fixtures }), on = buildSite({ fixtures, analytics: true });
+    expect(on.pages.length).toBe(off.pages.length);
+    for (const p of on.pages) {
+      const added = Buffer.byteLength(p.html) - Buffer.byteLength(off.pages.find(q => q.path === p.path)!.html);
+      if (p.path !== '/privacy/') expect([p.path, added <= TAG_PAGE_COST_MAX, added > 0]).toEqual([p.path, true, true]);
+      expect([p.path, Buffer.byteLength(p.html) <= 60 * 1024]).toEqual([p.path, true]);
+    }
+    expect(TAG_PAGE_COST_MAX).toBeLessThan(Buffer.byteLength(TAG_STATIC_JS) / 8);
+    // the sample rows open no state, so the state pages come from the build's own sample pages
+    const heaviest = buildSite({ fixtures, samples: true, analytics: true }).pages.filter(p => p.type === 'state').sort((a, b) => Buffer.byteLength(b.html) - Buffer.byteLength(a.html))[0];
+    expect(heaviest).toBeDefined(); expect(Buffer.byteLength(heaviest.html)).toBeLessThanOrEqual(60 * 1024);
+    // the site's rule lets our own file in by its exact line, once, and nothing else
+    const page = on.pages[0];
+    expect(lintPage(page.path, page.html.replace(TAG_LINE, '<script defer src="/other.js"></script>')).map(f => f.rule)).toContain('no-client-script');
+    expect(lintPage(page.path, page.html.replace(TAG_LINE, TAG_LINE + TAG_LINE)).map(f => f.rule)).toContain('one-own-script');
+    expect(lintPage(page.path, page.html.replace(TAG_LINE, '<script defer src="https://example.com/hmv.js"></script>')).map(f => f.rule)).toContain('no-client-script');
+  });
+  it('as CI does: the site and join commands read ANALYTICS_LIVE, the member build reads it too, and the site job runs this file first', () => {
+    expect(read('site/build.ts')).toContain("analytics: process.env.ANALYTICS_LIVE === '1' && !has('empty') && !has('fixtures')");
+    expect(read('join/build.ts')).toContain("analytics: process.env.ANALYTICS_LIVE === '1'");
+    for (const [f, line] of [['site-deploy', 'ANALYTICS_LIVE: ${{ vars.ANALYTICS_LIVE }}'], ['join-deploy', 'ANALYTICS_LIVE: ${{ vars.ANALYTICS_LIVE }}'], ['member-deploy', 'EXPO_PUBLIC_ANALYTICS_LIVE: ${{ vars.ANALYTICS_LIVE }}']] as const) expect([f, read(`.github/workflows/${f}.yml`).includes(line)]).toEqual([f, true]);
+    expect(read('.github/workflows/site-deploy.yml')).toMatch(/npx jest [^\n]*__tests__\/analytics\.test\.ts/);
+    const j = buildJoin({ analytics: true }); expect(j.findings).toEqual([]);
   });
   it('the join host allows our tag to the letter and nothing else', () => {
     expect(lintCode('index.html', `<script>${TAG_STATIC_JS}</script>`).map(f => f.rule)).toEqual([]);

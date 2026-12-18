@@ -85,7 +85,7 @@ const say = (ok: boolean, what: string, more = '') => { if (!ok) failed++; conso
   await p.evaluate(() => document.addEventListener('click', e => e.preventDefault())); await p.locator('a.btn[data-acc]').click(); await settle(p); j = w.hits.slice(n);
   say(j.filter(h => h.name === 'join_account_click').length === 1 && !j.some(h => h.name === 'join_submit') && to === '/login/?src=fb_page', 'join page: the account door counts apart, and keeps the source tag', String(to));
   n = w.hits.length; await p.goto(`https://${JOIN_H}/login/?src=fb_page`); await settle(p, 1500);
-  await p.locator('#e').fill('secretmail@example.com'); await p.locator('form button[type=submit]').click(); await p.getByText('Send it again').waitFor(); await settle(p);
+  await p.locator('#e').fill('secretmail@example.com'); await p.locator('form button[type=submit]').click(); await p.getByRole('button', { name: 'Send it again' }).waitFor(); await settle(p);
   say(!w.hits.slice(n).some(h => h.name === 'join_submit'), 'join /login/: asking for a link is not a join_submit');
   say(errs.length === 0, 'join page: its security policy lets the tag work', errs[0] ?? '');
 

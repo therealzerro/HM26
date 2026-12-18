@@ -37,6 +37,16 @@ w.hmv=function(e){if(no())return;if(back()){if(e!=='page_view')q.push([e,'',titl
 /** For the two static hosts: the tag, the first view, and the Pro doors (links marked data-pro) and the join page's account door (data-acc). */
 export const TAG_STATIC_JS = `${TAG_JS}hmv('page_view');document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;if(t.closest('a[data-pro]'))hmv('pro_offer_click');else if(t.closest('a[data-acc]'))hmv('join_account_click')});`;
 
+/**
+ * SITE-SIZE-1 (Ledger 12/17 11:15 PM): on the site the tag is ONE shared file the browser keeps, not 2.4 KB inside each of 1,663
+ * pages. With it inline, the first build with the switch on put two state pages over the 60 KB mark and nothing was published.
+ * A page carries this one line and nothing else for analytics. The join page (three small pages) keeps the tag inline.
+ */
+export const TAG_FILE = 'hmv.js';
+export const TAG_LINE = `<script defer src="/${TAG_FILE}"></script>`;
+/** The most the switch may add to any site page, in bytes: the line above and the two marks on the Pro doors. */
+export const TAG_PAGE_COST_MAX = 256;
+
 /** The privacy section, word for word on both privacy pages. LEDGER CHECK. */
 export const ANALYTICS_PRIVACY: [string, string] = ['Counting visits',
   'We use Google Analytics to count visits. It sets a cookie and records which of our pages were opened, the kind of device, a rough location, and the page that sent you here. The site, the join page and the web app share it, so one visitor is counted once. We never send it your email, your account, the state saved in your account, or any number you saved. To opt out, turn on Do Not Track or Global Privacy Control in your browser: then we do not load it at all.'];

@@ -18,7 +18,8 @@ import { finishSignIn } from '@/lib/memberSignedIn';
 import { MEMBER_HELP_EMAIL } from '@/constants/searchSite';
 import { BOT_CHECK_ELEMENT_ID, botCheckToken, loadBotCheck } from '@/lib/botCheck';
 import { afterPaint, takeFirstView } from '@/lib/memberFirst';
-import { MEMBER_HOME, WEB_MEMBER, rememberNext, rememberSrc, seenBefore, signUpSrc, signInMode, takeNext, type SignInMode } from '@/lib/webMember';
+import { MEMBER_HOME, WEB_MEMBER, askedAddress, rememberAsked, rememberNext, rememberSrc, seenBefore, signUpSrc, signInMode, takeNext, type SignInMode } from '@/lib/webMember';
+import { slowMail } from '@/constants/slowMail';
 
 /** LAUNCH-1 2a: a browser that is already signed in goes in, and no link is sent. */
 async function goInIfSignedIn(): Promise<boolean> {
@@ -28,7 +29,7 @@ async function goInIfSignedIn(): Promise<boolean> {
 }
 
 export default function SignIn() {
-  const { out, next, mode: asked, src, closed } = useLocalSearchParams<{ closed?: string; out?: string; next?: string; mode?: string; src?: string }>();
+  const { out, next, mode: asked, src, closed, again } = useLocalSearchParams<{ closed?: string; out?: string; next?: string; mode?: string; src?: string; again?: string }>();
   useEffect(() => { if (WEB_MEMBER) rememberSrc(src); }, [src]);
   // M5: the address the visitor asked for, kept on this browser only (same host, checked in rememberNext).
   useEffect(() => { if (WEB_MEMBER && typeof next === 'string') rememberNext(next); }, [next]);
@@ -68,6 +69,7 @@ export default function SignIn() {
       if (validEmail(to)) { try { token = await botCheckToken(); } catch { throw new MemberAuthError(C.sendFailed); } }
       await requestSignInLink(to, back, undefined, token, WEB_MEMBER ? signUpSrc() : null);
       setSent(cleanEmail(to));
+      if (WEB_MEMBER) rememberAsked(cleanEmail(to));   // MAIL-DELAY-1: so a used or expired link can be replaced in one tap
     } catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
   };
 
@@ -80,6 +82,9 @@ export default function SignIn() {
       if (was) { setEnded(true); setMode('signin'); }
       afterPaint(() => {
         const first = takeFirstView();
+        // MAIL-DELAY-1: from the "used or expired" page. That tap was the ask: the new link goes to the address this browser asked with.
+        const back = WEB_MEMBER && again === '1' && !first?.send ? askedAddress() : null;
+        if (back) { setMode('signin'); setEmail(back); void send(back); return; }
         if (!first) return;
         if (first.mode && !was) setMode(first.mode);
         if (first.email) setEmail(first.email);
@@ -120,6 +125,7 @@ export default function SignIn() {
             <Text style={[m.btnText, !typed && m.btnLineText]}>{C.tapButton}</Text>
           </TouchableOpacity>
           <Text style={[m.p, { marginTop: 20 }]}>{C.sentHelp}</Text>
+          {slowMail(sent) ? <Text style={[m.p, { fontWeight: '700' }]}>{C.slowMail}</Text> : null}
           {err ? <Text accessibilityRole="alert" style={m.err}>{err}</Text> : null}
           {/* The bot check draws itself here, right above the button, only if Cloudflare needs the visitor to act. */}
           <View nativeID={BOT_CHECK_ELEMENT_ID} style={{ marginTop: 12 }} />

@@ -4,12 +4,13 @@
 import { router } from 'expo-router';
 import { getHomeStream, getSession, saveSession, type MemberSession } from './memberAuth';
 import { countVisitEvent } from './visitCount';
-import { MEMBER_HOME, WEB_MEMBER, markSeen, takeNext } from './webMember';
+import { MEMBER_HOME, WEB_MEMBER, forgetAsked, markSeen, takeNext } from './webMember';
 
 /** Store the session, then on to the claim, the first-time state pick, or where the visitor was going. */
 export async function finishSignIn(s: MemberSession, claim: string | null, live: () => boolean = () => true): Promise<void> {
   await saveSession(s);
   countVisitEvent('sign_in_complete');   // GA-1: the name only; off unless the operator's switch is on
+  forgetAsked(); // MAIL-DELAY-1: signed in, so the address kept for a new link is not needed
   markSeen(); // this browser has an account now: the sign-in page opens on "Sign in" next time
   if (claim) { if (live()) router.replace(`/claim?k=${claim}` as never); return; }
   // P5.1: no state chosen yet = the first sign-in. Pick one, then Home. A failed look never holds up the sign-in.

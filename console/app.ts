@@ -14,6 +14,7 @@ import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, ty
 import { sampleApi } from './sample';
 import { faultWords, lastFaults, todayLines, todayStamp, todaySummary } from './today';
 import { likelyTypo } from './typo';
+import { SLOW_MAIL_MARK, slowMail } from '../constants/slowMail';
 import { TYPE_ON, TYPE_OPEN } from '../supabase/functions/_shared/switches';
 import { correctionTouches, previewImport } from '../lib/importPreview';
 import * as live from './live';
@@ -483,7 +484,7 @@ function todayMoreParts(m: TodayMore, api: ConsoleApi, nav: Nav): HTMLElement[] 
     const ask = () => slot.replaceChildren(confirmBox({ title: T.sendAsk.replace('{email}', w.email), go: T.sendGo, run: async () => { await api.memberLink(w.account); return C.people.linkSent.replace('{email}', w.email); } }, rest, said => slot.replaceChildren(h('p', { class: 'said', role: 'status' }, said))));
     rest(); return slot;
   };
-  if (m.waiting.length) out.push(h('section', null, h('h2', null, T.waitingTitle), h('p', { class: 'fine' }, T.waitingHelp), table([K.email, K.at, K.typo, ''], m.waiting.map(w => [button(w.email, () => nav.go('members', { member: w.account }), 'link'), todayStamp(w.sent_at), likelyTypo(w.email) ?? '', send(w)]), '')));
+  if (m.waiting.length) out.push(h('section', null, h('h2', null, T.waitingTitle), h('p', { class: 'fine' }, T.waitingHelp), table([K.email, K.at, K.typo, K.slow, ''], m.waiting.map(w => [button(w.email, () => nav.go('members', { member: w.account }), 'link'), todayStamp(w.sent_at), likelyTypo(w.email) ?? '', slowMail(w.email) ? h('b', null, SLOW_MAIL_MARK) : '', send(w)]), '')));
   out.push(h('section', null, h('h2', null, T.countsTitle), h('p', { class: 'fine' }, T.countsHelp), h('table', { class: 'tight' },
     h('thead', null, h('tr', null, ...[T.countsCol.day, T.countsCol.made, T.countsCol.came, T.countsCol.week, T.countsCol.pro].map(x => h('th', { scope: 'col' }, x)))),
     h('tbody', null, line(T.countsTotal, { made: sum('made'), came: sum('came'), week: sum('week'), pro: sum('pro') }), ...m.counts.map(d => line(d.day.slice(5), d))))));

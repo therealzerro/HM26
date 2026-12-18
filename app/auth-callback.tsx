@@ -15,10 +15,12 @@ import { MemberPage, m } from '@/components/member/SignInPage';
 import { AccountClosed, CLOSED_ADDRESS, claimKeyFromUrl, getSession, MemberAuthError, sessionFromTokenHash, sessionFromUrl } from '@/lib/memberAuth';
 import { finishSignIn as finish, inIfSignedIn } from '@/lib/memberSignedIn';
 import { clearPendingTap, pendingTap, takeReturnCode, type PendingTap } from '@/lib/memberReturn';
-import { WEB_MEMBER } from '@/lib/webMember';
+import { WEB_MEMBER, askedAddress } from '@/lib/webMember';
 
 export default function AuthCallback() {
   const [failed, setFailed] = useState(false);
+  const [askedTo, setAskedTo] = useState<string | null>(null);
+  useEffect(() => { if (failed && WEB_MEMBER) setAskedTo(askedAddress()); }, [failed]);
   const [tap, setTap] = useState<PendingTap | null>(null);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
@@ -83,7 +85,9 @@ export default function AuthCallback() {
         <View>
           <Text accessibilityRole="header" style={m.h1}>{C.expiredTitle}</Text>
           <Text accessibilityRole="alert" style={m.p}>{C.expired}</Text>
-          <TouchableOpacity accessibilityRole="button" onPress={() => router.replace('/sign-in' as never)} style={m.btn}>
+          {/* MAIL-DELAY-1: when this browser asked for the link, the address is carried over and one tap sends the new one. */}
+          {askedTo ? <Text style={m.p}>{C.expiredTo.replace('{email}', askedTo)}</Text> : null}
+          <TouchableOpacity accessibilityRole="button" onPress={() => router.replace((askedTo ? '/sign-in?again=1' : '/sign-in') as never)} style={m.btn}>
             <Text style={m.btnText}>{C.newLink}</Text>
           </TouchableOpacity>
         </View>

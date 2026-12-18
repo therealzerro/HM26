@@ -204,7 +204,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     pressTest: async k => ({ sent: true, why: '', subject: k === 'R1' ? 'Your HitMaster Pro now works in the app' : 'Finish signing in to HitMaster' }),
     pressSend: async (_k, n: number) => ({ sent: n, failed: 0, stopped: false, why: {}, report: [`${n} sent, 0 failed.`] }),
     pressReset: async () => undefined,
-    listMailTest: async (kind: string) => ({ sent: true, why: '', subject: kind === 'L1' ? "Today's board is up. One number is open." : 'All-Day board' }),
+    listMailTest: async (kind: string) => ({ sent: true, why: '', subject: kind === 'L1' ? "Today's six are scored. One is open." : "Today's six, scored and ranked" }),
     listMailRun: async () => ['Every list email is off in this build. Nothing was sent.'],
     list: async () => {
       const n = Array.from({ length: 41 }, (_, i) => i);

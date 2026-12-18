@@ -38,121 +38,6 @@ var ANY_HOST_RE = new RegExp(`((?:[a-z0-9-]+\\s*${DOT}\\s*)*)hitmasterzk\\s*${DO
 var WELCOME_URL = `${SEARCH_SITE_ORIGIN}/?welcome`;
 var MEMBER_HELP_EMAIL = `zerro@${SEARCH_SITE_HOST}`;
 
-// constants/slowMail.ts
-var SLOW_MAIL_LINE = "Yahoo and AOL mail can be slow. If it has not arrived in two minutes, tap Send it again.";
-
-// constants/memberCopy.ts
-var MEMBER_COPY = {
-  // AUTH-ID-1 (Ledger 2026-12-17 11:20 AM): every way-in screen says what it is for. Ledger's table, word for word, unless marked.
-  since: "On the record since Apr 9, 2026",
-  tagNew: "New account",
-  tagSignIn: "Sign in",
-  // SIGN IN
-  signInTitle: "Welcome back. Sign in to HitMaster.",
-  signInSub: "Enter your email. We send you a sign-in link and a code. No password.",
-  emailLabel: "Email address",
-  sendButton: "Email me a sign-in link",
-  finePrint: "18 and over. We email you only to sign you in and about your own orders.",
-  badAddress: "That doesn't look like an email address. Check it and try again.",
-  tooMany: "We can't send another link right now. Check your inbox for one already sent, or try again in an hour.",
-  /** LAUNCH-1 2c (Ledger 2026-12-15 11:57 PM), word for word: the provider's 300 a day are used up. */
-  dayFull: "Today's sign-in links are all sent. Yours will work tomorrow morning.",
-  sendFailed: "We couldn't send the link. Try again in a minute.",
-  // CREATE ACCOUNT (the same form; the link makes the account on first use)
-  createTitle: "Create your free HitMaster account",
-  createSub: "Today's six, every state's results, and your own record. We email you a sign-in link. No password.",
-  /** The canonical line. The daily mail's foot (lib/mail1.ts) carries it. */
-  canonical: "Six signals a day. Graded the same day across 42 states and provinces. Every match and every miss on the record.",
-  createButton: "Create my free account",
-  /** Only while the operator's offer window is open (public.pro_week_window, asked after the page is drawn). */
-  weekButton: "Get 7 days of Pro free",
-  weekLine: "No card. Ends by itself after 7 days.",
-  haveAccountLead: "Already have an account?",
-  haveAccount: "Sign in",
-  newHereLead: "New here?",
-  newHere: "Create a free account",
-  // LINK SENT
-  createSentTitle: "Check your email to finish your account",
-  sentTitle: "Check your email to sign in",
-  sentBody: "We sent a link to {email}. Open it on this phone or computer.",
-  /** LEDGER CHECK: the ruled lines leave no place for the link's life and the spam folder; both stay here, under the code. */
-  /** SESSION-1, Ledger's words: a sign-in made inside Facebook's own browser is not seen by Safari or Chrome. */
-  sentTip: "Tip: open this in Safari or Chrome to stay signed in.",
-  /** SESSION-1. LEDGER CHECK (words): shown once, when the session ended and nobody tapped Sign out here. */
-  ended: "You were signed out on this browser. Sign in again to go on. Your account and your records are kept.",
-  // MAIL-DELAY-1 (Ledger 12/17 11:05 PM): no time is named. The link's life is the operator's setting in the sign-in service, and these words must not go stale when he changes it.
-  sentHelp: "Didn't get it? Check your spam folder. The link works once.",
-  slowMail: SLOW_MAIL_LINE,
-  sendAgain: "Send it again",
-  wrongAddress: "Wrong address?",
-  differentEmail: "Change it",
-  // LINK EXPIRED OR USED
-  // Screen 8, Ledger's words.
-  expiredTitle: "This sign-in link has been used or has expired",
-  expired: "Ask for a new one. It takes a few seconds.",
-  /** MAIL-DELAY-1: shown when this browser asked for the link, so one tap sends a new one with no retyping. LEDGER CHECK (words). */
-  expiredTo: "We will send it to {email}.",
-  newLink: "Email me a new link",
-  // CONSOLE-2 (Ledger 12/17 12:55 PM): what a blocked member sees. The second part is the link to our help address.
-  closed: "This account is closed.",
-  closedHelp: "Contact support.",
-  /** LEDGER CHECK: the way on for someone with another address. */
-  closedOther: "Sign in with a different email",
-  // ORDER 8c, scanner fix (Ledger 12/16 11:57 PM): the email's button lands on a page that waits for a tap; the email also carries the code.
-  tapTitle: "Tap to sign in",
-  tapButton: "Sign me in",
-  codeLabel: "Sign-in code",
-  /** LEDGER CHECK: no ruled words for a code that is not accepted; this one says what to do. */
-  codeWrong: "That code didn't work. Check it, or send a new link.",
-  /** LEDGER CHECK: a network failure on the tap; nothing was spent. */
-  tapFailed: "We couldn't reach the server. Tap again.",
-  /** LEDGER CHECK: the service's limit on tries (429). */
-  tooManyTries: "Too many tries. Wait a few minutes, then try again.",
-  // PICK YOUR STATE (first login)
-  pickTitle: "Pick your state",
-  pickSub: "We'll show you this state first. You can change it any time.",
-  save: "Save",
-  // ACCOUNT
-  accountTitle: "Your account",
-  free: "You're on Free. You get the All-Day board every morning.",
-  stateLine: "Your state: {State} {Game}",
-  change: "Change",
-  signOut: "Sign out",
-  signedOut: "You're signed out.",
-  // ACCOUNT, Pro lines by source (Ledger ruling 2026-12-14; replaces 6.8's single Pro and Ended lines).
-  // Never a date for Facebook.
-  proFacebook: "You're on Pro through your Facebook subscription.",
-  proDated: "You're on Pro through {date}.",
-  // pass, or by hand
-  endedFacebook: `Your Pro access through Facebook has ended. You're on Free. Still subscribed? Tap "I subscribed on Facebook" again.`,
-  endedDated: "Your Pro pass ended {date}. You're on Free.",
-  revoked: "You're on Free.",
-  // 6.8 "5 days" line: OFF until passes are on sale (M4; ruled).
-  ending: "Your pass ends {date}. Add days now and you lose none.",
-  // FACEBOOK CLAIM (work order 6.7; second After line added by ruling 2026-12-14, same for everyone)
-  claimButton: "I subscribed on Facebook",
-  claimAfter: "Thanks. If the email on this account matches your Facebook subscription, Pro turns on right away. If it doesn't, we check by hand, usually within a day.",
-  claimAfter2: `Subscribed with a different email? Write to ${MEMBER_HELP_EMAIL} from that address.`,
-  // LAUNCH-1 6c, the page the Pro room's claim link opens. DRAFTS for Ledger.
-  claimPage: {
-    title: "Connect your Pro",
-    line: "Type your name as it shows on Facebook. We match it to your Pro subscription.",
-    field: "Your Facebook name",
-    send: "Send",
-    sent: "Thanks. We match it by hand, usually within a day. Pro turns on in this account when it is done.",
-    on: "Pro is on in this account. There is nothing else to do.",
-    old: "This link is no longer in use. Open the newest one in the Pro room.",
-    name: "Type your full Facebook name.",
-    open: "Open the app"
-  },
-  // NOT RULED: shown only when the member's own row cannot be read or saved, or the claim cannot be sent.
-  unruled: {
-    claimFailed: "We could not send that. Try again.",
-    loadFailed: "We could not load your account. Try again.",
-    saveFailed: "We could not save that. Try again."
-  }
-};
-
 // constants/social.ts
 var YOUTUBE_CHANNEL_ID = "UCkOJ8ugcbqqMcUX6VXvbyhg";
 var YOUTUBE_SUBSCRIBE_URL = `https://www.youtube.com/channel/${YOUTUBE_CHANNEL_ID}?sub_confirmation=1`;
@@ -213,13 +98,14 @@ var COPY_CHANGES = [
   { id: "R1", was: "Every state's results in one place, your state first.", now: "Every state's results in one place. Choose your state and it comes first.", why: "True only once the member has chosen a state; someone who never signed in has none." },
   { id: "W3, W5", was: "Day 3 of 7: … / Day 5 of 7: …", now: "Your Pro week: …", why: "PRO-WEEK-1 (12/16 10:18 PM): dates, never a countdown." },
   { id: "W7", was: "Your Pro week ends tonight", now: "Your Pro week ends tomorrow", why: "The built week ends 7 x 24 h after first sign-in (PRO2 Phase 0 Q2 open); W7 goes the day before the end date, the same day as the app's card." },
-  { id: "F1, B1", was: "8:30 / 8:30 this morning", now: "{proAt}, the time on the board", why: "A fixed time is untrue on a late day. The time comes from the board." },
+  { id: "F1, B1", was: "opened to Pro at 8:30 this morning", now: "no clock time", why: "MAIL-DESIGN-1 (Ledger 12/18 2:40 PM), item 4." },
+  { id: "L7, W7, W8", was: "the All-Day six each morning", now: "the All-Day six", why: "R-C: no promise of a time of day." },
+  { id: "L6, P2", was: "match or no match / No match.", now: "a match is named, a miss carries no words", why: "MAIL-DESIGN-1, item 3." },
   { id: "L5, L7", was: "Your first week is Pro. No card.", now: "sent / shown only while the offer window is open", why: "True only while PRO-WEEK-1's window is open." },
   { id: "L4, B2, B3, B4, B5, W1, W3, W5", was: "as written", now: "built, but refuse to build until their PRO2 tool is live", why: "Tracking, search across states, six states and history tools are not built yet (PRO2 Phase 0)." },
   { id: "L3", was: "Pick a state. / Pick your state", now: "Choose a state. / Choose your state", why: 'The site word list bans "pick" (it reads as "daily picks").' },
   { id: "B6", was: "About {cents} cents a day", now: `About ${CENTS} cents a day`, why: "No cents line existed; it is worked out from PRO_PRICE_USD / 30." }
 ];
-var LEAD_SECOND = ["Prefer Facebook? Join the Free group.", "freeGroup"];
 var B_DOORS = { button: ["See Pro", "proSheet"], second: ["Subscribe on Facebook", "proFacebook"] };
 var DRAWN_LINE = "This shows what was drawn. It does not show what will be drawn.";
 var MAIL1 = [
@@ -227,11 +113,10 @@ var MAIL1 = [
   {
     id: "L1",
     group: "L",
-    subject: "Today's board is up. One number is open.",
+    subject: "Today's six are scored. One is open.",
     pre: "The other five open when you log in. Free.",
-    blocks: [{ k: "lead" }, { k: "p", t: "Six signals, posted before the draw. You are looking at one. Log in and the cover comes off the rest." }, { k: "p", t: "No card." }],
-    button: ["Open today's six", "signIn"],
-    second: LEAD_SECOND
+    blocks: [{ k: "lead" }, { k: "p", t: "Six signals, posted before the draw. You are looking at one. Log in and the cover comes off the rest." }, { k: "p", t: "§PROWEEK 7 days of Pro free. No card. Ends by itself." }],
+    button: ["Open today's six", "signIn"]
   },
   {
     id: "L2",
@@ -239,8 +124,7 @@ var MAIL1 = [
     subject: "Yesterday's board, graded in the open",
     pre: "Every match and every miss. Nothing edited.",
     blocks: [{ k: "yesterday" }, { k: "p", t: "We post first. We grade after. Today's board is up now, and one number is open:" }, { k: "lead" }],
-    button: ["Open today's six", "signIn"],
-    second: LEAD_SECOND
+    button: ["Open today's six", "signIn"]
   },
   {
     id: "L3",
@@ -249,8 +133,7 @@ var MAIL1 = [
     pre: "Midday and Evening, by date. Free in the web app.",
     stateFallback: { subject: "Your state's results, the way you already read them", button: "Choose your state" },
     blocks: [{ k: "lead" }, { k: "p", t: "Choose a state. See each draw as a block. Go back by date. Trace any number across every state." }],
-    button: ["Open {state}", "signIn"],
-    second: LEAD_SECOND
+    button: ["Open {state}", "signIn"]
   },
   {
     id: "L4",
@@ -259,8 +142,7 @@ var MAIL1 = [
     pre: "We check every draw for them. You just look.",
     needs: ["tracking"],
     blocks: [{ k: "lead" }, { k: "p", t: "Save the numbers you follow. Each time one is drawn in your state, it is waiting for you when you log in. Three numbers free." }, { k: "p", t: DRAWN_LINE }],
-    button: ["Track my numbers", "signIn"],
-    second: LEAD_SECOND
+    button: ["Track my numbers", "signIn"]
   },
   {
     id: "L5",
@@ -269,46 +151,42 @@ var MAIL1 = [
     pre: "All three boards, before the draw, for seven days.",
     proWeekOnly: true,
     blocks: [{ k: "lead" }, { k: "p", t: "Log in once and your Pro week starts: three boards a day, every state, full history. On day eight you keep the free side. Nothing to cancel." }],
-    button: ["Start my Pro week", "signIn"],
-    second: LEAD_SECOND
+    button: ["Start my Pro week", "signIn"]
   },
   {
     id: "L6",
     group: "L",
     subject: "How a board gets graded",
     pre: "Posted before the draw. Checked after. On the record.",
-    blocks: [{ k: "list", items: ["1. Six signals are posted each day.", "2. After each draw, every number is checked against what was drawn.", "3. Each number is stamped match or no match, and the stamp stays on the record."] }, { k: "p", t: "Today's board:" }, { k: "lead" }],
-    button: ["See it for yourself", "signIn"],
-    second: LEAD_SECOND
+    blocks: [{ k: "list", items: ["1. Six signals are posted each day.", "2. After each draw, every number is checked against what was drawn.", "3. A match is stamped with its state and draw. Every number stays on the record, matched or missed."] }, { k: "p", t: "Today's board:" }, { k: "lead" }],
+    button: ["See it for yourself", "signIn"]
   },
   {
     id: "L7",
     group: "L",
     subject: "You asked for the board. Here is all of it.",
     pre: "Free and Pro, side by side.",
-    blocks: [{ k: "lead" }, { k: "p", t: "FREE: the All-Day six each morning, results for your state, three tracked numbers, the last 7 days of your own log." }, { k: "p", t: `PRO, {price}: your whole log, up to ${LADDER.trackedPro} tracked numbers in any state, search in every state with the full history, and all three boards before the draw.` }, { k: "p", t: "§PROWEEK Your first week is Pro. No card." }],
-    button: ["Log in free", "signIn"],
-    second: LEAD_SECOND
+    blocks: [{ k: "lead" }, { k: "p", t: "FREE: the All-Day six, results for your state, three tracked numbers, the last 7 days of your own log." }, { k: "p", t: `PRO, {price}: your whole log, up to ${LADDER.trackedPro} tracked numbers in any state, search in every state with the full history, and all three boards before the draw.` }, { k: "p", t: "§PROWEEK Your first week is Pro. No card." }],
+    button: ["Log in free", "signIn"]
   },
   // After the first seven (CTA-2 item 7): Tuesday and Friday. "Today's board is up", not "six inside": a lead's mail shows one of the six.
   {
     id: "D1",
     group: "L",
-    subject: "Today's board is up. One number is open.",
+    subject: "Today's six are scored. One is open.",
     pre: "The other five open when you log in. Free.",
-    daily: "{ST}: {midday} midday. Today's board is up.",
-    blocks: [{ k: "result" }, { k: "lead" }],
-    button: ["Open today's six", "signIn"],
-    second: LEAD_SECOND
+    daily: "{ST}: {midday} midday. Today's six are scored.",
+    blocks: [{ k: "result" }, { k: "lead" }, { k: "p", t: "§PROWEEK 7 days of Pro free. No card. Ends by itself." }],
+    button: ["Open today's six", "signIn"]
   },
   // GROUP F: Free members.
   {
     id: "F1",
     group: "F",
-    subject: "All-Day board, {weekday} {date}",
+    subject: "Today's six, scored and ranked",
     pre: "Six signals, posted before the draw.",
-    daily: "{ST}: {midday} midday. Today's six inside.",
-    blocks: [{ k: "result" }, { k: "today" }, { k: "p", t: "Yesterday's six:" }, { k: "yesterday" }, { k: "p", t: "Midday and Evening opened to Pro at {proAt} this morning." }],
+    daily: "{ST}: {midday} midday. Today's six, scored and ranked.",
+    blocks: [{ k: "result" }, { k: "today" }, { k: "p", t: "Yesterday's six:" }, { k: "yesterday" }, { k: "p", t: "§PROOPEN Midday and Evening are open to Pro now." }],
     button: ["Open the app", "app"]
   },
   // CTA-2 item 7, "Tell me when my number draws", by email. Sells nothing. The subject holds no number.
@@ -325,9 +203,9 @@ var MAIL1 = [
   {
     id: "B1",
     group: "B",
-    subject: "Two boards went up this morning without you",
-    pre: "Pro read them at {proAt}. They opened to you later.",
-    blocks: [{ k: "did" }, { k: "paused" }, { k: "midday" }, { k: "p", t: "Opened to Pro at {proAt}. Opened to Free at {freeAt}. Same six signals for everyone. Pro stops waiting." }],
+    subject: "Two boards went up without you",
+    pre: "Pro reads them first. They opened to you later.",
+    blocks: [{ k: "did" }, { k: "paused" }, { k: "midday" }, { k: "p", t: "Pro opens it the moment it is stored. Same six signals for everyone. Pro stops waiting." }],
     ...B_DOORS
   },
   {
@@ -371,7 +249,7 @@ var MAIL1 = [
     group: "B",
     subject: "Pro is {price}",
     pre: "About {cents} cents a day. Both doors inside.",
-    blocks: [{ k: "did" }, { k: "paused" }, { k: "list", items: PRO_LADDER_LINES.map((l) => `${l}.`.replace("an alert here", "an alert in the app")) }, { k: "p", t: "{price}. About {cents} cents a day." }],
+    blocks: [{ k: "did" }, { k: "paused" }, { k: "list", items: PRO_LADDER_LINES.map((l) => `${l}.`.replace("an alert here", "an alert in the app").replace("at 8:30 AM Eastern", "the moment they are stored")) }, { k: "p", t: "{price}. About {cents} cents a day." }],
     button: ["Go Pro in the app", "proSheet"],
     second: ["Go Pro on Facebook", "proFacebook"]
   },
@@ -408,7 +286,7 @@ var MAIL1 = [
     group: "W",
     subject: "Your Pro week ends tomorrow",
     pre: "Nothing is deleted. Here is what pauses.",
-    blocks: [{ k: "p", t: "Your Pro week ends {endDate}. What stays: the All-Day six each morning, results for your state, three tracked numbers." }, { k: "p", t: "What pauses: Midday and Evening before the draw, every other state, tracked numbers past three ({tracked} in use)." }, { k: "p", t: "Pro is {price}." }],
+    blocks: [{ k: "p", t: "Your Pro week ends {endDate}. What stays: the All-Day six, results for your state, three tracked numbers." }, { k: "p", t: "What pauses: Midday and Evening before the draw, every other state, tracked numbers past three ({tracked} in use)." }, { k: "p", t: "Pro is {price}." }],
     button: ["Keep Pro", "proSheet"],
     second: ["Keep Pro on Facebook", "proFacebook"]
   },
@@ -417,7 +295,7 @@ var MAIL1 = [
     group: "W",
     subject: "Your Pro week ended. Your work is safe.",
     pre: "{paused} tracked numbers are paused, not gone.",
-    blocks: [{ k: "p", t: "What stays: the All-Day six each morning, results for your state, three tracked numbers." }, { k: "p", t: "What is paused: Midday and Evening before the draw, every other state, {paused} tracked numbers." }],
+    blocks: [{ k: "p", t: "What stays: the All-Day six, results for your state, three tracked numbers." }, { k: "p", t: "What is paused: Midday and Evening before the draw, every other state, {paused} tracked numbers." }],
     button: ["Keep Pro", "proSheet"],
     second: ["Keep Pro on Facebook", "proFacebook"]
   },
@@ -425,7 +303,7 @@ var MAIL1 = [
   {
     id: "P1",
     group: "P",
-    subject: "Today's three boards, {weekday} {date}",
+    subject: "Today's 18, scored and ranked",
     pre: "All-Day, Midday and Evening. Before the draw.",
     blocks: [{ k: "three" }, { k: "p", t: "Yesterday's three:" }, { k: "threeYesterday" }],
     button: ["Open the app", "app"]
@@ -448,38 +326,46 @@ var MAIL1 = [
     blocks: [
       { k: "p", t: "Hi {first}," },
       { k: "p", t: "You're a HitMaster Pro member through Facebook. Your Pro now opens the HitMaster web app, and it does far more than the group can." },
-      { k: "p", t: "In the app, with your Pro:" },
-      { k: "list", items: [
-        "Boards the moment they're stored. No waiting for a Facebook post.",
-        "All 18 signals across Midday, Evening and All-Day, each with its ZK6 score and the four measures behind it.",
-        "Every state's results in one place. Choose your state and it comes first.",
-        `Track up to ${LADDER.trackedPro} numbers and see when each one is drawn.`,
-        "Log your own plays and see your week.",
-        "Every board graded, every match marked, every miss on the record.",
-        "Look up any number's history."
-      ] },
-      { k: "p", t: "Sign in with this email address, the one on your Facebook subscription, and Pro turns on by itself." }
+      { k: "button", note: "Sign in with this email address, the one on your Facebook subscription, and Pro turns on by itself." },
+      { k: "covered" },
+      { k: "table", head: ["In the Facebook group", "In the app with your Pro"], rows: [
+        ["When boards show up", "When it is posted", "The moment it is stored"],
+        ["Signals", "The board image", "All 18, each with its ZK6 score and four measures"],
+        ["Results", "None", "Every state in one place. Choose yours and it comes first"],
+        ["Your numbers", "None", `Track up to ${LADDER.trackedPro} and see when each is drawn`],
+        ["Your plays", "None", "Log them and see your week"],
+        ["The record", "In posts", "Every board graded, every match marked"],
+        ["Number history", "None", "Look up any number"]
+      ] }
     ],
-    button: ["Open the app", "signIn"],
+    button: ["Open my Pro", "signIn"],
     after: [`If you see Free after you sign in, tap "I subscribed on Facebook" in your account and we'll match it by hand.`, "Nothing changes with your subscription. It stays on Facebook."]
   },
-  // R2 (Ledger 12/18 1:10 PM): asked for a sign-in link and never signed in. The free-week line shows only while this person can still start it.
+  // R2 (Ledger 12/18 1:10 PM; MAIL-DESIGN-1 2:50 PM): asked for a sign-in link and never signed in. The free-week lines show only while this person can still start it.
   {
     id: "R2",
     group: "R",
     subject: "Finish signing in to HitMaster",
     pre: "Here's a fresh start.",
+    h1: "Your board is waiting",
     blocks: [
-      { k: "p", t: "Hi there," },
-      { k: "p", t: "You asked to sign in to HitMaster, but the link didn't get used. Links can arrive late with some email providers, so here's a fresh start." },
-      { k: "p", t: "Tap the button and we'll send a new sign-in link to this address." },
-      { k: "p", t: "Inside: today's six, every state's results, and your own record." },
-      { k: "p", t: "§PROWEEK 7 days of Pro free. No card. Ends by itself." }
+      { k: "p", t: "You asked to sign in, but the link didn't get used. Links can arrive late with some email providers." },
+      { k: "button", note: "It arrives in a minute or two. Check Promotions or Spam if you don't see it." },
+      { k: "teaser" },
+      { k: "p", t: "§PROWEEK Then start 7 days of Pro free: Midday and Evening before the draws, all 18 signals. No card. Ends by itself." }
     ],
-    button: ["Sign me in", "signIn"]
+    button: ["Send my sign-in link", "signIn"]
   }
 ];
 var MAIL_ADULT_LINE = "18 and over.";
+var MAIL_STANDING_LINE = "Six signals a day. Graded across 42 states and provinces. Every match and every miss on the record.";
+var MAIL_BANNED = [/\bno match\b/i, /graded the same day/i];
+var MEASURES = [["b", "B", "#2BFFCC", "Set history"], ["p", "P", "#FF3D9A", "Position pairs"], ["c", "C", "#9B5BFF", "Pairs together"], ["d", "D", "#FFD93D", "Draw spacing"]];
+var MATCH_GREEN = "#34C759";
+var MATCH_GOLD = "#FFD93D";
+var SCORE_KEY = "Each number is scored on four measures, and together they make its ZK6 score.";
+var SCORE_NOTE = "The score describes how a number sits in past draws. It does not measure how likely it is to be drawn.";
+var PLACE = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
 var esc = (s2) => s2.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var https = (u) => typeof u === "string" && /^https:\/\/[^\s]+$/.test(u);
 var WEEKDAY = (d) => (/* @__PURE__ */ new Date(d + "T12:00:00Z")).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
@@ -511,13 +397,7 @@ function buildMail(id, c) {
   if (d.group === "W" && !c.proWeekEnds) throw new Error(`MAIL-1 ${id}: Pro week mail needs the member's end date`);
   if (/^\d{4}-\d\d-\d\d$/.test(c.date) === false) throw new Error(`MAIL-1 ${id}: bad date`);
   const hasState = !!c.state && c.state.trim().length > 0;
-  const tok = (s2) => s2.replace(/\{state\}/g, hasState ? c.state.trim() : "").replace(/\{weekday\}/g, WEEKDAY(c.date)).replace(/\{date\}/g, MONDAY(c.date)).replace(/\{first\}/g, () => c.firstName || "there").replace(/\{price\}/g, PRO_PRICE_DISPLAY).replace(/\{cents\}/g, String(CENTS)).replace(/\{tracked\}/g, String(c.tracked ?? 0)).replace(/\{paused\}/g, String(c.paused ?? 0)).replace(/\{endDate\}/g, c.proWeekEnds ? `${WEEKDAY(c.proWeekEnds)}, ${MONDAY(c.proWeekEnds)}` : "").replace(/\{proAt\}/g, () => {
-    if (!c.proAt) throw new Error(`MAIL-1 ${id}: the time the board went up to Pro is required`);
-    return c.proAt;
-  }).replace(/\{freeAt\}/g, () => {
-    if (!c.freeAt) throw new Error(`MAIL-1 ${id}: the time the board opened to Free is required`);
-    return c.freeAt;
-  });
+  const tok = (s2) => s2.replace(/\{state\}/g, hasState ? c.state.trim() : "").replace(/\{weekday\}/g, WEEKDAY(c.date)).replace(/\{date\}/g, MONDAY(c.date)).replace(/\{first\}/g, () => c.firstName || "there").replace(/\{price\}/g, PRO_PRICE_DISPLAY).replace(/\{cents\}/g, String(CENTS)).replace(/\{tracked\}/g, String(c.tracked ?? 0)).replace(/\{paused\}/g, String(c.paused ?? 0)).replace(/\{endDate\}/g, c.proWeekEnds ? `${WEEKDAY(c.proWeekEnds)}, ${MONDAY(c.proWeekEnds)}` : "");
   const mid = c.midday && /^\d{3}$/.test(c.midday.number) && c.midday.date <= c.date && (Date.parse(c.date) - Date.parse(c.midday.date)) / 864e5 <= 1 ? c.midday : null;
   const head = d.daily && mid ? `${mid.code}: ${mid.number} midday.` : "";
   const subject = head ? d.daily.replace("{ST}: {midday} midday.", head) : tok(!hasState && d.stateFallback?.subject ? d.stateFallback.subject : d.subject);
@@ -528,20 +408,43 @@ function buildMail(id, c) {
   const mono = "font-family:'SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace";
   const L = (door) => mailLink(c.urls[door], id);
   const text = [];
-  const tile = (n, stamp2, gold) => `<td width="33%" style="padding:4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" class="tile" style="background:#14102B;border:1px solid ${gold ? GOLD : "#3B3466"};border-radius:12px;padding:8px 2px;height:44px;${mono};font-size:28px;line-height:34px;font-weight:700;color:${n ? "#FFFFFF" : "#14102B"};">${n ? esc(n) : "&nbsp;"}${stamp2 ? `<div style="${font};font-size:11px;line-height:14px;font-weight:600;color:${gold ? GOLD : "#A8A3C7"};">${esc(stamp2)}</div>` : ""}</td></tr></table></td>`;
-  const grid = (cells, label) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" aria-label="${esc(label)}"><tr>${cells.slice(0, 3).join("")}</tr><tr>${cells.slice(3, 6).join("")}</tr></table>`;
-  const stampOf = (s2) => s2.match ? `${s2.match.state} ${s2.match.draw} · ${s2.match.exact ? "exact order" : "any order"}` : "no match";
-  const stampedGrid = (xs, label) => {
-    text.push(label + ": " + xs.map((s2) => `${s2.n} (${stampOf(s2)})`).join(", "));
-    return grid(xs.map((s2) => tile(s2.n, stampOf(s2), !!s2.match)), label);
+  const T = (attrs, inner) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"${attrs}>${inner}</table>`;
+  const rowsOf = (cells, per) => Array.from({ length: Math.ceil(cells.length / per) }, (_, r) => `<tr>${cells.slice(r * per, r * per + per).join("")}</tr>`).join("");
+  const bar = (letter, colour, v) => `<tr><td width="14" style="${mono};font-size:11px;line-height:15px;font-weight:700;color:${colour};">${letter}</td><td style="padding:0 6px 0 2px;">${T("", `<tr><td width="${v}%" bgcolor="${colour}" style="height:5px;font-size:0;line-height:0;background:${colour};">&nbsp;</td>${v < 100 ? `<td width="${100 - v}%" bgcolor="#3B3466" style="height:5px;font-size:0;line-height:0;background:#3B3466;">&nbsp;</td>` : ""}</tr>`)}</td><td width="18" align="right" style="${mono};font-size:11px;line-height:15px;font-weight:700;color:#FFFFFF;">${v}</td></tr>`;
+  const tile = (x, i, open) => `<td width="50%" valign="top" style="padding:4px;">${T(
+    ` bgcolor="#14102B" style="background:#14102B;border:1px solid #3B3466;border-radius:12px;"`,
+    `<tr><td style="padding:9px 10px 10px;">${T("", `<tr><td style="${font};font-size:13px;line-height:16px;font-weight:700;color:#FFFFFF;">${PLACE[i]}</td><td align="right" style="${font};font-size:12px;line-height:16px;font-weight:700;color:#D9D6EE;white-space:nowrap;">ZK6 <span style="color:#FFFFFF;font-size:15px;">${x.score}</span></td></tr>`)}<div style="${mono};font-size:${open ? 30 : 24}px;line-height:42px;height:42px;overflow:hidden;font-weight:700;text-align:center;color:#FFFFFF;">${open ? esc(x.n.split("").join(" ")) : "&#128274;"}</div>${T("", MEASURES.map(([k, letter, colour]) => bar(letter, colour, x[k])).join(""))}</td></tr>`
+  )}</td>`;
+  const measured = (x) => MEASURES.map(([k, letter]) => `${letter} ${x[k]}`).join(" ");
+  const board = (xs, label, open, key = true) => {
+    text.push(`${label}:`, ...xs.map((x, i) => `${PLACE[i]}: ${i < open ? x.n : "covered"}, ZK6 score ${x.score} (${measured(x)})`));
+    if (key) text.push(MEASURES.map((m) => `${m[1]} ${m[3]}`).join(", ") + ".", SCORE_KEY, SCORE_NOTE);
+    return T(` aria-label="${esc(label)}"`, rowsOf(xs.map((x, i) => tile(x, i, i < open)), 2)) + (key ? `<p style="margin:6px 4px 4px;${font};font-size:13px;line-height:19px;color:${INK};">${MEASURES.map((m) => `<b>${m[1]}</b>&nbsp;${esc(m[3])}`).join(" &middot; ")}</p><p style="margin:0 4px 12px;${font};font-size:13px;line-height:19px;color:${INK};">${SCORE_KEY} ${SCORE_NOTE}</p>` : '<div style="height:6px;line-height:6px;font-size:0;">&nbsp;</div>');
   };
-  const plainGrid = (xs, label) => {
-    text.push(label + ": " + xs.join("  "));
-    return grid(xs.map((n) => tile(n)), label);
+  const scored = (numbers, xs, what) => {
+    const whole = (v) => Number.isInteger(v) && v >= 0 && v <= 100;
+    if (!SIX(numbers)) throw new Error(`MAIL-1 ${id}: ${what} is six numbers`);
+    if (!xs || !SIX(xs) || xs.some((x, i) => x.n !== numbers[i] || ![x.score, x.b, x.p, x.c, x.d].every(whole))) throw new Error(`MAIL-1 ${id}: the scores of ${what} are required`);
+    return xs;
+  };
+  const placeOf = (m) => `${m.state} ${m.draw} · ${m.exact ? "exact order" : "any order"}`;
+  const graded = (s2) => {
+    const bg = s2.match ? s2.match.exact ? MATCH_GOLD : MATCH_GREEN : "#14102B";
+    return `<td width="33%" valign="top" style="padding:4px;">${T(` bgcolor="${bg}" style="background:${bg};border:1px solid ${s2.match ? bg : "#3B3466"};border-radius:12px;"`, `<tr><td align="center" valign="middle" height="${72}" style="height:72px;padding:4px 3px;${mono};font-size:26px;line-height:32px;font-weight:700;color:${s2.match ? INK : "#8F8AB0"};">${esc(s2.n)}${s2.match ? `<div style="${font};font-size:11px;line-height:14px;font-weight:700;color:${INK};">${esc(placeOf(s2.match))}</div>` : ""}</td></tr>`)}</td>`;
+  };
+  const stampedGrid = (xs, label) => {
+    text.push(label + ": " + xs.map((s2) => s2.match ? `${s2.n} (${placeOf(s2.match)})` : s2.n).join(", "));
+    return T(` aria-label="${esc(label)}"`, rowsOf(xs.map(graded), 3)) + '<div style="height:10px;line-height:10px;font-size:0;">&nbsp;</div>';
   };
   const need = (v, what) => {
     if (v === void 0 || v === null) throw new Error(`MAIL-1 ${id}: ${what} is required`);
     return v;
+  };
+  const button = tok(!hasState && d.stateFallback?.button ? d.stateFallback.button : d.button[0]);
+  const buttonHtml = () => T("", `<tr><td align="center" bgcolor="${GOLD}" style="border-radius:14px;"><a class="btn" href="${esc(L(d.button[1]))}" style="display:block;padding:16px 20px;${font};font-size:17px;font-weight:700;color:${INK};text-decoration:none;">${esc(button)}</a></td></tr>`);
+  const head2 = (t) => {
+    text.push(t);
+    return `<h2 style="margin:8px 0 8px;${font};font-size:18px;line-height:24px;color:${INK};">${esc(t)}</h2>`;
   };
   const html = [];
   const para = (t, extra = "") => {
@@ -550,33 +453,41 @@ function buildMail(id, c) {
   };
   for (const b of d.blocks) {
     if (b.k === "lead") {
-      const t = need(c.today, "today's board");
-      if (!SIX(t.numbers)) throw new Error(`MAIL-1 ${id}: today's board is six numbers`);
-      html.push(t.graded ? plainGrid(t.numbers, "Today's board, graded") : (text.push(`Today's board: ${t.numbers[0]} and five covered`), grid([tile(t.numbers[0]), tile(null), tile(null), tile(null), tile(null), tile(null)], "Today's board: one number open, five covered")));
+      const t = need(c.today, "today's board"), xs = scored(t.numbers, c.scores?.allday, "today's board");
+      html.push(t.graded ? board(xs, "Today's board, graded", 6) : board(xs, "Today's board, one number open", 1));
     } else if (b.k === "today") {
       const t = need(c.today, "today's board");
-      if (!SIX(t.numbers)) throw new Error(`MAIL-1 ${id}: today's board is six numbers`);
-      html.push(plainGrid(t.numbers, "Today's All-Day board"));
+      html.push(board(scored(t.numbers, c.scores?.allday, "today's board"), "Today's All-Day board", 6));
+    } else if (b.k === "teaser") {
+      if (c.today) html.push(head2("Today's six") + board(scored(c.today.numbers, c.scores?.allday, "today's board"), "Today's board, one number open", 1));
+    } else if (b.k === "covered") {
+      const xs = c.scores?.cover;
+      if (xs) html.push(head2("Today's 18 are waiting for you") + board(scored(xs.map((x) => x.n), xs, "today's board"), "Today's All-Day board, covered", 0) + para("Midday and Evening are in the app too."));
+    } else if (b.k === "button") {
+      text.push(`${button}: ${L(d.button[1])}`);
+      html.push(`<div style="padding:4px 0 10px;">${buttonHtml()}</div>` + (b.note ? (text.push(b.note), `<p style="margin:0 0 16px;${font};font-size:14px;line-height:20px;color:${INK};">${esc(b.note)}</p>`) : ""));
+    } else if (b.k === "table") {
+      const cell = (t, o) => `<${o.head ? "th" : "td"} class="cell" width="${o.w}" align="left" valign="top" style="padding:9px 6px;border-bottom:1px solid #8F8AB0;${font};font-size:${o.head ? 13 : 14}px;line-height:19px;font-weight:${o.head || o.pro ? 700 : 400};color:${INK};">${esc(t)}</${o.head ? "th" : "td"}>`;
+      text.push(...b.rows.map(([w, g, a]) => `${w}. ${b.head[0]}: ${g}. ${b.head[1]}: ${a}.`));
+      html.push(`<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 10px;border-collapse:collapse;"><tr>${cell("", { w: "28%", head: true })}${cell(b.head[0], { w: "28%", head: true })}${cell(b.head[1], { w: "44%", head: true })}</tr>${b.rows.map(([w, g, a]) => `<tr>${cell(w, { w: "28%" })}${cell(g, { w: "28%" })}${cell(a, { w: "44%", pro: true })}</tr>`).join("")}</table>`);
     } else if (b.k === "yesterday") {
       const y = need(c.yesterday, "yesterday's stamps");
       if (!SIX(y)) throw new Error(`MAIL-1 ${id}: yesterday is six numbers`);
       html.push(stampedGrid(y, "Yesterday's six"));
     } else if (b.k === "midday") {
       const m = need(c.middayToday, "today's Midday board");
-      if (!SIX(m)) throw new Error(`MAIL-1 ${id}: the Midday board is six numbers`);
-      html.push(plainGrid(m, "Today's Midday board, now open"));
+      html.push(board(scored(m, c.scores?.midday, "the Midday board"), "Today's Midday board, now open", 6));
     } else if (b.k === "three") {
       const t = need(c.three, "today's three boards");
-      for (const [k, v] of [["All-Day", t.allday], ["Midday", t.midday], ["Evening", t.evening]]) {
-        if (!SIX(v)) throw new Error(`MAIL-1 ${id}: ${k} is six numbers`);
-        html.push(`<h3 style="margin:12px 0 6px;${font};font-size:15px;color:${INK};">${k}</h3>` + plainGrid(v, k));
-      }
+      for (const [k, v, xs] of [["All-Day", t.allday, c.scores?.allday], ["Midday", t.midday, c.scores?.midday], ["Evening", t.evening, c.scores?.evening]]) html.push(`<h3 style="margin:12px 0 6px;${font};font-size:15px;color:${INK};">${k}</h3>` + board(scored(v, xs, k), k, 6, k === "Evening"));
     } else if (b.k === "threeYesterday") {
       const t = need(c.threeYesterday, "yesterday's three");
       for (const [k, v] of [["All-Day", t.allday], ["Midday", t.midday], ["Evening", t.evening]]) html.push(`<h3 style="margin:12px 0 6px;${font};font-size:15px;color:${INK};">${k}</h3>` + stampedGrid(v, `Yesterday's ${k}`));
     } else if (b.k === "p") {
       if (b.t.startsWith("§PROWEEK ")) {
         if (c.proWeekOpen === true) html.push(para(tok(b.t.slice(9)), "font-weight:700;"));
+      } else if (b.t.startsWith("§PROOPEN ")) {
+        if (c.proOpen === true) html.push(para(tok(b.t.slice(9))));
       } else html.push(para(tok(b.t)));
     } else if (b.k === "list") {
       const items = b.items.map(tok);
@@ -601,9 +512,9 @@ function buildMail(id, c) {
     } else if (b.k === "week") {
       const w = need(c.week, "the week rows");
       if (w.length !== 7) throw new Error(`MAIL-1 ${id}: the week is seven days`);
-      const rows = w.map((r) => `${WEEKDAY(r.day).slice(0, 3)} ${MONDAY(r.day)}: ${r.boards} boards. ${r.matches.length ? r.matches.map((m) => `${m.n}, ${m.state} ${m.draw}, ${m.exact ? "exact order" : "any order"}`).join("; ") : "No match."}`);
+      const rows = w.map((r) => `${WEEKDAY(r.day).slice(0, 3)} ${MONDAY(r.day)}: ${r.boards} boards. ${r.matches.map((m) => `${m.n}, ${m.state} ${m.draw}, ${m.exact ? "exact order" : "any order"}`).join("; ")}`.trim());
       text.push(...rows);
-      html.push(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${font};font-size:15px;line-height:21px;color:${INK};">${rows.map((r) => `<tr><td style="padding:6px 0;border-bottom:1px solid rgba(21,19,46,.12);">${esc(r)}</td></tr>`).join("")}</table>`);
+      html.push(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${font};font-size:15px;line-height:21px;color:${INK};">${rows.map((r) => `<tr><td class="cell" style="padding:6px 0;border-bottom:1px solid #8F8AB0;color:${INK};">${esc(r)}</td></tr>`).join("")}</table>`);
     } else if (b.k === "theirs") {
       const lines = [
         (c.theirDrawn ?? []).length ? `Your tracked numbers drawn this week: ${(c.theirDrawn ?? []).join(", ")}.` : "None of your tracked numbers was drawn this week.",
@@ -612,12 +523,11 @@ function buildMail(id, c) {
       html.push(`<h2 style="margin:16px 0 8px;${font};font-size:18px;color:${INK};">Your week</h2>` + lines.map((l) => para(l)).join(""));
     }
   }
-  const button = tok(!hasState && d.stateFallback?.button ? d.stateFallback.button : d.button[0]);
   const second = d.second ? tok(d.second[0]) : null;
-  const social = (d.group === "P" || d.group === "W" || d.id === "R1" ? accountsFor(true) : publicAccounts()).map((a) => `<a href="${esc(mailLink(a.url, id))}" style="color:${LINK};font-weight:600;white-space:nowrap;">${esc(a.name)}</a>`).join(" &middot; ");
+  const social = (d.group === "P" || d.group === "W" || d.id === "R1" ? accountsFor(true) : publicAccounts()).filter((a) => d.group !== "R" || a.url !== FREE_GROUP_URL).map((a) => `<a href="${esc(mailLink(a.url, id))}" style="color:${LINK};font-weight:600;white-space:nowrap;">${esc(a.name)}</a>`).join(" &middot; ");
   const doc = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(subject)}</title>
-<style>@media (prefers-color-scheme: dark){.paper{background:#0F0D24 !important}.ink,.ink p,.ink li,.ink h2,.ink h3,.ink td{color:#ECEAF8 !important}.small,.small p{color:#B9B5D6 !important}.ink a,.small a{color:#C4B5FD !important}.door2{border-color:#ECEAF8 !important}.door2 a{color:#ECEAF8 !important}}</style></head>
+<style>@media (prefers-color-scheme: dark){.paper{background:#0F0D24 !important}.ink,.ink p,.ink li,.ink h2,.ink h3,.ink .cell{color:#ECEAF8 !important}.small,.small p{color:#B9B5D6 !important}.ink a,.small a{color:#C4B5FD !important}.ink a.btn{color:${INK} !important}.door2{border-color:#ECEAF8 !important}.door2 a{color:#ECEAF8 !important}}</style></head>
 <body class="paper" style="margin:0;padding:0;background:${PAPER};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="paper" style="background:${PAPER};"><tr><td align="center" style="padding:0 12px 24px;">
@@ -628,13 +538,13 @@ function buildMail(id, c) {
 <td align="right" width="44"><img src="${esc(c.urls.anchor)}" width="40" height="40" alt="" style="display:block;border:0;border-radius:10px;"></td>
 </tr></table></td></tr>
 <tr><td class="ink" style="padding:20px 4px 4px;${font};color:${INK};">
-<h1 style="margin:0 0 12px;font-size:24px;line-height:30px;">${esc(subject)}</h1>
+<h1 style="margin:0 0 12px;font-size:24px;line-height:30px;">${esc(d.h1 ?? subject)}</h1>
 ${html.join("\n")}
 </td></tr>
-<tr><td style="padding:14px 4px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${GOLD}" style="border-radius:14px;"><a href="${esc(L(d.button[1]))}" style="display:block;padding:16px 20px;${font};font-size:17px;font-weight:700;color:${INK};text-decoration:none;">${esc(button)}</a></td></tr></table>
+<tr><td style="padding:14px 4px 0;">${buttonHtml()}
 ${(d.after ?? []).map((t) => `<p class="ink" style="margin:14px 0 0;${font};font-size:15px;line-height:22px;color:${INK};">${esc(t)}</p>`).join("")}${second ? `<p class="ink" style="margin:12px 0 0;text-align:center;${font};font-size:15px;"><a href="${esc(L(d.second[1]))}" style="color:${LINK};font-weight:700;">${esc(second)}</a></p>` : ""}</td></tr>
 <tr><td class="small" style="padding:24px 4px 0;${font};font-size:13px;line-height:19px;color:${SMALL};">
-<p style="margin:0 0 10px;">${esc(MEMBER_COPY.canonical)}</p>
+<p style="margin:0 0 10px;">${esc(MAIL_STANDING_LINE)}</p>
 <p style="margin:0 0 10px;">${social}</p>
 <p style="margin:0 0 10px;"><a href="${esc(mailLink(c.urls.unsubscribe, id))}" style="color:${LINK};">Unsubscribe</a> &middot; <a href="${esc(mailLink(c.urls.settings, id))}" style="color:${LINK};">Email settings</a>${d.group === "R" ? "" : " (daily, weekly or stop)"}</p>
 <p style="margin:0 0 10px;">HitMaster ZK6 · ${esc(c.postalAddress.trim())} · ${esc(SEARCH_SITE_HOST)}</p>
@@ -646,18 +556,22 @@ ${(d.after ?? []).map((t) => `<p class="ink" style="margin:14px 0 0;${font};font
   const plain = [
     subject,
     "",
+    ...d.h1 ? [d.h1] : [],
     ...text,
     "",
     `${button}: ${L(d.button[1])}`,
     ...second ? [`${second}: ${L(d.second[1])}`] : [],
     ...d.after ?? [],
     "",
-    MEMBER_COPY.canonical,
+    MAIL_STANDING_LINE,
     `Unsubscribe: ${mailLink(c.urls.unsubscribe, id)}`,
     `Email settings: ${mailLink(c.urls.settings, id)}`,
     `HitMaster ZK6 · ${c.postalAddress.trim()}`,
     MAIL_ADULT_LINE
   ].join("\n");
+  for (const no of MAIL_BANNED) if (no.test(`${subject}
+${preheader}
+${plain}`) || no.test(doc)) throw new Error(`MAIL-1 ${id}: a banned line (${no.source})`);
   return { id, group: d.group, subject, preheader, html: doc, text: plain };
 }
 
@@ -843,9 +757,16 @@ function firstName(full) {
   const w = (full ?? "").normalize("NFC").trim().split(/\s+/)[0] ?? "";
   return /^\p{L}[\p{L}'\u2019-]{1,19}$/u.test(w) && !/^(mr|mrs|ms|dr|the|facebook|hitmaster|unknown|user|member)$/i.test(w) ? w.charAt(0).toUpperCase() + w.slice(1) : null;
 }
-function composePress(id, p, day, links, postalAddress) {
+var tilesOf = (t) => ({ allday: t?.allday ?? void 0, midday: t?.midday ?? void 0, evening: t?.evening ?? void 0 });
+function composePress(id, p, day, links, postalAddress, tiles = null) {
   if (!PRESS_MAILS.includes(id)) return { refusal: "not one of the two" };
-  const ctx = { ...ctxFor(testPerson("", id), { today: day }, links, postalAddress), firstName: firstName(p.name), proWeekOpen: p.week === true };
+  const ctx = {
+    ...ctxFor(testPerson("", id), { today: day }, links, postalAddress),
+    firstName: firstName(p.name),
+    proWeekOpen: p.week === true,
+    today: tiles?.allday ? { numbers: tiles.allday.map((x) => x.n), graded: false } : void 0,
+    scores: { ...tilesOf(id === "R2" ? { allday: tiles?.allday } : null), cover: id === "R1" ? tiles?.cover ?? void 0 : void 0 }
+  };
   let mail;
   try {
     mail = buildMail(id, ctx);
@@ -897,13 +818,6 @@ var streamOf = (p) => STREAMS.find((s2) => p.home && s2.code === p.home || !p.ho
 var nameOf = (code) => STREAMS.find((s2) => s2.code === code)?.name ?? code;
 var stamp = (r) => ({ n: r.n, match: r.match ? { state: nameOf(r.match.j), draw: r.match.session === "midday" ? "Midday" : "Evening", exact: r.match.exact } : null });
 var six = (a) => Array.isArray(a) && a.length === 6 && a.every((n) => typeof n === "string" && /^\d{3}$/.test(n));
-function morningET(iso) {
-  if (!iso) return void 0;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return void 0;
-  const s2 = d.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).replace(/\u202f/g, " ");
-  return /AM$/.test(s2) ? s2 : void 0;
-}
 var APP = `https://app.${SEARCH_SITE_HOST}`;
 var DOORS = {
   signIn: `${APP}/sign-in`,
@@ -926,10 +840,11 @@ function ctxFor(p, d, links, postalAddress) {
     date: d.today,
     state: st?.name ?? null,
     today: six(d.board) ? { numbers: d.board, graded: false } : void 0,
+    scores: tilesOf(three ? d.tiles : { allday: d.tiles?.allday }),
     yesterday: d.yesterday?.length === 6 ? d.yesterday.map(stamp) : void 0,
     three,
     threeYesterday: y3,
-    proAt: morningET(d.pro_at),
+    proOpen: !!d.pro_at && six(d.midday_board) && six(d.evening_board),
     midday: st && mid && /^\d{3}$/.test(mid.number) ? { code: st.code, number: mid.number, date: mid.date } : void 0,
     did: { plays: p.plays, tracked: p.tracked },
     tracked: p.tracked,
@@ -1053,7 +968,6 @@ export {
   keyReminder,
   lateRefusal,
   mayMail,
-  morningET,
   planFromData,
   sendBody,
   testPerson,

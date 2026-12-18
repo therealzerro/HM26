@@ -2,6 +2,7 @@
  * MAIL-2: the list-mail function itself, run here with a pretend network. Nothing leaves the test: every request the function makes
  * is caught, and the one handed to the mail provider is read back.
  */
+import { sampleScores } from '../scripts/mail1-sample';
 type Call = { url: string; init: RequestInit };
 const OPERATOR = '00000000-0000-0000-0000-000000000001';
 const ENV: Record<string, string> = {
@@ -42,7 +43,7 @@ beforeEach(() => {
   calls = []; provider = () => answer(201, { messageId: '<1@relay>' });
   rpcs = {
     console_list_mail: a => (a.p_operator === OPERATOR ? { today, cap: 200, sent: 0, tests: 0, failed: 0, refused: 0, stops: 0 } : answer(400, {})),
-    console_list_mail_self: () => 'operator@example.com', switch_on: () => false, list_mail_run_data: () => runData(),
+    console_list_mail_self: () => 'operator@example.com', switch_on: () => false, list_mail_run_data: () => runData(), list_mail_tiles: () => ({ allday: sampleScores(['418', '905', '273', '660', '137', '582']) }),
     list_mail_claim: () => 'ok:55', list_mail_done: () => null,
   };
 });
@@ -96,7 +97,7 @@ describe('list-mail: a run', () => {
 describe('list-mail: the test email', () => {
   it('goes to the signed-in operator\'s own address and to no other, whatever the call says', async () => {
     const out = await (await post({ action: 'test', kind: 'L1', email: 'someone@else.example', to: 'someone@else.example', address: 'someone@else.example' })).json();
-    expect(out).toEqual({ sent: true, why: '', subject: "Today's board is up. One number is open." });
+    expect(out).toEqual({ sent: true, why: '', subject: "Today's six are scored. One is open." });
     expect(sentTo()).toHaveLength(1);
     const req = sentTo()[0]; const body = JSON.parse(String(req.init.body));
     expect((req.init.headers as Record<string, string>)['api-key']).toBe(ENV.LIST_MAIL_KEY);
@@ -107,10 +108,10 @@ describe('list-mail: the test email', () => {
     expect(body.headers['List-Unsubscribe']).toBe('<https://proj.supabase.co/functions/v1/lead-unsubscribe?t=test>');
     expect(body.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
     for (const part of ['Unsubscribe', 'Email settings', ENV.LIST_POSTAL_ADDRESS, '18 and over.']) { expect(body.textContent).toContain(part); expect(body.htmlContent).toContain(part); }
-    expect(body.textContent).toContain("Today's board: 418 and five covered");
+    expect(body.textContent).toContain('1st: 418, ZK6 score 94');
     // counted under the cap before it is sent, and closed after
     const order = calls.map(c => /rpc\/([a-z_]+)$/.exec(c.url)?.[1] ?? (c.url.includes('brevo') ? 'SEND' : 'auth'));
-    expect(order).toEqual(['auth', 'console_list_mail_self', 'list_mail_run_data', 'list_mail_claim', 'SEND', 'list_mail_done']);
+    expect(order).toEqual(['auth', 'console_list_mail_self', 'list_mail_run_data', 'list_mail_tiles', 'list_mail_claim', 'SEND', 'list_mail_done']);
     expect(JSON.parse(String(calls.find(c => c.url.endsWith('list_mail_claim'))!.init.body))).toEqual({ p_lead: null, p_mail: 'L1', p_day: today, p_trigger: 'test' });
   });
   it('the Admin key alone cannot ask for a test (the address comes from the session); only the two kinds', async () => {

@@ -21,7 +21,7 @@ export const getNumberDraws = (s: MemberSession, digits: string, d: Deps = defau
 
 export const TRACK_COPY = {
   button: 'Track this number', more: 'Track a number', title: 'Track a number', sub: 'You see it here and on Home when it is drawn.',
-  list: 'Tracked numbers', none: 'No tracked numbers yet. Type one to see here when it is drawn.', add: 'Track', everyState: 'Every state',
+  list: 'Tracked numbers', none: 'No tracked numbers yet. Add one to see here when it is drawn.', add: 'Track', everyState: 'Every state',
   change: 'Change', state: 'State', number: 'Number', saved: 'Tracked.', already: 'Already tracked.', needDigits: 'Enter three digits.', needState: 'Choose your state on My account first.',
   full: 'Your list is full. Remove one first.', failed: 'Could not save. Try again.', notYet: 'Tracked numbers are not open yet.',
   remove: 'Stop tracking', done: 'Done', close: 'Close', paused: 'Kept, not checked on Free.',

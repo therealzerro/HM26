@@ -145,7 +145,7 @@ export default function MemberRecord({ capture = false, scope: startScope = 'all
 
           {/* P6: one table at 1024 px and wider. The same rows: every match, and every day with none. */}
           {wide ? <WideTable head={R.table} flex={[2, 1.3, 1.6, 1.4, 1, 1.2, 2.6, 1.2]} rows={days.flatMap((date): WideRow[] => { const g = byDay.get(date); return !g
-            ? [{ key: date, dim: true, cells: [dayLabel(date, today), '', R.noMatch, '', '', '', '', ''] }]
+            ? [{ key: date, dim: true, cells: [dayLabel(date, today), '', '–', '', '', '', '', ''] }]
             : g.rows.map((x, i) => {
               const straight = x.match_type === 'straight', shown = straight ? x.result_digits : x.posted_order;
               return { key: `${date}-${i}`, onPress: () => openMatch(x), label: `${shown}, ${MATCH_WORDS[x.match_type].stamp}, ${streamName(x.jurisdiction)}`,
@@ -154,7 +154,7 @@ export default function MemberRecord({ capture = false, scope: startScope = 'all
             }); })} /> : null}
           {(wide ? [] : days).map(date => { const g = byDay.get(date); return !g ? (
             // 1.4: a day with no match is listed too, one dim line.
-            <View key={date} {...mark({ trDay: date })} style={s.noMatchRow}><Text style={s.noMatchDate}>{dayLabel(date, today)}</Text><Text style={s.noMatchText}>{R.noMatch}</Text></View>
+            <View key={date} {...mark({ trDay: date })} style={s.noMatchRow}><Text style={s.noMatchDate}>{dayLabel(date, today)}</Text><Text accessibilityLabel={R.noMatch} style={s.noMatchText}>–</Text></View>
           ) : (
             <View key={g.date} style={s.daySection}>
               <View {...mark({ trDay: g.date })} style={s.dayHeader}>

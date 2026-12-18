@@ -13,6 +13,7 @@
 // app_config.pro_price_display_caps; build-endcard refuses to build when the
 // mirror and the live row differ.
 import { PRO_PRICE_DISPLAY_CAPS } from '../constants/proOffer';
+import { SEARCH_SITE_HOST } from '../constants/searchSite';
 
 export interface EndcardVariant {
   /** Text-free motion file in assets/marketing/. */
@@ -131,7 +132,7 @@ export const ENDCARDS: Record<string, EndcardVariant> = {
   allday_public: {
     motion: 'endcard_motion_free.mp4',
     out: 'allday_public_endcard.mp4',
-    lines: ['HITMASTER ZK6', 'THE FULL BOARD IS FREE', 'JOIN THE COMMUNITY'],
+    lines: ['HITMASTER ZK6', 'THE FULL BOARD IS FREE', 'CHECKED AGAINST THE DRAW RESULTS'],
   },
 
   // ── MKT-40 — verify_public: the grading half of the public pair. FREE-TIER
@@ -172,7 +173,7 @@ export const ENDCARDS: Record<string, EndcardVariant> = {
   record_public: {
     motion: 'endcard_motion_free.mp4',
     out: 'record_public_endcard.mp4',
-    lines: ['HITMASTER ZK6', 'THE FULL RECORD IS FREE', 'JOIN THE FREE COMMUNITY'],
+    lines: ['HITMASTER ZK6', 'THE FULL RECORD IS FREE', 'CHECKED AGAINST THE DRAW RESULTS'],
     line3Accent: '#FBBF24',
   },
 };
@@ -276,8 +277,10 @@ export const TEXT_FADE_DUR = 0.7;   // fully opaque by 1.0s, held to the cut
  * build still uses TEXT_FADE_IN and three lines until the approval flips them.
  */
 // ⬆ SIGNED BY LEDGER 2026-12-12 — the values above are LIVE as TEXT_FADE_IN; the block is kept as history.
-export const ENDCARD_TAP_LINE = 'TAP OUR NAME · FREE BOARD PINNED';
-export const ENDCARD_TAP_KINDS: readonly string[] = ['allday_free', 'midday_free', 'evening_free', 'verify', 'verify_midday'];
+// 2026-12-18 (Ledger 10:02 AM, the operator: "tap our name" no longer works): the line is our own address, on every non-Pro kind.
+// Pro cards do not carry it; the reel's own ask line shows the app address there (scripts/reel-open.ts).
+export const ENDCARD_TAP_LINE = `FREE AT ${SEARCH_SITE_HOST.toUpperCase()}`;
+export const ENDCARD_TAP_KINDS: readonly string[] = ['allday_free', 'midday_free', 'evening_free', 'verify', 'verify_midday', 'allday_public', 'verify_public', 'record_public'];
 /**
  * Ledger rulings on the eyeball set (2026-12-12, second pass): tap-line kinds
  * CONFIRMED as above. The tap line is the only action on the card, so it is the

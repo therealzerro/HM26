@@ -125,7 +125,7 @@ const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', '
 /**
  * MKT-62 — per-board copy overrides for the same-day midday verify. The
  * default board (verify) reads PUBLISHED <date> / SIX SIGNALS · RANKED BEFORE
- * THE DRAW / N OF 6 LANDED · RECEIPTS BELOW. The midday kind supplies its own
+ * THE DRAW / RECEIPTS BELOW (no count since REEL-OPEN-1). The midday kind supplies its own
  * eyebrow/sub/foot per layer (covered vs graded) — copy is PROVISIONAL pending
  * the content agent's pass (work order item 11).
  */
@@ -150,7 +150,6 @@ function html(picks: SlatePick[], dateISO: string, publicCut = false, covered = 
   const d = new Date(dateISO + 'T12:00:00Z');
   const when = `${DAYS[d.getUTCDay()]} · ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
   const FONT = resolve('node_modules/@expo-google-fonts/jetbrains-mono');
-  const landed = picks.filter(p => p.hitType).length;
   const rows = picks.map(p => {
     // covered: nothing is graded yet in this frame — no hit styling, no result.
     const hit = !covered && Boolean(p.hitType);
@@ -175,7 +174,7 @@ function html(picks: SlatePick[], dateISO: string, publicCut = false, covered = 
       : hit
       ? `<div class="res"><div class="rlab">${drewLab}</div><div class="rval">${drewVal}</div>
          ${publicCut ? '' : `<div class="rwhere">${(p.hitState ?? '').toUpperCase()} · ${(p.hitSession ?? '').toUpperCase()}</div>`}</div>`
-      : `<div class="res pending"><div class="rlab">NO MATCH</div></div>`;
+      : `<div class="res pending"></div>`;   // the operator's rule: a miss shows its number, dim, and no word (Ledger 12/18 11:20 AM)
     // MKT-86 (operator, 2026-10-15): a STRAIGHT on the graded, non-public board
     // gets an EXAGGERATED gold stamp naming the state in full, rotated across
     // the row's middle (over the box-set chip, which a straight makes
@@ -261,7 +260,7 @@ function html(picks: SlatePick[], dateISO: string, publicCut = false, covered = 
       <div class="title">THE BOARD WE POSTED</div>
       <div class="sub">${labels.sub ?? 'SIX SIGNALS · RANKED BEFORE THE DRAW'}</div></div>
     ${rows}
-    <div class="foot">${labels.foot ?? `${landed} OF ${picks.length} LANDED · RECEIPTS BELOW`}</div>
+    <div class="foot">${labels.foot ?? 'RECEIPTS BELOW'}</div>
     </div>
   </body></html>`;
 }

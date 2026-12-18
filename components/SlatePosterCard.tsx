@@ -13,8 +13,8 @@
    palette by operator decision. A light phone theme must not produce light
    posters, so colors come from darkColors, never from useTheme().
    ============================================================================ */
-import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Platform, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 // One file per icon: the package's main entry would add every icon to the member script.
 import Lock from 'lucide-react-native/dist/esm/icons/lock';
 import { theme } from '@/constants/theme';
@@ -44,19 +44,33 @@ function tempLabel(e: number): string {
   return heatLabel(e);
 }
 
+/**
+ * Member web build: how the match stamp is drawn, from the tile's measured size (Ledger 12/18 7:15 AM: no stamp may cover a digit
+ * or a label). The tile needs about 104 of height for what is always on it. 'full' = the stamp with the result and where it
+ * landed, in its own row. Less room (a phone browser with its toolbars showing): a small stamp beside the digits, and where it
+ * landed as a plain line if that still fits. null = not measured yet, nothing drawn.
+ */
+export type StampRoom = 'full' | 'line' | 'small' | null;
+export const stampRoom = (height: number): StampRoom => (height <= 0 ? null : height >= 168 ? 'full' : height >= 124 ? 'line' : 'small');
+
 interface SlatePosterCardProps {
   pick: PickItem;
   onPress?: () => void;
   /** When true, replace pick digits + comboSet with block characters for redacted export. */
   redact?: boolean;
-  /** Member web build only: a graded past board; this number matched nothing. */
-  noMatch?: boolean;
   /** This exact order is on all three of the day's boards: ember edge and mark. Absent = the card as it always was. */
   triple?: boolean;
 }
 
-export function SlatePosterCard({ pick, onPress, redact = false, noMatch = false, triple = false }: SlatePosterCardProps) {
+/** Web only: marks the number and its card so scripts/slates-shots.ts can measure that every digit is whole (WEBAPP-UI-1). */
+const DIGITS_MARK = Platform.OS === 'web' ? ({ dataSet: { slateDigits: '1' } } as object) : {};
+const CARD_MARK = Platform.OS === 'web' ? ({ dataSet: { slateCard: '1' } } as object) : {};
+const STAMP_MARK = Platform.OS === 'web' ? ({ dataSet: { slateStamp: '1' } } as object) : {};
+
+export function SlatePosterCard({ pick, onPress, redact = false, triple = false }: SlatePosterCardProps) {
   const stampPress = useStampPress();   // member web build only: {} everywhere else
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const room = WEB_MEMBER && pick.hitType && !pick.locked ? stampRoom(box.h) : null;
   // LIGHT-01 mode lock: dark palette regardless of the phone's theme.
   const colors = darkColors;
   const gt = useMemo(() => makeGt(colors), [colors]);
@@ -88,12 +102,42 @@ export function SlatePosterCard({ pick, onPress, redact = false, noMatch = false
   const borderC = redact ? colors.cyan : (isHit ? stampColor : ember ? colors.orange : tc + '66');
   const shadowC = redact ? colors.cyan : (isHit ? stampColor : ember ? colors.orange : tc);
 
+  // The match stamp: the app's own, centred over the tile; in the member web build, a row of it (stampRoom above).
+  const stamp = () => {
+    const context = redact ? '' : formatHitContext(pick);
+    return (
+            <View {...STAMP_MARK} style={[gt.hitStamp, WEB_MEMBER && gt.hitStampMember, { borderColor: stampColor, backgroundColor: stampColor + '22', shadowColor: stampColor }, WEB_MEMBER && { backgroundColor: stampColor }]}>
+              <Text
+                // A browser cannot shrink text to fit (adjustsFontSizeToFit is native only): the long stamp gets a smaller size there.
+                style={[gt.hitStampText, { color: stampColor, textShadowColor: stampColor + 'aa' }, WEB_MEMBER && { color: colors.background, textShadowColor: 'transparent' }, WEB_MEMBER && isStraightHit && { fontSize: 13, letterSpacing: 1 }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.5}
+              >
+                {hitLabel}
+              </Text>
+              {!redact && pick.hitResult ? (
+                <Text style={[gt.hitStampSub, { color: WEB_MEMBER ? colors.background : stampColor }]} numberOfLines={1}>
+                  {pick.hitResult}
+                </Text>
+              ) : null}
+              {context ? (
+                <Text style={[gt.hitStampContext, { color: WEB_MEMBER ? colors.background : stampColor }]} numberOfLines={1}>
+                  {context}
+                </Text>
+              ) : null}
+            </View>
+    );
+  };
+
   return (
     <TouchableOpacity
+      {...CARD_MARK}
       style={[gt.card, { borderColor: borderC, shadowColor: shadowC }, isHit && gt.cardHit]}
       onPress={onPress}
       activeOpacity={onPress ? 0.85 : 1}
       disabled={!onPress}
+      onLayout={WEB_MEMBER ? e => { const { width: w, height: h } = e.nativeEvent.layout; setBox(b => (b.w === w && b.h === h ? b : { w, h })); } : undefined}
     >
       {/* Top: rank chip + temp badge.
           DESIGN-03 S10: the rank chip carries the SCOPE accent (midday gold /
@@ -125,16 +169,28 @@ export function SlatePosterCard({ pick, onPress, redact = false, noMatch = false
         <View style={gt.digitMosaicRow}>
           <RedactedDigitRow count={3} size={32} color={tc} gap={10} />
         </View>
-      ) : (
+      ) : (() => {
+        const small = room === 'line' || room === 'small';
+        const number = (
         <Text
-          style={[gt.digits, { color: tc, textShadowColor: tc + 'aa' }]}
+          {...DIGITS_MARK}
+          style={[gt.digits, { color: tc, textShadowColor: tc + 'aa' }, small && box.w < 160 && { fontSize: 21 }]}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.5}
         >
           {digits.split('').join(' ')}
         </Text>
-      )}
+      );
+        return small ? (
+          <View style={gt.digitsRow}>
+            {number}
+            <View {...STAMP_MARK} pointerEvents="none" style={[gt.smallStamp, { backgroundColor: stampColor }]}>
+              <Text style={[gt.smallStampText, { color: colors.background }]}>{hitLabel.replace(' ', '\n')}</Text>
+            </View>
+          </View>
+        ) : number;
+      })()}
 
       {/* comboSet · multiplicity */}
       <View style={gt.metaRow}>
@@ -147,6 +203,12 @@ export function SlatePosterCard({ pick, onPress, redact = false, noMatch = false
           </Text>
         )}
       </View>
+
+      {room === 'line' && !redact ? (
+        <Text style={[gt.hitLine, { color: stampColor }]} numberOfLines={1}>{[pick.hitResult, formatHitContext(pick)].filter(Boolean).join(' · ')}</Text>
+      ) : null}
+      {/* Member web build: the stamp has its own row, so it cannot cover anything. Every other build keeps the app's centred stamp, below. */}
+      {room === 'full' ? <View pointerEvents="none" style={gt.stampRow} {...stampPress}>{stamp()}</View> : null}
 
       {/* Signal grid — 4 mini-bars w/ label + value */}
       {!isLocked && (
@@ -188,42 +250,8 @@ export function SlatePosterCard({ pick, onPress, redact = false, noMatch = false
           redact=true — otherwise it would defeat the digit-tile redaction.
           The context line ("6/3 NC Midday") gives the viewer where/when the
           match landed — date · jurisdiction · session. */}
-      {/* Member web build only: on a graded past board a tile with no match is stamped too, at the same size. */}
-      {noMatch && !isHit && !isLocked ? (
-        <View pointerEvents="none" style={[gt.hitStampWrap, gt.hitStampWrapMember]}>
-          <View style={[gt.hitStamp, gt.hitStampMember, { borderColor: colors.textTertiary, backgroundColor: colors.background, shadowOpacity: 0 }]}>
-            <Text style={[gt.hitStampText, { color: colors.textSecondary }]} numberOfLines={1}>NO MATCH</Text>
-          </View>
-        </View>
-      ) : null}
-      {isHit && !isLocked && (() => {
-        const context = redact ? '' : formatHitContext(pick);
-        return (
-          <View pointerEvents="none" style={[gt.hitStampWrap, WEB_MEMBER && gt.hitStampWrapMember]} {...stampPress}>
-            <View style={[gt.hitStamp, WEB_MEMBER && gt.hitStampMember, { borderColor: stampColor, backgroundColor: stampColor + '22', shadowColor: stampColor }, WEB_MEMBER && { backgroundColor: stampColor }]}>
-              <Text
-                // A browser cannot shrink text to fit (adjustsFontSizeToFit is native only): the long stamp gets a smaller size there.
-                style={[gt.hitStampText, { color: stampColor, textShadowColor: stampColor + 'aa' }, WEB_MEMBER && { color: colors.background, textShadowColor: 'transparent' }, WEB_MEMBER && isStraightHit && { fontSize: 13, letterSpacing: 1 }]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.5}
-              >
-                {hitLabel}
-              </Text>
-              {!redact && pick.hitResult ? (
-                <Text style={[gt.hitStampSub, { color: WEB_MEMBER ? colors.background : stampColor }]} numberOfLines={1}>
-                  {pick.hitResult}
-                </Text>
-              ) : null}
-              {context ? (
-                <Text style={[gt.hitStampContext, { color: WEB_MEMBER ? colors.background : stampColor }]} numberOfLines={1}>
-                  {context}
-                </Text>
-              ) : null}
-            </View>
-          </View>
-        );
-      })()}
+      {/* WEBAPP-UI-1 (Ledger 12/18 1:00 AM): a miss on a graded board carries no stamp and no word in its place. */}
+      {isHit && !isLocked && !WEB_MEMBER ? <View pointerEvents="none" style={gt.hitStampWrap}>{stamp()}</View> : null}
     </TouchableOpacity>
   );
 }
@@ -311,9 +339,12 @@ const makeGt = (colors: ColorTokens) => StyleSheet.create({
     top: 0, left: 0, right: 0, bottom: 0,
     alignItems: 'center', justifyContent: 'center',
   },
-  // Member web build (1.1, Ledger 2026-12-15): the stamp sits in the tile's clear band, between the set line and the
-  // reading bars. It never covers a digit, a label or a control. Every other build keeps the app's centred stamp.
-  hitStampWrapMember: { top: 84, bottom: 26 },
+  // Member web build (Ledger 12/18 7:15 AM): the stamp is a row of the tile, between the set line and the reading bars.
+  stampRow: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  digitsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  smallStamp: { borderRadius: 4, paddingHorizontal: 4, paddingVertical: 2 },
+  smallStampText: { fontSize: 9, lineHeight: 11, fontWeight: '900', fontFamily: theme.typography.fontFamily.monoBold, textAlign: 'center' },
+  hitLine: { fontSize: 9, lineHeight: 12, fontWeight: '800', fontFamily: theme.typography.fontFamily.monoBold },
   hitStampMember: { transform: [{ rotate: '-3deg' }], paddingVertical: 2 },
   hitStamp: {
     paddingHorizontal: 10, paddingVertical: 4,

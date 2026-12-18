@@ -25,10 +25,12 @@ function prune(css: string, has: Set<string>): string {
     return keep.length ? `${keep.join(',')}{${body}}` : '';
   }).join('');
 }
-export function trimStyles(html: string): string {
+/** `outside`: script the page loads from a shared file. The classes it can add keep their rules, as when it was inline. */
+export function trimStyles(html: string, outside = ''): string {
   const has = new Set<string>();
   for (const m of html.matchAll(/\bclass=["']([^"']*)["']/g)) for (const c of m[1].split(/\s+/)) if (c) has.add(c);
   for (const m of html.matchAll(/<script(?![^>]*ld\+json)[^>]*>([\s\S]*?)<\/script>/g)) for (const w of m[1].match(/[A-Za-z_][\w-]*/g) ?? []) has.add(w);
+  for (const w of outside.match(/[A-Za-z_][\w-]*/g) ?? []) has.add(w);
   return html.replace(/<style>([\s\S]*?)<\/style>/g, (_, css: string) => `<style>${prune(css, has)}</style>`);
 }
 

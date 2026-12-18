@@ -128,6 +128,89 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### REEL-OPEN-1 — EVERY REEL OPENS ON THE PAYOFF (Ledger 12/18 7:29, 7:31, 8:25 AM ET) — BUILT on branch `reel-open-1` (on top of `caption-fix-2`), not on `main`
+- **First frame:** board reels = the six-number board at today's redaction, with "Today's six. Posted before the draw." ("Today's six." alone unless the board was stored by 8:30 AM Eastern on its day). Verify reels = the day's best match, straight before box (`hm_best_match`, written by the renderer; the public cut shows no number and no state). Record reel = the finished 30-day strip. No presenter clip, title card, stinger or chip.
+- **The ask,** from 2.5 s to the web app beat: "Free at hitmasterzk.com"; Pro reels "Your Pro is on in the app: app.hitmasterzk.com", and the sign-in line under the Pro closing card's headline. It replaces the "WEB APP OPEN" plate.
+- **Sound:** the narration track starts at 0.0 s. The board is held as long as the voice used to lead it, so no word is lost.
+- **The closing card (Ledger 12/18 10:02 AM):** "TAP OUR NAME · FREE BOARD PINNED" is "FREE AT HITMASTERZK.COM", same size and place. It sat on five kinds (All-Day, Midday and Evening Free, verify, same-day verify) and is now on the three public kinds too, in place of "JOIN THE COMMUNITY" (All-Day public) and "JOIN THE FREE COMMUNITY" (record), whose line reads "CHECKED AGAINST THE DRAW RESULTS". Pro cards never had it: there the reel's own line gives the app's address. All eight kinds' cards rebuilt (`scripts/build-endcard.ts <kind>`).
+- **The graded board in the match reels:** "5 OF 6 LANDED · RECEIPTS BELOW" is "RECEIPTS BELOW" (it stood at 3.0 s; no count in an opening), and a miss carries no "NO MATCH" (Ledger 12/18 11:20 AM).
+- **The match count card** ("5 of 6 signals verified") and "Pro is reading these digits now" play on no kind while the switch is on.
+- **Also:** "PRO ROOM ONLY · EVERY MORNING" is off the Pro stamp (date, board and brand stay).
+- **Switch:** `REEL_OPEN_V2` (default on; `REEL_OPEN_V2=0` = the old openings). A verify body that cannot name its match opens the old way. `REEL_APP_BASE` points the two body renderers at another copy of the app. Code: `scripts/reel-open.ts`; tests `__tests__/reelOpen1.test.ts`.
+
+### CAPTION-FIX-2 — REEL CAPTIONS REWRITTEN (Ledger 12/18 7:40 AM ET) — BUILT on branch `caption-fix-2`, not on `main`
+- **Live rows, 2026-12-18 about 8 AM ET, his yes in the session:** `marketing_reels.caption` replaced on nine rows (seven of 12/18; `verify` and `verify_public` of 12/17). No other column. Today only, the three Pro captions end with the site's address, not the app's: the published Admin's lint blocks the app address and would have disabled their send buttons.
+- **Closing line gone:** "The free week closes ..." is no longer written by any caption, brief or Buffer text; `brandLint` rule `no-week-closes` blocks it at every tier; `stripWebApp` still clears it from old saved captions. Until Admin is published, its Buffer rows and brief text still add it.
+- **Templates (`scripts/reel-captions.ts`):** no count of matches (the receipts line is off the Pro board captions; `verify_pro` names states only; several straights are "Exact orders", no number), no grading time, no price on a Free caption (same-day verify included), no "always" / "every morning" / "daily", "the app" for "the community". The "Members' board" caption line is removed; the Pro sign-in block ends every Pro caption.
+- **Valve:** a tier-4 caption may carry the app's address, typed plainly, while `FB_SITE_LINK_LIVE` is on. Nothing else may.
+- **Guard:** `__tests__/captionFix2.test.ts` renders every template of every kind. Full suite 1,440 of 1,440; lint 0 errors; three scans OK.
+
+### CONFIG-21 — MIDDAY BOARD OF 4 ON 2026-12-18, RE-RUN ONCE AT FLOOR 60 (operator override, his yes in the session) — DONE AND ROLLED BACK
+**Cause:** `min_energy_threshold` = 70 is never relaxed; only four Midday sets cleared it after the blocks, so the engine stored 4 picks (hash 7B6E2152) and `member_boards()` hid the board (it needs six). **Not an accuracy claim.** Replay through 12/17, Midday boards with a match (then pick rate): floor 70 21/30, 43/60 (16.7, 17.8%); floor 60 22/30, 44/60 (16.1, 17.5%): inside the noise, pick rate slightly lower; 50 and none are worse.
+**Done, 7:05 to 7:08 AM ET, before any draw and before the 10:00 AM freeze:** set `min_energy_threshold_midday` = 60; one re-run with the app's own exclusions (58 sets); new board CEB833DA, six picks, posted 153, 735, 764, 785, 378, 430; deleted the four old `adaptive_tracking` rows; removed the key. Live setting is 70 again. All-Day and Evening untouched. **Rollback condition:** met the same minute. **Review:** none owed, one day only.
+**Still open:** the floor can leave a board short again. Proposed: a gated change that relaxes the floor only when a board would come out short.
+
+### BUG-193 — EVERY REEL STOPPED AT ITS LAST STEP (2026-12-18) — FIXED on branch `reel-fix-1218`, not on main
+**Cause:** ONTIME-1 step 2 made `lib/memberTriple.ts` load `lib/memberMatch.ts`, which took three date helpers from `lib/memberData.ts`; that file loads the sign-in file and, through it, `expo-constants`, which plain Node cannot read. The step that adds the app clip and last card failed on every kind; nothing was uploaded. **Fix:** the helpers and `SCOPES` come from `lib/memberClock.ts`. No change in behaviour. **Now held by** `__tests__/reelToolsLoad.test.ts`.
+- **Run of 12/18 (operator's word):** built 7 (verify, verify_public, All-Day Pro, Free and public, Evening Pro and Free), run from a clean copy of main plus this fix, no site step. Skipped: Midday Pro and Free (the board has 4 numbers: the score floor is never relaxed), record_public (30 of 30).
+
+### CONSOLE-4 — CONSOLE FRICTION PASS (Ledger 12/18 10:05 and 10:07 AM) — BUILT 2026-12-18 on `console-4` (on top of `console-visits`), not on `main`, nothing published
+Every section walked at 390 and 820 on the sample build. Layout and wording only: no action, server call, second step, fresh-code rule, delete rule or switch behaviour changed. Pictures: `docs/console4/`.
+1. Today: the lines that need him come first; the rest keeps the ruled order (`todayLines` untouched). 2. Header button "Find member" wrapped to two lines: "Find". 3. An address no longer breaks in the middle of a word on a phone: it has its own line. 4. Member list cards are about 40% shorter on a phone. 5. Counts: tables of numbers stay tables on a phone (one line a row) in place of a card a row. 6. Import: after Preview the answer comes to the top of the screen (before, it opened below the form). 7. Import: count, missing, held, then the write button; the lists to read after it. 8. Requests: the plan has its own line. 9. Section row: "Requests 3" no longer touches "Members". 10. Nothing glued: space between small print, fields, buttons and tables; the four fast paths are two by two on a tablet.
+**Left out, because each changes what a screen does (named for Ledger):** Import's "Part of the day" always starts on Midday, also in the evening. "Back to the list" returns to page 1 of the member list, not the page he was on.
+
+### CONSOLE-3 part D — GROWTH, VISITS (Ledger 12/18 1:15 and 10:08 AM) — BUILT 2026-12-18 on `console-visits`, not on `main`, nothing published
+- Way 3 of `docs/plans/CONSOLE3_ANALYTICS.md`: a third section in Growth. One button opens the Google Analytics report in a new tab (no referrer, no opener). Beside it our own steps for accounts made in the last 14 days: made, signed in, took a free Pro week, pay for Pro now, each with its share, and the by-day table Today already has (one shared function now, `dayTable`).
+- Reads `todayMore` and nothing else. No new function, migration, key or secret. No analytics tag on the console; Google's numbers are never on the page. Steps before sign-up (visit, join click) are only in Google's report: our tables do not hold them.
+- The share of Pro is of those who signed in, not of those who took the week: a member can pay without the week.
+- Proof: `__tests__/console3.test.ts`; `scripts/console3-shots.ts` 390/820/1280; `scripts/console-visible.ts` both engines.
+
+### CONSOLE-3 follow-up — THE FIVE AREAS ON THE VISIBLE SCREEN (Ledger 12/18 1:40 and 1:45 AM) — BUILT 2026-12-18 on `console-3b`, not on `main`
+
+The operator reported no menu after the publish, then reported seeing it. **The missing menu was not reproduced.** Checked and tightened:
+- **Bar pinned:** `position:fixed; bottom:0`, not at the end of the page. `scripts/console-visible.ts` (new) pictures the window only and checks each of the five buttons is inside it, uncovered and answers a tap, at the top and at the end of the page: 360, 390, 430 (short and full window), 768, 820, 1024 (portrait and landscape), Chrome and Safari's engine, 12 of 12 each. The toolbars are stood in for by a shorter window; a real iPhone was not used.
+- **Home-bar area:** the bar had no allowance for it. Now `viewport-fit=cover` with `env(safe-area-inset-*)` padding. The engines here report 0 for those, so this is held by rule, not seen.
+- **Old files after a deploy:** every file was already `no-store`. The style sheet and script now also carry their own fingerprint in the address, so a page loaded while a deploy is landing cannot mix old and new. A tab left open keeps its old page until reloaded.
+- `session-check` ALL PASS in both engines. It runs against a made-up server; the live console was not signed in to.
+
+
+### REELS-REPO-01 — NO FINISHED REEL IN THE PUBLIC REPO (Ledger 12/18 11:12 AM ET) — BUILT on `reels-not-in-repo`, not on `main`
+- **Why:** the daily routine committed finished reels, Pro ones included, to this public repo.
+- **Change:** 974 pictures and videos in the five `*_reels` folders are no longer tracked (the files stay on the machine); ignore rules; `scripts/check-reel-files.ts` in `npm run lint` and in `.githooks/pre-commit`. The two voice files in `allday_reels` stay, with every intro, stinger, end card, music and panel.
+- **Old runner off:** `.github/workflows/reel-daily.yml` and `scripts/setup-reel-button.sh` deleted; the Admin card is hidden and `startReelRun` refuses. The deployed `reel-run` function now has no workflow to start.
+- **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
+- **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
+
+### WEBAPP-UI-2 — NO WORDS ON A MISS, AND "LAST WEEK" (Ledger 12/18 11:20 AM ET) — BUILT on `webapp-ui-2`, not on `main`, not published
+- **A missed number shows its digits only, dim.** Removed "NO MATCH" from: the graded boards on Home, the Pro sheet, the match sheet and their seven-day key (`ProSaw.tsx`); the share picture (`lib/boardImage.ts`); a logged play (`MemberPlays.tsx`); the record's day row, now a dash (`MemberRecord.tsx`); the site's board tile (`site/render.ts`). A screen reader still hears "no match" on a tile.
+- **Kept:** sentences that explain an empty screen ("No match on this day."), the site's state list line and how-it-works text, the emails, operator screens, the reel's verify board (`render-verify-slate.ts`).
+- **Week card:** it counts the last whole week on purpose (`member_week()` on the server), so it is titled "Last week". No migration.
+
+### WEBAPP-UI-1, Ledger's two changes (12/18 7:15 AM ET) — BUILT on `webapp-ui-1`, not on `main`, not published
+- **Stamps cover nothing.** In the web app the Grid stamp is a row of the tile, no longer laid over it. On a short phone screen it becomes a small stamp beside the digits (tap the tile for where it landed). Under about 600 px of height the grid scrolls; before, the tiles overlapped. The phone app and the export posters keep their centred stamp.
+- **The page link survives the state pick.** A first-time member who came from a page link picks a state and then gets that page; with no link, Home. The claim page drops its own address, so the pick never loops back.
+- **Measured:** `scripts/slates-shots.ts` now fails if a stamp touches any digit or label, and takes `HEIGHTS`. `scripts/tap-check.ts` has two new ways.
+
+### WEBAPP-UI-1 — SLATES NUMBERS, MY NUMBERS, WHERE A SIGN-IN LANDS (Ledger 12/18 1:00 AM) — BUILT 2026-12-18 ON BRANCH `webapp-ui-1`, NOT ON MAIN, NOT PUBLISHED
+- **Note 1, cause:** in List the number was drawn at a fixed 26 px on one line; the phone app shrinks it to fit, a browser does not, so in a narrow column the last digit became "…". Reproduced at about 320 px and below; at 360 to 430 nothing was cut before the fix, and Grid never was. **Fix:** the number is sized to its measured room (`fitDigits`, 26 down to 15). Under 380 px the List/Grid switch takes its own line. The NO MATCH stamp is gone from the board cards; a miss shows nothing. Check: `scripts/slates-shots.ts`.
+- **Note 2:** Number Book and My plays are one tab, My Numbers: Your week, Playing, Tracking, Saved, one "Add a number" button (then play, track or save). The whole log is under "All plays". Same stores, no migration, nothing moved. `/my-plays` sends to `/numbers`. Meters read `constants/ladder.ts`. Check: `scripts/mynumbers-shots.ts`.
+- **Note 3:** an address asked for on an earlier day was kept on the browser with no end, so a later plain sign-in could land there. Opening the sign-in page without one now clears it. A sign-in that ran out while the app was in use returns to Home. A claim link whose account is already Pro goes straight on. On the first day Home says "Pro is on, through your Facebook subscription." Check: `scripts/tap-check.ts` (three new ways).
+
+### CONSOLE-3 — THE CONSOLE REDESIGN (Ledger 12/17 9:45 PM and 9:50 PM) — BUILT 2026-12-18 on `console-3`, not on `main`, nothing published
+
+Layout and looks only. No action, server check, second step or fresh-code rule changed; the shell calls the server for nothing (held by test).
+
+- **Five areas for eleven tabs** (`console/areas.ts`): Today · Members (Members, Requests, Pro, Roster) · Results (Import, How to play) · Growth (Counts, Email list) · Settings (Switches, Payments, Log, Session). A bar at the bottom of a phone, a rail on the left from 820 px. An area's sections are one short row, never a scrolling strip. `MOVED` lists old place → new place; a test holds that nothing is missing.
+- **Changed from Ledger's proposal, and why:** (1) *Invites* is a counts table with no action, so it sits in Growth, Counts with the other counts, not in Members. (2) The old MEMBERS tab was the member list plus nine count panels; the list now opens alone and at once, and the panels are Growth, Counts. (3) The one-address list check moved to Growth, Email list. (4) The two sign-out buttons left the header for Settings, Session, to make room for the search box on a phone. All four LEDGER CHECK.
+- **Fast paths on Today:** under the answer, a button for each thing waiting (requests, Pro claims, unfinished sign-ins) with its count, and Import results always. They only move; no call. The older "no control but Refresh" test now allows them and holds that they call nothing.
+- **Find a member from any screen:** a box in the header hands its words to the member list.
+- **One pattern per kind:** a list is cards when its panel is under 760 px and a table when wider (the panel is measured, so the rail never squeezes a table). A member's page: who, facts, what you can do, the record, and last a red boxed section with Block and Delete. A question opens beside the button that asked it. Every confirm is the same box; red-edged when it removes or blocks. Empty states say what would appear.
+- **The sheet** (`console/console.css`, rewritten): four type sizes (13, 16, 20, 28) and no other; every button and field at least 44 px; amber is the one accent for "needs you"; teal is the operator's colour (band, chosen place, main button); red only on what removes or blocks.
+- **Measured** (`scripts/console3-shots.ts`, sample build, 17 screens at 390, 820 and 1280, Chrome and Safari's engine): sideways overflow 0, tap targets under 44 px 0, fields under 16 px 0, scrolling strips 0, page faults 0, zoom after focusing every import field 1.0, text sizes in use 13/16/20/28. The older walk (`console-shots.ts`, 105 screens, every action) passes through the new layout with no finding. `session-check` ALL PASS in both engines.
+- **Part D, Google Analytics in the console:** plan only, `docs/plans/CONSOLE3_ANALYTICS.md`. Recommends a link out with our own counts now, the read API through a server function when the operator makes the credential himself; an embedded report is not recommended (it would open the console to outside frames).
+- **Known limits:** the list-as-cards switch needs a browser from 2023 or later; an older one shows the table with sideways scroll inside its box. Branch `mail-2` adds a panel to the Email list section and will need a small merge.
+- Tests `__tests__/console3.test.ts` 10. Pictures `docs/console3/after/`.
+
 ### MKT-15 P2 RELABEL — ✅ BUILT 2026-07-30 as MKT-30 (`--redact --relabel`); spec below kept for the record
 
 **Written as a spec rather than started, because the relabel needs a full `--redact --relabel` capture with frames inspected to verify, and isolation testing on `/explore` produced two false passes during the redaction work.** The traps below cost six attempts to find; they are recorded so the next pass does not re-pay for them.
@@ -280,6 +363,54 @@ The earlier gap in this same block — preflight probing file existence rather t
 **To go live, in order, each the operator's word:** apply the migration → deploy `lead-unsubscribe` and `list-mail` → console publish → "Send me a test" to his own address → read the raw headers. No kind is turned on by any of this.
 
 **Scans.** The built bundle `supabase/functions/_shared/listMail.gen.js` carries the price mirror, the sender and the site's name by copy, so three repo scans (Pro offer, sender spelling, site name) name it as an exemption by exact path. Its sources are still scanned, and `listMail.test` fails when the bundle is not their exact build.
+
+### SEO-2 follow-up — GENERAL SHARE PICTURE AS A PNG, THE STATE PICTURE LINE, TYPED DRAW TIMES FOR NC, TN, NY (Ledger 12/18 12:45 AM and 1:10 AM) — BUILT 2026-12-18 on `seo-2b`, not on `main`
+
+- **General share picture:** `/og.png`, 1200 x 630, 27 KB, the old SVG drawn the same way in the site's own type. Every page that is not a state's names it, with its size. `/og.svg` is still written, for links shared before today.
+- **State picture line (ruled):** "{State} {game} results and draw history." All 40 redrawn.
+- **Typed draw times:** `HAND_TIMES` in `site/drawTimes.ts`, NC two draws, TN three, NY two, each in the state's own zone. Shown in the state's draw schedule ONLY, under the line "Times entered by hand on December 18, 2026, not read from the lottery's page. The lottery's own site is the authority." Nothing else reads them: not "next draw", not the Played log, not the on-time rule, not How to play (held by test). Tennessee shows three rows and has no morning page. The NC sales-stop times are held as a code note and shown nowhere.
+- **CORRECTION to my 12/18 report "no bet cutoffs on file":** that was true of the site's own tables only. The database holds `draw_cutoffs` (stream, name, cutoff_et, no_sunday; MKT-107, 75 rows, the operator's list of 12/13, all Eastern, the earlier time where the list gave two). Its own header rules that the times are never printed. The on-time rule (`board_before_draw`) judges each draw against its row; the Played log closes at `play_close_at` = the earliest `cutoff_et` of that state in that part of the day, and falls back to 11:00 AM / 6:00 PM Eastern for a state with no row.
+- **Two stored cutoffs differ from what the operator typed tonight:** North Carolina stored 2:25 PM and 10:38 PM; his note says sales stop 2:45 PM and 11:00 PM. The stored ones are earlier, so nothing closes late; plays close 20 minutes sooner than they need to. Not changed (the operator corrects a row, not code).
+- **Not built yet:** the console place to type draw times (Ledger 12:40 AM item 2). It needs a table and a migration; scoped next, in Results.
+- **Live after the 1:03 AM publish of `07c0565`:** sitemap entries 1,682 (pages 17, states 412, dates 253, numbers 1,000); 19 draw-part pages; heaviest pages DC 55,425, Texas 54,921, Georgia 54,730, Tennessee 52,940, New Mexico 51,468 bytes (the stop is 61,440); `/north-carolina/evening/` 200, 31,708 bytes, its picture and `/hm.js` both 200.
+
+### SEO-2 C — SHARE PICTURES, SITEMAP DATES, THE CRAWLER REPORT, THE SEARCH-ENGINES PLAN (Ledger 12/17 9:55 PM) — BUILT 2026-12-18 on `seo-2`, not on `main`, nothing published
+
+- **Share picture per state:** 40 PNGs, 1200 x 630, `site/assets/og/<slug>.png` (1.35 MB in all), drawn once by `scripts/site-og.ts` and committed, so the publish needs no browser. The wordmark, the state, its game name, and one line: "Results, updated after every draw" (LEDGER CHECK the words). No number, no count, no claim. A state page and its draw-part pages name their picture, with its size; every other page keeps the general one.
+- **Finding, not changed:** the site's general share picture is `/og.svg`. Facebook, X and iMessage do not draw an SVG share picture, so a shared link to any non-state page shows no picture. A PNG drawn the same way would fix it. LEDGER CHECK.
+- **Breadcrumb and canonical:** already on every page (SEO-1); held by the new report: one canonical each, its own address.
+- **Sitemap dates:** each entry carries the day that page's own data last changed; a state page and its parts carry the state's last import. Held by test; no entry is without a date.
+- **Crawler report:** `npx tsx scripts/seo-report.ts` → `docs/seo2/crawl_report.md`, on a full-month build with analytics on: 1,395 pages, 1,393 in the sitemaps. Zero: sitemap address with no page, page missing from the sitemap, "do not index" page in a sitemap, duplicate title, duplicate description, page nothing links to, dead link, canonical fault, page without exactly one H1, page over 54 KB. Redirects in the sitemap: none possible (plain files). **Soft findings, copy is Ledger's:** 56 titles are 61 or 62 characters (home, and the date pages of the long-named months); one description is 165 (`/all-states-lottery-results/`). A test holds the hard findings at zero.
+- **Other search engines:** plan only, `docs/plans/SEO2_SEARCH_ENGINES.md`. Bing: the operator imports the site from Search Console, nothing needed here. IndexNow: a key file and one request after a publish, a small build on an order. Others: skip.
+- **Part D:** no build; the weekly read is noted in the plan.
+- Tests `__tests__/seo2.test.ts` 19. Suite 101 suites, 1,398 tests, all pass. Lint 0 errors; scans pass; tsc 139.
+
+### SEO-2 A and B — STATE PAGES: SCHEDULE, QUESTIONS WITH MARKUP, NEIGHBOURS; 22 DRAW-PART PAGES (Ledger 12/17 9:55 PM) — BUILT 2026-12-18 on `seo-2`, not on `main`, nothing published
+
+**A, every state page, above the archive.**
+- Draw schedule (`scheduleBlock`): each draw's name, its time as the lottery writes it, its days, from `site/drawTimes.ts` only. **No bet cutoff is on file anywhere in the repo, so none is shown; the page says so.** **NC, TN and NY have no time on file** (their sites refused the reader or bar automated reading, 12/15): their block names the draws and says the times are not on file. Both need a Ledger order to fill (the operator can type them from the lottery's page). LEDGER CHECK.
+- "Updated" stamp and the latest result first: already there (SEO-1); the schedule sits under them.
+- Questions: added how straight and box read, where the record starts, and the searcher's own "Is there a {game} prediction for today?" with the standing answer. The lint spares that exact question per game name we follow and nothing else. FAQ markup holds exactly the questions shown. **This replaces "no questions markup" of the 12/15 SEO order**; the older test now holds the markup to state pages only. LEDGER CHECK.
+- The non-affiliation line under the schedule; "Nearby" links to bordering states we follow (`NEIGHBORS`, two-way by test); the search pages (New York's only from New York).
+- Two older rulings touched: the heading is "draw schedule" (an older test bars the words "Draw times"); Texas's draw names now also appear in its schedule rows (they were said once). LEDGER CHECK.
+
+**B, draw-part pages.** `partPage`: GA, NC, SC, TN, KY, VA, OH, FL, TX, NJ, NY, one page per part of the day we hold (midday, evening): 22 pages on the full sample. Address uses the word people type (`/north-carolina/day/`, `/virginia/night/`). The phrase leads the title and H1; then the latest result of that part, its last 30 draw days (7 open, the rest behind the same free-member gate as the state page), the schedule, one board card. No thin page: a part needs rows on 7 draw days. In the sitemap with the state pages; the state page links its parts.
+- **Limit, LEDGER CHECK:** our rows hold two parts of the day. Georgia's Night and Texas's four draws sit inside those two, as on the state page, with its sentence saying so. There is no separate "cash 3 night" page, because no row says which draw is the Night one.
+
+**Weight, full-month sample, analytics on:** DC 54,032; Texas 53,711; Georgia 53,299; Tennessee 52,421; Ohio 49,910. Part pages are 26 to 29 KB.
+**Tests:** `__tests__/seo2.test.ts` 16. Suite 101 suites, 1,395 tests, all pass. Lint 0 errors; scans pass; tsc 139. Pictures at 390, no overflow, no page error: `docs/seo2/` (`npx tsx scripts/seo2-shots.ts`).
+**Not built yet:** part C (share picture per state, sitemap dates check, crawler report, the plan for other search engines) and part D (no build).
+
+**Live, 12/18 12:03 AM ET (site-deploy run 86 on `fc44aac`, green, lint clean, analytics on):** DC 59,983; Texas 59,274; Georgia 56,705; Tennessee 55,924; Florida 54,067 (fetched from the live site). One real-browser visit to the live Texas page: our file loaded once, Google's tag once, one `page_view` to `G-LL3MX5M9BM`, address sent with the campaign tag only (a made-up `x=` value was dropped), answered 204.
+
+### SEO-2 step 1 — THE SITE'S PAGE SCRIPT IS ONE SHARED FILE (Ledger 12/17 11:30 PM) — BUILT 2026-12-18 on `seo-2`, not on `main`, nothing published
+
+Up to 9.6 KB of script sat inside every page. Now the card, email-box, moment-form and video parts are one file, `/hm.js` (9.7 KB), loaded with `defer` from an address that carries the file's own fingerprint (`?v=<8 hex>`), kept for a year. A page carries the line only when it has a mark the file acts on, and each part runs only where its mark is, as the build chose before. Inline stays what must run before first paint: the `js` class, the header's account link, the sticky bar (1.3 KB).
+- **Found while moving it:** the style trimmer keeps a rule only when the page names its class, and it read the classes a script adds from the inline script. With the script out of the page, rules like `.again .agn` were dropped. `trimStyles(html, outside)` now also reads the parts of the shared file that page calls for; the page's styles are the same as before.
+- **Weight, full-month fixture (every draw a state can have), analytics switch ON:** Texas 52,472; DC 50,756; Georgia 49,910; Tennessee 49,606; Ohio 46,576. About 9 KB under the 61,440 mark. `siteWeight.test` now builds with the switch on (it measured with it off, which is how the 12/17 failure passed here).
+- `site/lint.ts` accepts that one file by its exact form, once. `scripts/check-site-welcome.ts` serves the build's own files; `npm run site:welcome` all passed (the six open in place, the 4-hour rule, the member marker) with the script deferred.
+- LEDGER CHECK: on a first visit the card and form behaviour starts when the file has loaded (it is not in the page); a returning reader has it cached. No change seen in the browser check.
+- Suite 100 suites, 1,379 tests, all pass; lint 0 errors; three scans pass; tsc 139.
 
 ### SITE-SIZE-1 + MAIL-DELAY-1 + LEDGER CHECK 3 — SITE PUBLISH FAILED WITH ANALYTICS ON; YAHOO/AOL SIGN-IN MAIL; WHERE TO PLAY IN THE PRO BLOCK (Ledger 12/17 11:05, 11:10, 11:15 PM) — BUILT 2026-12-18 on `day-1218`, nothing published
 

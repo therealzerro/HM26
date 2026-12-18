@@ -22,8 +22,8 @@
 //     public capture, where the strip does not exist)
 //   · intro chip (frame one = the thumbnail): PRO ROOM · MIDDAY, violet
 //   · stinger headline: MIDDAY · MEMBERS' BOARD
-//   · body stamp, whole body: PRO ROOM ONLY · EVERY MORNING, violet
-//   · caption, last line: the room's line below
+//   · body stamp, whole body: violet, date + board + brand (the "PRO ROOM ONLY · EVERY MORNING" line went out 2026-12-18)
+//   · caption: the Pro sign-in block (CAPTION-FIX-2, 2026-12-18: the "Members' board" line is off every caption)
 // Wherever the file lands — the Pro room, or the free room on a day the
 // operator loans it — the pixels say whose board it is and where it lives
 // daily. In the Pro room it is identity, not a sale: no price, no upgrade
@@ -41,12 +41,11 @@ export const VIOLET = '#c084fc';
 export const SEALED_KINDS: readonly string[] = ['midday_pro', 'evening_pro'];
 export const isSealedKind = (kind: string): boolean => SEALED_KINDS.includes(kind);
 
-/** Body stamp eyebrow on every sealed Pro cut (tier 4 — never commercial). */
-export const PRO_ROOM_STAMP_EYEBROW = 'PRO ROOM ONLY · EVERY MORNING';
+/** Body stamp eyebrow on every sealed Pro cut. Empty since 2026-12-18 (Ledger 8:25 AM: "PRO ROOM ONLY · EVERY MORNING" out, nothing in its place);
+ *  the violet plate keeps the date, the board and the brand. */
+export const PRO_ROOM_STAMP_EYEBROW = '';
 /** Brand line on the coffee-mode notation strip (tier 4). */
 export const PRO_BOARD_BRAND_LINE = "HITMASTER ZK6 PRO · MEMBERS' BOARD";
-/** Trailing line on every sealed Pro caption (tier 4). */
-export const PRO_ROOM_CAPTION_LINE = "Members' board. It's posted in the Pro room every morning, and only there.";
 
 /** Fail-closed lint for the seal strings at tier 4. Called by the stamp
  *  renderer, the body renderer and reel:check; a string that cannot pass does
@@ -60,6 +59,5 @@ export function lintProRoomStrings(): { ok: boolean; problems: string[] } {
   };
   check(PRO_ROOM_STAMP_EYEBROW, 'seal eyebrow');
   check(PRO_BOARD_BRAND_LINE, 'coffee-mode brand line');
-  check(PRO_ROOM_CAPTION_LINE, 'Pro caption line');
   return { ok: problems.length === 0, problems };
 }

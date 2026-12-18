@@ -32,7 +32,9 @@ export default function SignIn() {
   const { out, next, mode: asked, src, closed, again } = useLocalSearchParams<{ closed?: string; out?: string; next?: string; mode?: string; src?: string; again?: string }>();
   useEffect(() => { if (WEB_MEMBER) rememberSrc(src); }, [src]);
   // M5: the address the visitor asked for, kept on this browser only (same host, checked in rememberNext).
-  useEffect(() => { if (WEB_MEMBER && typeof next === 'string') rememberNext(next); }, [next]);
+  // WEBAPP-UI-1 note 3: the page opened with no such address forgets an older one, so a page asked for days ago is never where a
+  // member lands. `again` is the same sign-in continued (a used or expired link), so it keeps what was asked.
+  useEffect(() => { if (WEB_MEMBER && (typeof next === 'string' || !again)) rememberNext(typeof next === 'string' ? next : null); }, [next, again]);
   // The first draw (and the static file) is always "Create"; a returning browser flips to "Sign in" as the page wakes.
   const [mode, setMode] = useState<SignInMode>('create');
   useEffect(() => { setMode(signInMode({ mode: typeof asked === 'string' ? asked : null, out: typeof out === 'string' ? out : null, seen: seenBefore() })); }, [asked, out]);

@@ -65,7 +65,8 @@ describe('the site', () => {
     for (const p of built.pages) expect(`${p.path} ${/<div class="vid"/.test(p.html)}`).toBe(`${p.path} ${['/', '/today/', '/free/'].includes(p.path)}`);
     expect(VIDEO_JS).toContain("!(just||b.getAttribute('data-vid')==='home')");
     expect(home).toContain('data-vid="home"');
-    expect(home).toContain('window.hmVid(just)');
+    expect(built.files['hm.js']).toContain('window.hmVid(just)');   // SEO-2 step 1: in the shared file the page loads
+    expect(home).toMatch(/<script defer src="\/hm\.js\?v=[0-9a-f]{8}"><\/script>/);
   });
   it('S3: every footer has the row, /about/ names the accounts, the home markup lists the three profiles, the Pro room is nowhere', () => {
     for (const p of built.pages) { expect(`${p.path} ${p.html.includes('<nav class="soc"')}`).toBe(`${p.path} true`); expect(p.html).not.toContain(PRO_ROOM_URL); }

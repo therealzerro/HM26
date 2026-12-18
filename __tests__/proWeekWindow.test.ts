@@ -11,9 +11,9 @@ test('open only on a plain yes', async () => {
     expect((await fetchProWeek()).open).toBe(want);
   }
   mockFetch.mockRejectedValueOnce(new Error('down'));
-  expect(await fetchProWeek()).toEqual({ open: false, closes: '' });
+  expect(await fetchProWeek()).toEqual({ open: false });
 });
 test('the Publish screen asks it for a brief, never for the Pro room', () => {
   const src = readFileSync(join(__dirname, '..', 'components/admin/PublishView.tsx'), 'utf8');
-  expect(src).toContain("if (cnt === 'brief' && FB_SITE_LINK_LIVE && srf !== 'pro') { const w = await fetchProWeek(); data.proWeekOpen = w.open; data.weekCloses = w.closes; }");
+  expect(src).toContain("if (cnt === 'brief' && FB_SITE_LINK_LIVE && srf !== 'pro') { const w = await fetchProWeek(); data.proWeekOpen = w.open; }");
 });

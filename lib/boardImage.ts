@@ -25,7 +25,7 @@ export function boardPicture(scope: Scope, date: string, rows: PictureRows, nowM
   const keys = [...new Set(mine.map(m => `${m.match_type}|${m.posted_order}`))];
   return {
     title: C.board[scope], date: `${fmtShort(date)}, ${date.slice(0, 4)}`, file: `hitmaster-${scope}-${date}.png`,
-    tiles: tiles.map(t => ({ digits: t.digits as string, type: t.match?.match_type ?? null, word: t.match ? MATCH_WORDS[t.match.match_type].stamp : C.saw.noMatch })),
+    tiles: tiles.map(t => ({ digits: t.digits as string, type: t.match?.match_type ?? null, word: t.match ? MATCH_WORDS[t.match.match_type].stamp : '' })),
     lines: keys.map(k => { const [type, posted] = k.split('|') as [MatchType, string]; return { digits: posted, type, places: mine.filter(m => m.match_type === type && m.posted_order === posted).map(drawOf).join(', ') }; }),
     foot: PICTURE_COPY.foot, site: SEARCH_SITE_HOST,
   };
@@ -53,10 +53,10 @@ export async function drawBoardPicture(p: BoardPicture): Promise<Blob> {
   text(p.title, PAD, 212, `900 76px ${SANS}`, '#FFFFFF'); text(p.date, PAD, 276, `600 42px ${SANS}`, '#D6CFEA');
   const gap = 24, tw = (W - 2 * PAD - 2 * gap) / 3, th = 236;
   p.tiles.forEach((t, i) => {
-    const x = PAD + (i % 3) * (tw + gap), y = 330 + Math.floor(i / 3) * (th + gap), ink = t.type ? '#0A0613' : '#FFFFFF';
+    const x = PAD + (i % 3) * (tw + gap), y = 330 + Math.floor(i / 3) * (th + gap), ink = t.type ? '#0A0613' : '#B9B0D0';
     g.beginPath(); g.roundRect(x, y, tw, th, 28); g.fillStyle = t.type ? FILL[t.type] : 'rgba(255,255,255,0.06)'; g.fill();
     if (!t.type) { g.lineWidth = 3; g.strokeStyle = 'rgba(167,139,250,0.55)'; g.stroke(); }
-    text(t.digits, x + tw / 2, y + 136, `900 104px ${MONO}`, ink, 'center'); text(t.word.toUpperCase(), x + tw / 2, y + 194, `800 26px ${SANS}`, t.type ? ink : '#D6CFEA', 'center');
+    text(t.digits, x + tw / 2, y + (t.word ? 136 : 154), `900 104px ${MONO}`, ink, 'center'); if (t.word) text(t.word.toUpperCase(), x + tw / 2, y + 194, `800 26px ${SANS}`, t.type ? ink : '#D6CFEA', 'center');
   });
   let y = listTop;
   for (const l of lines) {

@@ -12,6 +12,8 @@
  *   - a board in the HTML whose release time has not passed (R3 / E2),
  *   - the search-site host missing from a canonical, or a duplicate path.
  */
+import { OG_SITE_PATH, ogFile, ogPath, ogSiteFile } from './og';
+import { PAGE_JS_FILE, pageJs } from './render';
 import { TAG_FILE, TAG_STATIC_JS } from '../constants/analytics';
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -19,7 +21,7 @@ import { tmpdir } from 'node:os';
 import { SCOPES, SITE, assertBotSiteKey, boardStillPath, type PageType, type Scope } from './config';
 import { etClock, etDate, isReleased, loadData, struckKey, struckRows, readProBriefFromDatabase, readProWeekFromDatabase, releaseInstant, type ResultRow, type SiteData } from './data';
 import { lintPage, VERBATIM, type SiteFinding } from './lint';
-import { SOCIAL_SPRITE, boardSetAt, onTime, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamMonthPage, resultsIndexPage, searchPages, gamePage, aboutPage, gradePage, GAME_PAGES, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
+import { SOCIAL_SPRITE, boardSetAt, onTime, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamMonthPage, partPage, partsOf, resultsIndexPage, searchPages, gamePage, aboutPage, gradePage, GAME_PAGES, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
 import { PAGE_ONLY, STREAMS } from './streams';
 import { VIDEO_LIST_PATH, videoCoverPath } from '../constants/social';
 import { fetchVideos, latestJson, type SiteVideo } from './videos';
@@ -156,6 +158,8 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
   const open = STREAMS.filter(x => withRows.has(x.code));
   const pages = [homePage(ctx, open), todayPage(ctx, open), recordPage(ctx), howPage(ctx), freePage(ctx, open), proPage(ctx), aboutPage(ctx), gradePage(ctx), privacyPage(ctx), termsPage(ctx), notFoundPage(ctx)];
   for (const st of open) pages.push(streamPage(ctx, st, data.results));
+  // SEO-2 B: one page for each part of the day in the states people search that way. Only with real rows (never thin).
+  for (const st of open) for (const z of partsOf(st, data.results)) pages.push(partPage(ctx, st, z, data.results));
   // Date pages from the history start, and all 1,000 number pages (A2). Built only when results are on record.
   if (data.results.length) {
     const since = data.results.filter(r => r.date_et >= SITE.historyStart);
@@ -257,7 +261,7 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
   for (const p of pages) files[p.path.endsWith('/') ? `${p.path.slice(1)}index.html` : p.path.slice(1)] = p.html;
   const indexable = pages.filter(p => p.index);
   // SEO order 6: a sitemap index; each page carries lastmod from its own data date.
-  const GROUPS: [string, PageType[]][] = [['pages', ['home', 'today', 'record', 'results', 'game', 'guide', 'how', 'grade', 'about', 'free', 'pro']], ['states', ['state', 'statemonth']], ['dates', ['date']], ['numbers', ['number']]];
+  const GROUPS: [string, PageType[]][] = [['pages', ['home', 'today', 'record', 'results', 'game', 'guide', 'how', 'grade', 'about', 'free', 'pro']], ['states', ['state', 'statepart', 'statemonth']], ['dates', ['date']], ['numbers', ['number']]];
   const maps = GROUPS.map(([name, types]) => [name, indexable.filter(p => types.includes(p.type))] as const).filter(([, ps]) => ps.length);
   for (const [name, ps] of maps) files[`sitemap-${name}.xml`] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${ps.map(p => `  <url><loc>${SITE.origin}${p.path}</loc>${p.lastmod ? `<lastmod>${p.lastmod}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`;
   files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${maps.map(([name, ps]) => `  <sitemap><loc>${SITE.origin}/sitemap-${name}.xml</loc>${ps.some(p => p.lastmod) ? `<lastmod>${ps.map(p => p.lastmod ?? '').sort().pop()}</lastmod>` : ''}</sitemap>`).join('\n')}\n</sitemapindex>\n`;
@@ -276,11 +280,16 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     'fonts/jetbrains-mono-700-subset.woff2': join(__dirname, 'assets/fonts/jetbrains-mono-700-subset.woff2'),
     'fonts/LICENSE-JetBrainsMono-OFL.txt': join(__dirname, 'assets/fonts/LICENSE-JetBrainsMono-OFL.txt'),
     'anchor.jpg': join(__dirname, 'assets/anchor.jpg'),
+    [OG_SITE_PATH.slice(1)]: ogSiteFile(),   // the general share picture, a PNG; /og.svg stays for links shared before 12/18
+    // SEO-2 C: the share picture of each state that has a page in this build.
+    ...Object.fromEntries([...STREAMS, ...PAGE_ONLY].filter(s => ogPath(s) && pages.some(p => p.path === `/${s.slug}/`)).map(s => [ogPath(s)!.slice(1), ogFile(s)])),
     ...(brief ? { [`img/pro-brief-${brief.date}.png`]: brief.file } : {}),
     ...Object.fromEntries((opts.videos ?? []).map(v => [videoCoverPath(v.id).slice(1), v.cover])),
     // `allday` holds released boards only (loadData drops the rest), so no picture gets ahead of its board.
     ...(data.source === 'live' || opts.boardStillDir ? boardStills(allday.filter(d => data.days.some(x => x.slate_date === d && x.scope === 'allday' && x.graded_final)), opts.boardStillDir ?? join(__dirname, '..', 'assets', 'marketing', 'email')) : {}),
   };
+  // SEO-2 step 1: the page's own script, one shared file. Its address changes when it does, so it is kept for a year.
+  files[PAGE_JS_FILE] = pageJs(); files['_headers'] += `\n/${PAGE_JS_FILE}\n  Cache-Control: public, max-age=31536000, immutable\n`;
   // SITE-SIZE-1: the analytics tag is one shared file, kept by the browser for a day; a page carries one line for it.
   if (opts.analytics) { files[TAG_FILE] = TAG_STATIC_JS + '\n'; files['_headers'] += `\n/${TAG_FILE}\n  Cache-Control: public, max-age=86400\n`; }
   const partial: BuildResult = { pages, files, assets, findings, data, now, flags };

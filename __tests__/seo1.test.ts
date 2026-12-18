@@ -8,8 +8,8 @@ import path from 'path';
 import { maxFor } from '@/lib/resultGuard';
 import { buildSite } from '@/site/build';
 import { VERBATIM, lintPage, lintText, visibleText } from '@/site/lint';
-import { SEARCH, SEARCH_QUESTIONS, leadOf } from '@/site/keywords';
-import { STREAMS } from '@/site/streams';
+import { SEARCH, SEARCH_QUESTIONS, leadOf, predictionQuestion } from '@/site/keywords';
+import { PAGE_ONLY, STREAMS } from '@/site/streams';
 import { streamTitle } from '@/site/render';
 
 const fixtures = path.join(__dirname, '..', 'site', 'fixtures', 'sample.json');
@@ -93,7 +93,8 @@ describe('SEO-1 item 3: the four search pages', () => {
   it('"prediction" only as the searcher\'s question, with our answer after it', () => {
     for (const p of out.pages) {
       // the ruled definition ("…not a prediction.") is spared word for word, as the lint spares it
-      const t = [SEARCH_QUESTIONS[0], ...Object.values(VERBATIM)].reduce((x, v) => x.split(v).join(' '), visibleText(p.html));
+      // SEO-2 A: and the same question with the state's own game name, on its state page
+      const t = [SEARCH_QUESTIONS[0], ...new Set(STREAMS.concat(PAGE_ONLY).map(s => predictionQuestion(s.game))), ...Object.values(VERBATIM)].reduce((x, v) => x.split(v).join(' '), visibleText(p.html));
       expect([p.path, /predict/i.test(t)]).toEqual([p.path, false]);
     }
     const t = visibleText(html('/pick-3-numbers-today/'));

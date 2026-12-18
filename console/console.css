@@ -1,117 +1,198 @@
-:root{color-scheme:dark;--bg:#0b0d12;--card:#141821;--line:#262c3a;--ink:#e8ebf2;--dim:#9aa3b5;--gold:#f2c230;--red:#ff6b6b;--focus:#7cc4ff}
+/* CONSOLE-3 (Ledger 12/17 9:45 PM): one sheet for the operator console.
+   - Four type sizes and no other: --t1 small print and labels, --t2 body and fields, --t3 titles, --t4 the big numbers.
+   - Spacing in steps of 4. Every button and field is at least 44 px tall.
+   - ONE accent for "needs you": --need (amber). Teal (--op) is the operator's colour: the band, the chosen place, the main button.
+     Red is only for what removes or blocks. Colour is never the only sign: the word is always there.
+   - Phone first: the five areas are a bar at the bottom; from 820 px a rail on the left. A list is cards when its panel is narrow
+     and a table when it is wide (the panel is measured, not the window, so the rail does not squeeze a table).
+   Teal is used on no member screen. */
+:root{color-scheme:dark;--bg:#0b0d12;--card:#141821;--raise:#1b2130;--line:#262c3a;--ink:#e8ebf2;--dim:#9aa3b5;--need:#f2c230;--gold:#f2c230;--red:#ff6b6b;--ok:#3ccf6e;--op:#14b8a6;--opdeep:#0f766e;--focus:#7cc4ff;--t1:13px;--t2:16px;--t3:20px;--t4:28px;--rail:212px;--bar:60px;--safe:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-#app{max-width:1120px;margin:0 auto;padding:0 16px 64px}
-.sample{margin:0 -16px;padding:10px 16px;background:var(--gold);color:#1a1200;font-weight:700}
-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 0 8px}
-h1{font-size:20px;margin:0;flex:1 1 auto}
-h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:0 0 10px}
-.who{font:13px ui-monospace,Menlo,monospace;color:var(--dim)}
-nav{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line)}
-nav button{flex:0 0 auto;padding:0 12px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--dim);font-weight:700;letter-spacing:.06em}
-nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--gold)}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--t2)/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+#app{min-height:100vh}
+
+/* The operator bar and the places */
+.opbar{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;padding:8px 16px;background:var(--opdeep);color:#fff;font-size:var(--t1)}
+.opbar b{letter-spacing:.06em;text-transform:uppercase}
+.opbar .who{color:#fff}.opbar .left{margin-left:auto}
+.sample{margin:0;padding:8px 16px;border-bottom:1px solid var(--line);color:var(--dim);font-size:var(--t1);font-weight:700}
+.page{max-width:1120px;margin:0 auto;padding:0 16px calc(var(--bar) + var(--safe) + 40px)}
+header{display:flex;align-items:center;gap:12px;padding:16px 0 12px;min-height:76px}
+h1{font-size:var(--t3);line-height:1.2;margin:0;flex:0 0 auto}
+form.seek{display:flex;gap:8px;flex:1 1 auto;min-width:0;justify-content:flex-end}
+form.seek input{flex:1 1 auto;min-width:0;max-width:340px}
+.rail{position:fixed;left:0;right:0;bottom:0;z-index:5;padding-bottom:var(--safe);background:#10141c;border-top:1px solid var(--line)}
+.rail .brand{display:none}
+nav.areas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav.areas button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:var(--bar);padding:6px 2px;border:0;border-radius:0;background:none;color:var(--dim);font-size:var(--t1);font-weight:600}
+nav.areas button[aria-current=page]{color:var(--ink);box-shadow:inset 0 3px 0 var(--op)}
+nav.areas svg{width:24px;height:24px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.areas .count{position:absolute;top:5px;left:calc(50% + 6px)}
+.count{display:inline-block;min-width:22px;padding:1px 6px;border-radius:11px;background:var(--need);color:#1a1200;font-size:var(--t1);font-weight:800;letter-spacing:0;text-align:center}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:4px;padding:4px;margin:0 0 4px;background:var(--card);border:1px solid var(--line);border-radius:12px;max-width:640px}
+.seg button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:0 4px;border:0;background:none;color:var(--dim);font-size:var(--t1);font-weight:700}
+.seg button[aria-selected=true]{background:var(--raise);color:var(--ink);box-shadow:inset 0 -3px 0 var(--op)}
+main{min-height:60vh;container-type:inline-size}
+@media (min-width:820px){
+.frame{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);align-items:start}
+.rail{position:sticky;top:0;bottom:auto;height:100vh;padding:20px 12px;border-top:0;border-right:1px solid var(--line)}
+.rail .brand{display:block;margin:0 12px 16px;color:var(--dim);font-size:var(--t1);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+nav.areas{grid-template-columns:minmax(0,1fr);gap:4px}
+nav.areas button{flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;padding:0 12px;border-radius:8px;font-size:var(--t2)}
+nav.areas button[aria-current=page]{background:var(--raise);box-shadow:inset 3px 0 0 var(--op)}
+nav.areas .count{position:static;margin-left:auto}
+.page{margin:0;padding:0 24px 64px}
+.seg button{font-size:var(--t2);padding:0 12px}
+}
+
+/* Blocks */
 section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:16px}
-button{min-height:44px;min-width:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#1b2130;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
-button.primary{background:var(--gold);border-color:var(--gold);color:#1a1200}
-button.danger{border-color:var(--red);color:var(--red)}
-button:disabled{opacity:.5;cursor:default}
-:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim);flex:1 1 180px}
-input{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#0f131b;color:var(--ink);font:inherit;width:100%}
-input[type=file]{padding:9px 10px}
-form.grant,form.find,form.reason{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
-form.reason{background:var(--card);border:1px solid var(--gold);border-radius:12px;padding:16px;margin-top:16px}
-.row{display:flex;gap:8px;flex-wrap:wrap}
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;min-width:560px}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
-td:nth-last-child(2){white-space:normal;min-width:160px}
-th{font-size:12px;color:var(--dim);font-weight:600}
-.totals{display:flex;gap:24px;flex-wrap:wrap;margin:0 0 8px;font-size:15px}
-.totals b{font-size:26px}
-.fine,.empty{color:var(--dim);font-size:13px;margin:0}
-.said{flex-basis:100%;margin:0;color:var(--gold);font-size:13px;min-height:1em}
-.gate{max-width:380px;margin:12vh auto 0;display:flex;flex-direction:column;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px}
-.gate label{flex:0 0 auto}
-code{font:14px ui-monospace,Menlo,monospace;word-break:break-all}
-main{min-height:40vh}
-select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#0f131b;color:var(--ink);font:inherit;width:100%}
+h2{font-size:var(--t1);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:0 0 12px}
+section>h2:not(:first-child){margin-top:24px}
+h3{font-size:var(--t3);line-height:1.25;margin:0 0 4px;overflow-wrap:anywhere}
+h4{font-size:var(--t2);margin:24px 0 8px}
+p{margin:0 0 8px}
+.who{font:var(--t1) ui-monospace,Menlo,monospace;color:var(--dim)}
+code{font:var(--t1) ui-monospace,Menlo,monospace;word-break:break-all}
+.fine,.empty{color:var(--dim);font-size:var(--t1);margin:0}
+.fine+.fine{margin-top:4px}
+.empty{padding:12px;border:1px dashed var(--line);border-radius:8px}
+.said{flex-basis:100%;margin:0;color:var(--ink);font-size:var(--t1);font-weight:600;min-height:1.45em}
+.bad,.bad b{color:var(--red)}
+.at{white-space:nowrap}
+.off{margin:16px 0 0;padding:12px 16px;border:1px solid var(--line);border-radius:12px;font-weight:700}
+.totals{display:flex;gap:8px 24px;flex-wrap:wrap;margin:0 0 8px}
+.totals b{font-size:var(--t4);line-height:1.1}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:16px;align-items:start}.grid section{margin-top:0}
 dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:0;max-height:320px;overflow-y:auto}dt{overflow-wrap:anywhere}dd{margin:0;font-variant-numeric:tabular-nums;font-weight:700}
-.pager{margin-top:12px}.fine+.fine{margin-top:4px}
-.off{margin:16px 0 0;padding:12px 16px;border:1px solid var(--gold);border-radius:12px;font-weight:700}
-@media (prefers-reduced-motion:no-preference){button{transition:background-color .12s}}
-@media (max-width:700px){
+.facts{grid-template-columns:minmax(112px,auto) 1fr;max-height:none;margin:8px 0 16px}.facts dt{color:var(--dim);font-size:var(--t1);padding-top:3px}.facts dd{font-weight:400;overflow-wrap:anywhere}
+ul{margin:0 0 8px;padding-left:20px}
+
+/* Buttons and fields */
+button{min-height:44px;min-width:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--raise);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+button.primary{background:var(--op);border-color:var(--op);color:#04211f}
+a.out{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--op);color:#04211f;font-weight:700;text-decoration:none}
+button.danger{border-color:var(--red);background:none;color:var(--red)}
+button:disabled{opacity:.5;cursor:default}
+button.link{min-height:44px;border:0;background:none;padding:0;color:var(--focus);text-decoration:underline;text-align:left;overflow-wrap:anywhere;font-weight:600}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+label{display:flex;flex-direction:column;gap:4px;font-size:var(--t1);color:var(--dim);flex:1 1 180px}
+input{min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#0f131b;color:var(--ink);font:inherit;width:100%}
+input[type=file]{padding:9px 12px}
+select{min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#0f131b;color:var(--ink);font:inherit;width:100%}
+label.check{flex-direction:row;align-items:center;gap:12px;flex:0 0 auto;min-height:44px;color:var(--ink);font-size:var(--t2)}
+label.check input{width:44px;height:44px;min-height:0;margin:0;accent-color:var(--op)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.pager{margin-top:12px}
+.chips{margin:12px 0}.chips button[aria-pressed=true]{border-color:var(--op);color:var(--ink);box-shadow:inset 0 -3px 0 var(--op)}
+form.grant,form.find,form.reason{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+
+/* Every confirm is this one box: what it will do, what it needs, the go button first, Cancel beside it, the answer under them. */
+form.reason{background:var(--bg);border:1px solid var(--op);border-left-width:4px;border-radius:12px;padding:16px;margin-top:16px}
+form.reason.danger{border-color:var(--red)}
+form.reason .once{flex-basis:100%}
+form.act{flex-direction:column;align-items:stretch;gap:12px;max-width:560px}form.act label{flex:0 0 auto}form.act h4{margin:0}
+
+/* Lists: a table when the panel is wide, cards when it is narrow. Same rows, same order. */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+td:nth-last-child(2){white-space:normal;min-width:160px}
+th{font-size:var(--t1);color:var(--dim);font-weight:600}
+@container (max-width:760px){
 .scroll{overflow:visible}
 table{min-width:0}
 thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
-td{display:flex;gap:10px;padding:3px 0;border:0;white-space:normal;overflow-wrap:anywhere}
+tr{display:block;padding:12px;margin-bottom:8px;border:1px solid var(--line);border-radius:8px}
+td{display:flex;gap:12px;padding:2px 0;border:0;white-space:normal;overflow-wrap:anywhere;align-items:baseline}
 td:nth-last-child(2){min-width:0}
-td[data-label]::before{content:attr(data-label);flex:0 0 76px;color:var(--dim);font-size:12px;padding-top:2px}
+td[data-label]::before{content:attr(data-label);flex:0 0 84px;color:var(--dim);font-size:var(--t1)}
 td:empty{display:none}
 td:not([data-label]){padding-top:8px}
 }
-label.check{flex-direction:row;align-items:center;gap:10px;flex:0 0 auto;min-height:44px;color:var(--ink);font-size:15px}
-label.check input{width:44px;height:44px;min-height:0;margin:0;accent-color:var(--gold)}
-.preview{display:flex;flex-direction:column;gap:6px;max-width:420px;padding:12px;border:1px dashed var(--line);border-radius:10px;margin-bottom:10px}
-.preview p{margin:0}
-.button-look{min-height:44px;display:flex;align-items:center;padding:0 14px;border-radius:10px;border:1.5px solid var(--gold);color:var(--gold);font-weight:800}
+table.tight{min-width:0;table-layout:fixed}table.tight thead{position:static;width:auto;height:auto;overflow:visible;clip-path:none}table.tight tr{display:table-row;padding:0;margin:0;border:0;border-radius:0}
+table.tight td,table.tight th{display:table-cell;padding:8px 4px;border-bottom:1px solid var(--line);min-width:0;white-space:normal;text-align:right;font-variant-numeric:tabular-nums}table.tight th:first-child{text-align:left}
+table.tight td:not([data-label]){padding-top:8px}
 
-/* OPS-15 B: TODAY. One line per fact, its state first. Colour is never the only sign: the word is always there. */
-.today ul.lines { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
-.today li.line { display: grid; grid-template-columns: 5.5em 1fr; gap: 12px; align-items: start; padding: 10px 12px; border: 1px solid var(--line, #333); border-radius: 8px; }
-.today li.line .state { font-weight: 700; text-transform: uppercase; font-size: 0.85em; letter-spacing: 0.04em; padding-top: 2px; }
-.today li.line .what { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
-.today li.done .state { color: #3ccf6e; }
-.today li.not_yet .state { color: var(--dim); }
-.today li.check .state { color: var(--red); }
-.today li.check { border-color: var(--red); }
-.today li.note .state { color: var(--dim); }
-.today .answer { margin: 0 0 14px; padding: 12px 14px; border: 2px solid var(--red); border-radius: 8px; font-size: 17px; font-weight: 700; }
-.today .answer.fine-day { border-color: #3ccf6e; }
-.today ul.faults { padding-left: 18px; overflow-wrap: anywhere; }
+table.tight.two th:first-child{width:70%}table.tight.auto{table-layout:auto}
+table.tight tbody th{color:var(--ink);font-weight:400;font-size:var(--t2)}
 
-/* OPS-15 C: SWITCHES. The word ON / OFF and PASS / FAIL is always there; colour only repeats it. */
-.switches article.switch { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 0 0 14px; overflow-wrap: anywhere; }
-.switches article.switch.on { border-color: #3ccf6e; }
-.switches h3 .state { font-size: 0.85em; letter-spacing: 0.04em; }
-.switches article.on h3 .state { color: #3ccf6e; }
-.switches article.off h3 .state { color: var(--dim); }
-.switches ul.check { list-style: none; padding: 0; margin: 4px 0 10px; display: grid; gap: 4px; }
-.switches li.pass b { color: #3ccf6e; }
-.switches li.fail b { color: #ffb340; }
+/* CONSOLE-4 (Ledger 12/18 10:07 AM). Friction only: an address keeps to one line, the member list is half as long, and nothing is glued to the line above it. */
+@container (max-width:760px){
+td:has(>button.link:first-child){display:block;flex-basis:100%}td:has(>button.link:first-child)::before{content:none}
+.people .scroll tr{display:flex;flex-wrap:wrap;gap:0 20px;padding:4px 12px 8px}
+.people .scroll td{flex:0 1 auto;gap:8px}.people .scroll td[data-label]::before{flex:0 0 auto}
+.people .scroll td:has(>button.link:first-child),.people .scroll td:has(>.at),.people .scroll td:not([data-label]){flex:1 0 100%}
+}
+@container (min-width:700px){.fast{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.fine+button,.fine+form,.fine+label,.fine+table,.fine+.scroll,.fine+.switch,.fine+.row,.fine+p:not(.fine),form+button,table+.fine,section+.fine{margin-top:12px}
+form.seek button{flex:0 0 auto}
+form.import{display:flex;flex-direction:column;align-items:stretch;gap:12px}form.import label{flex:0 0 auto}form.import>button{align-self:flex-start}
+.answer-at{scroll-margin-top:12px}.answer-at:not(:empty){margin-top:16px}
+.msg .from{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}.msg .plan{color:var(--dim);font-size:var(--t1)}
+
+/* TODAY. One line per fact, its state first. */
+.today ul.lines{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:8px}
+.today li.line{display:grid;grid-template-columns:5.5em 1fr;gap:12px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:8px}
+.today li.line .state{font-weight:700;text-transform:uppercase;font-size:var(--t1);letter-spacing:.04em;padding-top:3px}
+.today li.line .what{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.today li.done .state{color:var(--ok)}
+.today li.not_yet .state,.today li.note .state{color:var(--dim)}
+.today li.check .state{color:var(--need)}
+.today li.check{border-color:var(--need)}
+.today .answer{margin:0 0 12px;padding:12px 16px;border:2px solid var(--need);border-radius:8px;font-size:var(--t3);line-height:1.3;font-weight:700}
+.today .answer.fine-day{border-color:var(--ok)}
+.today ul.faults{padding-left:20px;overflow-wrap:anywhere}
+/* The fast paths: what he does every day, one tap from the first screen. */
+.fast{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.fast button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:8px 12px;min-height:52px}
+.fast button.need{border-color:var(--need)}
+.send .said{min-height:0}
+
+/* SWITCHES */
+.switches article.switch{border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:0 0 16px;overflow-wrap:anywhere;font-weight:400}
+.switches article.switch.on{border-color:var(--ok)}
+.switches article.switch h3{font-size:var(--t2)}
+.switches h3 .state{font-size:var(--t1);letter-spacing:.04em}
+.switches article.on h3 .state{color:var(--ok)}
+.switches article.off h3 .state{color:var(--dim)}
+.switches ul.check{list-style:none;padding:0;margin:4px 0 12px;display:grid;gap:4px}
+.switches li.pass b{color:var(--ok)}
+.switches li.fail b{color:var(--need)}
 .switches label.check input[type=checkbox]{width:44px;height:44px;min-width:44px;flex:0 0 44px}
 
-/* OPS-15 D1: IMPORT preview */
-form.import textarea { width: 100%; min-height: 180px; font: 14px/1.4 ui-monospace, monospace; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 10px; box-sizing: border-box; }
-form.import select { min-height: 44px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; }
-/* AUTH-ID-1: the operator band. Teal is used nowhere on a member screen. */
-.opband{display:flex;align-items:center;gap:12px;margin:0 calc(50% - 50vw);padding:14px max(16px,calc(50vw - 190px));background:#0f766e;color:#fff;font-size:17px}
-.opband img{border-radius:50%}.optag{margin-left:auto;padding:4px 10px;border-radius:6px;background:#fff;color:#0b4f4a;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
-.gate{border-top:4px solid #14b8a6}.opband+.gate{margin-top:6vh}.gate p{margin:0}.gate button.primary{background:#14b8a6;border-color:#14b8a6;color:#04211f}
-body:has(.opband){overflow-x:hidden}
-button.link{border:0;background:none;padding:0;color:var(--focus);text-decoration:underline;text-align:left;overflow-wrap:anywhere;font-weight:600}
-.chips{margin:12px 0}.chips button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
-.people h3{font-size:18px;margin:14px 0 4px;overflow-wrap:anywhere}.people h4{margin:20px 0 6px}
-.facts{grid-template-columns:minmax(120px,auto) 1fr;max-height:none;margin:8px 0 14px}.facts dt{color:var(--dim)}
-.bad,.bad b{color:var(--red)}.clean{margin-top:18px}
-form.act{flex-direction:column;align-items:stretch;gap:10px;max-width:560px}form.act label{flex:0 0 auto}form.act h4{margin:0}
+/* IMPORT */
+form.import textarea{width:100%;min-height:180px;font:var(--t2)/1.4 ui-monospace,monospace;background:#0f131b;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:12px;box-sizing:border-box}
+form.import select{min-height:44px;background:#0f131b;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:0 12px}
+.preview{display:flex;flex-direction:column;gap:8px;max-width:420px;padding:12px;border:1px dashed var(--line);border-radius:8px;margin-bottom:12px}
+.preview p{margin:0}
+/* A picture of the member's own gold button, so it keeps the member's colour. */
+.button-look{min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:8px;border:1.5px solid var(--gold);color:var(--gold);font-weight:800}
 
-.at{white-space:nowrap}
+/* A member's page: who, the facts, what you can do, the record, and last the two that cannot be undone lightly. */
+.people .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:12px 0 0}
+.people .head .plan b{font-size:var(--t2)}
+.people .acts{margin:0 0 4px}
+.clean{margin-top:24px}
+.zone{margin-top:24px;padding:16px;border:1px solid var(--red);border-radius:12px}
+.zone h4{margin:0 0 4px;color:var(--red)}
+.zone .row{margin-top:12px}
 
-/* CONSOLE-2 part B. The operator bar: the gate's teal, used on no member screen. */
-.opbar{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin:0 calc(50% - 50vw);padding:8px max(16px,calc(50vw - 544px));background:#0f766e;color:#fff;font-size:14px}
-.opbar .who{color:#fff}.opbar .left{margin-left:auto}
-body:has(.opbar){overflow-x:hidden}
-nav .count{display:inline-block;min-width:22px;margin-left:6px;padding:1px 6px;border-radius:11px;background:var(--red);color:#1a0000;font-size:13px;letter-spacing:0;text-align:center}
+/* REQUESTS */
 .msgs{display:grid;gap:12px;margin-top:12px}
-.msg{border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-wrap:anywhere}.msg.open{border-left:4px solid var(--gold)}.msg p{margin:0 0 8px}
-.msg-top{display:flex;flex-wrap:wrap;gap:2px 12px}.msg-top .at,.msg-top .state{color:var(--dim);font-size:13px}.msg-top .state{margin-left:auto}
-.msg-body{white-space:pre-wrap}.msg summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--dim)}.msg summary::before{content:'+';width:20px;color:var(--gold);font-weight:800}.msg details[open] summary::before{content:'\2212'}.reply{border-top:1px solid var(--line);padding:10px 0}
-table.tight{min-width:0;table-layout:fixed}table.tight thead{position:static;width:auto;height:auto;overflow:visible;clip-path:none}table.tight tr{display:table-row}
-table.tight td,table.tight th{display:table-cell;padding:6px 4px;border-bottom:1px solid var(--line);min-width:0;white-space:normal;text-align:right;font-variant-numeric:tabular-nums}table.tight th:first-child{text-align:left}
-table.tight td:not([data-label]){padding-top:6px}
-form.reason .once{flex-basis:100%}
-@media (min-width:701px){nav{flex-wrap:wrap;overflow-x:visible}}
-.switches article.switch{font-weight:400}
+.msg{border:1px solid var(--line);border-radius:8px;padding:12px 16px;overflow-wrap:anywhere}.msg.open{border-left:4px solid var(--need)}.msg p{margin:0 0 8px}
+.msg-top{display:flex;flex-wrap:wrap;gap:0 12px}.msg-top .at,.msg-top .state{color:var(--dim);font-size:var(--t1)}.msg-top .state{margin-left:auto}
+.msg-body{white-space:pre-wrap}.msg summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--dim)}.msg summary::before{content:'+';width:20px;color:var(--op);font-weight:800}.msg details[open] summary::before{content:'\2212'}.reply{border-top:1px solid var(--line);padding:12px 0}
+
+/* AUTH-ID-1: the screens before the console opens wear the operator band. */
+.opband{display:flex;align-items:center;gap:12px;padding:14px max(16px,calc(50% - 190px));background:var(--opdeep);color:#fff;font-size:var(--t2)}
+.opband img{border-radius:50%}.optag{margin-left:auto;padding:4px 10px;border-radius:6px;background:#fff;color:#0b4f4a;font-size:var(--t1);font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.gate{width:calc(100% - 32px);max-width:380px;margin:12vh auto 0;display:flex;flex-direction:column;gap:16px;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--op);border-radius:12px;padding:24px}
+.gate label{flex:0 0 auto}.opband+.gate{margin-top:6vh}.gate p{margin:0}
+@media (prefers-reduced-motion:no-preference){button{transition:background-color .12s}}
+
+/* CONSOLE-3 B (Ledger 12/17 9:45 PM): an iPhone zooms the whole page when a field with text under 16 px takes focus.
+   KEEP THIS BLOCK LAST: a later rule with a smaller size brings the zoom back (__tests__/consoleZoom.test.ts). */
+input,select,textarea,form.seek input,form.import textarea,form.import select,label.check input{font-size:16px}

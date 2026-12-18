@@ -27,6 +27,8 @@ let fails = 0, refuse = false; const ok = (name: string, yes: boolean) => { cons
     const u = new URL(route.request().url());
     if (u.pathname.endsWith('/site-board')) { const m = !!route.request().headers().authorization; if (m && refuse) return route.fulfill({ status: 401, json: { error: 'token' } }); return route.fulfill({ json: { date: '2026-12-14', set_at: '2026-12-14T13:23:00Z', before: true, member: m, rows: SIX.slice(0, m ? 6 : 1).map((n, i) => ({ rank: i + 1, n, e: 90 })) } }); }
     const page = r.pages.find(p => p.path === u.pathname); if (page && u.hostname === 's.test') return route.fulfill({ contentType: 'text/html', body: page.html });
+    // SEO-2 step 1: the page's own script is a file of the build now, served as the site serves it.
+    const own = r.files[u.pathname.slice(1)]; if (own !== undefined && u.hostname === 's.test') return route.fulfill({ contentType: u.pathname.endsWith('.js') ? 'text/javascript' : 'text/plain', body: own });
     const f = r.assets[u.pathname.slice(1)]; return f && u.hostname === 's.test' ? route.fulfill({ body: fs.readFileSync(f) }) : route.abort();
   });
   const g = await ctx.newPage(); const errs: string[] = []; g.on('pageerror', e => errs.push(e.message));

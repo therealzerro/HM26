@@ -117,8 +117,9 @@ describe('pages', () => {
     for (const p of live.pages) {
       expect(p.html).not.toMatch(/connect\.facebook\.net|fbq\(|facebook-domain-verification/);
       // One own inline script (sticky bar + the grading motion) and the JSON-LD block; nothing else.
-      expect(p.html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '').match(/<script[^>]*>/g)).toEqual(['<script data-hm>']);
-      expect(p.html).not.toMatch(/<script[^>]+src=/);
+      // SEO-2 step 1: and, on a page that carries a card, a form or a video, the one shared file of our own.
+      expect(p.html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '').match(/<script[^>]*>/g)!.filter(s => !/^<script defer src="\/hm\.js\?v=[0-9a-f]{8}">$/.test(s))).toEqual(['<script data-hm>']);
+      expect(p.html).not.toMatch(/<script[^>]+src="(?!\/hm\.js\?v=)/);
       // MKT-109: the email box's form target is the one address of ours a page may carry (no key travels with it).
       expect(p.html.split('https://tgagarhwqbdcwoqhpapi.supabase.co/functions/v1/web-lead').join('').split('https://tgagarhwqbdcwoqhpapi.supabase.co/functions/v1/site-board').join('')).not.toMatch(/supabase|postgres|eyJhbGciOi/i);
     }
@@ -277,7 +278,7 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
     expect(card).toContain('data-st="d"');
     expect((card.match(/class="tl[^"]*" role="img"/g) ?? []).length).toBe(6);
     expect(card).not.toContain('tl cv');
-    expect((card.match(/<u>(No match|STRAIGHT MATCH|BOX MATCH)<\/u>/g) ?? []).length).toBe(6);
+    expect((card.match(/<u>(|STRAIGHT MATCH|BOX MATCH)<\/u>/g) ?? []).length).toBe(6);
   });
   it('proof line: one match, straight preferred, real date word, no count or rate, links to the record', () => {
     const raw = JSON.parse(require('fs').readFileSync(fixtures, 'utf8'));
@@ -339,7 +340,7 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
     for (const r of rows) {
       expect((r.match(/<div class="tl/g) ?? []).length).toBe(6);                             // the whole board, misses included
       expect(r).toMatch(/Florida Evening<\/b><small>Dec \d+, on that morning's board/);
-      expect((r.match(/No match<\/u>/g) ?? []).length).toBe(4);
+      expect(r).not.toMatch(/No match<\/u>/); expect((r.match(/class="tl ms"/g) ?? []).length).toBe(4);   // a miss: its number, no words
     }
     expect(text(six.replace(/<div class="bcard">[\s\S]*?<\/details>/g, ''))).not.toMatch(/\d+ of \d+|\d+ (straight )?match(es)?\b|%/i);             // never a total or a rate
     // a board set after the day's first draw is not in the strip; nothing older than 30 days is
@@ -651,7 +652,9 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
         expect(home.map(x => x['@type'])).toEqual(['WebSite', 'Organization']);
         expect(home[1].logo).toMatch(/\/anchor\.jpg$/); expect(home[1].contactPoint.email).toContain('@');
         for (const t of ['state', 'statemonth', 'game', 'record', 'results']) { const p = built.pages.find(x => x.type === t)!; expect(`${t} ${ldOf(p.html).some(x => x['@type'] === 'BreadcrumbList')}`).toBe(`${t} true`); }
-        for (const p of built.pages) expect(`${p.path} ${/"@type":"(FAQPage|HowTo|Review|AggregateRating|Rating|Event|Offer)"/.test(p.html)}`).toBe(`${p.path} false`);
+        for (const p of built.pages) expect(`${p.path} ${/"@type":"(HowTo|Review|AggregateRating|Rating|Event|Offer)"/.test(p.html)}`).toBe(`${p.path} false`);
+        // SEO-2 A (Ledger 12/17 9:55 PM) replaces "no questions markup" of the 12/15 order: on state pages only, and only the questions the page shows.
+        for (const p of built.pages) expect(`${p.path} ${/"@type":"FAQPage"/.test(p.html)}`).toBe(`${p.path} ${p.type === 'state'}`);
       });
       it('4. plain-text questions on each state page, no markup, the time question only where a time was read, nothing about payouts or odds', () => {
         const fl = page('/florida/'); const q = text(fl.slice(fl.indexOf('<h2 id="questions">')));
@@ -724,7 +727,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
       it('6. internal links: a state page links /results/, its game page, its month pages and its neighbours; home links /results/ and the game pages', () => {
         const fl = page('/florida/');
         for (const href of ['/results/', '/pick-3/']) expect(fl).toContain(`<a href="${href}">`);
-        expect(fl).toMatch(/By month: <a href="\/florida\/\d{4}-\d\d\/">/); expect(fl).toContain('Next in the list:');
+        expect(fl).toMatch(/By month: <a href="\/florida\/\d{4}-\d\d\/">/); expect(fl).toMatch(/Nearby: <a href="\/georgia\/">|Next in the list:/);
         const home = built.pages[0].html;
         for (const href of ['/results/', '/pick-3/', '/cash-3/', '/daily-3/', '/play-3/']) expect(home).toContain(`<a href="${href}">`);
       });
@@ -882,7 +885,8 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     expect((latest.match(/class="sig"/g) ?? []).length).toBe(2);
     // Ledger 12/15 5:12 PM: the lottery's own draw names are said once, in one sentence; no result is labelled with one.
     expect(text(h)).toContain('The Texas Lottery holds four Pick 3 draws a day: Morning, Day, Evening and Night. This page groups them into midday and evening.');
-    expect(text('<body' + h.split('<body')[1]).replace(/Morning: 10:00 a\.m\. CT/, '').match(/\bMorning\b/g)).toHaveLength(1);   // once in the page, plus the time answer (SEO part 3); the title also lists the draws (Ledger 7:39 PM, B2)
+    // SEO-2 A: and its row in the draw schedule, which is taken out here before counting.
+    expect(text('<body' + h.split('<body')[1].replace(/<h2 id="schedule">[\s\S]*?<nav class="jump"/, '<nav class="jump"')).replace(/Morning: 10:00 a\.m\. CT/, '').match(/\bMorning\b/g)).toHaveLength(1);   // once in the page, plus the time answer (SEO part 3); the title also lists the draws (Ledger 7:39 PM, B2)
     expect(text(h)).not.toMatch(/\b(Day draw|first draw|second draw)\b/);
     expect(text(page('/florida/'))).not.toContain('holds more than one draw');
   });
@@ -977,7 +981,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     });
     it('is on no other page, and those pages carry no form script', () => {
       // SEO-1: the search pages show our board, and the board card carries the box (LEDGER CHECK).
-      for (const p of rr.pages.filter(x => !['/', '/today/', '/free/'].includes(x.path) && x.type !== 'state' && x.type !== 'guide')) {
+      for (const p of rr.pages.filter(x => !['/', '/today/', '/free/'].includes(x.path) && x.type !== 'state' && x.type !== 'statepart' && x.type !== 'guide')) {
         expect([p.path, /<form|data-lead=/.test(p.html)]).toEqual([p.path, false]);
         expect([p.path, p.html.includes('challenges.cloudflare.com')]).toEqual([p.path, false]);
       }
@@ -985,7 +989,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     it('loads nothing from outside with the page: the bot check is fetched only when the field is touched', () => {
       const h = pg('/');
       expect(h).not.toMatch(/<script[^>]+src="https:\/\/challenges\.cloudflare\.com/);
-      expect(h).toMatch(/inp\.addEventListener\('focus',load\)/);
+      expect(rr.files['hm.js']).toMatch(/inp\.addEventListener\('focus',load\)/);
       expect((h.match(/<script data-hm>/g) ?? []).length).toBe(1);
     });
     it('a bot-check key of the wrong length stops the build, and the message does not repeat it (C4)', () => {
@@ -1010,7 +1014,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
       } finally { process.env.SITE_TURNSTILE_SITE_KEY = keep; }
     });
     it('the ?src= tag is letters, digits and underscore, 24 at most, or it is dropped', () => {
-      expect(pg('/')).toContain("/^[A-Za-z0-9_]{1,24}$/.test(q)?q:''");
+      expect(rr.files['hm.js']).toContain("/^[A-Za-z0-9_]{1,24}$/.test(q)?q:''");
     });
   });
 });

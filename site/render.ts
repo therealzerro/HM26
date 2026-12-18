@@ -10,6 +10,8 @@
  * Every page reads and every link works with scripts off. The one inline
  * script only shows/hides the sticky bar and plays the one grading motion.
  */
+import { OG_SITE_PATH, OG_SIZE, ogPath } from './og';
+import { createHash } from 'crypto';
 import { ANALYTICS_PRIVACY, TAG_LINE } from '../constants/analytics';
 import { MEMBER_HELP_EMAIL } from '../constants/searchSite';
 import { CONSENT_TEXT, CONSENT_VERSION, LIST_MAIL_LIVE, type SourcePage } from '../supabase/functions/_shared/webLead';
@@ -18,8 +20,8 @@ import { FIRST_DRAW_ET, SITE, withUtm, type PageType, type Scope } from './confi
 import { VERBATIM } from './lint';
 import { trimStyles } from './css';
 import { WELCOME_BACK } from '../constants/searchSite';
-import { LISTED_DRAWS, PAGE_ONLY, PAGE_ONLY_LINE, STREAMS, allDraws, drawName, streamByCode, streamLabel, titleDraws, type Stream } from './streams';
-import { drawSpanET, partTime, timeAnswer } from './drawTimes';
+import { LISTED_DRAWS, NEIGHBORS, PAGE_ONLY, PAGE_ONLY_LINE, STREAMS, allDraws, drawName, streamByCode, streamLabel, titleDraws, type Stream } from './streams';
+import { HAND_ON, READ_ON, byHand, drawSpanET, partTime, scheduleRows, scheduleSource, timeAnswer } from './drawTimes';
 import { PLAIN_HELP_BEFORE, PLAIN_HELP_LINK, PLAIN_HELP_URL, PLAIN_PRO_LINE, PRO_WEEK_TIMELINE } from '../constants/plainLines';
 import { LADDER } from '../constants/ladder';
 import { VIDEO_CSS, VIDEO_JS } from './videos';
@@ -33,7 +35,7 @@ import { lighter } from './css';
 import { releaseInstant } from './data';
 import { PAY_COPY, cryptoUrl } from '../constants/payCopy';
 import { annualLine } from '../constants/proOffer';
-import { SEARCH, SEARCH_QUESTIONS, akaOf, leadOf, partOf } from './keywords';
+import { SEARCH, SEARCH_QUESTIONS, akaOf, leadOf, partOf, predictionQuestion } from './keywords';
 
 export interface Page { path: string; html: string; type: PageType; index: boolean; sample?: boolean; title: string; description: string; /** ISO instant or date of the page's own data (sitemap lastmod). */ lastmod?: string }
 export interface Ctx {
@@ -189,6 +191,18 @@ export function momentsOf(ctx: Ctx, s: Stream, mail: boolean = LIST_MAIL_LIVE) {
   const x = drawSpanET(s.code, new Date(ctx.today + 'T17:00:00Z')), w = (k: keyof typeof MOMENTS) => [MOMENTS[k].tag, MOMENTS[k].h(s), MOMENTS[k].b(s), MOMENTS[k].p];
   return { f: x ? x.first : beforeLimit(ctx.today, ctx.data.cutoffs), before: w('before'), ...(mail ? { ...(x ? { after: w('after') } : {}), night: w('night') } : {}) };
 }
+/**
+ * SEO-2 step 1 (Ledger 12/17 11:30 PM): the page's own script is ONE shared file, not up to 9.6 KB inside every page. A state page
+ * had 1.4 KB of room under the 60 KB mark; this gives back about 8 KB a page, and a returning reader's browser already holds the file.
+ * Inline stays only what must run before the first paint: the `js` class, the header's account link and the sticky bar (1.3 KB).
+ * Each part runs only on a page that carries its mark, exactly as the build chose before. The address carries the file's own
+ * fingerprint, so a changed file is a new address and the old one can be kept for a year.
+ */
+const part = (mark: string, js: string) => `if(document.querySelector('${mark}')){${js}}`;
+export const pageJs = (): string => [part('[data-vid]', VIDEO_JS), part('[data-card],[data-gate]', V3_JS), part('form[data-lead]', LEAD_JS), part('form[data-mo]', MOMENT_JS)].join('\n') + '\n';
+export const PAGE_JS_FILE = 'hm.js';
+let lineMemo = '';
+export const pageJsLine = (): string => (lineMemo ||= `<script defer src="/${PAGE_JS_FILE}?v=${createHash('sha256').update(pageJs()).digest('hex').slice(0, 8)}"></script>`);
 const MOMENT_JS = String.raw`(function(){var d=document,f=d.querySelector('form[data-mo]');if(!f)return;var M;try{M=JSON.parse(f.getAttribute('data-mo'))}catch(e){return}var h=f.querySelector('.moh'),p=f.querySelector('.mop'),b=f.querySelector('button'),c=d.querySelector('[data-card]'),std=b.textContent;function go(){var q={};new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).forEach(function(x){q[x.type]=x.value});var m=+q.hour*60+ +q.minute,t=c&&c.querySelector('[data-board="allday:'+q.year+'-'+q.month+'-'+q.day+'"]'),k=t&&m<M.f&&c.getAttribute('data-st')==='b'?M.before:(m>=1320||m<360)?M.night:m>=M.f?M.after:null;f.setAttribute('data-mt',k?k[0]:'m_plain');h.hidden=p.hidden=!k;h.textContent=k?k[1]:'';p.textContent=k?k[3]:'';b.textContent=k?k[2]:std}go();setInterval(go,60000);if(c&&window.MutationObserver)new MutationObserver(go).observe(c,{attributes:true,attributeFilter:['data-st']})})();`;
 /** The field and its button (one a page). Scripts off: the one ruled line stands in its place (Q1). */
 export function emailBox(ctx: Ctx, page: SourcePage, type: PageType, o: { stream?: Stream; door?: boolean } = {}): string {
@@ -284,6 +298,10 @@ const STICKY = { app: 'Log in free' } as const;
 interface LayoutIn {
   path: string; type: PageType; title: string; description: string; crumbs?: [string, string][];
   hero?: string; body: string; index?: boolean; sticky?: boolean; wide?: boolean; sample?: boolean;
+  /** SEO-2 A: the page's visible questions and answers, as plain text, for the questions markup. Never a question the page does not show. */
+  faq?: [string, string][];
+  /** SEO-2 C: this page's own share picture (a path of the build). Without it the page carries the site's general one. */
+  og?: string | null;
   /** MKT-111: the board card's state on this page (a, b, d, e). Pages with a card get the covered-numbers bar. */
   st?: string;
   /** SEO order 6: the instant (or, for a page of fixed words, the date) the page's own data was last stored. Printed and used as lastmod. */
@@ -352,12 +370,15 @@ function layout(ctx: Ctx, raw: LayoutIn): Page {
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map(([name, href], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE.origin + href })) },
   ];
   if (gated) ld.push({ '@context': 'https://schema.org', '@type': 'WebPage', url: canonical, name: p.title, isAccessibleForFree: false, hasPart: [{ '@type': 'WebPageElement', isAccessibleForFree: false, cssSelector: `.${GATED_CLASS}` }] });
+  if (p.faq?.length) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
   const upd = p.updated && !all.includes('class="upd') ? `<p class="upd small">${esc(fmtUpdated(p.updated))}</p>\n` : '';
   const beacon = ctx.analyticsToken
     ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(ctx.analyticsToken)}"}'></script>` : '';
   const app = SITE.siteDoors.freeAccountUrl;
   const sticky = p.sticky === false ? ''
     : `<div class="sticky" hidden>${app ? `<a class="btn app" href="${esc(app)}">${STICKY.app}</a>` : ''}<a class="${app ? 'tb' : 'btn'}" href="${esc(freeUrl(ctx, p.type, 'sticky'))}" rel="noopener">${COPY.button}</a></div>`;
+  // SEO-2 step 1: the parts of the shared script this page's marks call for. Their words keep the same style rules as when they were inline.
+  const shared = `${all.includes('data-vid=') ? VIDEO_JS : ''}${all.includes('data-card') || all.includes('data-gate') ? V3_JS : ''}${all.includes('data-lead=') ? LEAD_JS : ''}${all.includes('data-mo=') ? MOMENT_JS : ''}`;
   const html = `<!doctype html>
 <html lang="en"${p.st ? ` data-st="${p.st}"` : ''}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -366,7 +387,7 @@ function layout(ctx: Ctx, raw: LayoutIn): Page {
 <link rel="canonical" href="${esc(canonical)}">
 ${index ? '' : '<meta name="robots" content="noindex">\n'}<meta property="og:type" content="website"><meta property="og:site_name" content="${esc(SITE.name)}">
 <meta property="og:title" content="${esc(p.title)}"><meta property="og:description" content="${esc(p.description)}">
-<meta property="og:url" content="${esc(canonical)}"><meta property="og:image" content="${SITE.origin}/og.svg">
+<meta property="og:url" content="${esc(canonical)}"><meta property="og:image" content="${SITE.origin}${p.og ?? OG_SITE_PATH}"><meta property="og:image:width" content="${OG_SIZE.width}"><meta property="og:image:height" content="${OG_SIZE.height}"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 ${p.hero ? '<link rel="preload" href="/fonts/atkinson-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/jetbrains-mono-700-subset.woff2" as="font" type="font/woff2" crossorigin>\n' : ''}<style>${CSS}${p.body.includes('data-vid=') ? VIDEO_CSS : ''}</style>
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
@@ -385,10 +406,10 @@ ${SOCIAL_ROW}
 <p>${esc(VERBATIM.short)}</p>
 </div></footer>
 ${sticky}
-<script data-hm>${SITE.siteDoors.freeAccountUrl ? ACCT_JS : ''}${JS}${all.includes('data-vid=') ? VIDEO_JS : ''}${all.includes('data-card') || all.includes('data-gate') ? V3_JS : ''}${all.includes('data-lead=') ? LEAD_JS : ''}${all.includes('data-mo=') ? MOMENT_JS : ''}</script>${ctx.analytics ? '\n' + TAG_LINE : ''}
+<script data-hm>${SITE.siteDoors.freeAccountUrl ? ACCT_JS : ''}${JS}</script>${shared ? '\n' + pageJsLine() : ''}${ctx.analytics ? '\n' + TAG_LINE : ''}
 ${beacon}</body></html>
 `;
-  return { path: p.path, html: lighter(trimStyles(html)), type: p.type, index, sample: p.sample, title: p.title, description: p.description, lastmod: p.updated };
+  return { path: p.path, html: lighter(trimStyles(html, shared)), type: p.type, index, sample: p.sample, title: p.title, description: p.description, lastmod: p.updated };
 }
 
 // ── The hero board and its four states (3.3) ────────────────────────────────
@@ -437,7 +458,7 @@ const CARD = {
   notYet: `Today's board posts at ${COPY.release} Eastern.`,
   notPosted: 'No board was posted today.',
   yesterday: "Yesterday's board, graded",
-  covered: 'Free members', noMatch: 'No match',
+  covered: 'Free members',
   setBefore: "Set {t} Eastern, before the day's draws.",
   set: 'Set {t} Eastern.',
   graded: 'Set {t} Eastern. Graded after the draws.', gradedOnly: 'Graded after the draws.',
@@ -448,7 +469,7 @@ const CARD = {
 function openTile(r: BoardRow, m: MatchRow | undefined, graded: boolean): string {
   const name = `Number posted ${ORD[r.rank - 1]}: ${spaced(r.posted_order)}${m ? `, ${m.match_type} match in ${streamLabel(m.jurisdiction)} ${m.session}` : graded ? ', no match' : ''}`;
   const cls = m ? (m.match_type === 'straight' ? ' st' : ' bx') : graded ? ' ms' : '';
-  const under = m ? labelOf(m) : graded ? CARD.noMatch : r.energy ? `Energy ${Math.round(r.energy)}` : '';
+  const under = m ? labelOf(m) : graded ? '' : r.energy ? `Energy ${Math.round(r.energy)}` : '';
   return `<div class="tl${cls}" role="img" aria-label="${esc(name)}"><i>#${r.rank}</i><b>${esc(r.posted_order)}</b><u>${under}</u></div>`;
 }
 /** A covered tile: three blank blocks, the lock and its label. No digit, blurred or otherwise, is in it. */
@@ -1195,7 +1216,10 @@ export function streamPage(ctx: Ctx, s: Stream, results: ResultRow[], o: { sampl
   const intro = s.covers ? `${s.name} ${s.game} is one draw shared by ${state}.`
     : `${opener} results for today and the past 30 days${sd.length && !drawNamesLine(s) ? `, ${sd[0]} and ${sd[1]}` : s.naming && !s.naming.stateLottery ? `, from ${theLottery(s)}` : ''}.${aka.length ? ` Also called ${listNames(aka)}.` : ''}`;
   const os = openStreams(ctx); const i = os.indexOf(s);
-  const near = i < 0 || os.length < 3 ? [] : [os[(i + os.length - 1) % os.length], os[(i + 1) % os.length]];
+  // SEO-2 A: the states next door (geography), where we follow them; a stream with none keeps the two next in the list.
+  const beside = (NEIGHBORS[s.code] ?? []).map(c => os.find(x => x.code === c)).filter((x): x is Stream => !!x).slice(0, 5);
+  const near = beside.length ? beside : i < 0 || os.length < 3 ? [] : [os[(i + os.length - 1) % os.length], os[(i + 1) % os.length]];
+  const qa = stateQA(s);
 
   // Two result cards: the most recent date on record for each part of the day.
   const latest = s.sessions.map(sess => {
@@ -1242,6 +1266,8 @@ ${proRow(RECORD.full)}` : `<p>No graded board is on record yet.</p>`;
     path: `/${s.slug}/`, type: 'state', crumbs: [[s.name, `/${s.slug}/`]], wide: true, sample: o.sample, st: cardState(ctx).st, updated: streamAt(ctx, s.code),
     title: streamTitle(s),
     description: streamDescription(s),
+    faq: qa.map(([q, a]) => [q, a.replace(/<[^>]+>/g, '')] as [string, string]),
+    og: ogPath(s),
     body: `<p class="eyebrow mono">${esc(s.abbr ? `${s.abbr} ${s.game}` : `${s.name} · ${s.game}`)}</p>
 <h1>${esc(h1)}</h1>
 ${compactTop(ctx, `${s.name} ${s.game}`, po ? [] : [s.code])}
@@ -1250,9 +1276,11 @@ ${info?.last_import_at ? `<p class="upd sub">${esc(fmtUpdated(new Date(info.last
 ${info?.checked_through ? `<p>Checked against the state source through ${fmtDate(info.checked_through)}.</p>` : ''}
 ${s.code === 'OK' ? '<p>Evening draw on record. Midday draw not on record here.</p>' : ''}
 ${latest ? `<div class="rcs">${latest}</div>` : '<p>No result on record yet.</p>'}
+${partsOf(s, results).length ? `<p class="small">By part of the day: ${partsOf(s, results).map(z => `<a href="${partHref(s, z)}">${esc(partName(s, z))}</a>`).join(' &middot; ')}</p>` : ''}
 ${ref}
 ${boardCard(ctx, 'site_stream', 'state', { stream: s })}
 ${po ? `<p>${esc(PAGE_ONLY_LINE.replace('{State}', s.name))}</p>` : ''}
+${scheduleBlock(s)}
 <nav class="jump" aria-label="On this page"><a href="#results">Results</a>${po ? '' : '<a href="#glance">At a glance</a><a href="#record">Our record</a>'}<a href="#how">How to read this page</a></nav>
 <h2 id="results" data-rl>${esc(wnOf(s))}</h2>
 <p>${esc(`The numbers ${theLottery(s) ? `${theLottery(s)} drew` : 'drawn'}${td.length ? `, ${td[0]} and ${td[1]}` : ''}.`)}</p>
@@ -1268,10 +1296,11 @@ ${leadOpen() ? `<div class="card close"><h2>${STATE.closeH}</h2><a class="btn" h
 <h2 id="how">How to read this page</h2>
 <ul class="list">${[...HOW_TO_READ, ...(s.naming?.former ? [`${s.game} was called ${s.naming.former.name} until ${s.naming.former.until}.`] : [])].map(l => `<li>${esc(l)}</li>`).join('')}</ul>
 <h2 id="questions">${esc(`Questions about ${s.name} ${s.game}`)}</h2>
-${stateQuestions(s)}
+${qa.map(([q, a, rl]) => `<h3${rl ? ' data-rl' : ''}>${esc(q)}</h3>\n<p>${a}</p>`).join('\n')}
 ${months.length ? `<h2 id="past" data-rl>${esc(s.covers ? `Past ${s.name} ${s.game} winning numbers` : s.game === 'Numbers' ? `Past ${leadOf(s)} results` : `Past ${leadOf(s)} winning numbers`)}</h2>
 <p class="small">By month: ${months.map(m => `<a href="${streamMonthHref(s, m)}">${fmtMonth(m)}</a>`).join(' &middot; ')}</p>` : ''}
-<p class="small"><a href="/results/">Every state's latest results</a>${gp && !po ? ` &middot; <a href="/${gp.slug}/">${esc(`${gp.name} in every state`)}</a>` : ''}${near.length ? ` &middot; Next in the list: ${near.map(n => `<a href="/${n.slug}/">${esc(`${n.name} ${n.game}`)}</a>`).join(' &middot; ')}` : ''}</p>`,
+<p class="small">${SEARCH_LINKS.filter(([p]) => p !== '/win-3-today/' || s.code === 'NY').map(([p, t]) => `<a href="${p}">${esc(t)}</a>`).join(' &middot; ')}</p>
+<p class="small"><a href="/results/">Every state's latest results</a>${gp && !po ? ` &middot; <a href="/${gp.slug}/">${esc(`${gp.name} in every state`)}</a>` : ''}${near.length ? ` &middot; ${beside.length ? 'Nearby' : 'Next in the list'}: ${near.map(n => `<a href="/${n.slug}/">${esc(`${n.name} ${n.game}`)}</a>`).join(' &middot; ')}` : ''}</p>`,
   });
 }
 
@@ -1279,7 +1308,91 @@ ${months.length ? `<h2 id="past" data-rl>${esc(s.covers ? `Past ${s.name} ${s.ga
  * SEO order 4: plain-text questions, visible, no markup, answered only from confirmed facts. The time question is there only
  * where site/drawTimes.ts holds a time read on the lottery's own page. The count question is left out where the number of draws a day was not confirmed (Oklahoma).
  */
-function stateQuestions(s: Stream): string {
+/**
+ * SEO-2 B (Ledger 12/17 9:55 PM): people search by part of the day ("cash 3 midday", "nc pick 3 evening", "nc pick 3 day").
+ * In the states Ledger listed, each part of the day has its own page: the phrase leads the title and the first line, then the
+ * latest result of that part, its last 30 draw days, the state's schedule, and one door (the board card).
+ * NO THIN PAGE: a part has a page only when it has rows on at least PART_MIN_DAYS draw days.
+ * Our rows hold two parts of the day (midday, evening). A state with three or four draws (Georgia's Night, Texas's four) keeps
+ * them inside those two, as its state page does and says; no row is labelled with a draw name we do not hold. LEDGER CHECK.
+ */
+export const PART_STATES = ['GA', 'NC', 'SC', 'TN', 'KY', 'VA', 'OH', 'FL', 'TX', 'NJ', 'NY'] as const;
+export const PART_MIN_DAYS = 7;
+type DayPart = 'midday' | 'evening';
+const partSlug = (s: Stream, z: DayPart) => partWord(s, z).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+export const partHref = (s: Stream, z: DayPart) => `/${s.slug}/${partSlug(s, z)}/`;
+const partName = (s: Stream, z: DayPart) => `${partOf(s)} ${partWord(s, z)}`;
+/** The parts of the day that get a page for this stream, from its own rows. */
+export function partsOf(s: Stream, results: ResultRow[]): DayPart[] {
+  if (!(PART_STATES as readonly string[]).includes(s.code) || s.sessions.length !== 2 || s.pageOnly) return [];
+  const days = (z: DayPart) => new Set(results.filter(r => r.jurisdiction === s.code && r.session === z).map(r => r.date_et)).size;
+  const out = (['midday', 'evening'] as DayPart[]).filter(z => s.sessions.includes(z) && days(z) >= PART_MIN_DAYS);
+  return new Set(out.map(z => partSlug(s, z))).size === out.length ? out : [];   // two parts never share an address
+}
+export function partTitle(s: Stream, z: DayPart): string {
+  const n = partName(s, z);
+  return [`${n} Results Today and the Last 30 Draws`, `${n} Results Today, Last 30 Draws`, `${n} Results Today`].find(t => t.length <= 60) ?? `${n} Results Today`;
+}
+export function partPage(ctx: Ctx, s: Stream, z: DayPart, results: ResultRow[]): Page {
+  const rs = results.filter(r => r.jurisdiction === s.code && r.session === z)
+    .sort((a, b) => (a.date_et !== b.date_et ? (a.date_et < b.date_et ? 1 : -1) : (a.draw_no ?? 1) - (b.draw_no ?? 1)));
+  const n = partName(s, z), many = maxFor(s.code, z) > 1, other = partsOf(s, results).find(p => p !== z);
+  const dates = [...new Set(rs.map(r => r.date_et))].slice(0, 30);
+  const of = (d: string) => rs.filter(r => r.date_et === d);
+  const info = ctx.data.streams?.find(x => x.jurisdiction === s.code);
+  const ref = `<p class="small">${esc(refLine(s))}</p>`;
+  const x = (d: string) => (dates.indexOf(d) >= STATE.openDays ? ` class="x ${GATED_CLASS}"` : '');
+  const day = (d: string) => (d >= SITE.historyStart ? `<a href="${streamMonthHref(s, d.slice(0, 7))}#d${d.slice(8)}">${fmtDay(d)}</a>` : fmtDay(d));
+  const months = [...new Set(rs.filter(r => r.date_et >= SITE.historyStart).map(r => r.date_et.slice(0, 7)))].slice(0, 3);
+  const desc = [`${n} results today and the last 30 draws, updated after every draw. Plus today's six HitMaster numbers, free.`, `${n} results today and the last 30 draws, updated after every draw.`].find(t => t.length <= 155)!;
+  return layout(ctx, {
+    path: partHref(s, z), type: 'statepart', crumbs: [[s.name, `/${s.slug}/`], [partWord(s, z), partHref(s, z)]], wide: true, st: cardState(ctx).st, updated: streamAt(ctx, s.code),
+    title: partTitle(s, z), description: desc, og: ogPath(s),
+    body: `<p class="eyebrow mono">${esc(s.abbr ? `${s.abbr} ${s.game}` : `${s.name} · ${s.game}`)}</p>
+<h1>${esc(`${n} results today`)}</h1>
+<p>${esc(`${n} results for today and the last 30 draws, from ${theLottery(s) || 'the lottery'}.`)}${drawNamesLine(s) ? ` ${esc(drawNamesLine(s))}` : ''}</p>
+${info?.last_import_at ? `<p class="upd sub">${esc(fmtUpdated(new Date(info.last_import_at).toISOString()))}</p>` : ''}
+<div class="rcs"><div class="rc"><h3>${esc(n)}, ${fmtDay(dates[0])}</h3>${many ? `<p class="small">${esc(multiLine(s.name))}</p>` : ''}<p class="res">${of(dates[0]).map(cellRow).join('')}</p></div></div>
+${ref}
+${boardCard(ctx, 'site_stream', 'statepart', { stream: s })}
+${scheduleBlock(s)}
+<h2 id="results" data-rl>${esc(`${n}: the last 30 draws`)}</h2>
+<div id="rs"><p class="x"><button class="sbtn" type="button" data-sort="rs" data-alt="${STATE.newest}">${STATE.oldest}</button></p><div class="tw"><table class="res"><thead><tr><th scope="col">Date</th><th scope="col">${many ? 'Results' : 'Result'}</th></tr></thead><tbody>${dates.map(d => `<tr${x(d)}><th scope="row">${day(d)}</th><td>${of(d).map(cellRow).join('')}</td></tr>`).join('')}</tbody></table></div></div>${dates.length > STATE.openDays ? gateRow(STATE.all30, 'rs') : ''}
+${ref}
+<p class="small"><a href="/${s.slug}/">${esc(`${leadOf(s)} results, both parts of the day`)}</a>${other ? ` &middot; <a href="${partHref(s, other)}">${esc(partName(s, other))}</a>` : ''}${months.length ? ` &middot; By month: ${months.map(m => `<a href="${streamMonthHref(s, m)}">${fmtMonth(m)}</a>`).join(' &middot; ')}` : ''}</p>
+<p class="small">${SEARCH_LINKS.filter(([p]) => p !== '/win-3-today/' || s.code === 'NY').map(([p, t]) => `<a href="${p}">${esc(t)}</a>`).join(' &middot; ')}</p>`,
+  });
+}
+
+/**
+ * SEO-2 A: the draw schedule, above the archive. Each draw's name, its time as the lottery itself writes it (the state's own time),
+ * and its days. From site/drawTimes.ts only: no build reads a lottery site. Bet cutoffs are NOT on file, so none is shown and the
+ * page says so. A stream with no time on file lists its draws by name and says the times are not on file. LEDGER CHECK (both).
+ */
+const SCHEDULE = {
+  byHand: "Times entered by hand on {date}, not read from the lottery's page. The lottery's own site is the authority.", noCutoff: 'The cutoff to buy a ticket for each draw is set by the lottery and is not listed here.',
+  noTimes: 'The times of the draws are not on file here.',
+  noTime: 'not on file',
+} as const;
+function scheduleBlock(s: Stream): string {
+  const rows = scheduleRows(s.code), names = allDraws(s);
+  if (!rows.length && !names.length) return '';
+  const days = rows.some(r => r.days);   // the column is there only where the lottery states the days
+  const h = `<h2 id="schedule">${esc(`${leadOf(s)} draw schedule`)}</h2>`;
+  const foot = `<p class="small">${esc(SCHEDULE.noCutoff)} ${esc(VERBATIM.notAffiliated.replace(/^18\+ only\. /, ''))}</p>`;
+  if (!rows.length) return `${h}\n<p>${esc(`${names.length === 1 ? 'One draw a day' : `${names.length} draws a day`}: ${listNames(names)}. ${SCHEDULE.noTimes}`)}</p>\n${foot}`;
+  return `${h}
+<div class="tw"><table class="res sch"><thead><tr><th scope="col">Draw</th><th scope="col">Time, ${esc(s.name)} time</th>${days ? '<th scope="col">Days</th>' : ''}</tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${esc(r.name)}</th><td>${esc(r.time ?? SCHEDULE.noTime)}</td>${days ? `<td>${esc(r.days)}</td>` : ''}</tr>`).join('')}</tbody></table></div>
+<p class="small">${esc(byHand(s.code) ? SCHEDULE.byHand.replace('{date}', fmtDate(HAND_ON)) : `Times as written on ${scheduleSource(s.code)}, read ${fmtDate(READ_ON)}.`)} ${esc(SCHEDULE.noCutoff)} ${esc(VERBATIM.notAffiliated.replace(/^18\+ only\. /, ''))}</p>`;
+}
+/** SEO-2 A: the four search pages, linked from every state page (the New York one from New York's). */
+const SEARCH_LINKS: [string, string][] = [['/pick-3-numbers-today/', 'Pick 3 numbers for today'], ['/all-states-lottery-results/', 'All states lottery results'], ['/3-digit-lottery/', '3 digit lottery'], ['/win-3-today/', 'Win 3 today']];
+
+/**
+ * SEO-2 A (Ledger 12/17 9:55 PM): the questions people type, two lines each, with the questions markup. Added: how straight and box
+ * read, where the record starts, and the searcher's own "prediction" question with our standing answer (the one place the word may be).
+ */
+function stateQA(s: Stream): [string, string, boolean?][] {
   const draws = allDraws(s);
   const known = s.naming || LISTED_DRAWS[s.code];
   const count = !known || s.code === 'OK' ? '' : draws.length > 2 ? `${COUNT_WORD[draws.length].replace(/^./, c => c.toUpperCase())} a day.`
@@ -1288,9 +1401,12 @@ function stateQuestions(s: Stream): string {
     [`What are the ${wnOf(s)}?`, `The latest results are in the <a href="#results">results table</a> on this page, with the last 30 days of draws.`, true],
     ...(count ? [[`How many ${s.game} drawings are there each day in ${s.name}?`, esc(count)] as [string, string]] : []),
     ...(timeAnswer(s.code) ? [[`What time is the ${s.name} ${s.game} drawing?`, esc(timeAnswer(s.code))] as [string, string]] : []),
+    [`How do straight and box work in ${s.game}?`, 'Straight: your three digits in the exact order drawn. Box: the same three digits in any order.'],
     [`What does HitMaster post for ${s.name}?`, `${esc(VERBATIM.definition)} The six numbers are the same for every state.`],
+    ['Where does the HitMaster record start?', `On ${SITE.historyStartLabel}. Every board since then is on <a href="/record/">the record</a>, every match and every miss.`],
+    [predictionQuestion(s.game), esc(SEARCH_PAGES.today.answer)],
   ];
-  return qs.map(([q, a, rl]) => `<h3${rl ? ' data-rl' : ''}>${esc(q)}</h3>\n<p>${a}</p>`).join('\n');
+  return qs;
 }
 
 /**

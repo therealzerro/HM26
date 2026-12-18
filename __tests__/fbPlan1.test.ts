@@ -1,11 +1,11 @@
-/** FB-PLAN-1 (Ledger 12/17 1:50 PM): the public Page's comment prompt, and the line that says when the free week closes. */
-import { COMMENT_PROMPTS, commentPrompt, isWeekCloses, weekCloses, withCommentPrompt } from '../lib/social/commentPrompts';
+/** FB-PLAN-1 (Ledger 12/17 1:50 PM): the public Page's comment prompt. CAPTION-FIX-2 (operator, 12/18): no line says when the free week closes. */
+import { COMMENT_PROMPTS, commentPrompt, isWeekCloses, withCommentPrompt } from '../lib/social/commentPrompts';
 import { lintCaption } from '../lib/social/brandLint';
 import { buildBufferTexts } from '../lib/social/bufferPlan';
 import { generateCaption, type CaptionData } from '../lib/social/captions';
 import { stripWebApp, withWebApp } from '../lib/social/webAppCaption';
 
-const W = { open: true, ends_at: '2026-12-25T04:59:00+00:00' }, DAY = '2026-12-19', CLOSES = 'The free week closes Dec 24 at 11:59 PM ET.';
+const DAY = '2026-12-19', CLOSES = 'The free week closes Dec 24 at 11:59 PM ET.';
 const last = (t: string) => t.trim().split('\n').pop()!;
 const isPrompt = (l: string) => (COMMENT_PROMPTS as readonly string[]).includes(l);
 
@@ -27,33 +27,32 @@ describe('the bank', () => {
 });
 
 describe('when the free week closes', () => {
-  it('the date, then "tonight" on the last day, then nothing', () => {
-    expect(weekCloses(W, new Date('2026-12-19T15:00:00Z'))).toBe(CLOSES);
-    expect(weekCloses(W, new Date('2026-12-24T04:59:00Z'))).toBe(CLOSES);   // still Dec 23 in New York
-    expect(weekCloses(W, new Date('2026-12-24T05:00:00Z'))).toBe('The free week closes tonight at 11:59 PM ET.');
-    expect(weekCloses(W, new Date('2026-12-25T04:59:00Z'))).toBe('');
-    for (const w of [null, undefined, { open: false, ends_at: W.ends_at }, { open: true, ends_at: null }, { open: true, ends_at: 'x' }]) expect(weekCloses(w, new Date('2026-12-19T15:00:00Z'))).toBe('');
-    for (const l of [CLOSES, 'The free week closes tonight at 11:59 PM ET.']) { expect(isWeekCloses(l)).toBe(true); expect(lintCaption(l, 1).violations).toEqual([]); }
+  it('is recognised in old saved captions, and blocked everywhere', () => {
+    for (const l of [CLOSES, 'The free week closes tonight at 11:59 PM ET.']) {
+      expect(isWeekCloses(l)).toBe(true);
+      for (const tier of [1, 2, 3, 4] as const) expect(lintCaption(l, tier).violations.map(v => v.rule)).toContain('no-week-closes');
+    }
   });
 });
 
 describe('where they go', () => {
-  const brief = (s: 'public' | 'free' | 'pro', open = true) => generateCaption('brief', s, { dateLabel: '12/19', dayISO: DAY, proWeekOpen: open, weekCloses: open ? CLOSES : '' } as CaptionData, 0);
-  it('morning brief: the Page ends with a prompt; Page and Free carry the closing line; the Pro room carries neither', () => {
+  const brief = (s: 'public' | 'free' | 'pro', open = true) => generateCaption('brief', s, { dateLabel: '12/19', dayISO: DAY, proWeekOpen: open } as CaptionData, 0);
+  it('morning brief: the Page ends with a prompt; Page and Free carry the offer, never when it closes; the Pro room carries neither', () => {
     expect(isPrompt(last(brief('public')))).toBe(true); expect(isPrompt(last(brief('free')))).toBe(false); expect(isPrompt(last(brief('pro')))).toBe(false);
-    expect(brief('public')).toContain(CLOSES); expect(brief('free')).toContain(CLOSES); expect(brief('pro')).not.toMatch(/free week|7 days of Pro/i);
+    for (const s of ['public', 'free'] as const) { expect(brief(s)).toMatch(/7 days of Pro free/); expect(brief(s)).not.toMatch(/closes/i); } expect(brief('pro')).not.toMatch(/free week|7 days of Pro/i);
     expect(brief('free', false) + brief('public', false)).not.toMatch(/free week/i);
   });
   it('reel captions: the public cuts only get a prompt, the Pro cuts get no offer', () => {
-    const cap = (kind: string) => withWebApp('The board is up.', { kind, proWeek: true, closes: CLOSES, day: DAY, live: true });
+    const cap = (kind: string) => withWebApp('The board is up.', { kind, proWeek: true, day: DAY, live: true });
     expect(isPrompt(last(cap('allday_public')))).toBe(true); expect(isPrompt(last(cap('allday_free')))).toBe(false);
-    expect(cap('allday_free')).toContain(CLOSES); expect(cap('allday_pro')).not.toContain(CLOSES);
+    expect(cap('allday_free')).toContain('7 days of Pro free'); expect(cap('allday_free') + cap('allday_pro')).not.toMatch(/closes/i); expect(cap('allday_pro')).not.toContain('7 days');
     expect(stripWebApp(cap('allday_public'))).toBe('The board is up.');
   });
-  it('Buffer: one prompt, last, on the Page text; none on Instagram or YouTube; the closing line on the Page text', () => {
-    const caption = withWebApp('The board is up.', { kind: 'allday_public', proWeek: true, closes: CLOSES, day: DAY, live: true });
-    const t = buildBufferTexts({ kind: 'allday_public', reel_date: DAY, caption }, { freeGroupUrl: 'https://www.facebook.com/groups/1', proWeekOpen: true, weekCloses: CLOSES }, DAY, true);
-    expect(t.fbCaption.split('\n').filter(isPrompt)).toEqual([last(t.fbCaption)]); expect(t.fbCaption.split(CLOSES)).toHaveLength(2);
+  it('Buffer: one prompt, last, on the Page text; none on Instagram or YouTube; an old saved closing line is cleared', () => {
+    const caption = withWebApp('The board is up.', { kind: 'allday_public', proWeek: true, day: DAY, live: true }).replace('\nhitmasterzk.com', `\n${CLOSES}\nhitmasterzk.com`);
+    expect(caption).toContain(CLOSES);
+    const t = buildBufferTexts({ kind: 'allday_public', reel_date: DAY, caption }, { freeGroupUrl: 'https://www.facebook.com/groups/1', proWeekOpen: true }, DAY, true);
+    expect(t.fbCaption.split('\n').filter(isPrompt)).toEqual([last(t.fbCaption)]); expect(t.fbCaption).not.toContain(CLOSES);
     for (const x of [t.igCaption, t.ytDescription!]) { expect(x.split('\n').some(isPrompt)).toBe(false); expect(x).not.toContain(CLOSES); }
     expect(t.lint.fb).toEqual({ ok: true, problems: [] });
   });

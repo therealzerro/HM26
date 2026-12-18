@@ -26,6 +26,6 @@ it('the server sends Free no grade and no tracked draw; no money anywhere; the m
   expect(sql.match(/FROM public\.member_plays p WHERE p\.user_id = me/g)).toHaveLength(2);
   expect(LADDER.logDays).toBe(7);
 });
-it('in My plays all week, on Home on Mondays', () => {
-  expect(read('components/member/MemberPlays.tsx')).toContain('<WeekCard />'); expect(read('components/member/MemberHome.tsx')).toContain('<WeekCard mondayOnly />');
+it('at the top of My Numbers all week, on Home on Mondays', () => {
+  expect(read('components/member/MemberNumbers.tsx')).toContain('<WeekCard />'); expect(read('components/member/MemberHome.tsx')).toContain('<WeekCard mondayOnly />');
 });

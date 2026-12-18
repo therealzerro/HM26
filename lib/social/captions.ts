@@ -71,8 +71,6 @@ export interface CaptionData {
   proPrice?: string;            // config-driven (app_config.pro_price_display)
   /** The post day, yyyy-mm-dd: picks the public Page's comment prompt (FB-PLAN-1). */
   dayISO?: string;
-  /** "The free week closes ...": Free and Page only, '' when the window is closed. */
-  weekCloses?: string;
   proWeekOpen?: boolean;        // the launch offer window is open (public.pro_week_window); unset = closed
   allDay?: boolean;             // §6 FREE exception: All-Day = pure value, no Pro pitch
   session?: string;             // midday | evening | allday (slate drops)

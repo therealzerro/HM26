@@ -52,6 +52,7 @@ export const HOME_COPY = {
   // P5 (Ledger 2026-12-15 4:26 PM), word for word. `sinceOne` is the same line for one board.
   visit: {
     first: "We grade these after tonight's draws.",
+    proOn: 'Pro is on, through your Facebook subscription.',   // the line's first words are Ledger's; the rest is MINE
     homeScreen: 'Add HitMaster to your home screen', dismiss: 'Dismiss',
     since: 'Since you were last here: {n} boards graded.', sinceOne: 'Since you were last here: 1 board graded.',
     mornings: 'Mornings: {n}',
@@ -132,7 +133,7 @@ export const HOME_COPY = {
     back: 'Close',
   },
   // MY NUMBERS — DRAFT
-  numbersTitle: 'My numbers',
+  numbersTitle: 'Saved numbers',
   numbersSub: 'Keep the numbers you follow. This list is saved on this device.',
   numbersEmpty: 'No numbers yet. Add one above.',
   addLabel: 'Three digits', noteLabel: 'Note (optional)', addButton: 'Add',
@@ -315,18 +316,16 @@ export const HOME_COPY = {
   // best-judgement direction). A draw of a saved number reads DRAWN, not MATCH: a match is a board's.
   // Left out against the app: the "what's next" card and its tier line (rule 2).
   book: {
-    title: 'Number Book', sub: 'Your personal number collection',
+    title: 'My Numbers',
     subLists: '{l} lists · {n} numbers', subOne: '1 list · {n} numbers', subDrawn: ' · {d} drawn (30d)',
     new: 'New',
-    welcome: 'Your Number Book',
-    welcomeSub: 'Save the numbers you follow, sort them by board and state, and see when they are drawn.',
-    first: 'Create Your First List', sample: 'Or try a sample list →',
+    sample: 'Try a sample list',
     sampleName: 'Sample list', sampleNote: 'sample',
     myLists: 'MY LISTS', savedSlates: 'SAVED SLATES',
     count: '{n} numbers', countOne: '1 number',
     savedMeta: '{n} signals · saved slate',
     learn: 'Learn Center', learnSub: 'How to read a board',
-    back: 'My Book', add: 'Add', fromSlate: 'From Slate',
+    back: 'My Numbers', add: 'Add', fromSlate: 'From Slate',
     allStates: 'All states',
     activity: '30-DAY ACTIVITY', activityLine: 'Drawn {n} times across {k} of your numbers', activityOne: 'Drawn once',
     last: ' · latest: {state} {part} {when}',
@@ -342,7 +341,23 @@ export const HOME_COPY = {
     deleteTitle: 'Delete list?', deleteSub: 'This cannot be undone.', delete: 'Delete',
     slateNote: 'ZK6 {place}',
     slateNone: 'No {board} board is open to you today.', slateHave: "All of today's signals are already in this list.", slateAdded: 'Added {n}.',
-    listsFull: 'Your Number Book is full. Delete a list to add another.',
+    listsFull: 'Your lists are full. Delete one to add another.',
+  },
+  // WEBAPP-UI-1 note 2 (Ledger 12/18 1:00 AM): one tab, My Numbers. Names, order and the tracked meter are Ledger's; lines marked MINE are not.
+  mine: {
+    add: 'Add a number', playing: 'PLAYING', tracking: 'TRACKING', saved: 'SAVED',
+    addSub: 'Type three digits, then choose.',                                                      // MINE
+    play: 'I played it', playSub: 'Logs it for a draw. The result grades it.',                        // MINE
+    track: 'Track it', trackSub: 'You see here when it is drawn.',                                    // MINE
+    save: 'Save it', saveSub: 'Keeps it in your list.',                                               // MINE
+    savedLine: 'Saved on this phone.', savedLineWide: 'Saved on this device.',                        // "phone" only where it is one
+    noPlays: 'No play logged for today.', allPlays: 'All plays',                                      // MINE
+    playsFree: (days: number) => `Free shows the last ${days} days. Pro shows every play.`,            // MINE
+    trackedFree: (n: number, free: number, pro: number) => `${n} of ${free} tracked. Pro tracks ${pro}.`,
+    trackedPro: (n: number, pro: number) => `${n} of ${pro} tracked.`,
+    playsFailed: 'Your plays could not be loaded.',                                                 // MINE
+    noSaved: 'No saved numbers yet.', newList: 'New list', done: 'Saved.', have: 'Already saved.',      // MINE
+    full: 'Your list is full. Remove one first.',                                                     // MINE
   },
   // NUMBER SHEET (M5 restore step 4) — the app's number sheet (INTEL / PAIRS / ACTION). NOT RULED LINE BY LINE:
   // written on the operator's 2026-12-14 best-judgement direction. No heat word, no "best", no pay figure, no
@@ -366,7 +381,7 @@ export const HOME_COPY = {
     board: 'Board',
     straight: 'STRAIGHT', straightNote: 'Exact order only', asPosted: 'AS POSTED',
     box: 'ANY ORDER', boxNote: { singles: 'Three different digits', doubles: 'Two digits the same', triples: 'Three digits the same' },
-    save: 'Save to Number Book', saved: 'Saved to Number Book ✓', have: 'Already in your Number Book.',
+    save: 'Save to My Numbers', saved: 'Saved to My Numbers ✓', have: 'Already in My Numbers.',
     check: 'Check a number',
     share: 'Share This Signal', copied: 'Copied.',
     shareHead: '━━━━━ HITMASTER ZK6 ━━━━━',

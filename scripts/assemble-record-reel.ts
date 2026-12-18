@@ -30,7 +30,8 @@ import { basename, join, resolve } from 'node:path';
 import { HOOK_DUR, HOOK_DISSOLVE } from './public-hook-config';
 import { assertBodyDate, assertBodyPublic, readRecordStats, recordTagArgs, readRecordExtras, recordExtraTagArgs, DATE_TAG, PUBLIC_TAG } from './reel-provenance';
 import { resolveEndcard } from './reel-endcard';
-import { webLine, webLineSuffix, webTail } from './reel-web-line';
+import { webLine, webLineOn, webLineSuffix, webTail } from './reel-web-line';
+import { REEL_OPEN_V2, ASK_FROM, drawAsk, openLayers } from './reel-open';
 import { bedWindow, BED_TARGET_RMS, BED_MIX_DB, MAX_BED_CORRECTION, type BedWindow } from './reel-bed';
 import {
   RECORD_KIND, RECORD_DIR, RECORD_BODY_DUR, RECORD_END_DISSOLVE, RECORD_CARD, RECORD_TOTAL, RECORD_FURNITURE,
@@ -63,6 +64,7 @@ if (THREE_ROW && !PREVIEW && (!RECORD_THREE_ROW_FROM || stamp < RECORD_THREE_ROW
   process.exit(1);
 }
 
+void (async () => {
 // ── Body: existence, provenance, the count gate ─────────────────────────────
 const body = join(REELS, `record_body_${stamp}${THREE_ROW ? '_three_row' : ''}.mp4`);
 const rerun = `npx tsx scripts/render-record-body.ts ${stamp}${THREE_ROW ? ' --three-row' : ''}`;
@@ -90,7 +92,10 @@ if (Math.abs(bodyDur - RECORD_BODY_DUR) > 0.1) { console.error(`ABORT(${RECORD_K
 
 // ── Hook card (fixed copy, tier-1 linted inside the renderer) ──────────────
 const hook = join(REELS, `_hook_${RECORD_KIND}_${stamp}.mp4`);
-sh(`npx tsx scripts/render-public-hook.ts ${stamp} "${hook}" --kind=record`);
+const strip = join(REELS, `_open_strip_${stamp}.png`);
+// REEL-OPEN-1: frame one is the finished 30-day strip (the body's own last frame), not a title card.
+if (REEL_OPEN_V2) sh(`ffmpeg -nostdin -y -loglevel error -sseof -0.1 -i "${body}" -frames:v 1 "${strip}"`);
+else sh(`npx tsx scripts/render-public-hook.ts ${stamp} "${hook}" --kind=record`);
 
 // ── Endcard: free-tier rotation, bed-viable (the bed is always needed) ─────
 const ec = resolveEndcard(ASSETS, RECORD_KIND, isoDate, true);
@@ -133,7 +138,7 @@ function humBed(inLabel: string, len: number, outLabel: string, b: BedWindow): s
     f += `[bp]asplit=${pairs}${labels.join('')};${labels.join('')}concat=n=${pairs}:v=0:a=1[bl];`;
   } else f += `[bp]anull[bl];`;
   const correction = Math.max(-MAX_BED_CORRECTION, Math.min(MAX_BED_CORRECTION, BED_TARGET_RMS - b.rms));
-  return f + `[bl]atrim=0:${len.toFixed(2)},asetpts=PTS-STARTPTS,volume=${(correction + BED_MIX_DB).toFixed(2)}dB,afade=t=in:st=0:d=0.6,afade=t=out:st=${(len - RECORD_END_DISSOLVE).toFixed(2)}:d=${RECORD_END_DISSOLVE}${outLabel}`;
+  return f + `[bl]atrim=0:${len.toFixed(2)},asetpts=PTS-STARTPTS,volume=${(correction + BED_MIX_DB).toFixed(2)}dB,afade=t=in:st=0:d=${REEL_OPEN_V2 ? 0.02 : 0.6},afade=t=out:st=${(len - RECORD_END_DISSOLVE).toFixed(2)}:d=${RECORD_END_DISSOLVE}${outLabel}`;
 }
 
 const outBase = `${RECORD_KIND}_${stamp}${THREE_ROW ? '_three_row' : ''}${PREVIEW ? '_preview' : ''}${webLineSuffix}`;
@@ -142,11 +147,11 @@ const sheet = join(REELS, `${outBase}_contact.png`);
 const msCard = Math.round(cardAt * 1000);
 const msVoice = Math.round(RECORD_VOICE_START * 1000);
 const voiceIdx = 3;
-const wl = webLine(total, cardAt, voice ? 4 : 3, 'v', REELS);   // null while the switch is off
+const wl = REEL_OPEN_V2 ? await recordLayers(voice ? 4 : 3) : webLine(total, cardAt, voice ? 4 : 3, 'v', REELS);   // null while the switch is off
 
 sh(
   `ffmpeg -y -loglevel error ` +
-  `-i "${hook}" -i "${body}" -i "${ec.path}" ` +                       // [0] hook  [1] body  [2] endcard
+  (REEL_OPEN_V2 ? `-loop 1 -framerate 60 -t ${HOOK_DUR} -i "${strip}" ` : `-i "${hook}" `) + `-i "${body}" -i "${ec.path}" ` +                       // [0] hook  [1] body  [2] endcard
   (voice ? `-i "${voice.path}" ` : ``) +                                // [3] carrier (audio only)
   (wl ? wl.inputs : ``) +
   `-filter_complex "` + (wl ? wl.graph : ``) +
@@ -183,3 +188,9 @@ console.log(
   `${st.days} OF ${st.of} · ${st.exact} exact-order · ${st.juris} states & provinces · ${st.range} · voice ${VOICE}${PREVIEW ? ' · PREVIEW (not published)' : ''}.`,
 );
 void basename;
+async function recordLayers(first: number) {
+  if (!webLineOn()) return null;
+  const f = join(REELS, `_open_ask_${stamp}.png`);
+  return openLayers([{ path: await drawAsk(f, RECORD_KIND, 1540, 1), from: ASK_FROM, to: cardAt }], first, 'v', total);
+}
+})().catch(e => { console.error(String(e?.message ?? e)); process.exit(1); });

@@ -26,12 +26,13 @@
 //   (defaults to yesterday ET; expects ui_verify_<stamp>.mp4 already rendered)
 import { execSync } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
-import { assertBodyDate, assertBodyPublic, readStrikeAt, readLanded, readStraightState } from './reel-provenance';
+import { assertBodyDate, assertBodyPublic, readStrikeAt, readLanded, readStraightState, readBest } from './reel-provenance';
 import { HOOK_DUR, HOOK_DISSOLVE, VERIFY_PUBLIC_COLD_OPEN_FROM, PUBLIC_MIN_VERIFIED, publicReceiptsGate } from './public-hook-config';
 import { probeStrikeOverlay, strikeFilter } from './strike-config';
 import { resolveEndcard } from './reel-endcard';
 import { CHIP_LABELS } from './intro-chip-config';
-import { webLine, webLineSuffix, webTail } from './reel-web-line';
+import { webLine, webLineOn, webLineSuffix, webTail } from './reel-web-line';
+import { REEL_OPEN_V2, ASK_FROM, OPEN_BEAT, drawAsk, drawTile, openLayers } from './reel-open';
 import { join, resolve } from 'node:path';
 import { probeAnchorIntro, INTRO_DISSOLVE, INTRO_VO_LEAD } from './reel-intro';
 import { resolveCarrier, audioDur } from './reel-carrier';
@@ -72,6 +73,7 @@ const PUBLIC = process.argv.includes('--variant=public');
 // barred verify's stinger), free group only.
 const MIDDAY = process.argv.includes('--kind=verify_midday');
 if (MIDDAY && PUBLIC) { console.error('ABORT: verify_midday has no public variant (MKT-62 ruling).'); process.exit(1); }
+void (async () => {
 const KIND = MIDDAY ? 'verify_midday' : PUBLIC ? 'verify_public' : 'verify';
 const stamp = process.argv.slice(2).find(a => !a.startsWith('--')) ?? (MIDDAY ? todayET() : yesterdayET());
 // MKT-75 — verify_public COLD OPEN (MKT-66's treatment on the receipts cut).
@@ -176,7 +178,12 @@ const CARD = 6.5;
 // prevent, so verify now rotates like every other kind.
 // MKT-40: the public half opens on the cold-audience public intro; the group
 // half keeps verify's own fixed file. Both are FIXED_INTRO entries.
-let intro = coldOpen ? null : probeAnchorIntro(ASSETS, KIND);
+const best = REEL_OPEN_V2 ? readBest(ui) : null;
+// A body that cannot name its match opens the old way: the day never loses its reel to the opening.
+const v2 = best != null && (PUBLIC || !!best.number);
+if (REEL_OPEN_V2 && !v2) console.log(`FALLBACK(${KIND}): the body does not say where its best match landed; opening the old way (REEL-OPEN-1).`);
+if (v2) coldOpen = false;   // REEL-OPEN-1: the match tile is frame one; no card, presenter clip, stinger or chip
+let intro = coldOpen || v2 ? null : probeAnchorIntro(ASSETS, KIND);
 if (coldOpen) {
   // The hook card: YESTERDAY'S RECEIPTS · "N of 6" · SIGNALS VERIFIED, gold,
   // computed independently (histories comboset match) for the SAME All-Day
@@ -193,7 +200,7 @@ if (coldOpen) {
     console.log(`FALLBACK(${KIND}): the hook card failed to render — opening CLASSIC today (anchor intro + stinger), MKT-94.`);
   }
 }
-if (!coldOpen && !intro) intro = probeAnchorIntro(ASSETS, KIND);
+if (!coldOpen && !intro && !v2) intro = probeAnchorIntro(ASSETS, KIND);
 if (coldOpen) {
   const hook = join(REELS, `_hook_${KIND}_${stamp}.mp4`);
   // ⛔ THE COUNT GATE — HARD, FAIL-CLOSED (content agent ruling 2026-09-08).
@@ -233,15 +240,20 @@ if (coldOpen) {
 // direct than through a branded interstitial.
 // MKT-75: no stinger on the cold open either — the hook dissolves straight
 // into the board (same shape as allday_public's MKT-66 open).
-const sting = MIDDAY || coldOpen ? null : probeStinger(ASSETS, 'verify', `${stamp.slice(0,4)}-${stamp.slice(4,6)}-${stamp.slice(6,8)}`);
+const isoDay = `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}`;
+if (v2 && best) {
+  intro = { path: await drawTile(join(REELS, `_open_tile_${KIND}_${stamp}.png`), best, isoDay, PUBLIC), dur: OPEN_BEAT, label: 'the best match (REEL-OPEN-1)' };
+  console.log(`NOTE(${KIND}): OPENS ON THE MATCH (REEL-OPEN-1), ${best.straight ? 'straight' : 'box'}.`);
+}
+const sting = v2 || MIDDAY || coldOpen ? null : probeStinger(ASSETS, 'verify', `${stamp.slice(0,4)}-${stamp.slice(4,6)}-${stamp.slice(6,8)}`);
 const openBase = intro ? intro.dur : 1.2;
 const openDur = +(openBase + stingerAdds(sting)).toFixed(2);
-const dissolve = intro ? (coldOpen ? HOOK_DISSOLVE : INTRO_DISSOLVE) : 1.2;
+const dissolve = intro ? (coldOpen || v2 ? HOOK_DISSOLVE : INTRO_DISSOLVE) : 1.2;
 const total = +(openDur + uiDur + CARD).toFixed(2);
 // MKT-94 / H3 (Ledger R15): on the public cold open the voice starts at frame
 // 0, over the hook card (was HOOK_DUR − INTRO_VO_LEAD = 1.6s of silence).
 // `--classic-vo` restores the old entry point.
-const voFromZero = coldOpen && !process.argv.includes('--classic-vo');
+const voFromZero = (coldOpen || v2) && !process.argv.includes('--classic-vo');
 const voiceStart = intro ? (voFromZero ? 0 : +(openDur - INTRO_VO_LEAD).toFixed(2)) : 0;
 if (voFromZero) console.log(`NOTE(${KIND}): VOICE FROM FRAME 0 (H3, MKT-94).`);
 // uiDur + CARD + INTRO_VO_LEAD. ⚠ The wider window changes pt2 eligibility:
@@ -298,7 +310,7 @@ if (verifCarrier.joined) {
 // with its own YESTERDAY'S RESULTS heading and distinguishes the save from
 // the same morning's All-Day drop in a camera roll.
 // MKT-75: no shoulder chip on the cold open — the card IS frame one.
-const chipPng = intro && !coldOpen && CHIP_LABELS[KIND] ? join(REELS, `_chip_${KIND}_${stamp}.png`) : null;
+const chipPng = intro && !coldOpen && !v2 && CHIP_LABELS[KIND] ? join(REELS, `_chip_${KIND}_${stamp}.png`) : null;
 if (chipPng) sh(`npx tsx scripts/render-intro-chip.ts ${KIND} "${chipPng}" ${stamp}`);
 
 // MKT-63 — THE STRIKE. Fires on ALL THREE verify kinds when (a) the overlay
@@ -339,7 +351,7 @@ if (stateStamp) console.log(`NOTE(${KIND}): STRAIGHT MATCH state stamp "${straig
 const stateIdx = strikeIdx + 1;
 
 const msVoice = Math.round(voiceStart * 1000);
-const wl = webLine(total, openDur + uiDur, 5 + [sting, chipPng, strike, stateStamp].filter(Boolean).length, 'v', REELS);   // null while the switch is off
+const wl = v2 ? await verifyLayers(5 + [strike, stateStamp].filter(Boolean).length) : webLine(total, openDur + uiDur, 5 + [sting, chipPng, strike, stateStamp].filter(Boolean).length, 'v', REELS);   // null while the switch is off
 
 // 1. Settled lockup frame from the endcard tail (legacy open only).
 if (!intro) sh(`ffmpeg -y -loglevel error -sseof -0.1 -i "${vEndcard.path}" -frames:v 1 -vf "scale=1080:1920:flags=lanczos" "${bolt}"`);
@@ -348,7 +360,7 @@ if (!intro) sh(`ffmpeg -y -loglevel error -sseof -0.1 -i "${vEndcard.path}" -fra
 sh(
   `ffmpeg -y -loglevel error ` +
   (intro
-    ? `-i "${intro.path}" `                                  // [0] anchor intro
+    ? `${v2 ? `-loop 1 -framerate 60 -t ${OPEN_BEAT} ` : ''}-i "${intro.path}" `                                  // [0] anchor intro
     : `-loop 1 -framerate 60 -t 1.2 -i "${bolt}" `) +        // [0] bolt still
   `-i "${ui}" ` +                                           // [1] ui segment 6.3s
   `-i "${vEndcard.path}" ` + // [2] endcard — first CARD seconds (MKT-31 addendum)
@@ -425,8 +437,8 @@ sh(
     : `[vst]null[v];`) +
   (intro
     // Intro audio 0→openDur, carrier enters 0.4s before the dissolve completes.
-    ? `[0:a]atrim=0:${openBase},asetpts=PTS-STARTPTS,aresample=48000,apad=whole_dur=${openBase},` +
-      `afade=t=in:st=0:d=0.01,afade=t=out:st=${(openBase - 0.3).toFixed(2)}:d=0.3[introaud];` +
+    ? (v2 ? `` : `[0:a]atrim=0:${openBase},asetpts=PTS-STARTPTS,aresample=48000,apad=whole_dur=${openBase},` +
+      `afade=t=in:st=0:d=0.01,afade=t=out:st=${(openBase - 0.3).toFixed(2)}:d=0.3[introaud];`) +
       (sting
         ? `[5:a]atrim=0:${STINGER_DUR},asetpts=PTS-STARTPTS,aresample=48000,` +
           `afade=t=out:st=${(STINGER_DUR - 0.25).toFixed(2)}:d=0.25,` +
@@ -445,7 +457,7 @@ sh(
       `[2:a]atrim=0:${CARD},asetpts=PTS-STARTPTS,aresample=48000,` +
       `afade=t=in:st=0:d=0.05,afade=t=out:st=${(CARD - 0.4).toFixed(2)}:d=0.4,` +
       `adelay=${Math.round((openDur + uiDur) * 1000)}|${Math.round((openDur + uiDur) * 1000)}[outroaud];` +
-      `[introaud]${sting ? '[stgaud]' : ''}[carr][outroaud]amix=inputs=${sting ? 4 : 3}:duration=longest:normalize=0,` +
+      `${v2 ? '' : '[introaud]'}${sting ? '[stgaud]' : ''}[carr][outroaud]amix=inputs=${v2 ? 2 : sting ? 4 : 3}:duration=longest:normalize=0,` +
       `loudnorm=I=-14:TP=-1.5:LRA=11,apad=whole_dur=${total}[a]" `
     : `[3:a]atrim=0:${carrierNeed},asetpts=PTS-STARTPTS,aresample=48000,` +
       `afade=t=in:st=0:d=0.01,afade=t=out:st=${(carrierNeed - 0.01).toFixed(2)}:d=0.01,` +
@@ -490,3 +502,15 @@ sh(`ffmpeg -y -loglevel error ${STAMPS.map((_, i) => `-i "${join(REELS, `_cs${i}
 
 const dur = execSync(`ffprobe -v error -show_entries format=duration -of csv=p=0 "${out}"`).toString().trim();
 console.log(`reel: ${out} · duration ${dur}s · contact sheet written (1:1 retired, MKT-39)`);
+
+/** REEL-OPEN-1: the ask. Over the board it sits in the clear band under the date ribbon (every row there is proof); after it, low; lower on the closing card. */
+async function verifyLayers(first: number) {
+  if (!webLineOn()) return null;
+  const f = (n: string) => join(REELS, `_open_${n}_${KIND}_${stamp}.png`), tier = PUBLIC ? 1 : 2;
+  const ledger = +(openDur + BOARD_SEG).toFixed(2), card = +(openDur + uiDur).toFixed(2);
+  return openLayers([
+    { path: await drawAsk(f('ask_board'), KIND, 300, tier), from: ASK_FROM, to: ledger },
+    { path: await drawAsk(f('ask'), KIND, 1462, tier, true), from: ledger, to: card },
+  ], first, 'v', total);
+}
+})().catch(e => { console.error(String(e?.message ?? e)); process.exit(1); });

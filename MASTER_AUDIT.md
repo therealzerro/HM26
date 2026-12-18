@@ -128,6 +128,12 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### REEL-OPEN-2 — CARD WORDS AND THE SAME-DAY OPENER (Ledger 12/18 2:00 PM) — BUILT 2026-12-18 on `reel-open-2` (from `main` aa43f33)
+- **Words:** no card names a price and none promises a time of day for grading. Taken out: "RECEIPTS IN THE MORNING", "RECEIPTS AT SUNUP", "VERIFIED TOMORROW MORNING" (twice), the price line of the two covered session cards and of the same-day card. The covered session cards now say "PRO SEES THESE DIGITS BEFORE THE DRAW"; the same-day card "PUBLISHED FIRST. CHECKED AFTER."; the record body "SIX SIGNALS A DAY. / GRADED ACROSS 42 STATES AND PROVINCES."; the covered board's label "COVERED UNTIL AFTER THE DRAW". Also changed, same rule: three lines written over the results screen that said "morning".
+- **Guard:** `PROMISE_WORDS` in `endcard-config.ts`; `reel:check` fails on any card, hook or record line that holds tomorrow, morning, sunup, afternoon or "$". The old check that wanted five priced cards is gone.
+- **Same-day opener (BUG):** the 12/17 cut, built after the evening results were in, opened on an Evening-board match under "TODAY'S MIDDAY DRAWS · GRADED", because the opener took the day's first featured row whatever its board. It now takes the Midday board's best match against a midday draw (`samedayOpener`), and no evening draw is held anywhere in that reel. **No Midday-board match = no reel** (before: no match on either board). This narrows MKT-69, where an All-Day match alone was enough.
+- **Left, not changed:** the "SIX SIGNALS. EVERY MORNING." picture panel (baked artwork, also shown in the app) and the same-day reel's spoken track.
+
 ### REEL-OPEN-1 — EVERY REEL OPENS ON THE PAYOFF (Ledger 12/18 7:29, 7:31, 8:25 AM ET) — BUILT on branch `reel-open-1` (on top of `caption-fix-2`), not on `main`
 - **First frame:** board reels = the six-number board at today's redaction, with "Today's six. Posted before the draw." ("Today's six." alone unless the board was stored by 8:30 AM Eastern on its day). Verify reels = the day's best match, straight before box (`hm_best_match`, written by the renderer; the public cut shows no number and no state). Record reel = the finished 30-day strip. No presenter clip, title card, stinger or chip.
 - **The ask,** from 2.5 s to the web app beat: "Free at hitmasterzk.com"; Pro reels "Your Pro is on in the app: app.hitmasterzk.com", and the sign-in line under the Pro closing card's headline. It replaces the "WEB APP OPEN" plate.

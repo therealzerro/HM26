@@ -68,7 +68,7 @@ import { execSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { bestTagArgs, provenanceArgs, STRIKE_TAG, STRAIGHT_STATE_TAG } from './reel-provenance';
-import { fetchSamedayProvenance, fmtGap, type SamedayProvenance } from './reel-sameday';
+import { fetchSamedayProvenance, fmtGap, rowBoard, samedayOpener, type SamedayProvenance } from './reel-sameday';
 import { renderSlateFrames, renderCoverLiftFrames, F_COVER, F_LIFT, type BoardLabels } from './render-verify-slate';
 import { config as loadEnv } from 'dotenv';
 loadEnv({ path: resolve('.env'), quiet: true });
@@ -295,6 +295,11 @@ function fmtET(d: Date): string {
       }
       process.exit(1);
     }
+    // REEL-OPEN-2 (Ledger 12/18 2:00 PM ET): the reel opens on the Midday board's best match, so a day without one has no reel.
+    if (sp.boards.midday.matches === 0) {
+      console.error(`ABORT (precondition 6): today's MIDDAY board has no midday match for ${dateISO} (All-Day has ${sp.boards.allday.matches}). The reel opens on the Midday board only. No reel.`);
+      process.exit(1);
+    }
     prov = sp;
     const b = prov.boards;
     console.log(
@@ -375,7 +380,7 @@ function fmtET(d: Date): string {
     // see at all. The COMBO is the stable anchor: a 3-digit leaf ~23px tall,
     // one per row, and semantically the thing the row is about.
     const groupEnd = after[0]?.top ?? scroller.scrollHeight;
-    const rows: Array<{ top: number; height: number; straight: boolean; state: string | null; number: string; drawn: string; session: string }> = [];
+    const rows: Array<{ top: number; height: number; straight: boolean; state: string | null; number: string; drawn: string; session: string; text: string }> = [];
     const all = Array.from(document.querySelectorAll('*')) as HTMLElement[];
     // 2026-12-16: the screen is the web app's. A row and its kind are marked (data-tr-row, data-tr-number); its digits are three tiles.
     const marked = all.filter(d => d.dataset.trRow);
@@ -394,7 +399,7 @@ function fmtET(d: Date): string {
       rows.push({ top, height: r.height, straight: target.dataset.trRow === 'straight', state: stateM ? stateM[1] : null,
         // REEL-OPEN-1: what the opening tile shows, read before any public sweep.
         number: (target.querySelector('[data-tr-number]')?.getAttribute('data-tr-number') ?? '').replace(/\D/g, ''),
-        drawn: rowText.match(/Drew (\d{3})/)?.[1] ?? '', session: rowText.match(/Drew \d{3} in \S+ (midday|evening)/)?.[1] ?? '' });
+        drawn: rowText.match(/Drew (\d{3})/)?.[1] ?? '', session: rowText.match(/Drew \d{3} in \S+ (midday|evening)/)?.[1] ?? '', text: rowText });
     }
     rows.sort((a, b) => a.top - b.top);
     return {
@@ -455,7 +460,7 @@ function fmtET(d: Date): string {
       setCell(sLab, jx || '42', 'JURISDICTIONS');
       setCell(bLab, '42', 'STATES + PROVINCES');
       setCell(dLab, '6', 'SIGNALS DAILY');
-      if (sub) sub.textContent = 'GRADED IN PUBLIC · EVERY MORNING';
+      if (sub) sub.textContent = 'GRADED IN PUBLIC';
       // 2a. ELEMENT-level pass for the attribution line FIRST: "Drew {digits}
       // in {state} {session}" renders as SEVERAL text nodes inside one leaf
       // (each interpolation is its own node — the MKT-30 appended-node
@@ -534,7 +539,7 @@ function fmtET(d: Date): string {
       pub: fmtET(prov.publishedAt), grd: fmtET(prov.gradedAt),
       gap: fmtGap(prov.gradedAt.getTime() - prov.publishedAt.getTime()),
       // MKT-69: the count is BOTH boards' midday-session rows; sub-line says so.
-      n: String(prov.matches), sub: 'BOTH BOARDS POSTED THIS MORNING · GRADED AGAINST TODAY\'S MIDDAY DRAWS',
+      n: String(prov.matches), sub: 'BOTH BOARDS PUBLISHED FIRST · GRADED AGAINST TODAY\'S MIDDAY DRAWS',
     };
     const missing = await page.evaluate(`(() => {
       const leaves = Array.from(document.querySelectorAll('*'))
@@ -567,7 +572,7 @@ function fmtET(d: Date): string {
 
   const L = layout as {
     scrollHeight: number; clientHeight: number; yTop: number; nextTop: number; rowCount: number;
-    rows: Array<{ top: number; height: number; straight: boolean; state: string | null; number: string; drawn: string; session: string }>;
+    rows: Array<{ top: number; height: number; straight: boolean; state: string | null; number: string; drawn: string; session: string; text: string }>;
   };
 
   const setScroll = (px: number) =>
@@ -612,8 +617,10 @@ function fmtET(d: Date): string {
   // MKT-27: choose the featured rows — straights first, then the earliest boxes,
   // and always in document order once chosen so the camera never travels
   // backwards up the ledger (which reads as a mistake, not a beat).
-  const straights = L.rows.filter(r => r.straight);
-  const boxes = L.rows.filter(r => !r.straight);
+  // REEL-OPEN-2: the same-day reel is about the midday draws, so a row an evening draw matched is never held on it (an archive build has them).
+  const usable = MIDDAY ? L.rows.filter(r => r.session === 'midday') : L.rows;
+  const straights = usable.filter(r => r.straight);
+  const boxes = usable.filter(r => !r.straight);
   const featured = [...straights, ...boxes]
     .slice(0, MAX_FEATURED)
     .sort((a, b) => a.top - b.top);
@@ -706,7 +713,12 @@ function fmtET(d: Date): string {
     : 'straight stamp (MKT-86): first hold is a STRAIGHT but its state could not be read from the row — no stamp tag');
 
   // REEL-OPEN-1: the day's best match, for the first frame.
-  const b0 = featured[0];
+  // REEL-OPEN-2: on the same-day reel it comes from the Midday board only.
+  const b0 = MIDDAY ? samedayOpener(L.rows.map(r => ({ ...r, board: rowBoard(r.text) }))) : featured[0];
+  if (MIDDAY && !b0) {
+    console.error(`ABORT (precondition 6): no on-time match of today's MIDDAY board against a midday draw can be read from the results screen for ${dateISO}. No reel.`);
+    await browser.close(); process.exit(1);
+  }
   const best = b0 ? { straight: b0.straight, number: b0.number, drawn: b0.drawn, state: b0.state ?? undefined, session: b0.session } : null;
 
   const shoot = async (f: number, scroll: number, k: number) => {
@@ -751,7 +763,7 @@ function fmtET(d: Date): string {
     // ribbon band (clear y 0-300). Copy PROVISIONAL (content agent pass).
     const alldayLabels: BoardLabels = {
       eyebrow: `POSTED ${fmtET(prov.boards.allday.postedAt)} · GRADED ${grd}`,
-      sub: 'ALL-DAY · SIX SIGNALS · POSTED IN FULL THIS MORNING',
+      sub: 'ALL-DAY · SIX SIGNALS · POSTED IN FULL TODAY',
     };
     const landedA = await renderSlateFrames(WORK, fname, midEnd, F_SLATE, dateISO, 'allday', false, alldayLabels);
     landedAllday = landedA;

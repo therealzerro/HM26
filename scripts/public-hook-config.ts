@@ -109,7 +109,7 @@ export const CTA_PT2_LAST_WORD: Record<string, CtaVoiceFile> =
 /** Hook-card copy, DELIVERED tier 2 (content agent, 2026-09-09). Linted at
  *  tier 2 fail-closed by the renderer. */
 export const CTA_HOOK_COPY = {
-  eyebrow: 'COVERED UNTIL TOMORROW',
+  eyebrow: 'COVERED UNTIL AFTER THE DRAW',
   big: ['PRO IS READING', 'THESE DIGITS NOW'] as const,
   sub: 'BEFORE THE DRAW · 42 STATES & PROVINCES',
 };

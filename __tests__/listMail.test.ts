@@ -4,14 +4,14 @@ import { join } from 'path';
 import { buildMail, MAIL1, MAIL_ADULT_LINE, type MailId } from '../lib/mail1';
 import { MAIL1_ON, triggersAfterHandoff, triggersAfterImport } from '../lib/mail1Plan';
 import {
-  compose, consentKind, ctxFor, DOORS, footRefusal, keyReminder, lateRefusal, LIST_KEY_EXPIRES, LIST_SENDER, LIVE_FEATURES, mayMail, morningET,
+  compose, consentKind, ctxFor, DOORS, footRefusal, keyReminder, lateRefusal, LIST_KEY_EXPIRES, LIST_SENDER, LIVE_FEATURES, mayMail,
   planFromData, sendBody, testPerson, TEST_KINDS, toRecipient, type Links, type Person, type RunData,
 } from '../lib/listMail';
 import { LIST_MAIL_HOST, REPLY_TO, SIGN_IN_SENDER } from '../constants/mail';
 import { CONSENTS } from '../supabase/functions/_shared/webLead';
 import { goLink, goTarget, leadLink, leadToken, readSetting, settingsLink, settingsPage, SETTINGS_COPY, TEST_TOKEN } from '../supabase/functions/_shared/leadLink';
 import { lintWords } from '../join/lint';
-import { sampleCtx } from '../scripts/mail1-sample';
+import { sampleCtx, sampleScores } from '../scripts/mail1-sample';
 import { bundle, GEN } from '../scripts/build-list-mail';
 import { sampleApi } from '../console/sample';
 import { COPY } from '../console/copy';
@@ -33,6 +33,7 @@ const data = (over: Partial<RunData> = {}): RunData => ({
   today: '2026-12-18', sent_today: 0, pro_week_open: true, board: ['418', '905', '273', '660', '137', '582'], board_before: true,
   yesterday: ['274', '016', '583', '729', '340', '891'].map((n, i) => ({ n, match: i === 0 ? { j: 'FL', session: 'midday', exact: true } : null })),
   midday_board: ['061', '447', '928', '305', '712', '859'], evening_board: ['230', '674', '519', '088', '946', '127'],
+  tiles: { allday: sampleScores(['418', '905', '273', '660', '137', '582']), cover: sampleScores(['418', '905', '273', '660', '137', '582']), midday: sampleScores(['061', '447', '928', '305', '712', '859']), evening: sampleScores(['230', '674', '519', '088', '946', '127']) },
   pro_at: '2026-12-18T13:20:00Z', middays: { FL: { number: '471', date: '2026-12-17' } }, people: [person()], ...over,
 });
 const ON = { ...MAIL1_ON, L: true, F1: true, W: true, B: true };
@@ -109,8 +110,8 @@ describe('MAIL-2: the email itself', () => {
   });
   it('a lead sees one number of today\'s board; a link never holds the address; every door goes through the person\'s own link', () => {
     const l = links(); const made = compose(person(), 'L1', data(), l, POSTAL); if (!('mail' in made)) throw new Error(made.refusal);
-    expect(made.mail.text).toContain("Today's board: 418 and five covered");
-    for (const n of ['905', '273', '660', '137', '582']) expect(made.mail.html).not.toContain(n);
+    expect(made.mail.text).toContain('1st: 418, ZK6 score 94');
+    for (const n of ['905', '273', '660', '137', '582']) expect(made.mail.html + made.mail.text).not.toMatch(new RegExp(`(^|[^0-9#])${n}([^0-9]|$)|${n.split('').join(' ')}`));
     expect(made.mail.html + made.mail.text).not.toContain('reader@example.com');
     const hrefs = [...made.mail.html.matchAll(/href="([^"]+)"/g)].map(x => x[1].replace(/&amp;/g, '&'));
     expect(hrefs.length).toBeGreaterThan(4);
@@ -124,13 +125,14 @@ describe('MAIL-2: the email itself', () => {
     const m = buildMail('L1', sampleCtx());
     expect(lateRefusal(m, true)).toBeNull(); expect(lateRefusal({ ...m, text: 'Your week.' , subject: 'x', preheader: 'y' }, false)).toBeNull();
   });
-  it('the Free member email: all six, the state\'s fresh midday number in the subject, the Pro time only when it was a morning', () => {
+  it('the Free member email: all six, the state\'s fresh midday number in the subject, "open to Pro now" only when both boards are stored', () => {
     const f = person({ member: true, home: 'FL' });
     const made = compose(f, 'F1', data(), links(), POSTAL); if (!('mail' in made)) throw new Error(made.refusal);
-    expect(made.mail.subject).toBe("FL: 471 midday. Today's six inside.");
-    expect(made.mail.text).toContain('418  905  273  660  137  582'); expect(made.mail.text).toContain('opened to Pro at 8:20 AM this morning');
-    expect(morningET('2026-12-18T19:20:00Z')).toBeUndefined(); expect(morningET(null)).toBeUndefined();
-    expect(compose(f, 'F1', data({ pro_at: '2026-12-18T19:20:00Z' }), links(), POSTAL)).toEqual({ refusal: 'the time the board went up to Pro is required' });
+    expect(made.mail.subject).toBe("FL: 471 midday. Today's six, scored and ranked.");
+    for (const n of data().board!) expect(made.mail.text).toContain(`: ${n}, ZK6 score`); expect(made.mail.text).toContain('Midday and Evening are open to Pro now.');
+    for (const over of [{ pro_at: null }, { evening_board: null }]) { const x = compose(f, 'F1', data(over), links(), POSTAL); if (!('mail' in x)) throw new Error(x.refusal); expect(x.mail.text).not.toContain('open to Pro now'); }
+    expect(ctxFor(f, data(), links(), POSTAL).scores).toEqual({ allday: data().tiles!.allday });   // nor do their scores
+    expect(compose(f, 'F1', data({ tiles: null }), links(), POSTAL)).toEqual({ refusal: "the scores of today's board are required" });
     expect(ctxFor(f, data(), links(), POSTAL).three).toBeUndefined();   // Midday and Evening never ride in a Free member's email
     expect(ctxFor(person({ member: true, pro: true }), data(), links(), POSTAL).three?.midday).toEqual(data().midday_board);
   });

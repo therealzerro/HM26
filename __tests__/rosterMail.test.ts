@@ -43,11 +43,12 @@ it('the email: the name or "Hi there,", the whole foot, no price, and the steps 
   const L = { unsubscribe: 'https://x.example/u?t=R.1', settings: 'https://x.example/u?t=R.1&p=settings', go: (d: string) => 'https://x.example/u?t=R.1&go=' + d };
   const m = composePress('R1', { name: 'ann Lee', week: false }, '2026-12-18', L, POSTAL); if (!('mail' in m)) throw new Error(m.refusal);
   expect(m.mail.subject).toBe('Your HitMaster Pro now works in the app'); expect(m.mail.text).toContain('Hi Ann,'); expect(m.mail.html).toContain('go=signIn');
-  for (const s of ['Every board graded', 'It stays on Facebook.', POSTAL, '18 and over.', 'Unsubscribe', 'Choose your state and it comes first.']) expect(m.mail.text).toContain(s);
+  for (const s of ['Every board graded', 'It stays on Facebook.', POSTAL, '18 and over.', 'Unsubscribe', 'Choose yours and it comes first', 'When boards show up. In the Facebook group: When it is posted. In the app with your Pro: The moment it is stored.']) expect(m.mail.text).toContain(s);
   expect(m.mail.text).not.toMatch(/\$|daily|every morning|where to play|overdue|likel|"\s*\{first/i);
-  expect(m.mail.text.indexOf('If you see Free')).toBeGreaterThan(m.mail.text.indexOf('Open the app:'));
+  expect(m.mail.text.indexOf('If you see Free')).toBeGreaterThan(m.mail.text.lastIndexOf('Open my Pro:')); expect(m.mail.text.split('Open my Pro:')).toHaveLength(3);
   for (const [a, b] of [['Zoë Q', 'Zoë'], ["D'Angelo X", "D'Angelo"], ['B.', null], ['', null], [null, null], ['x@y.com', null], ['The Shop', null], ['<b>', null]] as const) expect(firstName(a)).toBe(b);
   expect('refusal' in composePress('R1', { name: 'Ann', week: false }, '2026-12-18', L, '')).toBe(true);
+  for (const id of ['R1', 'R2'] as const) { const x = composePress(id, { name: null, week: true }, '2026-12-18', L, POSTAL); if (!('mail' in x)) throw new Error(x.refusal); expect(x.mail.html).not.toMatch(/Free group|Pro room/); expect(x.mail.html.match(/class="btn"/g)).toHaveLength(2); expect(x.mail.html).toContain('.ink a.btn{color:#15132E !important}'); }
 });
 it('only the operator, with the code: the Admin key cannot start it', async () => {
   for (const h of [{ 'X-Admin-Key': ENV.ADMIN_OPS_KEY }, { Authorization: 'Bearer anon' }]) for (const action of ['press_send', 'press_test', 'press_reset']) expect((await post({ kind: 'R1', action, expect: 5 }, h as any)).error).toBe('sign in first');
@@ -101,8 +102,8 @@ it('the sign-in page takes the token off its address first and never replaces wh
 it('R2: no name, the free-week line only for a person who can still start it, its own words on the stop page', async () => {
   const L = { unsubscribe: 'https://x.example/u?t=R.1', settings: 'https://x.example/u?t=R.1&p=settings', go: (d: string) => 'https://x.example/u?t=R.1&go=' + d };
   const text = (week: boolean) => { const m = composePress('R2', { name: 'Ann', week }, '2026-12-18', L, POSTAL); if (!('mail' in m)) throw new Error(m.refusal); return m.mail.subject + '\n' + m.mail.text; };
-  expect(text(true)).toContain('7 days of Pro free. No card. Ends by itself.'); expect(text(false)).not.toMatch(/Pro free|No card/);
-  for (const s of ['Finish signing in to HitMaster', 'Hi there,', "didn't get used", 'Sign me in:', 'Unsubscribe', '18 and over.', POSTAL]) expect(text(false)).toContain(s);
+  expect(text(true)).toContain('Then start 7 days of Pro free: Midday and Evening before the draws, all 18 signals. No card. Ends by itself.'); expect(text(false)).not.toMatch(/Pro free|No card/);
+  for (const s of ['Finish signing in to HitMaster', 'Your board is waiting', "didn't get used", 'Send my sign-in link:', 'Check Promotions or Spam', 'Unsubscribe', '18 and over.', POSTAL]) expect(text(false)).toContain(s);
   expect(text(true)).not.toMatch(/§|\$|Ann/); expect('refusal' in composePress('L1', { name: null, week: false }, '2026-12-18', L, POSTAL)).toBe(true);
   rpcs.press_mail_people = a => (a.p_mail === 'R2' ? [{ who: 'u', email: 'late@example.com', name: null, stand: 'go', week: true }, { who: 'v', email: 'used@example.com', name: null, stand: 'go', week: false }] : []);
   expect(await post({ action: 'press_send', kind: 'R2', expect: 5 })).toMatchObject({ sent: 2 });

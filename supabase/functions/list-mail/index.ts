@@ -64,6 +64,8 @@ async function send(body: unknown): Promise<{ ok: boolean; id: string }> {
 
 const rosterLinks = async (send: number) => { const t = await rosterToken(send, LINK_SECRET); return { unsubscribe: leadLink(LINK_BASE, t), settings: settingsLink(LINK_BASE, t), go: (door: string) => goLink(LINK_BASE, t, door) }; };
 interface PressRow { who: string; email: string; name: string | null; stand: string; week: boolean }
+/** MAIL-DESIGN-1: today's boards with each number's score and four measures. Null until its migration is applied: board emails then refuse, R1 and R2 go without the tiles. */
+const tilesFor = async (day: string) => { const r = await rpc<Record<string, unknown>>('list_mail_tiles', { p_day: day }); return (r.ok ? r.data : null) as never; };
 const linksFor = async (lead: number | null) => {
   const token = lead === null ? TEST_TOKEN : await leadToken(lead, LINK_SECRET);
   return { unsubscribe: leadLink(LINK_BASE, token), settings: settingsLink(LINK_BASE, token), go: (door: string) => goLink(LINK_BASE, token, door) };
@@ -117,7 +119,7 @@ Deno.serve(async (req: Request) => {
     const data = await rpc<Record<string, unknown>>('list_mail_run_data', { p_day: day });
     if (!data.ok) return json(502, { error: 'try again' });
     const links = await linksFor(null);
-    const made = compose(testPerson(self.data, body.kind), body.kind, data.data, links, POSTAL);
+    const made = compose(testPerson(self.data, body.kind), body.kind, { ...data.data, tiles: await tilesFor(day) }, links, POSTAL);
     if ('refusal' in made) return json(200, { sent: false, why: made.refusal });
     const claim = await rpc<string>('list_mail_claim', { p_lead: null, p_mail: body.kind, p_day: day, p_trigger: 'test' });
     if (!claim.ok || !String(claim.data).startsWith('ok:')) return json(200, { sent: false, why: claim.ok ? (claim.data === 'cap' ? 'the day\'s 200 are used' : String(claim.data)) : 'try again' });
@@ -138,7 +140,7 @@ Deno.serve(async (req: Request) => {
     if (body.action === 'press_test') {
       const links = await linksFor(null);
       const win = await rpc<{ open?: boolean }>('pro_week_window', {});
-      const made = composePress(kind, { name: null, week: win.ok && win.data?.open === true }, day, links, POSTAL);
+      const made = composePress(kind, { name: null, week: win.ok && win.data?.open === true }, day, links, POSTAL, await tilesFor(day));
       if ('refusal' in made) return json(200, { sent: false, why: made.refusal });
       const claim = await rpc<string>('list_mail_claim', { p_lead: null, p_mail: kind, p_day: day, p_trigger: 'test' });
       if (!claim.ok || !String(claim.data).startsWith('ok:')) return json(200, { sent: false, why: claim.ok ? (claim.data === 'cap' ? 'the day\'s 200 are used' : String(claim.data)) : 'try again' });
@@ -160,7 +162,7 @@ Deno.serve(async (req: Request) => {
     const go = (people.data ?? []).filter(p => p.stand === 'go').slice(0, expect);   // never more than the number confirmed
     let sent = 0, failed = 0, stopped = false; const why: Record<string, number> = {};
     const note = (w: string) => { why[w] = (why[w] ?? 0) + 1; };
-    const began = Date.now();
+    const began = Date.now(), tiles = await tilesFor(day);
     for (const p of go) {
       if (Date.now() - began > 110_000) { note('out of time: press again for the rest'); continue; }   // nothing is claimed for these
       const claim = await rpc<string>('press_mail_claim', { p_mail: kind, p_who: p.who, p_day: day });
@@ -169,7 +171,7 @@ Deno.serve(async (req: Request) => {
       if (!c.startsWith('ok:')) { note(c === 'two' ? 'two emails already today' : c === 'no' ? 'signed in, stopped or at a limit since the list was read' : c); continue; }
       const id = Number(c.slice(3));
       const links = await rosterLinks(id);
-      const made = composePress(kind, p, day, links, POSTAL);
+      const made = composePress(kind, p, day, links, POSTAL, tiles);
       if ('refusal' in made) { await rpc('list_mail_done', { p_id: id, p_ok: false, p_provider: 'not built' }); failed++; note(made.refusal); continue; }
       const out = await send(sendBody(made.mail, p.email, links, POSTAL, 'press'));
       await rpc('list_mail_done', { p_id: id, p_ok: out.ok, p_provider: out.id });
@@ -189,6 +191,7 @@ Deno.serve(async (req: Request) => {
     if (!sw.ok || sw.data !== true) return json(200, { sent: 0, stopped: false, report: ['The list mail switch is off. Nothing was sent.'] });
     const data = await rpc<Record<string, unknown>>('list_mail_run_data', { p_day: asked });
     if (!data.ok) return json(502, { error: 'try again' });
+    data.data.tiles = await tilesFor(asked);
     const plan = planFromData(body.trigger, asked, data.data, MAIL1_ON);
     if (plan.stopped) return json(200, { sent: 0, failed: 0, stopped: false, why: {}, report: plan.report });   // not today, or the Sunday mail on another day
     let sent = 0, failed = 0, stopped = false;   // the cap: the database decides, under a lock

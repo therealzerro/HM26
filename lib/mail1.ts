@@ -9,8 +9,7 @@
  */
 import { PRO_PRICE_DISPLAY, PRO_PRICE_USD } from '../constants/proOffer';
 import { SEARCH_SITE_HOST } from '../constants/searchSite';
-import { MEMBER_COPY } from '../constants/memberCopy';
-import { accountsFor, publicAccounts } from '../constants/social';
+import { accountsFor, FREE_GROUP_URL, publicAccounts } from '../constants/social';
 import { LIST_MAIL_HOST, isListSender } from '../constants/mail';
 import { LADDER, PRO_LADDER_LINES } from '../constants/ladder';
 
@@ -22,6 +21,8 @@ export type Door = 'signIn' | 'app' | 'proSheet' | 'record' | 'freeGroup' | 'pro
 
 /** One stamped number of a graded board. */
 export interface Stamped { n: string; match: null | { state: string; draw: string; exact: boolean } }
+/** MAIL-DESIGN-1: what the app's Slates card shows beside one number: the ZK6 score and the four measures, each 0 to 100. `n` is the number it belongs to. */
+export interface Scored { n: string; score: number; b: number; p: number; c: number; d: number }
 export interface WeekRow { day: string; boards: number; matches: { state: string; draw: string; n: string; exact: boolean }[] }
 
 export interface MailCtx {
@@ -31,14 +32,16 @@ export interface MailCtx {
   state?: string | null;
   /** Today's All-Day board in posted order, and whether its day is fully graded. */
   today?: { numbers: string[]; graded: boolean };
+  /** The scores of today's boards, in posted order. A tile is never drawn without its own number's score. `cover` = the stored All-Day board, for R1, where every number is covered. */
+  scores?: { allday?: Scored[]; midday?: Scored[]; evening?: Scored[]; cover?: Scored[] };
   /** Yesterday's All-Day board, each number stamped. */
   yesterday?: Stamped[];
   /** Pro's three boards today (P1, W1). */
   three?: { allday: string[]; midday: string[]; evening: string[] };
   /** Yesterday's three, stamped (P1). */
   threeYesterday?: { allday: Stamped[]; midday: Stamped[]; evening: Stamped[] };
-  /** When Midday and Evening went up to Pro today, and when the Midday board opened to Free, as shown on the board ("8:30 AM"). */
-  proAt?: string; freeAt?: string;
+  /** Midday and Evening are both stored, so "open to Pro now" is true. The line is left out otherwise. */
+  proOpen?: boolean;
   /** Today's Midday board (B1). */
   middayToday?: string[];
   /** CTA-2 item 7: the reader's state's latest midday number, for the daily subject. Left out when the state has none on file. */
@@ -75,7 +78,9 @@ export const COPY_CHANGES = [
   { id: 'R1', was: "Every state's results in one place, your state first.", now: "Every state's results in one place. Choose your state and it comes first.", why: 'True only once the member has chosen a state; someone who never signed in has none.' },
   { id: 'W3, W5', was: 'Day 3 of 7: … / Day 5 of 7: …', now: 'Your Pro week: …', why: 'PRO-WEEK-1 (12/16 10:18 PM): dates, never a countdown.' },
   { id: 'W7', was: 'Your Pro week ends tonight', now: 'Your Pro week ends tomorrow', why: 'The built week ends 7 x 24 h after first sign-in (PRO2 Phase 0 Q2 open); W7 goes the day before the end date, the same day as the app\'s card.' },
-  { id: 'F1, B1', was: '8:30 / 8:30 this morning', now: '{proAt}, the time on the board', why: 'A fixed time is untrue on a late day. The time comes from the board.' },
+  { id: 'F1, B1', was: 'opened to Pro at 8:30 this morning', now: 'no clock time', why: 'MAIL-DESIGN-1 (Ledger 12/18 2:40 PM), item 4.' },
+  { id: 'L7, W7, W8', was: 'the All-Day six each morning', now: 'the All-Day six', why: 'R-C: no promise of a time of day.' },
+  { id: 'L6, P2', was: 'match or no match / No match.', now: 'a match is named, a miss carries no words', why: 'MAIL-DESIGN-1, item 3.' },
   { id: 'L5, L7', was: 'Your first week is Pro. No card.', now: 'sent / shown only while the offer window is open', why: 'True only while PRO-WEEK-1\'s window is open.' },
   { id: 'L4, B2, B3, B4, B5, W1, W3, W5', was: 'as written', now: 'built, but refuse to build until their PRO2 tool is live', why: 'Tracking, search across states, six states and history tools are not built yet (PRO2 Phase 0).' },
   { id: 'L3', was: 'Pick a state. / Pick your state', now: 'Choose a state. / Choose your state', why: 'The site word list bans "pick" (it reads as "daily picks").' },
@@ -89,13 +94,18 @@ type Block =
   | { k: 'three' } | { k: 'threeYesterday' }
   | { k: 'midday' }
   | { k: 'p'; t: string }                   // a paragraph (tokens allowed)
+  | { k: 'h'; t: string }                   // a small heading
   | { k: 'list'; items: string[] }
   | { k: 'steps' }                          // "{n} of 5 done" + the open steps as links
   | { k: 'week' } | { k: 'theirs' }
   | { k: 'result' }                         // the state's latest midday number, with its date
   | { k: 'did' }                            // what the member did this week, first in every B mail
   | { k: 'drawn' }                          // N1: the draw of a tracked number
-  | { k: 'paused' };                        // B mail's first line when {paused} > 0
+  | { k: 'paused' }                         // B mail's first line when {paused} > 0
+  | { k: 'button'; note?: string }          // the email's one button, high in the email; it stands again at the end
+  | { k: 'covered' }                        // R1: today's All-Day six, every number covered, with its heading and one line. Left out when no board is stored
+  | { k: 'teaser' }                         // R2: one number open, five covered. Left out when no board is public yet
+  | { k: 'table'; head: [string, string]; rows: [string, string, string][] };
 interface Def {
   id: MailId; group: MailGroup; subject: string; pre: string; h1?: string; blocks: Block[];
   button: [string, Door]; /** Lines under the button. */ after?: readonly string[]; second?: [string, Door]; needs?: MailFeature[]; proWeekOnly?: true; stateFallback?: { subject?: string; button?: string };
@@ -103,47 +113,46 @@ interface Def {
   daily?: string;
 }
 
-const LEAD_SECOND: [string, Door] = ['Prefer Facebook? Join the Free group.', 'freeGroup'];
 const B_DOORS = { button: ['See Pro', 'proSheet'] as [string, Door], second: ['Subscribe on Facebook', 'proFacebook'] as [string, Door] };
 const DRAWN_LINE = 'This shows what was drawn. It does not show what will be drawn.';
 
 export const MAIL1: readonly Def[] = [
   // GROUP L: gave an email, no account.
-  { id: 'L1', group: 'L', subject: "Today's board is up. One number is open.", pre: 'The other five open when you log in. Free.',
-    blocks: [{ k: 'lead' }, { k: 'p', t: 'Six signals, posted before the draw. You are looking at one. Log in and the cover comes off the rest.' }, { k: 'p', t: 'No card.' }],
-    button: ["Open today's six", 'signIn'], second: LEAD_SECOND },
+  { id: 'L1', group: 'L', subject: "Today's six are scored. One is open.", pre: 'The other five open when you log in. Free.',
+    blocks: [{ k: 'lead' }, { k: 'p', t: 'Six signals, posted before the draw. You are looking at one. Log in and the cover comes off the rest.' }, { k: 'p', t: '§PROWEEK 7 days of Pro free. No card. Ends by itself.' }],
+    button: ["Open today's six", 'signIn'] },
   { id: 'L2', group: 'L', subject: "Yesterday's board, graded in the open", pre: 'Every match and every miss. Nothing edited.',
-    blocks: [{ k: 'yesterday' }, { k: 'p', t: "We post first. We grade after. Today's board is up now, and one number is open:" }, { k: 'lead' }],
-    button: ["Open today's six", 'signIn'], second: LEAD_SECOND },
+    blocks: [{ k: 'h', t: "Yesterday's six, put to the test" }, { k: 'yesterday' }, { k: 'p', t: "We post first. We grade after. Today's board is up now, and one number is open:" }, { k: 'lead' }],
+    button: ["Open today's six", 'signIn'] },
   { id: 'L3', group: 'L', subject: '{state} results, the way you already read them', pre: 'Midday and Evening, by date. Free in the web app.',
     stateFallback: { subject: "Your state's results, the way you already read them", button: 'Choose your state' },
     blocks: [{ k: 'lead' }, { k: 'p', t: 'Choose a state. See each draw as a block. Go back by date. Trace any number across every state.' }],
-    button: ['Open {state}', 'signIn'], second: LEAD_SECOND },
+    button: ['Open {state}', 'signIn'] },
   { id: 'L4', group: 'L', subject: 'Give us three numbers', pre: 'We check every draw for them. You just look.', needs: ['tracking'],
     blocks: [{ k: 'lead' }, { k: 'p', t: 'Save the numbers you follow. Each time one is drawn in your state, it is waiting for you when you log in. Three numbers free.' }, { k: 'p', t: DRAWN_LINE }],
-    button: ['Track my numbers', 'signIn'], second: LEAD_SECOND },
+    button: ['Track my numbers', 'signIn'] },
   { id: 'L5', group: 'L', subject: 'Your first week is Pro. No card.', pre: 'All three boards, before the draw, for seven days.', proWeekOnly: true,
     blocks: [{ k: 'lead' }, { k: 'p', t: 'Log in once and your Pro week starts: three boards a day, every state, full history. On day eight you keep the free side. Nothing to cancel.' }],
-    button: ['Start my Pro week', 'signIn'], second: LEAD_SECOND },
+    button: ['Start my Pro week', 'signIn'] },
   { id: 'L6', group: 'L', subject: 'How a board gets graded', pre: 'Posted before the draw. Checked after. On the record.',
-    blocks: [{ k: 'list', items: ['1. Six signals are posted each day.', '2. After each draw, every number is checked against what was drawn.', '3. Each number is stamped match or no match, and the stamp stays on the record.'] }, { k: 'p', t: "Today's board:" }, { k: 'lead' }],
-    button: ['See it for yourself', 'signIn'], second: LEAD_SECOND },
+    blocks: [{ k: 'list', items: ['1. Six signals are posted each day.', '2. After each draw, every number is checked against what was drawn.', '3. A match is stamped with its state and draw. Every number stays on the record, matched or missed.'] }, { k: 'p', t: "Today's board:" }, { k: 'lead' }],
+    button: ['See it for yourself', 'signIn'] },
   { id: 'L7', group: 'L', subject: 'You asked for the board. Here is all of it.', pre: 'Free and Pro, side by side.',
-    blocks: [{ k: 'lead' }, { k: 'p', t: 'FREE: the All-Day six each morning, results for your state, three tracked numbers, the last 7 days of your own log.' }, { k: 'p', t: `PRO, {price}: your whole log, up to ${LADDER.trackedPro} tracked numbers in any state, search in every state with the full history, and all three boards before the draw.` }, { k: 'p', t: '§PROWEEK Your first week is Pro. No card.' }],
-    button: ['Log in free', 'signIn'], second: LEAD_SECOND },
+    blocks: [{ k: 'lead' }, { k: 'p', t: 'FREE: the All-Day six, results for your state, three tracked numbers, the last 7 days of your own log.' }, { k: 'p', t: `PRO, {price}: your whole log, up to ${LADDER.trackedPro} tracked numbers in any state, search in every state with the full history, and all three boards before the draw.` }, { k: 'p', t: '§PROWEEK Your first week is Pro. No card.' }],
+    button: ['Log in free', 'signIn'] },
   // After the first seven (CTA-2 item 7): Tuesday and Friday. "Today's board is up", not "six inside": a lead's mail shows one of the six.
-  { id: 'D1', group: 'L', subject: "Today's board is up. One number is open.", pre: 'The other five open when you log in. Free.', daily: "{ST}: {midday} midday. Today's board is up.",
-    blocks: [{ k: 'result' }, { k: 'lead' }], button: ["Open today's six", 'signIn'], second: LEAD_SECOND },
+  { id: 'D1', group: 'L', subject: "Today's six are scored. One is open.", pre: 'The other five open when you log in. Free.', daily: "{ST}: {midday} midday. Today's six are scored.",
+    blocks: [{ k: 'result' }, { k: 'lead' }, { k: 'p', t: '§PROWEEK 7 days of Pro free. No card. Ends by itself.' }], button: ["Open today's six", 'signIn'] },
   // GROUP F: Free members.
-  { id: 'F1', group: 'F', subject: 'All-Day board, {weekday} {date}', pre: 'Six signals, posted before the draw.', daily: "{ST}: {midday} midday. Today's six inside.",
-    blocks: [{ k: 'result' }, { k: 'today' }, { k: 'p', t: "Yesterday's six:" }, { k: 'yesterday' }, { k: 'p', t: 'Midday and Evening opened to Pro at {proAt} this morning.' }],
+  { id: 'F1', group: 'F', subject: "Today's six, scored and ranked", pre: 'Six signals, posted before the draw.', daily: "{ST}: {midday} midday. Today's six, scored and ranked.",
+    blocks: [{ k: 'result' }, { k: 'today' }, { k: 'h', t: "Yesterday's six, put to the test" }, { k: 'yesterday' }, { k: 'p', t: '§PROOPEN Midday and Evening are open to Pro now.' }],
     button: ['Open the app', 'app'] },
   // CTA-2 item 7, "Tell me when my number draws", by email. Sells nothing. The subject holds no number.
   { id: 'N1', group: 'N', subject: 'A number you track was drawn', pre: 'The state, the draw and the date are inside.', needs: ['tracking'],
     blocks: [{ k: 'drawn' }, { k: 'p', t: DRAWN_LINE }], button: ['Open my numbers', 'track'] },
   // BENEFIT MAIL (Free): at most every 72 hours after the evening import, and only to a member who did something (CTA-2 item 7).
-  { id: 'B1', group: 'B', subject: 'Two boards went up this morning without you', pre: 'Pro read them at {proAt}. They opened to you later.',
-    blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'midday' }, { k: 'p', t: 'Opened to Pro at {proAt}. Opened to Free at {freeAt}. Same six signals for everyone. Pro stops waiting.' }], ...B_DOORS },
+  { id: 'B1', group: 'B', subject: 'Two boards went up without you', pre: 'Pro reads them first. They opened to you later.',
+    blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'midday' }, { k: 'p', t: 'Pro opens it the moment it is stored. Same six signals for everyone. Pro stops waiting.' }], ...B_DOORS },
   { id: 'B2', group: 'B', subject: 'Three numbers is a start', pre: 'Pro tracks every number you follow, in every state.', needs: ['tracking'],
     blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'p', t: `{tracked} of ${LADDER.trackedFree} in use.` }, { k: 'p', t: 'With Pro, every number you follow is checked against every draw in every state, and waits for you when you log in. For example: "Drawn: Ohio Evening, Dec 14, any order."' }, { k: 'p', t: DRAWN_LINE }], ...B_DOORS },
   { id: 'B3', group: 'B', subject: 'One number. Every state. Back to April 9.', pre: 'Pro search does not stop at your state line.', needs: ['search_all'],
@@ -153,7 +162,7 @@ export const MAIL1: readonly Def[] = [
   { id: 'B5', group: 'B', subject: 'The whole calendar, yours to print', pre: 'Full history, calendar, print and download.', needs: ['history_tools'],
     blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'p', t: "Pro keeps every month back to April 9 on the calendar, with a print view and a download of a state's month. Free keeps 30 days." }, { k: 'p', t: DRAWN_LINE }], ...B_DOORS },
   { id: 'B6', group: 'B', subject: 'Pro is {price}', pre: 'About {cents} cents a day. Both doors inside.',
-    blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'list', items: PRO_LADDER_LINES.map(l => `${l}.`.replace('an alert here', 'an alert in the app')) }, { k: 'p', t: '{price}. About {cents} cents a day.' }],
+    blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'list', items: PRO_LADDER_LINES.map(l => `${l}.`.replace('an alert here', 'an alert in the app').replace('at 8:30 AM Eastern', 'the moment they are stored')) }, { k: 'p', t: '{price}. About {cents} cents a day.' }],
     button: ['Go Pro in the app', 'proSheet'], second: ['Go Pro on Facebook', 'proFacebook'] },
   // GROUP W: Pro week guide (replaces B mail while it runs).
   { id: 'W1', group: 'W', subject: 'Your Pro week started', pre: 'Seven days. No card. Here is where to begin.', needs: ['checklist', 'tracking'],
@@ -163,35 +172,46 @@ export const MAIL1: readonly Def[] = [
   { id: 'W5', group: 'W', subject: 'Your Pro week: search every state', pre: 'One number, every state, back to April 9.', needs: ['search_all'],
     blocks: [{ k: 'p', t: 'Try one now: type any three digits and see every draw of them, in every state, back to April 9.' }, { k: 'p', t: DRAWN_LINE }], button: ['Search a number', 'search'] },
   { id: 'W7', group: 'W', subject: 'Your Pro week ends tomorrow', pre: 'Nothing is deleted. Here is what pauses.',
-    blocks: [{ k: 'p', t: 'Your Pro week ends {endDate}. What stays: the All-Day six each morning, results for your state, three tracked numbers.' }, { k: 'p', t: 'What pauses: Midday and Evening before the draw, every other state, tracked numbers past three ({tracked} in use).' }, { k: 'p', t: 'Pro is {price}.' }],
+    blocks: [{ k: 'p', t: 'Your Pro week ends {endDate}. What stays: the All-Day six, results for your state, three tracked numbers.' }, { k: 'p', t: 'What pauses: Midday and Evening before the draw, every other state, tracked numbers past three ({tracked} in use).' }, { k: 'p', t: 'Pro is {price}.' }],
     button: ['Keep Pro', 'proSheet'], second: ['Keep Pro on Facebook', 'proFacebook'] },
   { id: 'W8', group: 'W', subject: 'Your Pro week ended. Your work is safe.', pre: '{paused} tracked numbers are paused, not gone.',
-    blocks: [{ k: 'p', t: 'What stays: the All-Day six each morning, results for your state, three tracked numbers.' }, { k: 'p', t: 'What is paused: Midday and Evening before the draw, every other state, {paused} tracked numbers.' }],
+    blocks: [{ k: 'p', t: 'What stays: the All-Day six, results for your state, three tracked numbers.' }, { k: 'p', t: 'What is paused: Midday and Evening before the draw, every other state, {paused} tracked numbers.' }],
     button: ['Keep Pro', 'proSheet'], second: ['Keep Pro on Facebook', 'proFacebook'] },
   // GROUP P: Pro members. No selling in either.
-  { id: 'P1', group: 'P', subject: "Today's three boards, {weekday} {date}", pre: 'All-Day, Midday and Evening. Before the draw.',
-    blocks: [{ k: 'three' }, { k: 'p', t: "Yesterday's three:" }, { k: 'threeYesterday' }], button: ['Open the app', 'app'] },
+  { id: 'P1', group: 'P', subject: "Today's 18, scored and ranked", pre: 'All-Day, Midday and Evening. Before the draw.',
+    blocks: [{ k: 'three' }, { k: 'h', t: "Yesterday's 18, put to the test" }, { k: 'threeYesterday' }], button: ['Open the app', 'app'] },
   { id: 'P2', group: 'P', subject: 'Your week on the record', pre: 'Seven days. Every board. Every match and miss.',
     blocks: [{ k: 'week' }, { k: 'theirs' }], button: ['Open the record', 'record'], second: ['The full public record', 'record'] },
   // GROUP R (ROSTER-MAIL-1, Ledger 12/18 12:58 PM): a Facebook Pro subscriber who has not signed in to the app. No price, no selling: they already pay.
   { id: 'R1', group: 'R', subject: 'Your HitMaster Pro now works in the app', pre: 'Sign in with the email on your Facebook subscription.',
-    blocks: [{ k: 'p', t: 'Hi {first},' }, { k: 'p', t: "You're a HitMaster Pro member through Facebook. Your Pro now opens the HitMaster web app, and it does far more than the group can." }, { k: 'p', t: 'In the app, with your Pro:' },
-      { k: 'list', items: ["Boards the moment they're stored. No waiting for a Facebook post.", 'All 18 signals across Midday, Evening and All-Day, each with its ZK6 score and the four measures behind it.',
-        "Every state's results in one place. Choose your state and it comes first.", `Track up to ${LADDER.trackedPro} numbers and see when each one is drawn.`, 'Log your own plays and see your week.',
-        'Every board graded, every match marked, every miss on the record.', "Look up any number's history."] },
-      { k: 'p', t: 'Sign in with this email address, the one on your Facebook subscription, and Pro turns on by itself.' }],
-    button: ['Open the app', 'signIn'],
+    blocks: [{ k: 'p', t: 'Hi {first},' }, { k: 'p', t: "You're a HitMaster Pro member through Facebook. Your Pro now opens the HitMaster web app, and it does far more than the group can." },
+      { k: 'button', note: 'Sign in with this email address, the one on your Facebook subscription, and Pro turns on by itself.' }, { k: 'covered' },
+      { k: 'table', head: ['In the Facebook group', 'In the app with your Pro'], rows: [
+        ['When boards show up', 'When it is posted', 'The moment it is stored'], ['Signals', 'The board image', 'All 18, each with its ZK6 score and four measures'],
+        ['Results', 'None', 'Every state in one place. Choose yours and it comes first'], ['Your numbers', 'None', `Track up to ${LADDER.trackedPro} and see when each is drawn`],
+        ['Your plays', 'None', 'Log them and see your week'], ['The record', 'In posts', 'Every board graded, every match marked'], ['Number history', 'None', 'Look up any number']] }],
+    button: ['Open my Pro', 'signIn'],
     after: ['If you see Free after you sign in, tap "I subscribed on Facebook" in your account and we\'ll match it by hand.', 'Nothing changes with your subscription. It stays on Facebook.'] },
-  // R2 (Ledger 12/18 1:10 PM): asked for a sign-in link and never signed in. The free-week line shows only while this person can still start it.
-  { id: 'R2', group: 'R', subject: 'Finish signing in to HitMaster', pre: "Here's a fresh start.",
-    blocks: [{ k: 'p', t: 'Hi there,' }, { k: 'p', t: "You asked to sign in to HitMaster, but the link didn't get used. Links can arrive late with some email providers, so here's a fresh start." },
-      { k: 'p', t: "Tap the button and we'll send a new sign-in link to this address." }, { k: 'p', t: "Inside: today's six, every state's results, and your own record." },
-      { k: 'p', t: '§PROWEEK 7 days of Pro free. No card. Ends by itself.' }],
-    button: ['Sign me in', 'signIn'] },
+  // R2 (Ledger 12/18 1:10 PM; MAIL-DESIGN-1 2:50 PM): asked for a sign-in link and never signed in. The free-week lines show only while this person can still start it.
+  { id: 'R2', group: 'R', subject: 'Finish signing in to HitMaster', pre: "Here's a fresh start.", h1: 'Your board is waiting',
+    blocks: [{ k: 'p', t: "You asked to sign in, but the link didn't get used. Links can arrive late with some email providers." },
+      { k: 'button', note: "It arrives in a minute or two. Check Promotions or Spam if you don't see it." }, { k: 'teaser' },
+      { k: 'p', t: '§PROWEEK Then start 7 days of Pro free: Midday and Evening before the draws, all 18 signals. No card. Ends by itself.' }],
+    button: ['Send my sign-in link', 'signIn'] },
 ];
 
 /** MAIL-2 (Ledger 12/17 9:50 PM): the last line of every list email's foot. */
 export const MAIL_ADULT_LINE = '18 and over.';
+/** MAIL-DESIGN-1, item 4: the standing line of every foot. No promise of when a board is graded (R-C). */
+export const MAIL_STANDING_LINE = 'Six signals a day. Graded across 42 states and provinces. Every match and every miss on the record.';
+/** Words no email may hold, checked on the finished email: a miss carries no words, and nothing promises a same-day grade. */
+export const MAIL_BANNED: readonly RegExp[] = [/\bno match\b/i, /graded the same day/i];
+/** The four measures as the app's Slates card draws them: its letters, its colours (constants/theme.ts, dark), its names (PickCard M_READ). */
+export const MEASURES = [['b', 'B', '#2BFFCC', 'Set history'], ['p', 'P', '#FF3D9A', 'Position pairs'], ['c', 'C', '#9B5BFF', 'Pairs together'], ['d', 'D', '#FFD93D', 'Draw spacing']] as const;
+export const MATCH_GREEN = '#34C759', MATCH_GOLD = '#FFD93D';
+const SCORE_KEY = 'Each number is scored on four measures, and together they make its ZK6 score.';
+const SCORE_NOTE = 'The score describes how a number sits in past draws. It does not measure how likely it is to be drawn.';
+const PLACE = ['1st', '2nd', '3rd', '4th', '5th', '6th'] as const;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const https = (u: unknown): u is string => typeof u === 'string' && /^https:\/\/[^\s]+$/.test(u);
 const WEEKDAY = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
@@ -234,9 +254,7 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
     .replace(/\{weekday\}/g, WEEKDAY(c.date)).replace(/\{date\}/g, MONDAY(c.date))
     .replace(/\{first\}/g, () => c.firstName || 'there').replace(/\{price\}/g, PRO_PRICE_DISPLAY).replace(/\{cents\}/g, String(CENTS))
     .replace(/\{tracked\}/g, String(c.tracked ?? 0)).replace(/\{paused\}/g, String(c.paused ?? 0))
-    .replace(/\{endDate\}/g, c.proWeekEnds ? `${WEEKDAY(c.proWeekEnds)}, ${MONDAY(c.proWeekEnds)}` : '')
-    .replace(/\{proAt\}/g, () => { if (!c.proAt) throw new Error(`MAIL-1 ${id}: the time the board went up to Pro is required`); return c.proAt; })
-    .replace(/\{freeAt\}/g, () => { if (!c.freeAt) throw new Error(`MAIL-1 ${id}: the time the board opened to Free is required`); return c.freeAt; });
+    .replace(/\{endDate\}/g, c.proWeekEnds ? `${WEEKDAY(c.proWeekEnds)}, ${MONDAY(c.proWeekEnds)}` : '');
 
   // "{ST}: 471 midday." is a DRAWN number, not one of ours, and only while it is fresh: yesterday's or today's.
   const mid = c.midday && /^\d{3}$/.test(c.midday.number) && c.midday.date <= c.date && (Date.parse(c.date) - Date.parse(c.midday.date)) / 86_400_000 <= 1 ? c.midday : null;
@@ -252,30 +270,62 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
   const L = (door: Door) => mailLink(c.urls[door], id);
   const text: string[] = [];
 
-  // Text tiles, never a picture. A covered tile is an empty tile.
-  const tile = (n: string | null, stamp?: string, gold?: boolean) => `<td width="33%" style="padding:4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" class="tile" style="background:#14102B;border:1px solid ${gold ? GOLD : '#3B3466'};border-radius:12px;padding:8px 2px;height:44px;${mono};font-size:28px;line-height:34px;font-weight:700;color:${n ? '#FFFFFF' : '#14102B'};">${n ? esc(n) : '&nbsp;'}${stamp ? `<div style="${font};font-size:11px;line-height:14px;font-weight:600;color:${gold ? GOLD : '#A8A3C7'};">${esc(stamp)}</div>` : ''}</td></tr></table></td>`;
-  const grid = (cells: string[], label: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" aria-label="${esc(label)}"><tr>${cells.slice(0, 3).join('')}</tr><tr>${cells.slice(3, 6).join('')}</tr></table>`;
-  const stampOf = (s: Stamped) => (s.match ? `${s.match.state} ${s.match.draw} · ${s.match.exact ? 'exact order' : 'any order'}` : 'no match');
-  const stampedGrid = (xs: Stamped[], label: string) => { text.push(label + ': ' + xs.map(s => `${s.n} (${stampOf(s)})`).join(', ')); return grid(xs.map(s => tile(s.n, stampOf(s), !!s.match)), label); };
-  const plainGrid = (xs: string[], label: string) => { text.push(label + ': ' + xs.join('  ')); return grid(xs.map(n => tile(n)), label); };
+  // Tables, inline styles and colours on the cell itself (bgcolor too): what Gmail, Outlook, Yahoo and Apple Mail all keep. Tiles are dark in both modes.
+  const T = (attrs: string, inner: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"${attrs}>${inner}</table>`;
+  const rowsOf = (cells: string[], per: number) => Array.from({ length: Math.ceil(cells.length / per) }, (_, r) => `<tr>${cells.slice(r * per, r * per + per).join('')}</tr>`).join('');
+  const bar = (letter: string, colour: string, v: number) => `<tr><td width="14" style="${mono};font-size:11px;line-height:15px;font-weight:700;color:${colour};">${letter}</td><td style="padding:0 6px 0 2px;">${T('', `<tr><td width="${v}%" bgcolor="${colour}" style="height:5px;font-size:0;line-height:0;background:${colour};">&nbsp;</td>${v < 100 ? `<td width="${100 - v}%" bgcolor="#3B3466" style="height:5px;font-size:0;line-height:0;background:#3B3466;">&nbsp;</td>` : ''}</tr>`)}</td><td width="18" align="right" style="${mono};font-size:11px;line-height:15px;font-weight:700;color:#FFFFFF;">${v}</td></tr>`;
+  /** One tile. `open` false: a lock stands where the digits would be, and the number is nowhere in the email. */
+  const tile = (x: Scored, i: number, open: boolean) => `<td width="50%" valign="top" style="padding:4px;">${T(` bgcolor="#14102B" style="background:#14102B;border:1px solid #3B3466;border-radius:12px;"`,
+    `<tr><td style="padding:9px 10px 10px;">${T('', `<tr><td style="${font};font-size:13px;line-height:16px;font-weight:700;color:#FFFFFF;">${PLACE[i]}</td><td align="right" style="${font};font-size:12px;line-height:16px;font-weight:700;color:#D9D6EE;white-space:nowrap;">ZK6 <span style="color:#FFFFFF;font-size:15px;">${x.score}</span></td></tr>`)
+    }<div style="${mono};font-size:${open ? 30 : 24}px;line-height:42px;height:42px;overflow:hidden;font-weight:700;text-align:center;color:#FFFFFF;">${open ? esc(x.n.split('').join(' ')) : '&#128274;'}</div>${T('', MEASURES.map(([k, letter, colour]) => bar(letter, colour, x[k])).join(''))}</td></tr>`)}</td>`;
+  const measured = (x: Scored) => MEASURES.map(([k, letter]) => `${letter} ${x[k]}`).join(' ');
+  const board = (xs: Scored[], label: string, open: number, key = true) => {
+    text.push(`${label}:`, ...xs.map((x, i) => `${PLACE[i]}: ${i < open ? x.n : 'covered'}, ZK6 score ${x.score} (${measured(x)})`)); if (key) text.push(MEASURES.map(m => `${m[1]} ${m[3]}`).join(', ') + '.', SCORE_KEY, SCORE_NOTE);
+    return T(` aria-label="${esc(label)}"`, rowsOf(xs.map((x, i) => tile(x, i, i < open)), 2)) + (key ? `<p style="margin:6px 4px 4px;${font};font-size:13px;line-height:19px;color:${INK};">${MEASURES.map(m => `<b>${m[1]}</b>&nbsp;${esc(m[3])}`).join(' &middot; ')}</p><p style="margin:0 4px 12px;${font};font-size:13px;line-height:19px;color:${INK};">${SCORE_KEY} ${SCORE_NOTE}</p>` : '<div style="height:6px;line-height:6px;font-size:0;">&nbsp;</div>');
+  };
+  /** The scores for these six numbers, in this order, or a refusal: a score is never shown beside another number. */
+  const scored = (numbers: readonly string[], xs: Scored[] | undefined, what: string): Scored[] => {
+    const whole = (v: unknown) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 100;
+    if (!SIX(numbers)) throw new Error(`MAIL-1 ${id}: ${what} is six numbers`);
+    if (!xs || !SIX(xs) || xs.some((x, i) => x.n !== numbers[i] || ![x.score, x.b, x.p, x.c, x.d].every(whole))) throw new Error(`MAIL-1 ${id}: the scores of ${what} are required`);
+    return xs;
+  };
+  const placeOf = (m: NonNullable<Stamped['match']>) => `${m.state} ${m.draw} · ${m.exact ? 'exact order' : 'any order'}`;
+  /** Graded: a box match is a green tile, an exact-order match a gold one, each with its place. A miss is the number only, dimmed. */
+  const graded = (s: Stamped) => { const bg = s.match ? (s.match.exact ? MATCH_GOLD : MATCH_GREEN) : '#14102B';
+    return `<td width="33%" valign="top" style="padding:4px;">${T(` bgcolor="${bg}" style="background:${bg};border:1px solid ${s.match ? bg : '#3B3466'};border-radius:12px;"`, `<tr><td align="center" valign="middle" height="${72}" style="height:72px;padding:4px 3px;${mono};font-size:26px;line-height:32px;font-weight:700;color:${s.match ? INK : '#8F8AB0'};">${esc(s.n)}${s.match ? `<div style="${font};font-size:11px;line-height:14px;font-weight:700;color:${INK};">${esc(placeOf(s.match))}</div>` : ''}</td></tr>`)}</td>`; };
+  const stampedGrid = (xs: Stamped[], label: string) => { text.push(label + ': ' + xs.map(s => (s.match ? `${s.n} (${placeOf(s.match)})` : s.n)).join(', ')); return T(` aria-label="${esc(label)}"`, rowsOf(xs.map(graded), 3)) + '<div style="height:10px;line-height:10px;font-size:0;">&nbsp;</div>'; };
   const need = <T,>(v: T | undefined, what: string): T => { if (v === undefined || v === null) throw new Error(`MAIL-1 ${id}: ${what} is required`); return v; };
 
+  const button = tok(!hasState && d.stateFallback?.button ? d.stateFallback.button : d.button[0]);
+  const buttonHtml = () => T('', `<tr><td align="center" bgcolor="${GOLD}" style="border-radius:14px;"><a class="btn" href="${esc(L(d.button[1]))}" style="display:block;padding:16px 20px;${font};font-size:17px;font-weight:700;color:${INK};text-decoration:none;">${esc(button)}</a></td></tr>`);
+  const head2 = (t: string) => { text.push(t); return `<h2 style="margin:8px 0 8px;${font};font-size:18px;line-height:24px;color:${INK};">${esc(t)}</h2>`; };
   const html: string[] = [];
   const para = (t: string, extra = '') => { text.push(t); return `<p style="margin:0 0 10px;font-size:16px;line-height:23px;color:${INK};${extra}">${esc(t)}</p>`; };
   for (const b of d.blocks) {
     if (b.k === 'lead') {
-      const t = need(c.today, "today's board"); if (!SIX(t.numbers)) throw new Error(`MAIL-1 ${id}: today's board is six numbers`);
+      const t = need(c.today, "today's board"), xs = scored(t.numbers, c.scores?.allday, "today's board");
       // Lead mail shows ONLY the first number of an ungraded board; a fully graded day may be shown in full.
-      html.push(t.graded ? plainGrid(t.numbers, "Today's board, graded") : (text.push(`Today's board: ${t.numbers[0]} and five covered`), grid([tile(t.numbers[0]), tile(null), tile(null), tile(null), tile(null), tile(null)], "Today's board: one number open, five covered")));
-    } else if (b.k === 'today') { const t = need(c.today, "today's board"); if (!SIX(t.numbers)) throw new Error(`MAIL-1 ${id}: today's board is six numbers`); html.push(plainGrid(t.numbers, "Today's All-Day board")); }
+      html.push(t.graded ? board(xs, "Today's board, graded", 6) : board(xs, "Today's board, one number open", 1));
+    } else if (b.k === 'today') { const t = need(c.today, "today's board"); html.push(board(scored(t.numbers, c.scores?.allday, "today's board"), "Today's All-Day board", 6)); }
+    else if (b.k === 'teaser') { if (c.today) html.push(head2("Today's six") + board(scored(c.today.numbers, c.scores?.allday, "today's board"), "Today's board, one number open", 1)); }
+    else if (b.k === 'covered') { const xs = c.scores?.cover; if (xs) html.push(head2("Today's 18 are waiting for you") + board(scored(xs.map(x => x.n), xs, "today's board"), "Today's All-Day board, covered", 0) + para('Midday and Evening are in the app too.')); }
+    else if (b.k === 'button') { text.push(`${button}: ${L(d.button[1])}`); html.push(`<div style="padding:4px 0 10px;">${buttonHtml()}</div>` + (b.note ? (text.push(b.note), `<p style="margin:0 0 16px;${font};font-size:14px;line-height:20px;color:${INK};">${esc(b.note)}</p>`) : '')); }
+    else if (b.k === 'table') {
+      const cell = (t: string, o: { w: string; head?: boolean; pro?: boolean }) => `<${o.head ? 'th' : 'td'} class="cell" width="${o.w}" align="left" valign="top" style="padding:9px 6px;border-bottom:1px solid #8F8AB0;${font};font-size:${o.head ? 13 : 14}px;line-height:19px;font-weight:${o.head || o.pro ? 700 : 400};color:${INK};">${esc(t)}</${o.head ? 'th' : 'td'}>`;
+      text.push(...b.rows.map(([w, g, a]) => `${w}. ${b.head[0]}: ${g}. ${b.head[1]}: ${a}.`));
+      html.push(`<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 10px;border-collapse:collapse;"><tr>${cell('', { w: '28%', head: true })}${cell(b.head[0], { w: '28%', head: true })}${cell(b.head[1], { w: '44%', head: true })}</tr>${b.rows.map(([w, g, a]) => `<tr>${cell(w, { w: '28%' })}${cell(g, { w: '28%' })}${cell(a, { w: '44%', pro: true })}</tr>`).join('')}</table>`);
+    }
     else if (b.k === 'yesterday') { const y = need(c.yesterday, "yesterday's stamps"); if (!SIX(y)) throw new Error(`MAIL-1 ${id}: yesterday is six numbers`); html.push(stampedGrid(y, "Yesterday's six")); }
-    else if (b.k === 'midday') { const m = need(c.middayToday, "today's Midday board"); if (!SIX(m)) throw new Error(`MAIL-1 ${id}: the Midday board is six numbers`); html.push(plainGrid(m, "Today's Midday board, now open")); }
-    else if (b.k === 'three') { const t = need(c.three, "today's three boards"); for (const [k, v] of [['All-Day', t.allday], ['Midday', t.midday], ['Evening', t.evening]] as const) { if (!SIX(v)) throw new Error(`MAIL-1 ${id}: ${k} is six numbers`); html.push(`<h3 style="margin:12px 0 6px;${font};font-size:15px;color:${INK};">${k}</h3>` + plainGrid(v as string[], k)); } }
+    else if (b.k === 'midday') { const m = need(c.middayToday, "today's Midday board"); html.push(board(scored(m, c.scores?.midday, 'the Midday board'), "Today's Midday board, now open", 6)); }
+    else if (b.k === 'three') { const t = need(c.three, "today's three boards"); for (const [k, v, xs] of [['All-Day', t.allday, c.scores?.allday], ['Midday', t.midday, c.scores?.midday], ['Evening', t.evening, c.scores?.evening]] as const) html.push(`<h3 style="margin:12px 0 6px;${font};font-size:15px;color:${INK};">${k}</h3>` + board(scored(v, xs, k), k, 6, k === 'Evening')); }
     else if (b.k === 'threeYesterday') { const t = need(c.threeYesterday, "yesterday's three"); for (const [k, v] of [['All-Day', t.allday], ['Midday', t.midday], ['Evening', t.evening]] as const) html.push(`<h3 style="margin:12px 0 6px;${font};font-size:15px;color:${INK};">${k}</h3>` + stampedGrid(v as Stamped[], `Yesterday's ${k}`)); }
     else if (b.k === 'p') {
       if (b.t.startsWith('§PROWEEK ')) { if (c.proWeekOpen === true) html.push(para(tok(b.t.slice(9)), 'font-weight:700;')); }
+      else if (b.t.startsWith('§PROOPEN ')) { if (c.proOpen === true) html.push(para(tok(b.t.slice(9)))); }
       else html.push(para(tok(b.t)));
     }
+    else if (b.k === 'h') html.push(head2(b.t));
     else if (b.k === 'list') { const items = b.items.map(tok); text.push(...items); html.push(`<ul style="margin:0 0 10px;padding-left:20px;${font};font-size:16px;line-height:24px;color:${INK};">${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`); }
     else if (b.k === 'result') { if (mid) html.push(para(`${hasState ? c.state!.trim() : mid.code} midday, ${WEEKDAY(mid.date)}, ${MONDAY(mid.date)}: ${mid.number}`, 'font-weight:700;')); }
     else if (b.k === 'did') html.push(para(didLine(need(c.did, 'what the member did this week')) ?? (() => { throw new Error(`MAIL-1 ${id}: the member did nothing this week, so there is no mail`); })(), 'font-weight:700;'));
@@ -289,9 +339,9 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
     }
     else if (b.k === 'week') {
       const w = need(c.week, 'the week rows'); if (w.length !== 7) throw new Error(`MAIL-1 ${id}: the week is seven days`);
-      const rows = w.map(r => `${WEEKDAY(r.day).slice(0, 3)} ${MONDAY(r.day)}: ${r.boards} boards. ${r.matches.length ? r.matches.map(m => `${m.n}, ${m.state} ${m.draw}, ${m.exact ? 'exact order' : 'any order'}`).join('; ') : 'No match.'}`);
+      const rows = w.map(r => `${WEEKDAY(r.day).slice(0, 3)} ${MONDAY(r.day)}: ${r.boards} boards. ${r.matches.map(m => `${m.n}, ${m.state} ${m.draw}, ${m.exact ? 'exact order' : 'any order'}`).join('; ')}`.trim());
       text.push(...rows);
-      html.push(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${font};font-size:15px;line-height:21px;color:${INK};">${rows.map(r => `<tr><td style="padding:6px 0;border-bottom:1px solid rgba(21,19,46,.12);">${esc(r)}</td></tr>`).join('')}</table>`);
+      html.push(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${font};font-size:15px;line-height:21px;color:${INK};">${rows.map(r => `<tr><td class="cell" style="padding:6px 0;border-bottom:1px solid #8F8AB0;color:${INK};">${esc(r)}</td></tr>`).join('')}</table>`);
     }
     else if (b.k === 'theirs') {
       const lines = [
@@ -302,12 +352,11 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
     }
   }
 
-  const button = tok(!hasState && d.stateFallback?.button ? d.stateFallback.button : d.button[0]);
   const second = d.second ? tok(d.second[0]) : null;
-  const social = (d.group === 'P' || d.group === 'W' || d.id === 'R1' ? accountsFor(true) : publicAccounts()).map(a => `<a href="${esc(mailLink(a.url, id))}" style="color:${LINK};font-weight:600;white-space:nowrap;">${esc(a.name)}</a>`).join(' &middot; ');
+  const social = (d.group === 'P' || d.group === 'W' ? accountsFor(true) : publicAccounts()).filter(a => d.group !== 'R' || a.url !== FREE_GROUP_URL).map(a => `<a href="${esc(mailLink(a.url, id))}" style="color:${LINK};font-weight:600;white-space:nowrap;">${esc(a.name)}</a>`).join(' &middot; ');
   const doc = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(subject)}</title>
-<style>@media (prefers-color-scheme: dark){.paper{background:#0F0D24 !important}.ink,.ink p,.ink li,.ink h2,.ink h3,.ink td{color:#ECEAF8 !important}.small,.small p{color:#B9B5D6 !important}.ink a,.small a{color:#C4B5FD !important}.door2{border-color:#ECEAF8 !important}.door2 a{color:#ECEAF8 !important}}</style></head>
+<style>@media (prefers-color-scheme: dark){.paper{background:#0F0D24 !important}.ink,.ink p,.ink li,.ink h2,.ink h3,.ink .cell{color:#ECEAF8 !important}.small,.small p{color:#B9B5D6 !important}.ink a,.small a{color:#C4B5FD !important}.ink a.btn{color:${INK} !important}.door2{border-color:#ECEAF8 !important}.door2 a{color:#ECEAF8 !important}}</style></head>
 <body class="paper" style="margin:0;padding:0;background:${PAPER};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="paper" style="background:${PAPER};"><tr><td align="center" style="padding:0 12px 24px;">
@@ -318,13 +367,13 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
 <td align="right" width="44"><img src="${esc(c.urls.anchor)}" width="40" height="40" alt="" style="display:block;border:0;border-radius:10px;"></td>
 </tr></table></td></tr>
 <tr><td class="ink" style="padding:20px 4px 4px;${font};color:${INK};">
-<h1 style="margin:0 0 12px;font-size:24px;line-height:30px;">${esc(subject)}</h1>
+<h1 style="margin:0 0 12px;font-size:24px;line-height:30px;">${esc(d.h1 ?? subject)}</h1>
 ${html.join('\n')}
 </td></tr>
-<tr><td style="padding:14px 4px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${GOLD}" style="border-radius:14px;"><a href="${esc(L(d.button[1]))}" style="display:block;padding:16px 20px;${font};font-size:17px;font-weight:700;color:${INK};text-decoration:none;">${esc(button)}</a></td></tr></table>
+<tr><td style="padding:14px 4px 0;">${buttonHtml()}
 ${(d.after ?? []).map(t => `<p class="ink" style="margin:14px 0 0;${font};font-size:15px;line-height:22px;color:${INK};">${esc(t)}</p>`).join('')}${second ? `<p class="ink" style="margin:12px 0 0;text-align:center;${font};font-size:15px;"><a href="${esc(L(d.second![1]))}" style="color:${LINK};font-weight:700;">${esc(second)}</a></p>` : ''}</td></tr>
 <tr><td class="small" style="padding:24px 4px 0;${font};font-size:13px;line-height:19px;color:${SMALL};">
-<p style="margin:0 0 10px;">${esc(MEMBER_COPY.canonical)}</p>
+<p style="margin:0 0 10px;">${esc(MAIL_STANDING_LINE)}</p>
 <p style="margin:0 0 10px;">${social}</p>
 <p style="margin:0 0 10px;"><a href="${esc(mailLink(c.urls.unsubscribe, id))}" style="color:${LINK};">Unsubscribe</a> &middot; <a href="${esc(mailLink(c.urls.settings, id))}" style="color:${LINK};">Email settings</a>${d.group === 'R' ? '' : ' (daily, weekly or stop)'}</p>
 <p style="margin:0 0 10px;">HitMaster ZK6 · ${esc(c.postalAddress.trim())} · ${esc(SEARCH_SITE_HOST)}</p>
@@ -333,7 +382,8 @@ ${(d.after ?? []).map(t => `<p class="ink" style="margin:14px 0 0;${font};font-s
 </table></td></tr></table>
 </body></html>
 `;
-  const plain = [subject, '', ...text, '', `${button}: ${L(d.button[1])}`, ...(second ? [`${second}: ${L(d.second![1])}`] : []), ...(d.after ?? []), '',
-    MEMBER_COPY.canonical, `Unsubscribe: ${mailLink(c.urls.unsubscribe, id)}`, `Email settings: ${mailLink(c.urls.settings, id)}`, `HitMaster ZK6 · ${c.postalAddress.trim()}`, MAIL_ADULT_LINE].join('\n');
+  const plain = [subject, '', ...(d.h1 ? [d.h1] : []), ...text, '', `${button}: ${L(d.button[1])}`, ...(second ? [`${second}: ${L(d.second![1])}`] : []), ...(d.after ?? []), '',
+    MAIL_STANDING_LINE, `Unsubscribe: ${mailLink(c.urls.unsubscribe, id)}`, `Email settings: ${mailLink(c.urls.settings, id)}`, `HitMaster ZK6 · ${c.postalAddress.trim()}`, MAIL_ADULT_LINE].join('\n');
+  for (const no of MAIL_BANNED) if (no.test(`${subject}\n${preheader}\n${plain}`) || no.test(doc)) throw new Error(`MAIL-1 ${id}: a banned line (${no.source})`);
   return { id, group: d.group, subject, preheader, html: doc, text: plain };
 }

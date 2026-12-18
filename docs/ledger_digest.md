@@ -15,8 +15,8 @@ Standing rule (operator's word, Ledger 12/16 5:15 PM ET): work is pushed when th
 | Step | What | Whose hand | Check after it |
 |---|---|---|---|
 | P1 | Optional, first: a repository VARIABLE named exactly `ANALYTICS_LIVE`, value `1` (Variables tab, not Secrets). It was empty in all three builds of the sitting | operator, a setting | the run log prints `ANALYTICS_LIVE: 1` |
-| P2 | Push `day-1218` to `main` (HELPLINE-1, WTP-RULE-1, audit) | Claude Code, on his yes | `origin/main` = the pushed commit |
-| P3 | `member-deploy` (target test), `site-deploy`, `join-deploy` (target test), branch `main` | operator, browser | "Help: 1-800-MY-RESET" under a Pro offer on each, and the number dials |
+| P2 | Push `day-1218` to `main` (SITE-SIZE-1: the failed 11:05 PM site publish; HELPLINE-1; WTP-RULE-1 and its Pro-block line; MAIL-DELAY-1 items 1 to 4; audit). **Before the evening import, which publishes the site by itself** | Claude Code, on his yes | `origin/main` = the pushed commit |
+| P3 | `site-deploy` FIRST, then `member-deploy` (target test), `join-deploy` (target test), branch `main` | operator, browser | site run green, its Build log says `lint clean` and names no page over 60 KB; "Help: 1-800-MY-RESET" under a Pro offer on each, and the number dials |
 | P4 | Separate, any time: push `console-3` (the zoom fix) to `main`, then `console-deploy` | Claude Code on his yes, then operator | on his iPhone, tapping a field no longer zooms the page |
 
 **TONIGHT — Ledger 12/17 2:35 AM, items 1 and 2. In this order; each on the operator's word in the session unless marked done.**

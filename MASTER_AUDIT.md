@@ -195,6 +195,12 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### HOME-GRADED-1 — HOME'S GRADED CARD SHOWS THE SCORING (Ledger 12/18 3:20 PM ET) — BUILT 2026-12-18 on `home-graded-1`; full suite 1,597 pass, pictures in `docs/home_graded`. Not on main, not deployed
+- `lib/homeGraded.ts` (what is shown), `components/member/HomeGraded.tsx`, `constants/homeGradedCopy.ts`. Yesterday's All-Day six for Free and Pro; replaces "Yesterday's board, graded" and, on Home only, "Yesterday, as Pro saw it" (the Pro sheet keeps it).
+- The card stands only for a day graded in full. Until yesterday is, the day before shows under its own name.
+- "Scored before the first draw" and the "Posted to Pro" line only when the server says that board was on time.
+- No match count; a test refuses "of 6" and "out of 6" in every member file.
+- Finding: the free week starts by itself at a member's first sign-in (`member_trial_grant`), so the card's "7 days free" line will almost never be true of a signed-in Free member, and almost never shows.
 ### MAIL-DESIGN-1 — SCORED TILES IN EVERY BOARD EMAIL, R1 AND R2 REBUILT (Ledger 12/18 2:40 and 2:50 PM ET) — BUILT 2026-12-18 on `mail-design-1`. LIVE on the operator's yes: migration `mail_design1_tiles` applied, `list-mail` deployed; not on main; nothing sent
 - Every board tile: place, ZK6 score, four measures as bars (letters, colours and names are the Slates card's; a test holds them equal). Covered numbers are nowhere in the HTML or the text part. Yesterday: green any order, gold exact order, a miss is the number only.
 - Scores come from a new read-only function, `list_mail_tiles` (`2026_12_18_mail_design1_tiles.sql`, service role only): the public All-Day board on the site's own release clock; `cover` = the stored board, for R1, which covers all six. A score beside another number, or a missing one, refuses the email. Without the migration board emails refuse and R1/R2 go without tiles.

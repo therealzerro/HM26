@@ -33,7 +33,7 @@ describe('WEB-2 section 2: Home order', () => {
   const home = read('components/member/MemberHome.tsx');
   const at = (t: string) => { const i = home.indexOf(t); expect([t, i > 0]).toEqual([t, true]); return i; };
   it('matches, yesterday graded, Triple banner, the six cards, the 30-day chart, the video, then the Pro offer for Free', () => {
-    const order = ['<Ticker lines={ticker}', '<MatchStrip rows={dayMatches}', '<SawYesterday ', '<TripleBanner ', 'ZK6 SIGNALS — the board', '<EnergySparkline ', '<VideoCard />', '<ProBlock origin="home" />'].map(at);
+    const order = ['<Ticker lines={ticker}', '<MatchStrip rows={dayMatches}', '<HomeGraded ', '<TripleBanner ', 'ZK6 SIGNALS — the board', '<EnergySparkline ', '<VideoCard />', '<ProBlock origin="home" />'].map(at);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
   it('no total of matches and no average score at the top of Home', () => {
@@ -49,12 +49,5 @@ describe('Ledger 12/16 5:52 PM: Home review fixes', () => {
       expect(read(f)).not.toMatch(/<HeatCheckFAB/);
       expect(read(f)).toMatch(/onPress=\{go\('\/check'\)\}/);
     }
-  });
-  it("yesterday's card on Home is the tiles only, one board at a time on a phone; the art stays in the Pro sheet", () => {
-    const home = read('components/member/MemberHome.tsx'), saw = read('components/member/ProSaw.tsx');
-    expect(home).toMatch(/onSeePro=\{\(\) => openPro\('board'\)\} compact oneAtATime=\{!wide\}/);
-    expect(saw).toMatch(/return compact \? grid : <AnchorFrame>\{grid\}<\/AnchorFrame>/);
-    // default board: the one with a straight match, else the first (Midday)
-    expect(saw).toMatch(/m\.match_type === 'straight'\)\) \?\? scopes\[0\]/);
   });
 });

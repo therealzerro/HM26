@@ -128,6 +128,10 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### REELS-GH-ADDR: the GitHub reel run could not store anything (2026-12-19)
+
+- First real run (12/19 3:38 AM ET): the job gives each step the live address as SUPABASE_URL; dotenv never replaces a value already set, so publish-reels and operator-briefs used it, not the gate's address in .env.backtest, and the run key was refused (401). Fix: `ci.sh` drops those names for the data, server and assemble steps. A test runs the real step; it fails on the old script.
+
 ### L1-COPY: only copying the caption starts L1 (operator, 2026-12-19)
 
 - Console › Reels: Save video and Download no longer start the board teaser (L1). He saves every reel first and returns for the captions, so a save would send the email before the post. The first Copy of today's All-Day Free caption still does, once a day. Replaces the Save trigger of CONTENT-LEDGER-1 and of SAVE-GROUP-1.

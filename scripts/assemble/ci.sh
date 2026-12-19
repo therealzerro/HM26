@@ -11,6 +11,10 @@ stage() { echo "$1" >"$STAGE"; say "step $1: start"; }
 stop() { say "step $(cat "$STAGE"): failed"; exit 1; }
 gate() { curl -sS --max-time 60 -o /dev/null -w '%{http_code}' -X POST -H "apikey: $REEL_RUN_KEY" -H 'content-type: application/json' --data-binary @- "${SUPABASE_URL%/}/functions/v1/reel-gate/run/$1"; }
 
+# The job gives every step the live address. dotenv never replaces a value that is already set, so the publishers would take it in place of the
+# gate's address in .env.backtest, and the run's key is refused there (the first real run, 12/19). The steps that run them start without it.
+case "${1:-}" in data|server|assemble) unset SUPABASE_URL SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY ;; esac
+
 case "${1:-}" in
   setup)
     stage setup

@@ -43,7 +43,7 @@ describe('the words on a banner', () => {
   it('every banner passes the word check, and its picture is the one that was looked at', () => {
     for (const [file, c] of Object.entries(CLEARANCE)) { expect([file, panelWordFaults(c.words).filter(f => !(c.known ?? []).some(k => f.endsWith(`(${k})`)))]).toEqual([file, []]); const p = join(root, 'assets/marketing/panels', file); if (existsSync(p)) expect([file, createHash('sha256').update(readFileSync(p)).digest('hex')]).toEqual([file, c.sha256]); }
   });
-  it('one banner is known to need new artwork, and no other', () => { expect(Object.entries(CLEARANCE).filter(([, c]) => c.known).map(([f, c]) => [f, c.known])).toEqual([['panel_coverage.png', ['no-40-plus']]]); });
+  it('no banner waits for new artwork, and the coverage banner says what its picture says', () => { expect(Object.values(CLEARANCE).filter(c => c.known)).toEqual([]); expect(CLEARANCE['panel_coverage.png'].words[1]).toBe('39 TRACKED FEEDS · 42 STATES & PROVINCES'); });
   it('OPEN-TIMES-1: a card says when its board opens to the people it is for; a reel of results says nothing', () => {
     const n = (k: string) => opensLine(k)?.replace(/\u00a0/g, ' ') ?? null;
     expect(REEL_ORDER.map(r => n(r.kind))).toEqual(['opens 9:30 AM', 'opens 8:30 AM', 'opens 5:00 PM', 'opens 8:30 AM', null, null, 'opens 9:30 AM next day', 'opens 8:30 AM', 'opens 9:30 AM', null, null]);

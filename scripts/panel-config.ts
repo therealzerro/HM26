@@ -13,6 +13,7 @@
 // sha256 and fails when it no longer matches, so changed artwork voids its
 // clearance instead of silently shipping.
 // Refresh a hash with:  npm run panel:build -- --print-hashes
+import { COVERAGE_COUNT, FEED_COUNT } from '../constants/coverage';
 import { REEL_PANELS } from '../constants/reelPanels';
 
 export interface PanelClearance {
@@ -29,9 +30,9 @@ export interface PanelClearance {
 export const CLEARANCE: Record<string, PanelClearance> = {
   'panel_brand.png':    { cleared: '2026-07-27', sha256: '5a19e745edff220ef32b71b841fedcf945445f124416f1efddad765ec05e0689', words: ['HITMASTER ZK6'] },
   // 'panel_signals.png' RETIRED 2026-08-19 (MKT-60) — replaced by panel_measures; last cleared sha e1a13a10….
-  'panel_coverage.png': { cleared: '2026-07-27', sha256: 'd2131c7f441ddd31ac0372df56d2d5683eb0eb12066d238d6d31bb9376eb77dd', words: ['EVERY DRAW IN THE COUNTRY', '39 TRACKED FEEDS · 40+ STATES & PROVINCES'],
-    // Found 2026-12-19 when banners joined the word check: the house wording is "42 states and provinces". The words are in the picture; new artwork is Ledger's to order.
-    known: ['no-40-plus'] },
+  'panel_coverage.png': { cleared: '2026-12-19', sha256: 'e1e02bb89750b4d2e635c9f3273b5f0f091643d82cb8daffc8bcf686fd610724', words: ['EVERY DRAW IN THE COUNTRY', `${FEED_COUNT} TRACKED FEEDS · ${COVERAGE_COUNT} STATES & PROVINCES`] },
+    // BANNER-42 (2026-12-19): said "40+"; the 2 was drawn by scripts/panel-coverage-words.py, the rest is the same picture. The counts come from constants/coverage.ts,
+    // so a change there fails the word of this line against the picture: new artwork is needed then.
   'panel_anchor.png':   { cleared: '2026-07-27', sha256: 'c60f1d524bfc2f58dfdadfbb14348476d6153c27f906b646e6a3a14abe8f4565', words: ['THE DATA DESK', 'HITMASTER ZK6'] },
   // ⚠ COPY IS STALE — awaiting regenerated artwork (content agent, 2026-07-28).
   // Reads "THE APP IS COMING / APP STORE · GOOGLE PLAY", written for a reel

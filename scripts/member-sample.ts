@@ -146,6 +146,8 @@ function sampleAnswer0(fn: string | undefined, body: any, pro: boolean): unknown
     return { pro, stream: pro ? null : 'FL', from: pro ? '2026-01-01' : from, n: rows.length, rows };
   }
   if (fn === 'member_play_prefs') return { share: !process.env.SHOT_PLAY_ASK, asked: !process.env.SHOT_PLAY_ASK, tag: '7c' };
+  if (fn === 'member_p1') return { pro, on: false };
+  if (fn === 'member_p1_set') return { pro, on: !!body?.p_on };
   if (fn === 'member_play_share') return { share: !!body?.p_on, asked: true, tag: '7c' };
   if (fn === 'ticker_plays') return body?.p_date === day(-1) ? [{ tag: '7c', digits: '471', grade: 'straight', jurisdiction: 'NJ', session: 'evening', draw_date: day(-1) }] : [];
   if (fn === 'member_where_to_play') return process.env.SHOT_WHERE_PLAY ? { url: 'https://play.example.com/', words: 'Where to play online', paid: true } : null;

@@ -14,14 +14,14 @@ export const MAIL_NAMES = {
   F1: 'Daily board for Free members', N1: 'A tracked number was drawn',
   B1: 'Pro: two boards you did not see', B2: 'Pro: track every number', B3: 'Pro: search every state', B4: 'Pro: six states', B5: 'Pro: the whole calendar', B6: 'Pro: the price',
   W1: 'Pro week: started', W3: 'Pro week: a second state', W5: 'Pro week: search every state', W7: 'Pro week: ends tomorrow', W8: 'Pro week: ended',
-  P1: 'Daily 18 for Pro members', P2: 'Weekly record for Pro members',
+  P1: "Today's 18 for Pro members", P2: 'Weekly record for Pro members',
   R1: 'Roster: Pro members not in the app yet', R2: 'Asked for a link, never signed in',
 } as const;
 export type MailName = keyof typeof MAIL_NAMES;
 /** Ledger's line under L1's name. */
 export const L1_LINE = 'To the email list, once per person, after you log the All-Day post';
 
-export type SwitchKey = 'fb_site_link' | 'join_link' | 'payments' | 'list_mail' | 'mail_l1' | 'mail_f1' | 'import_write';
+export type SwitchKey = 'fb_site_link' | 'join_link' | 'payments' | 'list_mail' | 'mail_p1' | 'mail_l1' | 'mail_f1' | 'import_write';
 /** `once` (CONSOLE-2 part B): what turning it ON sends out that turning it off does not take back. These ask for TURN ON to be typed. */
 /** `name` = the plain name shown first; `code` = the small grey text after it. */
 export interface SwitchDef { key: SwitchKey; name: string; code: string; does: string; read: 'build' | 'run'; where: string; once?: string }
@@ -39,6 +39,9 @@ export const SWITCHES: readonly SwitchDef[] = [
     once: 'Money taken and Pro given while it was on stay so.' },
   { key: 'list_mail', name: 'All list email: the main switch', code: 'list_mail', read: 'run', where: 'list-mail, on every press',
     does: 'Every email below needs this on. It also opens the "Send to them" button on two cards in Growth, Email list: ' + `"${MAIL_NAMES.R1}" and "${MAIL_NAMES.R2}". It sends nothing by itself.`,
+    once: 'A sent email cannot be called back.' },
+  { key: 'mail_p1', name: MAIL_NAMES.P1, code: 'P1', read: 'run', where: 'list-mail, when the Daily Workflow has ended and again at the send',
+    does: 'Sends all three boards to the Pro members who turned it on in their profile, once a day, when the boards open to Pro. Turn it on before you run the workflow: the workflow sets the day\'s send. The main switch must be on too.',
     once: 'A sent email cannot be called back.' },
   { key: 'mail_l1', name: MAIL_NAMES.L1, code: 'L1', read: 'run', where: "list-mail, when you copy today's All-Day caption for the Free group in Reels, or log that post in the app's Admin",
     does: `${L1_LINE}. People who have an account do not get it. The main switch must be on too.`,
@@ -65,7 +68,7 @@ export const IMPORT_PROOF_DAYS = 0;
 export const SENT_LIMIT = 150;
 
 export interface CheckLine { what: string; ok: boolean; note: string }
-export interface CheckFacts { linksToday: number | null; linkArrived: boolean; catalogSize: number; importProofDays: number; listMailOn?: boolean; mailTested?: Partial<Record<'L1' | 'F1' | 'R1' | 'R2', boolean>> }
+export interface CheckFacts { linksToday: number | null; linkArrived: boolean; catalogSize: number; importProofDays: number; listMailOn?: boolean; mailTested?: Partial<Record<'P1' | 'L1' | 'F1' | 'R1' | 'R2', boolean>> }
 
 async function door(get: typeof fetch, d: (typeof DOORS)[number]): Promise<CheckLine> {
   try {
@@ -79,7 +82,7 @@ async function door(get: typeof fetch, d: (typeof DOORS)[number]): Promise<Check
 
 /** Every line must pass for a turn-on. `want` limits the door fetches to the switch asked about. */
 export async function launchChecks(key: SwitchKey, f: CheckFacts, get: typeof fetch): Promise<CheckLine[]> {
-  const tested = (id: 'L1' | 'F1' | 'R1' | 'R2'): CheckLine => ({ what: `your own test of "${MAIL_NAMES[id]}" went out in the last 7 days`, ok: f.mailTested?.[id] === true, note: f.mailTested?.[id] === true ? '' : 'press its Send me a test button in Growth, Email list' });
+  const tested = (id: 'P1' | 'L1' | 'F1' | 'R1' | 'R2'): CheckLine => ({ what: `your own test of "${MAIL_NAMES[id]}" went out in the last 7 days`, ok: f.mailTested?.[id] === true, note: f.mailTested?.[id] === true ? '' : 'press its Send me a test button in Growth, Email list' });
   const listOn: CheckLine = { what: 'the main switch for list email is on', ok: f.listMailOn === true, note: f.listMailOn === true ? '' : 'turn it on first' };
   switch (key) {
     case 'fb_site_link': return [...await Promise.all(DOORS.map(d => door(get, d))),
@@ -88,6 +91,7 @@ export async function launchChecks(key: SwitchKey, f: CheckFacts, get: typeof fe
     case 'join_link': return [await door(get, DOORS[2])];
     case 'payments': return [{ what: 'the pass catalog has lengths and prices', ok: f.catalogSize > 0, note: f.catalogSize > 0 ? '' : 'the catalog is empty until lengths and prices are ruled' }];
     case 'list_mail': return [tested('R1'), tested('R2')];
+    case 'mail_p1': return [tested('P1'), listOn];
     case 'mail_l1': return [tested('L1'), listOn];
     case 'mail_f1': return [tested('F1'), listOn];
     case 'import_write': return [{ what: 'the import preview matched three real days, row for row', ok: f.importProofDays >= 3, note: `${f.importProofDays} of 3 on record` }];

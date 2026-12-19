@@ -271,14 +271,14 @@ export const COPY = {
     mail: {
       title: 'List email', off: 'The list email function is not here yet: it is not deployed, or its migration is not applied.',
       sent: 'sent today, of {cap}', refused: 'refused by the cap today', stops: 'addresses that said stop', tests: 'tests today', failed: 'failed today',
-      allOff: 'Both emails that go out with your All-Day post are off: no post and no import sends anything.', kindsOn: 'On: {kinds}.', switchOff: 'The main switch for list email is off.', switchOn: 'The main switch for list email is on: the two cards below can send when you press.',
+      allOff: 'Every email that goes out by itself is off: no workflow, no post and no import sends anything.', kindsOn: 'On: {kinds}.', switchOff: 'The main switch for list email is off.', switchOn: 'The main switch for list email is on: the two cards below can send when you press.',
       from: 'Sent only from {sender}. At most 200 a day, and two a day to one address. At the cap the run stops; nothing is queued to the next day.',
       stored: 'Stored names: mail key {key}, postal address {postal}, link secret {links}.', yes: 'present', no: 'MISSING',
       keyEnds: 'The mail key ends on {date}: {days} days left. Make a new one at the mail provider and store it under the same name.',
       keyEnded: 'The mail key ended on {date}. No list email can be sent until a new one is stored under the same name.',
       test: 'Send me a test', testNote: 'One email, to the address you are signed in with. It cannot go anywhere else.',
       listSender: 'the list sender',
-      testKinds: ['L1', 'F1'] as const, l1Line: L1_LINE,
+      testKinds: ['L1', 'F1', 'P1'] as const, p1Sent: "{name}: {n} sent today.", l1Line: L1_LINE,
       testSent: 'Sent: "{subject}". Check your inbox.', testNot: 'Not sent: {why}.',
     },
     // ROSTER-MAIL-1 (Ledger 12/18 12:58 PM ET).

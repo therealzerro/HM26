@@ -246,8 +246,8 @@ describe('MAIL-2: only this one function can send, and only list mail', () => {
   it('one send call, fed only by the checked request body', () => {
     const c = code(fn);
     expect(c.match(/fetch\(PROVIDER_SEND/g)).toHaveLength(1);
-    expect(c.match(/await send\(/g)).toHaveLength(4);
-    expect(c.match(/await send\(sendBody\(/g)).toHaveLength(4);   // the test and the run, and ROSTER-MAIL-1's two, all through sendBody
+    expect(c.match(/await send\(/g)).toHaveLength(5);
+    expect(c.match(/await send\(sendBody\(/g)).toHaveLength(5);   // the test and the run, ROSTER-MAIL-1's two, and P1, all through sendBody
     expect(c).toMatch(/const PROVIDER_SEND = 'https:\/\/api\.brevo\.com\/v3\/smtp\/email';/);
     expect(c).not.toMatch(/\b(cc|bcc)\b\s*:/);
   });
@@ -258,7 +258,7 @@ describe('MAIL-2: only this one function can send, and only list mail', () => {
     expect(t).toMatch(/sendBody\(made\.mail, self\.data, links, POSTAL, 'test'\)/);
     expect(t).not.toMatch(/body\.(email|to|address)/);
     expect(code(fn)).not.toMatch(/body\.(email|to|address)\b/);
-    expect([...TEST_KINDS]).toEqual(['L1', 'F1']);
+    expect([...TEST_KINDS]).toEqual(['L1', 'F1', 'P1']);
     expect(testPerson('me@example.com', 'L1')).toMatchObject({ member: false, lead: 0 }); expect(testPerson('me@example.com', 'F1').member).toBe(true);
   });
   it('a run sends nothing while every kind is off, or the console switch is off; the caller is the operator or the Admin key', () => {

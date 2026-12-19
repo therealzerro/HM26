@@ -13,7 +13,7 @@
  *   - the caps are held in the database (list_mail_claim), mirrored in planRun.
  */
 import { buildMail, mailLink, MAIL_ADULT_LINE, type Door, type Mail, type MailCtx, type MailFeature, type MailId, type Scored, type Stamped } from './mail1';
-import { DAILY_SWITCH, MAIL1_ON, pickFor, planRun, type DailyId, type Recipient, type Trigger } from './mail1Plan';
+import { DAILY_SWITCH, MAIL1_ON, P1_SWITCH, pickFor, planRun, type DailyId, type Recipient, type Trigger } from './mail1Plan';
 import { LIST_DAY_CAP, LIST_MAIL_HOST, REPLY_TO, SENDER_NAME, isListSender } from '../constants/mail';
 import { SEARCH_SITE_HOST } from '../constants/searchSite';
 import { SOCIAL_PRO_URL } from '../constants/proOffer';
@@ -22,13 +22,13 @@ import { STREAMS } from '../site/streams';
 import { CONSENTS } from '../supabase/functions/_shared/webLead';
 import { listUnsubscribeHeaders } from '../supabase/functions/_shared/leadLink';
 
-export { DAILY_SWITCH, MAIL1_ON, LIST_DAY_CAP };
+export { DAILY_SWITCH, MAIL1_ON, P1_SWITCH, LIST_DAY_CAP };
 export const LIST_SENDER = `board@${LIST_MAIL_HOST}`;
 export const TRIGGERS: readonly Trigger[] = ['pro_post', 'allday_post', 'evening_import', 'sunday_import'];
 /** PRO2 tools that are live in the web app today (CTA-2): tracked numbers, and the number search in every state. An email about any other tool refuses to build. */
 export const LIVE_FEATURES: readonly MailFeature[] = ['tracking', 'search_all'];
 /** The two emails the console's test button may send, to the signed-in operator's own address and to nobody else. */
-export const TEST_KINDS: readonly MailId[] = ['L1', 'F1'];
+export const TEST_KINDS: readonly MailId[] = ['L1', 'F1', 'P1'];
 
 /** ROSTER-MAIL-1: the email to Facebook Pro subscribers who have not signed in to the app. Sent only by the operator's own press, never by a trigger. */
 /** R2 (1:10 PM): the same, for accounts that asked for a link and never signed in. */
@@ -49,6 +49,21 @@ export function composePress(id: MailId, p: { name: string | null; week: boolean
     today: tiles?.allday ? { numbers: tiles.allday.map(x => x.n), graded: false } : undefined, scores: { ...tilesOf(id === 'R2' ? { allday: tiles?.allday } : null), cover: id === 'R1' ? tiles?.cover ?? undefined : undefined } };
   let mail: Mail;
   try { mail = buildMail(id, ctx); } catch (e) { return { refusal: (e as Error).message.replace(/^MAIL-1 \w+: /, '') }; }
+  const no = footRefusal(mail, links, postalAddress);
+  return no ? { refusal: no } : { mail };
+}
+
+/**
+ * OPEN-TIMES-1 section 4: P1. `tiles` is public.list_mail_p1_data: all three boards, or null before they are open to Pro. The button is the app's plain
+ * sign-in page, straight, with no token in it; the stop and settings links are this one email's own (leadLink.ts, the "R." kind).
+ */
+export function composeP1(day: string, tiles: Tiles | null, links: Links, postalAddress: string): { mail: Mail } | { refusal: string } {
+  const { allday, midday, evening } = tiles ?? {};
+  if (!allday || !midday || !evening) return { refusal: "today's three boards are not open to Pro yet" };
+  const n = (xs: Scored[]) => xs.map(x => x.n), direct: Links = { ...links, go: door => DOORS[door] };
+  const ctx: MailCtx = { ...ctxFor(testPerson('', 'P1'), { today: day, board_before: true }, direct, postalAddress), three: { allday: n(allday), midday: n(midday), evening: n(evening) }, scores: tilesOf(tiles) };
+  let mail: Mail;
+  try { mail = buildMail('P1', ctx); } catch (e) { return { refusal: (e as Error).message.replace(/^MAIL-1 \w+: /, '') }; }
   const no = footRefusal(mail, links, postalAddress);
   return no ? { refusal: no } : { mail };
 }

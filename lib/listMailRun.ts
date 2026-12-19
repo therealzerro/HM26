@@ -15,7 +15,7 @@ const extra = Constants.expoConfig?.extra || {};
 const SUPABASE_URL = extra.supabaseUrl ?? process.env.EXPO_PUBLIC_SUPABASE_URL;
 const SUPABASE_ANON_KEY = extra.supabaseAnonKey ?? process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
-async function ask(trigger: Trigger): Promise<void> {
+async function ask(trigger: Trigger | 'workflow'): Promise<void> {
   const adminKey = await getStoredAdminKey();
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !adminKey) return;
   const controller = new AbortController();
@@ -35,5 +35,7 @@ const fire = (ts: readonly Trigger[]) => { for (const t of ts) void ask(t).catch
 
 /** After a logged hand-off (the operator's "posted" tap). */
 export const listMailAfterHandoff = (tier: number, kind: string): void => fire(triggersAfterHandoff(tier, kind));
+/** After a full Daily Workflow: today's boards are stored, so P1's wait may begin (OPEN-TIMES-1 section 4). Off unless its switch is on. */
+export const listMailAfterWorkflow = (): void => { void ask('workflow').catch((e: unknown) => { console.log('[list-mail] workflow not asked:', e); }); };
 /** After a results import that stored new rows and graded them. */
 export const listMailAfterImport = (scopes: readonly string[]): void => fire(triggersAfterImport(scopes));

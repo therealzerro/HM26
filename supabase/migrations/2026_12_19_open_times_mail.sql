@@ -7,7 +7,7 @@ CREATE OR REPLACE FUNCTION public.list_mail_teaser_arm() RETURNS jsonb LANGUAGE 
 DECLARE v_day date := (now() AT TIME ZONE 'America/New_York')::date; v_due timestamptz; v_new uuid;
 BEGIN
   v_due := greatest(now() + interval '10 minutes', public.board_opens_at(v_day, 'allday', 'free'));
-  INSERT INTO public.list_mail_teasers (day_et, due_at, next_at) VALUES (v_day, v_due, v_due) ON CONFLICT (day_et) DO NOTHING RETURNING ticket INTO v_new;
+  INSERT INTO public.list_mail_teasers (day_et, due_at, next_at) VALUES (v_day, v_due, v_due) ON CONFLICT DO NOTHING RETURNING ticket INTO v_new;
   RETURN jsonb_build_object('ticket', v_new, 'teaser', public.list_mail_teaser_view());   -- a ticket only for the copy that wrote the row
 END $f$;
 -- A copy made earlier on the day this is applied keeps its place and moves to the new time.

@@ -678,6 +678,7 @@ async function listMailPanel(api: ConsoleApi): Promise<HTMLElement[]> {
   return [h('section', null, h('h2', null, M.title), ...(key ? [key] : []),
     h('p', { class: 'totals' }, total(m.sent ?? 0, M.sent.replace('{cap}', String(m.cap ?? 200))), total(m.refused ?? 0, M.refused), total(m.stops ?? 0, M.stops), total(typeof m.tests === 'number' ? m.tests : 0, M.tests), total(m.failed ?? 0, M.failed)),
     h('p', null, on.length ? M.kindsOn.replace('{kinds}', on.map(k => MAIL_NAMES[k as MailName] ?? k).join('; ')) : M.allOff, ' ', m.switch_on ? M.switchOn : M.switchOff),
+    ...('P1' in m.on ? [h('p', { class: 'fine' }, M.p1Sent.replace('{name}', MAIL_NAMES.P1).replace('{n}', String(m.by_kind?.P1 ?? 0)))] : []),
     h('p', { class: 'fine' }, M.from.replace('{sender}', m.sender ?? M.listSender)), h('p', { class: 'fine' }, storedLine(m)),
     h('h3', null, M.test), h('p', { class: 'fine' }, `${MAIL_NAMES.L1}: ${M.l1Line}.`), h('p', { class: 'fine' }, M.testNote), h('div', { class: 'row' }, ...tests), said), ...pressCards(api, m)];
 }

@@ -8,11 +8,13 @@
 //   {action:'run', trigger:'allday_post'|'pro_post'|'evening_import'|'sunday_import'}   today (Eastern) only; a missed day is never sent late.
 // L1-DELAY-1: 'allday_post' sends nothing at once. The first one of the day sets the time, ten minutes on, or when the board opens to Free (board_opens_at), whichever is later,
 //   and the send follows from here, read afresh at that moment. {action:'teaser'} says how it stands; {action:'teaser_link', ticket} is the wait handing itself on.
+// OPEN-TIMES-1 section 4, P1: {action:'run', trigger:'workflow'} at the end of Admin's Daily Workflow (the console's arms it itself) begins the second wait of the
+//   day: today's three boards, when they open to Pro, to the Pro members who turned it on. Its switch mail_p1 starts off. Who, when and how many: the database.
 // Two more, for the console's list area:
 //   {action:'status'}            counts, which kinds are on, whether the stored names are present. Never a value.
 //   {action:'press_test'|'press_send'|'press_reset', kind:'R1'|'R2', expect:<for press_send: the number the operator confirmed>}   ROSTER-MAIL-1. Never on a trigger:
 //                                the operator's console session only, the list mail switch on, a test of it in the last 7 days, and never more than `expect`.
-//   {action:'test', kind:'L1'|'F1'}   one email to the SIGNED-IN OPERATOR'S OWN address. No other address can be named: none is read from the call.
+//   {action:'test', kind:'L1'|'F1'|'P1'}   one email to the SIGNED-IN OPERATOR'S OWN address. No other address can be named: none is read from the call.
 //
 // WHO MAY CALL: the operator's console session (email link + authenticator code, checked as console-pro checks it), or the app's
 //   Admin with the operator's stored key (X-Admin-Key). The test needs the console session, because the address comes from it.
@@ -24,8 +26,9 @@
 import { emailTooOld, readClaims, secondFactorRefusal } from '../_shared/consoleGate.ts';
 import { goLink, leadLink, leadToken, rosterToken, settingsLink, MIN_SECRET, TEST_TOKEN } from '../_shared/leadLink.ts';
 import { link, sleep, type Tick, type Went } from '../_shared/teaserClock.ts';
+import { armP1 } from '../_shared/mailWake.ts';
 // Bundled from lib/listMail.ts (npm run build:list-mail): the email builders, the trigger plan and every gate, as tested.
-import { compose, composePress, keyReminder, PRESS_MAILS, planDaily, sendBody, testPerson, DAILY_SWITCH, LIST_KEY_EXPIRES, LIST_SENDER, TEST_KINDS, TRIGGERS } from '../_shared/listMail.gen.js';
+import { compose, composeP1, composePress, keyReminder, PRESS_MAILS, planDaily, sendBody, testPerson, DAILY_SWITCH, P1_SWITCH, LIST_KEY_EXPIRES, LIST_SENDER, TEST_KINDS, TRIGGERS } from '../_shared/listMail.gen.js';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
@@ -117,11 +120,11 @@ Deno.serve(async (req: Request) => {
   if (body?.action === 'status') {
     // The counts need the operator (the database checks it); the app's Admin key gets the switches and names only.
     const counts = operator ? await rpc<Record<string, unknown>>('console_list_mail', { p_operator: operator }) : null;
-    if (counts && !counts.ok) return json(counts.status === 404 ? 200 : 403, counts.status === 404 ? { off: true, ready, on: { L1: false, F1: false } } : { error: 'not the operator' });
+    if (counts && !counts.ok) return json(counts.status === 404 ? 200 : 403, counts.status === 404 ? { off: true, ready, on: { P1: false, L1: false, F1: false } } : { error: 'not the operator' });
     const sw = await rpc<boolean>('switch_on', { p_key: 'list_mail' });
-    const daily = await dailyOn();
+    const daily = await dailyOn(), p1 = await rpc<boolean>('switch_on', { p_key: P1_SWITCH });
     const press = operator ? await rpc<Record<string, unknown>>('console_press_mail', { p_operator: operator }) : null;   // null until its migration is applied
-    return json(200, { ...(counts?.ok ? counts.data : {}), press: press?.ok ? press.data : null, ready, on: Object.fromEntries(Object.keys(DAILY_SWITCH).map(k => [k, daily.includes(k)])), switch_on: sw.ok && sw.data === true, sender: LIST_SENDER, key_expires: LIST_KEY_EXPIRES, key_reminder: keyReminder(day), tests: TEST_KINDS });
+    return json(200, { ...(counts?.ok ? counts.data : {}), press: press?.ok ? press.data : null, ready, on: { P1: p1.ok && p1.data === true, ...Object.fromEntries(Object.keys(DAILY_SWITCH).map(k => [k, daily.includes(k)])) }, switch_on: sw.ok && sw.data === true, sender: LIST_SENDER, key_expires: LIST_KEY_EXPIRES, key_reminder: keyReminder(day), tests: TEST_KINDS });
   }
 
   if (!ready.key || !ready.postal || !ready.links) return json(503, { error: 'not ready', ready });
@@ -132,10 +135,10 @@ Deno.serve(async (req: Request) => {
     // The address is the signed-in operator's own, read from the account. Nothing in the call can name another.
     const self = await rpc<string>('console_list_mail_self', { p_operator: operator });
     if (!self.ok || !self.data) return json(403, { error: 'not the operator' });
-    const data = await rpc<Record<string, unknown>>('list_mail_run_data', { p_day: day });
+    const p1 = body.kind === 'P1', data = p1 ? await rpc<Record<string, unknown> | null>('list_mail_p1_data', { p_day: day }) : await rpc<Record<string, unknown>>('list_mail_run_data', { p_day: day });
     if (!data.ok) return json(502, { error: 'try again' });
     const links = await linksFor(null);
-    const made = compose(testPerson(self.data, body.kind), body.kind, { ...data.data, tiles: await tilesFor(day) }, links, POSTAL);
+    const made = p1 ? composeP1(day, data.data as never, links, POSTAL) : compose(testPerson(self.data, body.kind), body.kind, { ...data.data, tiles: await tilesFor(day) }, links, POSTAL);
     if ('refusal' in made) return json(200, { sent: false, why: made.refusal });
     const claim = await rpc<string>('list_mail_claim', { p_lead: null, p_mail: body.kind, p_day: day, p_trigger: 'test' });
     if (!claim.ok || !String(claim.data).startsWith('ok:')) return json(200, { sent: false, why: claim.ok ? (claim.data === 'cap' ? 'the day\'s 200 are used' : String(claim.data)) : 'try again' });
@@ -198,6 +201,10 @@ Deno.serve(async (req: Request) => {
     return json(200, { sent, failed, stopped, why, report });
   }
 
+  if (body?.action === 'run' && body.trigger === 'workflow') {   // today's boards were just stored; nothing is sent in this call
+    const armed = await armP1(SUPABASE_URL, SERVICE_KEY);
+    return armed ? json(200, { sent: 0, report: [armed.why === 'off' ? 'The 18 for Pro by email is off.' : armed.why === 'boards' ? 'The three boards are not all stored: no email to Pro is set.' : 'The 18 for Pro goes when the boards open to Pro.'] }) : json(502, { error: 'try again' });
+  }
   if (body?.action === 'run') {
     if (typeof body.trigger !== 'string' || !TRIGGERS.includes(body.trigger)) return json(400, { error: 'trigger' });
     // L1-DELAY-1: the All-Day Free caption was copied. The first copy of the day sets the time; nothing is sent in this call, whoever makes it.
@@ -230,7 +237,7 @@ const own = { apikey: SERVICE_KEY, Authorization: 'Bearer ' + SERVICE_KEY, 'Cont
 function waitOn(ticket: string): void {
   after(link({
     tick: async () => { const t = await rpc<Tick>('list_mail_teaser_tick', { p_ticket: ticket }); return t.ok ? t.data : null; },
-    send: sendTeaser,
+    send: (day, mail) => (mail === 'P1' ? sendP1(day) : sendTeaser(day)),
     end: async w => { const e = await rpc<boolean>('list_mail_teaser_end', { p_ticket: ticket, p_result: w.result, p_some: w.some, p_again: w.again, p_why: w.why }); return e.ok ? e.data : null; },
     next: async () => (await fetch(`${SUPABASE_URL}/functions/v1/list-mail`, { method: 'POST', headers: own, body: JSON.stringify({ action: 'teaser_link', ticket }), signal: AbortSignal.timeout(15000) })).status === 202,
     sleep,
@@ -248,6 +255,39 @@ async function sendTeaser(day: string): Promise<Went> {
     : r.sent ? { result: 'sent', some: true, again: false, why: '' } : { result: 'none', some: false, again: false, why: r.stopped ? 'cap' : 'nobody' };
   console.log(`[list-mail] teaser ${day}: ${w.result}${w.why ? ` (${w.why})` : ''}`);
   return w;
+}
+
+/**
+ * P1. The boards come from the database only when all three are open to Pro; each member is asked for again at the moment of sending. Nobody is sent it twice:
+ * an answer that did not come keeps its place taken. A clear refusal frees it, and the one more try picks up only those.
+ */
+async function sendP1(day: string): Promise<Went> {
+  const went = (w: Went): Went => { console.log(`[list-mail] P1 ${day}: ${w.result}${w.why ? ` (${w.why})` : ''}`); return w; };   // never a count, never an address
+  if (!MAIL_KEY || POSTAL.length < 10 || LINK_SECRET.length < MIN_SECRET) return went({ result: 'failed', some: false, again: false, why: 'not ready' });
+  for (const key of ['list_mail', P1_SWITCH]) {
+    const sw = await rpc<boolean>('switch_on', { p_key: key });
+    if (!sw.ok) return went({ result: 'failed', some: false, again: true, why: 'not read' });
+    if (sw.data !== true) return went({ result: 'none', some: false, again: false, why: 'off' });
+  }
+  const tiles = await rpc<Record<string, unknown> | null>('list_mail_p1_data', { p_day: day }), people = await rpc<{ who: string; email: string }[]>('list_mail_p1_people', { p_day: day });
+  if (!tiles.ok || !people.ok || !tiles.data) return went({ result: 'failed', some: false, again: true, why: 'not read' });
+  let sent = 0, failed = 0, unsure = 0; const began = Date.now();
+  for (const p of people.data ?? []) {
+    if (Date.now() - began > 60_000) return went({ result: 'more', some: sent > 0, again: false, why: '' });   // a new call goes on with the rest
+    const claim = await rpc<string>('list_mail_p1_claim', { p_who: p.who, p_day: day }), c = claim.ok ? String(claim.data) : '';
+    if (c === 'cap') return went({ result: sent ? 'failed' : 'none', some: sent > 0, again: false, why: 'cap' });
+    if (c === 'off') return went({ result: 'none', some: sent > 0, again: false, why: 'off' });
+    if (!claim.ok) { failed++; continue; }
+    if (!c.startsWith('ok:')) continue;   // turned off, not Pro any more, or two emails already: since the list was read
+    const id = Number(c.slice(3)), links = await rosterLinks(id), made = composeP1(day, tiles.data as never, links, POSTAL);
+    if ('refusal' in made) { await rpc('list_mail_done', { p_id: id, p_ok: false, p_provider: 'not built' }); return went({ result: 'failed', some: sent > 0, again: false, why: 'not built' }); }
+    const out = await send(sendBody(made.mail, p.email, links, POSTAL, 'workflow'));
+    if (!out.ok && !/^4\d\d\b/.test(out.id)) { unsure++; continue; }
+    await rpc('list_mail_done', { p_id: id, p_ok: out.ok, p_provider: out.id });
+    if (out.ok) sent++; else failed++;
+  }
+  return went(failed ? { result: 'failed', some: sent > 0, again: !unsure, why: 'refused' } : unsure ? { result: 'failed', some: sent > 0, again: false, why: 'no answer' }
+    : sent ? { result: 'sent', some: true, again: false, why: '' } : { result: 'none', some: false, again: false, why: 'nobody' });
 }
 
 interface Ran { sent: number; failed?: number; stopped: boolean; why?: Record<string, number>; report: string[]; off?: boolean; more?: boolean; unsure?: number }

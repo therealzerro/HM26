@@ -252,13 +252,13 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     listRemove: async (id: number, what: 'unsubscribe' | 'delete', reason: string) => { need(reason); return { done: what, id }; },
     // MAIL-2, invented: every kind off, as shipped.
     listMail: async () => ({ today: iso(0, now), cap: 200, sent: 0, tests: 1, failed: 0, refused: 0, stops: 3, on_list: 38, weekly: 2, by_kind: {}, days: [],
-      ready: { key: true, postal: true, links: true }, on: { L1: switchesOn.has('mail_l1'), F1: switchesOn.has('mail_f1') }, switch_on: switchesOn.has('list_mail'),
+      ready: { key: true, postal: true, links: true }, on: { P1: switchesOn.has('mail_p1'), L1: switchesOn.has('mail_l1'), F1: switchesOn.has('mail_f1') }, switch_on: switchesOn.has('list_mail'),
       press: { R1: { go: 24, wait: 0, done: 0, left_today: 200, last_at: null, tested: true }, R2: { go: 7, wait: 2, done: 1, left_today: 200, last_at: iso(-2, now), tested: true } },
       key_expires: '2027-12-18', key_reminder: null }),
     pressTest: async k => ({ sent: true, why: '', subject: k === 'R1' ? 'Your HitMaster Pro now works in the app' : 'Finish signing in to HitMaster' }),
     pressSend: async (_k, n: number) => ({ sent: n, failed: 0, stopped: false, why: {}, report: [`${n} sent, 0 failed.`] }),
     pressReset: async () => undefined,
-    listMailTest: async (kind: string) => ({ sent: true, why: '', subject: kind === 'L1' ? "Today's six are scored. One is open." : "Today's six, scored and ranked" }),
+    listMailTest: async (kind: string) => ({ sent: true, why: '', subject: kind === 'L1' ? "Today's six are scored. One is open." : kind === 'P1' ? "Today's 18, each with its ZK6 score" : "Today's six, scored and ranked" }),
     listMailRun: async () => ['Both daily emails are off. Nothing was sent.'],
     list: async () => {
       const n = Array.from({ length: 41 }, (_, i) => i);
@@ -271,7 +271,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
       check: s.key === 'join_link' ? [{ what: 'the join page is on the real domain', ok: true, note: '' }]
         : s.key === 'fb_site_link' ? [{ what: 'the site is on the real domain', ok: false, note: 'no answer' }, { what: 'a sign-in link arrives', ok: false, note: 'ask for one on the join page, open it on your phone, then tick the box' }]
         : s.key === 'list_mail' ? ['R1', 'R2'].map(k => ({ what: `your own test of "${MAIL_NAMES[k as 'R1' | 'R2']}" went out in the last 7 days`, ok: true, note: '' }))
-        : s.key === 'mail_l1' || s.key === 'mail_f1' ? [{ what: `your own test of "${MAIL_NAMES[s.key === 'mail_l1' ? 'L1' : 'F1']}" went out in the last 7 days`, ok: true, note: '' }, { what: 'the main switch for list email is on', ok: switchesOn.has('list_mail'), note: switchesOn.has('list_mail') ? '' : 'turn it on first' }]
+        : s.key === 'mail_p1' || s.key === 'mail_l1' || s.key === 'mail_f1' ? [{ what: `your own test of "${MAIL_NAMES[s.key === 'mail_p1' ? 'P1' : s.key === 'mail_l1' ? 'L1' : 'F1']}" went out in the last 7 days`, ok: true, note: '' }, { what: 'the main switch for list email is on', ok: switchesOn.has('list_mail'), note: switchesOn.has('list_mail') ? '' : 'turn it on first' }]
         : [{ what: 'the launch check', ok: false, note: 'not ruled yet' }] })) }),
     switchSet: async (key: string, on: boolean, reason: string, _arrived: boolean, confirm: string) => {
       if (on && SWITCHES.find(x => x.key === key)?.once && confirm !== TYPE_ON) throw new Refused(`Type ${TYPE_ON} to confirm. Nothing was changed.`, 422);

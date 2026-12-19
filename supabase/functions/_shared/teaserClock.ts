@@ -7,12 +7,12 @@
  * (_shared/mailWake.ts), takes the wait up again. With neither within an hour after its time, the email does not go that day, and the card says so.
  */
 export const LINK_SECONDS = 90;
-export type Tick = { do: 'wait'; seconds: number } | { do: 'send'; day: string } | { do: 'stop' };
+export type Tick = { do: 'wait'; seconds: number } | { do: 'send'; day: string; mail?: string } | { do: 'stop' };
 /** How a send went. `again` = those left out certainly got nothing, so they may be tried once more. */
 export interface Went { result: 'sent' | 'none' | 'more' | 'failed'; some: boolean; again: boolean; why: string }
 export interface Clock {
   tick(): Promise<Tick | null>;                 // null = the database did not answer
-  send(day: string): Promise<Went>;
+  send(day: string, mail: string): Promise<Went>;   // mail: L1, or P1 (OPEN-TIMES-1 section 4)
   end(w: Went): Promise<boolean | null>;        // true = go on: one more try, or the rest
   next(): Promise<boolean>;                     // a new call takes over
   sleep(ms: number): Promise<void>;
@@ -27,7 +27,7 @@ export async function link(c: Clock): Promise<'stop' | 'handed' | 'lost' | 'ende
   const t = await until(c, c.tick); if (!t) return 'lost';
   if (t.do === 'stop') return 'stop';
   if (t.do === 'send') {
-    const went = await c.send(t.day).catch((): Went => ({ result: 'failed', some: false, again: false, why: 'broke off' }));   // it may have sent some: never again
+    const went = await c.send(t.day, t.mail ?? 'L1').catch((): Went => ({ result: 'failed', some: false, again: false, why: 'broke off' }));   // it may have sent some: never again
     if (!(await until(c, () => c.end(went)))) return 'ended';
   } else await c.sleep(Math.min(Math.max(1, t.seconds), LINK_SECONDS) * 1000);
   return (await until(c, c.next, v => v)) ? 'handed' : 'lost';

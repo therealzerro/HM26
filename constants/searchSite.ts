@@ -18,7 +18,8 @@ export const SEARCH_SITE_ORIGIN = `https://${SEARCH_SITE_HOST}`;
  * RULE CHANGE 2026-12-15 (Ledger order, operator rulings 12/15) — the valve now covers the member app too:
  * no Meta or YouTube surface may link to or name the search site OR the member app. The single
  * exception is the join page (JOIN_HOST), and only once the operator turns it on (JOIN_LINK_LIVE).
- * The join page itself never links to the main site or the member app (join/lint.ts).
+ * The join page itself never links to the main site or the member app (join/lint.ts), but for its proof card's one link to the public
+ * record and the file it is drawn from (JOIN-PROOF-1, the operator's order, 2026-12-18).
  */
 export const JOIN_HOST = `join.${SEARCH_SITE_HOST}`;
 /** The operator's switch. false = even the join address is blocked on Meta and YouTube strings. Flip ONLY on his word. */

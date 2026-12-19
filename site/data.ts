@@ -29,6 +29,8 @@ export interface SiteData {
   pageOnly?: ResultRow[];
   /** One row per stream (site_public_streams). */
   streams?: StreamRow[];
+  /** JOIN-PROOF-1: every All-Day board since the history start, with its matches and grading, for the record pages only. Absent = the rows above serve. */
+  history?: Pick<SiteData, 'boards' | 'matches' | 'days'>;
   source: 'live' | 'fixtures' | 'none';
 }
 
@@ -147,6 +149,9 @@ function fromDatabase(url: string): SiteData {
     'boards',  (select coalesce(json_agg(t), '[]') from (select * from site_public_boards where slate_date >= current_date - 45 order by slate_date, scope, rank) t),
     'matches', (select coalesce(json_agg(t), '[]') from (select * from site_public_matches where slate_date >= current_date - 45) t),
     'days',    (select coalesce(json_agg(t), '[]') from (select * from site_public_days where slate_date >= current_date - 45) t),
+    'h_boards',  (select coalesce(json_agg(t), '[]') from (select * from site_public_boards where scope = 'allday' order by slate_date, rank) t),
+    'h_matches', (select coalesce(json_agg(t), '[]') from (select * from site_public_matches where scope = 'allday') t),
+    'h_days',    (select coalesce(json_agg(t), '[]') from (select * from site_public_days where scope = 'allday') t),
     'results', (select coalesce(json_agg(t), '[]') from (select * from site_public_results order by jurisdiction, date_et, session, draw_no) t),
     'streams', (select coalesce(json_agg(t), '[]') from site_public_streams t),
     'cutoffs', (select coalesce(json_agg(t), '[]') from (select stream, name, cutoff_et, no_sunday from draw_cutoffs) t),
@@ -167,7 +172,8 @@ function fromDatabase(url: string): SiteData {
       maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
     }).toString()) as ResultRow[];
   } catch { pageOnly = []; }
-  return hardGate(applyLateRule({ boards: j.boards, matches: j.matches, days: j.days, results: j.results, pageOnly, streams: j.streams, cutoffs: j.cutoffs, config, source: 'live' as const }));
+  const h = hardGate(applyLateRule({ boards: j.h_boards as BoardRow[], matches: j.h_matches as MatchRow[], days: j.h_days as DayRow[], cutoffs: j.cutoffs as CutoffRow[] }));   // the same two rules as every other row
+  return hardGate(applyLateRule({ boards: j.boards, matches: j.matches, days: j.days, history: { boards: h.boards, matches: h.matches, days: h.days }, results: j.results, pageOnly, streams: j.streams, cutoffs: j.cutoffs, config, source: 'live' as const }));
 }
 
 /**

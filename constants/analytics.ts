@@ -18,7 +18,7 @@
  * What Google's file really sends was read in a browser: scripts/ga-check.ts.
  */
 export const GA_ID = 'G-LL3MX5M9BM';
-export const GA_EVENTS = ['join_submit', 'join_account_click', 'sign_in_complete', 'pro_offer_click'] as const;
+export const GA_EVENTS = ['join_submit', 'join_account_click', 'sign_in_complete', 'pro_offer_click', 'record_view', 'record_join_click', 'join_proof_record_click'] as const;
 export type GaEvent = (typeof GA_EVENTS)[number];
 
 export const TAG_JS = String.raw`(function(){var w=window,d=document,l=location,n=navigator,q=[],on=false,wait=false,seen=false;if(w.hmv)return;
@@ -34,8 +34,9 @@ function title(){return /^app\./.test(l.hostname)?'HitMaster ZK6 web app':d.titl
 function soon(){if(wait)return;wait=true;var go=function(){setTimeout(function(){if(back()){wait=false;return}if(w.requestIdleCallback)requestIdleCallback(load,{timeout:3000});else load()},300)};if(d.readyState==='complete')go();else w.addEventListener('load',go)}
 w.hmv=function(e){if(no())return;if(back()){if(e!=='page_view')q.push([e,'',title()]);return}var x=[e,addr(),title(),seen?'':ref()];if(e==='page_view')seen=true;if(on)send(x);else{q.push(x);soon()}}})();`;
 
-/** For the two static hosts: the tag, the first view, and the Pro doors (links marked data-pro) and the join page's account door (data-acc). */
-export const TAG_STATIC_JS = `${TAG_JS}hmv('page_view');document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;if(t.closest('a[data-pro]'))hmv('pro_offer_click');else if(t.closest('a[data-acc]'))hmv('join_account_click')});`;
+/** For the two static hosts: the tag, the first view, and the Pro doors (links marked data-pro) and the join page's account door (data-acc).
+ * JOIN-PROOF-1: a record page opened (data-rk; ?src= travels in the address), its door to the join page (data-jr), the join card's door to the record (data-rec). */
+export const TAG_STATIC_JS = `${TAG_JS}hmv('page_view');document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;if(t.closest('a[data-pro]'))hmv('pro_offer_click');else if(t.closest('a[data-acc]'))hmv('join_account_click');else if(t.closest('a[data-jr]'))hmv('record_join_click');else if(t.closest('a[data-rec]'))hmv('join_proof_record_click')});if(document.querySelector('[data-rk]'))hmv('record_view');`;
 
 /**
  * SITE-SIZE-1 (Ledger 12/17 11:15 PM): on the site the tag is ONE shared file the browser keeps, not 2.4 KB inside each of 1,663

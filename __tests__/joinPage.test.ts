@@ -39,15 +39,15 @@ describe('the join page', () => {
     expect(html).toContain(`data-consent="${JOIN_CONSENT_VERSION}"`);
     expect(CONSENTS[JOIN_CONSENT_VERSION]).toBe(`${COPY.list} ${COPY.consent}`);   // what is stored is what was shown
   });
-  it('links only to the free group (once, shown after submit) and to its own front, log-in and privacy pages', () => {
+  it('links only to the free group (once, shown after submit), the public record (JOIN-PROOF-1) and to its own front, log-in and privacy pages', () => {
     const hrefs = [...html.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1]);
-    expect(hrefs.sort()).toEqual(['/', '/login/', '/login/', '/login/?mode=signin', '/privacy/', JOIN.freeGroup].sort());
+    expect(hrefs.sort()).toEqual(['/', '/login/', '/login/', '/login/?mode=signin', '/privacy/', JOIN.freeGroup, JOIN.record].sort());
     expect(html).toMatch(/<div data-done hidden>[\s\S]*Open the free group<\/a>\s*<p class="x"><a data-acc href="\/login\/">Create your free account<\/a><\/p><\/div>/);   // after the form: the account as a plain link
     expect(html).toContain("'src='+(src||'join_front')");   // the two doors are counted apart
   });
-  it('never names the main site or the member app, in any file', () => {
+  it('never names the main site or the member app, in any file: but for the proof card\'s two addresses, on the front page only (JOIN-PROOF-1)', () => {
     for (const [f, raw] of Object.entries(r.files)) {
-      const body = JOIN.origin ? raw.split(JOIN.origin).join('') : raw; // its own address is allowed
+      const body = JOIN.origin ? raw.split(JOIN.origin).join('') : f === 'index.html' ? raw.replace(`"${JOIN.record}"`, '').replace(`"${JOIN.proof}"`, '') : f === '_headers' ? raw.replace("connect-src 'self' https://hitmasterzk.com;", '') : raw; // its own address is allowed
       if (f === 'privacy/index.html') { expect(body.replace(/[a-z]+@hitmasterzk\.com/g, '')).not.toMatch(/hitmasterzk/i); continue; }
       expect([f, /hitmasterzk/i.test(body)]).toEqual([f, false]);
     }

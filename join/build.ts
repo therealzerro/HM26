@@ -22,7 +22,7 @@ export function buildJoin(o: { index?: boolean; proWeek?: boolean; analytics?: b
   // The browser is told the same thing the lint checks: our own files, the bot check, and nothing else.
   // GA-1: Google's file and its counters join the list only while the operator's switch is on.
   const gs = ga ? ' https://www.googletagmanager.com' : '', gc = ga ? `${gs} https://*.google-analytics.com https://*.analytics.google.com` : '';
-  const csp = "default-src 'none'; script-src 'unsafe-inline' https://challenges.cloudflare.com" + gs + "; style-src 'unsafe-inline'; img-src 'self'" + gc + "; connect-src 'self'" + gc + "; frame-src https://challenges.cloudflare.com; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
+  const csp = "default-src 'none'; script-src 'unsafe-inline' https://challenges.cloudflare.com" + gs + "; style-src 'unsafe-inline'; img-src 'self'" + gc + "; connect-src 'self' " + new URL(JOIN.proof).origin + gc + "; frame-src https://challenges.cloudflare.com; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
   files['_headers'] = `/*\n  Content-Security-Policy: ${csp}\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n${index ? '' : '  X-Robots-Tag: noindex\n'}\nhttps://:project.pages.dev/*\n  X-Robots-Tag: noindex\n\nhttps://:version.:project.pages.dev/*\n  X-Robots-Tag: noindex\n`;
   const assets: Record<string, string> = {};
   for (const a of ['anchor.jpg', 'og.png', 'og-login.png']) { const p = path.join(__dirname, 'assets', a); if (fs.existsSync(p)) assets[a] = p; }

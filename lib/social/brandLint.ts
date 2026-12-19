@@ -117,7 +117,7 @@ export const HABIT_BEFORE_DRAW = CAPTION_ONLY.find(r => r.rule === 'no-habit-bef
  *  - HELPLINE-1: the old helpline number never comes back (constants/helpline.ts).
  */
 export const PUBLIC_ONLY: { re: RegExp; rule: string; suggestion: string }[] = [
-  { re: /\bwhere\s+(?:to|you\s+can|you\s+may|one\s+can)\s+play\b|\bplay(?:ing)?\s+online\b|\bwhere-to-play\b/gi, rule: 'no-where-to-play-public', suggestion: '(remove: WTP-RULE-1, never on a public surface; "how to play in every state" may stay)' },
+  { re: /\bwhere\s+(?:to|you\s+can|you\s+may|one\s+can)\s+play\b|\bplay(?:ing)?\s+online\b|\bwhere-to-play\b|\bplay\s+all\s+states\b/gi, rule: 'no-where-to-play-public', suggestion: '(remove: WTP-RULE-1, never on a public surface; "how to play in every state" may stay)' },
   { re: HELPLINE_OLD, rule: 'old-helpline', suggestion: `${HELPLINE} (HELPLINE-1)` },
 ];
 /** Universal rules — apply to EVERY tier (brief: Tier 2/4 still ban these). */

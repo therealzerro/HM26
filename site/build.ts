@@ -21,8 +21,9 @@ import { tmpdir } from 'node:os';
 import { SCOPES, SITE, assertBotSiteKey, boardStillPath, type PageType, type Scope } from './config';
 import { etClock, etDate, isReleased, loadData, struckKey, struckRows, readProBriefFromDatabase, readProWeekFromDatabase, releaseInstant, type ResultRow, type SiteData } from './data';
 import { lintPage, VERBATIM, type SiteFinding } from './lint';
-import { SOCIAL_SPRITE, boardSetAt, onTime, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, streamMonthPage, partPage, partsOf, resultsIndexPage, searchPages, gamePage, aboutPage, gradePage, GAME_PAGES, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
+import { SOCIAL_SPRITE, boardSetAt, onTime, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, recordStreams, recordDaysOf, provenEarly, streamMonthPage, partPage, partsOf, resultsIndexPage, searchPages, gamePage, aboutPage, gradePage, GAME_PAGES, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
 import { PAGE_ONLY, STREAMS } from './streams';
+import { daysJson, proofJson } from './recordSlate';
 import { VIDEO_LIST_PATH, videoCoverPath } from '../constants/social';
 import { fetchVideos, latestJson, type SiteVideo } from './videos';
 
@@ -158,6 +159,7 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
   const open = STREAMS.filter(x => withRows.has(x.code));
   const pages = [homePage(ctx, open), todayPage(ctx, open), recordPage(ctx), howPage(ctx), freePage(ctx, open), proPage(ctx), aboutPage(ctx), gradePage(ctx), privacyPage(ctx), termsPage(ctx), notFoundPage(ctx)];
   for (const st of open) pages.push(streamPage(ctx, st, data.results));
+  for (const st of recordStreams(ctx)) pages.push(recordPage(ctx, st));   // JOIN-PROOF-1: the record, one state at a time
   // SEO-2 B: one page for each part of the day in the states people search that way. Only with real rows (never thin).
   for (const st of open) for (const z of partsOf(st, data.results)) pages.push(partPage(ctx, st, z, data.results));
   // Date pages from the history start, and all 1,000 number pages (A2). Built only when results are on record.
@@ -250,7 +252,7 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
   }
   // MKT-111 hard gate, checked once more on what the pages were drawn from: an ungraded board never holds a row past the 1st.
   const struck = struckRows(data.matches);   // the one exception: a number with a straight match (site/data.ts hardGate)
-  for (const b of data.boards) {
+  for (const b of [...data.boards, ...(data.history?.boards ?? [])]) {
     if (b.rank > 1 && !struck.has(struckKey(b)) && !data.days.some(x => x.slate_date === b.slate_date && x.scope === b.scope && x.graded_final)) findings.push({ page: '*', where: 'board', rule: 'ungraded-board-past-first', term: `${b.scope}:${b.slate_date}` });
   }
   for (const id of ['definition'] as const) {
@@ -295,6 +297,10 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
   const partial: BuildResult = { pages, files, assets, findings, data, now, flags };
   files['build.json'] = JSON.stringify({ line: summaryLine(partial), built_at: now.toISOString(), source: data.source, pages: pages.length, flags }) + '\n';
   files['_headers'] += `\n/build.json\n  Access-Control-Allow-Origin: *\n  Cache-Control: no-store\n\n/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/img/board/*\n  X-Robots-Tag: noindex\n`;
+  // JOIN-PROOF-1: graded days only (recordDays). The join page reads /proof.json from its own host, so any page may; nothing in it is not on /record/.
+  files['record/days.json'] = daysJson(recordDaysOf(ctx), provenEarly(ctx));
+  files['proof.json'] = proofJson(recordDaysOf(ctx), today, provenEarly(ctx));
+  files['_headers'] += `\n/proof.json\n  Access-Control-Allow-Origin: *\n  X-Robots-Tag: noindex\n  Cache-Control: public, max-age=300\n\n/record/days.json\n  X-Robots-Tag: noindex\n  Cache-Control: public, max-age=300\n`;
   // MKT-114: the video list, readable by the member app's host. One host only: the one the site's own "Log in" points to.
   files[VIDEO_LIST_PATH.slice(1)] = latestJson(opts.videos ?? []);
   const appHost = SITE.siteDoors.freeAccountUrl ? new URL(SITE.siteDoors.freeAccountUrl).origin : '';

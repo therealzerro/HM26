@@ -10,6 +10,8 @@ import { SITE } from './config';
 import { LIST_MAIL_LIVE } from '../supabase/functions/_shared/webLead';
 import { HABIT_BEFORE_DRAW, PUBLIC_ONLY, UNIVERSAL_VOCAB, lintProOffer } from '../lib/social/brandLint';
 import { HELPLINE } from '../constants/helpline';
+import { GRADED_COPY } from '../constants/homeGradedCopy';
+import { RECORD_COUNT_WORDS } from '../constants/recordCopy';
 import { SEARCH_QUESTIONS, predictionQuestion } from './keywords';
 import { PAGE_ONLY, STREAMS } from './streams';
 
@@ -84,7 +86,8 @@ export const VERBATIM = {
  *  - "45-day record" names how far back a free member can read, not a count of matches (R-A is about counts).
  *  - "pick your state" is the verb, about choosing a state.
  */
-export const RULED_LINES = ['The 45-day record: every match and every miss', 'One more tap: pick your state',
+export const RULED_LINES = [GRADED_COPY.notPrediction,   // JOIN-PROOF-1 (Ledger 12/18 7:25 PM): the scoring sheet's last line, word for word
+  'The 45-day record: every match and every miss', 'One more tap: pick your state',
   // Ledger 12/16 11:02 PM A4: the plain lines under every Pro offer, word for word (constants/plainLines.ts).
   'Pro keeps your records and tracks your numbers. It does not make any number likelier to draw.', '18+. Play responsibly.', `Help: ${HELPLINE}`] as const;
 
@@ -167,6 +170,8 @@ export function lintPage(path: string, html0: string): SiteFinding[] {
   out.push(...lintText(path, 'body', visibleText(html)));
   // MKT-108 (Ledger 2026-12-14): /pro/ states the schedule, never a promise of delivery, and never "optimal" or "best".
   if (path === '/pro/') for (const m of visibleText(html).matchAll(/\bevery morning\b|\bnever miss\b|\bwithout fail\b|\boptimal\b|\bbest\b/gi)) out.push({ page: path, where: 'body', rule: 'pro-page-word', term: m[0] });
+  // JOIN-PROOF-1 / R-A: the record shows days, never a count, a rate or a run.
+  if (path.startsWith('/record/')) for (const m of `${title} ${desc} ${visibleText(html)}`.matchAll(RECORD_COUNT_WORDS)) out.push({ page: path, where: 'body', rule: 'record-no-count', term: m[0] });
   // R1d — nothing of Meta's runs on the search site.
   if (/connect\.facebook\.net|fbq\(|facebook-domain-verification|fb-root/i.test(html)) out.push({ page: path, where: 'html', rule: 'no-meta-pixel', term: 'meta sdk / pixel' });
   // G3 — no script is needed to read a page; only the analytics beacon may load.

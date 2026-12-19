@@ -94,7 +94,7 @@ describe('SEO-1 item 3: the four search pages', () => {
     for (const p of out.pages) {
       // the ruled definition ("…not a prediction.") is spared word for word, as the lint spares it
       // SEO-2 A: and the same question with the state's own game name, on its state page
-      const t = [SEARCH_QUESTIONS[0], ...new Set(STREAMS.concat(PAGE_ONLY).map(s => predictionQuestion(s.game))), ...Object.values(VERBATIM)].reduce((x, v) => x.split(v).join(' '), visibleText(p.html));
+      const t = [SEARCH_QUESTIONS[0], ...new Set(STREAMS.concat(PAGE_ONLY).map(s => predictionQuestion(s.game))), ...Object.values(VERBATIM), 'Analysis, not a prediction.' /* JOIN-PROOF-1: the scoring sheet's ruled last line */].reduce((x, v) => x.split(v).join(' '), visibleText(p.html));
       expect([p.path, /predict/i.test(t)]).toEqual([p.path, false]);
     }
     const t = visibleText(html('/pick-3-numbers-today/'));

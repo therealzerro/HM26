@@ -27,6 +27,9 @@ import { LADDER } from '../constants/ladder';
 import { VIDEO_CSS, VIDEO_JS } from './videos';
 import { SOCIAL_ICON_PATHS, VIDEO_COPY, YOUTUBE_SUBSCRIBE_URL, publicAccounts } from '../constants/social';
 import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
+import { RECORD_COPY, scoredSheet } from '../constants/recordCopy';
+import { JOIN_HOST } from '../constants/searchSite';
+import { RECORD_CSS, RECORD_JS, dayHtml, marksOf, recordDays, type RecordDay } from './recordSlate';
 import { maxFor } from '../lib/resultGuard';
 import { COUNT_LABEL, countTools, type Part } from '../lib/countTools';
 import { type Draw, STATS_CSS, MIN_DRAWS, NOT_ENOUGH, count, digitsTable, pairsTable } from './stats';
@@ -131,21 +134,17 @@ footer nav a{display:inline-block;min-height:48px;line-height:48px;margin-right:
 .res.lat{table-layout:fixed;width:100%}.res.lat th,.res.lat td{padding:6px 0;vertical-align:middle;white-space:normal}.res.lat tbody tr{height:72px}.res.lat th:first-child{width:35%;padding-right:6px}.res.lat td:nth-child(2),.res.lat thead th:nth-child(2){padding-right:16px}.res.lat td:nth-child(3),.res.lat thead th:nth-child(3){padding-left:0;padding-right:16px}.res.lat tbody th{font-size:clamp(14px,4.4vw,18px);line-height:20px}.lat .gm,.lat .dt{display:block;font-weight:400;font-size:13px;line-height:17px;color:var(--small);white-space:nowrap}
 .res.lat td .sig{display:flex;flex-wrap:nowrap;gap:3px;margin:0}.res.lat td .sig b{flex:0 1 34px;width:auto;min-width:0;height:36px;font-size:20px;border-radius:8px}.lat .dt{margin-top:3px;font-size:clamp(11px,3.5vw,13px)}.lat .none{font-size:20px;color:var(--small)}
 .sample{background:var(--ink);color:var(--paper);text-align:center;font-weight:700;padding:6px}
-.js .board.graded .pick.m .sig,.js .board.graded .pick.m .lab{opacity:0}
-.js .board.graded.in .pick.m .sig{animation:mark .24s ease-out forwards;animation-delay:calc(var(--i)*.12s)}
-.js .board.graded.in .pick.m .lab{animation:up .24s ease-out forwards;animation-delay:calc(var(--i)*.12s + .12s)}
-@keyframes mark{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(-12px)}}
-@keyframes up{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.js .board.graded .pick.m .sig,.js .board.graded .pick.m .lab,.js .board.graded.in .pick.m .sig,.js .board.graded.in .pick.m .lab{opacity:1!important;animation:none!important}}
 @media (min-width:900px){body{font-size:19px;line-height:30px}h1{font-size:52px;line-height:56px}h2{font-size:32px;line-height:38px;margin-top:72px}h3{font-size:22px;line-height:28px}
 .hero .sig b{width:64px;height:76px;font-size:56px}.hero.b3 .sig b{width:48px;height:60px;font-size:38px}.b3 .lab{font-size:14px;line-height:18px}.board.b3{gap:20px 32px}.first h1{font-size:40px;line-height:44px}.first .sub{font-size:18px;line-height:28px}.sig b{font-size:30px}.board{gap:32px 40px}.night{padding:48px 24px 72px}.sticky{display:none}}
 @media (min-width:400px) and (max-width:899px){.hero .sig b{width:52px;height:68px;font-size:40px}.hero.b3 .sig b{width:32px;height:40px;font-size:23px}}
-`.trim().replace(/\n/g, '') + V3_CSS;
+`.trim().replace(/\n/g, '') + V3_CSS + RECORD_CSS;
+/** JOIN-PROOF-1: the record's one door. The join page reads ?src= and carries it on. */
+const RECORD_JOIN = `https://${JOIN_HOST}/?src=record`;
 
-/** The only script: sticky bar show/hide and the one grading motion (4.2). */
+/** The only script: sticky bar show/hide. */
 /** 8d: a device whose member is signed in to the web app. Its first door, the header and the bottom bar say so; the offer's own line gives way. */
 const ACCT_JS = String.raw`(function(){var d=document,l=d.querySelector('.top .t');if(!l||!/(?:^|; )hm_acct=m2\./.test(d.cookie)||/[?&]welcome\b/.test(location.search))return;var u=l.getAttribute('href');d.documentElement.classList.add('acct');[].forEach.call(d.querySelectorAll('.top .t,a[data-hero-btn],.sticky .app'),function(a){if(a.getAttribute('href')!==u&&!a.hasAttribute('data-open'))return;a.textContent='Open the web app';a.setAttribute('href',u);a.removeAttribute('data-open')});[].forEach.call(d.querySelectorAll('.wl a'),function(a){if(a.getAttribute('href')===u)a.parentNode.hidden=true})})();`;
-const JS = `document.documentElement.classList.add('js');(function(){var d=document,s=d.querySelector('.sticky'),h=d.querySelector('[data-hero-btn]'),f=d.querySelector('footer'),hv=!!h,fv=false;function u(){if(s)s.hidden=hv||fv}if(!('IntersectionObserver'in window)){d.querySelectorAll('.board.graded').forEach(function(b){b.classList.add('in')});return}if(s&&f){if(h)new IntersectionObserver(function(e){hv=e[0].isIntersecting;u()}).observe(h);new IntersectionObserver(function(e){fv=e[0].isIntersecting;u()}).observe(f)}var o=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');o.unobserve(e.target)}})},{threshold:.4});d.querySelectorAll('.board.graded').forEach(function(b){o.observe(b)})})();`;
+const JS = `document.documentElement.classList.add('js');(function(){var d=document,s=d.querySelector('.sticky'),h=d.querySelector('[data-hero-btn]'),f=d.querySelector('footer'),hv=!!h,fv=false;function u(){if(s)s.hidden=hv||fv}if(!('IntersectionObserver'in window))return;if(s&&f){if(h)new IntersectionObserver(function(e){hv=e[0].isIntersecting;u()}).observe(h);new IntersectionObserver(function(e){fv=e[0].isIntersecting;u()}).observe(f)}})();`;
 
 // ── The email box (MKT-109, Ledger order 2026-12-15) ───────────────────────────
 // It stands where "Create a free account — Opening soon" stood, until accounts open.
@@ -199,7 +198,7 @@ export function momentsOf(ctx: Ctx, s: Stream, mail: boolean = LIST_MAIL_LIVE) {
  * fingerprint, so a changed file is a new address and the old one can be kept for a year.
  */
 const part = (mark: string, js: string) => `if(document.querySelector('${mark}')){${js}}`;
-export const pageJs = (): string => [part('[data-vid]', VIDEO_JS), part('[data-card],[data-gate]', V3_JS), part('form[data-lead]', LEAD_JS), part('form[data-mo]', MOMENT_JS)].join('\n') + '\n';
+export const pageJs = (): string => [part('[data-vid]', VIDEO_JS), part('[data-card],[data-gate]', V3_JS), part('form[data-lead]', LEAD_JS), part('form[data-mo]', MOMENT_JS), part('[data-rk]', RECORD_JS)].join('\n') + '\n';
 export const PAGE_JS_FILE = 'hm.js';
 let lineMemo = '';
 export const pageJsLine = (): string => (lineMemo ||= `<script defer src="/${PAGE_JS_FILE}?v=${createHash('sha256').update(pageJs()).digest('hex').slice(0, 8)}"></script>`);
@@ -297,7 +296,7 @@ const STICKY = { app: 'Log in free' } as const;
 // ── Layout (2.1, 2.10) ──────────────────────────────────────────────────────
 interface LayoutIn {
   path: string; type: PageType; title: string; description: string; crumbs?: [string, string][];
-  hero?: string; body: string; index?: boolean; sticky?: boolean; wide?: boolean; sample?: boolean;
+  hero?: string; /** less room under the hero */ tight?: boolean; body: string; index?: boolean; sticky?: boolean; /** the bottom bar's one button, in place of the two doors */ bar?: string; wide?: boolean; sample?: boolean;
   /** SEO-2 A: the page's visible questions and answers, as plain text, for the questions markup. Never a question the page does not show. */
   faq?: [string, string][];
   /** SEO-2 C: this page's own share picture (a path of the build). Without it the page carries the site's general one. */
@@ -375,10 +374,10 @@ function layout(ctx: Ctx, raw: LayoutIn): Page {
   const beacon = ctx.analyticsToken
     ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(ctx.analyticsToken)}"}'></script>` : '';
   const app = SITE.siteDoors.freeAccountUrl;
-  const sticky = p.sticky === false ? ''
+  const sticky = p.sticky === false ? '' : p.bar ? `<div class="sticky" hidden>${p.bar}</div>`
     : `<div class="sticky" hidden>${app ? `<a class="btn app" href="${esc(app)}">${STICKY.app}</a>` : ''}<a class="${app ? 'tb' : 'btn'}" href="${esc(freeUrl(ctx, p.type, 'sticky'))}" rel="noopener">${COPY.button}</a></div>`;
   // SEO-2 step 1: the parts of the shared script this page's marks call for. Their words keep the same style rules as when they were inline.
-  const shared = `${all.includes('data-vid=') ? VIDEO_JS : ''}${all.includes('data-card') || all.includes('data-gate') ? V3_JS : ''}${all.includes('data-lead=') ? LEAD_JS : ''}${all.includes('data-mo=') ? MOMENT_JS : ''}`;
+  const shared = `${all.includes('data-vid=') ? VIDEO_JS : ''}${all.includes('data-card') || all.includes('data-gate') ? V3_JS : ''}${all.includes('data-lead=') ? LEAD_JS : ''}${all.includes('data-mo=') ? MOMENT_JS : ''}${all.includes('data-rk=') ? RECORD_JS : ''}`;
   const html = `<!doctype html>
 <html lang="en"${p.st ? ` data-st="${p.st}"` : ''}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -393,7 +392,7 @@ ${p.hero ? '<link rel="preload" href="/fonts/atkinson-700.woff2" as="font" type=
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head><body>
 ${p.sample ? '<div class="sample">SAMPLE — made-up rows, not a real page</div>\n' : ''}${SYMBOLS}<header class="top"><a href="/"><img src="/anchor.jpg" alt="" width="40" height="40"><span class="w">HitMaster ZK6<small class="mono">${HEADER.since}</small></span></a>${SITE.siteDoors.freeAccountUrl ? `<a class="t" href="${esc(SITE.siteDoors.freeAccountUrl)}">${HEADER.login}</a>` : ''}</header>
-${p.hero ? `<div class="night"><div class="wrap">${p.hero}</div></div>\n` : ''}<main class="paper"><div class="${p.wide ? 'wide' : 'wrap'}">
+${p.hero ? `<div class="night${p.tight ? ' tn' : ''}"><div class="${p.tight ? 'wide' : 'wrap'}">${p.hero}</div></div>\n` : ''}<main class="paper"><div class="${p.wide ? 'wide' : 'wrap'}">
 ${p.body}
 ${upd}</div></main>
 <footer><div class="wrap">
@@ -624,7 +623,7 @@ const WELCOME = {
 } as const;
 /** The states and provinces our games cover: a shared game counts each member; the District of Columbia is neither. */
 export const PLACES = STREAMS.reduce((n, s) => n + (s.covers ? s.covers.length : s.code === 'DC' ? 0 : 1), 0);
-const HOME = { proofH: "Yesterday's board, graded", recordLink: 'See the last 7 days on the record' } as const;
+const HOME = { proofH: "Yesterday's board, graded", recordLink: RECORD_COPY.link } as const;
 const MISSES = ['', 'One did not match.', 'Two did not match.', 'Three did not match.', 'Four did not match.', 'Five did not match.', 'None of the six matched.'] as const;
 const fmtShort = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
 const dayBefore = (d: string) => new Date(Date.parse(d + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
@@ -746,6 +745,7 @@ export function homePage(ctx: Ctx, open: Stream[]): Page {
     hero: firstScreen(ctx, strip),
     body: `<h2 id="board">${WELCOME.boardH}</h2>
 ${boardCard(ctx, 'site_home', 'home')}
+${recordLine}
 ${afterBlock(ctx, 'home', open)}
 ${open.length === STREAMS.length ? `<h2>${WELCOME.statesH}</h2>
 <nav class="fs" aria-label="${WELCOME.statesH}">${[...open].sort((a, b) => a.name.localeCompare(b.name)).map(s => `<a href="/${s.slug}/">${esc(s.name)}</a>`).join('')}</nav>
@@ -779,58 +779,52 @@ ${price ? `<p>Pro members get all three of today's boards, for ${esc(price)}.</p
   });
 }
 
-// ── The record (2.4, 3.4) ───────────────────────────────────────────────────
-/** Only /record/ says a day had no board. */
-const RECORD = {
-  openDays: 7,
-  all: 'All 45 days, matches and misses', full: 'The full record since April 9, 2026',
-  noBoard: 'No board was posted this day.',
-} as const;
-/** CTA-2 item 6: the graded record's one button. A free account reads the All-Day board each morning, so the words are true of it. */
-function recordDoor(ctx: Ctx): string {
-  const app = SITE.siteDoors.freeAccountUrl;
-  return app ? `<div class="card"><p>We post the next board tomorrow morning.</p>
-<a class="btn" data-hero-btn href="${esc(app)}">Get tomorrow's board before the draw</a>
-<p class="note small">Free account. The All-Day six at ${COPY.release} Eastern.</p></div>` : askCard(ctx, 'record', 'We post the next board tomorrow morning.');
+// ── The record (2.4, 3.4; rebuilt by JOIN-PROOF-1, Ledger 12/18 7:25 PM and 7:40 PM) ──────────────────────
+/** A board known to have been set before every draw of its day. Not known = no claim (ONTIME-1). */
+export const provenEarly = (ctx: Pick<Ctx, 'data'>) => (rows: BoardRow[]): boolean => !rows.some(r => r.after_draw) && boardSetAt(rows, ctx.data.cutoffs)?.before === true;
+export const RECORD_DAYS = 30;
+const RECORD_MEMO = new WeakMap<SiteData, { at: string; days: RecordDay[] }>();
+export function recordDaysOf(ctx: Pick<Ctx, 'data' | 'today'>): RecordDay[] {
+  const m = RECORD_MEMO.get(ctx.data);
+  if (m?.at === ctx.today) return m.days;
+  const days = recordDays(ctx.data, ctx.today); RECORD_MEMO.set(ctx.data, { at: ctx.today, days });
+  return days;
 }
-export function recordPage(ctx: Ctx): Page {
-  const posted = boardDates(ctx.data, 'allday').filter(d => d < ctx.today && isFinal(ctx.data, d, 'allday'));
-  // Every day from the first board shown to the last: a day with no posted board says so (late-board rule, B2b).
-  const span: string[] = [];
-  for (let d = posted[0]; d && d <= posted[posted.length - 1]; d = new Date(Date.parse(d + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10)) span.push(d);
-  const days = span.slice(-45).reverse();
-  const lines = days.slice(0, RECORD.openDays).map(d => {
-    const rows = rowsFor(ctx.data, d, 'allday');
-    if (!posted.includes(d)) return `<tr><th scope="row">${dateLink(d)}</th><td>${RECORD.noBoard}</td></tr>`;
-    return `<tr><th scope="row">${dateLink(d)}</th><td data-board="allday:${d}">${rows.map(r => {
-    const m = best(matchesFor(ctx.data, d, 'allday'), r.rank);
-    const name = `Signal ${spaced(r.posted_order)}${m ? `, ${m.match_type} match in ${streamLabel(m.jurisdiction)} ${m.session}` : ', no match'}`;
-    return `<span class="pick">${signal(r.posted_order, m ? (m.match_type === 'straight' ? 'straight' : 'box') : 'miss', name)}${m ? `<span class="lab">${labelOf(m)}</span>` : ''}</span>`;
-  }).join('')}</td></tr>`;
-  }).join('');
-  // Days 8 to 45: in the page, covered until the device is a member (a SOFT gate; every one of these days is fully graded).
-  const rest = days.slice(RECORD.openDays).map(d => {
-    if (!posted.includes(d)) return `<div class="cday"><b>${fmtDay(d)}</b><span>${RECORD.noBoard}</span></div>`;
-    const ms = matchesFor(ctx.data, d, 'allday');
-    return `<div class="cday" data-board="allday:${d}"><b>${fmtDay(d)}</b>${rowsFor(ctx.data, d, 'allday').map(r => {
-      const m = best(ms, r.rank);
-      return `<span${m ? '' : ' class="n"'}>${esc(r.posted_order)}${m ? `<em>${labelOf(m)}</em>` : ''}</span>`;
-    }).join('')}</div>`;
-  }).join('');
+export const recordHref = (s: Pick<Stream, 'slug'>) => `/record/${s.slug}/`;
+/** The state pages of the record: only streams whose own results are on file, and only once a day is graded. */
+export const recordStreams = (ctx: Ctx): Stream[] => (recordDaysOf(ctx).length ? openStreams(ctx) : []);
+/**
+ * /record/ (all states, the last 30 days) and /record/{state}/ (every graded day; only that state's draws light a number).
+ * One page, two modes. It shows no count, rate or run (R-A; site/lint.ts stops the build), and never the app's where-to-play stamp.
+ */
+export function recordPage(ctx: Ctx, s?: Stream): Page {
+  const days = recordDaysOf(ctx), early = provenEarly(ctx), shown = days.slice(0, RECORD_DAYS), rest = s ? days.slice(RECORD_DAYS) : [];
+  const states = [...recordStreams(ctx)].sort((a, b) => a.name.localeCompare(b.name));
+  const door = `<a class="btn" data-hero-btn data-jr href="${RECORD_JOIN}">${RECORD_COPY.door}</a>`;
+  const top = RECORD_COPY.top.replace('{places}', String(PLACES)), first = days.length ? days[days.length - 1].date : SITE.historyStart;
+  const fill = (t: string) => t.replace('{State}', s?.name ?? '').replace('{since}', fmtDate(first));
   return layout(ctx, {
-    path: '/record/', type: 'record', updated: dataAt(ctx), crumbs: [['The record', '/record/']], wide: true,
-    title: 'The record: every match and every miss | HitMaster ZK6',
-    description: 'HitMaster boards graded against the draws in 42 states and provinces. The last 7 days are open; matches and misses are both shown.',
-    body: `<h1>The record</h1>
-<p>The last 7 days, one line per board. Bright is a match. Dim is a miss. Nothing is removed. Free members see all 45 days.</p>
+    path: s ? recordHref(s) : '/record/', type: 'record', updated: dataAt(ctx), wide: true,
+    crumbs: [['The record', '/record/'], ...(s ? [[s.name, recordHref(s)] as [string, string]] : [])],
+    title: s ? `${s.name} ${s.game} record: every match, every miss | HitMaster` : 'The record: every match and every miss | HitMaster ZK6',
+    description: s ? `Every HitMaster All-Day board checked against ${s.name} ${s.game} draws, day by day. Matches and misses are both shown.`
+      : `Every HitMaster All-Day board of the last ${RECORD_DAYS} days, checked against every draw in ${PLACES} states and provinces. Matches and misses are both shown.`,
+    bar: door.replace(' data-hero-btn', ''),
+    tight: true,
+    hero: `<div class="rh"><h1>${esc(s ? fill(RECORD_COPY.h1State) : RECORD_COPY.h1)}</h1>${door}</div>
+<p>${esc(top)}</p>
+${states.length ? `<div class="rm"><a href="/record/"${s ? '' : ' class="on" aria-current="page"'}>${RECORD_COPY.all}</a><details><summary${s ? ' class="on"' : ''}>${RECORD_COPY.mine}${s ? `: ${esc(s.name)}` : ''}</summary><nav aria-label="${s ? RECORD_COPY.change : RECORD_COPY.choose}">${states.map(x => `<a data-s="${x.slug}" href="${recordHref(x)}">${esc(x.name)}</a>`).join('')}</nav></details></div>` : ''}
+${s ? `<p class="zk">${RECORD_COPY.stamp}</p>\n` : ''}${scoredSheet()}`,
+    body: `<p class="small">${esc(s ? fill(RECORD_COPY.subState) : RECORD_COPY.sub)}</p>
+${shown.length ? `<div class="rk" data-rk="${s?.slug ?? ''}">${shown.map(x => dayHtml(x, ctx.today, !!x.rows && early(x.rows), s?.code)).join('')}</div>` : '<p>No graded board is on record yet.</p>'}
+${s && rest.length ? `<button class="more30" type="button" hidden data-old="${esc(JSON.stringify(marksOf(rest, ctx.today, s.code)))}" data-end="${shown[shown.length - 1].date}" data-none="${RECORD_COPY.noBoard}" data-on="${RECORD_COPY.onTime}" data-miss="${RECORD_COPY.miss}">${RECORD_COPY.older}</button><noscript><p class="small">${RECORD_COPY.noScript}</p></noscript>` : ''}
+${s ? `<p><a class="lnk" href="/${s.slug}/">${esc(`${s.name} ${s.game} results`)}</a></p>` : ''}
 ${help}
-${lines ? `<div class="rec"><table><thead><tr><th scope="col">Date</th><th scope="col">The six signals</th></tr></thead><tbody>${lines}</tbody></table></div>` : ''}
-${rest ? `${gateRow(RECORD.all, 'rec45')}<div id="rec45" class="${GATED_CLASS}" data-h hidden>${rest}</div>` : ''}
-${proRow(RECORD.full)}
-<p>${esc(VERBATIM.fairness)}</p>
-<div class="wrap" style="margin-left:0">${recordDoor(ctx)}</div>`,
+<p>${esc(VERBATIM.fairness)}</p>`,
   });
 }
+/** Near the board on home and on every state page. */
+const recordLine = `<p class="center"><a class="lnk" href="/record/">${RECORD_COPY.link}</a></p>`;
 
 // ── Reading pages (2.8, 3.5–3.7) ────────────────────────────────────────────
 export function howPage(ctx: Ctx): Page {
@@ -1250,17 +1244,16 @@ ${gateRow(STATE.pairs, 'gp')}<div id="gp" class="${GATED_CLASS}" data-h hidden>$
 ${proRow(STATE.sets)}
 ${countsShort(s, rs, ctx.today)}`;
 
-  // The record in this state: one line a day. The last 3 fully graded days are open; the rest of the 45 open for a member (soft gate).
-  const graded = boardDates(ctx.data, 'allday').filter(d => isFinal(ctx.data, d, 'allday')).reverse().slice(0, 45);
+  // The record in this state: one line a day. The last 3 fully graded days; every day is on /record/{state}/ (JOIN-PROOF-1), open, so nothing here is covered.
+  const graded = boardDates(ctx.data, 'allday').filter(d => isFinal(ctx.data, d, 'allday')).reverse().slice(0, STATE.recordDays);
   const dayLine = (d: string) => {
     const seen = new Set<string>();
     const hits = matchesFor(ctx.data, d, 'allday').filter(m => m.jurisdiction === s.code).sort((a, b) => a.rank - b.rank || a.session.localeCompare(b.session))
       .map(m => `${m.posted_order} ${m.match_type === 'straight' ? STATE.exact : STATE.any}, ${SN(m.session)}`).filter(t => !seen.has(t) && !!seen.add(t));
     return `<li><b>${fmtDay(d)}</b> ${hits.length ? esc(hits.join('; ')) : STATE.none}</li>`;
   };
-  const record = graded.length ? `<ul class="recl">${graded.slice(0, STATE.recordDays).map(dayLine).join('')}</ul>
-${graded.length > STATE.recordDays ? `${gateRow(RECORD.all, 'r45')}<ul class="recl ${GATED_CLASS}" id="r45" data-h hidden>${graded.slice(STATE.recordDays).map(dayLine).join('')}</ul>` : ''}
-${proRow(RECORD.full)}` : `<p>No graded board is on record yet.</p>`;
+  const record = graded.length ? `<ul class="recl">${graded.map(dayLine).join('')}</ul>
+<p><a class="lnk" href="${recordHref(s)}">${esc(`Every graded day in ${s.name}`)}</a></p>` : `<p>No graded board is on record yet.</p>`;
 
   return layout(ctx, {
     path: `/${s.slug}/`, type: 'state', crumbs: [[s.name, `/${s.slug}/`]], wide: true, sample: o.sample, st: cardState(ctx).st, updated: streamAt(ctx, s.code),
@@ -1279,6 +1272,7 @@ ${latest ? `<div class="rcs">${latest}</div>` : '<p>No result on record yet.</p>
 ${partsOf(s, results).length ? `<p class="small">By part of the day: ${partsOf(s, results).map(z => `<a href="${partHref(s, z)}">${esc(partName(s, z))}</a>`).join(' &middot; ')}</p>` : ''}
 ${ref}
 ${boardCard(ctx, 'site_stream', 'state', { stream: s })}
+${recordLine}
 ${po ? `<p>${esc(PAGE_ONLY_LINE.replace('{State}', s.name))}</p>` : ''}
 ${scheduleBlock(s)}
 <nav class="jump" aria-label="On this page"><a href="#results">Results</a>${po ? '' : '<a href="#glance">At a glance</a><a href="#record">Our record</a>'}<a href="#how">How to read this page</a></nav>

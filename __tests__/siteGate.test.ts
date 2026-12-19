@@ -122,8 +122,8 @@ describe('the page script', () => {
   it('a visitor tapping a member row is sent to the email field; a member opens it in place; a Pro row is a link to /pro/', () => {
     expect(V3_JS).toContain("if(!H.classList.contains('member')){foc();return}");
     const h = buildSite({ now: at('09:10'), fixtures, samples: true }).pages.find(p => p.path === '/florida/')!.html;
-    expect((h.match(/<button class="grow" type="button" data-gate/g) ?? []).length).toBe(4);
-    expect((h.match(/<a class="grow" href="\/pro\/">/g) ?? []).length).toBe(3);   // the third: the counts' full form (CTA-2 item 10)
+    expect((h.match(/<button class="grow" type="button" data-gate/g) ?? []).length).toBe(3);   // JOIN-PROOF-1: the 45-day record is open on /record/florida/, so it is no longer a covered row
+    expect((h.match(/<a class="grow" href="\/pro\/">/g) ?? []).length).toBe(2);   // the second: the counts' full form (CTA-2 item 10)
   });
   it('LAUNCH-1 3: the six last 4 hours on a device, then the page forgets and loads again as the visitor\'s page; `site:welcome` runs it in a browser', () => {
     expect(V3_JS).toContain('L=144e5'); expect(144e5).toBe(4 * 3600 * 1000);
@@ -169,17 +169,10 @@ describe('copy and look', () => {
     expect(h).toContain('>Log in to the web app</a>');                      // the web app has its address since 2026-12-15 (operator); the off state is tested below
     expect(after).not.toContain('or pay with crypto');   // PAY-2: not drawn while payments are off
   });
-  it('/record/: Ledger\'s intro; match and miss never rest on brightness alone (Ledger 12/15 3:06 PM)', () => {
-    const h = r.pages.find(p => p.path === '/record/')!.html;
-    expect(h).toContain('<p>The last 7 days, one line per board. Bright is a match. Dim is a miss. Nothing is removed. Free members see all 45 days.</p>');
-    expect(h).toContain('.s-miss b{opacity:.62}');                       // the dim state meets AA (pair checked below)
-    // open days: every mark has a name that says match or no match; a match also prints its label in words
-    const marks = [...h.matchAll(/<span class="sig s-(straight|box|miss)" role="img" aria-label="([^"]*)">/g)];
-    expect(marks.length).toBeGreaterThanOrEqual(30); expect(marks.length % 6).toBe(0); // six marks a posted day; a day with no posted board has none
-    for (const m of marks) expect(m[2]).toMatch(m[1] === 'miss' ? /, no match$/ : new RegExp(`, ${m[1]} match in `));
-    expect((h.match(/<span class="lab">(STRAIGHT MATCH|BOX MATCH)<\/span>/g) ?? []).length).toBe(marks.filter(m => m[1] !== 'miss').length);
-    // member lines (days 8 to 45): a match prints its label beside the number; a miss is the number alone, dimmed within AA
-    for (const m of h.matchAll(/<span( class="n")?>(\d{3})(<em>(STRAIGHT MATCH|BOX MATCH)<\/em>)?<\/span>/g)) expect(!!m[1]).toBe(!m[3]);
+  it('/record/: match and miss never rest on brightness alone (Ledger 12/15 3:06 PM); the rest of the page is in recordPage.test.ts', () => {
+    const h = r.pages.find(p => p.path === '/record/')!.html, cards = [...h.matchAll(/<li(?: class="([xy])")?><i>[\s\S]*?<\/li>/g)];
+    expect(cards.length).toBeGreaterThanOrEqual(30); expect(cards.length % 6).toBe(0);
+    for (const c of cards) expect(c[0]).toMatch(c[1] ? /<p>(Straight|Box) · [^<]+<\/p>/ : /<em class="vh">no match<\/em>/);
   });
   it('scripts off (ruling Q1): the card shows tile 1 and the one line only; its link is readable on the dark band', () => {
     expect(V3_CSS).toContain('.night .ns a{color:var(--paper)}');        // the default link colour fails AA on the night band

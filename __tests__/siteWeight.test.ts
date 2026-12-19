@@ -38,7 +38,7 @@ it('a rule goes only when the page never names its class; script-added classes, 
   expect(/<style>([\s\S]*)<\/style>/.exec(out)![1]).toBe('@font-face{src:a}a{b:1}.on{b:1}.on{b:3}.late b{b:4}a:not(.off){b:5}@media (min-width:9px){.on{b:7}}@keyframes k{from{b:1}to{b:2}}:is(.off,.on) i{b:9}');
 });
 it('every class the page script can add keeps every rule it has', () => {
-  const src = ['render', 'v3', 'videos'].map(f => fs.readFileSync(path.join(__dirname, `../site/${f}.ts`), 'utf8')).join('\n');
+  const src = ['render', 'v3', 'videos', 'recordSlate'].map(f => fs.readFileSync(path.join(__dirname, `../site/${f}.ts`), 'utf8')).join('\n');
   const css = made.pages.map(p => /<style>([\s\S]*?)<\/style>/.exec(p.html)![1]).join('');
   const added = [...new Set([...src.matchAll(/classList\.(?:add|toggle)\('([\w-]+)'/g)].map(m => m[1]))].filter(c => new RegExp(`\\.${c}[ .{,:>]`).test(src.replace(/classList\.\w+/g, '')));
   expect(added.length).toBeGreaterThan(1);
@@ -56,7 +56,7 @@ describe('SEO-2 step 1: the page script is one shared file', () => {
   });
   it('a page carries the line exactly when it has a mark the file acts on; no part of the file is inline', () => {
     for (const p of b.pages) {
-      const marked = /data-vid=|data-card|data-gate|data-lead=|data-mo=/.test(p.html.replace(/<script[\s\S]*?<\/script>/g, ''));
+      const marked = /data-vid=|data-card|data-gate|data-lead=|data-mo=|data-rk=/.test(p.html.replace(/<script[\s\S]*?<\/script>/g, ''));
       expect([p.path, p.html.split(line).length - 1]).toEqual([p.path, marked ? 1 : 0]);
       const inline = /<script data-hm>([\s\S]*?)<\/script>/.exec(p.html)![1];
       expect([p.path, Buffer.byteLength(inline) < 1500, /hmIn|hmVid|data-lead|data-mo/.test(inline)]).toEqual([p.path, true, false]);
@@ -64,7 +64,7 @@ describe('SEO-2 step 1: the page script is one shared file', () => {
   });
   it('each part runs only where its mark is, as the build chose before', () => {
     const js = pageJs();
-    for (const m of ["if(document.querySelector('[data-vid]')){", "if(document.querySelector('[data-card],[data-gate]')){", "if(document.querySelector('form[data-lead]')){", "if(document.querySelector('form[data-mo]')){"]) expect(js.split(m).length).toBe(2);
+    for (const m of ["if(document.querySelector('[data-vid]')){", "if(document.querySelector('[data-card],[data-gate]')){", "if(document.querySelector('form[data-lead]')){", "if(document.querySelector('form[data-mo]')){", "if(document.querySelector('[data-rk]')){"]) expect(js.split(m).length).toBe(2);
     expect(() => new Function(js)).not.toThrow();   // it parses
   });
   it('a state page has real room under the mark', () => {

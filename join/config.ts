@@ -3,13 +3,13 @@
  * Its own host and its own Pages project. It is the ONE address a Meta or YouTube surface may
  * link to (once the operator turns it on: JOIN_LINK_LIVE in constants/searchSite.ts), so it
  * follows the site's word rules (since 12/17, the operator's words: "Lift the wording limits on the join page.") and never names or
- * links the main site or the member app. Nothing here imports from /site except the list of
+ * links the main site or the member app, but for the proof card's record link (JOIN-PROOF-1). Nothing here imports from /site except the list of
  * state and province names.
  */
 import { JOIN_CONSENT_TEXT, JOIN_CONSENT_VERSION, LIST_MAIL_LIVE, LOGIN_CONSENT_TEXT, LOGIN_CONSENT_VERSION } from '../supabase/functions/_shared/webLead';
 import { LEAD_COPY_NEXT, LIST_PRIVACY } from '../constants/leadCopyNext';
 import { STREAMS } from '../site/streams';
-import { MEMBER_HELP_EMAIL } from '../constants/searchSite';
+import { MEMBER_HELP_EMAIL, SEARCH_SITE_ORIGIN } from '../constants/searchSite';
 import { MEMBER_COPY } from '../constants/memberCopy';
 
 export const SINCE = MEMBER_COPY.since;
@@ -27,6 +27,12 @@ export const JOIN = {
   loginEndpoint: '/login-link',
   /** The one outside link, shown after submit. */
   freeGroup: 'https://www.facebook.com/groups/3851453614997541',
+  /**
+   * JOIN-PROOF-1 (the operator's order, Ledger 12/18 7:25 PM): the ONE address of the main site on this host. `record` is the link under the
+   * proof card, `proof` the public file the card is drawn from (yesterday's graded board). Front page only; join/lint.ts stops any other.
+   */
+  record: `${SEARCH_SITE_ORIGIN}/record/?src=join`,
+  proof: `${SEARCH_SITE_ORIGIN}/proof.json`,
   budgetBytes: 40 * 1024,
 } as const;
 

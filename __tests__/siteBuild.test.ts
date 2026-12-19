@@ -78,6 +78,7 @@ describe('release clock (R3)', () => {
     const held = raw.boards.filter(b => b.slate_date === '2026-12-14').map(b => b.posted_order);
     const shown = new Set(raw.boards.filter(b => b.slate_date < '2026-12-14').map(b => b.posted_order));
     const tiles = r.pages.flatMap(p => [...p.html.matchAll(/aria-label="Signal (\d) (\d) (\d)/g)].map(m => m[1] + m[2] + m[3]));
+    tiles.push(...[...r.files['record/index.html'].matchAll(/<\/(?:i|u)><b>([\s\S]*?)<\/b>/g)].map(m => m[1].replace(/<[^>]+>/g, '')));
     expect(tiles.length).toBeGreaterThan(6);
     for (const h of held.filter(x => !shown.has(x))) expect(tiles).not.toContain(h);
   });
@@ -178,13 +179,12 @@ describe('design v2', () => {
     expect(r.findings).toEqual([]);
     for (const p of r.pages) {
       expect(Buffer.byteLength(p.html)).toBeLessThan(60 * 1024);
-      // MKT-111: the last 7 days in full; the rest of the 45 as compact lines behind the member row, inside the budget.
-      if (p.path === '/record/') { expect((p.html.match(/<tr><th scope="row">/g) ?? []).length).toBe(7); expect((p.html.match(/<div class="cday"/g) ?? []).length).toBe(27); }
+      if (p.path === '/record/') expect((p.html.match(/<section class="rd"/g) ?? []).length).toBe(30);   // JOIN-PROOF-1: the last 30 days, all open
       for (const m of p.html.matchAll(/class="tl (st|bx)" role="img" aria-label="([^"]*)"/g)) expect(m[2]).toMatch(new RegExp(`${m[1] === 'st' ? 'straight' : 'box'} match in`));
       for (const m of p.html.matchAll(/class="sig s-(straight|box)" role="img" aria-label="([^"]*)"/g)) {
         if (/^Signal/.test(m[2])) expect(m[2]).toMatch(new RegExp(`${m[1]} match in`));
       }
-      for (const b of p.html.matchAll(/<a class="btn"[^>]*>([^<]*)<\/a>/g)) expect(["Join the free group on Facebook", 'Open all six, free', 'Open them', 'Log in to the web app', 'Log in free. Your six stay open.', "See today's six free", 'Get Pro: pay by card through Facebook', "Get tomorrow's board before the draw"]).toContain(b[1]);
+      for (const b of p.html.matchAll(/<a class="btn"[^>]*>([^<]*)<\/a>/g)) expect(["Join the free group on Facebook", 'Open all six, free', 'Open them', 'Log in to the web app', 'Log in free. Your six stay open.', "See today's six free", 'Get Pro: pay by card through Facebook', "Get today's six free"]).toContain(b[1]);
     }
     const samples = r.pages.filter(p => p.sample);
     expect(samples.map(p => p.path)).toEqual(['/florida/', expect.stringMatching(/^\/results\//), '/number/482/', '/minnesota/', '/tri-state/', '/connecticut/', expect.stringMatching(/^\/florida\/\d{4}-\d\d\/$/)]);
@@ -316,7 +316,7 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
     expect(t).not.toMatch(/daily games in|draws on record since/);   // not every game has results here: the figures are left out, never typed
     expect(h).not.toContain('$0');
     expect(t.split(price).length - 1).toBe(2);   // the plans, and the covered Pro boards after the email
-    expect(h).toContain('See the last 7 days on the record');
+    expect(h).toContain('See the full record');
     expect(h).not.toContain('Find your state');  // waits for all 39
   });
   it('WELCOME-2: the proof strip is the newest straight matches of on-time boards, each opening that day\'s whole board; under 3 = yesterday\'s board', () => {
@@ -700,8 +700,8 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
         const css = page('/results/');
         for (const rule of ['.res.lat{table-layout:fixed;width:100%}', '.res.lat tbody tr{height:72px}', '.res.lat td .sig{display:flex;flex-wrap:nowrap;']) expect(css).toContain(rule);
       });
-      it('SITE-FIX-1: one bottom bar, two doors, the web app first, on every page that carries it', () => {
-        const bars = built.pages.map(p => /<div class="sticky[\s\S]*?<\/div>/.exec(p.html)?.[0]).filter((b): b is string => !!b);
+      it('SITE-FIX-1: one bottom bar, two doors, the web app first, on every page that carries it; the record\'s has its own one door (JOIN-PROOF-1)', () => {
+        const bars = built.pages.filter(p => p.type !== 'record').map(p => /<div class="sticky[\s\S]*?<\/div>/.exec(p.html)?.[0]).filter((b): b is string => !!b);
         expect(bars.length).toBeGreaterThan(40);
         for (const b of bars) expect([...b.matchAll(/<a [^>]*>([^<]*)<\/a>/g)].map(m => m[1])).toEqual(['Log in free', 'Join the free group on Facebook']);
         expect(built.pages.map(p => p.html).join('')).not.toContain('sticky cov');
@@ -813,14 +813,11 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     expect(g).toContain('Across 60 draws, an even spread would be 6 per digit in each position.');
     for (const row of ['Digit counts by position', 'Pairs drawn together']) expect(h).toMatch(new RegExp(`<button class="grow" type="button" data-gate aria-expanded="false" aria-controls="g[dp]"><span>${row}</span>`));
     expect(h).toMatch(/<a class="grow" href="\/pro\/"><span>All 220 sets, with counts<\/span><span class="tag p"><svg[^>]*><use href="#lk"\/><\/svg>Pro<\/span><\/a>/);
-    // the record: the last 3 graded days open, one line each; the rest of the 45 behind the member row; the full record behind Pro
+    // the record: the last 3 graded days open, one line each; then the way to every day on the state's own record page (JOIN-PROOF-1), which is open
     const rec = h.slice(h.indexOf('<h2 id="record">'), h.indexOf('<h2>One email opens all of it</h2>'));
-    const open = rec.slice(0, rec.indexOf('data-gate'));
-    expect((open.match(/<li><b>/g) ?? []).length).toBe(3);
+    expect((rec.match(/<li><b>/g) ?? []).length).toBe(3);
     for (const li of rec.matchAll(/<li><b>[^<]*<\/b> ([^<]*)<\/li>/g)) expect(li[1]).toMatch(/^(No match|\d{3} in (any|exact) order, (Midday|Evening)( \(Board set [^()]+\))?(; \d{3} in (any|exact) order, (Midday|Evening)( \(Board set [^()]+\))?)*)$/);
-    expect(rec).toMatch(/aria-controls="r45"><span>All 45 days, matches and misses<\/span>/);
-    expect(rec).toContain('<ul class="recl mg" id="r45" data-h hidden>');
-    expect(rec).toMatch(/<a class="grow" href="\/pro\/"><span>The full record since April 9, 2026<\/span>/);
+    expect(rec).toMatch(/<a class="lnk" href="\/record\/[a-z-]+\/">Every graded day in /); expect(rec).not.toContain('data-gate');
     expect(h).toContain('<div class="card close"><h2>One email opens all of it</h2><a class="tb" href="#email" data-open>Open all six, free</a></div>');
     // how to read, verbatim
     for (const l of ['Straight match: our number came up in the exact order drawn.', 'Box match: the same three digits came up in any order.', 'Midday and evening are the two parts of the day a state draws in. Some states draw more than once in each.', 'Counts show what was drawn. They do not show what will be drawn.']) expect(text(h)).toContain(l);
@@ -1042,13 +1039,13 @@ describe('late boards: counted, never timed (Ledger 2026-12-16, 10:35 AM)', () =
   const built = buildSite({ now: at('12:00'), fixtures: f });
   const all = built.pages.map(p => p.html).join('\n');
   const record = built.pages.find(p => p.path === '/record/')!.html;
-  const rowOf = (d: string) => new RegExp(`<tr><th scope="row">(?:(?!</tr>).)*${d}(?:(?!</tr>).)*</tr>`, 's').exec(record)?.[0] ?? '';
+  const rowOf = (d: string) => new RegExp(`<section class="rd" data-board="allday:${d}">.*?</section>`, 's').exec(record)?.[0] ?? '';
 
   it('the fixture has what the test needs', () => { expect(LATE).toBeTruthy(); expect(BACK).toBeTruthy(); expect(built.findings).toEqual([]); });
   const run = () => applyLateRule({ boards: raw.boards, matches: raw.matches, days: raw.days, cutoffs: raw.cutoffs });
   const { onTime, proofLine, cardState } = require('../site/render');
   it('a late board keeps every mark, and no page says when it was set', () => {
-    expect(rowOf(LATE)).toMatch(/match in [^"]* midday"/); expect(rowOf(BACK)).toContain(`data-board="allday:${BACK}"`);
+    expect(rowOf(LATE)).toMatch(/<p>(Straight|Box) · [^<]*<\/p>/); expect(rowOf(LATE)).not.toMatch(/before/i); expect(rowOf(BACK)).toContain(`data-board="allday:${BACK}"`);
     expect(all).not.toMatch(/Board set |set after the draw|class="small late"/i); expect(rowOf(LATE)).not.toContain('2:00 PM');
     expect(run().matches.filter((m: any) => m.scope === 'allday' && m.slate_date === LATE).length).toBe(allday(LATE).length);
     for (const m of run().matches.filter((x: any) => x.scope === 'allday' && x.slate_date === LATE)) expect(m.after_draw).toBe(m.session === 'midday');
@@ -1075,7 +1072,7 @@ describe('late boards: counted, never timed (Ledger 2026-12-16, 10:35 AM)', () =
     expect([...said.boards, ...said.matches].some((x: any) => x.after_draw)).toBe(false);
   });
   it('only /record/ says a day had no board; a stream with no cutoff on file shows no match; multi-draw uses the latest cutoff', () => {
-    for (const p of built.pages.filter(x => x.path !== '/record/')) expect(p.html).not.toMatch(/No board was posted this day/);
+    for (const p of built.pages.filter(x => !x.path.startsWith('/record/'))) expect(p.html).not.toMatch(/No board was posted this day/);
     const one = { slate_date: LATE, scope: 'allday', rank: 1, posted_order: '123', board_set_at: `${LATE}T16:00:00+00:00` }; // 11:00 AM Eastern
     const m = (j: string, s: string) => ({ slate_date: LATE, scope: 'allday', rank: 1, posted_order: '123', jurisdiction: j, session: s, match_type: 'box' });
     const cut = [{ stream: 'TX', name: 'Morning', cutoff_et: '10:30:00', no_sunday: false }, { stream: 'TX', name: 'Day', cutoff_et: '12:57:00', no_sunday: false }];

@@ -2,6 +2,8 @@
 import { SLOW_MAIL_DOMAIN } from '../constants/slowMail';
 import { COPY, CONSENT, JOIN, LOGIN, PRIVACY, PRO_WEEK_DOOR, SINCE, STATES } from './config';
 import { ANALYTICS_PRIVACY, TAG_STATIC_JS } from '../constants/analytics';
+import { GRADED_COPY } from '../constants/homeGradedCopy';
+import { RECORD_COPY, SCORED_CSS, scoredSheet } from '../constants/recordCopy';
 import { PLAIN_HELP_BEFORE, PLAIN_HELP_LINK, PLAIN_HELP_URL, PLAIN_JOIN_LINE } from '../constants/plainLines';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -21,8 +23,20 @@ header small{display:block;font-size:13px;line-height:18px;font-weight:400;opaci
 const JS = String.raw`document.documentElement.className='js';(function(){var d=document,f=d.querySelector('form'),done=d.querySelector('[data-done]');if(!f||!window.fetch)return;var g=function(n){return f.getAttribute(n)||''},key=g('data-key'),box=f.querySelector('[data-ts]'),msg=f.querySelector('.msg'),btn=f.querySelector('button'),inp=f.querySelector('input'),sel=f.querySelector('select'),tok='',wid=null,want=false,q='';try{q=new URLSearchParams(location.search).get('src')||''}catch(e){}var src=/^[A-Za-z0-9_]{1,24}$/.test(q)?q:'';d.querySelectorAll('a[data-acc]').forEach(function(a){var h=a.getAttribute('href');a.setAttribute('href',h+(h.indexOf('?')<0?'?':'&')+'src='+(src||'join_front'))});function say(t){msg.textContent=t;msg.hidden=!t}function stop(){want=false;btn.disabled=false;say(g('data-fail'))}function load(){if(!key||window.hmTs)return;window.hmTs=function(){wid=window.turnstile.render(box,{sitekey:key,callback:function(t){tok=t;if(want){want=false;send()}},'expired-callback':function(){tok=''},'error-callback':function(){tok='';if(want)stop()}})};var s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=hmTs&render=explicit';s.async=true;s.onerror=function(){if(want)stop()};d.head.appendChild(s)}function send(){btn.disabled=true;fetch(g('data-ep'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:inp.value.trim(),page:'join',stream:sel.value||null,src:src||null,consent:g('data-consent'),token:tok})}).then(function(r){return r.json()}).then(function(j){btn.disabled=false;if(j&&j.ok){window.hmv&&hmv('join_submit');d.querySelector('[data-form]').hidden=true;done.hidden=false;done.querySelector('p').focus();window.scrollTo(0,0)}else{say(j&&j.error==='email'?g('data-bad'):g('data-fail'));tok='';if(window.turnstile&&wid!==null)window.turnstile.reset(wid)}}).catch(function(){btn.disabled=false;say(g('data-fail'))})}inp.addEventListener('focus',load);sel.addEventListener('focus',load);f.addEventListener('submit',function(e){e.preventDefault();say('');if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(inp.value.trim())){say(g('data-bad'));return}if(!key){say(g('data-fail'));return}if(tok){send()}else{want=true;btn.disabled=true;load()}})})();`;
 
 const DESCRIPTION = LOGIN.description;
+/**
+ * JOIN-PROOF-1: Home's graded card for a visitor. The words are in the page; the board comes from the site's public file when the page
+ * opens (the newest graded All-Day board, never today's). No file, a bad one or one older than 3 days: the card stays away.
+ * It never opens over someone who is already typing. Everything from the file is checked and set as text.
+ */
+const PF_CSS = `.pf{margin:22px 0 0;padding:14px 12px 8px;border:1.5px solid rgba(251,191,36,.5);border-radius:16px;background:#120A1F}.pf h2{margin:0 0 4px}.pf .s{font-size:14px;line-height:20px;margin:0 0 12px;color:#C9C3DA}.pf ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.pf ol li{min-height:96px;border:1.5px solid rgba(167,139,250,.45);border-radius:10px;padding:5px;display:flex;flex-direction:column;color:#B9B0D0}.pf ol u{align-self:flex-start;font-size:10px;line-height:14px;font-weight:800;text-decoration:none;border:1px solid;border-radius:6px;padding:0 5px}.pf ol b{font:800 24px/30px ui-monospace,Menlo,Consolas,monospace;letter-spacing:2px;text-align:center;margin:auto 0}.pf ol p{margin:0;font-size:11px;line-height:14px;font-weight:700;text-align:center}.pf .x{display:flex;margin:0;background:#ffd93d;border-color:#ffd93d;color:#0A0613}.pf .y{background:#34c759;border-color:#34c759;color:#0A0613}.pf .k{margin:12px 0;border-left:3px solid #2bffcc;background:rgba(43,255,204,.08);border-radius:8px;padding:10px 12px;font-weight:800;font-size:15px;line-height:21px}.pf .how{text-align:left}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}${SCORED_CSS}`;
+const PF_JS = String.raw`(function(){var d=document,c=d.querySelector('[data-pf]'),f=d.querySelector('form');if(!c||!window.fetch)return;function q(n){return c.querySelector('['+n+']')}function el(t,k,x){var e=d.createElement(t);if(k)e.className=k;if(x)e.textContent=x;return e}function day(n){return new Date(Date.now()-n*864e5).toLocaleDateString('en-CA',{timeZone:'America/New_York'})}fetch(c.getAttribute('data-pf')).then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||[day(1),day(2),day(3)].indexOf(j.d)<0||!Array.isArray(j.t)||j.t.length!==6)return;var o=q('data-pl');for(var i=0;i<6;i++){var t=j.t[i];if(!/^\d{3}$/.test(t[0]))return;var k=t[2]==='x'||t[2]==='y'?t[2]:'',l=el('li',k);if(typeof t[1]==='number')l.appendChild(el('u','','ZK6 '+t[1]));l.appendChild(el('b','',t[0]));l.appendChild(k?el('p','',(k==='x'?'★ ':'◎ ')+String(t[3]).slice(0,60)):el('em','vh',c.getAttribute('data-miss')));o.appendChild(l)}q('data-ph').textContent=j.d===day(1)?c.getAttribute('data-y'):String(j.h).slice(0,80);q('data-ps').textContent=c.getAttribute(j.on===1?'data-on':'data-late');if(j.s){q('data-pk').textContent=String(j.s).slice(0,120);q('data-pk').hidden=false}if(f&&f.contains(d.activeElement))return;c.hidden=false}).catch(function(){})})();`;
+const proofCard = (): string => `<section class="pf" data-pf="${esc(JOIN.proof)}" data-y="${esc(GRADED_COPY.title)}" data-on="${esc(GRADED_COPY.subOn)}" data-late="${esc(GRADED_COPY.subLate)}" data-miss="${RECORD_COPY.miss}" hidden>
+<h2 data-ph></h2><p class="s" data-ps></p><ol data-pl></ol><p class="k" data-pk hidden></p>
+<p class="s" style="margin-top:12px">${esc(GRADED_COPY.line)}</p>
+<a class="btn two" data-rec href="${esc(JOIN.record)}">${RECORD_COPY.link}</a>
+${scoredSheet()}</section>`;
 
-function shell(o: { path: string; title: string; description: string; body: string; index: boolean; script?: string; og?: string; /** GA-1: the operator's switch. */ analytics?: boolean }): string {
+function shell(o: { path: string; title: string; description: string; body: string; index: boolean; script?: string; css?: string; og?: string; /** GA-1: the operator's switch. */ analytics?: boolean }): string {
   const abs = (p: string) => (JOIN.origin ? JOIN.origin + p : p);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -35,7 +49,7 @@ ${o.index ? '' : '<meta name="robots" content="noindex">\n'}${JOIN.origin ? `<li
 <meta property="og:image" content="${esc(abs(o.og ?? '/og.png'))}">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="/anchor.jpg">
-<style>${CSS}</style>
+<style>${CSS}${o.css ?? ''}</style>
 </head><body>
 <header><a href="/"><img src="/anchor.jpg" alt="" width="32" height="32"><span>HitMaster ZK6<small>${esc(SINCE)}</small></span></a></header>
 <main>
@@ -49,11 +63,12 @@ ${o.script ? `<script>${o.script}</script>\n` : ''}${o.analytics ? `<script>${TA
 
 export function joinPage(index: boolean, proWeek = false, analytics = false): string {
   return shell({
-    path: '/', title: COPY.title, description: DESCRIPTION, index, script: JS, analytics,
+    path: '/', title: COPY.title, description: DESCRIPTION, index, script: `${JS}${PF_JS}`, css: PF_CSS, analytics,
     body: `<div data-form><span class="tag n">${esc(LOGIN.tagNew)}</span><h1>${esc(COPY.h1)}</h1>
 <p class="sub">${esc(COPY.sub)}</p>
 <a class="btn" data-acc href="/login/">${esc(proWeek ? PRO_WEEK_DOOR.button : COPY.account)}</a>
 ${proWeek ? `<p class="consent">${esc(PRO_WEEK_DOOR.line)}</p>\n<p class="consent">${esc(PLAIN_JOIN_LINE)} ${esc(PLAIN_HELP_BEFORE)} <a href="${esc(PLAIN_HELP_URL)}">${esc(PLAIN_HELP_LINK)}</a>.</p>\n` : ''}<p class="x">${esc(LOGIN.lead)} <a data-acc href="/login/?mode=signin">${esc(LOGIN.cross)}</a></p>
+${proofCard()}
 <div class="alt"><h2>${esc(COPY.listHead)}</h2>
 <p class="sub">${esc(COPY.list)}</p>
 <p class="nojs">This form needs JavaScript turned on.</p>

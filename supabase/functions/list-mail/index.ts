@@ -31,7 +31,7 @@ import { goLink, leadLink, leadToken, rosterToken, settingsLink, MIN_SECRET, TES
 import { link, sleep, type Tick, type Went } from '../_shared/teaserClock.ts';
 import { armP1 } from '../_shared/mailWake.ts';
 // Bundled from lib/listMail.ts (npm run build:list-mail): the email builders, the trigger plan and every gate, as tested.
-import { compose, composeGift, composeP1, composePress, keyReminder, PRESS_MAILS, planDaily, sendBody, testPerson, DAILY_SWITCH, P1_SWITCH, LIST_KEY_EXPIRES, LIST_SENDER, TEST_KINDS, TRIGGERS } from '../_shared/listMail.gen.js';
+import { compose, composeGift, composeP1, composePress, keyReminder, ALERT_KINDS, alertBody, composeAlert, sampleAlert, PRESS_MAILS, planDaily, sendBody, testPerson, DAILY_SWITCH, P1_SWITCH, LIST_KEY_EXPIRES, LIST_SENDER, TEST_KINDS, TRIGGERS } from '../_shared/listMail.gen.js';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
@@ -121,6 +121,11 @@ Deno.serve(async (req: Request) => {
     waitOn(body.ticket); return json(202, {});
   }
 
+  if (body?.action === 'alert_link') {   // OPS-ALERTS-1: the ticket the database has just made; it names nobody and opens only what waits for the operator
+    if (typeof body.ticket !== 'string' || !/^[0-9a-f-]{36}$/.test(body.ticket)) return json(400, { error: 'ticket' });
+    after(sendAlerts(body.ticket)); return json(202, {});
+  }
+
   // 1. Who is this? The app's Admin key, or the operator's console session.
   let operator: string | null = null;
   const adminKey = req.headers.get('x-admin-key') ?? '';
@@ -169,6 +174,19 @@ Deno.serve(async (req: Request) => {
     await rpc('list_mail_done', { p_id: Number(String(claim.data).slice(3)), p_ok: out.ok, p_provider: out.id });
     console.log(`[list-mail] test ${body.kind}: ${out.ok ? 'sent' : 'not sent (' + out.id + ')'}`);   // never the address
     return json(200, { sent: out.ok, why: out.ok ? '' : `the mail provider answered ${out.id}`, subject: made.mail.subject });
+  }
+
+  // ── OPS-ALERTS-1: his own test, made-up rows, to his own address ──
+  if (body?.action === 'alert_test') {
+    if (!operator) return json(401, { error: 'sign in first' });
+    const kind = String(body.kind ?? ''); if (!(ALERT_KINDS as readonly string[]).includes(kind)) return json(400, { error: 'kind' });
+    const t = await rpc<{ id: number; to: string } | null>('ops_alerts_test', { p_operator: operator, p_kind: kind });
+    if (!t.ok || !t.data) return json(200, { sent: false, why: 'Not sent: ten tests today already, or the alerts are not set up.' });
+    const s = sampleAlert(kind as never, new Date().toISOString()), m = composeAlert(kind as never, s.items, s.digest, { console: CONSOLE_ORIGIN, test: true, keyDays: null });
+    const out = m ? await send(alertBody(m, t.data.to, kind as never)) : { ok: false, id: 'not built' };
+    await rpc('ops_alerts_done', { p_mail: t.data.id, p_ok: out.ok, p_again: false, p_provider: out.id });
+    console.log(`[list-mail] alert test ${kind}: ${out.ok ? 'sent' : 'not sent (' + out.id + ')'}`);
+    return json(200, { sent: out.ok, why: out.ok ? '' : `the mail provider answered ${out.id}` });
   }
 
   // ── GIFT-PRO-1 ──
@@ -253,6 +271,20 @@ Deno.serve(async (req: Request) => {
   return json(400, { error: 'action' });
 });
 
+/** OPS-ALERTS-1. The database decides what, to whom and how many; this builds each email and sends it. The log holds the kind and how it went, nothing else. */
+async function sendAlerts(ticket: string): Promise<void> {
+  if (!MAIL_KEY) return;
+  let waited = 0;
+  for (let i = 0; i < 40; i++) {
+    const n = await rpc<{ do: string; seconds?: number; id?: number; to?: string; kind?: string; items?: unknown[]; digest?: unknown }>('ops_alerts_next', { p_ticket: ticket });
+    if (!n.ok || !n.data || n.data.do === 'stop') return;
+    if (n.data.do === 'wait') { const s = Math.min(100, n.data.seconds ?? 100); if (waited + s > 110) return; waited += s; await sleep(s * 1000); continue; }
+    const m = composeAlert(n.data.kind as never, (n.data.items ?? []) as never, (n.data.digest ?? null) as never, { console: CONSOLE_ORIGIN, keyDays: keyReminder(todayET())?.days ?? null });
+    const out = m ? await send(alertBody(m, n.data.to!, n.data.kind as never)) : { ok: false, id: 'not built' };
+    await rpc('ops_alerts_done', { p_mail: n.data.id, p_ok: out.ok, p_again: /^\d{3}/.test(out.id), p_provider: out.id });   // an answer that is a refusal: once more. No answer: it may have arrived
+    console.log(`[list-mail] alert ${n.data.kind}: ${out.ok ? 'sent' : 'not sent (' + out.id + ')'}`);
+  }
+}
 interface Teaser { state: 'waiting' | 'sending' | 'sent' | 'none' | 'failed'; due_at: string; sent_at: string | null; again: boolean; partly: boolean; why: string | null }
 const teaserWord = (t: Teaser) => (t.state === 'waiting' ? `Teaser email goes at ${new Date(t.due_at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })} ET.` : `Teaser email: ${t.state}.`);
 /** Work that goes on after the answer. */

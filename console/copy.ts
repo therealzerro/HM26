@@ -158,6 +158,13 @@ export const COPY = {
     none: 'No link yet.', made: 'Made {at}.', make: 'Make the link', change: 'Change the link', changeNote: 'Changing it stops the old link at once.', copy: 'Copy', copied: 'Copied.', linkReason: 'New claim link',
     byDay: 'Accounts created per day',
   },
+  alerts: {   // OPS-ALERTS-1
+    title: 'Alerts to you', does: 'Emails to your own sign-in address. Nothing here reaches a member. A subject never holds an address or a name.',
+    today: '{n} of 30 sent today. Trouble is sent even past 30.', clock: 'They go when somebody opens a page, or when a run ends: nothing is on a timer, so on a quiet night the summary can come late.',
+    on: 'Turn on', off: 'Turn off', test: 'Send me a test', sending: 'Sending...', sent: 'Sent to your address. Made-up rows.', none: 'Not set up yet: its migration is not applied.', last: 'last {at}', never: 'none sent yet', again: 'That did not work. Try again.',
+    kind: { member: 'New member', lead: 'New list sign-up', pro: 'New paying Pro', pro_end: 'Pro ended', gift: 'Gift claimed', reels: 'Reels failed, or not done by 5:00 AM', boards: 'Boards not stored by 4:15 AM, or the Daily Workflow failed',
+      mail_failed: 'L1 or P1 was not sent', mail_cap: 'Email at 160 of 200', opening: 'A board opened late or early', digest: 'Evening summary, 9:00 PM' } as Record<string, string>,
+  },
   proWeek: {
     title: 'Pro week offer', does: 'Every account that signs in while it is open, with no Pro now, gets 7 days of Pro from that sign-in. Once per account. Facebook Pro, roster, operator and test accounts are not touched.',
     window: 'Open {from} until {to}.', closedSince: 'Closed. Last window: {from} until {to}.', never: 'Never opened.',
@@ -323,7 +330,7 @@ export const COPY = {
       roster_uploaded: 'Roster uploaded', claim_link_changed: 'Claim link changed',
       order_created: 'Test order made', order_paid: 'Order marked paid', order_cancelled: 'Order cancelled', order_refunded: 'Order marked refunded',
       where_to_play_changed: 'Where to play link changed', link_asked: 'Sign-in link sent', signed_out_everywhere: 'Signed out everywhere', email_changed: 'Email changed', test_account_on: 'Marked as a test account', test_account_off: 'No longer a test account', member_blocked: 'Blocked', member_unblocked: 'Unblocked',
-      gift_made: 'Gift link made', gift_cancelled: 'Gift link cancelled', gift_ended: 'Gift ended early',
+      alert_changed: 'Alert switch changed', gift_made: 'Gift link made', gift_cancelled: 'Gift link cancelled', gift_ended: 'Gift ended early',
       member_deleted: 'Member deleted', workflow_start: 'Daily Workflow started', support_done: 'Message marked done', support_reopened: 'Message reopened', switch_changed: 'Switch changed', unfinished_deleted: 'Unfinished sign-ins deleted', reel_posted: 'Reel marked posted', reel_unposted: 'Reel mark taken back', reel_run_start: 'Reel assembly started' } as Record<string, string>,
     col: { at: 'When', by: 'Operator', action: 'Action', id: 'Account', reason: 'Reason' },
   },
@@ -331,6 +338,7 @@ export const COPY = {
   reels: {
     title: 'Reels', off: 'Reels are not here yet: their database step is not applied.', day: 'Day made', none: 'No reel was made on this day.',
     help: 'Nothing here posts anything. Copy the caption, post in Facebook, then mark it.', count: '{posted} of {n} marked posted.', pdf: "The day's captions (PDF)",
+    parked: 'Parked: midday_free_carrier_cta_master_20260909.mp4 and evening_free_carrier_cta_master_20260909.mp4 say "ranked" aloud. They get new audio the next time they are remade.',
     list: 'Reels, in the order they are posted', proRoom: 'Pro',
     // REEL-LABELS-1 (the operator, 12/19 4:30 AM): the card's title tells Free from Pro. Each public cut has a title of its own.
     kind: { allday_free: 'All-Day Free', allday_pro: 'All-Day Pro', midday_free: 'Midday Free', midday_pro: 'Midday Pro', verify: 'Verified', record_public: 'Track Record', evening_free: 'Evening Free', evening_pro: 'Evening Pro', allday_public: 'All-Day Public', verify_public: 'Verified Public', verify_midday: 'Midday verify', brief_pro: 'Pro brief', brief_free: 'Member brief' } as Record<string, string>,

@@ -24,6 +24,7 @@ import { listUnsubscribeHeaders } from '../supabase/functions/_shared/leadLink';
 import { GIFT_DAYS, GIFT_TOKEN, giftLink } from '../supabase/functions/_shared/giftLink';
 
 export { DAILY_SWITCH, MAIL1_ON, P1_SWITCH, LIST_DAY_CAP };
+export { ALERT_KINDS, alertBody, composeAlert, sampleAlert } from './opsAlerts';   // OPS-ALERTS-1: emails to the operator only
 export const LIST_SENDER = `board@${LIST_MAIL_HOST}`;
 export const TRIGGERS: readonly Trigger[] = ['pro_post', 'allday_post', 'evening_import', 'sunday_import'];
 /** PRO2 tools that are live in the web app today (CTA-2): tracked numbers, and the number search in every state. An email about any other tool refuses to build. */

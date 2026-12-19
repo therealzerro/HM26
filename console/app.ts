@@ -17,7 +17,7 @@ import { FB_SITE_LINK_LIVE, JOIN_HOST, JOIN_LINK_LIVE } from '../constants/searc
 import { parseSubscriberEmailExport } from '../lib/subscriberEmailParser';
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY, WHERE_PLAY_URL_MAX, WHERE_PLAY_WORDS_MAX } from '../constants/wherePlay';
 import { COPY as C } from './copy';
-import { Refused, type Gift, type AdjustWhat, type ConsoleApi, type Count, type History, type ListMail, type PressKind, type Reel, type ReelRun, type Teaser, type Workflow, type WorkflowRun, type Brief, type LogRow, type OrderRow, type Overview, type ImportMore, type People, type PeopleFilter, type ProKind, type SupportMessage, type SwitchRow, type TodayMore } from './types';
+import { Refused, type Alerts, type Gift, type AdjustWhat, type ConsoleApi, type Count, type History, type ListMail, type PressKind, type Reel, type ReelRun, type Teaser, type Workflow, type WorkflowRun, type Brief, type LogRow, type OrderRow, type Overview, type ImportMore, type People, type PeopleFilter, type ProKind, type SupportMessage, type SwitchRow, type TodayMore } from './types';
 import { sampleApi } from './sample';
 import { faultWords, lastFaults, todayLines, todayStamp, todaySummary } from './today';
 import { likelyTypo } from './typo';
@@ -345,7 +345,7 @@ async function reelsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
     };
     fill(); extras();
     const run = h('section', null); void reelRunCard(api, run, grew);
-    host.replaceChildren(run, h('section', null, h('h2', null, R.title), h('p', { class: 'fine' }, R.help), phone() && h('p', { class: 'fine' }, R.saveHelp), h('form', { class: 'find' }, pick.el), total, pdf), ...(groups ? [groups.box] : []), briefs, list);
+    host.replaceChildren(run, h('section', null, h('h2', null, R.title), h('p', { class: 'fine' }, R.help), phone() && h('p', { class: 'fine' }, R.saveHelp), h('form', { class: 'find' }, pick.el), total, pdf), ...(groups ? [groups.box] : []), briefs, list, h('p', { class: 'fine' }, R.parked));
     offer();
   };
   await draw(null);
@@ -1140,7 +1140,7 @@ async function switchesTab(api: ConsoleApi, host: HTMLElement, onClosed: () => v
   const again = () => { void switchesTab(api, host, onClosed); };
   const codeValue = (r: SwitchRow) => r.key === 'fb_site_link' ? FB_SITE_LINK_LIVE : r.key === 'join_link' ? JOIN_LINK_LIVE : r.in_code;
   host.replaceChildren(h('section', { class: 'switches' }, h('h2', null, S.title), h('p', { class: 'fine' }, S.intro),
-    await proWeekCard(api, again),
+    await proWeekCard(api, again), await alertsCard(api),
     ...got.v.rows.map(r => {
       const slot = h('div', null);
       const arrived = h('input', { type: 'checkbox' });
@@ -1159,6 +1159,20 @@ async function switchesTab(api: ConsoleApi, host: HTMLElement, onClosed: () => v
         h('p', { class: 'fine' }, r.changed_at ? S.changed.replace('{at}', stamp(r.changed_at)).replace('{by}', r.changed_by ?? '') : S.never),
         change, slot);
     })));
+}
+
+/** OPS-ALERTS-1: one switch a kind. On and off at once, no reason asked: they reach nobody but him. */
+async function alertsCard(api: ConsoleApi): Promise<HTMLElement | string> {
+  const W = C.alerts, box = h('article', { class: 'switch on alerts' });
+  const draw = (a: Alerts | null, said = '') => box.replaceChildren(...(!a ? [h('h3', null, W.title), h('p', { class: 'empty' }, W.none)] : [
+    h('h3', null, W.title), h('p', null, W.does), h('p', { class: 'fine' }, W.today.replace('{n}', String(a.today)) + ' ' + W.clock), h('p', { class: 'said', role: 'status' }, said),
+    ...a.rows.map(r => {
+      const act = async (b: HTMLButtonElement, run: () => Promise<[Alerts | null, string]>) => { b.disabled = true; try { const [next, s] = await run(); draw(next, s); } catch (e) { draw(a, e instanceof Refused ? e.message : W.again); } };
+      const turn = button(r.on ? W.off : W.on, () => void act(turn, async () => [await api.alertSet(r.kind, !r.on), ''])), test = button(W.test, () => { test.textContent = W.sending; void act(test, async () => { const t = await api.alertTest(r.kind); return [a, (W.kind[r.kind] ?? r.kind) + ': ' + (t.sent ? W.sent : t.why)]; }); });
+      return h('div', { class: 'alert-row' }, h('p', null, h('b', null, C.switches.state[r.on ? 'on' : 'off']), ' ' + (W.kind[r.kind] ?? r.kind) + ' ', h('span', { class: 'fine' }, r.last ? W.last.replace('{at}', stamp(r.last)) : W.never)), h('div', { class: 'row' }, turn, test));
+    })]));
+  try { draw(await api.alerts()); } catch { return ''; }
+  return box;
 }
 
 /** PRO-WEEK-1: the offer card on SWITCHES. Open (7 days, closes 11:59 PM ET) or close early, each with a reason; logged by the server. */

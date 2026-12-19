@@ -40,7 +40,7 @@ import { PAYING_DAYS, payingDays, type Joined } from '../_shared/proPrice.ts';
 import { urlRefusal, wordsRefusal } from '../_shared/wherePlay.ts';
 import { APP_ADDRESS, IMPORT_PROOF_DAYS, SWITCHES, TYPE_ON, TYPE_OPEN, launchChecks, type SwitchKey } from '../_shared/switches.ts';
 import { runStep, WORKFLOW_STEPS, type Calls } from '../_shared/dailyWorkflow.ts';
-import { afterAnswer, armP1 } from '../_shared/mailWake.ts';
+import { afterAnswer, armP1, wakeAlerts } from '../_shared/mailWake.ts';
 import { runKeyOk } from '../_shared/reelGate.ts';
 import { settle, type Machine, type OpenRun } from '../_shared/reelSettle.ts';
 import { CONFLICT_REASONS, guardResults, keyOnly, type ResultRow } from '../_shared/resultGuard.ts';
@@ -362,6 +362,8 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
   invites: () => ['console_invites', {}],   // CTA-2 item 9: counts only
   // GIFT-PRO-1: every gift, cancel a waiting link, end a claimed one early.
   gifts: () => ['console_gifts', {}],
+  alerts: () => ['console_alerts', {}],   // OPS-ALERTS-1
+  alert_set: b => (typeof b.kind === 'string' && typeof b.on === 'boolean' ? ['console_alert_set', { p_kind: b.kind, p_on: b.on }] : null),
   gift_cancel: b => (typeof b.gift === 'string' && /^[0-9a-f-]{36}$/.test(b.gift) ? ['console_gift_cancel', { p_gift: b.gift }] : null),
   gift_end: b => (typeof b.gift === 'string' && /^[0-9a-f-]{36}$/.test(b.gift) ? ['console_gift_end', { p_gift: b.gift }] : null),
   where_play: () => ['console_where_to_play', {}],
@@ -405,6 +407,7 @@ async function workflowStep(operator: string, b: Record<string, unknown>, json: 
   console.log(`[console-pro] ${operator}: workflow_step ${step} ${got.ok ? 'ok' : 'failed'}`);
   if (step === WORKFLOW_STEPS) afterAnswer(armP1(SUPABASE_URL, SERVICE_KEY));   // OPEN-TIMES-1: P1's wait, if its switch is on
   const done = await rpc('workflow_step_done', { p_id: b.id, p_step: step, p_ok: got.ok, p_stop: got.stop, p_line: got.line });
+  afterAnswer(wakeAlerts(SUPABASE_URL, SERVICE_KEY));   // OPS-ALERTS-1: a run that just failed is told
   return done.ok ? json(200, done.data) : json(500, { error: 'try again' });
 }
 async function startReels(operator: string, json: (status: number, payload: unknown) => Response, start: 'console_reel_run_start' | 'console_reel_midday_start' = 'console_reel_run_start'): Promise<Response> {
@@ -481,7 +484,7 @@ Deno.serve(async (req: Request) => {
   if (!res.ok) {
     const said = (() => { try { return JSON.parse(text) as { code?: string; message?: string }; } catch { return {}; } })();
     // The funnel and the link count are later migrations: until each is applied the MEMBERS tab still opens, and says it is not counted yet.
-    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'gifts' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'content' || body!.action === 'week' || body!.action === 'reels' || body!.action === 'reel_run' || body!.action === 'workflow' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week' || body!.action === 'today_more' || body!.action === 'import_more' || body!.action === 'import_preview_log')) return json(200, null);
+    if (said.code === 'PGRST202' && (body!.action === 'alerts' || body!.action === 'funnel' || body!.action === 'gifts' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'content' || body!.action === 'week' || body!.action === 'reels' || body!.action === 'reel_run' || body!.action === 'workflow' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week' || body!.action === 'today_more' || body!.action === 'import_more' || body!.action === 'import_preview_log')) return json(200, null);
     if (said.code === '42501') { console.warn(`[console-pro] ${user.id}: not an operator (${body!.action})`); return json(403, { error: 'closed' }); }
     console.error(`[console-pro] ${user.id}: ${body!.action} refused (${res.status})`);
     // P0001 = a rule the function states in plain words ("A reason is required."): safe to show the operator.

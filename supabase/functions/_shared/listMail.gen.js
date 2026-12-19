@@ -507,13 +507,13 @@ var typeOf = (n) => ["", "TPL", "DBL", "SGL"][new Set(n).size];
 var HIDE = "display:none;visibility:hidden;mso-hide:all;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;";
 var PREVIEW_PAD = "&#847;&zwnj;&nbsp;".repeat(120);
 var LINK_FREE = 200;
-function layText(lines) {
+function layText(lines2) {
   let out = "";
   const held = [];
   const put = (l) => {
     out += (out ? "\n" : "") + l;
   };
-  for (const l of lines.flatMap((x) => x.split("\n"))) {
+  for (const l of lines2.flatMap((x) => x.split("\n"))) {
     if (out.length >= LINK_FREE && !/^(\d(st|nd|rd|th): |\d{3}, ZK6 score )/.test(l)) while (held.length) put(held.shift());
     const m = /^(.*\S)\s+(https?:\/\/\S+)$/.exec(l);
     if (!m) put(l);
@@ -699,11 +699,11 @@ function buildMail(id, c) {
       text.push(...rows);
       html.push(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${font};font-size:15px;line-height:21px;color:${INK};">${rows.map((r) => `<tr><td class="cell" style="padding:6px 0;border-bottom:1px solid #8F8AB0;color:${INK};">${esc(r)}</td></tr>`).join("")}</table>`);
     } else if (b.k === "theirs") {
-      const lines = [
+      const lines2 = [
         (c.theirDrawn ?? []).length ? `Your tracked numbers drawn this week: ${(c.theirDrawn ?? []).join(", ")}.` : "None of your tracked numbers was drawn this week.",
         (c.statesFollowed ?? []).length ? `States you follow: ${(c.statesFollowed ?? []).join(", ")}.` : null
       ].filter(Boolean);
-      html.push(`<h2 style="margin:16px 0 8px;${font};font-size:18px;color:${INK};">Your week</h2>` + lines.map((l) => para(l)).join(""));
+      html.push(`<h2 style="margin:16px 0 8px;${font};font-size:18px;color:${INK};">Your week</h2>` + lines2.map((l) => para(l)).join(""));
     }
   }
   const second = d.second ? tok(d.second[0]) : null;
@@ -944,6 +944,184 @@ var GIFT_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 var GIFT_MARK = "#g=";
 var GIFT_TEST_TOKEN = "test".padEnd(43, "_");
 var giftLink = (app, token) => `${app}/gift${GIFT_MARK}${token}`;
+
+// supabase/functions/_shared/proPrice.ts
+var PRICE_STEPS = [{ from: "2026-04-01", usd: 0.99 }, { from: "2026-05-25", usd: 2.49 }, { from: "2026-12-12", usd: 4.99 }];
+var FLASH = { from: "2026-12-18", through: "2027-01-17", members: 5, usd: 2.49 };
+var listedOn = (day) => PRICE_STEPS.filter((s2) => s2.from <= day).pop()?.usd ?? null;
+function payingDays(rows) {
+  const by = /* @__PURE__ */ new Map();
+  for (const r of rows) by.set(r.day, (by.get(r.day) ?? 0) + r.n);
+  let left = FLASH.members;
+  return [...by].sort(([a], [b]) => a < b ? -1 : 1).map(([day, n]) => {
+    const sale = day >= FLASH.from && day <= FLASH.through ? Math.min(n, left) : 0, listed = listedOn(day);
+    left -= sale;
+    return { day, n, sale, usd: Math.round((sale * FLASH.usd + (n - sale) * (listed ?? 0)) * 100) / 100, unknown: listed === null ? n : 0 };
+  });
+}
+
+// lib/opsAlerts.ts
+var ALERT_KINDS = ["member", "lead", "pro", "pro_end", "gift", "reels", "boards", "mail_failed", "mail_cap", "opening", "digest"];
+var ONE = { member: "New member", lead: "New list sign-up", pro: "New paying Pro", pro_end: "Pro ended", gift: "Gift claimed", reels: "Reels", boards: "Boards", mail_failed: "Email not sent", mail_cap: "Email near the limit", opening: "Board opening", digest: "Today" };
+var MANY = { member: "new members", lead: "new list sign-ups", pro: "new paying Pro", pro_end: "Pro ended", gift: "gifts claimed", reels: "reel problems", boards: "board problems", mail_failed: "emails not sent", mail_cap: "email limits", opening: "opening problems", digest: "summaries" };
+var BOARD = { allday: "All-Day", midday: "Midday", evening: "Evening" };
+var MAIL = { L1: "the list email (L1)", P1: "the 18 for Pro (P1)" };
+var PAGE = { site_home: "the site, home", site_today: "the site, today", site_free: "the site, free page", site_stream: "the site, a state page", join: "the join page", join_login: "the log-in page" };
+var ET = { timeZone: "America/New_York" };
+var clock = (iso) => new Date(iso).toLocaleTimeString("en-US", { ...ET, hour: "numeric", minute: "2-digit" }) + " ET";
+var dated = (iso) => new Date(iso).toLocaleDateString("en-US", { ...ET, month: "short", day: "numeric", year: "numeric" });
+var weekday = (d) => (/* @__PURE__ */ new Date(d + "T12:00:00Z")).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "short", day: "numeric" });
+var cap = (s2) => s2.charAt(0).toUpperCase() + s2.slice(1);
+var safeState = (i) => (i.states ?? []).filter((s2) => /^[A-Z]{2}(?:,[A-Z]{2})*$/.test(s2)).slice(0, 3).join(", ");
+var safeCode = (i) => i.code && /^[A-Za-z0-9_]{1,24}$/.test(i.code) ? i.code : "";
+var saleSpots = (days2) => payingDays(days2 ?? []).reduce((n, d) => n + d.sale, 0);
+function lines(kind, i) {
+  const who = i.email ? [["Email", i.email]] : [], from = ["Came from", safeCode(i) || "no link code"], state = ["State", safeState(i) || "not chosen"], when = ["Time", clock(i.at)];
+  switch (kind) {
+    case "member":
+      return [...who, state, ["Has", i.pro ? "Pro" : "Free"], from, ...i.page ? [["Signed up on", PAGE[i.page] ?? i.page]] : [], when];
+    case "lead":
+      return [...who, state, from, when];
+    case "pro":
+      return [
+        ...who,
+        ["How", `${i.source === "facebook" ? "Facebook" : i.source === "pass" ? "Web payment" : i.source ?? ""}${i.how ? `: ${i.how}` : ""}`],
+        ...i.back ? [["Before", "Had paying Pro earlier"]] : [],
+        ...i.source === "facebook" ? [["Flash sale", `${saleSpots(i.joined_days)} of ${FLASH.members} spots counted on the roster`]] : [],
+        state,
+        from,
+        when
+      ];
+    case "pro_end":
+      return [...who, ["How", i.how === "roster" ? "Not on the roster you uploaded" : i.how === "hand" ? "Ended by hand" : "It ran out"], ...i.since ? [["Pro since", dated(i.since)]] : [], ...i.ends ? [[Date.parse(i.ends) > Date.parse(i.at) ? "Ends" : "Ended", dated(i.ends)]] : []];
+    case "gift":
+      return [...who, ["Your note", i.note || "none"], ["Days", String(i.given ?? i.source ?? "")], ["Given by", "you"], when];
+    case "reels":
+      return i.why === "late" ? [["What", i.pressed ? "The reel run did not finish by 5:00 AM" : "No reel run was started by 5:00 AM"], ["Missing", (i.missing ?? []).map((m) => BOARD[m] ?? (m === "verify" ? "Match" : m === "record" ? "Track Record" : m)).join(", ")]] : [["What", "The reel run failed"], ...i.stage ? [["Stopped at", i.stage]] : [], ["Why", i.said || "It gave no reason"], when];
+    case "boards":
+      return i.why === "late" ? [["What", `${i.stored ?? 0} of today's 3 boards were stored by 4:15 AM`]] : [["What", "The Daily Workflow stopped with a problem"], ...i.step !== void 0 && i.step !== null ? [["Steps finished", String(i.step)]] : [], when];
+    case "mail_failed":
+      return [["What", `${cap(MAIL[i.mail ?? ""] ?? "An email")} ${i.partly ? "went to some people only" : "was not sent"}`], ["Why", { late: "More than an hour late, so it was held back", refused: "The mail service refused it", "no answer": "The mail service did not answer", lost: "The send broke off", "not ready": "A mail setting is missing", "not read": "The database did not answer" }[i.why ?? ""] ?? (i.why || "It gave no reason")]];
+    case "mail_cap":
+      return [["Sent today", `${i.sent} of ${i.cap}`], ["At the limit", "the rest are not sent"]];
+    case "opening":
+      return [["Board", `${BOARD[i.scope ?? ""] ?? i.scope}, ${i.day ? weekday(i.day) : ""}`], ["For", i.tier === "pro" ? "Pro" : "Free"], ["What", i.why === "early" ? "Can be seen before its time" : "Did not open at its time"], ...i.at ? [["Its time", clock(i.at)]] : []];
+    default:
+      return [];
+  }
+}
+function single(kind, i) {
+  const tail = (...p) => [kind === "pro" && i.back ? "Pro is back" : ONE[kind], ...p.filter(Boolean)].join(" · ");
+  switch (kind) {
+    case "member":
+    case "lead":
+      return tail(safeState(i), safeCode(i) && `from ${safeCode(i)}`);
+    case "pro":
+      return tail(i.source === "facebook" ? "Facebook" : "Web", i.source === "facebook" ? `flash sale ${saleSpots(i.joined_days)} of ${FLASH.members}` : "");
+    case "pro_end":
+      return tail(i.how === "roster" ? "not on the roster" : i.how === "hand" ? "by hand" : "ran out");
+    case "gift":
+      return tail(i.given ? `${i.given} days` : "");
+    case "reels":
+      return tail(i.why === "late" ? "not finished by 5:00 AM" : "the run failed");
+    case "boards":
+      return tail(i.why === "late" ? "not stored by 4:15 AM" : "the Daily Workflow failed");
+    case "mail_failed":
+      return tail(i.mail && MAIL[i.mail] ? i.mail : "");
+    case "mail_cap":
+      return tail(`${i.sent} of ${i.cap}`);
+    case "opening":
+      return tail(`${BOARD[i.scope ?? ""] ?? ""} ${i.tier === "pro" ? "Pro" : "Free"}`, i.why === "early" ? "seen early" : "not open");
+    default:
+      return tail();
+  }
+}
+var list = (a) => a.length ? a.join(", ") : "none";
+function digestParts(d, keyDays) {
+  const need = [...d.claims ? [`${d.claims} Pro ${d.claims === 1 ? "request waits" : "requests wait"} for you`] : [], ...d.trouble.map((k) => `${cap(MANY[k])} today`), ...d.unsent ? [`${d.unsent} of these alerts may not have reached you`] : [], ...keyDays !== null ? [`The mail key ends in ${keyDays} days`] : []];
+  return { subject: `${weekday(d.day)} · ${d.members} new ${d.members === 1 ? "member" : "members"}, ${d.pro_new} new Pro`, parts: [
+    { title: "Today", rows: [
+      ["New members", String(d.members)],
+      ...d.members ? [["States", list(d.states.map((x) => `${x.s} ${x.n}`))]] : [],
+      ["New list sign-ups", String(d.leads)],
+      ["Came from", list(d.codes.map((x) => `${x.code} ${x.n}`))],
+      ["Members who came by", String(d.visits)],
+      ["New paying Pro", String(d.pro_new)],
+      ...d.roster_new ? [["New on the roster, not signed in yet", String(d.roster_new)]] : [],
+      ["Pro ended", String(d.pro_end)],
+      ["Gifts claimed", String(d.gifts)],
+      ["Left the list", String(d.stops)]
+    ] },
+    { title: "Totals", rows: [["Members", String(d.total)], ["Free", String(d.total - d.pro)], ["Pro", `${d.pro} (${d.paying} paying, ${d.given} given by you, ${d.pro - d.paying - d.given} on a free week or month)`], ["Flash sale spots left", `${Math.max(0, FLASH.members - saleSpots(d.joined_days))} of ${FLASH.members}`]] },
+    { title: "Email", rows: [...d.mail.map((m) => [m.id, String(m.n)]), ["To members, of 200", String(d.mail.reduce((n, m) => n + m.n, 0))], ["Alerts to you, of 30", String(d.alerts)], ...d.held.map((h) => [`Held for this email: ${MANY[h.kind]}`, String(h.n)])] },
+    { title: "Content", rows: [["Reels made", String(d.reels)], ["Marked posted", String(d.posted)]] },
+    { title: "For tomorrow", rows: need.length ? need.map((n) => ["•", n]) : [["•", "Nothing waits for you."]] }
+  ] };
+}
+var esc2 = (s2) => s2.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function composeAlert(kind, items, digest, o) {
+  if (!/^https:\/\/[^\s"<>]+$/.test(o.console) || !ALERT_KINDS.includes(kind) || (kind === "digest" ? !digest : !items.length)) return null;
+  const dg = kind === "digest" ? digestParts(digest, o.keyDays ?? null) : null;
+  const span = items.length > 1 ? Math.max(1, Math.round((Date.parse(items[items.length - 1].at) - Date.parse(items[0].at)) / 6e4)) : 0;
+  const what = dg ? dg.subject : items.length > 1 ? `${items.length} ${MANY[kind]} in ${span} min, details inside` : single(kind, items[0]);
+  const subject = `HitMaster · ${o.test ? "Test · " : ""}${what}`;
+  if (subject.includes("@") || items.some((i) => i.note && i.note.length > 2 && subject.includes(i.note) || i.email && subject.includes(i.email.split("@")[0]) && i.email.split("@")[0].length > 3)) return null;
+  const parts = dg ? dg.parts : items.map((i) => ({ title: items.length > 1 ? single(kind, i) : what, rows: lines(kind, i) }));
+  const text = [...o.test ? ["This is a test, with made-up rows.", ""] : [], ...parts.flatMap((p) => [p.title, ...p.rows.map(([a, b]) => a === "•" ? `• ${b}` : `${a}: ${b}`), ""]), `Open in the console: ${o.console}`].join("\n");
+  const f = "font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+  const T = (inner, a = "") => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"${a}>${inner}</table>`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc2(subject)}</title></head><body style="margin:0;background:#F7F6FC">${T(`<tr><td align="center" style="padding:16px 12px">${T(
+    `${o.test ? `<tr><td style="${f};font-size:15px;color:#4A4863;padding:0 0 12px">This is a test, with made-up rows.</td></tr>` : ""}${parts.map((p) => `<tr><td style="padding:0 0 12px">${T(
+      `<tr><td colspan="2" bgcolor="#1E1B4B" style="${f};font-size:17px;font-weight:700;color:#FFFFFF;background:#1E1B4B;padding:12px 14px">${esc2(p.title)}</td></tr>${p.rows.map(([a, b]) => a === "•" ? `<tr><td colspan="2" bgcolor="#FFFFFF" style="${f};font-size:16px;line-height:22px;color:#15132E;background:#FFFFFF;padding:9px 14px;border-top:1px solid #E6E3F4">${esc2(b)}</td></tr>` : `<tr><td width="42%" valign="top" bgcolor="#FFFFFF" style="${f};font-size:15px;line-height:22px;color:#4A4863;background:#FFFFFF;padding:9px 6px 9px 14px;border-top:1px solid #E6E3F4">${esc2(a)}</td><td valign="top" bgcolor="#FFFFFF" style="${f};font-size:16px;line-height:22px;font-weight:600;color:#15132E;background:#FFFFFF;padding:9px 14px 9px 6px;border-top:1px solid #E6E3F4;word-break:break-word">${esc2(b)}</td></tr>`).join("")}`
+    )}</td></tr>`).join("")}
+    <tr><td align="center" style="padding:6px 0 10px"><a href="${esc2(o.console)}" style="${f};display:block;font-size:17px;font-weight:700;color:#FFFFFF;background:#6D28D9;border-radius:10px;padding:14px;text-decoration:none">Open in the console</a></td></tr>`,
+    ' style="max-width:560px"'
+  )}</td></tr>`)}</body></html>`;
+  return { subject, text, html };
+}
+var alertBody = (m, to, kind) => ({ sender: { name: "HitMaster alerts", email: `board@${LIST_MAIL_HOST}` }, to: [{ email: to }], subject: m.subject, htmlContent: m.html, textContent: m.text, tags: [`ops-${kind}`] });
+function sampleAlert(kind, now) {
+  const day = new Date(now).toLocaleDateString("en-CA", ET), joined_days = [{ day: FLASH.from, price: null, n: 2 }, { day: "2026-12-19", price: null, n: 1 }], who = { at: now, email: "sample.member@example.com", states: ["GA"], code: "afw1219" };
+  const items = {
+    member: { ...who, pro: false, page: "join" },
+    lead: who,
+    pro: { ...who, source: "facebook", how: "roster match at sign-in", joined_days },
+    pro_end: { ...who, source: "facebook", how: "roster", since: "2026-11-02T15:00:00Z", ends: new Date(Date.parse(now) + 7 * 864e5).toISOString() },
+    gift: { ...who, note: "for a friend", given: 30 },
+    reels: { at: now, why: "late", day, missing: ["evening", "record"], pressed: true },
+    boards: { at: now, why: "late", day, stored: 2 },
+    mail_failed: { at: now, mail: "L1", why: "refused" },
+    mail_cap: { at: now, sent: 160, cap: 200 },
+    opening: { at: now, why: "shut", day, scope: "midday", tier: "free" },
+    digest: { at: now }
+  };
+  return { items: [items[kind]], digest: kind !== "digest" ? null : {
+    day,
+    members: 4,
+    states: [{ s: "GA", n: 2 }, { s: "FL", n: 1 }, { s: "OH", n: 1 }],
+    codes: [{ code: "afw1219", n: 3 }, { code: "mpw1219", n: 1 }],
+    leads: 2,
+    visits: 21,
+    pro_new: 1,
+    pro_end: 0,
+    gifts: 1,
+    stops: 0,
+    roster_new: 1,
+    total: 58,
+    pro: 20,
+    paying: 3,
+    given: 2,
+    joined_days,
+    mail: [{ id: "G1", n: 1 }, { id: "L1", n: 6 }],
+    alerts: 9,
+    unsent: 0,
+    held: [],
+    reels: 11,
+    posted: 8,
+    claims: 1,
+    trouble: []
+  } };
+}
 
 // lib/listMail.ts
 var LIST_SENDER = `board@${LIST_MAIL_HOST}`;
@@ -1186,6 +1364,7 @@ function testPerson(email, kind) {
   };
 }
 export {
+  ALERT_KINDS,
   ANCHOR,
   ASKED_TO_HEAR,
   DAILY_STARTED,
@@ -1201,7 +1380,9 @@ export {
   PRESS_MAILS,
   TEST_KINDS,
   TRIGGERS,
+  alertBody,
   compose,
+  composeAlert,
   composeGift,
   composeP1,
   composePress,
@@ -1214,6 +1395,7 @@ export {
   mayMail,
   planDaily,
   planFromData,
+  sampleAlert,
   sendBody,
   testPerson,
   toRecipient

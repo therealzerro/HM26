@@ -11,6 +11,7 @@
  *   anything in gateRule                       passed on as it came, with this function's own key
  * What a run may make is the lane list the DATABASE stored when it was started, never what the runner says it was asked for.
  */
+import { afterAnswer, wakeAlerts } from '../_shared/mailWake.ts';
 import { RUN_STAGES, gateRule, readOutcomes, runKeyOk } from '../_shared/reelGate.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL') ?? '', KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', RUN_KEY = Deno.env.get('REEL_RUN_KEY') ?? '';
@@ -44,6 +45,7 @@ Deno.serve(async (req: Request) => {
       const b = (body ?? {}) as Record<string, unknown>, outcomes = readOutcomes(String(b.outcomes ?? '')), stage = (RUN_STAGES as readonly string[]).includes(String(b.stage)) ? String(b.stage) : 'setup';
       const ok = stage === 'done' && outcomes.some(o => o.status === 'built') && !outcomes.some(o => o.status === 'failed');
       const r = await rpc('reel_run_end', { p_id: run, p_ok: ok, p_stage: stage, p_outcomes: outcomes, p_said: String(b.said ?? '').slice(-6000) });
+      if (!ok) afterAnswer(wakeAlerts(URL_, KEY));   // OPS-ALERTS-1: he is told at once
       return json(r.ok ? 200 : 502, { ok: r.ok });
     }
 

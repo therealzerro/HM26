@@ -226,8 +226,17 @@ export async function getHomeStream(s: MemberSession, d: Deps = defaultDeps()): 
   return rows[0]?.home_stream ?? null;
 }
 
-/** Save the chosen stream: update the member's row, or create it on first login. */
+// BUG-194: the tabs stay open behind each other, so a screen that read the state before a save has to hear of it.
+const homeHears = new Set<() => void>();
+export const onHomeStream = (f: () => void): (() => void) => { homeHears.add(f); return () => { homeHears.delete(f); }; };
+
+/** Save the chosen stream, then tell every open screen. */
 export async function setHomeStream(s: MemberSession, code: string, known: readonly string[], d: Deps = defaultDeps()): Promise<void> {
+  await storeHomeStream(s, code, known, d);
+  homeHears.forEach(f => f());
+}
+/** Update the member's row, or create it on first login. */
+async function storeHomeStream(s: MemberSession, code: string, known: readonly string[], d: Deps): Promise<void> {
   if (!known.includes(code)) throw new MemberAuthError(C.unruled.saveFailed);
   const local = localSource(); if (local) return local.setHome(code);
   const fail = () => new MemberAuthError(C.unruled.saveFailed);

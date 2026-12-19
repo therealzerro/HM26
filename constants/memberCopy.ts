@@ -77,7 +77,9 @@ export const MEMBER_COPY = {
   // PICK YOUR STATE (first login)
   pickTitle: 'Pick your state',
   pickSub: "We'll show you this state first. You can change it any time.",
-  save: 'Save',
+  save: 'Save my state',
+  /** BUG-194. LEDGER CHECK: what Save says when no state is chosen (it used to say nothing). */
+  pickFirst: 'Choose your state first.',
   // ACCOUNT
   accountTitle: 'Your account',
   free: "You're on Free. You get the All-Day board every morning.",

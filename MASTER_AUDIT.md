@@ -210,6 +210,10 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### BUG-194 — "SAVE MY STATE" DID NOTHING FOR A NEW MEMBER (the operator, 12/18 7:32 PM ET) — FIXED 2026-12-18 on `consent-words-1`; needs `member-deploy`
+Two causes, neither on the server (every save that reached it in 24 hours was stored). (1) With no state chosen Save was a disabled button, 39 rows down, and a tap said nothing. It now stays in sight and says "Choose your state first." (2) Home and Results read the state once, when first opened, and the tabs stay open behind each other, so a save looked lost until a reload. `setHomeStream` now tells every open screen (`onHomeStream`, `useHomeVersion`). Also: "Make this my state" swallowed a failed save; it now says so.
+Check: `scripts/state-check.ts` (both engines; new member, member with a state, a failing save). Fails 12 times on the build before this.
+
 ### L1-CONSENT-2 + CONSENT-WORDS-1 + plain email names (Ledger 12/18 7:00 and 7:15 PM ET; the operator's ruling 7:09 PM) — BUILT 2026-12-18 on `consent-words-1`
 - The three 12/17 "we'll write" sentences get L1 once, opened by the line that answers them; nothing daily (`DAILY_STARTED` stays false, `mayMail`). `2026_12_18_l1_ruling.sql` notes the ruling on the lead's row when its L1 is sent (`web_leads.l1_ruling`); the sentence each saw was already there.
 - L1 carries Unsubscribe and Email settings at the top right of the band. It did not before: only the foot had them.

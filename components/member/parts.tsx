@@ -6,7 +6,7 @@ import { appPath } from '@/lib/memberSource';
 import { router } from 'expo-router';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { m, INK } from '@/components/member/MemberPage';
-import { getSession, type MemberSession } from '@/lib/memberAuth';
+import { getSession, onHomeStream, type MemberSession } from '@/lib/memberAuth';
 import { boardState, getAccess, numberPath, MemberDataError, type BoardRow, type MatchRow, type MemberAccess, type Scope } from '@/lib/memberData';
 import { STREAMS } from '@/site/streams';
 
@@ -77,9 +77,17 @@ export function MemberNav() { return null; }
  * Loads the member's access, then whatever `fetcher` asks the server for.
  * Signed out → the sign-in page. Any failure → `failed` (the screen shows one plain line).
  */
+/** BUG-194: goes up by one each time the member's state is saved, anywhere in the app. */
+export function useHomeVersion(): number {
+  const [v, setV] = useState(0);
+  useEffect(() => onHomeStream(() => setV(x => x + 1)), []);
+  return v;
+}
+
 export function useMemberLoad<T>(fetcher: (s: MemberSession, access: MemberAccess) => Promise<T>, deps: readonly unknown[]) {
   const [state, setState] = useState<{ access: MemberAccess; data: T; at: number } | null>(null);
   const [failed, setFailed] = useState(false);
+  const saved = useHomeVersion();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const load = useCallback(async () => {
     setFailed(false);
@@ -90,7 +98,7 @@ export function useMemberLoad<T>(fetcher: (s: MemberSession, access: MemberAcces
       if (!access) throw new MemberDataError(401);
       setState({ access, data: await fetcher(s, access), at: Date.now() });
     } catch { setFailed(true); }
-  }, deps);
+  }, [...deps, saved]);
   useEffect(() => { void load(); }, [load]);
   return { state, failed, reload: load };
 }

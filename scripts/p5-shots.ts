@@ -53,7 +53,7 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebK
   const made = ['{"alg":"none"}', JSON.stringify({ sub: 'sample', email: 'sample@example.com', exp: Date.parse(today + 'T23:00:00Z') / 1000 })].map(t => Buffer.from(t).toString('base64url')).join('.') + '.x'; // made up: shaped like a session, signed by nobody
   await at(c, `/auth-callback#access_token=${made}&refresh_token=s&expires_in=3600&token_type=bearer`);
   say(new URL(c.page.url()).pathname === '/my-account', `first sign-in lands on the state picker (${new URL(c.page.url()).pathname})`); await shot(c, 'p5_1_pick_state');
-  const save = c.page.getByRole('button', { name: 'Save' });
+  const save = c.page.getByRole('button', { name: 'Save my state' });
   await c.page.getByRole('radio', { name: 'Florida' }).click(); await c.page.waitForTimeout(200); await save.click({ timeout: 4000 }).catch(e => console.log('  save button: ' + String(e).slice(0, 120))); await c.page.waitForTimeout(2500);
   say(new URL(c.page.url()).pathname === '/home', `then Home (${new URL(c.page.url()).pathname})`); say(c.counted.includes('state_picked'), 'state_picked counted once the server took it');
   say(await has(c, FIRST), 'first day: the grading line is under the board'); say(!(await has(c, ADD)), 'first day: no home-screen line'); say(!(await has(c, 'Since you were last here')), 'first day: no since line');

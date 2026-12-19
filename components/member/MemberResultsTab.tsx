@@ -12,7 +12,8 @@ import { useLocalSearchParams } from 'expo-router';
 import { useTheme, type ColorTokens } from '@/lib/theme';
 import { TRIPLE_COPY } from '@/constants/tripleCopy';
 import { RESULTS_COPY as R } from '@/constants/memberResultsCopy';
-import { Cells, LoadFailed, useMemberLoad } from '@/components/member/parts';
+import { Cells, LoadFailed, useHomeVersion, useMemberLoad } from '@/components/member/parts';
+import { MEMBER_COPY } from '@/constants/memberCopy';
 import { BoltLoader, EmptyAnchor } from '@/components/member/Brand';
 import { CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
 import { MatchLabel, MatchLegend, MatchMark, MatchTiles, tagged } from '@/components/member/Match';
@@ -97,6 +98,7 @@ function Root() {
   const [found, setFound] = useState<MatchRow[]>([]);
   const [pro, setPro] = useState(false);
   const today = easternClock(Date.now()).date;
+  const homeV = useHomeVersion();
   // f: the names below paint with no data call. Then one read fills each state's latest number; if it fails the list still works.
   useEffect(() => {
     void loadRecent().then(setRecent);
@@ -109,7 +111,7 @@ function Root() {
       void getAccess(ses).then(a => setPro(!!a?.pro)).catch(() => {});
       void getMatches(ses, addDays(today, -2), today).then(setFound).catch(() => {});
     })();
-  }, [today]);
+  }, [today, homeV]);
   const links = useMemo(() => stateLinks(), []);
   const hit = links.filter(l => l.name.toLowerCase().includes(q.trim().toLowerCase()));
   const mine = STREAMS.find(s => s.code === home);
@@ -196,6 +198,7 @@ function State({ stream }: { stream: Stream }) {
   const { trace, tap, clear } = useTrace();
   const { prefs, set } = usePrefs();
   const [home, setHome] = useState<string | null | undefined>(undefined);
+  const [mineFailed, setMineFailed] = useState(false);
   useEffect(() => { void noteRecent(stream.code); }, [stream.code]);
   const { state, failed, reload } = useMemberLoad(async (ses, a) => {
     const from = addDays(a.today_et, -6);
@@ -205,7 +208,7 @@ function State({ stream }: { stream: Stream }) {
   }, [stream.code]);
   const d = state?.data; const today = state?.access.today_et ?? '';
   const date = d ? latestDate(d.rows) ?? today : today;
-  const makeMine = async () => { if (!d) return; try { await setHomeStream(d.ses, stream.code, STREAMS.map(s => s.code)); void countEvent('state_picked'); setHome(stream.code); } catch { /* the row stays as it was */ } };
+  const makeMine = async () => { if (!d) return; try { await setHomeStream(d.ses, stream.code, STREAMS.map(s => s.code)); void countEvent('state_picked'); setHome(stream.code); setMineFailed(false); } catch { setMineFailed(true); } };
   return (
     <SafeAreaView style={page(colors)} edges={['top']}>
       <ScrollView contentContainerStyle={col}>
@@ -213,6 +216,7 @@ function State({ stream }: { stream: Stream }) {
         <H1>{heading(R.stateH, stream)}</H1>
         {home === stream.code ? <Text style={{ fontSize: 12, fontWeight: '800', color: colors.gold }}>{R.mine}</Text>
           : home !== undefined ? <TextLink label={R.makeMine} onPress={() => { void makeMine(); }} /> : null}
+        {mineFailed ? <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.error }}>{MEMBER_COPY.unruled.saveFailed}</Text> : null}
         {d ? (
           <>
             {drawBlocks(stream, d.rows, date).map(b => <Block key={b.part} stream={stream} date={date} part={b.part} label={b.label} numbers={b.numbers} matches={d.matches} pro={!!state?.access.pro} ym={monthOf(date)} />)}

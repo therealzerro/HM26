@@ -106,7 +106,8 @@ export default function MemberAccount() {
   const [mornings, setMornings] = useState(0);
   useEffect(() => { if (session) void readVisits(session.user_id).then(v => setMornings(v?.mornings ?? 0)); }, [session]);
   const save = async () => {
-    if (!session || !choice || busy) return;
+    if (!session || busy) return;
+    if (!choice) { setErr(M.pickFirst); return; }   // BUG-194: it used to be a dead button
     setBusy(true); setErr(null);
     try { await setHomeStream(session, choice, CODES); void countEvent('state_picked'); if (first === '1') { router.replace((takeNext() ?? MEMBER_HOME) as never); return; } setHome(choice); setPicking(false); } catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
   };
@@ -124,7 +125,7 @@ export default function MemberAccount() {
 
   // First login, or "Change": the ruled state picker, in the app's card and chip style.
   if (!stream || picking) {
-    const off = !choice || busy;
+    const off = busy;
     return (
       <SafeAreaView style={s.container} edges={['top']}>
         <ScrollView contentContainerStyle={[s.scrollContent, { padding: 16 }]}>
@@ -134,7 +135,7 @@ export default function MemberAccount() {
             {sorted.map((x, i) => {
               const on = choice === x.code;
               return (
-                <TouchableOpacity key={x.code} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={x.name} onPress={() => setChoice(x.code)}
+                <TouchableOpacity key={x.code} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={x.name} onPress={() => { setChoice(x.code); setErr(null); }}
                   style={[s.accountRow, i < sorted.length - 1 && s.hair, on && { backgroundColor: colors.cyan + '18' }]}>
                   <Text style={[s.accountLabel, on && { color: colors.cyan, fontWeight: '800' }]}>{x.name}{x.covers ? ` (${x.covers.join(', ')})` : ''}</Text>
                   {on ? <Text style={{ color: colors.cyan, fontWeight: '900' }}>✓</Text> : null}
@@ -142,11 +143,14 @@ export default function MemberAccount() {
               );
             })}
           </View>
+        </ScrollView>
+        {/* BUG-194: Save stood under 39 rows, two screens down. It stays in sight, and what it says stands beside it. */}
+        <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.background }}>
           {err ? <Text accessibilityRole="alert" style={s.err}>{err}</Text> : null}
           <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: off }} disabled={off} onPress={() => { void save(); }} style={[s.primaryBtn, off && { opacity: 0.5 }]}>
             <Text style={s.primaryBtnText}>{M.save}</Text>
           </TouchableOpacity>
-        </ScrollView>
+        </View>
       </SafeAreaView>
     );
   }

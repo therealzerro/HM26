@@ -41,7 +41,7 @@ import { coveredFinds, onTime, postedClock, stripOrder } from '@/lib/memberMatch
 import { FollowRows, SocialIconRow, VideoCard } from '@/components/member/Social';
 import { VIDEO_COPY } from '@/constants/social';
 import { AnchorCrop } from '@/components/member/Brand';
-import { LoadFailed, go, useMemberLoad } from '@/components/member/parts';
+import { LoadFailed, go, useHomeVersion, useMemberLoad } from '@/components/member/parts';
 import { addDays, boardState, easternClock, getBoards, getMatches, getResults, numberPath, waitingLine, type ResultRow, type Scope } from '@/lib/memberData';
 import { getEntitlements, getHomeStream, getSession } from '@/lib/memberAuth';
 import { proStatus } from '@/lib/proStatus';
@@ -165,6 +165,7 @@ export default function MemberHome() {
   const series = useMemo(() => (state ? scoreSeries(state.data.boards, scope) : []), [state, scope]);
   const tri = useTriple({ pro: !!state?.access.pro, today: state?.access.today_et ?? '', boards: state?.data.boards ?? [], at: state?.at ?? 0 });
   // WEB-2 section 3: the ticker's own small read (yesterday's results, the member's state), after Home has drawn.
+  const homeV = useHomeVersion();
   const [extra, setExtra] = useState<{ results: ResultRow[]; home: string | null; plays: TickerPlay[] } | null>(null);
   useEffect(() => {
     if (!state) return;
@@ -181,7 +182,7 @@ export default function MemberHome() {
       } catch { /* the ticker runs on what Home holds */ }
     })();
     return () => { live = false; };
-  }, [state?.access.today_et]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state?.access.today_et, homeV]);   // eslint-disable-line react-hooks/exhaustive-deps
   const ticker = useMemo(() => (state ? tickerLines({ pro: !!state.access.pro, today: state.access.today_et, now: state.at, matches: state.data.matches, boards: state.data.boards, times, home: extra?.home ?? null, results: extra?.results ?? [], plays: extra?.plays ?? [], triples: tri.mine.map(t => t.digits), triplesCovered: tri.free?.n ?? 0, written: state.access.boards_today }) : []), [state, times, extra, tri]);
 
   const avgScore = items.length ? Math.round(items.reduce((a, x) => a + x.energy, 0) / items.length) : 0;

@@ -42,7 +42,8 @@ export default function MyAccount({ top, extras }: { top?: React.ReactNode; extr
   useEffect(() => { void load(); }, [load]);
 
   const save = async () => {
-    if (!session || !choice || busy) return;
+    if (!session || busy) return;
+    if (!choice) { setErr(C.pickFirst); return; }   // BUG-194: it used to be a dead button
     setBusy(true); setErr(null);
     try { await setHomeStream(session, choice, CODES); void countEvent('state_picked'); setHome(choice); setPicking(false); } catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
   };
@@ -58,7 +59,7 @@ export default function MyAccount({ top, extras }: { top?: React.ReactNode; extr
   const stream = STREAMS.find(s => s.code === home);
 
   if (!stream || picking) {
-    const off = !choice || busy;
+    const off = busy;
     return (
       <MemberPage title={C.pickTitle}>
         <Text accessibilityRole="header" style={m.h1}>{C.pickTitle}</Text>
@@ -67,7 +68,7 @@ export default function MyAccount({ top, extras }: { top?: React.ReactNode; extr
           {sorted.map(s => {
             const on = choice === s.code;
             return (
-              <TouchableOpacity key={s.code} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={s.name} onPress={() => setChoice(s.code)} style={[m.row, on && { backgroundColor: GOLD, borderRadius: 10, paddingHorizontal: 10 }]}>
+              <TouchableOpacity key={s.code} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={s.name} onPress={() => { setChoice(s.code); setErr(null); }} style={[m.row, on && { backgroundColor: GOLD, borderRadius: 10, paddingHorizontal: 10 }]}>
                 <Text style={{ color: INK, fontSize: 18, fontWeight: on ? '700' : '400' }}>{s.name}{s.covers ? ` (${s.covers.join(', ')})` : ''}</Text>
               </TouchableOpacity>
             );

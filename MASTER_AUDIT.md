@@ -198,6 +198,9 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 ### COUNTS-FB-1 — THE FACEBOOK PRO NUMBERS ON GROWTH, COUNTS (Ledger 12/18 6:38 PM ET) — BUILT 2026-12-18 on `counts-fb-1`; migration not applied, console not published
 
 Two cards at the top of Counts, from the answer Members reads (`console_people`), so the screens cannot differ; every number opens its list in Members. New key `roster_since`: active roster people whose first sign-in came after the last R1 send. The sign-in service keeps only the latest sign-in, so the first is `email_confirmed_at` (checked on the live table: no account signed in without it, none confirmed after its last sign-in). `console_people` also returns `r1_at` and `roster_at`. `2026_12_18_counts_fb.sql` replaces that one function; `console-pro` does not change. Until it is applied, the cards show without the "since" line and the upload date. Checks: `scripts/counts_fb/check.sh` (throwaway database), `scripts/counts-fb-shots.ts` (taps every number).
+### SYSMAIL-PREVIEW-1 — THE SIGN-IN EMAILS' INBOX PREVIEW (Ledger 12/18 5:10 and 5:12 PM ET) — BUILT 2026-12-18 on `sysmail-preview-1`; the two templates wait on the operator's paste
+
+`[https://` in the preview was the header LOGO: the mail relay adds a text part and writes a picture as its address in brackets (the sign-in service sends HTML only). Both templates: set line first, 120 blanks, logo moved to the foot, no link before the first paragraph. The console's sign-in email is the same "Magic link" template, so it needs no change of its own. Test `__tests__/sysmailPreview.test.ts` also fails if a new place starts sending email. List, cause and paste steps: `docs/SYSMAIL_PREVIEW_1.md`.
 
 ### L1-CONSENT-1 — L1 SKIPS PEOPLE WHO ONLY ASKED TO BE TOLD WHEN THE DAILY EMAIL STARTS (Ledger 12/18 5:00 PM ET) — BUILT 2026-12-18 on `l1-consent-1`; `list-mail` not deployed
 

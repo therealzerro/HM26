@@ -333,6 +333,11 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
 };
 
 /** CONSOLE-REELS-1 B. The database opens the run first (operator check, one at a time, only what is missing); then GitHub is asked. If GitHub says no, the run is closed again. */
+const briefAddress = async (path: string): Promise<string | null> => {
+  const r = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/operator-briefs/${path}`, { method: 'POST', headers: { apikey: SERVICE_KEY, Authorization: 'Bearer ' + SERVICE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 7200 }) }).catch(() => null);
+  const s = r?.ok ? await r.json().catch(() => null) as { signedURL?: string } | null : null;
+  return s?.signedURL ? `${SUPABASE_URL}/storage/v1${s.signedURL}` : null;
+};
 async function startReels(operator: string, json: (status: number, payload: unknown) => Response): Promise<Response> {
   const own = { apikey: SERVICE_KEY, Authorization: 'Bearer ' + SERVICE_KEY, 'Content-Type': 'application/json' };
   const rpc = (name: string, args: unknown) => fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, { method: 'POST', headers: own, body: JSON.stringify(args) });
@@ -410,6 +415,11 @@ Deno.serve(async (req: Request) => {
   console.log(`[console-pro] ${user.id}: ${body!.action}`);
   // The PAYMENTS tab also shows the switch and the catalog, which live in code.
   if (body!.action === 'orders') return json(200, { ...JSON.parse(text), live: PAYMENTS_LIVE, catalog: PASS_CATALOG });
+  // The day's framed briefs sit in a private store: the operator check passed above, so each gets an address that works for two hours.
+  if (body!.action === 'reels') {
+    const d = JSON.parse(text) as { briefs?: { path: string }[] } | null;
+    if (d?.briefs?.length) return json(200, { ...d, briefs: (await Promise.all(d.briefs.map(async ({ path, ...b }) => ({ ...b, url: await briefAddress(path) })))).filter(b => b.url) });
+  }
   // TODAY: the database part passed the operator check above; only now is GitHub read.
   if (body!.action === 'today') return json(200, { ...JSON.parse(text), publishes: await publishes() });
   return new Response(text || 'null', { status: 200, headers });

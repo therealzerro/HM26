@@ -5,12 +5,12 @@
  * verify_jwt is false because the run's key is not a login token; nothing is read before both locks pass.
  * Logs: the rule's one word. Never an address, a caption, a number or a key.
  *
- *   POST /sign { path }                        one upload address for one reel file or today's captions PDF
+ *   POST /sign { path }                        one upload address for one reel file, today's captions PDF or today's two framed briefs
  *   POST /run/begin                            the runner is up
  *   POST /run/end { stage, outcomes, said }    the end, in the runner's words; kept in the database, never in a public log
  *   anything in gateRule                       passed on as it came, with this function's own key
  */
-import { REEL_BUCKET, RUN_STAGES, gateRule, readOutcomes } from '../_shared/reelGate.ts';
+import { RUN_STAGES, gateRule, readOutcomes } from '../_shared/reelGate.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL') ?? '', KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', RUN_KEY = Deno.env.get('REEL_RUN_KEY') ?? '';
 const json = (status: number, payload: unknown) => new Response(JSON.stringify(payload), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -50,7 +50,8 @@ Deno.serve(async (req: Request) => {
     if (a.go === 'no') { console.warn(`[reel-gate] refused: ${a.why}`); return json(403, { error: `not allowed: ${a.why}` }); }
     if ((a.go === 'row' || (a.go === 'sign' && a.kind)) && await posted(a.kind!, a.date)) return json(409, { error: 'that reel is already posted' });
     if (a.go === 'sign') {
-      const r = await fetch(`${URL_}/storage/v1/object/upload/sign/${REEL_BUCKET}/${a.path}`, { method: 'POST', headers: { ...own, 'x-upsert': 'true' }, body: '{}' });
+      const r = await fetch(`${URL_}/storage/v1/object/upload/sign/${a.bucket}/${a.path}`, { method: 'POST', headers: { ...own, 'x-upsert': a.keep ? 'false' : 'true' }, body: '{}' });
+      if (a.keep && !r.ok && [400, 409].includes(r.status)) return json(409, { error: 'already exists' });   // the store says so before any upload
       const s = await r.json().catch(() => null) as { url?: string } | null;
       return r.ok && s?.url ? json(200, { url: `${URL_}/storage/v1${s.url}` }) : json(502, { error: 'no upload address' });
     }

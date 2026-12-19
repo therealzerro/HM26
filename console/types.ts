@@ -8,8 +8,10 @@ export type PressKind = 'R1' | 'R2';
 /** One stored reel. `video` null = its file is no longer in storage (a newer day replaced it). */
 export interface Reel { id: string; kind: string; date: string; seconds: number | null; status: 'ready' | 'posted' | 'archived'; posted_at: string | null; target: string | null; caption: string; caption_pro: string | null; video: string | null }
 /** The newest assembly run. `missing` = the lanes today does not have; `minutes` = how long the last whole run took. */
-export interface ReelRun { missing: string[]; minutes: number | null; run: { state: 'started' | 'running' | 'done' | 'failed'; pressed_at: string; ended_at: string | null; stage: string | null; outcomes: { kind: string; status: 'built' | 'skipped' | 'failed'; why: string }[]; said: string | null } | null }
-export interface ReelDay { day: string; days: string[]; pdf: string | null; reels: Reel[] }
+export interface ReelRun { missing: string[]; minutes: number | null; run: { state: 'started' | 'running' | 'done' | 'failed'; pressed_at: string; ended_at: string | null; stage: string | null; outcomes: { kind: string; status: 'built' | 'skipped' | 'failed'; why: string }[]; said: string | null; /** the run's lanes and the reels stored so far (missing until 2026_12_18_console_reels_2.sql) */ lanes?: string[]; made?: { kind: string; at: string }[] } | null }
+/** One framed daily brief. `url` works for two hours. */
+export interface Brief { tier: 'pro' | 'free'; made_at: string; url: string }
+export interface ReelDay { day: string; days: string[]; pdf: string | null; briefs?: Brief[]; reels: Reel[] }
 export interface RosterRow { email: string; date: string; name: string }
 export interface RosterLook { applied: boolean; listed: number; joining: number; staying: number; leaving: number }
 export interface ActiveRow { id: string; email: string; account: string; source: string; starts_at: string; expires_at: string | null; linked: boolean; note: string | null }
@@ -158,6 +160,10 @@ export interface ConsoleApi {
   reelRunStart(): Promise<unknown>;
   /** The stored file's address; with a name, the address that downloads it under that name. */
   reelFile(path: string, name?: string): string;
+  /** The file itself, for the phone's share sheet. */
+  fileAt(url: string): Promise<Blob>;
+  /** The board teaser (L1) to the email list: today only, once a person, if its switch is on. Null = the door did not answer. */
+  boardTeaser(): Promise<{ sent: number; failed: number; report: string[] } | null>;
   importMore(): Promise<ImportMore | null>;
   /** Keeps the parsed rows of one preview ('state|game|digits'), so the days it matched can be counted. Never the pasted text. */
   importPreviewLog(a: { date: string; session: 'midday' | 'evening'; rows: string[]; new_rows: Record<string, number>; held: number }): Promise<unknown>;

@@ -14,11 +14,14 @@ const ROW_FIELDS = new Set(['reel_date', 'kind', 'video_path', 'video_1x1_path',
 const KIND = REEL_KINDS.join('|');
 const REEL_FILE = new RegExp(`^(${KIND})/(\\d{8})/[A-Za-z0-9_]+\\.(mp4|png)$`);
 const PDF_FILE = /^captions\/(\d{8})\.pdf$/;
+/** The two framed briefs of today, in their own PRIVATE store: the Pro one shows all three boards. */
+export const BRIEF_BUCKET = 'operator-briefs';
+const BRIEF_FILE = /^(\d{8})\/(pro|free)\.png$/;
 
 export type GateAnswer =
   | { go: 'pass' }                                                  // the same request, with the function's own key
   | { go: 'row'; kind: string; date: string }                       // a reel row: pass unless that reel is already posted
-  | { go: 'sign'; path: string; kind: string | null; date: string } // a one-file upload address
+  | { go: 'sign'; path: string; kind: string | null; date: string; bucket: string; keep: boolean } // a one-file upload address
   | { go: 'no'; why: string };
 
 const no = (why: string): GateAnswer => ({ go: 'no', why });
@@ -58,9 +61,10 @@ export function gateRule(method: string, path: string, query: URLSearchParams, b
     return Array.isArray(b?.prefixes) && b.prefixes.length > 0 && b.prefixes.length <= 300 && b.prefixes.every(old) ? { go: 'pass' } : no('delete');
   }
   if (path === '/sign' && method === 'POST') {
-    const p = String(b?.path ?? ''), reel = REEL_FILE.exec(p), pdf = PDF_FILE.exec(p);
-    if (reel && live(iso(reel[2]))) return { go: 'sign', path: p, kind: reel[1], date: iso(reel[2]) };
-    if (pdf && iso(pdf[1]) === today) return { go: 'sign', path: p, kind: null, date: today };
+    const p = String(b?.path ?? ''), reel = REEL_FILE.exec(p), pdf = PDF_FILE.exec(p), brief = BRIEF_FILE.exec(p);
+    if (reel && live(iso(reel[2]))) return { go: 'sign', path: p, kind: reel[1], date: iso(reel[2]), bucket: REEL_BUCKET, keep: false };
+    if (pdf && iso(pdf[1]) === today) return { go: 'sign', path: p, kind: null, date: today, bucket: REEL_BUCKET, keep: false };
+    if (brief && iso(brief[1]) === today) return { go: 'sign', path: p, kind: null, date: today, bucket: BRIEF_BUCKET, keep: b?.keep === true };
     return no('file');
   }
   return no('request');

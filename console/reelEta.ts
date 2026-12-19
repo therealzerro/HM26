@@ -1,0 +1,28 @@
+/**
+ * About how long a reel run still needs (the operator, 12/18 10:05 PM). Pure. Minutes per reel are the middle of eight days of real runs
+ * (12/11 to 12/18, the times the reels were stored). Once a whole run has finished, its own length scales them, so the guess learns the machine.
+ */
+export const REEL_MINUTES: readonly (readonly [lane: string, kind: string, minutes: number])[] = [
+  ['verify', 'verify', 10], ['verify', 'verify_public', 6], ['allday', 'allday_free', 11], ['allday', 'allday_public', 5], ['midday', 'midday_free', 10], ['evening', 'evening_free', 9], ['record', 'record_public', 3]];
+/** Before the first reel: the machine starts, installs, checks the day and makes the two brief images. */
+export const SETUP_MINUTES = 10;
+const WHOLE = SETUP_MINUTES + REEL_MINUTES.reduce((n, r) => n + r[2], 0);
+const scale = (last: number | null) => Math.min(3, Math.max(0.5, (last ?? WHOLE) / WHOLE));
+
+/** The whole run, for the question before it starts. */
+export function runMinutes(lanes: readonly string[], lastWhole: number | null): number {
+  return Math.max(1, Math.round(scale(lastWhole) * (SETUP_MINUTES + REEL_MINUTES.filter(r => lanes.includes(r[0])).reduce((n, r) => n + r[2], 0))));
+}
+export interface RunNow { pressed_at: string; lanes: readonly string[]; made: readonly { kind: string; at: string }[] }
+export interface RunLeft { minutes: number; share: number; over: boolean; made: number; of: number }
+/** What is left: every reel not made yet, less the time already spent on the one being made. A reel that comes after another was made means the earlier one is over, made or skipped. */
+export function runLeft(run: RunNow, lastWhole: number | null, now: number): RunLeft {
+  const k = scale(lastWhole), steps = [{ kind: '', min: SETUP_MINUTES * k }, ...REEL_MINUTES.filter(r => run.lanes.includes(r[0])).map(r => ({ kind: r[1], min: r[2] * k }))];
+  const start = Date.parse(run.pressed_at); let at = 0, since = start;
+  for (const m of run.made) { const i = steps.findIndex(s => s.kind === m.kind); if (i + 1 > at && i > 0) { at = i + 1; since = Date.parse(m.at); } }
+  const spent = (now - since) / 60000, here = steps[at]?.min ?? 1;
+  const over = spent > here * 1.5 + 2;                                                    // this step is well past its usual time
+  const left = Math.max(1, Math.max(here - spent, 1) + steps.slice(at + 1).reduce((n, s) => n + s.min, 0));
+  const gone = Math.max(0, (now - start) / 60000);
+  return { minutes: Math.ceil(left), share: Math.min(0.99, gone / (gone + left)), over, made: new Set(run.made.map(m => m.kind)).size, of: run.lanes.reduce((n, l) => n + (({ verify: 2, allday: 3, midday: 2, evening: 2, record: 1 } as Record<string, number>)[l] ?? 0), 0) };
+}

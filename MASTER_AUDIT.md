@@ -210,6 +210,14 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### CONSOLE-REELS-2 — THE REELS PAGE: SAVE TO PHONE, TIME LEFT, FRAMED BRIEFS, AND L1 ON THE COPY (operator 12/18 10:05 PM; CONTENT-LEDGER-1 part A) — BUILT 2026-12-18, not live
+Needs, each on the operator's word: `main`, migration `2026_12_18_console_reels_2.sql`, functions `console-pro` and `reel-gate`, then his `console-deploy`. Tomorrow's briefs also need the Admin folder at `main`.
+- **L1 on the copy.** The operator posts by copying in the console, so the Admin app's "posted" log, the only thing that sent L1, was never pressed. The first copy of today's All-Day Free caption now asks `list-mail` to run `allday_post`. The server's own rules stand (switch, today only, once a person, consent). A failure never touches the copy. F1 hangs on the same trigger, so if its switch is on it goes too.
+- **Save to phone.** A web page cannot write to Photos. On a phone the button opens the share sheet, whose "Save Video" / "Save Image" does. The file is fetched while its card is in view (three kept), because the sheet opens only straight after a tap. Computers keep the download.
+- **Time left.** `console/reelEta.ts`: eight days of real per-reel minutes, scaled by the last whole run. Covers runs started by the console button only; a run started in the codespace is not seen.
+- **Framed briefs.** `scripts/operator-briefs.ts`, first step of the reel run, best effort, `pro_framed` and `free_framed` only, into the PRIVATE store `operator-briefs`; the console gets a two-hour address. Once a draw of the day is stored, a picture already made is kept.
+- **Spacing.** Even 8 px gaps in a card, no button on two lines, the date box no longer full width. Check: `scripts/console-reels-check.ts` (both engines, 360 to 1280).
+
 ### BUG-196 — NEW COUNTERS ON THE SITE WAITED A DAY BEHIND A CACHED FILE (found 12/18 in the live check after `site-deploy`) — FIXED 2026-12-18; needs `site-deploy`
 - **Cause:** every page names `/hmv.js` at one fixed address, kept for a day by browsers and by Cloudflare. After the deploy visitors still got the old file, so `record_view` and `record_join_click` were not counted. The join page carries its counter inside the page and was right at once.
 - **Fix:** the address carries the file's own mark (`?v=`), as the page script's does. A changed file is a new address.

@@ -4,6 +4,7 @@
  * Where to play rules from constants/wherePlay.ts); and the member build cannot import this folder (metro stops it).
  * Every text goes on the page through textContent: nothing a member typed is ever read as markup.
  */
+import { runLeft, runMinutes } from './reelEta';
 import { visitSteps } from './visits';
 import { AREAS, areaOf, type Area, type Section } from './areas';
 import MARK from './mark.webp';
@@ -12,7 +13,7 @@ import { FB_SITE_LINK_LIVE, JOIN_HOST, JOIN_LINK_LIVE } from '../constants/searc
 import { parseSubscriberEmailExport } from '../lib/subscriberEmailParser';
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY, WHERE_PLAY_URL_MAX, WHERE_PLAY_WORDS_MAX } from '../constants/wherePlay';
 import { COPY as C } from './copy';
-import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type ListMail, type PressKind, type Reel, type LogRow, type OrderRow, type Overview, type ImportMore, type People, type PeopleFilter, type ProKind, type SupportMessage, type SwitchRow, type TodayMore } from './types';
+import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type ListMail, type PressKind, type Reel, type Brief, type LogRow, type OrderRow, type Overview, type ImportMore, type People, type PeopleFilter, type ProKind, type SupportMessage, type SwitchRow, type TodayMore } from './types';
 import { sampleApi } from './sample';
 import { faultWords, lastFaults, todayLines, todayStamp, todaySummary } from './today';
 import { likelyTypo } from './typo';
@@ -218,9 +219,10 @@ async function reelsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
     pick.i.addEventListener('change', () => { if (/^\d{4}-\d{2}-\d{2}$/.test(pick.i.value)) void draw(pick.i.value); });
     const group = (g: keyof typeof R.group) => { const mine = d.reels.filter(r => reelRoom(r.kind) === g); return mine.length > 0 && h('section', null, h('h2', null, R.group[g]), h('div', { class: 'reels' }, ...mine.map(r => reelCard(api, r, tally)))); };
     tally();
+    const brief = d.briefs && h('section', null, h('h2', null, R.briefs), d.briefs.length ? h('div', { class: 'briefs' }, ...d.briefs.map(b => briefCard(api, b, d.day))) : h('p', { class: 'empty' }, R.briefNone));
     const run = h('section', null); void reelRunCard(api, run, () => { if (host.contains(run)) void draw(null); });
-    host.replaceChildren(run, h('section', null, h('h2', null, R.title), h('p', { class: 'fine' }, R.help), h('form', { class: 'find' }, pick.el), d.reels.length ? total : h('p', { class: 'empty' }, R.none),
-      d.pdf && h('p', null, h('a', { class: 'out', href: api.reelFile(d.pdf), target: '_blank', rel: 'noopener noreferrer' }, R.pdf))), ...(['pro', 'free', 'public'] as const).map(group).filter((x): x is HTMLElement => !!x));
+    host.replaceChildren(run, h('section', null, h('h2', null, R.title), h('p', { class: 'fine' }, R.help), phone() && h('p', { class: 'fine' }, R.saveHelp), h('form', { class: 'find' }, pick.el), d.reels.length ? total : h('p', { class: 'empty' }, R.none),
+      d.pdf && h('p', null, h('a', { class: 'out', href: api.reelFile(d.pdf), target: '_blank', rel: 'noopener noreferrer' }, R.pdf))), ...(brief ? [brief] : []), ...(['pro', 'free', 'public'] as const).map(group).filter((x): x is HTMLElement => !!x));
   };
   await draw(null);
 }
@@ -236,18 +238,59 @@ async function reelRunCard(api: ConsoleApi, box: HTMLElement, finished: () => vo
     : r.state === 'done' ? W.done.replace('{at}', todayStamp(r.ended_at!)).replace('{n}', String(made)) : W.failed.replace('{at}', todayStamp(r.ended_at ?? r.pressed_at)).replace('{why}', W.why[r.stage ?? ''] ?? W.why.silent) + (made ? ' ' + W.made.replace('{n}', String(made)) : '');
   const what = got.missing.map(l => W.lane[l] ?? l).join(', ');
   const idle = () => act.replaceChildren(...(going ? [button(W.again, again)] : got.missing.length ? [button(W.go, ask, 'primary')] : []));
-  const ask = () => act.replaceChildren(confirmBox({ title: W.ask.replace('{n}', String(got.minutes ?? 60)), help: got.missing.length < 5 ? [W.only.replace('{what}', what)] : [], go: W.yes, run: async () => { await api.reelRunStart(); return ''; } }, idle, () => again()));
+  const ask = () => act.replaceChildren(confirmBox({ title: W.ask.replace('{n}', String(runMinutes(got.missing, got.minutes))), help: got.missing.length < 5 ? [W.only.replace('{what}', what)] : [], go: W.yes, run: async () => { await api.reelRunStart(); return ''; } }, idle, () => again()));
   idle();
-  box.replaceChildren(h('div', null, h('h2', null, W.title), line && h('p', { class: r!.state === 'failed' ? 'state bad' : 'state' }, line), !going && !got.missing.length && h('p', { class: 'fine' }, W.all),
+  // About how long is left: worked out again at each 30-second look, from the reels stored so far.
+  const eta = going && r?.lanes ? runLeft({ pressed_at: r.pressed_at, lanes: r.lanes, made: r.made ?? [] }, got.minutes, Date.now()) : null;
+  const clock = eta && new Date(Date.now() + eta.minutes * 60_000).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
+  const left = eta ? [h('p', { class: 'totals' }, (eta.over ? W.late : W.left).replace('{n}', String(eta.minutes)).replace('{at}', clock!.replace(' ', '\u00a0'))), h('progress', { max: '100', value: String(Math.round(eta.share * 100)), 'aria-label': W.leftLabel }), h('p', { class: 'fine' }, W.soFar.replace('{n}', String(eta.made)).replace('{of}', String(eta.of)))] : [];
+  box.replaceChildren(h('div', null, h('h2', null, W.title), line && h('p', { class: r!.state === 'failed' ? 'state bad' : 'state' }, line), ...left, !going && !got.missing.length && h('p', { class: 'fine' }, W.all),
     ...(line && not.length ? [h('p', { class: 'fine' }, W.skipped + ':'), h('ul', { class: 'fine' }, ...not.map(o => h('li', null, `${C.reels.kind[o.kind] ?? o.kind}: ${o.why || W.noReason}`)))] : []), act, said,
     line && r!.said ? h('details', null, h('summary', null, W.said), h('pre', { class: 'msg-body' }, r!.said)) : null));
   if (going) setTimeout(again, 30_000);
 }
+/** A phone that can hand a file to its own share sheet, whose "Save Video" / "Save Image" is the only way a web page reaches the camera roll. */
+const phone = (): boolean => { try { return matchMedia('(pointer:coarse)').matches && navigator.canShare({ files: [new File(['x'], 'x.mp4', { type: 'video/mp4' })] }); } catch { return false; } };
+const heldFiles: { drop(): void }[] = [];   // at most three files wait in memory
+/**
+ * The one way to keep a file. A computer downloads it. A phone opens its share sheet. The sheet opens only straight after a tap, so the file is
+ * fetched once its card has been in view for a moment; if it is still on its way at the tap, the button says when it is ready.
+ */
+function saveControl(api: ConsoleApi, a: { src: string; download: string; name: string; type: string; card: () => HTMLElement; say: (line: string) => void }): HTMLElement {
+  const R = C.reels, word = R.save[a.type]; if (!phone()) return h('a', { class: 'btn', href: a.download, download: a.name }, R.download);
+  let file: File | null = null, coming: Promise<File> | null = null;
+  const get = () => (coming ??= api.fileAt(a.src).then(b => { file = new File([b], a.name, { type: a.type }); heldFiles.push({ drop: () => { file = null; coming = null; b2.textContent = word; } }); if (heldFiles.length > 3) heldFiles.shift()!.drop(); return file; }, e => { coming = null; throw e; }));
+  const sheet = async (f: File) => { try { await navigator.share({ files: [f] }); b2.textContent = word; } catch (e) { b2.textContent = (e as Error).name === 'NotAllowedError' ? R.saveReady : word; } };
+  const b2 = button(word, () => { a.say(''); if (file) { void sheet(file); return; } b2.textContent = R.saving; get().then(sheet, () => { b2.textContent = word; a.say(R.saveNot); }); });
+  let wait: ReturnType<typeof setTimeout> | undefined;
+  const seen = new IntersectionObserver(es => { clearTimeout(wait); if (es[es.length - 1].isIntersecting) wait = setTimeout(() => { void get().catch(() => undefined); }, 700); }, { threshold: 0.6 });
+  queueMicrotask(() => seen.observe(a.card()));
+  return b2;
+}
+function briefCard(api: ConsoleApi, b: Brief, day: string): HTMLElement {
+  const R = C.reels, name = R.brief[b.tier], said = h('p', { class: 'said', role: 'status' }), pic: HTMLElement = h('img', { src: b.url, alt: name, loading: 'lazy' });
+  pic.addEventListener('error', () => { pic.replaceWith(h('p', { class: 'nofilm fine' }, R.briefGone)); });
+  const card: HTMLElement = h('article', { class: 'brief', 'data-tier': b.tier }, pic, h('h3', null, name), h('p', { class: 'fine' }, R.briefAt.replace('{at}', whole(b.made_at))),
+    saveControl(api, { src: b.url, download: `${b.url}&download=hitmaster-${b.tier}-brief-${day}.png`, name: `hitmaster-${b.tier}-brief-${day}.png`, type: 'image/png', card: () => card, say: l => { said.textContent = l; } }), said);
+  return card;
+}
+/** L1 rides the copy he already makes (Ledger 12/18 10:05 PM): today's All-Day Free caption, the first copy. The server holds today-only and once a person. */
+const teaserDays = new Set<string>();
+async function teaser(api: ConsoleApi, r: Reel, say: (line: string) => void): Promise<void> {
+  const R = C.reels, today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  if (r.kind !== 'allday_free' || r.date !== today || teaserDays.has(today)) return;
+  teaserDays.add(today); say(R.teaserGoing);
+  const got = await api.boardTeaser().catch(() => null);
+  if (!got) { teaserDays.delete(today); say(R.teaserNoAnswer); return; }
+  say([got.sent ? R.teaserSent.replace('{n}', String(got.sent)) : got.report.find(l => / off\. /.test(l)) ?? R.teaserNobody, got.failed ? R.teaserFailed.replace('{n}', String(got.failed)) : ''].filter(Boolean).join(' '));
+}
+/** A stamp whose "6:41 AM" never breaks over two lines. */
+const whole = (iso: string): string => todayStamp(iso).replace(/\s([AP]M)/, '\u00a0$1');
 const reelRoom = (kind: string): 'pro' | 'free' | 'public' => (kind.endsWith('_pro') ? 'pro' : kind.endsWith('_public') ? 'public' : 'free');
 function reelCard(api: ConsoleApi, r: Reel, tally: () => void): HTMLElement {
   const R = C.reels, said = h('p', { class: 'said', role: 'status' }), state = h('p', { class: 'state' }), act = h('div', { class: 'act' });
-  const at = (iso: string) => todayStamp(iso);
-  const copy = (label: string, text: string) => { const b = button(label, () => { void navigator.clipboard.writeText(text).then(() => { b.textContent = R.copied; setTimeout(() => { b.textContent = label; }, 2000); }, () => { said.textContent = R.copyFailed; }); }); return b; };
+  const at = whole;
+  const copy = (label: string, text: string) => { const b = button(label, () => { void navigator.clipboard.writeText(text).then(() => { b.textContent = R.copied; setTimeout(() => { b.textContent = label; }, 2000); void teaser(api, r, l => { said.textContent = l; }); }, () => { said.textContent = R.copyFailed; }); }); return b; };
   const paint = () => {
     state.textContent = r.status === 'archived' ? (r.posted_at ? R.oldPosted.replace('{at}', at(r.posted_at)) : R.old) : r.posted_at ? R.posted.replace('{at}', at(r.posted_at)) : R.ready;
     state.className = 'state' + (r.posted_at ? ' done' : '');
@@ -263,11 +306,12 @@ function reelCard(api: ConsoleApi, r: Reel, tally: () => void): HTMLElement {
   const film = src ? h('video', { src: src + '#t=0.1', controls: '', playsinline: '', preload: 'metadata', 'aria-label': name }) : h('p', { class: 'nofilm fine' }, R.gone);
   film.addEventListener('error', () => { film.replaceWith(h('p', { class: 'nofilm fine' }, R.noPlay)); });
   paint();
-  return h('article', { class: 'reel', 'data-kind': r.kind }, film, h('div', { class: 'reel-side' },
+  const card: HTMLElement = h('article', { class: 'reel', 'data-kind': r.kind }, film, h('div', { class: 'reel-side' },
     h('h3', null, name), h('p', { class: 'fine' }, `${when(r.date + 'T12:00:00Z')}${r.seconds ? ` · ${Math.round(r.seconds)} s` : ''}`), state,
-    src && h('a', { class: 'btn', href: api.reelFile(r.video!, file!), download: file! }, R.download),
-    copy(r.caption_pro !== null ? R.copyFree : R.copy, r.caption), r.caption_pro !== null && copy(R.copyPro, r.caption_pro), act, said),
+    src && saveControl(api, { src, download: api.reelFile(r.video!, file!), name: file!, type: 'video/mp4', card: () => card, say: l => { said.textContent = l; } }),
+    copy(r.caption_pro !== null ? R.copyFree : R.copy, r.caption), r.caption_pro !== null && copy(R.copyPro, r.caption_pro), act, said), r.kind === 'allday_free' && r.status !== 'archived' && h('p', { class: 'fine wide' }, R.teaserHelp),
     h('details', null, h('summary', null, R.words), h('p', { class: 'msg-body' }, r.caption), r.caption_pro !== null && h('p', { class: 'msg-body' }, R.group.pro + ':\n' + r.caption_pro)));
+  return card;
 }
 
 /** PRO-WEEK-1: Pro weeks started, ended, still running and become paid Pro (roster match), by day. Counts only. */

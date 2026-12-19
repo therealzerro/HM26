@@ -182,6 +182,10 @@ run_record() {
   return 0
 }
 
+# The operator, 12/18: the two framed briefs (Pro, Free) for the console's Reels page. First, so they are there before the long encodes.
+# Best effort: it always ends well and never changes the run's result.
+npx tsx scripts/operator-briefs.ts || true
+
 STARTED=0
 for KIND in "${ORDER[@]}"; do
   if [ -n "$FROM" ] && [ "$STARTED" = 0 ]; then

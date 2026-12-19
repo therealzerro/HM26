@@ -195,6 +195,8 @@ export function liveApi(s: () => Session | null, keep: (next: Session) => void):
     reelRun: () => call('reel_run'),
     reelRunStart: () => call('reel_run_start'),
     reelFile: (path, name) => `${URL_}/storage/v1/object/public/marketing-reels/${path.split('/').map(encodeURIComponent).join('/')}${name ? '?download=' + encodeURIComponent(name) : ''}`,
+    fileAt: async url => { const r = await fetch(url); if (!r.ok) throw new Refused('try again', r.status); return r.blob(); },
+    boardTeaser: () => mail<{ sent?: number; failed?: number; report?: string[] }>({ action: 'run', trigger: 'allday_post' }).then(r => ({ sent: r.sent ?? 0, failed: r.failed ?? 0, report: r.report ?? [] }), () => null),
     todayMore: () => call('today_more'),
     importMore: () => call('import_more'),
     importPreviewLog: a => call('import_preview_log', a),

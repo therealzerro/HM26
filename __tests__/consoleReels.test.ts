@@ -17,8 +17,8 @@ it('the caption is copied as stored: nothing trims or changes it', () => {
   expect(part).toContain('navigator.clipboard.writeText(text)'); expect(part).not.toMatch(/\.trim\(|caption\.replace|caption_pro\.replace/);
 });
 it('it posts nothing, tells Google nothing, and runs no timer but the button word', () => {
-  expect(part).not.toMatch(/facebook|analytics|gtag|fetch\(|setInterval/i); expect(part.match(/setTimeout/g)!.length).toBe(2);   // the button word, and part B's look at a run that is going
-  expect([...new Set([...part.matchAll(/api\.(\w+)/g)].map(m => m[1]))].sort()).toEqual(['reelFile', 'reelPosted', 'reelRun', 'reelRunStart', 'reels']);
+  expect(part).not.toMatch(/facebook|analytics|gtag|fetch\(|setInterval/i); expect(part.match(/setTimeout/g)!.length).toBe(4);   // the button word, part B's look at a run that is going, and the wait before a card's file is fetched (one line, and its type)
+  expect([...new Set([...part.matchAll(/api\.(\w+)/g)].map(m => m[1]))].sort()).toEqual(['boardTeaser', 'fileAt', 'reelFile', 'reelPosted', 'reelRun', 'reelRunStart', 'reels']);
 });
 it('the server takes a day or nothing, and an id with yes or no; captions are never logged', () => {
   const fn = read('supabase/functions/console-pro/index.ts');

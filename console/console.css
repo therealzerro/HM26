@@ -195,12 +195,17 @@ form.import select{min-height:44px;background:#0f131b;color:var(--ink);border:1p
 
 /* CONSOLE-REELS-1: the film beside its buttons, the caption under both. */
 .reels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
-.reel{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.reel{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:start;align-content:start;border:1px solid var(--line);border-radius:12px;padding:12px 12px 4px;background:var(--bg)}
 .reel video,.reel .nofilm{width:100%;aspect-ratio:9/16;border-radius:8px;background:#000;margin:0}.reel .nofilm{display:flex;align-items:center;padding:8px;background:var(--raise)}
-.reel-side{display:grid;gap:8px}.reel-side h3,.reel-side p{margin:0}.reel-side button,.reel-side .btn{width:100%}.reel-side .said:empty{display:none}
-.reel .state{font-weight:700}.reel .state.done{color:var(--dim)}
+.reel-side{display:grid;gap:8px}.reel .reel-side>*,.reel .reel-side>p.state,.reel>p.wide{margin:0}.reel>p.wide{grid-column:1/-1}.reel-side button,.reel-side .btn{width:100%}.reel-side .said:empty{display:none}
+.reel .state{font-weight:700}.reel .state.done{color:var(--dim);font-size:var(--t1)}.reel-side button,.reel-side .btn{padding:0 8px}.find:has(input[type=date]) label{flex:0 1 260px}.find+.totals{margin:12px 0 0}.fine+.act{margin-top:12px}.act+.said:empty{display:none}
+.briefs{display:grid;grid-template-columns:repeat(2,minmax(0,260px));gap:12px}
+.brief{display:grid;gap:8px;align-content:start;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.brief img{display:block;width:100%;height:auto;border-radius:8px;background:#000}.briefs .brief>*{margin:0}.brief button,.brief .btn{width:100%;padding:0 4px}.brief .said:empty{display:none}.brief .nofilm{padding:8px;background:var(--raise);border-radius:8px}
+progress{display:block;width:100%;max-width:560px;height:12px;margin:8px 0;border:0;border-radius:6px;overflow:hidden;background:var(--raise);appearance:none;-webkit-appearance:none}
+progress::-webkit-progress-bar{background:var(--raise)}progress::-webkit-progress-value{background:var(--op)}progress::-moz-progress-bar{background:var(--op)}
 section pre.msg-body{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto}
-.reel details{grid-column:1/-1}.reel summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--dim)}
+.reel>details{grid-column:1/-1;margin:-4px 0 0}.reel summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--dim)}
 a.btn{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--raise);color:var(--ink);font-weight:700;text-decoration:none}
 
 /* CONSOLE-3 B (Ledger 12/17 9:45 PM): an iPhone zooms the whole page when a field with text under 16 px takes focus.

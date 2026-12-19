@@ -13,6 +13,8 @@ const iso = (offsetDays: number, now: number) => new Date(now + offsetDays * day
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const member = (n: number) => ({ email: `member${n}@example.com`, account: (0xA1000000 + n * 7919).toString(16).toUpperCase().slice(0, 8) });
 
+/** A plain grey 4:5 square with a word: no real brief is in the sample build. */
+const BRIEF_PIC = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350"><rect width="100%" height="100%" fill="#2a3142"/><text x="50%" y="50%" fill="#9aa3b5" font-size="90" text-anchor="middle" font-family="sans-serif">SAMPLE BRIEF</text></svg>');
 export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { action: string; target: string; reason: string }[] } {
   const claims: Claim[] = [3, 8].map((n, i) => ({ id: id(100 + n), created_at: iso(-1 - i, now), ...member(n), name: i ? 'Sample Person' : 'Someone Else', row: i ? 'name' as const : 'none' as const }));
   const rows: (HistoryRow & { user: number })[] = [
@@ -187,11 +189,13 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     },
     listFind: async (email: string) => (/@/.test(email) ? { found: true as const, id: 41, email: email.trim().toLowerCase(), joined: '2026-11-19T12:00:00Z', unsubscribed_at: null, source_page: 'join', source_tag: null } : { found: false as const }),
     supportList: async () => messages.map(m => ({ ...m })),
-    reels: async (d: string | null) => ({ day: d ?? iso(0, now).slice(0, 10), days: [0, 1, 2].map(n => iso(-n, now).slice(0, 10)), pdf: null, reels: d && d !== iso(0, now).slice(0, 10) ? [] : reels }),
+    reels: async (d: string | null) => ({ day: d ?? iso(0, now).slice(0, 10), days: [0, 1, 2].map(n => iso(-n, now).slice(0, 10)), pdf: null, briefs: d && d !== iso(0, now).slice(0, 10) ? [] : (['pro', 'free'] as const).map(tier => ({ tier, made_at: iso(-0.1, now), url: BRIEF_PIC })), reels: d && d !== iso(0, now).slice(0, 10) ? [] : reels }),
     reelPosted: async (rid: string, on: boolean) => { const r = reels.find(x => x.id === rid); if (!r || (r.status === 'posted') === on) throw new Refused('That reel has changed since this page was read. Nothing was changed.', 422);
       Object.assign(r, { status: on ? 'posted' : 'ready', posted_at: on ? new Date().toISOString() : null, target: on ? 'sample' : null }); return { status: r.status, posted_at: r.posted_at, target: r.target }; },
     reelRun: async () => ({ missing: run ? [] : ['verify', 'allday', 'midday', 'evening', 'record'], minutes: 58, run }),
-    reelRunStart: async () => { run = { state: 'running', pressed_at: new Date().toISOString(), ended_at: null, stage: null, outcomes: [], said: null }; return {}; },
+    reelRunStart: async () => { const t = Date.now(); run = { state: 'running', pressed_at: new Date(t - 24 * 60e3).toISOString(), ended_at: null, stage: null, outcomes: [], said: null, lanes: ['verify', 'allday', 'midday', 'evening', 'record'], made: [{ kind: 'verify', at: new Date(t - 3 * 60e3).toISOString() }] }; return {}; },
+    fileAt: async () => new Blob(['sample'], { type: 'video/mp4' }),
+    boardTeaser: async () => ({ sent: 3, failed: 0, report: [] }),
     reelFile: (path: string) => 'data:video/mp4;base64,' + path.length,
     supportDone: async (id: number) => { const m = messages.find(x => x.id === id && x.status === 'open'); if (!m) throw new Refused('That message is not open. Nothing was changed.', 422); m.status = 'done'; m.done_at = new Date(now).toISOString(); return { done: id }; },
     supportUndo: async (id: number) => { const m = messages.find(x => x.id === id && x.status === 'done'); if (!m) throw new Refused('That message is not done. Nothing was changed.', 422); m.status = 'open'; m.done_at = null; return { open: id }; },

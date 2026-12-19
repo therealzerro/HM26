@@ -48,7 +48,7 @@ writeFileSync(join(out, '_headers'), `/*
   Referrer-Policy: no-referrer
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
-  Content-Security-Policy: default-src 'none'; script-src 'self'${check}; ${sample ? '' : 'frame-src https://challenges.cloudflare.com; '}style-src 'self'; img-src data:; media-src ${sample ? 'data:' : connect}; connect-src ${connect}; form-action 'none'; frame-ancestors 'none'; base-uri 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'${check}; ${sample ? '' : 'frame-src https://challenges.cloudflare.com; '}style-src 'self'; img-src data:${sample ? '' : ' ' + connect}; media-src ${sample ? 'data:' : connect}; connect-src ${connect}; form-action 'none'; frame-ancestors 'none'; base-uri 'none'
 `);
 writeFileSync(join(out, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
 console.log(`✓ console build (${sample ? 'SAMPLE' : 'live door'}) in ${out}: script ${(js.length / 1024).toFixed(1)} KB`);

@@ -538,7 +538,7 @@ export function boardCard(ctx: Ctx, page: SourcePage, type: PageType, o: { strea
   return `<section class="bc" data-card data-st="${k.st}" data-day="${ctx.today}" data-rel="${releaseInstant(ctx.today, 'allday').getTime()}" data-ep="${esc(SITE.lead.boardEndpoint)}" data-l1="${esc(l1)}" data-l0="${esc(l0)}" data-m1="${esc(m1)}" data-m0="">
 <div class="bcard">${cardHead(shown, set, ctx.today)}
 ${old ? `<p class="bn" data-old>${k.st === 'a' ? CARD.notYet : CARD.notPosted}</p>` : ''}${k.st === 'a' && shown ? `<p class="by mono" data-old>${esc(label)}</p>` : ''}
-${shown ? tiles(shown) : '<div class="tiles" data-tiles></div>'}<template>${coveredTile(2)}</template></div>
+${shown ? tiles(shown) : '<div class="tiles" data-tiles></div>'}${old ? `<template>${coveredTile(2)}</template>` : ''}</div>
 <p class="stamp" data-stamp${stampText ? '' : ' hidden'}>${esc(stampText)}</p>
 ${leadOpen() ? `<p class="covl"><span>${BOLT}${coveredLine(k.today)}</span><a class="tlink" href="#email" data-open>${WELCOME.open}</a></p>` : ''}
 ${o.door ? searchDoor(ctx, type) : ''}${emailBox(ctx, page, type, o)}</section>`;

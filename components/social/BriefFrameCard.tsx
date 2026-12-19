@@ -22,7 +22,7 @@ import type { SocialBriefData } from '@/lib/social/socialBrief';
 import { buildBriefModel, BRIEF_COPY } from '@/lib/social/briefCopy';
 import type { FrameModel } from '@/lib/social/frameBrief';
 import { FrameBriefGlass } from '@/components/social/FrameBriefGlass';
-import { outputRect, type BriefFrame } from '@/lib/social/briefFrames';
+import { outputRect, outputBelow, type BriefFrame } from '@/lib/social/briefFrames';
 import { useFrameImage } from '@/components/social/useFrameImage';
 import type { BriefFit } from '@/components/social/SocialBriefCard';
 
@@ -68,7 +68,9 @@ export const BriefFrameCard = forwardRef<View, BriefFrameCardProps>(function Bri
   const img = useFrameImage(frame);
   const frameSource = img.source; const frameLoaded = img.loaded; const frameError = img.error;
   const r = outputRect(frame);
-  const screen = { left: r.x / 2, top: r.y / 2, width: r.w / 2, height: r.h / 2 };
+  const below = glass ? outputBelow(frame) : null;   // the framed briefs reach the frame's own edge, beside the helmet
+  const screen = { left: r.x / 2, top: r.y / 2, width: r.w / 2, height: (r.h + (below?.h ?? 0)) / 2 };
+  const sides = below ? { left: (below.x0 - r.x) / 2 - PAD, right: (r.x + r.w - below.x1) / 2 - PAD } : null;
 
   const [bandH, setBandH] = useState<number | null>(null);
   const [contentH, setContentH] = useState<number | null>(null);
@@ -88,8 +90,8 @@ export const BriefFrameCard = forwardRef<View, BriefFrameCardProps>(function Bri
       <View style={[styles.screen, screen]} onLayout={(e: LayoutChangeEvent) => setBandH(e.nativeEvent.layout.height - 2 * PAD_V)}>
         <View style={styles.glassTint} pointerEvents="none" />
         {/* the new glass spreads its parts over the whole screen: at least the screen's height, and more is still refused */}
-        <View style={[styles.content, glass && { minHeight: screen.height - 2 * PAD_V, justifyContent: 'space-between' }]} onLayout={(e: LayoutChangeEvent) => setContentH(e.nativeEvent.layout.height)}>
-          {glass ? <FrameBriefGlass m={glass} date={headerDate(dateISO)} /> : null}
+        <View style={[styles.content, glass && { minHeight: screen.height - 2 * PAD_V }]} onLayout={(e: LayoutChangeEvent) => setContentH(e.nativeEvent.layout.height)}>
+          {glass ? <FrameBriefGlass m={glass} date={headerDate(dateISO)} sides={sides} /> : null}
           {model ? <>
           <View style={styles.header}>
             <Text style={styles.brand}>{BRIEF_COPY.brand} <Text style={{ color: C.cyan }}>{BRIEF_COPY.brandAccent}</Text></Text>

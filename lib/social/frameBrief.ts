@@ -17,7 +17,6 @@ import { postLink } from './postLink';
 
 export type FrameTier = 'pro' | 'free';
 export const BRIEF_KIND: Record<FrameTier, string> = { pro: 'brief_pro', free: 'brief_free' };
-export const PLACE = ['1st', '2nd', '3rd', '4th', '5th', '6th'] as const;
 
 /** The words. Ledger's, but where marked MINE. No count of matches, in any form. */
 export const FRAME_COPY = {
@@ -26,7 +25,7 @@ export const FRAME_COPY = {
   score: 'ZK6 {n}', covered: 'PRO HAS THIS BOARD NOW',
   best: `${BEST_COPY.button} board`, bestDay: `${BEST_COPY.buttonDay} board`,
   noMatch: "Yesterday's results: {Board} board", noMatchDay: "{weekday}'s results: {Board} board",   // MINE: a day with no match on any board has no "best"
-  kind: { straight: 'Straight', box: 'Box' },
+  kind: { straight: 'Straight', box: 'Box' }, legend: { straight: 'exact order', box: 'any order' },
   cta: { pro: 'All 18 in the app → {link}', free: "Today's six free in the app → {link}" },
   sub: { pro: 'Subscribed on Facebook? Sign in with the same email. Pro turns on by itself.', free: `All 18 with Pro · ${PRO_PRICE_DISPLAY}` },
   foot: 'Ranked by the ZK6 engine. Graded across 42 states & provinces. No ranking makes any combination likelier.',
@@ -38,7 +37,8 @@ export type OpenPick = { score: number | null; digits: string; set: string; trip
 export type CoveredPick = { score: number | null };
 export interface FrameBriefData { tier: FrameTier; date: string; boards: ({ scope: Scope; covered: false; picks: OpenPick[] } | { scope: Scope; covered: true; picks: CoveredPick[] })[]; best: BestDay | null }
 
-export interface FrameTile { rank: string; score: string | null; digits?: string; set?: string; triple?: boolean }
+/** In the engine's order. No place is printed: the order is not the score's (Ledger 12/19 4:30 AM, fix 1). */
+export interface FrameTile { score: string | null; digits?: string; set?: string; triple?: boolean }
 export interface FrameBoard { label: string; covered: string | null; tiles: FrameTile[] }
 export interface FrameDone { digits: string | null; type: 'straight' | 'box' | null; under: string | null }
 export interface FrameModel { tier: FrameTier; date: string; kicker: string; triple: string | null; boards: FrameBoard[]; yesterday: { title: string; covered: boolean; tiles: FrameDone[] } | null; cta: string; sub: string; foot: string }
@@ -67,8 +67,8 @@ export function frameModel(d: FrameBriefData): FrameModel {
     boards: boardOrder(d.tier).flatMap((scope): FrameBoard[] => {
       const x = d.boards.find(y => y.scope === scope); if (!x) return [];
       return [{ label: FRAME_COPY.board[scope], covered: x.covered ? FRAME_COPY.covered : null, tiles: x.covered
-        ? x.picks.map((p, i) => ({ rank: PLACE[i], score: score(p.score) }))
-        : x.picks.map((p, i) => ({ rank: PLACE[i], score: score(p.score), digits: p.digits, set: braces(p.set), ...(p.triple && d.tier === 'pro' ? { triple: true } : {}) })) }];
+        ? x.picks.map(p => ({ score: score(p.score) }))
+        : x.picks.map(p => ({ score: score(p.score), digits: p.digits, set: braces(p.set), ...(p.triple && d.tier === 'pro' ? { triple: true } : {}) })) }];
     }),
     yesterday: d.best && b ? {
       title: words.replace('{Board}', BEST_COPY.board[d.best.best]).replace('{weekday}', new Date(`${d.best.date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })),
@@ -82,8 +82,8 @@ export function frameModel(d: FrameBriefData): FrameModel {
 export function frameStrings(m: FrameModel): { where: string; text: string }[] {
   const out: { where: string; text: string }[] = [], add = (where: string, text: string | null | undefined) => { if (text) out.push({ where, text }); };
   add('brand', `${FRAME_COPY.brand} ${FRAME_COPY.accent}`); add('kicker', m.kicker); add('triple', m.triple);
-  for (const b of m.boards) { add('board', b.label); add('board.covered', b.covered); for (const t of b.tiles) add('board.tile', [t.rank, t.score, t.digits, t.set].filter(Boolean).join(' ')); }
-  if (m.yesterday) { add('yesterday', m.yesterday.title); for (const t of m.yesterday.tiles) add('yesterday.tile', [t.digits, t.under].filter(Boolean).join(' · ')); }
+  for (const b of m.boards) { add('board', b.label); add('board.covered', b.covered); for (const t of b.tiles) add('board.tile', [t.score, t.digits, t.set].filter(Boolean).join(' ')); }
+  if (m.yesterday) { add('yesterday', m.yesterday.title); add('legend', FRAME_COPY.legend.straight); add('legend', FRAME_COPY.legend.box); for (const t of m.yesterday.tiles) add('yesterday.tile', [t.digits, t.under].filter(Boolean).join(' · ')); }
   add('cta', m.cta); add('cta.sub', m.sub); add('foot', m.foot);
   return out;
 }

@@ -40,8 +40,8 @@ it('the Member brief never receives a Pro digit: not in an answer, the data, the
   const hidden = [...BOARDS[TODAY].midday, ...BOARDS[TODAY].evening, ...BOARDS[Y].evening];
   for (const where of [answers, JSON.stringify(data), JSON.stringify(m), frameStrings(m).map(s => s.text).join('\n')]) for (const n of hidden) { expect(where).not.toContain(n); if (!BOARDS[TODAY].allday.map(set).includes(set(n)) && !BOARDS[Y].midday.concat(BOARDS[Y].allday).map(set).includes(set(n))) expect(where).not.toContain(set(n)); }
   expect(m.boards.map(b => [b.label, b.covered])).toEqual([['ALL-DAY', null], ['MIDDAY', FRAME_COPY.covered], ['EVENING', FRAME_COPY.covered]]);
-  expect(m.boards[1].tiles[0]).toEqual({ rank: '1st', score: 'ZK6 60' });
-  expect(m.boards[0].tiles[0]).toEqual({ rank: '1st', score: 'ZK6 90', digits: '901', set: '{0,1,9}' });
+  expect(m.boards[1].tiles[0]).toEqual({ score: 'ZK6 60' });
+  expect(m.boards[0].tiles[0]).toEqual({ score: 'ZK6 90', digits: '901', set: '{0,1,9}' });
 });
 it('yesterday is BEST-BOARD-1: the same best board for both, covered for Free until it opens, with the type and nothing else', async () => {
   const pro = (await make('pro')).m.yesterday!, early = (await make('free')).m.yesterday!, late = (await make('free', LATE)).m.yesterday!;
@@ -78,4 +78,11 @@ it('every place name fits a small tile', () => { for (const s of STREAMS) for (c
 it('both tiers draw one tile, the frames are as they were, and no text is under 17 px', () => {
   const g = read('components/social/FrameBriefGlass.tsx'); expect(g.match(/function Tile\(/g)).toHaveLength(1);
   expect(Math.min(...[...g.matchAll(/fontSize: ([\d.]+)/g)].map(m => Number(m[1])))).toBe(8.5);
+});
+
+it('Ledger 12/19 4:30 AM: no place beside a score, the two colours named, nothing drawn over the helmet', async () => {
+  for (const tier of ['pro', 'free'] as const) { const t = frameStrings((await make(tier)).m).map(s => s.text); expect(t.join(' ')).not.toMatch(/\b[1-6](st|nd|rd|th)\b/); expect(t).toEqual(expect.arrayContaining(['exact order', 'any order'])); }
+  const { BRIEF_FRAMES, outputRect, outputBelow } = jest.requireActual('@/lib/social/briefFrames') as typeof import('@/lib/social/briefFrames');
+  const p = BRIEF_FRAMES.find(f => f.key === 'present')!, r = outputRect(p), b = outputBelow(p)!;   // the crown stands at source x 458 to 534
+  expect(p.below!.x0).toBeLessThan(458); expect(p.below!.x1).toBeGreaterThan(534); expect(r.y + r.h + b.h).toBeLessThanOrEqual(Math.round(564 * 1.1714)); expect(outputBelow(BRIEF_FRAMES.find(f => f.key === 'point')!)).toBeNull();
 });

@@ -286,8 +286,8 @@ const heldFiles: { drop(): void }[] = [];   // at most three files wait in memor
  * The one way to keep a file. A computer downloads it. A phone opens its share sheet. The sheet opens only straight after a tap, so the file is
  * fetched once its card has been in view for a moment; if it is still on its way at the tap, the button says when it is ready.
  */
-function saveControl(api: ConsoleApi, a: { src: string; download: string; name: string; type: string; card: () => HTMLElement; say: (line: string) => void; pressed?: () => void }): HTMLElement {
-  const R = C.reels, word = R.save[a.type]; if (!phone()) { const link = h('a', { class: 'btn', href: a.download, download: a.name }, R.download); link.addEventListener('click', () => a.pressed?.()); return link; }
+function saveControl(api: ConsoleApi, a: { src: string; download: string; name: string; type: string; card: () => HTMLElement; say: (line: string) => void }): HTMLElement {
+  const R = C.reels, word = R.save[a.type]; if (!phone()) { const link = h('a', { class: 'btn', href: a.download, download: a.name }, R.download); return link; }
   let file: File | null = null, coming: Promise<File> | null = null;
   const get = () => (coming ??= api.fileAt(a.src).then(b => { file = new File([b], a.name, { type: a.type }); heldFiles.push({ drop: () => { file = null; coming = null; } }); if (heldFiles.length > 3) heldFiles.shift()!.drop(); return file; }, e => { coming = null; throw e; }));
   const rest = () => { const done = savedFiles.has(a.src); b2.textContent = done ? R.saved : word; b2.classList.toggle('saved', done); };
@@ -296,7 +296,7 @@ function saveControl(api: ConsoleApi, a: { src: string; download: string; name: 
     try { await navigator.share({ files: [f] }); savedFiles.add(a.src); rest(); a.say(R.savedLine[a.type]); }
     catch (e) { rest(); if ((e as Error).name === 'NotAllowedError') b2.textContent = R.saveReady; else a.say(R.saveShut); }
   };
-  const b2 = button(word, () => { a.say(''); a.pressed?.(); if (file) { void sheet(file); return; } b2.textContent = R.saving; get().then(sheet, () => { rest(); a.say(R.saveNot); }); });
+  const b2 = button(word, () => { a.say(''); if (file) { void sheet(file); return; } b2.textContent = R.saving; get().then(sheet, () => { rest(); a.say(R.saveNot); }); });
   let wait: ReturnType<typeof setTimeout> | undefined;
   const seen = new IntersectionObserver(es => { clearTimeout(wait); if (es[es.length - 1].isIntersecting) wait = setTimeout(() => { void get().catch(() => undefined); }, 700); }, { threshold: 0.6 });
   queueMicrotask(() => seen.observe(a.card()));
@@ -309,7 +309,7 @@ function briefCard(api: ConsoleApi, b: Brief, day: string): HTMLElement {
     saveControl(api, { src: b.url, download: `${b.url}&download=hitmaster-${b.tier}-brief-${day}.png`, name: `hitmaster-${b.tier}-brief-${day}.png`, type: 'image/png', card: () => card, say: l => { said.textContent = l; } }), said);
   return card;
 }
-/** L1 rides the copy he already makes (Ledger 12/18 10:05 PM): today's All-Day Free reel, the first Copy, Save or Download. The server holds today-only and once a person. */
+/** L1 rides the copy he already makes (Ledger 12/18 10:05 PM): today's All-Day Free reel, the first Copy of its caption. Never Save or Download: he saves every reel first and comes back for the captions (the operator, 12/19). The server holds today-only and once a person. */
 const teaserDays = new Set<string>();
 async function teaser(api: ConsoleApi, r: Reel, say: (line: string) => void): Promise<void> {
   const R = C.reels, today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
@@ -345,7 +345,7 @@ function reelCard(api: ConsoleApi, r: Reel, tally: () => void): HTMLElement {
   paint();
   const card: HTMLElement = h('article', { class: 'reel', 'data-kind': r.kind }, film, h('div', { class: 'reel-side' },
     h('h3', null, name), h('p', { class: 'fine' }, `${when(r.date + 'T12:00:00Z')}${r.seconds ? ` · ${Math.round(r.seconds)} s` : ''}`), state,
-    src && saveControl(api, { src, download: api.reelFile(r.video!, file!), name: file!, type: 'video/mp4', card: () => card, say: l => { said.textContent = l; }, pressed: () => { void teaser(api, r, mailSaid); } }),
+    src && saveControl(api, { src, download: api.reelFile(r.video!, file!), name: file!, type: 'video/mp4', card: () => card, say: l => { said.textContent = l; } }),
     ...(spots ? spots.map(p => copy(R.copyAt.replace('{place}', to(p)), p.text)) : [copy(r.caption_pro !== null ? R.copyFree : R.copy, r.caption)]), r.caption_pro !== null && copy(R.copyPro, r.caption_pro), act, said, mailed), r.kind === 'allday_free' && r.status !== 'archived' && h('p', { class: 'fine wide' }, R.teaserHelp),
     h('details', null, h('summary', null, R.words), ...(spots ? spots.flatMap(p => [h('h4', null, to(p)), ...(p.title ? [h('p', { class: 'msg-body' }, p.title), copy(R.copyTitle, p.title)] : []), h('p', { class: 'msg-body' }, p.text)]) : [h('p', { class: 'msg-body' }, r.caption)]), r.caption_pro !== null && h('p', { class: 'msg-body' }, R.group.pro + ':\n' + r.caption_pro)));
   return card;

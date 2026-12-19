@@ -11,7 +11,7 @@ import { PRO_PRICE_DISPLAY } from '@/constants/proOffer';
 import { SEARCH_SITE_HOST } from '@/constants/searchSite';
 
 const read = (f: string) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const TODAY = '2026-12-19', Y = '2026-12-18', EARLY = Date.parse('2026-12-19T09:15:00Z'), LATE = Date.parse('2026-12-19T13:31:00Z');   // 4:15 AM and 8:31 AM Eastern
+const TODAY = '2026-12-19', Y = '2026-12-18', EARLY = Date.parse('2026-12-19T09:15:00Z'), LATE = Date.parse('2026-12-19T14:31:00Z');   // 4:15 AM and 9:31 AM Eastern
 const set = (d: string) => `{${d.split('').sort().join(',')}}`;
 const BOARDS: Record<string, Record<string, string[]>> = {
   [TODAY]: { allday: ['901', '812', '723', '634', '545', '456'], midday: ['752', '863', '974', '850', '961', '720'], evening: ['320', '431', '542', '653', '746', '875'] },
@@ -35,16 +35,21 @@ function db(boards = BOARDS, draws = DRAWS) {
 }
 const make = async (tier: 'pro' | 'free', now = EARLY, d = db()) => { const data = await fetchFrameBrief(d.go, tier, TODAY, now); return { data, m: frameModel(data), answers: d.answers.join('\n') }; };
 
-it('the Member brief never receives a Pro digit: not in an answer, the data, the model or the words', async () => {
+it('the Member brief never receives a digit of today, nor one of a closed board: not in an answer, the data, the model or the words', async () => {
   const { data, m, answers } = await make('free');
-  const hidden = [...BOARDS[TODAY].midday, ...BOARDS[TODAY].evening, ...BOARDS[Y].evening];
-  for (const where of [answers, JSON.stringify(data), JSON.stringify(m), frameStrings(m).map(s => s.text).join('\n')]) for (const n of hidden) { expect(where).not.toContain(n); if (!BOARDS[TODAY].allday.map(set).includes(set(n)) && !BOARDS[Y].midday.concat(BOARDS[Y].allday).map(set).includes(set(n))) expect(where).not.toContain(set(n)); }
-  expect(m.boards.map(b => [b.label, b.covered])).toEqual([['ALL-DAY', null], ['MIDDAY', FRAME_COPY.covered], ['EVENING', FRAME_COPY.covered]]);
+  const hidden = [...BOARDS[TODAY].allday, ...BOARDS[TODAY].midday, ...BOARDS[TODAY].evening, ...BOARDS[Y].evening];
+  for (const where of [answers, JSON.stringify(data), JSON.stringify(m), frameStrings(m).map(s => s.text).join('\n')]) for (const n of hidden) { expect(where).not.toContain(n); if (!BOARDS[Y].midday.concat(BOARDS[Y].allday).map(set).includes(set(n))) expect(where).not.toContain(set(n)); }
+  expect(m.boards.map(b => [b.label, b.covered, b.has, b.own ?? false])).toEqual([['ALL-DAY', true, null, true], ['MIDDAY', true, FRAME_COPY.covered, false], ['EVENING', true, FRAME_COPY.covered, false]]);
+  expect(m.boards.map(b => b.line)).toEqual(["ZK6 score: how each of today's six sits across past draws in 42 states & provinces. The numbers open at 9:30 AM in the app.", null, null]);
+  expect([m.cta, m.sub, m.foot]).toEqual([`Today's six open 9:30 AM in the app → ${SEARCH_SITE_HOST}/bf1219`, `All 18 with Pro · ${PRO_PRICE_DISPLAY} · Pro opens 8:30 AM`, 'Picked by the ZK6 engine. Graded across 42 states & provinces. No ranking makes any combination likelier.']);
   expect(m.boards[1].tiles[0]).toEqual({ score: 'ZK6 60' });
-  expect(m.boards[0].tiles[0]).toEqual({ score: 'ZK6 90', digits: '901', set: '{0,1,9}' });
+  expect(m.boards[0].tiles[0]).toEqual({ score: 'ZK6 60' });
+  expect((await make('pro')).m.boards[2].tiles[0]).toEqual({ score: 'ZK6 90', digits: '901', set: '{0,1,9}' });
+  expect((await make('free', Date.parse('2026-12-19T15:00:00Z'))).answers).not.toContain('901');   // made after 9:30 AM it is the same picture
 });
 it('yesterday is BEST-BOARD-1: the same best board for both, covered for Free until it opens, with the type and nothing else', async () => {
   const pro = (await make('pro')).m.yesterday!, early = (await make('free')).m.yesterday!, late = (await make('free', LATE)).m.yesterday!;
+  expect((await make('free', LATE - 120_000)).m.yesterday).toEqual(early);
   expect([pro.title, early.title, late.title]).toEqual(Array(3).fill("Yesterday's best: Evening board"));
   expect(pro.tiles.map(t => [t.digits, t.type, t.under])).toEqual([['960', null, null], ['730', null, null], ['629', 'straight', 'MI Evening'], ['710', 'straight', 'NJ Evening'], ['959', null, null], ['847', null, null]]);
   expect(early.covered).toBe(true); expect(early.tiles).toEqual([{ digits: null, type: 'straight', under: 'Straight' }, { digits: null, type: 'straight', under: 'Straight' }, ...Array(4).fill({ digits: null, type: null, under: null })]);
@@ -62,13 +67,13 @@ it('each brief has its own code, on the picture and in its caption, and its way 
     const { m } = await make(tier); expect(m.cta).toContain(`→ ${SEARCH_SITE_HOST}/${code}`);
     for (const v of [0, 1, 2]) expect(generateCaption('brief', room, { dateLabel: '12/19', dayISO: TODAY }, v)).toContain(`${SEARCH_SITE_HOST}/${code}\n`);
   }
-  expect((await make('free')).m.sub).toBe(`All 18 with Pro · ${PRO_PRICE_DISPLAY}`); expect((await make('pro')).m.sub).not.toContain('$');
+  expect((await make('free')).m.sub).toBe(`All 18 with Pro · ${PRO_PRICE_DISPLAY} · Pro opens 8:30 AM`); expect((await make('pro')).m.sub).not.toContain('$');
 });
 it('the word check passes both, and stops the new words and a brief with a board missing', async () => {
   for (const tier of ['pro', 'free'] as const) { const { m } = await make(tier); expect(lintFrame(m).violations).toEqual([]); const t = frameStrings(m).map(s => s.text).join('\n'); expect(t).not.toMatch(/see it first|💎|signals aligned|\+\d/); }
   for (const bad of ['Posted every morning.', 'Graded each morning.', 'On the record since Apr 9']) expect([bad, lintStrings(2, [{ where: 'x', text: bad }], { brief: true }).ok]).toEqual([bad, false]);
   const short = db({ ...BOARDS, [TODAY]: { allday: BOARDS[TODAY].allday, evening: BOARDS[TODAY].evening } }); expect(lintFrame((await make('pro', EARLY, short)).m).violations.map(v => v.rule)).toEqual(['board-missing']);
-  const open = (await make('pro')).data; expect(lintFrame({ ...frameModel(open), tier: 'free' }).violations.some(v => v.rule === 'pro-digit-on-member-brief')).toBe(true);
+  const open = (await make('pro')).data; expect(lintFrame({ ...frameModel(open), tier: 'free' }).violations.some(v => v.rule === 'digit-on-member-brief')).toBe(true);
 });
 it('a number on all three boards is marked on the Pro brief only', async () => {
   const b = { ...BOARDS, [TODAY]: { allday: ['901', ...BOARDS[TODAY].allday.slice(1)], midday: ['901', ...BOARDS[TODAY].midday.slice(1)], evening: ['901', ...BOARDS[TODAY].evening.slice(1)] } };

@@ -1,6 +1,6 @@
 /**
- * BRIEF-2: the reads behind the two framed briefs. One rule above all: the Member brief never RECEIVES a Pro digit.
- *   - today's Midday and Evening: the read asks for the six scores alone (a path into the stored board), so no digit leaves the database;
+ * BRIEF-2: the reads behind the two framed briefs. One rule above all: the Member brief never RECEIVES a digit of today's boards.
+ *   - all three of today's boards (OPEN-TIMES-1: they open in the app): the read asks for the six scores alone (a path into the stored board), so no digit leaves the database;
  *   - yesterday's board that has not opened to Free: the draws are public, so the read asks which PLACES (ranks) fit them. Back come ranks,
  *     never a number; coveredTiles() then drops the ranks too.
  * Which board is yesterday's best, and what is open, is lib/bestBoard.ts. Nothing is written.
@@ -59,7 +59,7 @@ async function gradedDay(read: Read, day: string, today: string, tier: FrameTier
 
 const back = (day: string, n: number) => new Date(Date.parse(day + 'T12:00:00Z') - n * 86_400_000).toISOString().slice(0, 10);
 export async function fetchFrameBrief(read: Read, tier: FrameTier, today: string, now: number): Promise<FrameBriefData> {
-  const open = tier === 'pro' ? ALL : (['allday'] as const), shut = ALL.filter(s => !(open as readonly Scope[]).includes(s));
+  const open: readonly Scope[] = tier === 'pro' ? ALL : [], shut = ALL.filter(s => !open.includes(s));
   const [boards, covered, y] = await Promise.all([openBoards(read, today, open), coveredBoards(read, today, shut), gradedDay(read, back(today, 1), today, tier, now)]);
   if (tier === 'pro') {
     const three = Object.fromEntries(ALL.map(s => [s, (boards.get(s) ?? []).map(p => ({ comboSet: p.set, bestOrder: p.digits }))])) as Parameters<typeof findTripleBoard>[0];

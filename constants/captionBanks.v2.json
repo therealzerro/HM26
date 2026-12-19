@@ -94,11 +94,11 @@
       "lines": [
         {
           "id": "F1",
-          "text": "Covered until it draws. Pro already has it."
+          "text": "Covered until it opens to Free. Pro already has it."
         },
         {
           "id": "F2",
-          "text": "The cover comes off after the draw. Pro reads it now."
+          "text": "The cover comes off when the board opens to Free. Pro reads it now."
         },
         {
           "id": "F3",
@@ -110,11 +110,11 @@
         },
         {
           "id": "F5",
-          "text": "What's under the cover? Pro found out at 8:30."
+          "text": "What's under the cover? Pro found out at {pro_time}."
         },
         {
           "id": "F6",
-          "text": "The board is up. The digits stay covered until the draw."
+          "text": "The board is up. The digits stay covered until it opens to Free."
         }
       ]
     },
@@ -323,7 +323,7 @@
       },
       {
         "id": "C2",
-        "text": "Want the whole board at 8:30? Pro is {price_pro} → {link_pro}"
+        "text": "Want the whole board at {pro_time}? Pro is {price_pro} → {link_pro}"
       },
       {
         "id": "C3",
@@ -331,7 +331,7 @@
       },
       {
         "id": "C4",
-        "text": "Same six, no cover, every morning. Pro, {price_pro} → {link_pro}"
+        "text": "Same six, no cover. Pro, {price_pro} → {link_pro}"
       },
       {
         "id": "C5",
@@ -339,7 +339,7 @@
       },
       {
         "id": "C6",
-        "text": "Pro adds Midday and Evening, uncovered, every morning. {price_pro} → {link_pro}",
+        "text": "Pro adds Midday and Evening, uncovered, at {pro_time}. {price_pro} → {link_pro}",
         "kinds": [
           "allday_free"
         ]
@@ -499,10 +499,10 @@
     },
     {
       "id": "Q15",
-      "text": "Tag someone who checks the numbers every morning.",
+      "text": "Tag someone who checks the numbers.",
       "public": {
         "id": "Q15-pub",
-        "text": "Tag someone who checks the draws every morning."
+        "text": "Tag someone who checks the draws."
       }
     },
     {

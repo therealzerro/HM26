@@ -14,11 +14,11 @@ const DIM = 'rgba(255,255,255,0.72)', FAINT = 'rgba(255,255,255,0.42)';
 const Score = ({ text, gold }: { text: string | null; gold?: boolean }) => (text ? <Text style={[s.chip, gold && s.chipGold]}>{text}</Text> : null);
 
 /** The one tile of both tiers: the score in the corner, then the number and its set, or the lock. */
-function Tile({ t, covered, big }: { t: FrameTile; covered: boolean; big: boolean }) {
+function Tile({ t, covered, own, big }: { t: FrameTile; covered: boolean; own: boolean; big: boolean }) {
   return (
-    <View style={[s.tile, covered && s.tileCovered, t.triple && s.tileTriple]}>
-      <View style={s.corners}><Score text={t.score} gold={covered} /></View>
-      {covered ? <View style={s.lock}><Lock size={13} color={T.gold} strokeWidth={2.6} /></View> : <>
+    <View style={[s.tile, covered && !own && s.tileCovered, t.triple && s.tileTriple]}>
+      <View style={s.corners}><Score text={t.score} gold={covered && !own} /></View>
+      {covered ? <View style={s.lock}><Lock size={13} color={own ? '#C084FC' : T.gold} strokeWidth={2.6} /></View> : <>
         <Text style={[s.digits, big && s.digitsBig, t.triple && { color: EMBER }]}>{t.digits}</Text>
         <Text style={s.set}>{t.set}</Text>
       </>}
@@ -28,8 +28,9 @@ function Tile({ t, covered, big }: { t: FrameTile; covered: boolean; big: boolea
 function Board({ b, big }: { b: FrameBoard; big: boolean }) {
   return (
     <View>
-      <View style={s.head}><Text style={s.board}>{b.label}</Text>{b.covered ? <Text style={s.has}>{b.covered}</Text> : null}</View>
-      <View style={s.row}>{b.tiles.map((t, i) => <Tile key={i} t={t} covered={!!b.covered} big={big} />)}</View>
+      <View style={s.head}><Text style={s.board}>{b.label}</Text>{b.has ? <Text style={s.has}>{b.has}</Text> : null}</View>
+      <View style={s.row}>{b.tiles.map((t, i) => <Tile key={i} t={t} covered={b.covered} own={!!b.own} big={big} />)}</View>
+      {b.line ? <Text style={s.line}>{b.line}</Text> : null}
     </View>
   );
 }
@@ -98,6 +99,7 @@ const s = StyleSheet.create({
   digits: { color: '#fff', textAlign: 'center', fontFamily: MONO_B, fontSize: 17, lineHeight: 14.5, letterSpacing: 1.4 },
   digitsBig: { fontSize: 21, lineHeight: 20 },
   set: { color: DIM, textAlign: 'center', fontFamily: MONO, fontSize: 8.5, lineHeight: 9 },
+  line: { color: '#fff', textAlign: 'center', fontFamily: BOLD, fontSize: 9, lineHeight: 11.5, marginTop: 2.5 },
   lock: { alignItems: 'center', paddingTop: 1, paddingBottom: 2.5 },
 
   done: { flex: 1, alignItems: 'center', borderRadius: 4, borderWidth: 0.75, borderColor: 'transparent', paddingVertical: 0.5 },

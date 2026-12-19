@@ -19,6 +19,7 @@
 // PDF path mirrors render-handoff-pdf.ts: write HTML, open via file:// (NOT
 // setContent — the MKT-10 serif lesson), print with Chromium. Web-safe system
 // sans only; no brand fonts, this is an operator sheet, not a public asset.
+import { FREE_TIME, PRO_TIME } from '../constants/openTimes';
 import { putReelFile } from './reel-upload';
 import { config as loadEnv } from 'dotenv';
 import { writeFileSync } from 'node:fs';
@@ -56,10 +57,10 @@ const PRO_ROOM_TEMPLATES = {
   day21: `{name}, three weeks in 💎 Glad you're here. Anything you'd like to see on the board or in the brief? Tell us; we read every reply.`,
 };
 const FEATURED_PRO_POST: Record<'A' | 'B' | 'C', string> = {
-  A: `💎 Want the whole board? In here you get All-Day in full, with Midday and Evening covered until they draw. Pro gets all three boards uncovered every morning, the Pro brief, and a smaller room where every question gets answered. {price_pro} → {link_pro}
+  A: `💎 Want the whole board? In here you get All-Day in full, with Midday and Evening covered until they open to Free. Pro gets all three boards uncovered at ${PRO_TIME}, the Pro brief, and a smaller room where every question gets answered. {price_pro} → {link_pro}
 Same six for everyone. Graded the same day across 42 states & provinces. Every match and every miss stays on the record.`,
-  B: `💎 Pro members had this morning's Midday and Evening digits before the draws. All three boards, uncovered, every morning, plus the Pro brief. {price_pro} → {link_pro}`,
-  C: `💎 Curious what's under the cover? That's Pro: every board uncovered each morning and a room that answers your questions. {price_pro} → {link_pro}
+  B: `💎 Pro members had this morning's Midday and Evening digits before the draws. Pro: all three boards at ${PRO_TIME}, plus the Pro brief. Free: the All-Day board at ${FREE_TIME.allday}. {price_pro} → {link_pro}`,
+  C: `💎 Curious what's under the cover? That's Pro: every board uncovered at ${PRO_TIME} and a room that answers your questions. {price_pro} → {link_pro}
 Every match and every miss stays on the record.`,
 };
 const PINNED_GUIDE = `HOW TO READ YOUR BOARD 💎
@@ -336,7 +337,7 @@ function proPushBlock(r: Row, cfg: BriefCfg): string {
   const board = /All-Day board/.test(r.caption.split('\n')[0] ?? '') ? 'allday'
     : /(both of|each of) this morning's boards/.test(r.caption.split('\n')[0] ?? '') ? 'both' : 'midday';
   const N = n >= 2 ? cap(numWord(n)) : '';
-  const tail = `Tomorrow's boards go up at 8:30 AM. Pro reads all three then, uncovered: ${link}\n${price}. Same six for everyone. Pro just stops waiting.`;
+  const tail = `Tomorrow's boards open to Pro at ${PRO_TIME}. Pro reads all three then, uncovered: ${link}\n${price}. Same six for everyone. Pro just stops waiting.`;
   const openLine = !straight
     ? `Both of this morning's boards, graded the same afternoon, in the open. Pro read the covered one uncovered before the draw.`
     : n === 1
@@ -349,7 +350,7 @@ function proPushBlock(r: Row, cfg: BriefCfg): string {
           ? `${N} exact orders on this morning's All-Day board, in full, for everyone. The Midday and Evening boards went up covered. Pro read them uncovered before the draw.`
           : `${N} exact orders on one board this morning, every one of them covered in here. Pro read them uncovered, before they drew.`;
   const first = `${openLine}\n${tail}`;
-  const reply = `Pro reads tomorrow's boards uncovered at 8:30 AM: ${link} — ${price}.`;
+  const reply = `Pro reads tomorrow's boards uncovered at ${PRO_TIME}: ${link} — ${price}.`;
   return `<div class="pushhead">${straight ? (n >= 2 ? `⚡ STRAIGHT DAY ×${n} — ` : '⚡ STRAIGHT DAY — ') : ''}💎 PRO PUSH · the reel's caption above already closes on the Pro link; these two lines are posted BY HAND</div>
       ${lintTag(first, 2, 'push first comment')}
       <div class="tag">FIRST COMMENT — pin it under the reel the second it is up (free group)</div><pre class="big">${esc(first)}</pre>
@@ -469,7 +470,7 @@ function buildHtml(rows: Row[], dayISO: string, briefCfg: BriefCfg = {}, onboard
   const anchor = buildAnchorThread(dayISO);
   const sunday = buildSundayReceipts(dayISO);
   const proRoomCard = proRoomCards(dayISO, briefCfg, anchor.question, onboarding);
-  const anchorCard = `<div class="sesshead">🕐 8:30 AM — Morning Brief · the FRAMED BRIEF (Admin → Reels) + ANCHOR THREAD (Pro group)</div>
+  const anchorCard = `<div class="sesshead">🕐 ${PRO_TIME} — Morning Brief · the FRAMED BRIEF (Admin → Reels) + ANCHOR THREAD (Pro group)</div>
     ${briefCaptionCards(dayISO, briefCfg)}
     <section class="thread">
       <h2>💬 Daily anchor question <span class="meta">· post it as the FIRST COMMENT under the Morning Brief photo (the framed Pro brief from Admin → Reels), then reply to every answer${anchor.lintNote ? ' · ⚠ ' + esc(anchor.lintNote) : ''}</span></h2>

@@ -1,6 +1,6 @@
 /** REEL-ORDER-1 (the operator, 12/19): one list for the run, the console and the time left. Track Record every day. The banners' words. */
 import { execFileSync } from 'child_process'; import { createHash } from 'crypto'; import { existsSync, readFileSync } from 'fs'; import { tmpdir } from 'os'; import { join } from 'path';
-import { laneOf, REEL_ORDER, reelRank, RUN_STEPS } from '../constants/reelOrder';
+import { laneOf, opensLine, REEL_ORDER, reelRank, RUN_STEPS } from '../constants/reelOrder';
 import { REEL_KIND_AUDIENCE } from '../constants/reelKinds';
 import { LANE_KINDS } from '../supabase/functions/_shared/reelGate';
 import { CLEARANCE } from '../scripts/panel-config';
@@ -44,5 +44,10 @@ describe('the words on a banner', () => {
     for (const [file, c] of Object.entries(CLEARANCE)) { expect([file, panelWordFaults(c.words).filter(f => !(c.known ?? []).some(k => f.endsWith(`(${k})`)))]).toEqual([file, []]); const p = join(root, 'assets/marketing/panels', file); if (existsSync(p)) expect([file, createHash('sha256').update(readFileSync(p)).digest('hex')]).toEqual([file, c.sha256]); }
   });
   it('one banner is known to need new artwork, and no other', () => { expect(Object.entries(CLEARANCE).filter(([, c]) => c.known).map(([f, c]) => [f, c.known])).toEqual([['panel_coverage.png', ['no-40-plus']]]); });
+  it('OPEN-TIMES-1: a card says when its board opens to the people it is for; a reel of results says nothing', () => {
+    const n = (k: string) => opensLine(k)?.replace(/\u00a0/g, ' ') ?? null;
+    expect(REEL_ORDER.map(r => n(r.kind))).toEqual(['opens 9:30 AM', 'opens 8:30 AM', 'opens 5:00 PM', 'opens 8:30 AM', null, null, 'opens 9:30 AM next day', 'opens 8:30 AM', 'opens 9:30 AM', null, null]);
+    expect(read('console/app.ts')).toContain('opensLine(r.kind)');
+  });
   it('"every morning" cannot come back', () => { expect(panelWordFaults(['SIX SIGNALS. EVERY MORNING.'])).not.toEqual([]); expect(panelWordFaults([])).not.toEqual([]); expect(panelWordFaults(['SIX SIGNALS A DAY.'])).toEqual([]); });
 });

@@ -198,7 +198,7 @@ form.import select{min-height:44px;background:#0f131b;color:var(--ink);border:1p
 .reel{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:start;align-content:start;border:1px solid var(--line);border-radius:12px;padding:12px 12px 4px;background:var(--bg)}
 .reel video,.reel .nofilm{width:100%;aspect-ratio:9/16;border-radius:8px;background:#000;margin:0}.reel .nofilm{display:flex;align-items:center;padding:8px;background:var(--raise)}
 .reel-side{display:grid;gap:8px}.reel .reel-side>*,.reel .reel-side>p.state,.reel>p.wide{margin:0}.reel>p.wide{grid-column:1/-1}.reel-side button,.reel-side .btn{width:100%}.reel-side .said:empty{display:none}
-.reel .state{font-weight:700}.reel .state.done{color:var(--dim);font-size:var(--t1)}.reel-side button,.reel-side .btn{padding:0 8px}.find:has(input[type=date]) label{flex:0 1 260px}.find+.totals{margin:12px 0 0}.fine+.act{margin-top:12px}.act+.said:empty{display:none}
+.reel h3 .opens{font-weight:400;color:var(--dim);font-size:var(--t1)}.reel .state{font-weight:700}.reel .state.done{color:var(--dim);font-size:var(--t1)}.reel-side button,.reel-side .btn{padding:0 8px}.find:has(input[type=date]) label{flex:0 1 260px}.find+.totals{margin:12px 0 0}.fine+.act{margin-top:12px}.act+.said:empty{display:none}
 button.saved{border-color:var(--op);color:var(--op)}
 .briefs{display:grid;grid-template-columns:repeat(2,minmax(0,260px));gap:12px}
 .brief{display:grid;gap:8px;align-content:start;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}

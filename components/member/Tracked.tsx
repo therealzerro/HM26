@@ -20,8 +20,10 @@ import { Segmented } from '@/components/member/Segmented';
 import { STATES_COPY } from '@/constants/myStatesCopy';
 import { getSession } from '@/lib/memberAuth';
 import { MemberDataError, fmtShort, threeDigits } from '@/lib/memberData';
-import { drawOf } from '@/lib/memberMatch';
-import { TRACK_COPY as T, addTracked, drawnAlerts, getTracked, removeTracked, trackedPlace, type TrackMode, type Tracked } from '@/lib/memberTracked';
+import { drawOf, matchLook } from '@/lib/memberMatch';
+import { Chip } from '@/components/member/Match';
+import { easternClock } from '@/lib/memberClock';
+import { TRACK_COPY as T, addTracked, drawnAlerts, getTracked, matchType, removeTracked, trackedPlace, type TrackMode, type Tracked } from '@/lib/memberTracked';
 import Plus from 'lucide-react-native/dist/esm/icons/plus';
 
 const M = HOME_COPY.mine;
@@ -111,6 +113,40 @@ export function TrackButton({ digits, style, textStyle, color }: { digits: strin
   );
 }
 
+/** The shape every screen uses for this type, and the word, in its colour (gold, green). */
+function TypeTag({ type }: { type: 'straight' | 'box' }) {
+  const { colors, scheme } = useTheme();
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Chip type={type} size={10} /><Text style={{ fontSize: 13, fontWeight: '800', color: matchLook(type, colors, scheme).fill }}>{T.type[type]}</Text></View>;
+}
+
+const FIRST = 5;
+/** MYNUM-MATCH-1: one tracked number's two counts and its matches, newest first. */
+function Matches({ t }: { t: Tracked }) {
+  const { colors, scheme } = useTheme();
+  const s = useMemo(() => makeS(colors), [colors]);
+  const [all, setAll] = useState(false);
+  const rows = t.matches ?? [], total = (t.straight ?? 0) + (t.box ?? 0);
+  return (
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {(['straight', 'box'] as const).map(k => (
+          <View key={k} testID={`tally-${k}`} style={s.tally}><Text style={[s.tallyN, { color: matchLook(k, colors, scheme).fill }]}>{(t[k] ?? 0).toLocaleString('en-US')}</Text><TypeTag type={k} /></View>
+        ))}
+      </View>
+      {total === 0 ? <Text style={s.small}>{T.quiet}</Text> : rows.slice(0, all ? undefined : FIRST).map((d, i) => (
+        <View key={`${d.date}${d.stream}${d.session}${d.digits}${i}`} testID="tracked-match" style={[s.match, i > 0 && s.hair]}>
+          <Text style={s.mDate}>{fmtShort(d.date)}</Text>
+          <Text style={s.mWhere}>{drawOf({ jurisdiction: d.stream, session: d.session })}</Text>
+          <Text style={s.mDigits}>{d.digits}</Text>
+          <View style={{ width: 78 }}><TypeTag type={matchType(t.digits, d.digits) ?? 'box'} /></View>
+        </View>
+      ))}
+      {all && total > rows.length ? <Text style={s.small}>{T.newest(rows.length)}</Text> : null}
+      {rows.length > FIRST ? <TouchableOpacity onPress={() => setAll(v => !v)} accessibilityRole="button" accessibilityState={{ expanded: all }} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ fontSize: 14, fontWeight: '800', color: colors.cyan }}>{all ? T.showLess : T.showAll(total)}</Text></TouchableOpacity> : null}
+    </View>
+  );
+}
+
 /** The alert list: every draw of a tracked number in the last 7 days. Absent when there is none. */
 export function DrawnAlerts({ inset = 0, max = 4 }: { inset?: number; max?: number }) {
   const { colors } = useTheme();
@@ -126,8 +162,9 @@ export function DrawnAlerts({ inset = 0, max = 4 }: { inset?: number; max?: numb
           <Text style={s.digits}>{a.tracked}</Text>
           <View style={{ flex: 1 }}>
             <Text style={s.value}>{drawOf({ jurisdiction: a.draw.stream, session: a.draw.session })} · {fmtShort(a.draw.date)}</Text>
-            <Text style={s.small}>{T.drawn} {a.draw.digits}, {a.exact ? T.exact : T.anyOrder}</Text>
+            <Text style={s.small}>{T.drawn} {a.draw.digits}</Text>
           </View>
+          <TypeTag type={a.type} />
         </View>
       ))}
     </View>
@@ -147,16 +184,20 @@ export function TrackingSection({ pro }: { pro: boolean }) {
       <SectionTitle style={{ marginBottom: 0 }}>{M.tracking}</SectionTitle>
       <View style={s.card}>
         {list.length === 0 ? <Text style={s.small}>{T.none}</Text> : list.map((t, i) => (
-          <View key={t.id} style={[s.alert, i === 0 && { borderTopWidth: 0, paddingTop: 0 }]}>
+          <View key={t.id} style={[s.item, i === 0 && { borderTopWidth: 0, paddingTop: 0 }]}>
+          <View style={[s.alert, { borderTopWidth: 0, paddingTop: 0 }]}>
             <Text style={[s.digits, !t.active && { color: colors.textTertiary }]}>{t.digits}</Text>
             <View style={{ flex: 1 }}>
               <Text style={s.value}>{trackedPlace(t)}</Text>
-              <Text style={s.small}>{!t.active ? T.paused : t.draws.length ? `${T.drawn} ${t.draws[0].digits}, ${drawOf({ jurisdiction: t.draws[0].stream, session: t.draws[0].session })}, ${fmtShort(t.draws[0].date)}` : T.quiet}</Text>
+              <Text style={s.small}>{!t.active ? T.paused : t.matches ? T.since(fmtShort(easternClock(Date.parse(t.since)).date)) : t.draws.length ? `${T.drawn} ${t.draws[0].digits}, ${drawOf({ jurisdiction: t.draws[0].stream, session: t.draws[0].session })}, ${fmtShort(t.draws[0].date)}` : T.quietWeek}</Text>
             </View>
             <TouchableOpacity onPress={() => { void stop(t.id); }} style={s.x} accessibilityRole="button" accessibilityLabel={`${T.remove} ${t.digits}`}><X size={18} color={colors.textSecondary} /></TouchableOpacity>
           </View>
+          {t.active && t.matches ? <Matches t={t} /> : null}
+          </View>
         ))}
       </View>
+      {list.some(t => t.active && t.matches) ? <Text style={s.small}>{T.rule}</Text> : null}
       <Text style={s.small}>{pro ? M.trackedPro(on, LADDER.trackedPro) : M.trackedFree(on, LADDER.trackedFree, LADDER.trackedPro)}</Text>
     </View>
   );
@@ -179,5 +220,13 @@ const makeS = (c: ColorTokens) => StyleSheet.create({
   card: { gap: 6, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface },
   alert: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border, paddingTop: 6 },
   digits: { fontSize: 22, fontWeight: '900', letterSpacing: 3, color: c.text },
+  item: { gap: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border, paddingTop: 10, paddingBottom: 6 },
+  tally: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: c.border, backgroundColor: c.background },
+  tallyN: { fontSize: 20, fontWeight: '900' },
+  match: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36, paddingVertical: 4 },
+  hair: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
+  mDate: { width: 56, fontSize: 13, color: c.textSecondary },
+  mWhere: { flex: 1, minWidth: 0, fontSize: 13, color: c.text },
+  mDigits: { fontSize: 16, fontWeight: '900', letterSpacing: 1, color: c.text },
   x: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

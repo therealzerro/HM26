@@ -131,11 +131,17 @@ function sampleAnswer0(fn: string | undefined, body: any, pro: boolean): unknown
   const none = process.env.SAMPLE_PLAYS === '0';
   if (fn === 'member_plays') return none ? [] : samplePlays().filter(x => pro || x.draw_date > day(-7));
   if (fn === 'member_ladder_facts') return none ? { plays_week: 0, week_state: null, week_state_n: null, plays_kept: 0, tracked: 0, home: 'FL' } : { plays_week: 5, week_state: 'FL', week_state_n: 2, plays_kept: 1, tracked: 3, home: 'FL' };
-  if (fn === 'member_tracked_list') return none ? [] : [
-    { id: 't1', digits: '580', jurisdiction: 'FL', since: `${day(-12)}T15:00:00Z`, active: true, draws: [{ date: day(-1), stream: 'FL', session: 'evening', digits: '058' }] },
-    { id: 't2', digits: '471', jurisdiction: 'FL', since: `${day(-9)}T15:00:00Z`, active: true, draws: [{ date: day(-3), stream: 'FL', session: 'midday', digits: '471' }] },
-    { id: 't3', digits: '233', jurisdiction: 'FL', since: `${day(-2)}T15:00:00Z`, active: true, draws: [] },
-    ...(pro ? [{ id: 't4', digits: '904', jurisdiction: null, since: `${day(-2)}T15:00:00Z`, active: true, draws: [] }] : [])];
+  if (fn === 'member_tracked_list') {   // MYNUM-MATCH-1. SAMPLE_OLD_TRACK=1 = the answer before its migration
+    const t = (id: string, digits: string, mode: string, picked: string[], since: number, rows: [number, string, string, string][], active = true) => {
+      const all = rows.map(([back, stream, session, d]) => ({ date: day(-back), stream, session, digits: d })), straight = all.filter(r => r.digits === digits).length;
+      return { id, digits, mode, picked, since: `${day(-since)}T15:00:00Z`, active, draws: all.filter(r => r.date > day(-7)), ...(process.env.SAMPLE_OLD_TRACK ? {} : { straight, box: all.length - straight, matches: all }) };
+    };
+    return none ? [] : [
+      ...(pro ? [t('t4', '904', 'all', [], 40, [[1, 'OH', 'evening', '904'], [3, 'TX', 'midday', '049'], [8, 'GA', 'evening', '490'], [14, 'NJ', 'midday', '904'], [19, 'MI', 'evening', '940'], [26, 'PA', 'midday', '409'], [33, 'NY', 'evening', '094']])] : []),
+      t('t1', '580', 'mine', [], 25, [[1, 'FL', 'evening', '058'], [9, 'FL', 'midday', '580'], [17, 'FL', 'evening', '805']]),
+      t('t2', '112', 'pick', ['FL'], 22, [[3, 'FL', 'midday', '211'], [11, 'FL', 'evening', '112']]),
+      t('t3', '233', 'mine', [], 2, [])];
+  }
   if (fn === 'member_week') { const wd = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7, to = day(-wd - 1), from = day(-wd - 7);   // the last full Monday to Sunday
     return none ? { pro, from, to, plays: 0, state: null } : pro ? { pro, from, to, plays: 6, state: 'FL', straight: 1, any_order: 1, waiting: 0, tracked: 4, draws: [{ tracked: '471', date: day(-wd - 4), stream: 'FL', session: 'midday', digits: '471' }, { tracked: '580', date: day(-wd - 2), stream: 'FL', session: 'evening', digits: '058' }] } : { pro, from, to, plays: 6, state: 'FL' }; }
   if (fn === 'member_track_add') return pro ? { ok: true } : body?.p_stream === 'FL' ? (none ? { ok: true } : { ok: false, why: 'count' }) : { ok: false, why: 'state' };

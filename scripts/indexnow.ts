@@ -6,9 +6,10 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { SEARCH_SITE_HOST } from '../constants/searchSite';
 import { INDEXNOW_KEY as key } from '../constants/indexNow';
 
-const HOST = 'hitmasterzk.com', MAX = 10_000;
+const HOST = SEARCH_SITE_HOST, MAX = 10_000;
 export function readMap(xml: string): Map<string, string> {
   return new Map([...xml.matchAll(/<loc>([^<]+)<\/loc>(?:<lastmod>([^<]+)<\/lastmod>)?/g)].map(m => [m[1], m[2] ?? '']));
 }

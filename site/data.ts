@@ -141,7 +141,8 @@ function fromFixtures(now: Date, file: string): SiteData {
   const matches = raw.matches.filter(m => isReleased(m.slate_date, m.scope, now));
   const keys = new Set(boards.map(b => `${b.slate_date}|${b.scope}`));
   const days = raw.days.filter(d => keys.has(`${d.slate_date}|${d.scope}`));
-  return hardGate(applyLateRule({ boards, matches, days, results: raw.results ?? [], pageOnly: raw.pageOnly ?? [], streams: raw.streams ?? [], cutoffs: raw.cutoffs, config: raw.config, source: 'fixtures' as const }));
+  return hardGate(applyLateRule({ boards, matches, days, results: raw.results ?? [], pageOnly: raw.pageOnly ?? [], streams: raw.streams ?? [], cutoffs: raw.cutoffs, config: raw.config, source: 'fixtures' as const,
+    ...(raw.history ? { history: hardGate(applyLateRule({ ...raw.history, cutoffs: raw.cutoffs })) } : {}) }));   // the live shape, for a test that gives it
 }
 
 function fromDatabase(url: string): SiteData {

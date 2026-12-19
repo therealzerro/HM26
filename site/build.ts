@@ -251,9 +251,11 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
     if (/postgres(ql)?:\/\/|service_role|eyJhbGciOi|supabase\.co/i.test(p.html.split(SITE.lead.endpoint).join('').split(SITE.lead.boardEndpoint).join(''))) findings.push({ page: p.path, where: 'html', rule: 'no-secret-in-output', term: '' });
   }
   // MKT-111 hard gate, checked once more on what the pages were drawn from: an ungraded board never holds a row past the 1st.
-  const struck = struckRows(data.matches);   // the one exception: a number with a straight match (site/data.ts hardGate)
-  for (const b of [...data.boards, ...(data.history?.boards ?? [])]) {
-    if (b.rank > 1 && !struck.has(struckKey(b)) && !data.days.some(x => x.slate_date === b.slate_date && x.scope === b.scope && x.graded_final)) findings.push({ page: '*', where: 'board', rule: 'ungraded-board-past-first', term: `${b.scope}:${b.slate_date}` });
+  // Each set is held to its OWN grading list: the whole history (JOIN-PROOF-1) reaches past the 45 days of the main one.
+  for (const set of [data, data.history]) {
+    if (!set) continue;
+    const struck = struckRows(set.matches), final = new Set(set.days.filter(x => x.graded_final).map(x => `${x.slate_date}|${x.scope}`));   // the one exception: a number with a straight match (site/data.ts hardGate)
+    for (const b of set.boards) if (b.rank > 1 && !struck.has(struckKey(b)) && !final.has(`${b.slate_date}|${b.scope}`)) findings.push({ page: '*', where: 'board', rule: 'ungraded-board-past-first', term: `${b.scope}:${b.slate_date}` });
   }
   for (const id of ['definition'] as const) {
     if (!pages[0].html.includes(VERBATIM[id])) findings.push({ page: '/', where: 'body', rule: `verbatim-${id}-missing`, term: '' });

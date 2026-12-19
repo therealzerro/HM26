@@ -210,6 +210,11 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### BUG-195 — THE SITE BUILD STOPPED ON EVERY EARLIER RECORD DAY (12/18 8:46 PM ET, first `site-deploy` of JOIN-PROOF-1) — FIXED 2026-12-18
+- **Cause:** the build's last check (no ungraded board past its 1st number) held the whole All-Day history against the main rows' grading list, which covers 45 days. Every older graded board read as ungraded: 785 stops. Nothing was written; the last good site stayed up.
+- **Why the tests missed it:** made-up rows came as one set, and the real-rows check drew the pages without that last step.
+- **Fix:** each set is held to its own grading list (site/build.ts). A test file can now carry the live shape (`history`, site/data.ts) and `recordPage.test.ts` builds it, with one ungraded older day that must show nothing. Rehearsed with the deploy's own command on the live query's rows: before the fix 785 stops, after it 1,725 pages and none.
+
 ### JOIN-PROOF-1 — THE PUBLIC RECORD REBUILT, A PROOF CARD ON THE JOIN PAGE, TWO STAMPS IN THE APP (Ledger 12/18 7:25 PM and 7:40 PM ET, from the operator) — BUILT 2026-12-18 on `consent-words-1`; needs `site-deploy` FIRST, then `join-deploy`, `member-deploy`
 - **`/record/`** (site/render.ts `recordPage`, site/recordSlate.ts): the last 30 graded All-Day boards, six cards a day, the app's Track Record colours; which card is lit and its words come from `lib/homeGraded.ts`, the rule Home uses. **`/record/{state}/`** for all 39 streams: every graded day, only that state's draws light a card; the newest 30 days are in the page, earlier ones open 30 at a tap from `/record/days.json` plus the marks the page carries. All in the sitemap, all under 60 KB.
 - **Whole history, no migration:** `loadData` reads the All-Day rows since the start into `history` (the same late rule and hard gate). The views already carried the score.

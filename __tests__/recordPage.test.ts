@@ -59,6 +59,19 @@ describe('/record/', () => {
   });
 });
 
+describe('the live shape: 45 days in the main rows, the whole history beside them', () => {
+  const raw = JSON.parse(fs.readFileSync(recordSampleFile(), 'utf8')), keep = <T extends { slate_date: string }>(x: T[]) => x.filter(y => y.slate_date >= ago(45));
+  const made = (days: object[]) => { const f = path.join(fs.mkdtempSync(path.join(require('os').tmpdir(), 'record-live-')), 'live.json');
+    fs.writeFileSync(f, JSON.stringify({ ...raw, boards: keep(raw.boards), matches: keep(raw.matches), days: keep(raw.days), history: { boards: raw.boards, matches: raw.matches, days } })); return buildSite({ now: NOW, fixtures: f, index: true }); };
+  it('builds (the 12/18 8:46 PM deploy was stopped here) and every earlier day is on the record', () => {
+    const b = made(raw.days); expect(b.findings).toEqual([]); expect(JSON.parse(b.files['record/days.json'])).toEqual(JSON.parse(r.files['record/days.json']));
+  });
+  it('an earlier day that is not graded still shows none of its numbers', () => {
+    const d = ago(80), b = made(raw.days.map((x: { slate_date: string }) => x.slate_date === d ? { ...x, graded_final: false } : x)); expect(b.findings).toEqual([]);
+    expect(JSON.parse(b.files['record/days.json']).some((x: string[]) => x[0] === d && x[1])).toBe(false);
+  });
+});
+
 describe('the join page card', () => {
   const h = J.files['index.html'];
   it('stands under the account button and above the email list, with the ruled words', () => {

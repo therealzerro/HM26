@@ -6,12 +6,13 @@
  * Pure: no read, no write.
  */
 import { gradedTiles, type GradedTile } from '@/lib/homeGraded';
-import type { BoardRow, MatchRow, Scope } from '@/lib/memberData';
+import { gradedOn } from '@/lib/memberMatch';
+import type { BoardRow, MatchRow, ResultRow, Scope } from '@/lib/memberData';
 
 export const ROW = { height: 56, date: 46, gap: 4, digits: 15, digitsLine: 21, draw: 10, drawLine: 12, radius: 7, /** days a page, or a tap on "Show 30 more" */ load: 30 } as const;
 export const ROW_COPY = {
   quiet: '{days} · no {State} match', quietMany: '{days} · no match in your states',   // the second MINE: several states chosen
-  noBoard: 'No board was posted this day.', waiting: 'Not graded yet',                  // MINE: the first is the record's own line
+  noBoard: 'No board was posted this day.', waiting: 'Not graded yet', waitingPart: '{Part} not graded yet.',                  // MINE: the first is the record's own line
   more: 'Show 30 more', open: 'Show the full cards', close: 'Close the full cards',     // the last two MINE, read aloud only
   older: 'Older', newer: 'Newer',
 } as const;
@@ -33,6 +34,12 @@ export function recordRow(date: string, board: Scope, six: readonly BoardRow[], 
   if (picks.length !== 6) return { date, board, tiles: null, note: note ?? ROW_COPY.noBoard };
   const tiles = gradedTiles(picks, matches.filter(m => m.slate_date === date && m.scope === board && m.rank != null && (!states.length || states.includes(m.jurisdiction))));
   return { date, board, tiles, ...(note ? { note } : {}) };
+}
+/** What a board not graded in full is waiting for; undefined once it is. With one part of the day in, its matches are lit, so the line names the other part (Ledger 12/19 2:35 AM, fix 5). */
+export function waitingNote(board: Scope, date: string, results: readonly Pick<ResultRow, 'date_et' | 'session'>[] | null): string | undefined {
+  if (results && gradedOn(board, date, results)) return undefined;
+  const left = board === 'allday' && results ? (['midday', 'evening'] as const).filter(p => !gradedOn(p, date, results)) : [];
+  return left.length === 1 ? ROW_COPY.waitingPart.replace('{Part}', left[0] === 'midday' ? 'Midday' : 'Evening') : ROW_COPY.waiting;
 }
 /** A graded day on which none of the six came up where we are looking. A day without a board, or one still waiting, is never called that. */
 export const isQuiet = (r: RecordRow): boolean => !!r.tiles && !r.note && r.tiles.every(t => !t.type);

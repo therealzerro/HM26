@@ -72,7 +72,7 @@ export const PRO_COPY = {
     patterns: 'Pattern Explorer shows how often any three digits were drawn, by state and by order.',
     budget: 'Budget Planner splits a limit you set across the numbers on a board.',
     record: 'The full record back to April 9, 2026',
-    check: 'Full history since April 9, 2026',
+    check: 'Full history',
   },
 } as const;
 /** Kept for the two screens built on the 3:59 PM ruling. */

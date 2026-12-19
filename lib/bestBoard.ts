@@ -7,6 +7,7 @@
  * the earlier of the two is taken (Midday). In the channel as a LEDGER CHECK.
  */
 import { gradedCard, gradedCounts, gradedTiles, type GradedCard, type GradedTile } from '@/lib/homeGraded';
+import { GRADED_COPY as G } from '@/constants/homeGradedCopy';
 import { BEST_COPY as B } from '@/constants/bestBoardCopy';
 import { freeReleased } from '@/lib/memberClock';
 import { gradedOn, onTime } from '@/lib/memberMatch';
@@ -27,7 +28,8 @@ export function bestBoard(tallies: Partial<Record<Scope, Tally>>): Scope {
 /** The rule, asked with the boards themselves. Public code asks this one: it never holds a count (R-A). */
 export const bestOfBoards = (boards: Partial<Record<Scope, Pick<GradedCard, 'tiles'>>>): Scope => bestBoard(Object.fromEntries(Object.entries(boards).map(([s, b]) => [s, gradedCounts(b!)])));
 
-/** Tiles of a board that is still covered: how its matches stand and where, and NO digit, score or posted place. Matched ones first. */
+/** Tiles of a board that is still covered: how its matches stand, and NO digit, score, posted place, state or draw:
+ * a named draw can be looked up, and its result is the number (Ledger 12/19 2:35 AM, fix 4). The place appears once the board opens to Free. Matched ones first. */
 export function coveredTiles(rows: readonly MatchRow[]): GradedTile[] {
   const by = new Map<string, MatchRow[]>(); for (const m of rows) by.set(m.posted_order, [...(by.get(m.posted_order) ?? []), m]);
   const six = [...by.values()].slice(0, 6).map((ms, i) => ({ rank: i + 1, ms }));
@@ -36,7 +38,7 @@ export function coveredTiles(rows: readonly MatchRow[]): GradedTile[] {
 }
 const gradedTilesOf = (six: { rank: number; ms: MatchRow[] }[]): GradedTile[] => {
   const card = gradedTiles(six.map(x => ({ rank: x.rank, posted_order: '', energy_score: null })), six.flatMap(x => x.ms.map(m => ({ ...m, rank: x.rank, posted_order: '' }))));
-  return card.map(t => ({ ...t, digits: '', score: null }));
+  return card.map(t => ({ digits: '', score: null, type: t.type, place: t.type && G.kind[t.type], more: 0, draw: null }));
 };
 
 /** One board of the day on the card. `covered` = not open to this member yet: its tiles hold no digit. */

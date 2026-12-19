@@ -131,7 +131,7 @@ describe('P2 (Ledger 2026-12-15 4:26 PM): one Pro block, the covered states', ()
     expect(code('MemberCheck.tsx')).toContain('<CoveredRow origin="check" line={PRO_COPY.where.check} />');
     expect(code('MemberAccount.tsx')).toContain('<ProBlock origin="account" />');
     for (const l of ["boardHead: 'Open to Pro now'", "boardMidday: `Opens to Free at ${FREE_TIME.midday} Eastern`", "boardEvening: `Opens to Free at ${FREE_TIME.evening} tomorrow`",
-      "pairs: 'How often each pair was drawn'", "check: 'Full history since April 9, 2026'", "pillFree: 'Free · See Pro'", "pillPro: 'Pro'"]) expect(src).toContain(l);
+      "pairs: 'How often each pair was drawn'", "check: 'Full history'", "pillFree: 'Free · See Pro'", "pillPro: 'Pro'"]) expect(src).toContain(l);
   });
   it('2.1 / 2.7: no "See Pro" button and no link to the Pro page are left; the sheet opens only from a tap handler', () => {
     for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.tsx'))) {

@@ -66,7 +66,7 @@ const fmtDay = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-
 // ── Shared copy (Part 3.1) ──────────────────────────────────────────────────
 const COPY = {
   button: 'Join the free group on Facebook',
-  note: 'Free. The board is posted there every morning.',
+  note: 'Free. The board is posted there.',
   straight: 'STRAIGHT MATCH', straightExplain: 'Same three digits, same order.',
   box: 'BOX MATCH', boxExplain: 'Same three digits, any order.',
   release: FREE_TIME.allday,
@@ -166,7 +166,7 @@ const LEAD = {
   /** LAUNCH-1 3b, Ledger's words: the first door from the second welcome on. */
   again: 'Log in free. Your six stay open.',
   noScript: ['Turn on JavaScript to open all six, or ', 'join the free group on Facebook', '.'],
-  done: LIST_MAIL_LIVE ? LEAD_COPY_NEXT.siteDone : "You're on the list. Today's numbers are on this page every morning.",
+  done: LIST_MAIL_LIVE ? LEAD_COPY_NEXT.siteDone : "You're on the list. Today's numbers are on this page.",
   bad: "That doesn't look like an email address. Check it and try again.",
   fail: 'Something went wrong. Try again in a minute.',
 } as const;
@@ -190,7 +190,7 @@ export const leadOpen = () => !!SITE.lead.siteKey;
 export const MOMENTS = {
   before: { tag: 'm_before', h: (s: Stream) => `See today's ${s.game === 'Cash 3' ? 'Cash 3 ' : ''}six for ${s.name}`, b: (s: Stream) => `See today's ${s.game === 'Cash 3' ? 'Cash 3 ' : ''}six`, p: 'Posted this morning. Free by email.' },
   after: { tag: 'm_after', h: (s: Stream) => `Email me ${s.name} results`, b: () => 'Email me the results', p: 'Every draw, every day. Free.' },
-  night: { tag: 'm_night', h: () => "Get last night's results and today's six", b: () => 'Email me both', p: 'In your inbox each morning.' },
+  night: { tag: 'm_night', h: () => "Get last night's results and today's six", b: () => 'Email me both', p: 'In your inbox.' },
 } as const;
 export function momentsOf(ctx: Ctx, s: Stream, mail: boolean = LIST_MAIL_LIVE) {
   const x = drawSpanET(s.code, new Date(ctx.today + 'T17:00:00Z')), w = (k: keyof typeof MOMENTS) => [MOMENTS[k].tag, MOMENTS[k].h(s), MOMENTS[k].b(s), MOMENTS[k].p];
@@ -301,7 +301,7 @@ const matchName = (m: MatchRow) => `Signal ${spaced(m.posted_order)}, ${m.match_
 const labelOf = (m: MatchRow) => (m.match_type === 'straight' ? COPY.straight : COPY.box);
 
 // MKT-111 header, footer band and covered-numbers bar. Words are Ledger's.
-const HEADER = { since: 'On the record since Apr 9, 2026', login: 'Log in' } as const;
+const HEADER = { since: 'On the record', login: 'Log in' } as const;
 const FOOTER = { line: 'Six signals a day. Every match and every miss on the record.' } as const;
 /** The bottom bar: two doors, the web app first, the same on every page that carries it (SITE-FIX-1, item 2). */
 const STICKY = { app: 'Log in free' } as const;
@@ -619,7 +619,7 @@ const WELCOME = {
   /** Ledger 12/16 4:52 PM. Was "for every Pick 3 state", which is not true. The count is the live one, as in `sub`. */
   h1: (places: number) => `Six numbers a day for Pick 3 in ${places} states and provinces.`,
   /** EXACT: was "then posts the six with the top scores". Limits on repeats and doubles also decide which six post. */
-  sub: (places: number) => `Each morning the ZK6 engine scores every three-digit combination against the draws from ${places} states and provinces, then posts six of the top scores. Free.`,
+  sub: (places: number) => `The ZK6 engine scores every three-digit combination against the draws from ${places} states and provinces, then posts six of the top scores. Free.`,
   doorSix: "See today's six free", doorApp: 'Log in free',
   /** PRO-WEEK-1 (Ledger 12/16 10:18 PM), while the offer window is open: the first door, and one plain line under the doors. */
   doorProWeek: 'Get 7 days of Pro free', proWeekLine: 'No card. Ends by itself after 7 days.',
@@ -627,11 +627,11 @@ const WELCOME = {
   boardH: "Today's board", covered: "5 of today's 6 are covered", open: 'Open them',
   howH: 'How it works',
   steps: (games: number, places: number, draws: number): [string, string][] => [
-    ['Reads every draw.', games && draws ? `Results from ${games} daily games in ${places} states and provinces go in each day. ${draws.toLocaleString('en-US')} draws on record since ${SITE.historyStartLabel}.` : 'Results from every daily game we follow go in each day.'],
+    ['Reads every draw.', games && draws ? `Results from ${games} daily games in ${places} states and provinces go in each day. ${draws.toLocaleString('en-US')} draws on record.` : 'Results from every daily game we follow go in each day.'],
     /** EXACT: was "how often a set has drawn, how its pairs are moving, and which digits draw together". */
     ['Scores every combination.', 'Three measures: how often and how recently a set has drawn, how often its pairs have drawn in each position, and which pairs came up in the latest draws. Each set gets a ZK6 score from 0 to 100.'],
     /** EXACT: was "The six top scores post before the first draw. That night each is marked". */
-    ['Posts six, then grades them.', 'Six of the top scores post each morning, with limits on repeats and doubles. Once the results are in, each is marked: straight match, any-order match, or no match.'],
+    ['Posts six, then grades them.', 'Six of the top scores are posted, with limits on repeats and doubles. Once the results are in, each is marked: straight match, any-order match, or no match.'],
   ],
   planH: 'Free and Pro',
   free: [`Today's All-Day six at ${COPY.release} Eastern`, 'Results for every state, and the graded record', `Your log, the last ${LADDER.logDays} days`, `${LADDER.trackedFree} tracked numbers in your own states`],
@@ -640,7 +640,7 @@ const WELCOME = {
   proMore: 'See what Pro includes',
   statesH: 'Find your state',
   topLine: (name: string) => `${name}: today's board and results.`,
-  topText: (places: number) => `HitMaster's ZK6 engine scores every combination against draws from ${places} states and provinces and posts six numbers each morning. Free.`,
+  topText: (places: number) => `HitMaster's ZK6 engine scores every combination against draws from ${places} states and provinces and posts six numbers. Free.`,
 } as const;
 /** The states and provinces our games cover: a shared game counts each member; the District of Columbia is neither. */
 export const PLACES = STREAMS.reduce((n, s) => n + (s.covers ? s.covers.length : s.code === 'DC' ? 0 : 1), 0);
@@ -782,7 +782,7 @@ export function homePage(ctx: Ctx, open: Stream[]): Page {
   return layout(ctx, {
     path: '/', type: 'home', updated: dataAt(ctx), st: cardState(ctx).st,
     title: "Today's 6 Pick 3 numbers, free before the draw | HitMaster ZK6",
-    description: 'Six Pick 3 numbers posted every morning, then graded the same day against draws in 42 states and provinces. Every match and every miss stays on the record.',
+    description: 'Six Pick 3 numbers a day, graded against draws in 42 states and provinces. Every match and every miss stays on the record.',
     hero: firstScreen(ctx, strip),
     body: `<h2 id="board">${WELCOME.boardH}</h2>
 ${boardCard(ctx, 'site_home', 'home')}
@@ -879,7 +879,7 @@ export function howPage(ctx: Ctx): Page {
     title: 'How HitMaster ZK6 works: post, grade, keep the record',
     description: 'What a signal is, when the board is posted, how each signal is graded, and what HitMaster does not claim.',
     body: `<h1>How it works</h1>
-<h2>1. We post six signals every morning</h2>
+<h2>1. We post six signals</h2>
 <p>A signal is a three-digit combination. We post six signals a day.</p>
 <h2>2. The draws happen</h2>
 <p>We follow 39 daily three-digit games across 42 states and provinces, midday and evening where a game has both.</p>
@@ -893,7 +893,7 @@ ${button(ctx, 'how', 'inline', true)}
 <h2>What HitMaster does not do</h2>
 <p>We do not sell tickets. We are not part of any state or provincial lottery. We do not promise an outcome, and nothing here is financial advice. ${esc(VERBATIM.fairness)}</p>
 <h2>Why people follow it</h2>
-<p>One place to see 42 states and provinces. A board that arrives every morning. A record you can check yourself. A community that follows the draws together.</p>
+<p>One place to see 42 states and provinces. A new board each day. A record you can check yourself. A community that follows the draws together.</p>
 ${button(ctx, 'how', 'footer')}`,
   });
 }
@@ -901,7 +901,7 @@ ${button(ctx, 'how', 'footer')}`,
 export function freePage(ctx: Ctx, open: Stream[] = []): Page {
   return layout(ctx, {
     path: '/free/', type: 'free', updated: REVISED, crumbs: [['Free group', '/free/']], st: cardState(ctx).st,
-    title: 'The free HitMaster board, every morning',
+    title: 'The free HitMaster board',
     description: 'Six signals a day, free in the web app or in the HitMaster ZK6 group on Facebook, and the graded board the next day.',
     body: `${freeDoors(ctx, 'free', 'h1')}
 ${afterBlock(ctx, 'free', open)}
@@ -1594,7 +1594,7 @@ export function aboutPage(ctx: Ctx): Page {
     body: `<h1>About HitMaster ZK6</h1>
 <h2>What it is</h2>
 <p>${esc(VERBATIM.definition)}</p>
-<p>We post six three-digit numbers every morning. The same day we grade them against the results of 39 daily three-digit games in 42 states and provinces. Every match and every miss stays on the record.</p>
+<p>We post six three-digit numbers a day, then grade them against the results of 39 daily three-digit games in 42 states and provinces. Every match and every miss stays on the record.</p>
 <h2>What it is not</h2>
 <p>We do not sell tickets. HitMaster ZK6 is independent: it is not part of, affiliated with or endorsed by any state or provincial lottery, retailer or ticket seller. We do not promise an outcome. ${esc(VERBATIM.fairness)}</p>
 <h2>How results get here</h2>
@@ -1668,7 +1668,7 @@ export function datePage(ctx: Ctx, date: string, results: ResultRow[], o: { samp
 <h2>Midday draws</h2>
 ${group('midday')}
 <p class="small">${esc(VERBATIM.reference)}</p>
-<div class="wrap" style="margin-left:0">${askCard(ctx, 'date', 'We post six signals every morning and grade them against draws like these the same day.')}</div>
+<div class="wrap" style="margin-left:0">${askCard(ctx, 'date', 'We post six signals a day and grade them against draws like these.')}</div>
 <h2>Evening draws</h2>
 ${group('evening')}
 <p class="small">${esc(VERBATIM.reference)}</p>
@@ -1699,14 +1699,14 @@ export function numberPage(ctx: Ctx, nnn: string, rows: ResultRow[], o: { sample
   return layout(ctx, {
     path: `/number/${nnn}/`, type: 'number', updated: rowsAt(any), crumbs: [[dashed, `/number/${nnn}/`]], wide: true, sample: o.sample,
     index: n >= SITE.indexableAtStreams,
-    title: `${nnn}: every draw on record since ${SITE.historyStartLabel}`,
-    description: `Where and when ${dashed} drew, by state and session, exact order and any order. On record since ${SITE.historyStartLabel}.`,
+    title: `${nnn}: every draw on record`,
+    description: `Where and when ${dashed} drew, by state and session, exact order and any order.`,
     body: `<div class="h1row"><h1>${dashed}: where and when it drew</h1><span class="hero">${signal(nnn, 'plain', spaced(nnn))}</span></div>
-<p class="sub">On record since ${SITE.historyStartLabel}. ${covers(n)}</p>
+<p class="sub">${covers(n)}</p>
 <p>${esc(VERBATIM.fairness)}</p>
 <h2>Drawn in this exact order</h2>
 ${table(exact, `${times(exact.length)} on record in the order ${dashed}.`, false)}
-<div class="wrap" style="margin-left:0">${askCard(ctx, 'number', 'Following a number? We post six signals every morning and grade them in the open.', ["See today's six signals", '/today/'])}</div>
+<div class="wrap" style="margin-left:0">${askCard(ctx, 'number', 'Following a number? We post six signals a day and grade them in the open.', ["See today's six signals", '/today/'])}</div>
 <h2>Drawn in any order</h2>
 ${table(any, `${times(any.length)} on record with the digits ${dashed} in any order.`, true)}
 <p class="small">${esc(VERBATIM.reference)}</p>`,

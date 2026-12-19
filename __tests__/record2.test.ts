@@ -4,7 +4,7 @@ process.env.SITE_TURNSTILE_SITE_KEY = process.env.JOIN_TURNSTILE_SITE_KEY = proc
 import { buildSite } from '../site/build';
 import { lintText, visibleText } from '../site/lint';
 import { buildJoin } from '../join/build';
-import { ROW, ROW_COPY, dayRows, recordItems, recordRow } from '../lib/recordRows';
+import { ROW, ROW_COPY, dayRows, recordItems, recordRow, waitingNote } from '../lib/recordRows';
 import { RECORD_PATHS, readRecordPath, recordOpen } from '../lib/recordPath';
 import { ZK30_COPY } from '../constants/zk30Copy';
 import { RECORD_COUNT_WORDS } from '../constants/recordCopy';
@@ -26,6 +26,12 @@ describe('the one row', () => {
     const row = (n: number, m: MatchRow[] = [], note?: string) => recordRow(D(n), 'allday', six(D(n)), m, ['MI'], note);
     const it0 = recordItems([row(17, [], ROW_COPY.waiting), row(16, [hit(D(16), 1, 'MI')]), row(15), row(14), recordRow(D(13), 'allday', [], [], ['MI']), row(12)], 'Michigan');
     expect(it0.map(i => (i.kind === 'quiet' ? i.line : i.row.note ?? 'lit'))).toEqual(['Not graded yet', 'lit', 'Dec 14 – 15 · no Michigan match', 'No board was posted this day.', 'Dec 12 · no Michigan match']);
+  });
+  it('a row that waits says which part it waits for; with nothing in, only that it is not graded yet', () => {
+    const r = (...x: string[]) => x.map(session => ({ date_et: D(17), session })) as never;
+    expect(waitingNote('allday', D(17), r('midday'))).toBe('Evening not graded yet.'); expect(waitingNote('allday', D(17), r('evening'))).toBe('Midday not graded yet.');
+    expect(waitingNote('allday', D(17), r())).toBe('Not graded yet'); expect(waitingNote('allday', D(17), null)).toBe('Not graded yet'); expect(waitingNote('evening', D(17), r('midday'))).toBe('Not graded yet');
+    expect(waitingNote('allday', D(17), r('midday', 'evening'))).toBeUndefined(); expect(waitingNote('midday', D(17), r('midday'))).toBeUndefined();
   });
   it('several boards in view: a day with a match on any of them is not also called quiet', () => {
     const r = (scope: Scope, m: MatchRow[]) => recordRow(D(12), scope, six(D(12), scope), m, ['MI']);

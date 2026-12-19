@@ -208,14 +208,14 @@ function GradedBody({ card, since, pro, weekUsed, today, boards, now, onLeave }:
     </View>
   );
 }
-/** A number this member may not see yet: the colour of its match and where it came up. There is no digit to draw: the tile was never given one. */
+/** A number this member may not see yet: the colour and kind of its match, never where it came up. There is no digit to draw: the tile was never given one. */
 function CoveredTile({ t }: { t: GradedTile }) {
   const { colors, scheme } = useTheme();
   const look = t.type ? matchLook(t.type, colors, scheme) : null;
   return (
     <View {...tagged(t.type ?? undefined)} testID="covered-tile" accessible accessibilityLabel={`${B.coveredTile}${t.place ? `, ${t.place}` : ''}`} style={{ flexBasis: '31%', flexGrow: 1, minHeight: 88, borderRadius: 10, borderWidth: 1.5, borderColor: look ? look.fill : colors.border, backgroundColor: look ? look.fill : colors.card, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 6 }}>
       <View style={{ flexDirection: 'row', gap: 4 }}>{[0, 1, 2].map(k => <View key={k} style={{ width: 12, height: 18, borderRadius: 4, backgroundColor: look ? look.ink : colors.textTertiary, opacity: look ? 0.4 : 0.6 }} />)}</View>
-      {t.place ? <Text style={{ fontSize: 11, lineHeight: 14, fontWeight: '800', textAlign: 'center', color: look!.ink }}>{t.place}{t.more ? ` +${t.more}` : ''}</Text> : null}
+      {t.place ? <Text style={{ fontSize: 11, lineHeight: 14, fontWeight: '800', textAlign: 'center', color: look!.ink }}>{t.place}</Text> : null}
     </View>
   );
 }

@@ -66,7 +66,7 @@ export const HOME_COPY = {
     noMatch: 'No match', notGraded: 'Not graded yet', covered: 'Covered',          // MINE
     week: 'The last 7 days', recent: 'Seven recent days', none: 'No board was posted this day.', open: 'Open the board',   // MINE
     loading: 'Loading the board', failed: 'This board could not be loaded. Try again.',       // MINE
-    record: { head: 'Boards graded since April 9, 2026: {n}', straight: 'Straight matches', box: 'Any-order matches', none: 'No-match signals',
+    record: { head: 'Boards graded: {n}', straight: 'Straight matches', box: 'Any-order matches', none: 'No-match signals',
       // `built`: Ledger's line read "No board is built with..."; three could have been, and they are not counted.
       through: 'Through {date}.', built: "No board counted here was built with its own draw's result.", line: 'Matching numbers come up at about the rate chance gives. Every result is shown either way.' },
   },

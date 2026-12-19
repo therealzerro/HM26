@@ -29,7 +29,7 @@ import { NeonSkeleton } from '@/components/NeonSkeleton';
 import { LoadingPhrase } from '@/components/LoadingPhrase';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { MatchPill, MatchTiles, useOpenMatch } from '@/components/member/Match';
-import { MATCH_WORDS, gradedOn, matchLook, onTime } from '@/lib/memberMatch';
+import { MATCH_WORDS, matchLook, onTime } from '@/lib/memberMatch';
 import { LoadFailed, streamName, useMemberLoad } from '@/components/member/parts';
 import { RECORD_LINK as T } from '@/constants/recordLinks';
 import { STATES_COPY } from '@/constants/myStatesCopy';
@@ -38,7 +38,7 @@ import { WHERE_PLAY_COPY, wherePlayShown, type WherePlay } from '@/constants/whe
 import { getSession } from '@/lib/memberAuth';
 import { getUsedStates, setMyStates } from '@/lib/myStates';
 import { readRecordPath, recordOpen } from '@/lib/recordPath';
-import { ROW, ROW_COPY, dayRows, recordItems, recordRow, type RecordRow } from '@/lib/recordRows';
+import { ROW, ROW_COPY, dayRows, recordItems, recordRow, waitingNote, type RecordRow } from '@/lib/recordRows';
 import { countVisitEvent } from '@/lib/visitCount';
 import { RecordRows } from '@/components/member/RecordRows';
 import { Segmented } from '@/components/member/Segmented';
@@ -334,7 +334,7 @@ function StateDays({ since, today, matches, states, board, pro }: { since: strin
   const scopes: readonly Scope[] = board === 'all' ? ['allday', 'midday', 'evening'] : [board];
   const rowsOf = useCallback((date: string): RecordRow[] => scopes.map(sc => recordRow(date, sc, boards.filter(b => b.slate_date === date && b.scope === sc), here, states,
     // the last days only: a day whose draws are not all in is never called a day without a match
-    date >= addDays(today, -2) && !(results && gradedOn(sc, date, results)) && boards.some(b => b.slate_date === date && b.scope === sc) ? ROW_COPY.waiting : undefined)), [boards, here, states, results, today, board]);   // eslint-disable-line react-hooks/exhaustive-deps
+    date >= addDays(today, -2) && boards.some(b => b.slate_date === date && b.scope === sc) ? waitingNote(sc, date, results) : undefined)), [boards, here, states, results, today, board]);   // eslint-disable-line react-hooks/exhaustive-deps
   const rows = useMemo(() => days.slice(0, upto).flatMap(date => { return dayRows(rowsOf(date)); }), [days, upto, rowsOf]);
   const items = useMemo(() => recordItems(rows, states.length === 1 ? streamName(states[0]) : null), [rows, states]);
   return (

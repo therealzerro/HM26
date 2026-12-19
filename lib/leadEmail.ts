@@ -68,7 +68,7 @@ export const EMAIL_COPY = {
   bodyToday: "These six are posted for all of today's draws, Midday and Evening. We grade them after the draws and keep every match and every miss.",
   bodyOlder: "These six are posted for all of that day's draws, Midday and Evening. We grade them after the draws and keep every match and every miss.",
   gradeLink: 'See how they graded',
-  doorsHeading: 'Two ways to get the board every morning',
+  doorsHeading: 'Two ways to get the board',
   webApp: 'Log in to the HitMaster web app',
   webAppNote: '{host} · Use this email. We send a one-time link, no password.',
   freeGroup: 'Join the free group on Facebook',

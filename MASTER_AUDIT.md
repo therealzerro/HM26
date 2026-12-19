@@ -211,6 +211,12 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
 ### BEST-BOARD-1: BUILT 2026-12-19 on `webapp-ui-3` (RUN-ALL-1 batch 2), not live until Gate 2
+- **Five fixes after Ledger's look (12/19 2:35 AM ET), before Gate 2.**
+  1. Free plan line: "You're on Free. You get the All-Day board." 2. Site hero without "Each morning". 3. "On the record", no start date, in every header (site, join, app).
+  4. **A covered tile says only "Straight" or "Box".** It used to name the state and draw, so anyone could look the number up before 8:30 AM. `coveredTiles()` now drops place, "+1" and draw for the app, the site card and `proof.json` at once. The site build still reads state and draw from the view; neither is written out.
+  5. A row waiting on one part of the day says so ("Evening not graded yet."): `waitingNote()` in `lib/recordRows.ts`.
+  - New word rule `no-morning-no-start-date` (`NO_MORNING_NO_START`): site and join through `site/lint.ts`, the web app through `habitClaim.test.ts`. It found 17 more lines on the site and in the app; all reworded. Captions and emails keep their own rules.
+  - **Open, for Ledger:** by the earlier M5-R2 3b ruling, other app screens still show Free the matched numbers of a covered board, with digits, and the server sends them.
 
 - **The rule is one function**, `bestBoard` in `lib/bestBoard.ts`: most exact matches, then most any-order matches, then All-Day. Midday and Evening level with each other but ahead of All-Day: Midday ("best: All-Day" would be untrue). The app, the home card and `/proof.json` all ask it. 12/18's real tallies (counts only) are a test: Evening.
 - **App.** The Home button names the best board; the sheet opens on it with three tabs. Midday and Evening wear the gold frame. "You had these six" only for a member whose Pro had begun by then, else "Pro had this board". Free before the opening time gets no digit at all, even if the server sent a row early.

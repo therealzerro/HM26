@@ -8,6 +8,7 @@ import { bestBoard, bestDay, hadLine } from '../lib/bestBoard';
 import { BEST_COPY as B } from '../constants/bestBoardCopy';
 import { RECORD_COUNT_WORDS } from '../constants/recordCopy';
 import { GA_EVENTS, TAG_JS } from '../constants/analytics';
+import { STREAMS } from '../site/streams';
 import type { BoardRow, MatchRow, ResultRow, Scope } from '../lib/memberData';
 import { EXACT, PRO_SIX, recordSampleFile } from '../scripts/record-sample';
 
@@ -30,12 +31,12 @@ const at = (hhmm: string) => Date.parse(`${TODAY}T${hhmm}:00-05:00`);
 describe('in the app', () => {
   const ev = (rank: boolean) => [m('evening', rank ? 3 : null, '639', 'MI', 'straight'), m('evening', rank ? 5 : null, '856', 'NJ', 'straight'), m('evening', rank ? 5 : null, '856', 'OH', 'box')];
   const base = { boards: [...rows('allday'), ...rows('midday')], results: res };
-  it('Free before 8:30 AM: Evening is best, its tiles covered, matches and places kept, no digit anywhere in what is drawn', () => {
+  it('Free before 8:30 AM: Evening is best, its tiles covered, only Straight or Box said, no digit, state or draw anywhere in what is drawn', () => {
     for (const boards of [base.boards, [...base.boards, ...rows('evening')]]) {   // even if its rows were sent early by mistake
       const d = bestDay(D, TODAY, { ...base, boards, matches: ev(false) }, [], { pro: false, now: at('08:29') })!, e = d.boards.evening!;
       expect([d.best, e.covered, e.pro]).toEqual(['evening', true, true]); expect(e.tiles).toHaveLength(6);
-      expect(e.tiles.slice(0, 3).map(x => [x.type, x.place, x.more])).toEqual([['straight', 'Straight · Michigan Evening', 0], ['straight', 'Straight · New Jersey Evening', 1], [null, null, 0]]);
-      expect(e.tiles.every(x => x.digits === '' && x.score === null)).toBe(true); for (const n of NUM.evening) expect(JSON.stringify(e)).not.toContain(n);
+      expect(e.tiles.slice(0, 3).map(x => [x.type, x.place, x.more])).toEqual([['straight', 'Straight', 0], ['straight', 'Straight', 0], [null, null, 0]]);
+      expect(e.tiles.every(x => x.digits === '' && x.score === null)).toBe(true); for (const n of NUM.evening) expect(JSON.stringify(e)).not.toContain(n); expect(JSON.stringify(e.tiles)).not.toMatch(/Michigan|Jersey|Ohio|MI |NJ |OH |evening/i);
     }
   });
   it('Free from 8:30 AM, and Pro at any time: the digits', () => {
@@ -55,11 +56,11 @@ describe('in public', () => {
   const file = recordSampleFile({ best: true }), built = (hhmm: string, f = file) => buildSite({ now: new Date(at(hhmm)), fixtures: f, index: true });
   const open = built('08:40'), shut = built('07:50'), home = (r: typeof open) => r.pages.find(p => p.path === '/')!.html;
   const card = (h: string) => h.slice(h.indexOf('data-best='), h.indexOf('See Pro'));
-  it('before 8:30 AM no digit of the Evening board is in any page or file; its matches and places are', () => {
+  it('before 8:30 AM no digit of the Evening board is in any page or file, and no state or draw of its matches: only Straight or Box', () => {
     expect(shut.findings).toEqual([]);
-    const c = card(home(shut)); expect(c).toContain(`data-best="evening:${EXACT}"`); expect(c).toContain('Straight · Michigan Evening'); expect(c.match(/class="tl cv/g)).toHaveLength(6); expect(c).not.toMatch(/<b>\d{3}<\/b>/);
+    const c = card(home(shut)); expect(c).toContain(`data-best="evening:${EXACT}"`); expect([...c.matchAll(/<u>(?:<svg[\s\S]*?<\/svg>)?([^<]*)<\/u>/g)].map(x => x[1])).toEqual(expect.arrayContaining(['Straight', B.coveredTile])); for (const s of STREAMS) expect([s.name, visibleText(c).includes(s.name)]).toEqual([s.name, false]); expect(visibleText(c)).not.toMatch(/\+\d|and more|(?:Straight|Box) ·/); expect(c.match(/class="tl cv/g)).toHaveLength(6); expect(c).not.toMatch(/<b>\d{3}<\/b>/);
     for (const p of shut.pages) for (const n of ['Evening board', 'evening:']) if (p.html.includes(`${n === 'evening:' ? `data-board="evening:${EXACT}"` : 'data-never'}`)) throw new Error(p.path);
-    const j = JSON.parse(shut.files['proof.json']); expect([j.b, j.c, j.n]).toEqual(['evening', 1, 1]); expect(j.t.map((x: string[]) => x[0])).toEqual(['', '', '', '', '', '']); expect(j.s).toBe('');
+    const j = JSON.parse(shut.files['proof.json']); expect([j.b, j.c, j.n]).toEqual(['evening', 1, 1]); expect(j.t.map((x: string[]) => x[0])).toEqual(['', '', '', '', '', '']); expect(j.s).toBe(''); for (const x of j.t) expect(['Straight', 'Box', '']).toContain(x[3]);
     for (const f of ['proof.json']) for (const n of PRO_SIX.evening) expect(shut.files[f]).not.toContain(n);
     for (const n of PRO_SIX.evening) expect(c).not.toContain(n);
   });

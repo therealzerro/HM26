@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { TRACK_COPY as T, drawnAlerts, matchType, trackedPlace, type Tracked } from '@/lib/memberTracked';
-import { lintStrings } from '@/lib/social/brandLint';
+import { lintCaption } from '@/lib/social/brandLint';
 import { matchLook } from '@/lib/memberMatch';
 import { sampleAnswer } from '../scripts/member-sample';
 
@@ -30,7 +30,7 @@ describe('the list', () => {
 });
 describe('the words and the server', () => {
   it('no word on the avoid lists, and nothing about a number being due', () => {
-    const said = [T.rule, T.quiet, T.quietWeek, T.since('Dec 1'), T.showAll(9), T.showLess, T.newest(60), ...Object.values(T.type)]; expect(lintStrings(said.map((text, i) => ({ where: `t${i}`, text })) as never)).toEqual([]); expect(said.join(' ')).not.toMatch(/\bdue\b|overdue|last hit|\bhits?\b/i);
+    const said = [T.rule, T.quiet, T.quietWeek, T.since('Dec 1'), T.showAll(9), T.showLess, T.newest(60), ...Object.values(T.type)]; expect(said.flatMap(x => lintCaption(x, 2).violations.map(v => v.rule)).filter(r => !/cta|disclaimer|link|required/i.test(r))).toEqual([]); expect(said.join(' ')).not.toMatch(/\bdue\b|overdue|last hit|\bhits?\b/i);
   });
   it('only reads, and starts at the moment the number was tracked', () => {
     const sql = read('supabase/migrations/2026_12_19_tracked_matches.sql').replace(/--.*$/gm, ''); expect(sql).not.toMatch(/\b(INSERT|UPDATE|DELETE|CREATE TABLE|ALTER)\b/); expect(sql).toContain('public.play_close_at(h.date_et, h.jurisdiction, h.session) > t.created_at');

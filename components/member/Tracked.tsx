@@ -135,7 +135,7 @@ function Matches({ t }: { t: Tracked }) {
       </View>
       {total === 0 ? <Text style={s.small}>{T.quiet}</Text> : rows.slice(0, all ? undefined : FIRST).map((d, i) => (
         <View key={`${d.date}${d.stream}${d.session}${d.digits}${i}`} testID="tracked-match" style={[s.match, i > 0 && s.hair]}>
-          <Text style={s.mDate}>{fmtShort(d.date)}</Text>
+          <Text style={s.mDate}>{fmtShort(d.date).replace(/^\w+, /, '')}</Text>
           <Text style={s.mWhere}>{drawOf({ jurisdiction: d.stream, session: d.session })}</Text>
           <Text style={s.mDigits}>{d.digits}</Text>
           <View style={{ width: 78 }}><TypeTag type={matchType(t.digits, d.digits) ?? 'box'} /></View>
@@ -225,7 +225,7 @@ const makeS = (c: ColorTokens) => StyleSheet.create({
   tallyN: { fontSize: 20, fontWeight: '900' },
   match: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36, paddingVertical: 4 },
   hair: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
-  mDate: { width: 56, fontSize: 13, color: c.textSecondary },
+  mDate: { width: 52, fontSize: 13, color: c.textSecondary },
   mWhere: { flex: 1, minWidth: 0, fontSize: 13, color: c.text },
   mDigits: { fontSize: 16, fontWeight: '900', letterSpacing: 1, color: c.text },
   x: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

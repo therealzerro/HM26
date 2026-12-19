@@ -67,7 +67,7 @@ describe('tracked numbers', () => {
   it('a paused number says nothing; one draw is one line even when tracked twice', () => {
     expect(drawnAlerts([t({ active: false, draws: [d] })])).toEqual([]);
     const a = drawnAlerts([t({ draws: [d] }), t({ id: 'b', mode: 'all', draws: [d, { ...d, date: '2026-12-17', digits: '580' }] })]);
-    expect(a.map(x => [x.draw.date, x.exact, x.place])).toEqual([['2026-12-17', true, 'Florida'], ['2026-12-16', false, 'Florida']]);
+    expect(a.map(x => [x.draw.date, x.type, x.place])).toEqual([['2026-12-17', 'straight', 'Florida'], ['2026-12-16', 'box', 'Florida']]);
   });
 });
 

@@ -195,6 +195,10 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### COUNTS-FB-1 — THE FACEBOOK PRO NUMBERS ON GROWTH, COUNTS (Ledger 12/18 6:38 PM ET) — BUILT 2026-12-18 on `counts-fb-1`; migration not applied, console not published
+
+Two cards at the top of Counts, from the answer Members reads (`console_people`), so the screens cannot differ; every number opens its list in Members. New key `roster_since`: active roster people whose first sign-in came after the last R1 send. The sign-in service keeps only the latest sign-in, so the first is `email_confirmed_at` (checked on the live table: no account signed in without it, none confirmed after its last sign-in). `console_people` also returns `r1_at` and `roster_at`. `2026_12_18_counts_fb.sql` replaces that one function; `console-pro` does not change. Until it is applied, the cards show without the "since" line and the upload date. Checks: `scripts/counts_fb/check.sh` (throwaway database), `scripts/counts-fb-shots.ts` (taps every number).
+
 ### L1-CONSENT-1 — L1 SKIPS PEOPLE WHO ONLY ASKED TO BE TOLD WHEN THE DAILY EMAIL STARTS (Ledger 12/18 5:00 PM ET) — BUILT 2026-12-18 on `l1-consent-1`; `list-mail` not deployed
 
 `mayMail` let a 'notice' consent (the three 2026-12-17a sentences) receive L1 as its one email. L1 goes once and no daily series follows, so that is not the email the sentence named. New `DAILY_STARTED = false` in `lib/listMail.ts`: that group gets no list email until a daily series is approved or the person picks on the settings page. The 2026-12-15 sentences promise a daily email and cover L1. Sentences, dates and unpublished drafts: `docs/L1_CONSENT_1.md`. OPEN: the live privacy text says "No email is sent yet", untrue from the first L1; the `LIST_MAIL_LIVE` drafts are out of date (sender, link tag) and must not be switched on as they are.

@@ -4,7 +4,7 @@ import { sampleApi } from '../console/sample';
 import { COPY as C } from '../console/copy';
 import { WHO } from '../console/types';
 const read = (p: string) => readFileSync(p, 'utf8');
-const SQL = read('supabase/migrations/2026_12_18_members_view.sql'), app = read('console/app.ts');
+const SQL = read('supabase/migrations/2026_12_18_members_view.sql'), NOW_SQL = read('supabase/migrations/2026_12_18_counts_fb.sql'), app = read('console/app.ts');
 const now = Date.parse('2026-12-18T17:00:00Z');
 
 describe('MEMBERS-VIEW-1', () => {
@@ -32,8 +32,8 @@ describe('MEMBERS-VIEW-1', () => {
     expect((await api.people('', 'all', 0))!.who).toEqual(was.who);
   });
   it('the server knows the same keys as the console, and reads count and list from them', () => {
-    expect([...SQL.match(/v_keys constant text\[\] := ARRAY\[([^\]]+)\]/)![1].matchAll(/'(\w+)'/g)].map(m => m[1])).toEqual([...WHO]);
-    expect(SQL).toContain("count(*) FROM m WHERE k = ANY (m.keys)"); expect(SQL).toContain('p_filter = ANY (m.keys)'); expect(SQL).toContain('p_filter = ANY (r.keys)');
+    expect([...NOW_SQL.match(/v_keys constant text\[\] := ARRAY\[([^\]]+)\]/)![1].matchAll(/'(\w+)'/g)].map(m => m[1])).toEqual([...WHO]);
+    expect(NOW_SQL).toContain("count(*) FROM m WHERE k = ANY (m.keys)"); expect(NOW_SQL).toContain('p_filter = ANY (m.keys)'); expect(NOW_SQL).toContain('p_filter = ANY (r.keys)');
     for (const k of WHO) expect([k, !!C.people.who.of[k], !!C.people.who.list[k]]).toEqual([k, true, true]);
   });
   it('both functions check the operator, are closed to browsers, and the mark is logged without an address', () => {
@@ -43,5 +43,22 @@ describe('MEMBERS-VIEW-1', () => {
   });
   it('paying Pro is one number on both screens, and Today opens Members on that filter', () => {
     expect(app).toContain("value: String(w.roster)"); expect(C.people.who.today.roster).toBe('paying Pro'); expect(app).toContain("nav.go('members', { filter: k })");
+  });
+  // COUNTS-FB-1 (Ledger 12/18 6:38 PM). The rule itself runs against a throwaway database: scripts/counts_fb/check.sh.
+  it('COUNTS-FB-1: only roster people, and only a first sign-in after the last roster email', async () => {
+    const api = sampleApi(now), w = (await api.people('', 'all', 0))!.who!, p = (await api.people('', 'roster_since', 0))!;
+    expect(p.rows).toEqual([]);                                             // roster rows only
+    expect(p.roster_rows!.every(r => r.came)).toBe(true);
+    expect([w.roster_since, w.roster_in]).toEqual([2, 3]);                  // the third signed in before the email
+    expect(NOW_SQL).toContain("CASE WHEN f.came AND f.first_in > v_r1 THEN 'roster_since' END");
+    expect(NOW_SQL).toContain("s.trigger = 'press' AND s.mail_id = 'R1' AND s.status = 'sent'");
+  });
+  it('COUNTS-FB-1: Counts reads the answer Members reads, every number opens its list, and the goal bar is one piece of code', () => {
+    const cards = app.slice(app.indexOf('function whoCards'), app.indexOf('async function countsTab'));
+    expect(app).toMatch(/api\.invites\(\), api\.people\('', 'all', 0\)\]\)/);
+    for (const k of ['pro', 'trial', 'paying', 'given', 'roster', 'roster_in', 'roster_out', 'roster_since']) expect(cards).toContain(`num('${k}'`);
+    expect(cards).toContain("nav.go('members', { filter: k })");
+    expect(cards).not.toMatch(/api\./);                                     // no second source
+    expect(app.match(/goalBar\(w\)/g)).toHaveLength(2);
   });
 });

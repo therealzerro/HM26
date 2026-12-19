@@ -145,11 +145,12 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
         p.source && (({ facebook: 'paying', trial: 'trial', admin: 'given', invite: 'invite' } as Record<string, PeopleFilter>)[p.source] ?? 'other'), p.source === 'trial' && Number.parseInt(p.account, 16) % 2 === 0 && 'ending',
         et(Date.parse(p.created)) === et(now) && 'today', Date.parse(p.created) > now - 7 * day && 'week', p.blocked && 'blocked'] as (PeopleFilter | null | false)[]).filter((k): k is PeopleFilter => !!k);
       const paid: RosterPerson[] = Array.from({ length: listed }, (_, i) => ({ email: i < 3 ? member(i + 1).email : `subscriber${i + 1}@example.com`, name: `Sample Person ${i + 1}`, since: iso(-30 - i * 3, now).slice(0, 10), account: i < 3 ? member(i + 1).account : null, came: i < 3 }));
+      const r1 = now - 2 * day, first = [now - 9 * day, now - day, now - 3600e3];   // invented: one was in before the roster email, two came after it
       const has = new Map(all.map(p => [p.account, keys(p)]));
-      const on = (r: RosterPerson): PeopleFilter[] => ['roster', r.came ? 'roster_in' : 'roster_out'];
+      const on = (r: RosterPerson): PeopleFilter[] => ['roster', r.came ? 'roster_in' : 'roster_out', ...(r.came && first[paid.indexOf(r)] > r1 ? ['roster_since' as const] : [])];
       const who = Object.fromEntries(WHO.map(k => [k, all.filter(p => has.get(p.account)!.includes(k)).length + paid.filter(r => on(r).includes(k)).length])) as Record<PeopleFilter, number>;
       const hit = all.filter(p => has.get(p.account)!.includes(filter) && (!s || p.email.includes(s) || p.account.toLowerCase() === s)), rhit = paid.filter(r => on(r).includes(filter) && (!s || r.email.includes(s) || (r.name ?? '').toLowerCase().includes(s)));
-      return { who, new_today: who.today, never: who.never, never_old: all.filter(p => has.get(p.account)!.includes('never') && Date.parse(p.created) < now - 7 * day).length, found: hit.length + rhit.length, page,
+      return { who, r1_at: new Date(r1).toISOString(), roster_at: uploaded ?? iso(-1, now), new_today: who.today, never: who.never, never_old: all.filter(p => has.get(p.account)!.includes('never') && Date.parse(p.created) < now - 7 * day).length, found: hit.length + rhit.length, page,
         rows: hit.slice(page * 50, page * 50 + 50), roster_rows: rhit.slice(page * 50, page * 50 + 50) };
     },
     memberPage: async (q: string): Promise<MemberPage> => {

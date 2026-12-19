@@ -136,12 +136,34 @@ async function membersTab(api: ConsoleApi, host: HTMLElement, _onClosed: () => v
   host.replaceChildren(peoplePart(api, nav, arg));
 }
 
+/** The operator's goal for paying Facebook Pro members (Ledger 12/18). */
+const PRO_GOAL = 4000;
+type WhoCounts = Record<PeopleFilter, number>;
+/** One count that opens its own list. */
+const whoNum = (w: WhoCounts, k: PeopleFilter, go: (k: PeopleFilter) => void, words: string, big = false) => {
+  const b = button('', () => go(k), big ? 'big' : ''); b.replaceChildren(h('b', null, w[k].toLocaleString('en-US')), h('span', null, words)); return b; };
+const goalBar = (w: WhoCounts) => h('label', { class: 'goal' }, h('b', null, C.people.who.goal.replace('{n}', w.roster.toLocaleString('en-US')).replace('{of}', PRO_GOAL.toLocaleString('en-US'))), h('progress', { max: String(PRO_GOAL), value: String(w.roster) }));
+/** COUNTS-FB-1: the Members card and the Facebook Pro card, from the answer Members itself reads, so the two screens cannot differ. Each number opens its list there. */
+function whoCards(p: People & { who: WhoCounts }, nav: Nav): HTMLElement[] {
+  const W = C.people.who, N = W.counts, w = p.who, go = (k: PeopleFilter) => nav.go('members', { filter: k });
+  const num = (k: PeopleFilter, words: string = W.of[k], big = false) => whoNum(w, k, go, words, big);
+  return [
+    h('section', { class: 'who-now' }, h('h2', null, C.members.totals), h('p', { class: 'fine' }, N.tap), h('div', { class: 'blocks' },
+      h('div', { class: 'block' }, num('all', W.block.all, true), num('signed'), num('never'), num('free')),
+      h('div', { class: 'block' }, num('pro', N.proNow, true), num('trial', N.trial), num('paying', N.paying), num('given', N.given), ...(['left', 'invite', 'other'] as const).filter(k => w[k] > 0).map(k => num(k))))),
+    h('section', { class: 'who-now fb' }, h('h2', null, N.fb), h('div', { class: 'blocks' }, h('div', { class: 'block' }, num('roster', N.roster, true), num('roster_in', N.roster_in), num('roster_out', N.roster_out),
+      w.roster_since !== undefined && (p.r1_at ? num('roster_since', N.since.replace('{at}', stamp(p.r1_at))) : h('p', { class: 'fine' }, N.noMail)))),
+      goalBar(w), p.roster_at !== undefined && h('p', { class: 'fine' }, p.roster_at ? N.from.replace('{date}', when(p.roster_at)) : N.never)),
+  ];
+}
+
 /** CONSOLE-3: Growth, Counts. Every count panel that sat under the member list, unchanged. Counts only. */
-async function countsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
+async function countsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void, nav: Nav): Promise<void> {
   const M = C.members;
-  const got = await load(() => Promise.all([api.members('', 0), api.funnel(30), api.links(), api.boards(), api.plays(), api.invites()]), host, onClosed); if (!got) return;
-  const [m, u, k, b, pl, iv] = got;
-  host.replaceChildren(    h('section', null, h('h2', null, M.totals), h('p', { class: 'totals' }, total(m.total, M.total), total(m.free, M.free), total(m.pro, M.pro), total(m.active_7, M.active7), total(m.active_30, M.active30)),
+  const got = await load(() => Promise.all([api.members('', 0), api.funnel(30), api.links(), api.boards(), api.plays(), api.invites(), api.people('', 'all', 0)]), host, onClosed); if (!got) return;
+  const [m, u, k, b, pl, iv, pp] = got, who = pp?.who;
+  host.replaceChildren(...(pp && who ? whoCards({ ...pp, who }, nav) : []),
+    h('section', null, !who && h('h2', null, M.totals), h('p', { class: 'totals' }, ...(who ? [] : [total(m.total, M.total), total(m.free, M.free), total(m.pro, M.pro)]), total(m.active_7, M.active7), total(m.active_30, M.active30)),
       h('p', { class: 'fine' }, P.leftOut.replace('{n}', String(m.left_out))), h('p', { class: 'fine' }, M.neverOpened.replace('{n}', String(m.never_opened))), h('p', { class: 'fine' }, M.activeNote)),
     ((k ? h('section', null, h('h2', null, M.links.replace('{n}', String(k.today)).replace('{cap}', String(k.cap))), h('p', { class: 'fine' }, M.linksMore.replace('{n}', String(k.last_24h)).replace('{cap}', String(k.cap))))
       : h('section', null, h('p', { class: 'fine' }, M.linksOff)))) || '',
@@ -252,8 +274,6 @@ const needReason = (i: HTMLInputElement) => (i.value.trim().length < 3 ? P.needR
 const codeField = () => field(C.people.code, { type: 'text', inputmode: 'numeric', pattern: '[0-9]{6}', maxlength: '6', autocomplete: 'one-time-code', required: '' });
 
 /** CONSOLE-2 part A: the list, one member's page and its actions. `arg` opens one member at once: a message's or an address's shortcut. */
-/** The operator's goal for paying Facebook Pro members (Ledger 12/18). */
-const PRO_GOAL = 4000;
 
 function peoplePart(api: ConsoleApi, nav: Nav, arg?: NavArg): HTMLElement {
   const M = C.people, R = C.requests;
@@ -267,16 +287,16 @@ function peoplePart(api: ConsoleApi, nav: Nav, arg?: NavArg): HTMLElement {
   const W = M.who;
   const pick = (k: PeopleFilter) => { q = ''; filter = k; void list().then(() => document.getElementById('who-list')?.scrollIntoView({ block: 'start' })); };
   const whoPart = (w: Record<PeopleFilter, number>): HTMLElement => {
-    const num = (k: PeopleFilter, big = '') => { const b = button('', () => pick(k), big && 'big'); b.replaceChildren(h('b', null, w[k].toLocaleString('en-US')), h('span', null, big || W.of[k])); b.setAttribute('aria-pressed', String(k === filter)); return b; };
+    const num = (k: PeopleFilter, big = '') => { const b = whoNum(w, k, pick, big || W.of[k], !!big); b.setAttribute('aria-pressed', String(k === filter)); return b; };
     // Pro from anywhere else is shown when there is any, so the split always adds up to the number over it.
     const block = (title: string, head: PeopleFilter, ...rest: PeopleFilter[]) => h('div', { class: 'block' }, num(head, title), ...rest.map(k => num(k)));
     return h('div', { class: 'who-now' }, h('p', { class: 'fine' }, W.help), h('div', { class: 'blocks' },
         block(W.block.all, 'all', 'signed', 'never'),
         block(W.block.pro, 'pro', 'paying', 'trial', 'ending', 'given', ...(['left', 'invite', 'other'] as const).filter(k => w[k] > 0)),
-        block(W.block.roster, 'roster', 'roster_out', 'roster_in'),
+        block(W.block.roster, 'roster', 'roster_out', 'roster_in', ...(w.roster_since === undefined ? [] : ['roster_since' as const])),
         block(W.block.free, 'free'),
         block(W.block.new, 'today', 'week')),
-      h('label', { class: 'goal' }, h('b', null, W.goal.replace('{n}', w.roster.toLocaleString('en-US')).replace('{of}', PRO_GOAL.toLocaleString('en-US'))), h('progress', { max: String(PRO_GOAL), value: String(w.roster) })),
+      goalBar(w),
       h('p', { class: 'fine' }, W.goalNote),
       h('div', { class: 'row aside' }, num('test'), num('blocked')));
   };

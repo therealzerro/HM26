@@ -207,7 +207,7 @@ input,select,textarea,form.seek input,form.import textarea,form.import select,la
 .block button.big{align-items:center}.block button.big b{font-size:var(--t4);line-height:1}.block button.big span{font-weight:700}
 .who-now button[aria-pressed=true]{border-color:var(--op);background:var(--raise)}
 .who-now .aside{margin-top:12px}.who-now .aside button{width:auto;color:var(--dim)}
-.goal{flex:none}.goal b{color:var(--ink);font-size:var(--t2)}
+.goal{flex:none;margin-bottom:8px}.goal b{color:var(--ink);font-size:var(--t2)}
 .goal progress{appearance:none;width:100%;height:8px;border:0;border-radius:4px;background:var(--raise);overflow:hidden}
 .goal progress::-webkit-progress-bar{background:var(--raise)}.goal progress::-webkit-progress-value{background:var(--dim)}.goal progress::-moz-progress-bar{background:var(--dim)}
 #who-list{scroll-margin-top:12px}#who-list~form.find{margin-top:12px}

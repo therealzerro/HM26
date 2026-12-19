@@ -76,12 +76,12 @@ export interface ConsoleToday {
 export interface ConsolePlays { members: number; sharing: number; by_day: { key: string; logged: number; matched: number; straight: number }[] }
 /** CONSOLE-2 part A: one line of the MEMBERS list. `source` null = Free. `never` = asked for a link and never opened one. */
 export interface Person { email: string; account: string; source: string | null; created: string; last_sign_in: string | null; never: boolean; blocked: boolean; state: string | null; tag: string | null }
-/** MEMBERS-VIEW-1: each key is a count and the list it opens. The three roster ones list roster rows, the others accounts. */
-export const WHO = ['all', 'signed', 'never', 'pro', 'paying', 'left', 'trial', 'ending', 'given', 'invite', 'other', 'free', 'today', 'week', 'blocked', 'test', 'roster', 'roster_in', 'roster_out'] as const;
+/** MEMBERS-VIEW-1: each key is a count and the list it opens. The roster ones list roster rows, the others accounts. */
+export const WHO = ['all', 'signed', 'never', 'pro', 'paying', 'left', 'trial', 'ending', 'given', 'invite', 'other', 'free', 'today', 'week', 'blocked', 'test', 'roster', 'roster_in', 'roster_out', 'roster_since'] as const;
 export type PeopleFilter = typeof WHO[number];
 /** One person on the paid roster. `account` null = no account with that address. */
 export interface RosterPerson { email: string; name: string | null; since: string | null; account: string | null; came: boolean }
-export interface People { new_today: number; never: number; never_old: number; found: number; page: number; rows: Person[]; /** absent until MEMBERS-VIEW-1's migration is applied */ who?: Record<PeopleFilter, number>; roster_rows?: RosterPerson[] }
+export interface People { new_today: number; never: number; never_old: number; found: number; page: number; rows: Person[]; /** absent until MEMBERS-VIEW-1's migration is applied */ who?: Record<PeopleFilter, number>; roster_rows?: RosterPerson[]; /** COUNTS-FB-1: the last R1 send and the last roster upload */ r1_at?: string | null; roster_at?: string | null }
 export type ProKind = 'comp' | 'refund' | 'test';
 export interface MemberRow { email: string; account: string; joined: string; seen: string | null; stream: string | null; tag: string | null; pro: boolean }
 export interface Members { total: number; pro: number; free: number; active_7: number; active_30: number; never_opened: number; left_out: number; by_day: Count[]; by_stream: Count[]; by_tag: Count[]; found: number; page: number; rows: MemberRow[] }

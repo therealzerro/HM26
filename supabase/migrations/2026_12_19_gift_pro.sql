@@ -33,6 +33,11 @@ CREATE TABLE IF NOT EXISTS public.pro_gifts (
 CREATE INDEX IF NOT EXISTS pro_gifts_user ON public.pro_gifts (user_id) WHERE user_id IS NOT NULL;
 ALTER TABLE public.pro_gifts ENABLE ROW LEVEL SECURITY;   -- no policy: no browser role reads or writes it
 REVOKE ALL ON public.pro_gifts FROM PUBLIC, anon, authenticated;
+-- A deleted account leaves a claimed line with its dates only: the note may name the person and the hash was made from their address.
+CREATE OR REPLACE FUNCTION public.pro_gifts_forget() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $f$ BEGIN NEW.note := NULL; NEW.email_hash := NULL; RETURN NEW; END $f$;
+REVOKE ALL ON FUNCTION public.pro_gifts_forget() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS pro_gifts_forget ON public.pro_gifts;
+CREATE TRIGGER pro_gifts_forget BEFORE UPDATE OF user_id ON public.pro_gifts FOR EACH ROW WHEN (OLD.user_id IS NOT NULL AND NEW.user_id IS NULL) EXECUTE FUNCTION public.pro_gifts_forget();
 
 ALTER TABLE public.pro_entitlements DROP CONSTRAINT IF EXISTS pro_entitlements_source_check;
 ALTER TABLE public.pro_entitlements ADD CONSTRAINT pro_entitlements_source_check
@@ -212,4 +217,4 @@ NOTIFY pgrst, 'reload schema';
 -- CHECK AFTER APPLYING (read-only): SELECT count(*) FROM public.pro_gifts; -- 0   SELECT is_on FROM public.operator_switches WHERE key = 'mail_g1'; -- f
 --   SELECT has_function_privilege('anon', 'public.member_gift_claim(text)', 'EXECUTE'); -- f
 -- ROLLBACK: re-run the six functions from the files named at the top and member_free_months_start from 2026_12_17_cta2_invites.sql; DROP the six functions made here;
---   DELETE FROM public.operator_switches WHERE key = 'mail_g1'; DROP TABLE public.pro_gifts. Days already given stay: leave the source list as it is.
+--   DELETE FROM public.operator_switches WHERE key = 'mail_g1'; DROP TABLE public.pro_gifts; DROP FUNCTION public.pro_gifts_forget(). Days already given stay: leave the source list as it is.

@@ -210,6 +210,22 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### WEBAPP-UI-3 + RECORD-2 v2: BUILT 2026-12-19 on `webapp-ui-3` (RUN-ALL-1 batch 2), not live until Gate 2
+
+**What is new.**
+- **States.** One list per account (Free 2, Pro 8): `supabase/migrations/2026_12_19_member_states.sql` (NOT applied; 33/33 on the local check), `lib/myStates.ts`. Results, My Numbers, Home and the Track Record all read it. Profile: compact row, the states, Appearance as one control. Opening times come from `constants/openTimes.ts` only; every "Posted" line carries its date and ET.
+- **One compact day row** (`lib/recordRows.ts`): what a row says, which number is lit, which days close up, every size. The app (`components/member/RecordRows.tsx`) and `/record/{state}/` (`site/recordSlate.ts`) only draw it; `__tests__/record2.test.ts` fails if either works one out itself.
+- **Track Record** (`MemberRecord.tsx`): All states / Your state(s); period and board in one row, "Board: All" a button under 600 px; folds into one line on scroll. State mode loads 30 days at a time, inside the member's window only. The reel's view (`capture`) is untouched.
+- **Public record**: each state's earlier days are pages (`/record/{state}/2/` ...), in the sitemap with their own `lastmod`. `/record/days.json` and the "Show earlier" script are gone.
+- **ZK30 explainer** on the site, the join page and the app, all from `constants/zk30Copy.ts`. Empty tiles; nothing of the ZK30 engine is read. Outlines: `scripts/state-outlines.mjs` from Natural Earth 1:50m (public domain), `constants/stateOutlines.ts`. Maryland has none.
+- **Home**: the graded card is now the slim "Yesterday's results" button and a sheet (`HomeGraded.tsx`, `Sheet.tsx`). Its two counts are the one in-app R-A exception (operator 12/18 10:53 PM); a test stops any public file reading them. The ways into the record are one table: `lib/recordPath.ts`.
+- **Counted**: `record_open` {from, mode}, `yesterday_open`, `zk30_explainer_open` {from}, `zk30_explainer_cta`. The tag passes those two words only, never account data. GA needs `from` and `mode` registered as custom dimensions to show the split.
+- **Unsent mails** B4, W3 and the checklist line now say 2 and 8 states; `list-mail`'s bundle was rebuilt, so it needs a deploy.
+
+**Found and fixed while building.** (1) With every board in view, a day whose Evening board matched was also listed as "no match", because only its All-Day board was asked (`dayRows`). (2) Swiping the sheet down did nothing: selecting its title ended the gesture. (3) Profile's "Free" mark was dark on dark in light mode (an rgba colour with "20" added to it is not a colour). (4) A local member build without `EXPO_PUBLIC_SUPABASE_*` shows "We could not load your boards"; give it sample values for pictures.
+
+**Checks.** `npx tsx scripts/webapp-ui3-shots.ts <member> <site> <join> <out>` (pictures), the same with `CHECK=1` (390 and 1280 in both engines, 360 and 820 in Chromium, trimmed on the operator's ask 12/19). Pictures: `docs/webapp_ui_3/`.
+
 ### CONTENT-LEDGER-1 parts B + C, sitemap dates, IndexNow, wording: BUILT 2026-12-19 (RUN-ALL-1 batch 1), not live until Gate 1
 
 - **Short links.** `lib/social/postLink.ts`: one code per reel kind, room and post day (`hitmasterzk.com/af1219`), typed in the caption by `withWebApp` and the Buffer texts, so the console and the PDF carry it. The site build writes 1,875 redirect lines (day -60 to +14), the member build 1,460 Pro codes (a year). Cloudflare Pages takes 2,000. **Order matters: the site must be deployed before a caption with a code is posted, or the address is a 404.**

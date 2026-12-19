@@ -3,6 +3,7 @@ import React, { useMemo } from 'react';
 import { Modal, PanResponder, Platform, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import X from 'lucide-react-native/dist/esm/icons/x';
 import { theme } from '@/constants/theme';
+import { useEscape } from '@/hooks/useEscape';
 import { useTheme } from '@/lib/theme';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 
@@ -10,6 +11,7 @@ export const SWIPE_CLOSE = 60;
 export function Sheet({ title, closeLabel, onClose, children, testID }: { title?: string; closeLabel: string; onClose: () => void; children: React.ReactNode; testID?: string }) {
   const { colors } = useTheme();
   const still = useReduceMotion();
+  useEscape(onClose);
   const pan = useMemo(() => PanResponder.create({ onStartShouldSetPanResponder: () => true, onPanResponderTerminationRequest: () => false, onPanResponderRelease: (_e, g) => { if (g.dy > SWIPE_CLOSE) onClose(); } }), [onClose]);
   return (
     <Modal transparent visible animationType={still ? 'none' : 'slide'} onRequestClose={onClose}>

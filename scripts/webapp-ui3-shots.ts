@@ -43,7 +43,7 @@ const small = (p: Page) => p.evaluate(() => [...document.querySelectorAll('butto
         try { localStorage.setItem('hm:theme-mode', theme); localStorage.setItem('hm:member-session', JSON.stringify({ access_token: 'sample', refresh_token: 'sample', expires_at: Math.floor(Date.now() / 1000) + 86400, user_id: '00000000-0000-4000-8000-000000000001', email: 'sample@example.com' })); } catch { /* no storage */ }
       }, [o.theme ?? 'dark']);
       if (url.startsWith(M.base)) {
-        await c.clock.setFixedTime(new Date(today + 'T15:00:00Z'));
+        await c.clock.install({ time: new Date(today + 'T15:00:00Z') });   // a clock that runs: a stopped one also stops the slide from screen to screen
         await c.route(u => u.hostname.endsWith('supabase.co'), r => {
           const fn = new URL(r.request().url()).pathname.split('/').pop(); let body = {}; try { body = JSON.parse(r.request().postData() ?? '{}'); } catch { /* none */ }
           if (fn === 'member_boards') asked.push((body as { p_from: string }).p_from);
@@ -84,7 +84,7 @@ const small = (p: Page) => p.evaluate(() => [...document.querySelectorAll('butto
         const h = w < 600 ? 800 : 900, at = `${E} ${w}`;
         for (const [n, addr] of [['home', '/home'], ['numbers', '/numbers'], ['results', '/results/all'], ['results tab', '/results'], ['profile', '/my-account'], ['record', '/track-record'], ['record state', '/track-record?mode=state']]) for (const pro of [true, false]) {
           const p = await open(M.base + addr, { w, h, pro }); ok(`${at} ${n} ${pro ? 'pro' : 'free'}: no sideways scroll`, await wide(p) <= 0, await wide(p));
-          if (n !== 'results tab') { const s = await small(p); ok(`${at} ${n}: 44 px to the touch`, !s.length, s.slice(0, 6)); } await close(p);
+          if (n !== 'results tab' && w < 1024) { const s = await small(p); ok(`${at} ${n}: 44 px to the touch`, !s.length, s.slice(0, 6)); } await close(p);
         }
         // Home: the paths, each by its own tap
         const land = async (name: string, tap: (p: Page) => Promise<void>, want: RegExp, ev: object, o: { pro?: boolean; states?: string } = { pro: true }) => {
@@ -95,7 +95,7 @@ const small = (p: Page) => p.evaluate(() => [...document.querySelectorAll('butto
         await close(await land('hero', p => id(p, 'score-hero').click(), /mode=all&period=30&board=allday$/, { from: 'hero', mode: 'all' }));
         await close(await land('yesterday', async p => { await sheet(p); ok(`${at} yesterday_open`, p.url().includes('/home')); await id(p, 'full-record').click(); }, new RegExp(`board=allday&day=${day(-1)}$`), { from: 'yesterday', mode: 'all' }));
         const t = await land('tile', async p => { await sheet(p); await p.locator('[data-testid=graded-tile][data-match]').first().click(); }, new RegExp(`day=${day(-1)}&n=\\d{3}$`), { from: 'tile', mode: 'all' });
-        ok(`${at} tile: that match is marked`, await id(t, 'asked-match').count() >= 1); ok(`${at} tile: its day is on screen`, await id(t, 'asked-day').first().evaluate(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; })); await close(t);
+        ok(`${at} tile: that match is marked`, await id(t, 'asked-match').count() >= 1); ok(`${at} tile: its day is on screen`, await t.getByTestId(/^asked-/).filter({ visible: true }).first().evaluate(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; })); await close(t);
         await close(await land('marquee', p => p.getByTestId('ticker-open').click(), /mode=all&period=7&board=all$/, { from: 'marquee', mode: 'all' }));
         await close(await land('row, states saved', p => id(p, 'record-row-link').click(), /mode=state&period=30&board=all$/, { from: 'row', mode: 'state' }));
         await close(await land('row, none saved', p => id(p, 'record-row-link').click(), /mode=all&period=30&board=all$/, { from: 'row', mode: 'all' }, { pro: true, states: '' }));

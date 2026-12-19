@@ -9,6 +9,7 @@ import { Modal, Pressable, ScrollView, Text, TouchableOpacity, View } from 'reac
 import ChevronRight from 'lucide-react-native/dist/esm/icons/chevron-right';
 import X from 'lucide-react-native/dist/esm/icons/x';
 import { theme } from '@/constants/theme';
+import { useEscape } from '@/hooks/useEscape';
 import { useTheme } from '@/lib/theme';
 import { GRADED_COPY as G } from '@/constants/homeGradedCopy';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
@@ -51,6 +52,7 @@ function Tile({ t, triple, onOpen }: { t: GradedTile; triple: boolean; /** a lit
 }
 
 function HowSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  useEscape(onClose, visible);
   const { colors } = useTheme();
   const rows = [['B', colors.cyan, 'box'], ['P', colors.rose, 'pburst'], ['C', colors.purple, 'co'], ['D', colors.gold, 'dgc']] as const;   // the Slates card's letters and colours
   const body = { fontSize: 14, lineHeight: 21, color: colors.textSecondary } as const;

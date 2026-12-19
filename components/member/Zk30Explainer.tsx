@@ -8,6 +8,7 @@ import Svg, { Path } from 'react-native-svg';
 import X from 'lucide-react-native/dist/esm/icons/x';
 import { theme } from '@/constants/theme';
 import { ZK30_COPY as Z, ZK30_GRID as G, ZK30_LOOK as L } from '@/constants/zk30Copy';
+import { useEscape } from '@/hooks/useEscape';
 import { useTheme } from '@/lib/theme';
 import { outlineOf } from '@/lib/stateOutline';
 import { countVisitEvent } from '@/lib/visitCount';
@@ -29,6 +30,7 @@ export function Zk30Stamp({ state, from }: { /** the first of the chosen states 
 
 export function Zk30Explainer({ state, from, onClose }: { state: string | null; from: string; onClose: () => void }) {
   const land = outlineOf(state), height = G.rows * G.height + (G.rows - 1) * G.gap;
+  useEscape(onClose);
   useEffect(() => { countVisitEvent('zk30_explainer_open', { from }); }, [from]);
   return (
     <Modal transparent visible animationType="none" onRequestClose={onClose}>

@@ -148,6 +148,9 @@ export default function MemberRecord({ capture = false, scope: startScope = 'all
   const scrollRef = useRef<ScrollView>(null), dayAt = useRef<number | null>(null), bodyAt = useRef(0), went = useRef('');
   /** A door that names a day: once its place is known, go there. */
   const goToDay = useCallback(() => { if (!view.day || dayAt.current == null || went.current === key) return; went.current = key; scrollRef.current?.scrollTo({ y: Math.max(0, bodyAt.current + dayAt.current - 56), animated: false }); }, [view.day, key]);
+  /** The same marks on the desktop table. The table's own place is known a moment after its rows'. */
+  const tableAt = useRef(0);
+  const askedRow = (date: string, i: number, hit: boolean): Partial<WideRow> => (date !== view.day || capture ? {} : { asked: hit ? 'match' : 'day', ...(i ? {} : { onY: y => requestAnimationFrame(() => { dayAt.current = tableAt.current + y; goToDay(); }) }) });
   const backBtn = (
     <TouchableOpacity onPress={back} style={s.backBtn} accessibilityRole="button" accessibilityLabel="Back"><ChevronLeft size={22} color={colors.text} /></TouchableOpacity>
   );
@@ -218,14 +221,14 @@ export default function MemberRecord({ capture = false, scope: startScope = 'all
           </View>
 
           {/* P6: one table at 1024 px and wider. The same rows: every match, and every day with none. */}
-          {wide ? <WideTable head={R.table} flex={[2, 1.3, 1.6, 1.4, 1, 1.2, 2.6, 1.2]} rows={days.flatMap((date): WideRow[] => { const g = byDay.get(date); return !g
-            ? [{ key: date, dim: true, cells: [dayLabel(date, today), '', '–', '', '', '', '', ''] }]
+          {wide ? <View onLayout={e => { tableAt.current = e.nativeEvent.layout.y; }}><WideTable head={R.table} flex={[2, 1.3, 1.6, 1.4, 1, 1.2, 2.6, 1.2]} rows={days.flatMap((date): WideRow[] => { const g = byDay.get(date); return !g
+            ? [{ key: date, dim: true, ...askedRow(date, 0, false), cells: [dayLabel(date, today), '', '–', '', '', '', '', ''] }]
             : g.rows.map((x, i) => {
               const straight = x.match_type === 'straight', shown = straight ? x.result_digits : x.posted_order;
-              return { key: `${date}-${i}`, onPress: () => openMatch(x), label: `${shown}, ${MATCH_WORDS[x.match_type].stamp}, ${streamName(x.jurisdiction)}`,
+              return { key: `${date}-${i}`, ...askedRow(date, i, asked(x)), onPress: () => openMatch(x), label: `${shown}, ${MATCH_WORDS[x.match_type].stamp}, ${streamName(x.jurisdiction)}`,
                 cells: [i === 0 ? dayLabel(date, today) : '', <Text key="n" style={s.hitCombo}>{shown}</Text>, <MatchPill key="m" type={x.match_type} size={10} />,
                   SCOPE_LABEL[x.scope] ?? x.scope, x.rank ? C.posted[x.rank - 1] : '', x.result_digits, streamName(x.jurisdiction), C.session[x.session]] };
-            }); })} /> : null}
+            }); })} /></View> : null}
           {(wide ? [] : days).map(date => { const g = byDay.get(date); return !g ? (
             // 1.4: a day with no match is listed too, one dim line.
             <View key={date} {...mark({ trDay: date })} onLayout={date === view.day ? e => { dayAt.current = e.nativeEvent.layout.y; goToDay(); } : undefined} style={s.noMatchRow}><Text style={s.noMatchDate}>{dayLabel(date, today)}</Text><Text accessibilityLabel={R.noMatch} style={s.noMatchText}>–</Text></View>

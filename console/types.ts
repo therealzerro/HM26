@@ -6,7 +6,7 @@ export interface Roster { on_roster: number; signed_in: number; not_yet: number;
 /** The two emails sent only by the operator's press: R1 roster not in the app, R2 asked for a link and never signed in. */
 export type PressKind = 'R1' | 'R2';
 /** One stored reel. `video` null = its file is no longer in storage (a newer day replaced it). */
-export interface Reel { id: string; kind: string; date: string; seconds: number | null; status: 'ready' | 'posted' | 'archived'; posted_at: string | null; target: string | null; caption: string; caption_pro: string | null; video: string | null;
+export interface Reel { id: string; kind: string; date: string; seconds: number | null; status: 'ready' | 'posted' | 'archived'; posted_at: string | null; target: string | null; caption: string; caption_pro: string | null; video: string | null; /** the stored file's size; missing until 2026_12_19_groups_and_week.sql */ bytes?: number | null;
   /** ROUTES-1: one caption per place, when the reel is posted to more than one; the first is `caption`. Missing until its migration is applied. */ places?: PlaceCaption[] | null }
 export interface PlaceCaption { room: string; text: string; title?: string }
 /** The newest assembly run. `missing` = the lanes today does not have; `minutes` = how long the last whole run took. */
@@ -20,13 +20,19 @@ export type MiddayWhy = 'made' | 'results' | 'partial' | 'evening' | 'none';
 export interface WorkflowRun { id: string; day: string; pressed_at: string; ended_at: string | null; step: number; busy: boolean; lines: { ok: boolean; line: string }[]; state: 'going' | 'done' | 'failed' | 'stopped' }
 export interface Workflow { boards: number; reels: boolean; reel_run: boolean; run: WorkflowRun | null }
 /** One framed daily brief. `url` works for two hours. */
-export interface Brief { tier: 'pro' | 'free'; made_at: string; url: string }
+export interface Brief { tier: 'pro' | 'free'; made_at: string; url: string; /** missing until 2026_12_19_groups_and_week.sql */ bytes?: number | null }
 /** CONTENT-LEDGER-1 C: what the posts brought, by the stored first source. `tag` '' = none stored. Counts only. */
 export interface ContentData {
   from: string; to: string; roster_at: string | null;
   posts: { kind: string; day: string; posted_at: string | null; target: string | null }[];
   tags: { day: string; tag: string; signups: number; accounts: number; weeks: number }[];
   paying: { day: string; n: number; usd: number; unknown: number; sale?: number }[];
+}
+/** CONTENT-LEDGER-1 D: what is stored about each step of one week. Counts only. `site` is GitHub's own count; null = GitHub was not read. */
+export interface WeekData {
+  from: string; to: string; today: string; site: number | null;
+  imports: { all: number; console: number }; workflow: { all: number; console: number }; runs: { day: number; midday: number; minutes: number | null };
+  reels: { made: number; midday: number }; pdfs: number; marks: { admin: number; console: number }; shared: number; posted: { kind: string; n: number }[];
 }
 export interface ReelDay { day: string; days: string[]; pdf: string | null; briefs?: Brief[]; reels: Reel[] }
 export interface RosterRow { email: string; date: string; name: string }
@@ -172,6 +178,8 @@ export interface ConsoleApi {
   /** CONSOLE-REELS-1 A. null day = today. Null answer = its migration is not applied. */
   reels(day: string | null): Promise<ReelDay | null>;
   content(to: string | null, days: number): Promise<ContentData | null>;
+  /** Part D. Null = its database step is not applied. */
+  week(from: string, to: string): Promise<WeekData | null>;
   reelPosted(id: string, on: boolean): Promise<Pick<Reel, 'status' | 'posted_at' | 'target'>>;
   /** Part B. Null = not set up yet. */
   reelRun(): Promise<ReelRun | null>;

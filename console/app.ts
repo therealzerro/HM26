@@ -7,7 +7,8 @@
 import { reelRank, RUN_STEPS } from '../constants/reelOrder';
 import { MIDDAY_RUNS_NEEDED, middayLeft, runLeft, runMinutes } from './reelEta';
 import { visitSteps } from './visits';
-import { CROSS, contentView, money } from './content';
+import { BASE_WEEK, CROSS, contentView, markedAt, money, weekSteps, type Room } from './content';
+import { allSaved, HOLD_MB, MB, place, sizeOf, toSave, total as weigh, type GroupId, type Part, type SaveFile } from './saveGroups';
 import { AREAS, areaOf, type Area, type Section } from './areas';
 import MARK from './mark.webp';
 import { BOT_CHECK_ELEMENT_ID, loadBotCheck } from '../lib/botCheck';
@@ -156,10 +157,29 @@ async function contentCard(api: ConsoleApi, host: HTMLElement, onClosed: () => v
       h('p', { class: 'fine' }, got.d.roster_at ? K.roster.replace('{at}', whole(got.d.roster_at)) : K.rosterNone),
       ...K.labels.map(l => h('p', { class: 'fine' }, l))),
     h('section', null, h('h2', null, K.hands), small([K.col.what, ''], [[K.minutes, CROSS.minutes.join(' to ')], [K.clicks, K.clicksAre.replace('{a}', n(Math.round(CROSS.usual * CROSS.clicks / 10) * 10)).replace('{b}', n(Math.round(CROSS.full * CROSS.clicks / 10) * 10))]])),
+    weekFold(api),
     h('details', { class: 'fold' }, h('summary', null, K.rooms), small(K.roomCol, v.rooms.map(r => [K.room[r.room], n(r.posts), n(r.signups), n(r.accounts), n(r.weeks)]))),
     h('details', { class: 'fold' }, h('summary', null, K.days), small(K.dayCol, v.days.map(d => [md(d.day), n(d.posts), n(d.signups), n(d.accounts), joined(d), money(d, K)]))),
     h('details', { class: 'fold' }, h('summary', null, K.posts), some.length ? small(K.postCol, some.map(post)) : h('p', { class: 'empty' }, K.postsNone),
       idle.length ? h('details', null, h('summary', null, K.more.replace('{n}', String(idle.length))), small(K.postCol, idle.map(post))) : null));
+}
+
+/** PART D: the baseline week. Read when it is opened and each time it is opened again; nothing is collected for it and no clock runs. */
+function weekFold(api: ConsoleApi): HTMLElement {
+  const K = C.content, W = K.week, { from, to } = BASE_WEEK, md = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'numeric', day: 'numeric' }).replace(',', '');
+  const box = h('div', { class: 'week' }), fold = h('details', { class: 'fold' }, h('summary', null, W.title.replace('{a}', md(from)).replace('{b}', md(to))), box); let asked = 0;
+  fold.addEventListener('toggle', () => { if (!fold.open) return; const mine = ++asked; box.replaceChildren(h('p', { class: 'fine' }, C.loading));
+    void Promise.all([api.week(from, to), api.content(to, 7)]).then(([w, d]) => {
+      if (mine !== asked) return; if (!w || !d) { box.replaceChildren(h('p', { class: 'empty' }, W.off)); return; }
+      const v = contentView(d), n = (x: number) => x.toLocaleString('en-US');
+      const fact = (a: string, b: string) => b && h('p', { class: 'fine' }, `${a}: ${b}`);
+      box.replaceChildren(h('p', { class: 'fine' }, w.today <= to ? W.sofar.replace('{at}', todayStamp(new Date().toISOString())).replace('{b}', md(to)) : W.whole),
+        h('h2', null, W.steps), h('p', { class: 'fine' }, W.stepsNote),
+        h('ol', { class: 'steps' }, ...weekSteps(w, W).map(s => h('li', { 'data-step': s.id }, h('b', null, W.step[s.id][0]), h('p', null, s.times), fact(W.whoIs, s.who), fact(W.minsIs, s.minutes), fact(W.machineQ, W.step[s.id][1])))),
+        h('h2', null, W.rooms), tight([...W.roomCol], v.rooms.map(r => [K.room[r.room], n(r.posts), r.posts ? n(markedAt(w, [r.room as Room])) : '', n(r.signups), n(r.accounts), n(r.weeks)]), C.list.none),
+        h('p', { class: 'fine' }, W.roomNote), h('p', { class: 'fine' }, W.money.replace('{n}', n(v.now.n)).replace('{usd}', money(v.now, K))), h('p', { class: 'fine' }, W.read.replace('{at}', clock())));
+    }, () => { if (mine === asked) box.replaceChildren(h('p', { class: 'said', role: 'alert' }, C.failed)); }); });
+  return fold;
 }
 
 /** Growth opens on it: the card first, the counts under it. Each loads by itself, so the card never waits. */
@@ -238,7 +258,7 @@ async function visitsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
 
 /** CONSOLE-REELS-1 part A: the reels made on one day. Plays and downloads the stored file, copies the caption as stored, marks it posted. It posts nothing. */
 async function reelsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
-  const R = C.reels;
+  const R = C.reels; shelf.clear();
   const draw = async (day: string | null): Promise<void> => {
     const got = await load(() => api.reels(day).then(d => ({ d })), host, onClosed); if (!got) return;
     const d = got.d;
@@ -257,19 +277,22 @@ async function reelsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
       }
       list.hidden = !grid.children.length; tally();
     };
-    const pdf = h('div', null), briefs = h('section', null);
+    const pdf = h('div', null), briefs = h('section', null), groups = phone() ? saveGroups(api) : null;
+    const offer = () => groups?.take([...(d.briefs ?? []).map(b => briefFile(b, d.day)), ...d.reels.flatMap(r => reelFile(api, r) ?? [])]);
+    let drawn = -1;   // a brief card that is being saved is not drawn again because a reel or the PDF arrived
     const extras = () => { pdf.replaceChildren(...(d.pdf ? [h('p', null, h('a', { class: 'out', href: api.reelFile(d.pdf), target: '_blank', rel: 'noopener noreferrer' }, R.pdf))] : []));
-      briefs.hidden = !d.briefs; if (d.briefs) briefs.replaceChildren(h('h2', null, R.briefs), d.briefs.length ? h('div', { class: 'briefs' }, ...d.briefs.map(b => briefCard(api, b, d.day))) : h('p', { class: 'empty' }, R.briefNone)); };
+      briefs.hidden = !d.briefs; if (d.briefs && d.briefs.length !== drawn) { drawn = d.briefs.length; briefs.replaceChildren(h('h2', null, R.briefs), d.briefs.length ? h('div', { class: 'briefs' }, ...d.briefs.map(b => briefCard(api, b, d.day))) : h('p', { class: 'empty' }, R.briefNone)); } };
     /** A run stores each reel as it finishes; this shows it. False = the page could not be read, so the next look tries again. */
     const grew = async (): Promise<boolean> => {
       const n = await api.reels(d.day).catch(() => null); if (!n) return false;
       for (const r of n.reels) if (!d.reels.some(x => x.id === r.id)) d.reels.push(r);
       const more = n.pdf !== d.pdf || (n.briefs?.length ?? 0) !== (d.briefs?.length ?? 0); d.pdf = n.pdf; if (more) { d.briefs = n.briefs; extras(); }
-      fill(); return true;
+      fill(); offer(); return true;
     };
     fill(); extras();
     const run = h('section', null); void reelRunCard(api, run, grew);
-    host.replaceChildren(run, h('section', null, h('h2', null, R.title), h('p', { class: 'fine' }, R.help), phone() && h('p', { class: 'fine' }, R.saveHelp), h('form', { class: 'find' }, pick.el), total, pdf), briefs, list);
+    host.replaceChildren(run, h('section', null, h('h2', null, R.title), h('p', { class: 'fine' }, R.help), phone() && h('p', { class: 'fine' }, R.saveHelp), h('form', { class: 'find' }, pick.el), total, pdf), ...(groups ? [groups.box] : []), briefs, list);
+    offer();
   };
   await draw(null);
 }
@@ -327,32 +350,80 @@ async function reelRunCard(api: ConsoleApi, box: HTMLElement, grew: () => Promis
 /** A phone that can hand a file to its own share sheet, whose "Save Video" / "Save Image" is the only way a web page reaches the camera roll. */
 const phone = (): boolean => { try { return matchMedia('(pointer:coarse)').matches && navigator.canShare({ files: [new File(['x'], 'x.mp4', { type: 'video/mp4' })] }); } catch { return false; } };
 const savedFiles = new Set<string>();   // marked until the page is loaded again
+/** The files that wait for a group's tap, by id (saveGroups.ts says how much). A single button whose file waits here uses it. */
+const shelf = new Map<string, File>();
+/** Every save button on the page, so a file saved by one is marked on the other. */
+const marks = new Map<HTMLElement, () => void>();
+const savedNow = (ids: readonly string[]) => { for (const i of ids) { savedFiles.add(i); shelf.delete(i); } for (const [el, rest] of marks) if (el.isConnected) rest(); else marks.delete(el); };
+const reelFile = (api: ConsoleApi, r: Reel): SaveFile | null => (r.video ? { id: r.video, kind: r.kind, src: api.reelFile(r.video), name: r.video.split('/').pop()!, type: 'video/mp4', bytes: r.bytes ?? null } : null);
+const briefFile = (b: Brief, day: string): SaveFile => ({ id: `brief|${b.tier}|${b.made_at}`, kind: `brief_${b.tier}`, src: b.url, name: `hitmaster-${b.tier}-brief-${day}.png`, type: 'image/png', bytes: b.bytes ?? null });
+/**
+ * SAVE-GROUP-1: one button a group, one share sheet a tap (phones only). The files load by themselves from the top, because a sheet opens only straight
+ * after a tap. Nothing here sends an email: only Copy caption on the All-Day Free reel does (the operator, 12/19 3:45 AM).
+ */
+function saveGroups(api: ConsoleApi): { box: HTMLElement; take: (files: SaveFile[]) => void } {
+  const R = C.reels, G = R.group, parts: Part[] = [], list = h('div', { class: 'groups' }), box = h('section', { class: 'save-groups' }, h('h2', null, G.title), h('p', { class: 'fine' }, G.help), list);
+  interface Row { el: HTMLElement; b: HTMLButtonElement; now: HTMLElement; what: HTMLElement; said: HTMLElement; state: '' | 'loading' | 'asked' | 'tap' | 'missed'; open: boolean }
+  const rows = new Map<Part, Row>(), coming = new Map<string, Promise<File>>();
+  const get = (f: SaveFile): Promise<File> => { const has = shelf.get(f.id); if (has) return Promise.resolve(has);
+    let c = coming.get(f.id); if (!c) coming.set(f.id, c = api.fileAt(f.src).then(b => { const file = new File([b], f.name, { type: f.type }); if (box.isConnected) shelf.set(f.id, file); return file; }).finally(() => coming.delete(f.id))); return c; };
+  const ready = (p: Part) => toSave(p, savedFiles).every(f => shelf.has(f.id)), held = () => parts.flatMap(p => p.files).filter(f => shelf.has(f.id)).reduce((n, f) => n + sizeOf(f), 0);
+  const word = (p: Part) => { const same = parts.filter(x => x.group === p.group); return G.name[p.group as GroupId] + (same.length > 1 ? G.of.replace('{i}', String(same.indexOf(p) + 1)).replace('{n}', String(same.length)) : ''); };
+  const title = (f: SaveFile) => (f.kind.startsWith('brief_') ? R.brief[f.kind.slice(6) as 'pro' | 'free'] : R.kind[f.kind] ?? f.kind);
+  const paint = (p: Part) => { const r = rows.get(p)!; if (r.open) return; const done = allSaved(p, savedFiles), files = toSave(p, savedFiles);   // an open sheet is left as it is
+    r.b.textContent = (r.state === 'asked' ? G.get : r.state === 'tap' && !done ? G.tap : done ? G.saved : G.save).replace('{g}', word(p)); r.b.classList.toggle('saved', done);
+    r.now.textContent = done ? '' : ready(p) ? G.ready : r.state === 'missed' ? G.missed : r.state ? G.comes : G.waits; r.now.classList.toggle('is-ready', !done && ready(p));
+    r.what.textContent = files.map(title).join(', ') + (files.every(f => f.bytes !== null) ? ` · ${G.mb.replace('{n}', String(Math.max(1, Math.round(weigh(files) / MB))))}` : ''); };
+  const all = () => parts.forEach(paint);
+  const load = async (p: Part, as: Row['state']): Promise<boolean> => { const r = rows.get(p)!; r.state = as; paint(p);
+    try { for (const f of toSave(p, savedFiles)) { await get(f); if (!box.isConnected) return false; } r.state = ''; return true; } catch { r.state = 'missed'; return false; } finally { paint(p); } };
+  let going = false;
+  /** From the top: the next group that is neither saved nor ready, while there is room. One file at a time. */
+  const pump = async () => { if (going) return; going = true;
+    try { for (;;) { const p = parts.find(x => !allSaved(x, savedFiles) && !ready(x) && !rows.get(x)!.state); if (!p || !box.isConnected) break;
+      const more = toSave(p, savedFiles).filter(f => !shelf.has(f.id)); if (held() > 0 && held() + weigh(more) > HOLD_MB * MB) break; await load(p, 'loading'); } } finally { going = false; } };
+  const tap = (p: Part) => { const r = rows.get(p)!; if (r.open || r.state === 'asked') return; r.said.textContent = ''; const files = toSave(p, savedFiles);
+    if (files.every(f => shelf.has(f.id))) { void sheet(p, files); return; }
+    for (const x of [...parts].reverse()) if (x !== p && !rows.get(x)!.open && held() + weigh(files) > HOLD_MB * MB) for (const f of x.files) shelf.delete(f.id);   // room for the one he wants: the last in line goes first
+    void load(p, 'asked').then(ok => { if (ok) r.state = 'tap'; else r.said.textContent = R.saveNot; all(); }); };
+  const sheet = async (p: Part, files: SaveFile[]) => { const r = rows.get(p)!, them = files.map(f => shelf.get(f.id)!); let saved = false; r.open = true;
+    try { if (!navigator.canShare({ files: them })) r.said.textContent = G.no; else { await navigator.share({ files: them }); saved = true; r.said.textContent = files.length > 1 ? G.done[files[0].type].replace('{n}', String(files.length)) : R.savedLine[files[0].type]; } }
+    catch (e) { if ((e as Error).name === 'NotAllowedError') r.state = 'tap'; else r.said.textContent = R.saveShut; }
+    r.open = false; if (saved) { r.state = ''; savedNow(files.map(f => f.id)); } all(); void pump(); };
+  const take = (files: SaveFile[]) => {
+    place(parts, files);
+    parts.forEach((p, i) => { if (rows.has(p)) return;
+      const b = button('', () => tap(p)), now = h('span', { class: 'fine now', role: 'status' }), what = h('p', { class: 'fine' }), said = h('p', { class: 'said', role: 'status' }), el = h('div', { class: 'save-group', 'data-group': p.group }, b, now, what, said);
+      rows.set(p, { el, b, now, what, said, state: '', open: false }); marks.set(b, () => paint(p)); const next = parts.slice(i + 1).find(x => rows.has(x)); list.insertBefore(el, next ? rows.get(next)!.el : null); });
+    box.hidden = !parts.length; all(); void pump(); };
+  return { box, take };
+}
 const heldFiles: { drop(): void }[] = [];   // at most three files wait in memory
 /**
  * The one way to keep a file. A computer downloads it. A phone opens its share sheet. The sheet opens only straight after a tap, so the file is
  * fetched once its card has been in view for a moment; if it is still on its way at the tap, the button says when it is ready.
  */
-function saveControl(api: ConsoleApi, a: { src: string; download: string; name: string; type: string; card: () => HTMLElement; say: (line: string) => void }): HTMLElement {
+function saveControl(api: ConsoleApi, a: { id: string; src: string; download: string; name: string; type: string; card: () => HTMLElement; say: (line: string) => void }): HTMLElement {
   const R = C.reels, word = R.save[a.type]; if (!phone()) { const link = h('a', { class: 'btn', href: a.download, download: a.name }, R.download); return link; }
   let file: File | null = null, coming: Promise<File> | null = null;
   const get = () => (coming ??= api.fileAt(a.src).then(b => { file = new File([b], a.name, { type: a.type }); heldFiles.push({ drop: () => { file = null; coming = null; } }); if (heldFiles.length > 3) heldFiles.shift()!.drop(); return file; }, e => { coming = null; throw e; }));
-  const rest = () => { const done = savedFiles.has(a.src); b2.textContent = done ? R.saved : word; b2.classList.toggle('saved', done); };
+  const rest = () => { const done = savedFiles.has(a.id); b2.textContent = done ? R.saved : word; b2.classList.toggle('saved', done); };
   // The phone answers when its sheet is finished with, or says it was closed. It never says which choice was made, so the line does not claim more.
   const sheet = async (f: File) => {
-    try { await navigator.share({ files: [f] }); savedFiles.add(a.src); rest(); a.say(R.savedLine[a.type]); }
+    try { await navigator.share({ files: [f] }); savedNow([a.id]); rest(); a.say(R.savedLine[a.type]); }
     catch (e) { rest(); if ((e as Error).name === 'NotAllowedError') b2.textContent = R.saveReady; else a.say(R.saveShut); }
   };
-  const b2 = button(word, () => { a.say(''); if (file) { void sheet(file); return; } b2.textContent = R.saving; get().then(sheet, () => { rest(); a.say(R.saveNot); }); });
+  const b2 = button(word, () => { a.say(''); const has = file ?? shelf.get(a.id); if (has) { void sheet(has); return; } b2.textContent = R.saving; get().then(sheet, () => { rest(); a.say(R.saveNot); }); });
   let wait: ReturnType<typeof setTimeout> | undefined;
-  const seen = new IntersectionObserver(es => { clearTimeout(wait); if (es[es.length - 1].isIntersecting) wait = setTimeout(() => { void get().catch(() => undefined); }, 700); }, { threshold: 0.6 });
-  queueMicrotask(() => seen.observe(a.card()));
+  const seen = new IntersectionObserver(es => { clearTimeout(wait); if (es[es.length - 1].isIntersecting) wait = setTimeout(() => { if (!shelf.has(a.id)) void get().catch(() => undefined); }, 700); }, { threshold: 0.6 });
+  queueMicrotask(() => seen.observe(a.card())); rest(); marks.set(b2, rest);
   return b2;
 }
 function briefCard(api: ConsoleApi, b: Brief, day: string): HTMLElement {
   const R = C.reels, name = R.brief[b.tier], said = h('p', { class: 'said', role: 'status' }), pic: HTMLElement = h('img', { src: b.url, alt: name, loading: 'lazy' });
   pic.addEventListener('error', () => { pic.replaceWith(h('p', { class: 'nofilm fine' }, R.briefGone)); });
   const card: HTMLElement = h('article', { class: 'brief', 'data-tier': b.tier }, pic, h('h3', null, name), h('p', { class: 'fine' }, R.briefAt.replace('{at}', whole(b.made_at))),
-    saveControl(api, { src: b.url, download: `${b.url}&download=hitmaster-${b.tier}-brief-${day}.png`, name: `hitmaster-${b.tier}-brief-${day}.png`, type: 'image/png', card: () => card, say: l => { said.textContent = l; } }), said);
+    saveControl(api, { id: briefFile(b, day).id, src: b.url, download: `${b.url}&download=hitmaster-${b.tier}-brief-${day}.png`, name: `hitmaster-${b.tier}-brief-${day}.png`, type: 'image/png', card: () => card, say: l => { said.textContent = l; } }), said);
   return card;
 }
 /**
@@ -400,7 +471,7 @@ function reelCard(api: ConsoleApi, r: Reel, tally: () => void): HTMLElement {
   paint();
   const card: HTMLElement = h('article', { class: 'reel', 'data-kind': r.kind }, film, h('div', { class: 'reel-side' },
     h('h3', null, name), h('p', { class: 'fine' }, `${when(r.date + 'T12:00:00Z')}${r.seconds ? ` · ${Math.round(r.seconds)} s` : ''}`), state,
-    src && saveControl(api, { src, download: api.reelFile(r.video!, file!), name: file!, type: 'video/mp4', card: () => card, say: l => { said.textContent = l; } }),
+    src && saveControl(api, { id: r.video!, src, download: api.reelFile(r.video!, file!), name: file!, type: 'video/mp4', card: () => card, say: l => { said.textContent = l; } }),
     ...(spots ? spots.map(p => copy(R.copyAt.replace('{place}', to(p)), p.text)) : [copy(r.caption_pro !== null ? R.copyFree : R.copy, r.caption)]), r.caption_pro !== null && copy(R.copyPro, r.caption_pro), act, said, mailed), r.kind === 'allday_free' && r.status !== 'archived' && h('p', { class: 'fine wide' }, R.teaserHelp),
     h('details', null, h('summary', null, R.words), ...(spots ? spots.flatMap(p => [h('h4', null, to(p)), ...(p.title ? [h('p', { class: 'msg-body' }, p.title), copy(R.copyTitle, p.title)] : []), h('p', { class: 'msg-body' }, p.text)]) : [h('p', { class: 'msg-body' }, r.caption)]), r.caption_pro !== null && h('p', { class: 'msg-body' }, R.proRoom + ':\n' + r.caption_pro)));
   void teaser(api, r, mailSaid, mailed, false);
@@ -1082,6 +1153,7 @@ function shell(api: ConsoleApi, account: string, onSignOut: (everywhere: boolean
   const go = (k: string, arg?: NavArg) => {
     at = k as Section; paint();
     // A fresh panel each time, so a slow answer for one section can never land in another.
+    shelf.clear();   // leaving a section lets its waiting files go
     const next = h('main', null); body.replaceWith(next); body = next;
     window.scrollTo(0, 0);
     if (at === 'session') next.replaceChildren(session()); else void TABS[at](api, next, onClosed, nav, arg);

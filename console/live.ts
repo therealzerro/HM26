@@ -192,6 +192,7 @@ export function liveApi(s: () => Session | null, keep: (next: Session) => void):
     supportUndo: id => call('support_undo', { id }),
     reels: day => call('reels', { day }),
     content: (to, days) => call('content', { to, days }),
+    week: (from, to) => call('week', { from, to }),
     reelPosted: (id, on) => call('reel_posted', { id, on }),
     reelRun: () => call('reel_run'),
     reelRunStart: () => call('reel_run_start'),

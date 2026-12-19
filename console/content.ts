@@ -2,7 +2,7 @@
  * CONTENT-LEDGER-1 part C: the Content -> revenue card's sums. Pure: tested. The console takes nothing from the app, so the two letters of each
  * reel kind are written here again; a test holds them equal to lib/social/postLink.ts.
  */
-import type { ContentData } from './types';
+import type { ContentData, WeekData } from './types';
 
 export type Room = 'free_group' | 'pro_group' | 'public_page' | 'instagram' | 'youtube';
 export const KIND_CODES: Record<string, [kind: string, room: Room]> = {
@@ -72,3 +72,32 @@ export const money = (m: Money, words: { unknown: string; plus: string }): strin
   const known = m.n - m.unknown, usd = `$${m.usd.toFixed(2)}`;
   return !m.n ? '$0' : !m.unknown ? usd : !known ? words.unknown : words.plus.replace('{usd}', usd).replace('{n}', String(m.unknown));
 };
+
+/** PART D. The baseline week (the operator's word, 12/18): Sat 12/19 to Fri 12/25. The ruling on what to automate is read from it on 12/26. */
+export const BASE_WEEK = { from: '2026-12-19', to: '2026-12-25' } as const;
+export interface StepLine { id: string; times: string; who: string; minutes: string }
+/** Reels marked posted, by the places each is meant for. A mark does not say which of them he used. */
+export const markedAt = (w: WeekData, rooms: readonly Room[]): number => w.posted.reduce((n, p) => n + (placesOf(p.kind).some(r => rooms.includes(r)) ? p.n : 0), 0);
+/** Each step of Step 0 with what is stored about it. What is not stored says so; nothing is worked out from something else. */
+export function weekSteps(w: WeekData, W: { none: string; machine: string; n: Record<string, string>; who: Record<string, string>; mins: Record<string, string> }): StepLine[] {
+  const t = (k: string, n: number, m = 0) => W.n[n === 1 && W.n[k + '1'] ? k + '1' : k].replace('{n}', String(n)).replace('{m}', String(m));
+  const split = (all: number, mine: number) => (!all ? '' : mine >= all ? W.who.you : !mine ? W.who.admin : W.who.both.replace('{a}', String(mine)).replace('{b}', String(all - mine)));
+  const line = (id: string, times = W.none, who = W.none, minutes = W.none): StepLine => ({ id, times, who, minutes }), hand = W.who.hand;
+  const runs = w.runs.day, marks = w.marks.admin + w.marks.console;
+  return [
+    line('import', t('times', w.imports.all), split(w.imports.all, w.imports.console)),
+    line('workflow', t('times', w.workflow.all), split(w.workflow.all, w.workflow.console), W.mins.press),
+    line('site', w.site === null ? W.n.github : t('times', w.site), W.who.machine, W.machine),
+    line('run', t('runs', runs, w.reels.made), runs ? W.who.run : W.who.unknown, w.runs.minutes === null ? W.mins.press : W.mins.run.replace('{n}', String(w.runs.minutes))),
+    line('pdf', t('days', w.pdfs), W.who.machine, W.machine),
+    line('read', W.none, hand),
+    line('save', W.none, hand),
+    line('groups', t('marked', markedAt(w, ['free_group', 'pro_group'])), hand),
+    line('page', t('marked', markedAt(w, ['public_page'])), hand),
+    line('pinned', W.none, hand),
+    line('away', t('marked', markedAt(w, ['instagram', 'youtube'])), hand),
+    line('cross', w.shared ? t('shared', w.shared) : W.none, hand, W.mins.cross.replace('{a}', String(CROSS.minutes[0])).replace('{b}', String(CROSS.minutes[1]))),
+    line('log', t('times', marks), split(marks, w.marks.console)),
+    line('sameday', t('midday', w.reels.midday, w.runs.midday), w.runs.midday ? W.who.run : w.reels.midday ? W.who.unknown : ''),
+  ];
+}

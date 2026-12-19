@@ -209,6 +209,13 @@ section pre.msg-body{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300p
 .reel>details{grid-column:1/-1;margin:-4px 0 0}.reel summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--dim)}
 a.btn{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--raise);color:var(--ink);font-weight:700;text-decoration:none}
 
+/* SAVE-GROUP-1: the button, then its state and what it holds on one line. */
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+.save-groups .groups{margin-top:12px}.save-group{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:baseline;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.save-group>*{margin:0;text-wrap:balance}.save-group>button,.save-group>.said,.save-group .now:empty+p{grid-column:1/-1}.save-group .said:empty,.save-group .now:empty{display:none}.save-group .now.is-ready{color:var(--op);font-weight:700}
+/* PART D: one step a block, so nothing has to fit a narrow column. */
+.steps{margin:0 0 16px;padding-left:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 32px}.steps p{margin:0}.steps b{color:var(--ink)}.week h2{margin:16px 0 8px}.steps li::marker{color:var(--dim)}
+
 /* CONSOLE-3 B (Ledger 12/17 9:45 PM): an iPhone zooms the whole page when a field with text under 16 px takes focus.
    KEEP THIS BLOCK LAST: a later rule with a smaller size brings the zoom back (__tests__/consoleZoom.test.ts). */
 input,select,textarea,form.seek input,form.import textarea,form.import select,label.check input{font-size:16px}

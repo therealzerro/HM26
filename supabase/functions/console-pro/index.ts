@@ -86,6 +86,16 @@ async function publishes(): Promise<unknown> {
   }
 }
 
+/** CONTENT-LEDGER-1 D: how many site publishes GitHub itself has on record as good in a span. Null = not read. */
+async function sitePublishes(from: string, to: string): Promise<number | null> {
+  if (!GH_TOKEN) return null;
+  try {
+    const iso = (s: string) => new Date(s).toISOString().slice(0, 19) + 'Z';
+    const r = await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/${PUBLISH_RUNS.site}/runs?status=success&per_page=1&created=${iso(from)}..${iso(to)}`, { headers: { Authorization: 'Bearer ' + GH_TOKEN, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'console-pro-edge' } });
+    const n = r.ok ? (await r.json() as { total_count?: unknown }).total_count : null; return typeof n === 'number' ? n : null;
+  } catch { return null; }
+}
+
 const cors = (origin: string | null) => ({
   ...(CONSOLE_ORIGIN && origin === CONSOLE_ORIGIN ? { 'Access-Control-Allow-Origin': CONSOLE_ORIGIN, Vary: 'Origin' } : {}),
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
@@ -334,6 +344,7 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
   workflow: () => ['console_workflow', {}],   // DAILY-WORKFLOW-1: today's newest run and whether today's boards are stored
   workflow_start: b => (typeof b.again === 'boolean' ? ['console_workflow_start', { p_again: b.again }] : null),
   reel_posted: b => (typeof b.id === 'string' && /^[0-9a-f-]{36}$/.test(b.id) && typeof b.on === 'boolean' ? ['console_reel_posted', { p_id: b.id, p_on: b.on }] : null),
+  week: b => (typeof b.from === 'string' && typeof b.to === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.from) && /^\d{4}-\d{2}-\d{2}$/.test(b.to) ? ['console_week', { p_from: b.from, p_to: b.to }] : null),   // CONTENT-LEDGER-1 D
   content: b => ((b.to === null || (typeof b.to === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.to))) && Number.isInteger(b.days) ? ['console_content', { p_to: b.to, p_days: PAYING_DAYS }] : null),   // CONTENT-LEDGER-1 C: counts only
   plays: () => ['console_plays', {}],   // WEB-2 section 4: plays logged and matched per day; no member detail
   invites: () => ['console_invites', {}],   // CTA-2 item 9: counts only
@@ -450,7 +461,7 @@ Deno.serve(async (req: Request) => {
   if (!res.ok) {
     const said = (() => { try { return JSON.parse(text) as { code?: string; message?: string }; } catch { return {}; } })();
     // The funnel and the link count are later migrations: until each is applied the MEMBERS tab still opens, and says it is not counted yet.
-    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'content' || body!.action === 'reels' || body!.action === 'reel_run' || body!.action === 'workflow' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week' || body!.action === 'today_more' || body!.action === 'import_more' || body!.action === 'import_preview_log')) return json(200, null);
+    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'content' || body!.action === 'week' || body!.action === 'reels' || body!.action === 'reel_run' || body!.action === 'workflow' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week' || body!.action === 'today_more' || body!.action === 'import_more' || body!.action === 'import_preview_log')) return json(200, null);
     if (said.code === '42501') { console.warn(`[console-pro] ${user.id}: not an operator (${body!.action})`); return json(403, { error: 'closed' }); }
     console.error(`[console-pro] ${user.id}: ${body!.action} refused (${res.status})`);
     // P0001 = a rule the function states in plain words ("A reason is required."): safe to show the operator.
@@ -470,6 +481,7 @@ Deno.serve(async (req: Request) => {
     if (d?.going && await settleReels()) { const again = await rpc('console_reel_run', { p_operator: user.id }); if (again.ok) d = again.data as typeof d; }
     return json(200, d && { ...d, gate: !!GH_TOKEN && runKeyOk(Deno.env.get('REEL_RUN_KEY')) });
   }
+  if (body!.action === 'week') { const d = JSON.parse(text) as { from_at: string; to_at: string }; const { from_at, to_at, ...w } = d; return json(200, { ...w, site: await sitePublishes(from_at, to_at) }); }
   if (body!.action === 'content') { const d = JSON.parse(text) as { paying: Joined[] }; return json(200, { ...d, paying: payingDays(d.paying) }); }
   // TODAY: the database part passed the operator check above; only now is GitHub read.
   if (body!.action === 'today') return json(200, { ...JSON.parse(text), publishes: await publishes() });

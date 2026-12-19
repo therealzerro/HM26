@@ -149,7 +149,7 @@ describe('copy and look', () => {
   it('the open number is "posted 1st": never top, best or first choice; nothing says a covered number is likelier', () => {
     for (const p of r.pages.filter(x => ['/', '/today/', '/free/', '/florida/', '/record/'].includes(x.path))) {
       const t = text(p.html);
-      expect([p.path, /\btop\b|\bbest\b|first choice|strongest|likelier|more likely to (hit|match)|so close|only \d+ left|hurry|countdown/i.test(t.split('more likely to draw than any other').join('').replace(/six of the top scores/gi, '')  /* WELCOME-2: the engine's scores, Ledger's words; never said of a number */.split('It does not make any number likelier to draw.').join('')  /* Ledger 12/16 11:02 PM A4: the ruled plain line, a denial */)]).toEqual([p.path, false]);
+      expect([p.path, /\btop\b|\bbest\b|first choice|strongest|likelier|more likely to (hit|match)|so close|only \d+ left|hurry|countdown/i.test(t.split('more likely to draw than any other').join('').replace(/six of the top scores/gi, '')  /* WELCOME-2: the engine's scores, Ledger's words; never said of a number */.split('It does not make any number likelier to draw.').join('').split("Yesterday's best of three boards.").join('')  /* BEST-BOARD-1, Ledger's words: a graded board, after its draws */  /* Ledger 12/16 11:02 PM A4: the ruled plain line, a denial */)]).toEqual([p.path, false]);
       if (p.path !== '/record/') expect(p.html).toContain('Number posted 1st');
     }
   });
@@ -197,7 +197,7 @@ describe('copy and look', () => {
   });
   it('header and footer band on every page', () => {
     for (const p of r.pages) {
-      expect(p.html).toContain('<span class="w">HitMaster ZK6<small class="mono">On the record since Apr 9, 2026</small></span>');
+      expect(p.html).toContain('<span class="w">HitMaster ZK6<small class="mono">On the record</small></span>');
       expect(p.html).toMatch(/<p class="ft"><svg class="bo" aria-hidden="true"[^>]*><use href="#bo"\/><\/svg>Six signals a day\. Every match and every miss on the record\.<\/p>/);
     }
   });

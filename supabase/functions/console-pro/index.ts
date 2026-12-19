@@ -26,6 +26,7 @@
  *          · people { q, filter, page } · member_signout · member_block { on } · member_pro_give { until, kind } (CONSOLE-2 part A) · member_test { on } (MEMBERS-VIEW-1)
  *          · reels { day } · reel_posted { id, on } (CONSOLE-REELS-1 A: the reels made on a day; marks one posted with the time, or takes that back)
  *          · reel_midday_start (REEL-MIDDAY-1: the same press for today's same-day Midday match reel alone; the database says whether it can be made)
+ *          · workflow · workflow_start { again } · workflow_step { id, step } (DAILY-WORKFLOW-1: Admin's Daily Workflow, one step a call, _shared/dailyWorkflow.ts)
  *          · reel_run · reel_run_start (part B: one press starts reels-assemble.yml on GitHub; the database refuses a second run and a day already made)
  *          · member_link · member_email { next } · member_erase { email } · unfinished_erase { count, confirm }: their own handler, because each
  *            also asks the sign-in or the storage service. The two deletes need an authenticator code typed in the last two minutes.
@@ -37,6 +38,9 @@ import { ADJUST, PAYMENTS_LIVE, testProvider } from '../_shared/payments.ts';
 import { PAYING_DAYS, payingDays, type Joined } from '../_shared/proPrice.ts';
 import { urlRefusal, wordsRefusal } from '../_shared/wherePlay.ts';
 import { APP_ADDRESS, IMPORT_PROOF_DAYS, SWITCHES, TYPE_ON, TYPE_OPEN, launchChecks, type SwitchKey } from '../_shared/switches.ts';
+import { runStep, type Calls } from '../_shared/dailyWorkflow.ts';
+import { runKeyOk } from '../_shared/reelGate.ts';
+import { settle, type Machine, type OpenRun } from '../_shared/reelSettle.ts';
 import { CONFLICT_REASONS, guardResults, keyOnly, type ResultRow } from '../_shared/resultGuard.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
@@ -327,6 +331,8 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
   // CONSOLE-REELS-1 A: one day's reels as stored, and posted or not. The captions and file names are never logged.
   reels: b => (b.day === null || (typeof b.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.day)) ? ['console_reels', { p_day: b.day }] : null),
   reel_run: () => ['console_reel_run', {}],   // part B: the newest assembly run and what today is missing
+  workflow: () => ['console_workflow', {}],   // DAILY-WORKFLOW-1: today's newest run and whether today's boards are stored
+  workflow_start: b => (typeof b.again === 'boolean' ? ['console_workflow_start', { p_again: b.again }] : null),
   reel_posted: b => (typeof b.id === 'string' && /^[0-9a-f-]{36}$/.test(b.id) && typeof b.on === 'boolean' ? ['console_reel_posted', { p_id: b.id, p_on: b.on }] : null),
   content: b => ((b.to === null || (typeof b.to === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.to))) && Number.isInteger(b.days) ? ['console_content', { p_to: b.to, p_days: PAYING_DAYS }] : null),   // CONTENT-LEDGER-1 C: counts only
   plays: () => ['console_plays', {}],   // WEB-2 section 4: plays logged and matched per day; no member detail
@@ -341,10 +347,43 @@ const briefAddress = async (path: string): Promise<string | null> => {
   const s = r?.ok ? await r.json().catch(() => null) as { signedURL?: string } | null : null;
   return s?.signedURL ? `${SUPABASE_URL}/storage/v1${s.signedURL}` : null;
 };
+const github = (path: string, method = 'GET') => fetch(`https://api.github.com/repos/${GH_REPO}/actions/${path}`, { method, signal: AbortSignal.timeout(10_000),
+  headers: { Authorization: 'Bearer ' + GH_TOKEN, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'console-pro-edge' } });
+/** A run whose machine is gone, or never began, lets the button go (_shared/reelSettle.ts). True = it was closed now. Called only after the operator check has passed. */
+async function settleReels(): Promise<boolean> {
+  try {
+    const open = await rpc('reel_run_open', {}); if (!open.ok || typeof open.data !== 'string' || !GH_TOKEN) return false;
+    const row = await fetch(`${SUPABASE_URL}/rest/v1/reel_runs?id=eq.${open.data}&select=pressed_at,began_at`, { headers: { apikey: SERVICE_KEY, Authorization: 'Bearer ' + SERVICE_KEY } });
+    const run = row.ok ? (await row.json() as OpenRun[])[0] : null; if (!run) return false;
+    const seen = await github('workflows/reels-assemble.yml/runs?event=workflow_dispatch&per_page=20').catch(() => null);
+    const act = settle(run, seen?.ok ? ((await seen.json()) as { workflow_runs?: Machine[] }).workflow_runs ?? null : null, Date.now(), runKeyOk(Deno.env.get('REEL_RUN_KEY')));
+    if (act.do === 'cancel') { await Promise.all(act.ids.map(id => github(`runs/${id}/cancel`, 'POST').catch(() => null))); return false; }
+    if (act.do === 'keep') return false;
+    const shut = await rpc('reel_run_give_up', { p_id: open.data, p_stage: act.stage, p_unbegun: act.unbegun });
+    return shut.ok && shut.data === true;
+  } catch { return false; }
+}
+/** DAILY-WORKFLOW-1. The database checks the operator and hands out the step; the step calls the functions Admin calls; its one-line answer is kept. */
+async function workflowStep(operator: string, b: Record<string, unknown>, json: (s: number, p: unknown) => Response): Promise<Response> {
+  if (typeof b.id !== 'string' || !/^[0-9a-f-]{36}$/.test(b.id) || !Number.isInteger(b.step)) return json(400, { error: 'bad request' });
+  const step = b.step as number, mine = await rpc('console_workflow_step', { p_operator: operator, p_id: b.id, p_step: step });
+  if (!mine.ok) return mine.code === 'P0001' ? json(422, { error: mine.message }) : mine.code === '42501' ? json(403, { error: 'closed' }) : json(500, { error: 'try again' });
+  const own = { apikey: SERVICE_KEY, Authorization: 'Bearer ' + SERVICE_KEY, 'Content-Type': 'application/json' };
+  const answer = async (r: Response) => ({ ok: r.ok, status: r.status, body: await r.json().catch(() => null) });
+  const calls: Calls = {
+    fn: async (name, body) => answer(await fetch(`${SUPABASE_URL}/functions/v1/${name}`, { method: 'POST', headers: own, body: JSON.stringify(body), signal: AbortSignal.timeout(130_000) })),
+    rest: async path => answer(await fetch(`${SUPABASE_URL}${path}`, { headers: own, signal: AbortSignal.timeout(30_000) })),
+  };
+  const got = await runStep(step, (mine.data as { day: string }).day, calls).catch(() => ({ ok: false, stop: true, line: 'This step broke off.' }));
+  console.log(`[console-pro] ${operator}: workflow_step ${step} ${got.ok ? 'ok' : 'failed'}`);
+  const done = await rpc('workflow_step_done', { p_id: b.id, p_step: step, p_ok: got.ok, p_stop: got.stop, p_line: got.line });
+  return done.ok ? json(200, done.data) : json(500, { error: 'try again' });
+}
 async function startReels(operator: string, json: (status: number, payload: unknown) => Response, start: 'console_reel_run_start' | 'console_reel_midday_start' = 'console_reel_run_start'): Promise<Response> {
   const own = { apikey: SERVICE_KEY, Authorization: 'Bearer ' + SERVICE_KEY, 'Content-Type': 'application/json' };
   const rpc = (name: string, args: unknown) => fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, { method: 'POST', headers: own, body: JSON.stringify(args) });
   if (!GH_TOKEN) return json(422, { error: 'The GitHub key is not set. Nothing was started.' });
+  if (!runKeyOk(Deno.env.get('REEL_RUN_KEY'))) return json(422, { error: 'The run key is not set up in Supabase. Nothing was started.' });
   const r = await rpc(start, { p_operator: operator });
   const run = await r.json().catch(() => null) as { id?: string; lanes?: string[]; code?: string; message?: string } | null;
   if (!r.ok || !run?.id) return run?.code === 'P0001' ? json(422, { error: run.message }) : json(r.status === 403 || run?.code === '42501' ? 403 : 502, { error: 'not started' });
@@ -392,6 +431,7 @@ Deno.serve(async (req: Request) => {
   // CONSOLE-2 part A: these four also ask the sign-in or the storage service.
   if (body?.action === 'member_link' || body?.action === 'member_email' || body?.action === 'member_erase' || body?.action === 'unfinished_erase') return await memberAct(user.id, body, claims, json);
 
+  if (body?.action === 'workflow_step') return await workflowStep(user.id, body, json);
   if (body?.action === 'reel_run_start') return await startReels(user.id, json);
   if (body?.action === 'reel_midday_start') return await startReels(user.id, json, 'console_reel_midday_start');
 
@@ -410,7 +450,7 @@ Deno.serve(async (req: Request) => {
   if (!res.ok) {
     const said = (() => { try { return JSON.parse(text) as { code?: string; message?: string }; } catch { return {}; } })();
     // The funnel and the link count are later migrations: until each is applied the MEMBERS tab still opens, and says it is not counted yet.
-    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'content' || body!.action === 'reels' || body!.action === 'reel_run' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week' || body!.action === 'today_more' || body!.action === 'import_more' || body!.action === 'import_preview_log')) return json(200, null);
+    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'content' || body!.action === 'reels' || body!.action === 'reel_run' || body!.action === 'workflow' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week' || body!.action === 'today_more' || body!.action === 'import_more' || body!.action === 'import_preview_log')) return json(200, null);
     if (said.code === '42501') { console.warn(`[console-pro] ${user.id}: not an operator (${body!.action})`); return json(403, { error: 'closed' }); }
     console.error(`[console-pro] ${user.id}: ${body!.action} refused (${res.status})`);
     // P0001 = a rule the function states in plain words ("A reason is required."): safe to show the operator.
@@ -423,6 +463,12 @@ Deno.serve(async (req: Request) => {
   if (body!.action === 'reels') {
     const d = JSON.parse(text) as { briefs?: { path: string }[] } | null;
     if (d?.briefs?.length) return json(200, { ...d, briefs: (await Promise.all(d.briefs.map(async ({ path, ...b }) => ({ ...b, url: await briefAddress(path) })))).filter(b => b.url) });
+  }
+  // The operator check passed above. A run with nothing behind it is closed first, then read again, so "Check again" shows what is true now.
+  if (body!.action === 'reel_run') {
+    let d = JSON.parse(text) as { going?: string | null } | null;
+    if (d?.going && await settleReels()) { const again = await rpc('console_reel_run', { p_operator: user.id }); if (again.ok) d = again.data as typeof d; }
+    return json(200, d && { ...d, gate: !!GH_TOKEN && runKeyOk(Deno.env.get('REEL_RUN_KEY')) });
   }
   if (body!.action === 'content') { const d = JSON.parse(text) as { paying: Joined[] }; return json(200, { ...d, paying: payingDays(d.paying) }); }
   // TODAY: the database part passed the operator check above; only now is GitHub read.

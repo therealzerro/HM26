@@ -56,7 +56,7 @@ describe('Contact support', () => {
 describe('Email: see-only, change by request (the ruled fallback)', () => {
   it('shows the email; Change email opens the request with its own topic and the Pro line', () => {
     const a = read('components/member/MemberAccount.tsx');
-    expect(a).toContain('{PC.emailLabel}: {session.email}');
+    expect(a).toContain('testID="profile-email"'); expect(a).toContain('{session.email ?? L.profile}');   // WEBAPP-UI-3 item 3: the email stands in the profile row itself
     expect(a).toContain("setSupport({ topic: 'email_change', body: PC.changeEmailStart })");
     expect(PROFILE_COPY.changeEmailNote).toContain('your Pro through Facebook stays on this account');
     expect(read('lib/memberProfile.ts')).not.toMatch(/auth\/v1\/user['`][^)]*PUT|method: 'PUT'/);   // no email change call from the app

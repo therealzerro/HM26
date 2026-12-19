@@ -232,7 +232,7 @@ function fmtET(d: Date): string {
     //   4. HIT DETECTION has graded today's midday board (result_at on the
     //      slate's adaptive_tracking rows — it stamps every row, not just
     //      the matches);
-    //   5. the covered board was actually POSTED (midday_free.posted_at);
+    //   5. both boards have a time: their posts', or when they were set (REEL-MIDDAY-1);
     //   6. ≥1 midday match — an honest zero is an honest abort.
     const ALLOW_PARTIAL = process.argv.includes('--allow-partial');
     const ALLOW_LATE = process.argv.includes('--allow-late');
@@ -286,8 +286,8 @@ function fmtET(d: Date): string {
     // cannot drift. Only the abort wording lives here.
     const sp = await fetchSamedayProvenance(get, dateISO);
     if (!sp.ok) {
-      if (sp.why === 'not-posted') {
-        console.error(`ABORT (precondition 5): ${sp.kind} for ${dateISO} has no posted_at (${sp.status ? `status ${sp.status}` : 'no row'}) — that board was never flipped POSTED in Admin → Reels, so there is no gap to prove (MKT-69: BOTH morning boards must be posted). No reel.`);
+      if (sp.why === 'no-board') {
+        console.error(`ABORT (precondition 5): no stored ${sp.board} board for ${dateISO} to take its time from. No reel.`);
       } else if (sp.why === 'zero-matches') {
         console.error(`ABORT (precondition 6): today's Midday AND All-Day boards are graded and have ZERO midday-session matches for ${dateISO} — an honest zero; no gap to show. No reel.`);
       } else {
@@ -303,7 +303,7 @@ function fmtET(d: Date): string {
     prov = sp;
     const b = prov.boards;
     console.log(
-      `provenance: PUBLISHED ${fmtET(prov.publishedAt)} (midday_free ${fmtET(b.midday.postedAt)} · allday_free ${fmtET(b.allday.postedAt)}) · ` +
+      `provenance: ${prov.by === 'posted' ? 'PUBLISHED' : 'BOARDS SET'} ${fmtET(prov.publishedAt)} (midday_free ${fmtET(b.midday.postedAt)} · allday_free ${fmtET(b.allday.postedAt)}) · ` +
       `GRADED ${fmtET(prov.gradedAt)} · elapsed ${fmtGap(prov.gradedAt.getTime() - prov.publishedAt.getTime())} · ` +
       `${prov.matches} midday-session row(s) [midday ${b.midday.matches}/${b.midday.straights} straight · allday ${b.allday.matches}/${b.allday.straights} straight] · ` +
       `straight board: ${prov.straightBoard ?? 'none'}`,
@@ -541,7 +541,7 @@ function fmtET(d: Date): string {
       pub: fmtET(prov.publishedAt), grd: fmtET(prov.gradedAt),
       gap: fmtGap(prov.gradedAt.getTime() - prov.publishedAt.getTime()),
       // MKT-69: the count is BOTH boards' midday-session rows; sub-line says so.
-      n: String(prov.matches), sub: 'BOTH BOARDS PUBLISHED FIRST · GRADED AGAINST TODAY\'S MIDDAY DRAWS',
+      n: String(prov.matches), sub: `BOTH BOARDS ${prov.by === 'posted' ? 'PUBLISHED' : 'SET'} FIRST · GRADED AGAINST TODAY'S MIDDAY DRAWS`, first: prov.by === 'posted' ? 'PUBLISHED' : 'BOARDS SET',
     };
     const missing = await page.evaluate(`(() => {
       const leaves = Array.from(document.querySelectorAll('*'))
@@ -556,7 +556,7 @@ function fmtET(d: Date): string {
         if (!label || !v) { miss.push(labelText); return; }
         v.textContent = value; label.textContent = newLabel;
       };
-      setCell('MATCHES', ${JSON.stringify(vals.pub)}, 'PUBLISHED');
+      setCell('MATCHES', ${JSON.stringify(vals.pub)}, ${JSON.stringify(vals.first)});
       setCell('STRAIGHT', ${JSON.stringify(vals.grd)}, 'GRADED');
       setCell('ANY ORDER', ${JSON.stringify(vals.gap)}, 'ELAPSED');
       setCell('DAYS', ${JSON.stringify(vals.n)}, 'MIDDAY MATCHES');
@@ -569,7 +569,7 @@ function fmtET(d: Date): string {
       await browser.close();
       process.exit(1);
     }
-    console.log(`timestamp pair injected: PUBLISHED ${vals.pub} · GRADED ${vals.grd} · ELAPSED ${vals.gap} · ${vals.n} midday match(es).`);
+    console.log(`timestamp pair injected: ${vals.first} ${vals.pub} · GRADED ${vals.grd} · ELAPSED ${vals.gap} · ${vals.n} midday match(es).`);
   }
 
   const L = layout as {
@@ -745,10 +745,11 @@ function fmtET(d: Date): string {
     // the times are the provenance pair. Copy PROVISIONAL (content agent pass).
     // MKT-69: the Midday board's eyebrow carries ITS OWN post time (the
     // band's PUBLISHED is the later of the two boards).
+    const said = prov.by === 'posted' ? 'POSTED' : 'SET';   // never "posted" for a board he did not mark posted
     const pub = fmtET(prov.boards.midday.postedAt), grd = fmtET(prov.gradedAt);
     const covered: BoardLabels = {
-      eyebrow: `POSTED ${pub} · TODAY`,
-      sub: 'MIDDAY · SIX SIGNALS · COVERED, AS THE FREE ROOM SAW IT',
+      eyebrow: `${said} ${pub} · TODAY`,
+      sub: prov.by === 'posted' ? 'MIDDAY · SIX SIGNALS · COVERED, AS THE FREE ROOM SAW IT' : 'MIDDAY · SIX SIGNALS · COVERED UNTIL GRADED',
       foot: `GRADED ${grd} · SAME DAY`,
     };
     const graded: BoardLabels = {
@@ -764,8 +765,8 @@ function fmtET(d: Date): string {
     // the landed count in the default foot. Same renderer, same reserved
     // ribbon band (clear y 0-300). Copy PROVISIONAL (content agent pass).
     const alldayLabels: BoardLabels = {
-      eyebrow: `POSTED ${fmtET(prov.boards.allday.postedAt)} · GRADED ${grd}`,
-      sub: 'ALL-DAY · SIX SIGNALS · POSTED IN FULL TODAY',
+      eyebrow: `${said} ${fmtET(prov.boards.allday.postedAt)} · GRADED ${grd}`,
+      sub: prov.by === 'posted' ? 'ALL-DAY · SIX SIGNALS · POSTED IN FULL TODAY' : 'ALL-DAY · SIX SIGNALS · RANKED BEFORE THE DRAW',
     };
     const landedA = await renderSlateFrames(WORK, fname, midEnd, F_SLATE, dateISO, 'allday', false, alldayLabels);
     landedAllday = landedA;

@@ -6,7 +6,7 @@
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY } from '../constants/wherePlay';
 import { MAIL_NAMES } from '../supabase/functions/_shared/switches';
 import { SWITCHES, TYPE_ON, TYPE_OPEN } from '../supabase/functions/_shared/switches';   // sample only: the real text of each switch
-import { Refused, WHO, type RosterPerson, type WherePlayRow, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberPage, type MemberRow, type OrderRow, type MiddayWhy, type PeopleFilter, type Person, type ProKind, type Reel, type ReelRun, type SupportMessage } from './types';
+import { Refused, WHO, type RosterPerson, type WherePlayRow, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberPage, type MemberRow, type OrderRow, type MiddayWhy, type WorkflowRun, type PeopleFilter, type Person, type ProKind, type Reel, type ReelRun, type SupportMessage } from './types';
 
 const day = 86_400_000;
 const iso = (offsetDays: number, now: number) => new Date(now + offsetDays * day).toISOString();
@@ -59,7 +59,8 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     date: iso(kind.startsWith('verify') ? -1 : 0, now).slice(0, 10), seconds: 39.2, status: i < 2 ? 'posted' as const : 'ready' as const, posted_at: i < 2 ? iso(-0.1, now) : null, target: i < 2 ? 'sample' : null,
     caption: `Sample caption for ${kind}.\n\nSecond line.`, caption_pro: kind === 'verify' ? 'Sample Pro caption.' : null, video: kind === 'verify_public' ? null : `${kind}/sample.mp4` }));
   let run: ReelRun['run'] = null, midRun: ReelRun['run'] = null;
-  const at = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('midday');
+  let flow: WorkflowRun | null = null, looks = 0;
+  const word = (k: string) => (typeof location === 'undefined' ? null : new URLSearchParams(location.search).get(k)), at = word('midday');
   if (at === 'made') reels.unshift({ ...reels[0], id: '00000000-0000-4000-8000-0000000000aa', kind: 'verify_midday', status: 'ready', posted_at: null, target: null, caption: 'Sample Page caption.', caption_pro: null, places: [{ room: 'public_page', text: 'Sample Page caption.' }, { room: 'free_group', text: 'Sample Free group caption.' }] });
   const messages: SupportMessage[] = [
       { id: 4, created_at: '2026-12-17T14:20:00Z', topic: 'delete_account' as const, body: 'Please delete my account.', email: member(12).email, account: member(12).account, status: 'open' as const, done_at: null, pro_source: null },
@@ -205,11 +206,24 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     reels: async (d: string | null) => ({ day: d ?? iso(0, now).slice(0, 10), days: [0, 1, 2].map(n => iso(-n, now).slice(0, 10)), pdf: null, briefs: d && d !== iso(0, now).slice(0, 10) ? [] : (['pro', 'free'] as const).map(tier => ({ tier, made_at: iso(-0.1, now), url: BRIEF_PIC })), reels: d && d !== iso(0, now).slice(0, 10) ? [] : reels }),
     reelPosted: async (rid: string, on: boolean) => { const r = reels.find(x => x.id === rid); if (!r || (r.status === 'posted') === on) throw new Refused('That reel has changed since this page was read. Nothing was changed.', 422);
       Object.assign(r, { status: on ? 'posted' : 'ready', posted_at: on ? new Date().toISOString() : null, target: on ? 'sample' : null }); return { status: r.status, posted_at: r.posted_at, target: r.target }; },
-    // REEL-MIDDAY-1: `?midday=` picks the state for the pictures and the walk: results, none, made, posted, ready, few, running.
-    reelRun: async () => { const r = midRun ? 'running' : at; const morning = run ? [] : at && at !== 'results' ? [] : ['verify', 'allday', 'midday', 'evening', 'record'];
-      return { missing: morning, minutes: 58, run, going: midRun ? 'midday' as const : run ? 'day' as const : null, midday: { why: r === 'ready' || r === 'few' || r === 'running' ? null : (r || 'results') as MiddayWhy, runs: at === 'few' ? 0 : 4, minutes: at === 'few' ? null : 22, run: midRun } }; },
+    // REEL-MIDDAY-1 and DAILY-WORKFLOW-1: an address word picks the state for the pictures and the walk.
+    // `?midday=` results, none, made, ready, few, running · `?run=` boards, grades, gate, waiting (then: it did not start) · `?flow=` stored, failed, drop.
+    reelRun: async () => { looks++; const r = midRun ? 'running' : at, w = word('run'); const morning = run || (at && at !== 'results') ? [] : ['verify', 'allday', 'midday', 'evening', 'record'];
+      if (w === 'waiting' && !run) run = { state: 'started', pressed_at: new Date(Date.now() - 4 * 60e3).toISOString(), ended_at: null, stage: null, outcomes: [], said: null, lanes: morning, made: [] };
+      if (w === 'waiting' && looks > 2 && run?.state === 'started') run = { ...run, state: 'failed', stage: 'key', ended_at: new Date().toISOString() };
+      const live = run?.state === 'running' || run?.state === 'started';
+      return { missing: w === 'waiting' ? ['verify', 'allday', 'midday', 'evening', 'record'] : morning, minutes: 58, run, going: midRun ? 'midday' as const : live ? 'day' as const : null, day_why: w === 'boards' || w === 'grades' ? w : null, gate: w !== 'gate',
+        midday: { why: r === 'ready' || r === 'few' || r === 'running' ? null : (r || 'results') as MiddayWhy, runs: at === 'few' ? 0 : 4, minutes: at === 'few' ? null : 22, run: midRun } }; },
     reelMiddayStart: async () => { midRun = { state: 'running', pressed_at: new Date(Date.now() - 9 * 60e3).toISOString(), ended_at: null, stage: null, outcomes: [], said: null, lanes: ['verify_midday'], made: [] }; return {}; },
     reelRunStart: async () => { const t = Date.now(); run = { state: 'running', pressed_at: new Date(t - 24 * 60e3).toISOString(), ended_at: null, stage: null, outcomes: [], said: null, lanes: ['verify', 'allday', 'midday', 'evening', 'record'], made: [{ kind: 'verify', at: new Date(t - 3 * 60e3).toISOString() }] }; return {}; },
+    workflow: async () => ({ boards: word('flow') === 'stored' || flow?.state === 'done' ? 3 : 0, reels: word('flow') === 'stored', reel_run: false, run: flow }),
+    workflowStart: async () => (flow = { id: id(99), day: iso(0, now).slice(0, 10), pressed_at: new Date().toISOString(), ended_at: null, step: 0, busy: false, lines: [], state: 'going' }),
+    workflowStep: async (_: string, n: number) => {
+      const bad = word('flow') === 'failed' && n === 3, line = ['Box data: 840 of 1650 rows changed. Pair data: 512 rows changed.', 'Signals refreshed: 12 rows.', bad ? 'Grading failed for the sample day. No board was made.' : 'Graded yesterday and today: 4 new matches.', 'Midday: made. Evening: made. All-Day: made.', 'Daily report saved. The site is rebuilding.'][n - 1];
+      await new Promise(r => setTimeout(r, 700));
+      flow = { ...flow!, step: n, lines: [...flow!.lines, { ok: !bad, line }], ...(bad || n === 5 ? { state: bad ? 'failed' as const : 'done' as const, ended_at: new Date().toISOString() } : {}) };
+      if (word('flow') === 'drop' && n === 2) throw new Error('the line dropped');
+      return flow; },
     fileAt: async () => new Blob(['sample'], { type: 'video/mp4' }),
     boardTeaser: async () => ({ sent: 3, failed: 0, report: [] }),
     reelFile: (path: string) => 'data:video/mp4;base64,' + path.length,

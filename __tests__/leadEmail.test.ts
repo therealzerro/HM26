@@ -78,7 +78,7 @@ describe('the welcome email (Ledger 12:47 PM order, Part A)', () => {
     expect(renderLeadEmail({ ...base, imageUrl: '' }).hasPicture).toBe(false);
   });
   it('A7: two doors, the web app first and gold, the free group second and outlined', () => {
-    expect(m.html).toContain('>Two ways to get the board every morning</h2>');
+    expect(m.html).toContain('>Two ways to get the board</h2>');
     expect(m.html.indexOf('Log in to the HitMaster web app')).toBeLessThan(m.html.indexOf('Join the free group on Facebook'));
     expect((m.html.match(/bgcolor="#FBBF24"/g) ?? []).length).toBe(1);
     expect(m.html).toMatch(/bgcolor="#FBBF24"[^>]*><a href="https:\/\/app\.[a-z.]+\/sign-in\?src=email"/);

@@ -14,12 +14,13 @@ import { LIST_MAIL_LIVE } from '@/supabase/functions/_shared/webLead';
 const root = path.join(__dirname, '..');
 const read = (f: string) => fs.readFileSync(path.join(root, f), 'utf8');
 const SQL = read('supabase/migrations/2026_12_17_cta2_ladder.sql');
+const STATES_SQL = read('supabase/migrations/2026_12_19_member_states.sql');   // the list of states joined the ladder
 const fixtures = path.join(root, 'site/fixtures/sample.json');
 
 describe('the ladder', () => {
   it('one config file, one server check: the two say the same', () => {
-    const m = /FUNCTION public\.member_ladder\(\)[\s\S]*?SELECT '(\{[^']*\})'::jsonb/.exec(SQL)!;
-    expect(JSON.parse(m[1])).toEqual({ log_days: LADDER.logDays, tracked_free: LADDER.trackedFree, tracked_pro: LADDER.trackedPro, search_days: LADDER.searchDays, trial_days: LADDER.trialDays });
+    const m = /FUNCTION public\.member_ladder\(\)[\s\S]*?SELECT '(\{[^']*\})'::jsonb/.exec(STATES_SQL)!;
+    expect(JSON.parse(m[1])).toEqual({ states_free: LADDER.statesFree, states_pro: LADDER.statesPro, log_days: LADDER.logDays, tracked_free: LADDER.trackedFree, tracked_pro: LADDER.trackedPro, search_days: LADDER.searchDays, trial_days: LADDER.trialDays });
   });
   it('the server reads its own limits from that one place', () => {
     for (const k of ['log_days', 'tracked_free', 'tracked_pro', 'search_days', 'trial_days']) expect(SQL).toContain(`public.member_ladder() ->> '${k}'`);
@@ -42,7 +43,7 @@ describe('the moment of reaching for a tool', () => {
     expect(reachTop('log', f)).toEqual({ line: 'You logged 9 plays in North Carolina this week. Keep your log going.', button: 'Keep my log going' });
     expect(reachTop('log', { ...f, week_state_n: 5 }).line).toBe('You logged 9 plays this week. Keep your log going.');   // plays in two states: the whole week, no state named
     expect(reachTop('log', { ...f, plays_week: 0, week_state: null, week_state_n: null }).line).toBe('4 plays older than 7 days are kept on your log. Pro opens them.');
-    expect(reachTop('track', f)).toEqual({ line: 'You track 3 numbers in North Carolina. Pro tracks up to 50, in every state.', button: 'Track this number too' });
+    expect(reachTop('track', f)).toEqual({ line: 'You track 3 numbers. Pro tracks up to 50, in every state.', button: 'Track this number too' });
     expect(reachTop('search_state', f).button).toBe('Search every state');
   });
   it('no count known: no count said', () => { for (const r of REACHES) expect(reachTop(r, null).line).not.toMatch(/You logged|undefined|null|NaN/); });
@@ -61,11 +62,11 @@ describe('the moment of reaching for a tool', () => {
 });
 
 describe('tracked numbers', () => {
-  const t = (o: Partial<Tracked>): Tracked => ({ id: 'a', digits: '580', jurisdiction: 'FL', since: '', active: true, draws: [], ...o });
+  const t = (o: Partial<Tracked>): Tracked => ({ id: 'a', digits: '580', mode: 'pick', picked: ['FL'], since: '', active: true, draws: [], ...o });
   const d = { date: '2026-12-16', stream: 'FL', session: 'evening' as const, digits: '058' };
   it('a paused number says nothing; one draw is one line even when tracked twice', () => {
     expect(drawnAlerts([t({ active: false, draws: [d] })])).toEqual([]);
-    const a = drawnAlerts([t({ draws: [d] }), t({ id: 'b', jurisdiction: null, draws: [d, { ...d, date: '2026-12-17', digits: '580' }] })]);
+    const a = drawnAlerts([t({ draws: [d] }), t({ id: 'b', mode: 'all', draws: [d, { ...d, date: '2026-12-17', digits: '580' }] })]);
     expect(a.map(x => [x.draw.date, x.exact, x.place])).toEqual([['2026-12-17', true, 'Florida'], ['2026-12-16', false, 'Florida']]);
   });
 });

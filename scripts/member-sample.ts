@@ -86,8 +86,10 @@ function sampleAnswer0(fn: string | undefined, body: any, pro: boolean): unknown
   const pw = process.env.SAMPLE_PRO_WEEK, endsOn = (n: number) => `${day(n)}T04:00:00Z`;   // 11:00 PM ET the evening before day(n)
   const proWeek = pw === 'first' ? { until: endsOn(8) } : pw === 'running' ? { until: endsOn(4) } : pw === 'last' ? { until: endsOn(2) } : pw === 'ended' ? { ended: endsOn(-1) } : null;
   if (fn === 'member_access') return ({ pro: pw === 'ended' ? false : pw ? true : pro, history_from: day(-44), results_from: '2026-01-01', signal_checks_left: null, today_et: today, boards_today: pro ? { allday: 'written', midday: 'written', evening: 'written' } : { allday: 'written' }, pro_week: proWeek });
-  if (fn === 'member_boards') return (boards(body.p_from, body.p_to, pro));
-  if (fn === 'member_matches') return (matches(body.p_from, body.p_to, pro));
+  // BEST-BOARD-1: SAMPLE_EVENING_HELD=1 = before 8:30 AM, yesterday's Evening board is still covered for Free, as the server sends it.
+  const hid = !!process.env.SAMPLE_EVENING_HELD && !pro, isHid = (x: unknown) => { const r = x as { slate_date: string; scope: string }; return hid && r.slate_date === day(-1) && r.scope === 'evening'; };
+  if (fn === 'member_boards') return boards(body.p_from, body.p_to, pro).filter(x => !isHid(x));
+  if (fn === 'member_matches') return matches(body.p_from, body.p_to, pro).map(x => (isHid(x) ? { ...x, rank: null } : x));
   // Two made-up boards stored after 8:30 AM: one still before every draw, one set the day after its draws.
   if (fn === 'member_board_times') return [{ slate_date: day(0), scope: 'midday', board_set_at: `${day(0)}T14:12:00Z`, after_draw: false, late_draws: [], no_marks: false }, { slate_date: day(-3), scope: 'midday', board_set_at: `${day(-2)}T18:21:00Z`, after_draw: true, late_draws: ['FL|midday'], no_marks: false },
     // SAMPLE_LATE=1: yesterday's Midday board came after its draws, so "As Pro saw it" must show the day before.
@@ -114,6 +116,8 @@ function sampleAnswer0(fn: string | undefined, body: any, pro: boolean): unknown
   if (fn === 'triple_board_days') return { days: 17, of: 197, from: '2026-04-09', through: day(-1) };
   // Round made-up counts, so a picture of the record block is never taken for the real one.
   if (fn === 'member_record_counts') return { from: '2026-04-09', through: day(-1), boards: 100, straight: 10, any_order: 20, no_match: 70 };
+  // WEBAPP-UI-3: the account's own states. SAMPLE_STATES="FL,MI" picks others; empty = none chosen yet.
+  if (fn === 'member_states' || fn === 'member_states_set') { const all = fn === 'member_states_set' ? body.p_states as string[] : (process.env.SAMPLE_STATES ?? (pro ? 'FL,GA,OH' : 'FL,GA')).split(',').filter(Boolean), cap = pro ? 8 : 2; return { ok: true, states: all, used: all.slice(0, cap), cap, pro }; }
   if (fn === 'profiles') return ([{ home_stream: 'FL' }]);
   // LAUNCH-1 7b: off unless SHOT_WHERE_PLAY=1; then an invented link on example.com, paid box ticked, so both lines show.
   // WEB-2 section 4: the Played log. Invented plays on invented accounts; the pictures are taken at 10:00 AM Eastern.

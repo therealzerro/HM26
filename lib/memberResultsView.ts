@@ -110,14 +110,14 @@ export const openFrom = (pro: boolean, today: string, recordFrom: string) => (pr
 
 // ── R5: the all-states table ──────────────────────────────────────────────────
 export interface TableRow { stream: Stream; name: string; mine: boolean; cells: Record<Part, { has: boolean; label: string; numbers: string[] }> }
-export function allStatesTable(rows: readonly ResultRow[], o: { us: boolean; canada: boolean; home: string | null }): TableRow[] {
+export function allStatesTable(rows: readonly ResultRow[], o: { us: boolean; canada: boolean; mine: readonly string[] }): TableRow[] {
   const list = STREAMS.filter(s => (CANADA.has(s.code) ? o.canada : o.us)).slice().sort((a, b) => stateTitle(a).localeCompare(stateTitle(b)));
   const row = (s: Stream, mine: boolean): TableRow => ({
     stream: s, name: stateTitle(s), mine,
     cells: { midday: cell(s, 'midday', rows), evening: cell(s, 'evening', rows) },
   });
-  const home = o.home ? STREAMS.find(s => s.code === o.home) : undefined;
-  return [...(home ? [row(home, true)] : []), ...list.map(s => row(s, false))];
+  const mine = o.mine.map(c => STREAMS.find(s => s.code === c)).filter((s): s is Stream => !!s);   // the member's own states stand first, in their own order
+  return [...mine.map(s => row(s, true)), ...list.map(s => row(s, false))];
 }
 const cell = (s: Stream, part: Part, rows: readonly ResultRow[]) => ({
   has: s.sessions.includes(part), label: allDraws(s).length > 2 || maxFor(s.code, part) > 1 ? partLabel(s, part) : '',

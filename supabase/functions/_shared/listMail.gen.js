@@ -67,6 +67,22 @@ var SIGN_IN_RESERVE = 100;
 var LIST_DAY_CAP = MAIL_DAY_CAP - SIGN_IN_RESERVE;
 var isListSender = (address) => /^[a-z0-9._-]+@[a-z0-9.-]+$/.test(address) && address.endsWith(`@${LIST_MAIL_HOST}`);
 
+// site/config.ts
+var RELEASE = {
+  allday: { dayOffset: 0, hour: 8, minute: 45 },
+  midday: { dayOffset: 0, hour: 16, minute: 30 },
+  evening: { dayOffset: 1, hour: 8, minute: 30 }
+};
+
+// constants/openTimes.ts
+var clock = (hour, minute) => `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
+var PRO_BY = { hour: 8, minute: 30 };
+var PRO_BY_MINUTES = PRO_BY.hour * 60 + PRO_BY.minute;
+var PRO_TIME = clock(PRO_BY.hour, PRO_BY.minute);
+var FREE_TIME = { allday: clock(RELEASE.allday.hour, RELEASE.allday.minute), midday: clock(RELEASE.midday.hour, RELEASE.midday.minute), evening: clock(RELEASE.evening.hour, RELEASE.evening.minute) };
+var FREE_MINUTES = { allday: RELEASE.allday.hour * 60 + RELEASE.allday.minute, midday: RELEASE.midday.hour * 60 + RELEASE.midday.minute, evening: RELEASE.evening.hour * 60 + RELEASE.evening.minute };
+var FREE_NEXT_DAY = { allday: RELEASE.allday.dayOffset > 0, midday: RELEASE.midday.dayOffset > 0, evening: RELEASE.evening.dayOffset > 0 };
+
 // constants/ladder.ts
 var LADDER = {
   /** Free reads back this many days of the Played log, today included. Older plays are kept and return with Pro. */
@@ -76,6 +92,9 @@ var LADDER = {
   trackedPro: 50,
   /** Free searches the member's own state back this many days, and opens results by day for the same. */
   searchDays: 45,
+  /** "Your state(s)" (WEBAPP-UI-3): how many of the member's own states count. Extra ones are kept when Pro ends. */
+  statesFree: 2,
+  statesPro: 8,
   /** The Pro week. 14 is the other arm of the test Ledger plans after 400 Pro weeks; the switch is this number and the server's. */
   trialDays: 7
 };
@@ -83,16 +102,16 @@ var PRO_LADDER_LINES = [
   `Your log: every play you logged, kept and graded, past the ${LADDER.logDays} days Free shows`,
   `Your tracked numbers: up to ${LADDER.trackedPro}, in any state or every state, with an alert here when one is drawn`,
   "Search: any number, every state, the full history",
-  "All three boards at 8:30 AM Eastern, and the Triple Board Signal",
+  `All three boards at ${PRO_TIME} Eastern, and the Triple Board Signal`,
   "Every board graded: Midday, Evening and All-Day, the full history",
   // Ledger 12/18 9:22 PM
   "Pattern Explorer, the Budget Planner, and how to play in every state"
 ];
 var FREE_LADDER_LINES = [
   `Your log: the last ${LADDER.logDays} days`,
-  `${LADDER.trackedFree} tracked numbers in your own state`,
+  `${LADDER.trackedFree} tracked numbers in your own states`,
   `Search in your own state, the last ${LADDER.searchDays} days`,
-  "Today's All-Day six at 8:45 AM Eastern",
+  `Today's All-Day six at ${FREE_TIME.allday} Eastern`,
   "Every state's results, and the graded record"
 ];
 
@@ -198,7 +217,7 @@ var COPY_CHANGES = [
   { id: "L7, W7, W8", was: "the All-Day six each morning", now: "the All-Day six", why: "R-C: no promise of a time of day." },
   { id: "L6, P2", was: "match or no match / No match.", now: "a match is named, a miss carries no words", why: "MAIL-DESIGN-1, item 3." },
   { id: "L5, L7", was: "Your first week is Pro. No card.", now: "sent / shown only while the offer window is open", why: "True only while PRO-WEEK-1's window is open." },
-  { id: "L4, B2, B3, B4, B5, W1, W3, W5", was: "as written", now: "built, but refuse to build until their PRO2 tool is live", why: "Tracking, search across states, six states and history tools are not built yet (PRO2 Phase 0)." },
+  { id: "L4, B2, B3, B4, B5, W1, W3, W5", was: "as written", now: "built, but refuse to build until their PRO2 tool is live", why: "Tracking, search across states, your own states and history tools are not built yet (PRO2 Phase 0)." },
   { id: "L3", was: "Pick a state. / Pick your state", now: "Choose a state. / Choose your state", why: 'The site word list bans "pick" (it reads as "daily picks").' },
   { id: "B6", was: "About {cents} cents a day", now: `About ${CENTS} cents a day`, why: "No cents line existed; it is worked out from PRO_PRICE_USD / 30." }
 ];
@@ -326,10 +345,10 @@ var MAIL1 = [
   {
     id: "B4",
     group: "B",
-    subject: "Six states on one sheet",
+    subject: "Eight states on one sheet",
     pre: "Follow where you play and where your people play.",
     needs: ["my_states"],
-    blocks: [{ k: "did" }, { k: "paused" }, { k: "p", t: "Pro follows up to six states and puts their results on one daily sheet. Free follows one." }],
+    blocks: [{ k: "did" }, { k: "paused" }, { k: "p", t: `Pro keeps up to ${LADDER.statesPro} states and puts their results in one place. Free keeps ${LADDER.statesFree}.` }],
     ...B_DOORS
   },
   {
@@ -346,7 +365,7 @@ var MAIL1 = [
     group: "B",
     subject: "Pro is {price}",
     pre: "About {cents} cents a day. Both doors inside.",
-    blocks: [{ k: "did" }, { k: "paused" }, { k: "list", items: PRO_LADDER_LINES.map((l) => `${l}.`.replace("an alert here", "an alert in the app").replace("at 8:30 AM Eastern", "the moment they are stored")) }, { k: "p", t: "{price}. About {cents} cents a day." }],
+    blocks: [{ k: "did" }, { k: "paused" }, { k: "list", items: PRO_LADDER_LINES.map((l) => `${l}.`.replace("an alert here", "an alert in the app").replace(`at ${PRO_TIME} Eastern`, "the moment they are stored")) }, { k: "p", t: "{price}. About {cents} cents a day." }],
     button: ["Go Pro in the app", "proSheet"],
     second: ["Go Pro on Facebook", "proFacebook"]
   },
@@ -363,10 +382,10 @@ var MAIL1 = [
   {
     id: "W3",
     group: "W",
-    subject: "Your Pro week: follow a second state",
-    pre: "One state on your sheet now. Pro holds six.",
+    subject: "Your Pro week: add more states",
+    pre: `Free keeps ${LADDER.statesFree} states. Pro keeps ${LADDER.statesPro}.`,
     needs: ["my_states"],
-    blocks: [{ k: "p", t: "Your daily sheet has one state. With Pro it can hold six, all on one sheet." }],
+    blocks: [{ k: "p", t: `Free keeps ${LADDER.statesFree} states. Pro keeps up to ${LADDER.statesPro}, and their results come first on every screen.` }],
     button: ["Add a state", "states"]
   },
   {
@@ -654,7 +673,7 @@ function buildMail(id, c) {
     } else if (b.k === "steps") {
       const done = need(c.stepsDone, "the steps done");
       if (done < 2 || done > 5) throw new Error(`MAIL-1 ${id}: steps done is 2 to 5 (1 and 2 are done on arrival)`);
-      const open = [["Track a number", "track"], ["Follow a second state", "states"], ["Open a covered board", "app"]].slice(done - 2);
+      const open = [["Track a number", "track"], ["Add your states", "states"], ["Open a covered board", "app"]].slice(done - 2);
       text.push(`${done} of 5 done`, ...open.map(([l, dd]) => `${l}: ${L(dd)}`));
       html.push(`<p style="margin:0 0 6px;${font};font-size:16px;font-weight:700;color:${INK};">${done} of 5 done</p><ul style="margin:0 0 10px;padding-left:20px;${font};font-size:16px;line-height:26px;">${open.map(([l, dd]) => `<li><a href="${esc(L(dd))}" style="color:${LINK};font-weight:700;">${esc(l)}</a></li>`).join("")}</ul>`);
     } else if (b.k === "week") {

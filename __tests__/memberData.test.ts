@@ -5,7 +5,7 @@ import { addDays, boardState, byDateDesc, clampDate, easternClock, fmtDay, freeR
 import { HOME_COPY } from '../constants/memberHomeCopy';
 import { BUDGET_COPY } from '../constants/memberBudgetCopy';
 import { ACCOUNT_EXTRA_COPY } from '../constants/memberAccountCopy';
-import { onlyFollowed, parseFollowed, toggleFollowed } from '../lib/myStates';
+import { onlyStates, parseStates } from '../lib/myStates';
 import { equalSplit, fmtMoney, parseMoney, totals } from '../lib/budgetPlan';
 import { MAX_NUMBERS, addNumbers, drawsFor, parseList, removeNumber } from '../lib/myNumbers';
 import { activityOf, parseLists } from '../lib/numberBook';
@@ -243,13 +243,12 @@ describe('Budget Planner (rule B5)', () => {
 
 describe('Account page additions (member build)', () => {
   const root = join(__dirname, '..');
-  it('keeps only real streams in the followed list, toggles, and narrows results', () => {
+  it('keeps only real streams in the list of states, and narrows results', () => {
     const known = ['FL', 'TX', 'NY'];
-    expect(parseFollowed(null, known)).toEqual([]); expect(parseFollowed('x', known)).toEqual([]);
-    expect(parseFollowed(JSON.stringify(['FL', 'ZZ', 'FL', 5, 'NY']), known)).toEqual(['FL', 'NY']);
-    expect(toggleFollowed(['FL'], 'TX')).toEqual(['FL', 'TX']); expect(toggleFollowed(['FL', 'TX'], 'FL')).toEqual(['TX']);
+    expect(parseStates(null, known)).toEqual([]); expect(parseStates('x', known)).toEqual([]);
+    expect(parseStates(JSON.stringify(['FL', 'ZZ', 'FL', 5, 'NY']), known)).toEqual(['FL', 'NY']);
     const rows = [{ jurisdiction: 'FL' }, { jurisdiction: 'TX' }, { jurisdiction: 'NY' }];
-    expect(onlyFollowed(rows, [])).toEqual(rows); expect(onlyFollowed(rows, ['TX'])).toEqual([{ jurisdiction: 'TX' }]);
+    expect(onlyStates(rows, [])).toEqual(rows); expect(onlyStates(rows, ['TX'])).toEqual([{ jurisdiction: 'TX' }]);
   });
   it('the word list carries the ruled lines and no banned word, advice, old tier name or old score word', () => {
     const all = ACCOUNT_EXTRA_COPY.words.map(w => `${w.t}: ${w.d}`).join(' | ') + ' | ' + Object.values(ACCOUNT_EXTRA_COPY).filter(v => typeof v === 'string').join(' | ');
@@ -263,7 +262,7 @@ describe('Account page additions (member build)', () => {
     // Restore step 9: the member build's Account is the same ruled lines and actions in the app's Profile form.
     expect(readFileSync(join(root, 'app/(member)/my-account.tsx'), 'utf8')).toMatch(/export \{ default \} from '@\/components\/member\/MemberAccount';\s*$/);
     const acct = readFileSync(join(root, 'components/member/MemberAccount.tsx'), 'utf8');
-    for (const k of ['M.free', 'M.revoked', 'M.endedFacebook', 'M.endedDated', 'M.proFacebook', 'M.proDated', 'M.stateLine', 'M.change', 'M.pickTitle', 'M.pickSub', 'M.save']) expect(acct).toContain(k);
+    for (const k of ['M.free', 'M.revoked', 'M.endedFacebook', 'M.endedDated', 'M.proFacebook', 'M.proDated', '<YourStates mine={mine}', 'M.pickTitle', 'M.pickSub', 'M.save']) expect(acct).toContain(k);
     expect(acct.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/\$\d|Seeker|Oracle|Subscribe|Restore|coming soon|Notification|streak|2,400|paywall/i);
   });
 });

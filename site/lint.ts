@@ -8,7 +8,7 @@
 import { TAG_LINE } from '../constants/analytics';
 import { SITE } from './config';
 import { LIST_MAIL_LIVE } from '../supabase/functions/_shared/webLead';
-import { HABIT_BEFORE_DRAW, PUBLIC_ONLY, UNIVERSAL_VOCAB, lintProOffer } from '../lib/social/brandLint';
+import { HABIT_BEFORE_DRAW, NO_MORNING_NO_START, PUBLIC_ONLY, UNIVERSAL_VOCAB, lintProOffer } from '../lib/social/brandLint';
 import { HELPLINE } from '../constants/helpline';
 import { GRADED_COPY } from '../constants/homeGradedCopy';
 import { RECORD_COUNT_WORDS } from '../constants/recordCopy';
@@ -109,7 +109,7 @@ export function lintText(page: string, where: string, raw: string, opts: { headl
   if (SITE.vocab === 'brand') scan(BRAND_ONLY);
   // Reused blocking rules (I3): R-B edge words, streaks, "official", subscriber
   // counts, bare "40+ STATES"; plus the Pro price / link rules.
-  for (const u of [...UNIVERSAL_VOCAB, HABIT_BEFORE_DRAW, ...PUBLIC_ONLY]) {
+  for (const u of [...UNIVERSAL_VOCAB, HABIT_BEFORE_DRAW, NO_MORNING_NO_START, ...PUBLIC_ONLY]) {
     if (u.rule === 'vocab-law' || u.rule === 'no-guarantees') continue; // covered above, with site wording
     u.re.lastIndex = 0;
     const m = u.re.exec(text);

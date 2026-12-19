@@ -236,3 +236,6 @@ input,select,textarea,form.seek input,form.import textarea,form.import select,la
 @container (max-width:340px){.fold{padding:4px 10px}table.tight td,table.tight th{padding-left:2px;padding-right:2px;overflow-wrap:anywhere}}
 /* REEL-MIDDAY-1: the second run under the first. */
 .run-midday{margin-top:20px;border-top:1px solid var(--line);padding-top:16px}.run-midday .act+.fine{margin-top:8px}
+.look+.checked{margin-left:10px}.run-day .act+.fine,.flow .act+.state{margin-top:8px}
+/* DAILY-WORKFLOW-1 */
+.steps{margin:12px 0 0;padding-left:22px;display:grid;gap:8px}.steps li{color:var(--dim)}.steps li.ok,.steps li.now{color:inherit}.steps .fine{display:block}

@@ -229,7 +229,7 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
     const h = home(at('09:00'));
     expect(h).toContain("<title>Today's 6 Pick 3 numbers, free before the draw | HitMaster ZK6</title>".replace("'", '&#39;').replace('&#39;', "'"));
     // WELCOME-2 (Ledger 2026-12-16): headline, what the engine does, two doors, the proof; then today's board with its field.
-    const order = ['<h1>Six numbers a day for Pick 3 in 42 states and provinces.</h1>', 'Each morning the ZK6 engine scores every three-digit combination against the draws from 42 states and provinces, then posts six of the top scores. Free.',
+    const order = ['<h1>Six numbers a day for Pick 3 in 42 states and provinces.</h1>', 'The ZK6 engine scores every three-digit combination against the draws from 42 states and provinces, then posts six of the top scores. Free.',
       "data-open>See today's six free</a>", '>Log in free</a>', 'Every match and every miss is on the record.', '<main', '<h2 id="board">', '<section class="bc"', 'class="stamp"', "5 of today's 6 are covered", '>Open them</a>', '>Email address</label>', '>Open all six, free</button>', 'or join the free group on Facebook', 'No password. No card.']
       .map(x => h.indexOf(x));
     expect(order.every(i => i > 0)).toBe(true);
@@ -384,7 +384,7 @@ describe('two doors (MKT-108 6.1 / 6.2)', () => {
     expect((h.match(/<div class="cmp-r">/g) ?? []).length).toBe(8);
     expect([...h.matchAll(/<div class="cmp-r"><h3>([^<]*)/g)].map(m => m[1]).slice(0, 4)).toEqual(['Your log', 'Tracked numbers', 'Search by number', 'Boards you can read']);
     expect(t).toContain(`Your log Free The last ${LADDER.logDays} days. Older plays are kept. Pro Every play you logged`);
-    expect(t).toContain(`Tracked numbers Free ${LADDER.trackedFree}, in your own state Pro Up to ${LADDER.trackedPro}, in any state or every state`);
+    expect(t).toContain(`Tracked numbers Free ${LADDER.trackedFree}, in your own states Pro Up to ${LADDER.trackedPro}, in any state or every state`);
     expect(t).toContain('Midday board Free Covered until 4:30 PM Eastern, after its draws Pro Open at 8:30 AM');
     expect(t).toContain('Evening board Free Covered until 8:30 AM the next day Pro Open at 8:30 AM');
     expect(t).toContain('It does not change how likely any combination is to draw. Every combination is equally likely on every draw.');
@@ -766,7 +766,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     for (const st of STREAMS) expect(home).toContain(`href="/${st.slug}/"`);
     expect(text(home)).not.toMatch(/one at a time/i);
     // WELCOME-2 C: the figures are counted from the results in this build
-    expect(text(home)).toMatch(/Results from 39 daily games in 42 states and provinces go in each day\. [\d,]+ draws on record since April 9, 2026\./);
+    expect(text(home)).toMatch(/Results from 39 daily games in 42 states and provinces go in each day\. [\d,]+ draws on record\./);
     for (const [path, name] of [['/florida/', 'Florida Pick 3'], ['/pick-3/', 'Pick 3']]) {
       const h = page(path), top = h.indexOf('<section class="wtop">');
       expect(text(h)).toContain(`${name}: today's board and results.`);
@@ -925,7 +925,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     const any = raw.filter(r => r.result_digits.split('').sort().join('') === '248').length;
     const h = page('/number/482/');
     expect(h).toContain('<h1>4-8-2: where and when it drew</h1>');
-    expect(text(h)).toContain('On record since April 9, 2026. Covers all 39 games.');
+    expect(text(h)).toContain('Covers all 39 games.');
     expect(text(h)).toContain('Past draws do not change future draws. Every combination is equally likely on every draw.');
     expect(text(h)).toContain(`${exact === 1 ? '1 draw' : `${exact} draws`} on record in the order 4-8-2.`);
     expect(text(h)).toContain(`${any} draws on record with the digits 4-8-2 in any order.`);
@@ -969,7 +969,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
         const t = text(h);
         for (const line of ['Email address', 'Open all six, free', "We'll send you one scored board, then write when the daily email starts. Free. Unsubscribe any time. 18 and over. No password. No card.", 'or join the free group on Facebook',
 
-          "You're on the list. Today's numbers are on this page every morning."]) expect(t).toContain(line);
+          "You're on the list. Today's numbers are on this page."]) expect(t).toContain(line);
         expect(h).toContain("That doesn't look like an email address. Check it and try again.".replace("'", '&#39;').replace('&#39;', "'"));
         expect(h).toContain('Something went wrong. Try again in a minute.');
         expect(h).toMatch(/<noscript><p class="ns">Turn on JavaScript to open all six, or <a href="[^"]*" rel="noopener">join the free group on Facebook<\/a>\.<\/p><\/noscript>/); // ruling Q1: the one line, no second path

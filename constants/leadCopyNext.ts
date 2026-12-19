@@ -24,7 +24,7 @@ export const LEAD_COPY_NEXT = {
   /** The site's email box, after a sign-up. Was: "The daily email starts soon. Until then, today's numbers are on this page every morning." */
   siteDone: "You're on the list. The latest board is on its way to your email. If it is not there in a few minutes, look in your spam folder.",
   /** The join page, after a sign-up. Was: "The daily email starts soon. Until then, the board is in the free group every morning." */
-  joinDone: "You're on the list. The latest board is on its way to your email. The board is also in the free group every morning.",
+  joinDone: "You're on the list. The latest board is on its way to your email. The board is also in the free group.",
   /** Replaces "to send you the daily email once it starts. No email is sent yet." */
   why: 'For one purpose: to send you the board by email, once when you sign up and then one email a day. We do not sell the list or pass it to anyone.',
   /** New: who delivers it and what the email carries. */

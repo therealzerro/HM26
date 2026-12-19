@@ -6,6 +6,8 @@
  */
 /** The lanes of scripts/run-daily-reels.sh and the kinds each one makes. REEL-MIDDAY-1: `verify_midday` is a run of its own. */
 export const LANE_KINDS: Readonly<Record<string, readonly string[]>> = { verify: ['verify', 'verify_public'], allday: ['allday_pro', 'allday_free', 'allday_public'], midday: ['midday_pro', 'midday_free'], evening: ['evening_pro', 'evening_free'], record: ['record_public'], verify_midday: ['verify_midday'] };
+/** Is the run's own key long enough to be one? The gate opens for nothing shorter; the console says so before a run is started. */
+export const runKeyOk = (key: string | undefined): boolean => (key ?? '').length >= 32;
 export const REEL_KINDS = ['verify', 'verify_public', 'allday_pro', 'allday_free', 'allday_public', 'midday_pro', 'midday_free', 'evening_pro', 'evening_free', 'record_public', 'verify_midday'] as const;
 export const REEL_BUCKET = 'marketing-reels';
 /** Read whole: boards, drawn numbers and the reel rows. No member, lead or subscriber table is here. */

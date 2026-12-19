@@ -38,7 +38,7 @@ const SCREENS: [string, string, string?][] = [
 const STATES = ['open', 'loading', 'error', 'empty'] as const;
 // SHOT_WIDTHS="390x844x2,1024x768x1" picks other widths; SHOT_AT="22:00" takes the pictures at that Eastern time (December: UTC-5) instead of 10:00 AM.
 const WIDTHS: [number, number, number][] = process.env.SHOT_WIDTHS
-  ? process.env.SHOT_WIDTHS.split(',').map(x => x.split('x').map(Number) as [number, number, number])
+  ? process.env.SHOT_WIDTHS.split(',').map((x: string) => x.split('x').map(Number) as [number, number, number])
   : [[390, 844, 2], [1280, 800, 1]];   // width, height, pixel ratio
 const SHOT_AT = /^\d\d:\d\d$/.test(process.env.SHOT_AT ?? '') ? new Date(Date.parse(`${today}T${process.env.SHOT_AT}:00-05:00`)) : null;
 const TALL: Record<number, number> = { 390: 6000, 1280: 4000 };

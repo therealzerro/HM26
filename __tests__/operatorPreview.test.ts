@@ -130,8 +130,8 @@ describe('P2 (Ledger 2026-12-15 4:26 PM): one Pro block, the covered states', ()
     expect(code('MemberRecord.tsx')).toContain('<CoveredRow origin="record" line={PRO_COPY.where.record} />');
     expect(code('MemberCheck.tsx')).toContain('<CoveredRow origin="check" line={PRO_COPY.where.check} />');
     expect(code('MemberAccount.tsx')).toContain('<ProBlock origin="account" />');
-    for (const l of ["boardHead: 'Open to Pro now'", "boardMidday: 'Opens to Free at 4:30 PM Eastern'", "boardEvening: 'Opens to Free at 8:30 AM tomorrow'",
-      "pairs: 'How often each pair was drawn'", "check: 'Full history since April 9, 2026'", "pillFree: 'Free · See Pro'", "pillPro: 'Pro'"]) expect(src).toContain(l);
+    for (const l of ["boardHead: 'Open to Pro now'", "boardMidday: `Opens to Free at ${FREE_TIME.midday} Eastern`", "boardEvening: `Opens to Free at ${FREE_TIME.evening} tomorrow`",
+      "pairs: 'How often each pair was drawn'", "check: 'Full history'", "pillFree: 'Free · See Pro'", "pillPro: 'Pro'"]) expect(src).toContain(l);
   });
   it('2.1 / 2.7: no "See Pro" button and no link to the Pro page are left; the sheet opens only from a tap handler', () => {
     for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.tsx'))) {
@@ -178,7 +178,7 @@ describe('P3 (Ledger 2026-12-15 4:26 PM): brand', () => {
   // PROFILE-1 (Ledger 12/17 2:35 AM) replaces the helmet with the member's own photo, or initials on a color when there is none.
   it('3.3 the profile picture is the member\'s photo or initials: no trophy, cup or medal as a profile or status image', () => {
     const a = read('components/member/MemberAccount.tsx');
-    expect(a).toContain('<ProfilePhoto session={session} colors={colors} />');
+    expect(a).toContain('<Avatar session={session} url={photo}'); expect(a).toContain('<PhotoButtons session={session}');   // WEBAPP-UI-3 item 3
     for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.tsx'))) expect(`${f}: ${/🏆|🏅|🎖|Trophy|Medal\b/.test(read('components/member/' + f))}`).toBe(`${f}: false`);
   });
   it('3.4 the bolt is the loading mark; the build writes the home-screen icon', () => {
@@ -234,7 +234,7 @@ describe('Ledger 2026-12-15 5:48 PM rulings', () => {
   it('the Appearance line names the selected option, with no "Always"; the quiet line is on Midday and Evening only', () => {
     expect(read('constants/memberHomeCopy.ts')).toContain("followDevice: 'Follows your device',");
     expect(read('constants/memberHomeCopy.ts')).not.toMatch(/always: 'Always/);
-    expect(read('components/member/MemberAccount.tsx')).toContain("{mode === 'system' ? L.followDevice : L.modes[mode]}");
+    expect(read('components/member/MemberAccount.tsx')).toContain('<Segmented testID="appearance"')   /* WEBAPP-UI-3 item 5 */;
     for (const f of ['MemberHome.tsx', 'MemberSlates.tsx']) {
       const c = read('components/member/' + f);
       for (const m of c.matchAll(/PRO_COPY\.where\.boardAfter/g)) expect(c.slice(m.index! - 260, m.index!)).toContain("scope !== 'allday'");

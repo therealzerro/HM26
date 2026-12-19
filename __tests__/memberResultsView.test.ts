@@ -87,14 +87,14 @@ describe('R3 and R4: months', () => {
 describe('R5: the all-states table', () => {
   const rows = [row('FL', 'midday', '274'), row('GA', 'evening', '472'), row('GA', 'evening', '115'), row('TX', 'midday', '777'), row('ON', 'evening', '115')];
   it('every stream A to Z, the member\'s state first and still in its place; the checkboxes drop a country', () => {
-    const t = allStatesTable(rows, { us: true, canada: true, home: 'FL' });
+    const t = allStatesTable(rows, { us: true, canada: true, mine: ['FL'] });
     expect(t[0].mine).toBe(true); expect(t[0].stream.code).toBe('FL'); expect(t).toHaveLength(STREAMS.length + 1);
     expect(t.slice(1).map(r => r.name)).toEqual([...t.slice(1).map(r => r.name)].sort((a, b) => a.localeCompare(b)));
-    expect(allStatesTable(rows, { us: true, canada: false, home: null }).some(r => r.stream.code === 'ON')).toBe(false);
-    expect(allStatesTable(rows, { us: false, canada: true, home: null }).every(r => ['ON', 'QC', 'W.Canada'].includes(r.stream.code))).toBe(true);
+    expect(allStatesTable(rows, { us: true, canada: false, mine: [] }).some(r => r.stream.code === 'ON')).toBe(false);
+    expect(allStatesTable(rows, { us: false, canada: true, mine: [] }).every(r => ['ON', 'QC', 'W.Canada'].includes(r.stream.code))).toBe(true);
   });
   it('two draws in one part stack in one cell; a part a stream does not hold is marked', () => {
-    const t = allStatesTable(rows, { us: true, canada: true, home: null });
+    const t = allStatesTable(rows, { us: true, canada: true, mine: [] });
     expect(t.find(r => r.stream.code === 'GA')!.cells.evening.numbers).toEqual(['472', '115']);
     const one = STREAMS.find(s => s.sessions.length === 1);
     if (one) { const missing = one.sessions[0] === 'midday' ? 'evening' : 'midday'; expect(t.find(r => r.stream.code === one.code)!.cells[missing].has).toBe(false); }
@@ -105,7 +105,7 @@ describe('R5: the all-states table', () => {
     expect(fitsChip('472', ['multi'], multi)).toBe(true); expect(fitsChip('777', ['multi'], multi)).toBe(false); expect(fitsChip('777', ['triples'], multi)).toBe(true); expect(fitsChip('115', [], multi)).toBe(false);
   });
   it('the count of draws in never passes the count of draws there are, and the member\'s extra row is not counted twice', () => {
-    const p = progress(allStatesTable(rows, { us: true, canada: true, home: 'FL' }));
+    const p = progress(allStatesTable(rows, { us: true, canada: true, mine: ['FL'] }));
     expect(p.n).toBe(5); expect(p.m).toBeGreaterThan(STREAMS.length);
   });
 });
@@ -117,7 +117,7 @@ describe('the words and the rules for all of C', () => {
     expect(RESULTS_COPY.notIn).toBe('Not in yet.'); expect(RESULTS_COPY.trace).toBe('{digits}: drawn {n} times here'); expect(RESULTS_COPY.every).toBe('Every draw of {digits}');
     expect(RESULTS_COPY.foot).toBe('Results are entered by hand from published results. Check your ticket with your state lottery.');
     expect(RESULTS_COPY.tableNote).toBe('This table shows what was drawn. It does not show what will be drawn.');
-    expect(RESULTS_COPY.progress).toBe('In progress: {n} of {m} draws in.'); expect(RESULTS_COPY.graded).toBe('Graded {day}');
+    expect([RESULTS_COPY.live, RESULTS_COPY.allIn]).toEqual(['Live · {n} of {m} in', 'All {m} in']); expect(RESULTS_COPY.graded).toBe('Graded {day}');
     expect(RESULTS_COPY.chips).toEqual({ doubles: 'Doubles', triples: 'Triples', multi: 'Drawn in 2+ states' });
     expect(RESULTS_COPY.checks).toEqual({ us: 'United States', canada: 'Canada', dashes: 'Separate numbers with dashes', compact: 'Compact table' });
     expect([RESULTS_COPY.filter, RESULTS_COPY.done, RESULTS_COPY.clearFilters]).toEqual(['Filter', 'Done', 'Clear filters']);   // WEB-2 section 1: one Filter button

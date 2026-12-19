@@ -1,3 +1,5 @@
+import { FREE_TIME, PRO_TIME } from './openTimes';
+
 /**
  * MKT-108 M5 stage 3 — every word on the member web screens (signed in).
  *
@@ -21,7 +23,7 @@ export const HOME_COPY = {
   partLabel: { midday: 'Midday', evening: 'Evening' },
   // 3. today's board
   freeHeading: "Today's All-Day board",
-  freeBefore: "Today's All-Day board posts at 8:45 AM Eastern.",
+  freeBefore: `Today's All-Day board posts at ${FREE_TIME.allday} Eastern.`,
   freeUnder: 'The Midday and Evening boards open to Free after their draws. Pro has all three now.',
   seePro: 'See Pro',
   proHeading: "Today's boards",
@@ -55,7 +57,6 @@ export const HOME_COPY = {
     proOn: 'Pro is on, through your Facebook subscription.',   // the line's first words are Ledger's; the rest is MINE
     homeScreen: 'Add HitMaster to your home screen', dismiss: 'Dismiss',
     since: 'Since you were last here: {n} boards graded.', sinceOne: 'Since you were last here: 1 board graded.',
-    mornings: 'Mornings: {n}',
   },
 
   // LAUNCH-1 section 4 and M5-R2 section 3c, word for word. Lines marked MINE were not given and are flagged.
@@ -65,7 +66,7 @@ export const HOME_COPY = {
     noMatch: 'No match', notGraded: 'Not graded yet', covered: 'Covered',          // MINE
     week: 'The last 7 days', recent: 'Seven recent days', none: 'No board was posted this day.', open: 'Open the board',   // MINE
     loading: 'Loading the board', failed: 'This board could not be loaded. Try again.',       // MINE
-    record: { head: 'Boards graded since April 9, 2026: {n}', straight: 'Straight matches', box: 'Any-order matches', none: 'No-match signals',
+    record: { head: 'Boards graded: {n}', straight: 'Straight matches', box: 'Any-order matches', none: 'No-match signals',
       // `built`: Ledger's line read "No board is built with..."; three could have been, and they are not counted.
       through: 'Through {date}.', built: "No board counted here was built with its own draw's result.", line: 'Matching numbers come up at about the rate chance gives. Every result is shown either way.' },
   },
@@ -73,18 +74,18 @@ export const HOME_COPY = {
   // The last posted boards, kept on Slates until today's are written (operator, 2026-12-16). All MINE, flagged to Ledger.
   held: {
     graded: 'Board of {day}, graded', waiting: 'Board of {day}',
-    soonFree: 'Today: Pro gets all three boards at 8:30 AM Eastern. The All-Day board opens to Free at 8:45 AM.',
-    soonPro: "Today's three boards post at 8:30 AM Eastern.",
-    eveningLine: 'Opens to Free at 8:30 AM today',
+    soonFree: `Today: Pro gets all three boards by ${PRO_TIME} Eastern. The All-Day board opens to Free at ${FREE_TIME.allday}.`,
+    soonPro: `Today's three boards post by ${PRO_TIME} Eastern.`,
+    eveningLine: `Opens to Free at ${FREE_TIME.evening} today`,
     matches: 'Matches, {day}', feed: 'Match feed · every board, {day}', none: 'No match on this day.',
   },
 
   // ── INNER SCREENS — DRAFT ──
   board: { allday: 'All-Day board', midday: 'Midday board', evening: 'Evening board' },
   covered: {
-    allday: 'Opens for Free at 8:45 AM Eastern.',
-    midday: 'Opens for Free at 4:30 PM Eastern.',
-    evening: 'Opens for Free at 8:30 AM Eastern the next day.',
+    allday: `Opens for Free at ${FREE_TIME.allday} Eastern.`,
+    midday: `Opens for Free at ${FREE_TIME.midday} Eastern.`,
+    evening: `Opens for Free at ${FREE_TIME.evening} Eastern the next day.`,
   },
   coveredPro: 'Open now in Pro.',
   none: 'No board was posted this day.',
@@ -157,7 +158,7 @@ export const HOME_COPY = {
       'The six are listed in the order our engine ranked them, 1st to 6th. The rank is ours. It does not make any combination more likely to draw. Every combination is equally likely on every draw.', // (Ledger) rulings item 8
     ] },
     { h: 'When each board opens', p: [
-      'Free: the All-Day board at 8:45 AM Eastern. The Midday and Evening boards open to Free after their draws.',
+      `Free: the All-Day board at ${FREE_TIME.allday} Eastern. The Midday and Evening boards open to Free after their draws.`,
       'Pro: all three boards as soon as they are posted.', // (Ledger) rulings
     ] },
     { h: 'How a board is graded', p: [

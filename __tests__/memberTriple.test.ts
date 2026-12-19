@@ -110,7 +110,7 @@ describe('where it is, and where it is not', () => {
   });
   it('not on the public site or the join page, but for its name in the Pro list (Ledger, WELCOME-2 D)', () => {
     const walk = (d: string): string[] => readdirSync(join(__dirname, '..', d), { withFileTypes: true }).flatMap(e => e.name === 'node_modules' || e.name === 'dist' ? [] : e.isDirectory() ? walk(`${d}/${e.name}`) : /\.tsx?$/.test(e.name) ? [`${d}/${e.name}`] : []);
-    for (const f of [...walk('site'), ...walk('join'), 'app/sign-in.tsx']) expect([f, /tripleCopy|memberTriple|TRIPLE BOARD/i.test(f === 'site/render.ts' ? read(f).replace(/(, and t|')he Triple Board Signal'|'Triple Board Signal'/gi, '') : read(f))]).toEqual([f, false]);
+    for (const f of [...walk('site'), ...walk('join'), 'app/sign-in.tsx']) expect([f, /tripleCopy|memberTriple|TRIPLE BOARD/i.test(f === 'site/render.ts' ? read(f).replace(/(, and t|')he Triple Board Signal['`]|'Triple Board Signal'/gi, '') : read(f))]).toEqual([f, false]);
   });
 });
 

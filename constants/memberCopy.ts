@@ -10,7 +10,7 @@ import { MEMBER_HELP_EMAIL } from './searchSite';
 
 export const MEMBER_COPY = {
   // AUTH-ID-1 (Ledger 2026-12-17 11:20 AM): every way-in screen says what it is for. Ledger's table, word for word, unless marked.
-  since: 'On the record since Apr 9, 2026',
+  since: 'On the record',
   tagNew: 'New account',
   tagSignIn: 'Sign in',
   // SIGN IN
@@ -82,7 +82,7 @@ export const MEMBER_COPY = {
   pickFirst: 'Choose your state first.',
   // ACCOUNT
   accountTitle: 'Your account',
-  free: "You're on Free. You get the All-Day board every morning.",
+  free: "You're on Free. You get the All-Day board.",
   stateLine: 'Your state: {State} {Game}',
   change: 'Change',
   signOut: 'Sign out',

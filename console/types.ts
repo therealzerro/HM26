@@ -12,8 +12,11 @@ export interface PlaceCaption { room: string; text: string; title?: string }
 /** The newest assembly run. `missing` = the lanes today does not have; `minutes` = how long the last whole run took. */
 export interface ReelRun { missing: string[]; minutes: number | null; run: { state: 'started' | 'running' | 'done' | 'failed'; pressed_at: string; ended_at: string | null; stage: string | null; outcomes: { kind: string; status: 'built' | 'skipped' | 'failed'; why: string }[]; said: string | null; /** the run's lanes and the reels stored so far (missing until 2026_12_18_console_reels_2.sql) */ lanes?: string[]; made?: { kind: string; at: string }[] } | null;
   /** REEL-MIDDAY-1 (both missing until 2026_12_19_reel_midday.sql): which run is going now; and the same-day Midday reel. `why` null = it can be made. `minutes` = the middle one of the last `runs` good runs. */
-  going?: 'day' | 'midday' | null; midday?: { why: MiddayWhy | null; runs: number; minutes: number | null; run: ReelRun['run'] } }
-export type MiddayWhy = 'made' | 'results' | 'partial' | 'evening' | 'posted' | 'none';
+  going?: 'day' | 'midday' | null; /** why the morning run cannot start now */ day_why?: 'boards' | 'grades' | null; /** the Daily Workflow is running */ workflow?: boolean; /** false = a key is missing on the server */ gate?: boolean; midday?: { why: MiddayWhy | null; runs: number; minutes: number | null; run: ReelRun['run'] } }
+export type MiddayWhy = 'made' | 'results' | 'partial' | 'evening' | 'none';
+/** DAILY-WORKFLOW-1. `boards` = how many of today's three are stored; `state` 'stopped' = it went quiet with steps left. */
+export interface WorkflowRun { id: string; day: string; pressed_at: string; ended_at: string | null; step: number; busy: boolean; lines: { ok: boolean; line: string }[]; state: 'going' | 'done' | 'failed' | 'stopped' }
+export interface Workflow { boards: number; reels: boolean; reel_run: boolean; run: WorkflowRun | null }
 /** One framed daily brief. `url` works for two hours. */
 export interface Brief { tier: 'pro' | 'free'; made_at: string; url: string }
 /** CONTENT-LEDGER-1 C: what the posts brought, by the stored first source. `tag` '' = none stored. Counts only. */
@@ -172,6 +175,9 @@ export interface ConsoleApi {
   reelRun(): Promise<ReelRun | null>;
   reelRunStart(): Promise<unknown>;
   reelMiddayStart(): Promise<unknown>;
+  workflow(): Promise<Workflow | null>;
+  workflowStart(again: boolean): Promise<WorkflowRun>;
+  workflowStep(id: string, step: number): Promise<WorkflowRun>;
   /** The stored file's address; with a name, the address that downloads it under that name. */
   reelFile(path: string, name?: string): string;
   /** The file itself, for the phone's share sheet. */

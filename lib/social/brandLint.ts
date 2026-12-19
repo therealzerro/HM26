@@ -108,6 +108,9 @@ const CAPTION_ONLY: typeof UNIVERSAL_VOCAB = [
   // CAPTION-FIX-2 (operator, 2026-12-18): no caption says when the free week closes.
   { re: /\bfree week closes\b|\bcloses Dec(?:ember|\.)? 24\b/gi, rule: 'no-week-closes', suggestion: '(remove: "7 days of Pro free. No card. Ends by itself." is the whole offer line)' },
 ];
+/** The site, the join page and the web app (Ledger 12/19 2:35 AM): no promise of a time of day (R-C), and no start date of the record in copy. Captions keep their own rules.
+ * Spared, and only these: the two statistics sentences that must say which draws were counted ("Since April 9, 2026, in any order: …" and "… in any order, since April 9, 2026."). */
+export const NO_MORNING_NO_START = { re: /\b(?:every|each)\s+(?:single\s+)?morning\b|(?<!\bin any order, )\bsince\s+Apr(?!il \d{1,2}, \d{4}, in any order\b)/gi, rule: 'no-morning-no-start-date', suggestion: '(remove: say what is posted, not when; "On the record", with no date)' };
 export const HABIT_BEFORE_DRAW = CAPTION_ONLY.find(r => r.rule === 'no-habit-before-draw')!;
 /**
  * Rules for every PUBLIC string: captions (every tier), the site, the join page, the share pictures' words and every email.

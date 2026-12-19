@@ -56,7 +56,7 @@ import { setOf } from '@/lib/memberBoardView';
 import { MAX_NUMBERS, addNumbers, loadList, saveList, type MyNumber } from '@/lib/myNumbers';
 import { MAX_LISTS, MAX_NAME, MAX_PER_LIST, activityOf, loadLists, saveLists, type BookList, type BookNumber } from '@/lib/numberBook';
 import { countEvent } from '@/lib/memberCount';
-import { loadFollowed, onlyFollowed } from '@/lib/myStates';
+import { getUsedStates, onlyStates } from '@/lib/myStates';
 import { STREAMS } from '@/site/streams';
 
 const B = C.book;
@@ -206,8 +206,8 @@ export default function MemberNumbers() {
   const { colors, shadows } = useTheme();
   const s = useMemo(() => makeS(colors, shadows), [colors, shadows]);
   const { state, failed, reload } = useMemberLoad(async (ses, a) => {
-    const [boards, followed, mine, lists, savedRaw] = await Promise.all([
-      getBoards(ses, a.today_et, a.today_et), loadFollowed(ses.user_id, CODES), loadList(ses.user_id), loadLists(ses.user_id, CODES), storage.getItem('saved_slates').catch(() => null),
+    const [boards, states, mine, lists, savedRaw] = await Promise.all([
+      getBoards(ses, a.today_et, a.today_et), getUsedStates(ses).catch(() => [] as string[]), loadList(ses.user_id), loadLists(ses.user_id, CODES), storage.getItem('saved_slates').catch(() => null),
     ]);
     let saved: View_[] = [];
     try {
@@ -216,7 +216,7 @@ export default function MemberNumbers() {
         combos: (l.combos as any[]).filter(c => c && /^\d{3}$/.test(String(c.combo))).map(c => ({ combo: String(c.combo), note: '', starred: false })),
       }));
     } catch { saved = []; }
-    return { boards, followed, mine, lists, saved };
+    return { boards, states, mine, lists, saved };
   }, []);
 
   const [mine, setMine] = useState<MyNumber[] | null>(null);
@@ -244,7 +244,7 @@ export default function MemberNumbers() {
   const active = [...views, ...saved].find(l => l.id === activeId) ?? null;
   const all = useMemo(() => views.flatMap(l => l.combos.map(c => c.combo)), [views]);
 
-  // The 30-day activity: draws of the saved numbers among results (in the member's followed states when set).
+  // The 30-day activity: draws of the saved numbers among results (in the member's own states when set).
   useEffect(() => {
     if (!state || all.length === 0 || results) return;
     if (cached && cached.day === today) { setResults(cached.rows); return; }
@@ -260,7 +260,7 @@ export default function MemberNumbers() {
     })();
     return () => { off = true; };
   }, [state, all.length, results, today]);
-  const activity = useMemo(() => activityOf(all, state && results ? onlyFollowed(results, state.data.followed) : []), [all, results, state]);
+  const activity = useMemo(() => activityOf(all, state && results ? onlyStates(results, state.data.states) : []), [all, results, state]);
   const drawn = (c: string) => activity.get(c)?.count ?? 0;
   const listDrawn = (l: View_) => l.combos.reduce((n, c) => n + drawn(c.combo), 0);
   const when = (d: string) => { const n = Math.round((Date.parse(today) - Date.parse(d)) / 86_400_000); return n <= 0 ? B.today : n === 1 ? B.yesterday : B.ago.replace('{n}', String(n)); };

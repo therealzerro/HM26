@@ -32,7 +32,14 @@ export const COPY = {
   session: { title: 'This session', who: 'Signed in as', code: 'Second step', noCode: 'Not asked on this device yet.', note: 'Sign out ends this browser only. Sign me out everywhere ends every device, and the next sign-in needs a new email link and a code.' },
   importer: {
     title: 'Results import', previewOnly: 'Preview only. No result is written. Writing has its own switch.',
-    noBoards: 'This screen never makes or changes a board.',
+    noBoards: 'The import never makes or changes a board.',
+    // DAILY-WORKFLOW-1 (the operator, 12/19 3:25 AM). The words are NOT RULED word for word (LEDGER CHECK).
+    flow: {
+      title: 'Daily Workflow', go: 'Run Daily Workflow', help: "Run it after yesterday's results are in. It makes today's three boards.",
+      steps: ['Rebuild the data', 'Refresh the signals', 'Grade yesterday and today', "Make today's boards", 'Daily report and site'],
+      running: 'Step {n} of 5. Keep this page open.', waiting: 'The line dropped. Waiting for step {n} to finish.', elsewhere: 'Step {n} of 5 is running.', done: 'Done {at}.', failed: 'Ended {at}. Not every step was good. You can run it again.', stopped: 'It stopped after step {n}. Run it again.',
+      ask: "Today's boards are already stored. Make them again?", askHelp: 'Before 10:00 AM ET (Evening: 6:00 PM) the new boards replace the stored ones. After that the stored ones stay.', askReels: "Today's reels show the stored boards.", yes: 'Yes, run it again', reels: "Reels are being made from today's boards. Wait for that run to finish.", again: 'Check again',
+    },
     paste: 'Paste the results', date: 'Draw date', session: 'Part of the day', midday: 'Midday', evening: 'Evening', preview: 'Preview',
     off: 'The preview is not here yet. Its migration is not applied.', empty: 'Paste the results first.',
     summary: '{rows} rows for {date} {session}: {new} new, {repeat} already stored. {states} states.',
@@ -253,7 +260,7 @@ export const COPY = {
     steps: { leads: 'Email sign-ups', accounts: 'New accounts', active: 'Members who opened the app', block_opens: 'Pro block opens', door_taps: 'Taps on a Go Pro button', claims: 'Claims sent' },
     step: 'Step', count: 'Count', funnelNote: 'The first three are people. The last three are taps: one member can tap more than once, and nothing records who tapped. Operator and test accounts are left out.',
     also: 'Numbers saved: {a}. States picked: {b}.', byOrigin: 'Pro block, by where it was opened',
-    origin: { board: 'Covered board', pairs: 'Pairs tab', patterns: 'Patterns', budget: 'Budget', record: 'Record', check: 'Check a number', pill: 'Plan pill', account: 'Account', more: 'Slates, More', triple: 'Triple signal', home: 'Home, the offer', howto: 'How to play, another state', log: 'Log, past 7 days', track: 'Tracked numbers, a 4th', track_state: 'Tracked number, another state', search_days: 'Search, past 45 days', search_state: 'Search, another state' } as Record<string, string>,
+    origin: { board: 'Covered board', pairs: 'Pairs tab', patterns: 'Patterns', budget: 'Budget', record: 'Record', check: 'Check a number', pill: 'Plan pill', account: 'Account', more: 'Slates, More', triple: 'Triple signal', home: 'Home, the offer', howto: 'How to play, another state', log: 'Log, past 7 days', track: 'Tracked numbers, a 4th', track_state: 'Tracked number, another state', search_days: 'Search, past 45 days', search_state: 'Search, another state', states: 'Your states, past the limit' } as Record<string, string>,
     originCol: { where: 'Where', opens: 'Opens', facebook: 'Facebook', site: 'Site', claims: 'Claims' },
     col: { email: 'Email', id: 'Account', joined: 'Joined', seen: 'Last seen', stream: 'State', tag: 'Tag', tier: 'Tier' },
   },
@@ -291,7 +298,7 @@ export const COPY = {
       roster_uploaded: 'Roster uploaded', claim_link_changed: 'Claim link changed',
       order_created: 'Test order made', order_paid: 'Order marked paid', order_cancelled: 'Order cancelled', order_refunded: 'Order marked refunded',
       where_to_play_changed: 'Where to play link changed', link_asked: 'Sign-in link sent', signed_out_everywhere: 'Signed out everywhere', email_changed: 'Email changed', test_account_on: 'Marked as a test account', test_account_off: 'No longer a test account', member_blocked: 'Blocked', member_unblocked: 'Unblocked',
-      member_deleted: 'Member deleted', support_done: 'Message marked done', support_reopened: 'Message reopened', switch_changed: 'Switch changed', unfinished_deleted: 'Unfinished sign-ins deleted', reel_posted: 'Reel marked posted', reel_unposted: 'Reel mark taken back', reel_run_start: 'Reel assembly started' } as Record<string, string>,
+      member_deleted: 'Member deleted', workflow_start: 'Daily Workflow started', support_done: 'Message marked done', support_reopened: 'Message reopened', switch_changed: 'Switch changed', unfinished_deleted: 'Unfinished sign-ins deleted', reel_posted: 'Reel marked posted', reel_unposted: 'Reel mark taken back', reel_run_start: 'Reel assembly started' } as Record<string, string>,
     col: { at: 'When', by: 'Operator', action: 'Action', id: 'Account', reason: 'Reason' },
   },
   // CONSOLE-REELS-1 part A (Ledger 12/18 10:45 AM). NOT RULED word for word (LEDGER CHECK).
@@ -303,16 +310,17 @@ export const COPY = {
     run: {
       title: "Assemble today's reels", go: "Assemble today's reels", ask: "Assemble today's reels? This takes about {n} minutes.", only: 'This makes only what is missing: {what}.', yes: 'Yes, assemble them',
       lane: { verify: 'Match reel', allday: 'All-Day', midday: 'Midday', evening: 'Evening', record: 'Record' } as Record<string, string>, all: "Today's reels are made.",
-      started: 'Started {at}. Waiting for GitHub.', running: 'Running since {at}.', done: 'Done {at}. {n} reels made.', failed: 'Failed {at}. {why}', made: '{n} reels were made before that.', again: 'Check again',
+      started: 'Waiting for GitHub to start. Pressed {at}.', checking: 'Checking...', checked: 'Checked {time}.', noAnswer: 'Checked {time}. No answer. Try again.', workflow: 'The Daily Workflow is running. Wait for it to finish.',
+      shut: { boards: "Today's boards are not stored yet. Run the Daily Workflow first.", grades: "Yesterday's results are not all in and graded yet.", gate: 'The run key is not set up in Supabase.' } as Record<string, string>, notStarted: 'The run did not start ({at}). {why}', running: 'Running since {at}.', done: 'Done {at}. {n} reels made.', failed: 'Failed {at}. {why}', made: '{n} reels were made before that.', again: 'Check again',
       left: 'About {n} min left, done around {at}.', late: 'Taking longer than usual. About {n} min more.', soFar: '{n} of {of} reels made so far.', leftLabel: 'How far the run is',
       skipped: 'Not made', said: 'What the run said', noReason: 'Its own rule. See the run.',
-      why: { dispatch: 'GitHub did not start it.', setup: 'The machine was not ready: a secret is missing, or an install failed.', data: "The day's data is not complete: results, grading or a board is missing.", server: 'The screens did not start.',
+      why: { dispatch: 'GitHub did not start it.', key: 'The run key is not set up in Supabase.', begin: 'The machine was refused or never came up. The run key may not be the same in Supabase and GitHub.', lost: 'The machine stopped and sent no report.', setup: 'The machine was not ready: a secret is missing, or an install failed.', data: "The day's data is not complete: results, grading or a board is missing.", server: 'The screens did not start.',
         assemble: 'A reel did not build.', log: 'A line was not allowed in the public log.', silent: 'It stopped without saying why.' } as Record<string, string>,
     },
     // REEL-MIDDAY-1 (Ledger 12/19 2:20 AM). The first three reasons and the button are his words; the rest is NOT RULED word for word (LEDGER CHECK).
     midday: {
       title: 'Midday verify', go: 'Assemble Midday verify', help: "Today's same-day Midday match reel. It leaves the morning reels as they are.", ask: 'Assemble the Midday verify?', takes: 'This takes about {n} minutes.', few: 'Too few past Midday runs to say how long it takes.', yes: 'Yes, assemble it',
-      why: { results: 'Midday results are not in yet.', none: 'No Midday match today. Nothing to make.', made: 'Already made today.', partial: 'Some Midday results are still missing.', evening: 'Evening results are in. This reel is made before them.', posted: "First mark today's All-Day Free and Midday Free reels posted." } as Record<string, string>,
+      why: { results: 'Midday results are not in yet.', none: 'No Midday match today. Nothing to make.', made: 'Already made today.', partial: 'Some Midday results are still missing.', evening: 'Evening results are in. This reel is made before them.' } as Record<string, string>,
       other: { day: "Today's reels are being made. One run at a time.", midday: 'The Midday verify is being made. One run at a time.' }, done: 'Done {at}. The reel is below.', data: "Today's Midday data was not complete, or no on-time match could be shown.",
     },
     ready: 'Not posted', posted: 'Posted {at}', old: 'Replaced by a newer day', oldPosted: 'Posted {at}, replaced since', gone: 'The file is no longer stored.', noPlay: 'This video did not load.',

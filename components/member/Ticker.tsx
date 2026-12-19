@@ -2,7 +2,7 @@
  * WEB-2 section 3 — the Home ticker. The lines come from lib/memberTicker.ts (real rows only); this only draws them.
  *  - It runs right to left at a reading pace and stops while a pointer is over it or a finger is on it (f).
  *  - With reduced motion it does not move: one line shows, and the arrow brings the next (f).
- *  - Every line is a door: a match opens that day's graded board, a covered line the Pro sheet, the rest nothing (b).
+ *  - Every line is a door to the Track Record, all states, the last 7 days (RECORD-2 Part 6); a covered line opens the Pro sheet (b).
  *  - Gold for an exact-order match, green for any order, ember for the Triple Board Signal (d).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -14,6 +14,8 @@ import { MatchMark } from '@/components/member/Match';
 import { TripleMark } from '@/components/TripleMark';
 import { useEmber } from '@/components/member/TripleArt';
 import { go } from '@/components/member/parts';
+import { RECORD_LINK } from '@/constants/recordLinks';
+import { RECORD_PATHS } from '@/lib/recordPath';
 import { matchLook } from '@/lib/memberMatch';
 import { TICKER_COPY as K, type TickerLine } from '@/lib/memberTicker';
 
@@ -34,9 +36,7 @@ function Line({ l, onTap, wrap = false }: { l: TickerLine; onTap: () => void; wr
       {l.mine ? <View style={{ borderRadius: 6, borderWidth: 1, borderColor: colors.gold, paddingHorizontal: 6, paddingVertical: 1 }}><Text style={{ fontSize: 10, fontWeight: '900', color: colors.gold }}>{K.mine}</Text></View> : null}
     </View>
   );
-  return l.door
-    ? <TouchableOpacity accessibilityRole={'to' in l.door ? 'link' : 'button'} accessibilityLabel={label} onPress={onTap}>{body}</TouchableOpacity>
-    : <View accessible accessibilityLabel={label}>{body}</View>;
+  return <TouchableOpacity accessibilityRole={l.door && 'pro' in l.door ? 'button' : 'link'} accessibilityLabel={label} onPress={onTap}>{body}</TouchableOpacity>;
 }
 
 export function Ticker({ lines, inset = 0 }: { lines: readonly TickerLine[]; inset?: number }) {
@@ -48,8 +48,8 @@ export function Ticker({ lines, inset = 0 }: { lines: readonly TickerLine[]; ins
   const [held, setHeld] = useState(false);
   const [one, setOne] = useState(0);        // reduced motion: the line shown
   const tap = useMemo(() => (l: TickerLine) => () => {
-    if (!l.door) return;
-    if ('to' in l.door) go(l.door.to)(); else openPro(l.door.pro);
+    // RECORD-2 Part 6: the ticker is a door to the record. A line about a board still covered for Free keeps the Pro sheet.
+    if (l.door && 'pro' in l.door) openPro(l.door.pro); else go(RECORD_PATHS.marquee())();
   }, [openPro]);
 
   useEffect(() => {
@@ -88,6 +88,8 @@ export function Ticker({ lines, inset = 0 }: { lines: readonly TickerLine[]; ins
         <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ flexDirection: 'row' }}>{run('a')}</View>
         {run('b')}
       </Animated.View>
+      {/* says it can be tapped, and is the same door */}
+      <TouchableOpacity testID="ticker-open" accessibilityRole="link" accessibilityLabel={RECORD_LINK.see} onPress={go(RECORD_PATHS.marquee())} style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderLeftWidth: 1, borderLeftColor: colors.border }}><Text style={{ fontSize: 18, fontWeight: '900', color: colors.cyan }}>›</Text></TouchableOpacity>
     </Pressable>
   );
 }

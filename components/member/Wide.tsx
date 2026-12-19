@@ -15,7 +15,7 @@ import { SlatePosterCard } from '@/components/SlatePosterCard';
 import { PickCard, type PickItem } from '@/components/PickCard';
 import { useBoardTimes } from '@/components/member/boardTimes';
 import { MatchPill, MatchTiles } from '@/components/member/Match';
-import { MATCH_WORDS, bestOf, coveredFinds, drawOf, onTime, postedClock } from '@/lib/memberMatch';
+import { MATCH_WORDS, bestOf, coveredFinds, drawOf, onTime, postedLine } from '@/lib/memberMatch';
 import { CoveredBoard, PRO_COPY } from '@/components/member/ProCovered';
 import { go } from '@/components/member/parts';
 import { boardState, numberPath, waitingLine, type BoardRow, type MatchRow, type MemberAccess, type Scope } from '@/lib/memberData';
@@ -52,10 +52,10 @@ export function BoardsRow({ access, boards, matches, at, view, date, graded = ()
     }
     const items = pick(st.picks.map(r => toPickItem(r, [...matches], times)));
     const open = (rank: number) => { const r = st.picks.find(x => x.rank === rank); return r ? go(numberPath(r)) : undefined; };
-    const posted = postedClock(st.picks[0], times);
+    const posted = postedLine(st.picks[0], times);
     return (
       <View style={view === 'list' ? { gap: 10 } : s.board}>
-        <View style={s.head}><Text accessibilityRole="header" style={s.title}>{C.board[scope]}</Text><View style={{ flexShrink: 1 }}>{posted ? <Text style={s.posted}>{`Posted ${posted} ET`}</Text> : null}</View></View>
+        <View style={s.head}><Text accessibilityRole="header" style={s.title}>{C.board[scope]}</Text><View style={{ flexShrink: 1 }}>{posted ? <Text style={s.posted}>{posted}</Text> : null}</View></View>
         {view === 'rows' ? items.map(x => {
           const m = bestOf(matches.filter(y => y.slate_date === today && y.scope === scope && y.rank === x.rank));
           return (
@@ -77,18 +77,20 @@ export function BoardsRow({ access, boards, matches, at, view, date, graded = ()
   return <View style={s.three}>{(['midday', 'evening', 'allday'] as const).map(sc => <View key={sc} style={{ flex: 1, minWidth: 0 }}>{column(sc)}</View>)}</View>;
 }
 
-export interface WideRow { key: string; cells: readonly React.ReactNode[]; label?: string; onPress?: () => void; dim?: boolean }
+export interface WideRow { key: string; cells: readonly React.ReactNode[]; label?: string; onPress?: () => void; dim?: boolean; /** the day, or the match, a link asked for */ asked?: 'day' | 'match'; onY?: (y: number) => void }
 /** A plain table: a head row and cells, the first column widest by `flex`. Rows that go somewhere are links. */
 export function WideTable({ head, flex, rows }: { head: readonly string[]; flex: readonly number[]; rows: readonly WideRow[] }) {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
   const cell = (x: React.ReactNode, i: number, style: object) => <View key={i} role="cell" style={{ flex: flex[i], minWidth: 0, paddingRight: 12 }}>{typeof x === 'string' ? <Text numberOfLines={1} style={style}>{x}</Text> : x}</View>;
+  const extra = (r: WideRow) => ({ ...(r.asked ? { testID: `asked-${r.asked}` } : {}), ...(r.onY ? { onLayout: (e: { nativeEvent: { layout: { y: number } } }) => r.onY!(e.nativeEvent.layout.y) } : {}) });
+  const mark = (r: WideRow) => (r.asked ? { borderLeftWidth: 4, borderLeftColor: colors.cyan, backgroundColor: colors.cyan + (r.asked === 'match' ? '22' : '0D') } : null);
   return (
     <View role="table" style={s.table}>
       <View role="row" style={[s.tr, { minHeight: 40 }]}>{head.map((h, i) => <View key={i} role="columnheader" style={{ flex: flex[i], paddingRight: 12 }}><Text style={s.th}>{h}</Text></View>)}</View>
       {rows.map(r => r.onPress
-        ? <TouchableOpacity key={r.key} role="row" accessibilityLabel={r.label} onPress={r.onPress} style={s.tr}>{r.cells.map((x, i) => cell(x, i, s.td))}</TouchableOpacity>
-        : <View key={r.key} role="row" style={[s.tr, r.dim && { opacity: 0.7 }]}>{r.cells.map((x, i) => cell(x, i, s.td))}</View>)}
+        ? <TouchableOpacity key={r.key} role="row" {...extra(r)} accessibilityLabel={r.label} onPress={r.onPress} style={[s.tr, mark(r)]}>{r.cells.map((x, i) => cell(x, i, s.td))}</TouchableOpacity>
+        : <View key={r.key} role="row" {...extra(r)} style={[s.tr, r.dim && { opacity: 0.7 }, mark(r)]}>{r.cells.map((x, i) => cell(x, i, s.td))}</View>)}
     </View>
   );
 }

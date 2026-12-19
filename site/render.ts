@@ -10,6 +10,7 @@
  * Every page reads and every link works with scripts off. The one inline
  * script only shows/hides the sticky bar and plays the one grading motion.
  */
+import { FREE_TIME, PRO_TIME } from '../constants/openTimes';
 import { OG_SITE_PATH, OG_SIZE, ogPath } from './og';
 import { createHash } from 'crypto';
 import { ANALYTICS_PRIVACY, TAG_LINE } from '../constants/analytics';
@@ -29,7 +30,12 @@ import { SOCIAL_ICON_PATHS, VIDEO_COPY, YOUTUBE_SUBSCRIBE_URL, publicAccounts } 
 import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
 import { RECORD_COPY, scoredSheet } from '../constants/recordCopy';
 import { JOIN_HOST, MEMBER_APP_HOST } from '../constants/searchSite';
-import { RECORD_CSS, RECORD_JS, dayHtml, marksOf, recordDays, type RecordDay } from './recordSlate';
+import { RECORD_CSS, RECORD_JS, dayHtml, publicBest, recordDays, rowsHtml, type RecordDay } from './recordSlate';
+import { BEST_COPY as B } from '../constants/bestBoardCopy';
+import { isProBoard } from '../lib/bestBoard';
+import type { GradedTile } from '../lib/homeGraded';
+import { ROW, ROW_COPY, daySpan } from '../lib/recordRows';
+import { ZK30_CTA, zk30Js, zk30Stamp } from '../constants/zk30Copy';
 import { maxFor } from '../lib/resultGuard';
 import { COUNT_LABEL, countTools, type Part } from '../lib/countTools';
 import { type Draw, STATS_CSS, MIN_DRAWS, NOT_ENOUGH, count, digitsTable, pairsTable } from './stats';
@@ -60,10 +66,10 @@ const fmtDay = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-
 // ── Shared copy (Part 3.1) ──────────────────────────────────────────────────
 const COPY = {
   button: 'Join the free group on Facebook',
-  note: 'Free. The board is posted there every morning.',
+  note: 'Free. The board is posted there.',
   straight: 'STRAIGHT MATCH', straightExplain: 'Same three digits, same order.',
   box: 'BOX MATCH', boxExplain: 'Same three digits, any order.',
-  release: '8:45 AM',
+  release: FREE_TIME.allday,
 } as const;
 
 // ── Styles (Part 1) ─────────────────────────────────────────────────────────
@@ -160,7 +166,7 @@ const LEAD = {
   /** LAUNCH-1 3b, Ledger's words: the first door from the second welcome on. */
   again: 'Log in free. Your six stay open.',
   noScript: ['Turn on JavaScript to open all six, or ', 'join the free group on Facebook', '.'],
-  done: LIST_MAIL_LIVE ? LEAD_COPY_NEXT.siteDone : "You're on the list. Today's numbers are on this page every morning.",
+  done: LIST_MAIL_LIVE ? LEAD_COPY_NEXT.siteDone : "You're on the list. Today's numbers are on this page.",
   bad: "That doesn't look like an email address. Check it and try again.",
   fail: 'Something went wrong. Try again in a minute.',
 } as const;
@@ -184,7 +190,7 @@ export const leadOpen = () => !!SITE.lead.siteKey;
 export const MOMENTS = {
   before: { tag: 'm_before', h: (s: Stream) => `See today's ${s.game === 'Cash 3' ? 'Cash 3 ' : ''}six for ${s.name}`, b: (s: Stream) => `See today's ${s.game === 'Cash 3' ? 'Cash 3 ' : ''}six`, p: 'Posted this morning. Free by email.' },
   after: { tag: 'm_after', h: (s: Stream) => `Email me ${s.name} results`, b: () => 'Email me the results', p: 'Every draw, every day. Free.' },
-  night: { tag: 'm_night', h: () => "Get last night's results and today's six", b: () => 'Email me both', p: 'In your inbox each morning.' },
+  night: { tag: 'm_night', h: () => "Get last night's results and today's six", b: () => 'Email me both', p: 'In your inbox.' },
 } as const;
 export function momentsOf(ctx: Ctx, s: Stream, mail: boolean = LIST_MAIL_LIVE) {
   const x = drawSpanET(s.code, new Date(ctx.today + 'T17:00:00Z')), w = (k: keyof typeof MOMENTS) => [MOMENTS[k].tag, MOMENTS[k].h(s), MOMENTS[k].b(s), MOMENTS[k].p];
@@ -205,7 +211,7 @@ export function momentsOf(ctx: Ctx, s: Stream, mail: boolean = LIST_MAIL_LIVE) {
 export const SRC_DAYS = 90;
 export const SRC_JS = String.raw`(function(){var d=document,n=navigator,K='hm_src',ok=/^[A-Za-z0-9_]{1,24}$/,q=new URLSearchParams(location.search),v=q.get('src')||'',o='';if(!ok.test(v))v=[q.get('utm_source'),q.get('utm_medium')].filter(Boolean).join('_').replace(/\W/g,'_').slice(0,24);try{var s=(localStorage.getItem(K)||'').split('|');if(ok.test(s[0])&&+s[1]>Date.now()-${SRC_DAYS}*864e5)o=s[0]}catch(e){}if(v&&(!o||/^inv_/.test(v))){o=v;if(n.globalPrivacyControl!==true&&n.doNotTrack!=='1')try{localStorage.setItem(K,v+'|'+Date.now())}catch(e){}}if(!o)return;window.hmSrc=o;[].forEach.call(d.querySelectorAll('a[href^="https://${JOIN_HOST}/"],a[href^="https://${MEMBER_APP_HOST}/"]'),function(a){var u=new URL(a.href);u.searchParams.set('src',o);a.setAttribute('href',u.toString())})})();`;
 const part = (mark: string, js: string) => `if(document.querySelector('${mark}')){${js}}`;
-export const pageJs = (): string => [SRC_JS, part('[data-vid]', VIDEO_JS), part('[data-card],[data-gate]', V3_JS), part('form[data-lead]', LEAD_JS), part('form[data-mo]', MOMENT_JS), part('[data-rk]', RECORD_JS)].join('\n') + '\n';
+export const pageJs = (): string => [SRC_JS, part('[data-vid]', VIDEO_JS), part('[data-card],[data-gate]', V3_JS), part('form[data-lead]', LEAD_JS), part('form[data-mo]', MOMENT_JS), part('[data-rk]', RECORD_JS), part('[data-zk]', zk30Js(ZK30_CTA.site))].join('\n') + '\n';
 export const PAGE_JS_FILE = 'hm.js';
 let lineMemo = '';
 export const pageJsLine = (): string => (lineMemo ||= `<script defer src="/${PAGE_JS_FILE}?v=${createHash('sha256').update(pageJs()).digest('hex').slice(0, 8)}"></script>`);
@@ -295,7 +301,7 @@ const matchName = (m: MatchRow) => `Signal ${spaced(m.posted_order)}, ${m.match_
 const labelOf = (m: MatchRow) => (m.match_type === 'straight' ? COPY.straight : COPY.box);
 
 // MKT-111 header, footer band and covered-numbers bar. Words are Ledger's.
-const HEADER = { since: 'On the record since Apr 9, 2026', login: 'Log in' } as const;
+const HEADER = { since: 'On the record', login: 'Log in' } as const;
 const FOOTER = { line: 'Six signals a day. Every match and every miss on the record.' } as const;
 /** The bottom bar: two doors, the web app first, the same on every page that carries it (SITE-FIX-1, item 2). */
 const STICKY = { app: 'Log in free' } as const;
@@ -312,6 +318,8 @@ interface LayoutIn {
   st?: string;
   /** SEO order 6: the instant (or, for a page of fixed words, the date) the page's own data was last stored. Printed and used as lastmod. */
   updated?: string;
+  /** RECORD-2 Part 5: the state this page is about, so its ZK30 stamp opens with that outline. */
+  zk?: string;
 }
 /** Class on every SOFT-gated block: in the page for everyone, opened in place for a member. Named by the paywalled-content markup. */
 export const GATED_CLASS = 'mg';
@@ -404,7 +412,7 @@ ${p.hero ? '<link rel="preload" href="/fonts/atkinson-700.woff2" as="font" type=
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head><body>
 ${p.sample ? '<div class="sample">SAMPLE — made-up rows, not a real page</div>\n' : ''}${SYMBOLS}<header class="top"><a href="/"><img src="/anchor.jpg" alt="" width="40" height="40"><span class="w">HitMaster ZK6<small class="mono">${HEADER.since}</small></span></a>${SITE.siteDoors.freeAccountUrl ? `<a class="t" href="${esc(SITE.siteDoors.freeAccountUrl)}">${HEADER.login}</a>` : ''}</header>
-${p.hero ? `<div class="night${p.tight ? ' tn' : ''}"><div class="${p.tight ? 'wide' : 'wrap'}">${p.hero}</div></div>\n` : ''}<main class="paper"><div class="${p.wide ? 'wide' : 'wrap'}">
+${all.includes('data-zk=') ? '' : `<div class="zkf">${zk30Stamp(p.type, p.zk)}</div>\n`}${p.hero ? `<div class="night${p.tight ? ' tn' : ''}"><div class="${p.tight ? 'wide' : 'wrap'}">${p.hero}</div></div>\n` : ''}<main class="paper"><div class="${p.wide ? 'wide' : 'wrap'}">
 ${p.body}
 ${upd}</div></main>
 <footer><div class="wrap">
@@ -547,15 +555,15 @@ const proRow = (label: string) => `<a class="grow" href="/pro/"><span>${esc(labe
 
 // What the email opens, in place (state c). Words are Ledger's. Shown by the page script only when today's six are open on this device.
 const AFTER = {
-  in: "You're in. All six are open.", tomorrow: "Tomorrow's board arrives by email at 8:45 AM Eastern.",
+  in: "You're in. All six are open.", tomorrow: `Tomorrow's board arrives by email at ${FREE_TIME.allday} Eastern.`,
   pickH: 'One more tap: pick your state', pickP: 'We show its results and statistics first, every time you come back.', save: 'Save my state',
   accountEyebrow: 'Your free account is ready', accountH: 'The whole record lives in the web app',
   accountItems: ['The 45-day record: every match and every miss', 'Save numbers and check any number'],
   accountButton: 'Log in to the web app', accountNote: 'Use this email. We send a one-time link, no password.',
-  proEyebrow: 'Pro · 8:30 AM Eastern', proH: 'Two more boards were posted this morning',
+  proEyebrow: `Pro · ${PRO_TIME} Eastern`, proH: 'Two more boards were posted this morning',
   proP: 'Pro members get Midday and Evening before their draws. Free sees them after their draws.',
-  midday: 'Opens to Free at 4:30 PM Eastern, after the midday draws.', evening: 'Opens to Free at 8:30 AM tomorrow, after the evening draws.',
-  proLine: (price: string) => `Pro gets all 18 numbers at 8:30 AM Eastern, plus Pattern Explorer and the full record.${price ? ` ${price}${/4\.99/.test(price) ? ', about 17 cents a day' : ''}.` : ''}`,
+  midday: `Opens to Free at ${FREE_TIME.midday} Eastern, after the midday draws.`, evening: `Opens to Free at ${FREE_TIME.evening} tomorrow, after the evening draws.`,
+  proLine: (price: string) => `Pro gets all 18 numbers at ${PRO_TIME} Eastern, plus Pattern Explorer and the full record.${price ? ` ${price}${/4\.99/.test(price) ? ', about 17 cents a day' : ''}.` : ''}`,
   proGraded: "See yesterday's three Pro boards, graded",
 } as const;
 const sixBlank = `<div class="six">${'<s></s>'.repeat(6)}</div><u>${LOCK}Pro</u>`;
@@ -611,7 +619,7 @@ const WELCOME = {
   /** Ledger 12/16 4:52 PM. Was "for every Pick 3 state", which is not true. The count is the live one, as in `sub`. */
   h1: (places: number) => `Six numbers a day for Pick 3 in ${places} states and provinces.`,
   /** EXACT: was "then posts the six with the top scores". Limits on repeats and doubles also decide which six post. */
-  sub: (places: number) => `Each morning the ZK6 engine scores every three-digit combination against the draws from ${places} states and provinces, then posts six of the top scores. Free.`,
+  sub: (places: number) => `The ZK6 engine scores every three-digit combination against the draws from ${places} states and provinces, then posts six of the top scores. Free.`,
   doorSix: "See today's six free", doorApp: 'Log in free',
   /** PRO-WEEK-1 (Ledger 12/16 10:18 PM), while the offer window is open: the first door, and one plain line under the doors. */
   doorProWeek: 'Get 7 days of Pro free', proWeekLine: 'No card. Ends by itself after 7 days.',
@@ -619,20 +627,20 @@ const WELCOME = {
   boardH: "Today's board", covered: "5 of today's 6 are covered", open: 'Open them',
   howH: 'How it works',
   steps: (games: number, places: number, draws: number): [string, string][] => [
-    ['Reads every draw.', games && draws ? `Results from ${games} daily games in ${places} states and provinces go in each day. ${draws.toLocaleString('en-US')} draws on record since ${SITE.historyStartLabel}.` : 'Results from every daily game we follow go in each day.'],
+    ['Reads every draw.', games && draws ? `Results from ${games} daily games in ${places} states and provinces go in each day. ${draws.toLocaleString('en-US')} draws on record.` : 'Results from every daily game we follow go in each day.'],
     /** EXACT: was "how often a set has drawn, how its pairs are moving, and which digits draw together". */
     ['Scores every combination.', 'Three measures: how often and how recently a set has drawn, how often its pairs have drawn in each position, and which pairs came up in the latest draws. Each set gets a ZK6 score from 0 to 100.'],
     /** EXACT: was "The six top scores post before the first draw. That night each is marked". */
-    ['Posts six, then grades them.', 'Six of the top scores post each morning, with limits on repeats and doubles. Once the results are in, each is marked: straight match, any-order match, or no match.'],
+    ['Posts six, then grades them.', 'Six of the top scores are posted, with limits on repeats and doubles. Once the results are in, each is marked: straight match, any-order match, or no match.'],
   ],
   planH: 'Free and Pro',
-  free: [`Today's All-Day six at ${COPY.release} Eastern`, 'Results for every state, and the graded record', `Your log, the last ${LADDER.logDays} days`, `${LADDER.trackedFree} tracked numbers in your own state`],
+  free: [`Today's All-Day six at ${COPY.release} Eastern`, 'Results for every state, and the graded record', `Your log, the last ${LADDER.logDays} days`, `${LADDER.trackedFree} tracked numbers in your own states`],
   /** CTA-2 item 1: the ladder's order. */
-  pro: ['Your whole log, every play you logged', `Up to ${LADDER.trackedPro} tracked numbers, in any state`, 'Search every state, the full history', 'All three boards at 8:30 AM Eastern, and the Triple Board Signal'],
+  pro: ['Your whole log, every play you logged', `Up to ${LADDER.trackedPro} tracked numbers, in any state`, 'Search every state, the full history', `All three boards at ${PRO_TIME} Eastern, and the Triple Board Signal`],
   proMore: 'See what Pro includes',
   statesH: 'Find your state',
   topLine: (name: string) => `${name}: today's board and results.`,
-  topText: (places: number) => `HitMaster's ZK6 engine scores every combination against draws from ${places} states and provinces and posts six numbers each morning. Free.`,
+  topText: (places: number) => `HitMaster's ZK6 engine scores every combination against draws from ${places} states and provinces and posts six numbers. Free.`,
 } as const;
 /** The states and provinces our games cover: a shared game counts each member; the District of Columbia is neither. */
 export const PLACES = STREAMS.reduce((n, s) => n + (s.covers ? s.covers.length : s.code === 'DC' ? 0 : 1), 0);
@@ -719,16 +727,36 @@ function firstScreen(ctx: Ctx, strip: MatchRow[]): string {
   const proof = strip.length ? `<h2>${WELCOME.proofH}</h2>
 ${strip.map(m => straightRow(ctx, m)).join('\n')}
 <p class="pnote">${WELCOME.proofNote}</p>`
-    : l ? `<h2>${esc(gradedHead(ctx, l.date))}</h2>
+    : bestCard(ctx) ?? (l ? `<h2>${esc(gradedHead(ctx, l.date))}</h2>
 <div class="bcard">${cardHead(l, boardSetAt(l.rows, ctx.data.cutoffs), ctx.today).replace(' data-bt', '')}${tiles(l).replace(' data-tiles', '')}</div>
-<p class="pnote">${WELCOME.proofNote}</p>` : '';
+<p class="pnote">${WELCOME.proofNote}</p>` : '');
   return `<div class="first w2"><h1>${esc(WELCOME.h1(PLACES))}</h1>
 <p class="sub">${esc(WELCOME.sub(PLACES))}</p>
 ${welcomeDoors(false, ctx.proWeek)}
 ${proof}</div>`;
 }
+/**
+ * BEST-BOARD-1 item 3: yesterday's best of three boards. A Pro board (Midday, Evening) wears the gold frame and sells Pro; until it has opened
+ * to Free its tiles are covered, with the matches marked. No count, in any form (R-A). Null = not known: the old card stands.
+ */
+function bestCard(ctx: Ctx): string | null {
+  const b = publicBest(ctx.data, ctx.today, provenEarly(ctx));
+  if (!b) return null;
+  const pro = isProBoard(b.scope), name = B.board[b.scope], set = b.rows ? boardSetAt(b.rows, ctx.data.cutoffs) : null;
+  const tile = (t: GradedTile, i: number) => {
+    const under = t.place ? `${t.place}${t.more ? ' and more' : ''}` : '', cls = t.type ? (t.type === 'straight' ? ' st' : ' bx') : ' ms';
+    return t.digits ? `<div class="tl${cls}" role="img" aria-label="${esc(`Number posted ${ORD[i]}: ${spaced(t.digits)}, ${under ? under.replace(/^Straight · /, 'straight match in ').replace(/^Box · /, 'box match in ') : 'no match'}`)}"><i>#${i + 1}</i><b>${esc(t.digits)}</b><u>${esc(under)}</u></div>`
+      : `<div class="tl cv${t.type ? cls : ''}"><span class="vh">Covered.</span><b><s></s><s></s><s></s></b><u>${esc(under) || `${LOCK}${B.coveredTile}`}</u></div>`;
+  };
+  return `<h2>${esc(gradedHead(ctx, b.date))}</h2>
+<div class="bcard bb${pro ? ' pf' : ''}" data-best="${b.scope}:${b.date}"><p class="bh"><span>${esc((pro ? B.labelPro : B.label).replace('{Board}', name))}</span><b>${esc(`${set?.before && b.early ? `${set.clock} · ` : ''}${fmtShort(b.date)}`)}</b></p>
+${b.three ? `<p class="bn">${b.date === dayBefore(ctx.today) ? B.of3 : B.of3Day}</p>` : ''}<div class="tiles">${b.tiles.map(tile).join('')}</div>${b.spot ? `<p class="bs">${esc(b.spot)}</p>` : ''}${pro && b.early ? `<p class="bs">${B.proHad}</p>` : ''}</div>
+${pro ? `<a class="btn" href="https://${JOIN_HOST}/?src=best_board">${B.six}</a><p class="bl"><a class="lnk" href="/pro/">${B.seePro}</a></p>` : ''}`;
+}
 /** The proof: the last fully graded board, the one ruled proof line, and the plain count of that day's misses. */
 function proofSection(ctx: Ctx): string {
+  const best3 = bestCard(ctx);
+  if (best3) return `<section class="proofs">${best3}\n<p><a class="lnk" href="/record/">${HOME.recordLink}</a></p></section>`;
   const l = cardState(ctx).last;
   if (!l) return '';
   const misses = 6 - l.rows.filter(r => best(l.matches, r.rank)).length;
@@ -754,12 +782,12 @@ export function homePage(ctx: Ctx, open: Stream[]): Page {
   return layout(ctx, {
     path: '/', type: 'home', updated: dataAt(ctx), st: cardState(ctx).st,
     title: "Today's 6 Pick 3 numbers, free before the draw | HitMaster ZK6",
-    description: 'Six Pick 3 numbers posted every morning, then graded the same day against draws in 42 states and provinces. Every match and every miss stays on the record.',
+    description: 'Six Pick 3 numbers a day, graded against draws in 42 states and provinces. Every match and every miss stays on the record.',
     hero: firstScreen(ctx, strip),
     body: `<h2 id="board">${WELCOME.boardH}</h2>
 ${boardCard(ctx, 'site_home', 'home')}
 ${recordLine}
-${afterBlock(ctx, 'home', open)}
+${strip.length ? proofSection(ctx) : ''}${afterBlock(ctx, 'home', open)}
 ${open.length === STREAMS.length ? `<h2>${WELCOME.statesH}</h2>
 <nav class="fs" aria-label="${WELCOME.statesH}">${[...open].sort((a, b) => a.name.localeCompare(b.name)).map(s => `<a href="/${s.slug}/">${esc(s.name)}</a>`).join('')}</nav>
 ` : ''}${open.length ? `<p class="picker"><a href="/results/">Every state's latest results</a>${gameLinks(ctx) ? ` &middot; ${gameLinks(ctx)}` : ''}</p>
@@ -767,7 +795,6 @@ ${open.length === STREAMS.length ? `<h2>${WELCOME.statesH}</h2>
 <ol class="w3">${steps.map(([h, p]) => `<li><b>${esc(h)}</b><span>${esc(p)}</span></li>`).join('')}</ol>
 <p>${esc(VERBATIM.definition)}</p>
 <p><a class="lnk" href="/how-it-works/">Read the full explanation</a></p>
-${strip.length ? proofSection(ctx) : ''}
 ${plans(ctx)}`,
   });
 }
@@ -795,7 +822,7 @@ ${price ? `<p>Pro members get all three of today's boards, for ${esc(price)}.</p
 // ── The record (2.4, 3.4; rebuilt by JOIN-PROOF-1, Ledger 12/18 7:25 PM and 7:40 PM) ──────────────────────
 /** A board known to have been set before every draw of its day. Not known = no claim (ONTIME-1). */
 export const provenEarly = (ctx: Pick<Ctx, 'data'>) => (rows: BoardRow[]): boolean => !rows.some(r => r.after_draw) && boardSetAt(rows, ctx.data.cutoffs)?.before === true;
-export const RECORD_DAYS = 30;
+export const RECORD_DAYS = ROW.load;
 const RECORD_MEMO = new WeakMap<SiteData, { at: string; days: RecordDay[] }>();
 export function recordDaysOf(ctx: Pick<Ctx, 'data' | 'today'>): RecordDay[] {
   const m = RECORD_MEMO.get(ctx.data);
@@ -810,17 +837,22 @@ export const recordStreams = (ctx: Ctx): Stream[] => (recordDaysOf(ctx).length ?
  * /record/ (all states, the last 30 days) and /record/{state}/ (every graded day; only that state's draws light a number).
  * One page, two modes. It shows no count, rate or run (R-A; site/lint.ts stops the build), and never the app's where-to-play stamp.
  */
-export function recordPage(ctx: Ctx, s?: Stream): Page {
-  const days = recordDaysOf(ctx), early = provenEarly(ctx), shown = days.slice(0, RECORD_DAYS), rest = s ? days.slice(RECORD_DAYS) : [];
+export const recordPages = (ctx: Ctx): number => Math.ceil(recordDaysOf(ctx).length / RECORD_DAYS);
+/** Page 1 is /record/{state}/; the older days are pages of their own, /2/, /3/ …, so a reader and a search engine can open every one of them. */
+export const recordPageHref = (s: Pick<Stream, 'slug'>, n: number) => `${recordHref(s)}${n > 1 ? `${n}/` : ''}`;
+export function recordPage(ctx: Ctx, s?: Stream, n = 1): Page {
+  const days = recordDaysOf(ctx), early = provenEarly(ctx), shown = days.slice((n - 1) * RECORD_DAYS, n * RECORD_DAYS), last = s ? recordPages(ctx) : 1;
+  const span = shown.length ? `${daySpan(shown[shown.length - 1].date, shown[0].date)}, ${shown[0].date.slice(0, 4)}` : '';
   const states = [...recordStreams(ctx)].sort((a, b) => a.name.localeCompare(b.name));
   const door = `<a class="btn" data-hero-btn data-jr href="${RECORD_JOIN}">${RECORD_COPY.door}</a>`;
   const top = RECORD_COPY.top.replace('{places}', String(PLACES)), first = days.length ? days[days.length - 1].date : SITE.historyStart;
-  const fill = (t: string) => t.replace('{State}', s?.name ?? '').replace('{since}', fmtDate(first));
+  const fill = (t: string) => t.replace('{State}', s?.name ?? '').replace('{since}', fmtDate(first)).replace('{span}', span);
   return layout(ctx, {
-    path: s ? recordHref(s) : '/record/', type: 'record', updated: dataAt(ctx), wide: true,
-    crumbs: [['The record', '/record/'], ...(s ? [[s.name, recordHref(s)] as [string, string]] : [])],
-    title: s ? `${s.name} ${s.game} record: every match, every miss | HitMaster` : 'The record: every match and every miss | HitMaster ZK6',
-    description: s ? `Every HitMaster All-Day board checked against ${s.name} ${s.game} draws, day by day. Matches and misses are both shown.`
+    path: s ? recordPageHref(s, n) : '/record/', type: 'record', zk: s?.slug, updated: dataAt(ctx), wide: true,
+    crumbs: [['The record', '/record/'], ...(s ? [[s.name, recordHref(s)] as [string, string]] : []), ...(s && n > 1 ? [[span, recordPageHref(s, n)] as [string, string]] : [])],
+    title: s && n > 1 ? `${s.name} ${s.game} record, ${span} | HitMaster` : s ? `${s.name} ${s.game} record: every match, every miss | HitMaster` : 'The record: every match and every miss | HitMaster ZK6',
+    description: s && n > 1 ? `HitMaster All-Day boards of ${span}, checked against ${s.name} ${s.game} draws, day by day. Matches and misses are both shown.`
+      : s ? `Every HitMaster All-Day board checked against ${s.name} ${s.game} draws, day by day. Matches and misses are both shown.`
       : `Every HitMaster All-Day board of the last ${RECORD_DAYS} days, checked against every draw in ${PLACES} states and provinces. Matches and misses are both shown.`,
     bar: door.replace(' data-hero-btn', ''),
     tight: true,
@@ -828,10 +860,10 @@ export function recordPage(ctx: Ctx, s?: Stream): Page {
 <p>${esc(RECORD_COPY.scope)}</p>
 <p>${esc(top)}</p>
 ${states.length ? `<div class="rm"><a href="/record/"${s ? '' : ' class="on" aria-current="page"'}>${RECORD_COPY.all}</a><details><summary${s ? ' class="on"' : ''}>${RECORD_COPY.mine}${s ? `: ${esc(s.name)}` : ''}</summary><nav aria-label="${s ? RECORD_COPY.change : RECORD_COPY.choose}">${states.map(x => `<a data-s="${x.slug}" href="${recordHref(x)}">${esc(x.name)}</a>`).join('')}</nav></details></div>` : ''}
-${s ? `<p class="zk">${RECORD_COPY.stamp}</p>\n` : ''}${scoredSheet()}`,
+${s ? `${zk30Stamp('state_record', s.slug)}\n` : ''}${scoredSheet()}`,
     body: `<p class="small">${esc(s ? fill(RECORD_COPY.subState) : RECORD_COPY.sub)}</p>
-${shown.length ? `<div class="rk" data-rk="${s?.slug ?? ''}">${shown.map(x => dayHtml(x, ctx.today, !!x.rows && early(x.rows), s?.code)).join('')}</div>` : '<p>No graded board is on record yet.</p>'}
-${s && rest.length ? `<button class="more30" type="button" hidden data-old="${esc(JSON.stringify(marksOf(rest, ctx.today, s.code)))}" data-end="${shown[shown.length - 1].date}" data-none="${RECORD_COPY.noBoard}" data-on="${RECORD_COPY.onTime}" data-miss="${RECORD_COPY.miss}">${RECORD_COPY.older}</button><noscript><p class="small">${RECORD_COPY.noScript}</p></noscript>` : ''}
+${shown.length ? `<div class="rk" data-rk="${s?.slug ?? ''}">${s ? rowsHtml(shown, ctx.today, early, s) : shown.map(x => dayHtml(x, ctx.today, !!x.rows && early(x.rows))).join('')}</div>` : '<p>No graded board is on record yet.</p>'}
+${s && last > 1 ? `<nav class="pgs" aria-label="${RECORD_COPY.pages}">${n > 1 ? `<a class="lnk" rel="prev" href="${recordPageHref(s, n - 1)}">‹ ${ROW_COPY.newer}</a>` : '<span></span>'}${n < last ? `<a class="lnk" rel="next" href="${recordPageHref(s, n + 1)}">${ROW_COPY.older} ›</a>` : ''}</nav>` : ''}
 ${s ? `<p><a class="lnk" href="/${s.slug}/">${esc(`${s.name} ${s.game} results`)}</a></p>` : ''}
 ${help}
 <p>${esc(VERBATIM.fairness)}</p>`,
@@ -847,7 +879,7 @@ export function howPage(ctx: Ctx): Page {
     title: 'How HitMaster ZK6 works: post, grade, keep the record',
     description: 'What a signal is, when the board is posted, how each signal is graded, and what HitMaster does not claim.',
     body: `<h1>How it works</h1>
-<h2>1. We post six signals every morning</h2>
+<h2>1. We post six signals</h2>
 <p>A signal is a three-digit combination. We post six signals a day.</p>
 <h2>2. The draws happen</h2>
 <p>We follow 39 daily three-digit games across 42 states and provinces, midday and evening where a game has both.</p>
@@ -861,7 +893,7 @@ ${button(ctx, 'how', 'inline', true)}
 <h2>What HitMaster does not do</h2>
 <p>We do not sell tickets. We are not part of any state or provincial lottery. We do not promise an outcome, and nothing here is financial advice. ${esc(VERBATIM.fairness)}</p>
 <h2>Why people follow it</h2>
-<p>One place to see 42 states and provinces. A board that arrives every morning. A record you can check yourself. A community that follows the draws together.</p>
+<p>One place to see 42 states and provinces. A new board each day. A record you can check yourself. A community that follows the draws together.</p>
 ${button(ctx, 'how', 'footer')}`,
   });
 }
@@ -869,7 +901,7 @@ ${button(ctx, 'how', 'footer')}`,
 export function freePage(ctx: Ctx, open: Stream[] = []): Page {
   return layout(ctx, {
     path: '/free/', type: 'free', updated: REVISED, crumbs: [['Free group', '/free/']], st: cardState(ctx).st,
-    title: 'The free HitMaster board, every morning',
+    title: 'The free HitMaster board',
     description: 'Six signals a day, free in the web app or in the HitMaster ZK6 group on Facebook, and the graded board the next day.',
     body: `${freeDoors(ctx, 'free', 'h1')}
 ${afterBlock(ctx, 'free', open)}
@@ -909,19 +941,19 @@ function proBriefBlock(ctx: Ctx): string {
 const PRO = {
   title: 'HitMaster ZK6 Pro: your log, your numbers, every state',
   h1: 'Keep your log. Track your numbers. Search every state.',
-  sub: 'Pro keeps every play you log, shows you when a number you track is drawn, and searches the full history. All three boards at 8:30 AM Eastern come with it.',
+  sub: `Pro keeps every play you log, shows you when a number you track is drawn, and searches the full history. All three boards at ${PRO_TIME} Eastern come with it.`,
   /** CTA-2 item 1: the member's own records first, the boards last. Every limit is read from constants/ladder.ts. */
   compare: [
     ['Your log', `The last ${LADDER.logDays} days. Older plays are kept.`, 'Every play you logged'],
-    ['Tracked numbers', `${LADDER.trackedFree}, in your own state`, `Up to ${LADDER.trackedPro}, in any state or every state`],
+    ['Tracked numbers', `${LADDER.trackedFree}, in your own states`, `Up to ${LADDER.trackedPro}, in any state or every state`],
     ['Search by number', `Your own state, the last ${LADDER.searchDays} days`, 'Every state, the full history'],
     ['Boards you can read', 'All-Day', 'Midday, Evening and All-Day'],
-    ['When you get them', '8:45 AM Eastern', '8:30 AM Eastern'],
-    ['Midday board', 'Covered until 4:30 PM Eastern, after its draws', 'Open at 8:30 AM'],
-    ['Evening board', 'Covered until 8:30 AM the next day', 'Open at 8:30 AM'],
+    ['When you get them', `${FREE_TIME.allday} Eastern`, `${PRO_TIME} Eastern`],
+    ['Midday board', `Covered until ${FREE_TIME.midday} Eastern, after its draws`, `Open at ${PRO_TIME}`],
+    ['Evening board', `Covered until ${FREE_TIME.evening} the next day`, `Open at ${PRO_TIME}`],
     ['Triple Board Signal', 'How many there are today', 'Which numbers they are'],
   ],
-  covered: 'If you are in the free group, you see the Midday and Evening boards with the numbers covered. In Pro they are open at 8:30 AM Eastern, before either one\'s draws.',
+  covered: `If you are in the free group, you see the Midday and Evening boards with the numbers covered. In Pro they are open at ${PRO_TIME} Eastern, before either one's draws.`,
   keepH: 'What Pro keeps for you',
   keep: [
     ['Your log.', 'Tap "I played this" on any number. Each play is graded when its draw is in, and stays on your log.'],
@@ -931,7 +963,7 @@ const PRO = {
     ['Pattern Explorer and the Budget Planner.', 'Past draws by pattern, and a limit you set split across the numbers on a board.'],
   ],
   morning: [
-    ['8:30 AM Eastern.', 'The Pro Brief: the three boards on one screen, with yesterday\'s matches under them.'],
+    [`${PRO_TIME} Eastern.`, 'The Pro Brief: the three boards on one screen, with yesterday\'s matches under them.'],
     ['The three boards.', 'Midday, Evening and All-Day, each posted in the Pro room with its six numbers typed out, in the exact order we post them.'],
     ['The next morning.', 'Yesterday\'s boards graded against the draws, with the states and the exact-order matches written out.'],
   ],
@@ -964,7 +996,7 @@ export function proPage(ctx: Ctx): Page {
   return layout(ctx, {
     path: '/pro/', type: 'pro', updated: REVISED, crumbs: [['Pro', '/pro/']], sticky: false,
     title: PRO.title,
-    description: `Pro keeps your full log, tracks up to ${LADDER.trackedPro} numbers in any state, searches the full history, and opens all three Pick 3 boards at 8:30 AM Eastern.${price ? ` ${price}.` : ''}`,
+    description: `Pro keeps your full log, tracks up to ${LADDER.trackedPro} numbers in any state, searches the full history, and opens all three Pick 3 boards at ${PRO_TIME} Eastern.${price ? ` ${price}.` : ''}`,
     body: `<section class="doors"><h1>${esc(PRO.h1)}</h1>
 <p>${esc(PRO.sub)}${priceLine}</p>
 ${proTop(ctx)}</section>
@@ -1185,7 +1217,7 @@ export function streamMonthPage(ctx: Ctx, s: Stream, ym: string, rows: ResultRow
   const nav = [o.prev ? `<a href="${streamMonthHref(s, o.prev)}">${fmtMonth(o.prev)}</a>` : '', o.next ? `<a href="${streamMonthHref(s, o.next)}">${fmtMonth(o.next)}</a>` : ''].filter(Boolean).join(' &middot; ');
   const g = gamePageOf(s);
   return layout(ctx, {
-    path: streamMonthHref(s, ym), type: 'statemonth', crumbs: [[s.name, `/${s.slug}/`], [fmtMonth(ym), streamMonthHref(s, ym)]], sample: o.sample, updated: streamAt(ctx, s.code),
+    path: streamMonthHref(s, ym), type: 'statemonth', zk: s.slug, crumbs: [[s.name, `/${s.slug}/`], [fmtMonth(ym), streamMonthHref(s, ym)]], sample: o.sample, updated: streamAt(ctx, s.code),
     title: streamMonthTitle(s, ym),
     description: `${s.name} ${s.game} winning numbers for every draw in ${fmtMonth(ym)}${titleDraws(s).length ? `, ${titleDraws(s).join(' and ')}` : ''}. Shown for reference.`,
     body: `<p class="eyebrow mono">${esc(s.abbr ? `${s.abbr} ${s.game}` : `${s.name} · ${s.game}`)}</p>
@@ -1275,7 +1307,7 @@ ${countsShort(s, rs, ctx.today)}`;
 <p><a class="lnk" href="${recordHref(s)}">${esc(`Every graded day in ${s.name}`)}</a></p>` : `<p>No graded board is on record yet.</p>`;
 
   return layout(ctx, {
-    path: `/${s.slug}/`, type: 'state', crumbs: [[s.name, `/${s.slug}/`]], wide: true, sample: o.sample, st: cardState(ctx).st, updated: streamAt(ctx, s.code),
+    path: `/${s.slug}/`, type: 'state', zk: s.slug, crumbs: [[s.name, `/${s.slug}/`]], wide: true, sample: o.sample, st: cardState(ctx).st, updated: streamAt(ctx, s.code),
     title: streamTitle(s),
     description: streamDescription(s),
     faq: qa.map(([q, a]) => [q, a.replace(/<[^>]+>/g, '')] as [string, string]),
@@ -1359,7 +1391,7 @@ export function partPage(ctx: Ctx, s: Stream, z: DayPart, results: ResultRow[]):
   const months = [...new Set(rs.filter(r => r.date_et >= SITE.historyStart).map(r => r.date_et.slice(0, 7)))].slice(0, 3);
   const desc = [`${n} results today and the last 30 draws, updated after every draw. Plus today's six HitMaster numbers, free.`, `${n} results today and the last 30 draws, updated after every draw.`].find(t => t.length <= 155)!;
   return layout(ctx, {
-    path: partHref(s, z), type: 'statepart', crumbs: [[s.name, `/${s.slug}/`], [partWord(s, z), partHref(s, z)]], wide: true, st: cardState(ctx).st, updated: streamAt(ctx, s.code),
+    path: partHref(s, z), type: 'statepart', zk: s.slug, crumbs: [[s.name, `/${s.slug}/`], [partWord(s, z), partHref(s, z)]], wide: true, st: cardState(ctx).st, updated: streamAt(ctx, s.code),
     title: partTitle(s, z), description: desc, og: ogPath(s),
     body: `<p class="eyebrow mono">${esc(s.abbr ? `${s.abbr} ${s.game}` : `${s.name} · ${s.game}`)}</p>
 <h1>${esc(`${n} results today`)}</h1>
@@ -1562,7 +1594,7 @@ export function aboutPage(ctx: Ctx): Page {
     body: `<h1>About HitMaster ZK6</h1>
 <h2>What it is</h2>
 <p>${esc(VERBATIM.definition)}</p>
-<p>We post six three-digit numbers every morning. The same day we grade them against the results of 39 daily three-digit games in 42 states and provinces. Every match and every miss stays on the record.</p>
+<p>We post six three-digit numbers a day, then grade them against the results of 39 daily three-digit games in 42 states and provinces. Every match and every miss stays on the record.</p>
 <h2>What it is not</h2>
 <p>We do not sell tickets. HitMaster ZK6 is independent: it is not part of, affiliated with or endorsed by any state or provincial lottery, retailer or ticket seller. We do not promise an outcome. ${esc(VERBATIM.fairness)}</p>
 <h2>How results get here</h2>
@@ -1636,7 +1668,7 @@ export function datePage(ctx: Ctx, date: string, results: ResultRow[], o: { samp
 <h2>Midday draws</h2>
 ${group('midday')}
 <p class="small">${esc(VERBATIM.reference)}</p>
-<div class="wrap" style="margin-left:0">${askCard(ctx, 'date', 'We post six signals every morning and grade them against draws like these the same day.')}</div>
+<div class="wrap" style="margin-left:0">${askCard(ctx, 'date', 'We post six signals a day and grade them against draws like these.')}</div>
 <h2>Evening draws</h2>
 ${group('evening')}
 <p class="small">${esc(VERBATIM.reference)}</p>
@@ -1667,14 +1699,14 @@ export function numberPage(ctx: Ctx, nnn: string, rows: ResultRow[], o: { sample
   return layout(ctx, {
     path: `/number/${nnn}/`, type: 'number', updated: rowsAt(any), crumbs: [[dashed, `/number/${nnn}/`]], wide: true, sample: o.sample,
     index: n >= SITE.indexableAtStreams,
-    title: `${nnn}: every draw on record since ${SITE.historyStartLabel}`,
-    description: `Where and when ${dashed} drew, by state and session, exact order and any order. On record since ${SITE.historyStartLabel}.`,
+    title: `${nnn}: every draw on record`,
+    description: `Where and when ${dashed} drew, by state and session, exact order and any order.`,
     body: `<div class="h1row"><h1>${dashed}: where and when it drew</h1><span class="hero">${signal(nnn, 'plain', spaced(nnn))}</span></div>
-<p class="sub">On record since ${SITE.historyStartLabel}. ${covers(n)}</p>
+<p class="sub">${covers(n)}</p>
 <p>${esc(VERBATIM.fairness)}</p>
 <h2>Drawn in this exact order</h2>
 ${table(exact, `${times(exact.length)} on record in the order ${dashed}.`, false)}
-<div class="wrap" style="margin-left:0">${askCard(ctx, 'number', 'Following a number? We post six signals every morning and grade them in the open.', ["See today's six signals", '/today/'])}</div>
+<div class="wrap" style="margin-left:0">${askCard(ctx, 'number', 'Following a number? We post six signals a day and grade them in the open.', ["See today's six signals", '/today/'])}</div>
 <h2>Drawn in any order</h2>
 ${table(any, `${times(any.length)} on record with the digits ${dashed} in any order.`, true)}
 <p class="small">${esc(VERBATIM.reference)}</p>`,

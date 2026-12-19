@@ -17,6 +17,7 @@
  * Voice: the public site's (MKT-108 R-4).
  */
 import { PRO_PRICE_DISPLAY, SOCIAL_PRO_URL } from '../constants/proOffer';
+import { PRO_TIME } from '../constants/openTimes';
 import { SEARCH_SITE_HOST } from '../constants/searchSite';
 
 export interface LeadEmailInput {
@@ -67,12 +68,12 @@ export const EMAIL_COPY = {
   bodyToday: "These six are posted for all of today's draws, Midday and Evening. We grade them after the draws and keep every match and every miss.",
   bodyOlder: "These six are posted for all of that day's draws, Midday and Evening. We grade them after the draws and keep every match and every miss.",
   gradeLink: 'See how they graded',
-  doorsHeading: 'Two ways to get the board every morning',
+  doorsHeading: 'Two ways to get the board',
   webApp: 'Log in to the HitMaster web app',
   webAppNote: '{host} · Use this email. We send a one-time link, no password.',
   freeGroup: 'Join the free group on Facebook',
   freeNote: 'Free either way. Same six numbers.',
-  pro: 'Pro gets all 18 numbers at 8:30 AM Eastern: Midday, Evening and All-Day. {price}.',
+  pro: `Pro gets all 18 numbers at ${PRO_TIME} Eastern: Midday, Evening and All-Day. {price}.`,
   proSite: 'Go Pro on the site',
   proFacebook: 'Go Pro on Facebook',
   posted: ['1st', '2nd', '3rd', '4th', '5th', '6th'],

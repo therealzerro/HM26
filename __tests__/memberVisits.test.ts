@@ -27,9 +27,9 @@ it('the lines show only when they are true', () => {
   expect([showFirstLine(one, 'allday', false), showFirstLine(one, 'evening', false), showFirstLine(one, 'midday', false), showFirstLine(one, 'allday', true), showFirstLine(two, 'allday', false)]).toEqual([true, true, false, false, false]);
   expect([showHomeLine(one, true, false), showHomeLine(two, true, false), showHomeLine(two, false, false), showHomeLine(two, true, true), showHomeLine({ ...two, homeLineGone: true }, true, false)]).toEqual([false, true, false, false, false]);
 });
-it('Ledger\'s words; Mornings is on Account only; nothing about a streak or losing it', () => {
-  expect(HOME_COPY.visit).toMatchObject({ first: "We grade these after tonight's draws.", homeScreen: 'Add HitMaster to your home screen', since: 'Since you were last here: {n} boards graded.', mornings: 'Mornings: {n}' });
-  expect(read('components/member/MemberAccount.tsx')).toContain('visit.mornings'); expect(read('components/member/MemberHome.tsx')).not.toContain('visit.mornings');
+it('Ledger\'s words; no line counts mornings (WEBAPP-UI-3 item 3); nothing about a streak or losing it', () => {
+  expect(HOME_COPY.visit).toMatchObject({ first: "We grade these after tonight's draws.", homeScreen: 'Add HitMaster to your home screen', since: 'Since you were last here: {n} boards graded.' });
+  for (const f of ['MemberAccount', 'MemberHome']) expect(read(`components/member/${f}.tsx`)).not.toMatch(/mornings/i);
   expect(JSON.stringify(HOME_COPY.visit)).not.toMatch(/streak|lose|freeze|keep it|🔥/i);
   expect(read('lib/memberVisits.ts')).not.toMatch(/fetch\(|rpc/);
 });

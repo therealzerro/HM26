@@ -11,7 +11,7 @@
  *   anything in gateRule                       passed on as it came, with this function's own key
  * What a run may make is the lane list the DATABASE stored when it was started, never what the runner says it was asked for.
  */
-import { RUN_STAGES, gateRule, readOutcomes } from '../_shared/reelGate.ts';
+import { RUN_STAGES, gateRule, readOutcomes, runKeyOk } from '../_shared/reelGate.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL') ?? '', KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', RUN_KEY = Deno.env.get('REEL_RUN_KEY') ?? '';
 const json = (status: number, payload: unknown) => new Response(JSON.stringify(payload), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -30,7 +30,7 @@ async function posted(kind: string, date: string): Promise<boolean> {
 
 Deno.serve(async (req: Request) => {
   try {
-    if (!URL_ || !KEY || RUN_KEY.length < 32) return json(503, { error: 'not set up' });
+    if (!URL_ || !KEY || !runKeyOk(RUN_KEY)) return json(503, { error: 'not set up' });
     const given = req.headers.get('apikey') || (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
     if (!given || !(await same(given, RUN_KEY))) return json(401, { error: 'no' });
     const opened = await rpc('reel_run_open', {}); if (!opened.ok) return json(503, { error: 'not set up' });

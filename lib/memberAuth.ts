@@ -233,8 +233,10 @@ export const onHomeStream = (f: () => void): (() => void) => { homeHears.add(f);
 /** Save the chosen stream, then tell every open screen. */
 export async function setHomeStream(s: MemberSession, code: string, known: readonly string[], d: Deps = defaultDeps()): Promise<void> {
   await storeHomeStream(s, code, known, d);
-  homeHears.forEach(f => f());
+  tellHome();
 }
+/** A saved list of states is the same news (lib/myStates.ts). */
+export const tellHome = (): void => homeHears.forEach(f => f());
 /** Update the member's row, or create it on first login. */
 async function storeHomeStream(s: MemberSession, code: string, known: readonly string[], d: Deps): Promise<void> {
   if (!known.includes(code)) throw new MemberAuthError(C.unruled.saveFailed);

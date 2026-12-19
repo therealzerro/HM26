@@ -8,6 +8,7 @@ import { JOIN } from './config';
 import { assertBotSiteKey } from '../site/config';
 import { lintCode, lintPage, lintWords, type JoinFinding } from './lint';
 import { joinPage, loginPage, privacyPage } from './render';
+import { outlinesJson } from '../lib/stateOutline';
 import { readProWeekFromDatabase } from '../site/data';
 
 export interface JoinBuild { files: Record<string, string>; assets: Record<string, string>; findings: JoinFinding[]; bytes: number; loginBytes: number }
@@ -17,6 +18,7 @@ export function buildJoin(o: { index?: boolean; proWeek?: boolean; analytics?: b
   assertBotSiteKey('JOIN_LOGIN_TURNSTILE_SITE_KEY', JOIN.loginSiteKey);
   const index = !!o.index, ga = o.analytics === true;
   const files: Record<string, string> = { 'index.html': joinPage(index, o.proWeek === true, ga), 'login/index.html': loginPage(index, o.proWeek === true, ga), 'privacy/index.html': privacyPage(ga) };
+  files['zk30-states.json'] = outlinesJson();   // RECORD-2 Part 5: the outline behind the ZK30 tiles
   files['robots.txt'] = index ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n';
   if (index && JOIN.origin) files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${JOIN.origin}/</loc></url><url><loc>${JOIN.origin}/login/</loc></url></urlset>\n`;
   // The browser is told the same thing the lint checks: our own files, the bot check, and nothing else.

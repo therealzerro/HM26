@@ -52,7 +52,7 @@ describe('the gate', () => {
     const fn = read('supabase/functions/reel-gate/index.ts');
     const at = (s: string) => { expect(fn).toContain(s); return fn.indexOf(s); };
     expect(at('same(given, RUN_KEY)')).toBeLessThan(at("rpc('reel_run_open'")); expect(at("'no run is open'")).toBeLessThan(at('gateRule(req.method'));
-    expect(fn).toContain('RUN_KEY.length < 32'); expect(fn).not.toMatch(/console\.\w+\([^)]*(given|RUN_KEY|text|at\.)/);
+    expect(fn).toContain('!runKeyOk(RUN_KEY)'); expect(fn).not.toMatch(/console\.\w+\([^)]*(given|RUN_KEY|text|at\.)/);
   });
 });
 

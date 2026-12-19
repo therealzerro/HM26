@@ -5,14 +5,13 @@
  * matches, money, a word on the R-B list, or a row that did not happen. Fewer than three real lines = no ticker.
  *
  * Built from the order: (1) straight matches, gold; (2) any-order matches, green, fewer than the straights;
- * (3) the member's own state first, "Your state"; (4) a board posted to Pro that Free has not got yet, on-time boards only;
+ * (3) the member's own states first, "Your state"; (4) a board posted to Pro that Free has not got yet, on-time boards only;
  * (5) the Triple Board Signal, ember, its number covered for Free; (8) a number drawn in more than one place yesterday,
  * from results alone; (9) the next moment.
  * (6) a sharing member's played number (WEB-2 section 4: only plays logged before their draw's cutoff, server-side), gold or green.
  * Not built (no live source; on the PUBLISH BATCH list): (7) members joined today (needs a server count), (e) the live dot (needs the import time on a member read).
  */
-import { RELEASE } from '@/site/config';
-import { STREAMS } from '@/site/streams';
+import { FREE_MINUTES, FREE_NEXT_DAY, FREE_TIME, PRO_BY_MINUTES, PRO_TIME } from '@/constants/openTimes';
 import { drawOf, onTime } from '@/lib/memberMatch';
 import { PLAY_COPY, type TickerPlay } from '@/lib/memberPlays';
 import { addDays, easternClock, freeReleased, type BoardRow, type BoardTime, type MatchRow, type ResultRow, type Scope } from '@/lib/memberData';
@@ -28,7 +27,7 @@ export const TICKER_COPY = {
   board: { allday: 'All-Day', midday: 'Midday', evening: 'Evening' } as Record<Scope, string>,
   boardLine: '{board} board · posted to Pro before the draws · opens to Free {time}',
   drawn: '{number} drawn in {n} states yesterday',
-  nextPro: "Tomorrow's boards post 8:30 AM", nextProToday: "Today's boards post 8:30 AM",
+  nextPro: `Tomorrow's boards post by ${PRO_TIME}`, nextProToday: `Today's boards post by ${PRO_TIME}`,
   nextFree: '{board} board opens to Free {time}',
   label: 'Latest from the record',
 } as const;
@@ -37,10 +36,8 @@ export const TICKER_COPY = {
 export const TICKER_MIN = 3;
 const MAX_MATCHES = 6;
 
-const clock12 = (h: number, m: number) => `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
-const releaseText = (scope: Scope) => { const r = RELEASE[scope]; return `${clock12(r.hour, r.minute)}${r.dayOffset ? ' tomorrow' : ''}`; };
+const releaseText = (scope: Scope) => `${FREE_TIME[scope]}${FREE_NEXT_DAY[scope] ? ' tomorrow' : ''}`;
 const shortDate = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
-const place = (code: string) => STREAMS.find(s => s.code === code);
 
 export interface TickerAsk {
   pro: boolean; today: string; now: number;
@@ -50,8 +47,8 @@ export interface TickerAsk {
   boards: readonly BoardRow[];
   /** member_board_times; null = not known, so no board line says "before the draws" */
   times: readonly BoardTime[] | null;
-  /** the member's own state's stream code, or null */
-  home: string | null;
+  /** the member's own states (lib/myStates.ts), or none */
+  states: readonly string[];
   /** yesterday's results */
   results: readonly ResultRow[];
   /** today's numbers on all three boards (digits), Pro only */
@@ -72,8 +69,7 @@ function matchLines(a: TickerAsk): TickerLine[] {
     const k = `${m.slate_date}|${m.match_type}|${m.jurisdiction}|${m.session}|${m.result_digits}`;
     return !seen.has(k) && !!seen.add(k);
   });
-  const home = a.home ? place(a.home) : undefined;
-  const mine = (m: MatchRow) => !!home && m.jurisdiction === home.code;
+  const mine = (m: MatchRow) => a.states.includes(m.jurisdiction);
   const order = (x: MatchRow, y: MatchRow) => Number(mine(y)) - Number(mine(x)) || y.slate_date.localeCompare(x.slate_date) || drawOf(x).localeCompare(drawOf(y));
   const straight = rows.filter(m => m.match_type === 'straight').sort(order);
   // "Fewer than the straights": with no straight match at all, two any-order lines at most (LEDGER CHECK).
@@ -135,9 +131,11 @@ function drawnLine(a: TickerAsk): TickerLine[] {
 /** (9) Pro: when the next boards post. Free: the next board that opens to Free, when no board line already says it. */
 function nextLine(a: TickerAsk, boards: readonly TickerLine[]): TickerLine[] {
   const m = easternClock(a.now).minutes;
-  if (a.pro) return [{ key: 'n', tone: 'plain', text: m < 8 * 60 + 30 ? TICKER_COPY.nextProToday : TICKER_COPY.nextPro, door: null }];
+  // Pro has a board the moment it is stored: once today's are, the next ones are tomorrow's, whatever the clock says.
+  const has = a.boards.some(b => b.slate_date === a.today) || a.written?.allday === 'written';
+  if (a.pro) return [{ key: 'n', tone: 'plain', text: m < PRO_BY_MINUTES && !has ? TICKER_COPY.nextProToday : TICKER_COPY.nextPro, door: null }];
   if (boards.length) return [];
-  const next: [Scope, number][] = [['allday', 8 * 60 + 45], ['midday', 16 * 60 + 30]];
+  const next: [Scope, number][] = [['allday', FREE_MINUTES.allday], ['midday', FREE_MINUTES.midday]];
   const s = next.find(([, at]) => m < at)?.[0] ?? 'evening';
   return [{ key: 'n', tone: 'plain', text: TICKER_COPY.nextFree.replace('{board}', TICKER_COPY.board[s]).replace('{time}', releaseText(s)), door: null }];
 }

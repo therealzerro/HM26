@@ -22,7 +22,11 @@ import { Crumb, Foot, MONO, MonthGrid, Num, SortSwitch, TraceBar, to, usePrefs, 
 import { TripleDayLine, TripleDot, TripleLegend, useTriplePast } from '@/components/member/TripleDay';
 import MemberResultsAll from '@/components/member/MemberResultsAll';
 import { WideTable, useWide } from '@/components/member/Wide';
-import { getHomeStream, getSession, setHomeStream } from '@/lib/memberAuth';
+import { getSession } from '@/lib/memberAuth';
+import { getMyStates, getUsedStates, setMyStates } from '@/lib/myStates';
+import { StateChips } from '@/components/member/MyStates';
+import { useReach } from '@/components/member/ProCovered';
+import { STATES_COPY } from '@/constants/myStatesCopy';
 import { countEvent } from '@/lib/memberCount';
 import { addDays, easternClock, fmtShort, getAccess, getMatches, getResults, type MatchRow, type ResultRow } from '@/lib/memberData';
 import {
@@ -31,6 +35,7 @@ import {
 } from '@/lib/memberResultsView';
 import { appGame, appWords } from '@/lib/memberSource';
 import { nextDraw } from '@/site/drawTimes';
+import { RECORD_PATHS } from '@/lib/recordPath';
 import { STREAMS, type Stream } from '@/site/streams';
 
 type Part = 'midday' | 'evening';
@@ -92,7 +97,8 @@ function Root() {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const [q, setQ] = useState('');
-  const [home, setHome] = useState<string | null>(null);
+  const [states, setStates] = useState<string[]>([]);
+  const [shown, setShown] = useState<string | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
   const [rows, setRows] = useState<ResultRow[]>([]);
   const [found, setFound] = useState<MatchRow[]>([]);
@@ -105,7 +111,7 @@ function Root() {
     void (async () => {
       const ses = await getSession();
       if (!ses) { if (typeof window !== 'undefined') window.location.replace('/sign-in'); return; }
-      void getHomeStream(ses).then(setHome).catch(() => {});
+      void getUsedStates(ses).then(setStates).catch(() => {});
       void getResults(ses, addDays(today, -2), today).then(setRows).catch(() => {});
       // M5-R2: the member's own state is drawn here too, so its matches carry their colour here too.
       void getAccess(ses).then(a => setPro(!!a?.pro)).catch(() => {});
@@ -114,14 +120,14 @@ function Root() {
   }, [today, homeV]);
   const links = useMemo(() => stateLinks(), []);
   const hit = links.filter(l => l.name.toLowerCase().includes(q.trim().toLowerCase()));
-  const mine = STREAMS.find(s => s.code === home);
+  const mine = STREAMS.find(s => s.code === (shown && states.includes(shown) ? shown : states[0]));
   const latest = (code: string) => {
     const mineRows = rows.filter(r => r.jurisdiction === code); const d = latestDate(mineRows);
     const r = mineRows.filter(x => x.date_et === d).sort((a, b) => (a.session === b.session ? 0 : a.session === 'evening' ? -1 : 1))[0];
     const s = STREAMS.find(x => x.code === code);
     return r && s ? { digits: r.result_digits, label: partLabel(s, r.session) } : null;
   };
-  const quick: [string, string][] = [[R.quick.all, '/results'], [R.quick.search, '/check'], [R.quick.past, mine ? `/results/${mine.slug}/past/${monthOf(today)}` : '#states'], [R.quick.matches, '/track-record']];
+  const quick: [string, string][] = [[R.quick.all, '/results'], [R.quick.search, '/check'], [R.quick.past, mine ? `/results/${mine.slug}/past/${monthOf(today)}` : '#states'], [R.quick.matches, RECORD_PATHS.results()]];
   const table = useWide();
   // P6: at 1024 px and wider the states are one table: the latest date on record and every number drawn on it.
   const list = (country: 'us' | 'ca') => table ? (
@@ -153,6 +159,7 @@ function Root() {
         <H1>{appWords(R.title, R.phone.title)}</H1>
         {mine ? (
           <View style={{ gap: 10 }}>
+            <StateChips states={states} value={mine.code} onChange={setShown} />
             {mineDate ? drawBlocks(mine, rows.filter(r => r.jurisdiction === mine.code), mineDate).map(b => <Block key={b.part} stream={mine} date={mineDate} part={b.part} label={b.label} numbers={b.numbers} matches={found} pro={pro} ym={monthOf(mineDate)} />) : null}
             <TextLink label={R.allOf.replace('{State}', stateTitle(mine))} path={`/results/${mine.slug}`} />
           </View>
@@ -197,26 +204,28 @@ function State({ stream }: { stream: Stream }) {
   const { colors } = useTheme();
   const { trace, tap, clear } = useTrace();
   const { prefs, set } = usePrefs();
-  const [home, setHome] = useState<string | null | undefined>(undefined);
-  const [mineFailed, setMineFailed] = useState(false);
+  const reach = useReach();
+  const [mine, setMine] = useState<boolean | undefined>(undefined);
+  const [mineFailed, setMineFailed] = useState<string | null>(null);
   useEffect(() => { void noteRecent(stream.code); }, [stream.code]);
   const { state, failed, reload } = useMemberLoad(async (ses, a) => {
     const from = addDays(a.today_et, -6);
-    const [rows, matches, mine] = await Promise.all([getResults(ses, from, a.today_et, stream.code), getMatches(ses, from < a.history_from ? a.history_from : from, a.today_et).catch(() => [] as MatchRow[]), getHomeStream(ses).catch(() => null)]);
-    setHome(mine);
+    const [rows, matches, list] = await Promise.all([getResults(ses, from, a.today_et, stream.code), getMatches(ses, from < a.history_from ? a.history_from : from, a.today_et).catch(() => [] as MatchRow[]), getMyStates(ses).catch(() => null)]);
+    setMine(list ? list.used.includes(stream.code) : undefined);
     return { rows, matches: matches.filter(m => m.jurisdiction === stream.code), ses };
   }, [stream.code]);
   const d = state?.data; const today = state?.access.today_et ?? '';
   const date = d ? latestDate(d.rows) ?? today : today;
-  const makeMine = async () => { if (!d) return; try { await setHomeStream(d.ses, stream.code, STREAMS.map(s => s.code)); void countEvent('state_picked'); setHome(stream.code); setMineFailed(false); } catch { setMineFailed(true); } };
+  // Adds it to the one list. Past Free's limit the Pro offer opens, from this tap only.
+  const addMine = async () => { if (!d) return; try { const now = await getMyStates(d.ses); const r = await setMyStates(d.ses, [...now.states, stream.code]); if (!r.ok) { if (!now.pro) reach('states'); else setMineFailed(STATES_COPY.capPro); return; } void countEvent('state_picked'); setMine(true); setMineFailed(null); } catch { setMineFailed(MEMBER_COPY.unruled.saveFailed); } };
   return (
     <SafeAreaView style={page(colors)} edges={['top']}>
       <ScrollView contentContainerStyle={col}>
         <Crumb items={[[R.crumb, '/results'], [stateTitle(stream), null]]} />
         <H1>{heading(R.stateH, stream)}</H1>
-        {home === stream.code ? <Text style={{ fontSize: 12, fontWeight: '800', color: colors.gold }}>{R.mine}</Text>
-          : home !== undefined ? <TextLink label={R.makeMine} onPress={() => { void makeMine(); }} /> : null}
-        {mineFailed ? <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.error }}>{MEMBER_COPY.unruled.saveFailed}</Text> : null}
+        {mine ? <Text style={{ fontSize: 12, fontWeight: '800', color: colors.gold }}>{R.mine}</Text>
+          : mine === false ? <TextLink label={STATES_COPY.addThis} onPress={() => { void addMine(); }} /> : null}
+        {mineFailed ? <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.error }}>{mineFailed}</Text> : null}
         {d ? (
           <>
             {drawBlocks(stream, d.rows, date).map(b => <Block key={b.part} stream={stream} date={date} part={b.part} label={b.label} numbers={b.numbers} matches={d.matches} pro={!!state?.access.pro} ym={monthOf(date)} />)}

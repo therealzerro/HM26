@@ -290,7 +290,7 @@ describe('P1: the 18 to the Pro members who turned it on', () => {
   it('the workflow\'s end sends to each once, all 18 with scores, a plain sign-in button, and an unsubscribe', async () => {
     await workflow(); await workflow(); await settle(); expect(mails().map(m => m.to[0].email)).toEqual(['pa@example.com', 'pb@example.com']); expect(state).toBe('sent');
     const m = mails()[0]; for (const b of Object.values(tiles)) for (const x of b) expect(m.textContent).toContain(`${x.n}, ZK6 score`);
-    expect(m.textContent).toContain('https://app.hitmasterzk.com/sign-in'); expect(m.htmlContent).toMatch(/href="https:\/\/app\.hitmasterzk\.com\/sign-in"[^>]*>\s*Open them in the app/);
+    expect(m.textContent).toContain('https://app.hitmasterzk.com/sign-in'); expect(m.htmlContent).toMatch(/href="https:\/\/app\.hitmasterzk\.com\/sign-in\?src=email&amp;m=P1"[^>]*>\s*Open them in the app/);
     expect(m.headers['List-Unsubscribe']).toMatch(/^<https:/); expect(m.textContent).not.toMatch(/\b[1-6](st|nd|rd|th)\b|daily, weekly|pa@example/);
     expect(mails()[1].headers['List-Unsubscribe']).not.toBe(m.headers['List-Unsubscribe']);
   });

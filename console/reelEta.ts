@@ -13,6 +13,13 @@ const scale = (last: number | null) => Math.min(3, Math.max(0.5, (last ?? WHOLE)
 export function runMinutes(lanes: readonly string[], lastWhole: number | null): number {
   return Math.max(1, Math.round(scale(lastWhole) * (SETUP_MINUTES + REEL_MINUTES.filter(r => lanes.includes(r[0])).reduce((n, r) => n + r[2], 0))));
 }
+/** REEL-MIDDAY-1: fewer good runs than this and no time is said. */
+export const MIDDAY_RUNS_NEEDED = 3;
+/** The same-day run makes one reel, so its time left is its usual length less the time gone. */
+export function middayLeft(pressedAt: string, usual: number, now: number): { minutes: number; share: number; over: boolean } {
+  const gone = Math.max(0, (now - Date.parse(pressedAt)) / 60000), over = gone > usual * 1.5 + 2, left = Math.max(1, usual - gone);
+  return { minutes: Math.ceil(left), share: Math.min(0.99, gone / (gone + left)), over };
+}
 export interface RunNow { pressed_at: string; lanes: readonly string[]; made: readonly { kind: string; at: string }[] }
 export interface RunLeft { minutes: number; share: number; over: boolean; made: number; of: number }
 /** What is left: every reel not made yet, less the time already spent on the one being made. A reel that comes after another was made means the earlier one is over, made or skipped. */

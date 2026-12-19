@@ -27,6 +27,8 @@ ORDER=(verify allday midday evening record)
 #   HM26_REEL_LANES="midday evening"  only these   HM26_ASSEMBLE_ONLY=1  no Pro Brief, no site build   HM26_OUTCOMES_FILE  one line per reel
 if [ -n "${HM26_REEL_LANES:-}" ]; then
   read -ra LANES_ASKED <<<"$HM26_REEL_LANES"
+  # REEL-MIDDAY-1: the same-day Midday match reel is a run of its own. It is never part of the daily order and never mixed with it.
+  [ "$HM26_REEL_LANES" = verify_midday ] && ORDER=(verify_midday)
   for L in "${LANES_ASKED[@]}"; do [[ " ${ORDER[*]} " == *" $L "* ]] || { echo "ABORT: unknown lane" >&2; exit 1; }; done
   ORDER=("${LANES_ASKED[@]}")
 fi
@@ -163,6 +165,12 @@ run_session() {   # $1 = midday | evening
   return 0
 }
 
+run_verify_midday() {
+  npm run reel:verify-midday; local RC=$?
+  if [ "$RC" -ne 0 ]; then note verify_midday failed "exit $RC"; return "$RC"; fi
+  note verify_midday built ""; return 0
+}
+
 run_record() {
   if [ "$ALLOW_ALL_MATCHED" = 1 ]; then
     # Same chain as package.json reel:record, with the renderer's all-matched
@@ -184,7 +192,8 @@ run_record() {
 
 # The operator, 12/18: the two framed briefs (Pro, Free) for the console's Reels page. First, so they are there before the long encodes.
 # Best effort: it always ends well and never changes the run's result.
-npx tsx scripts/operator-briefs.ts || true
+SAMEDAY=0; [ "${ORDER[*]}" = verify_midday ] && SAMEDAY=1   # the afternoon run leaves the morning's briefs and its summary as they are
+[ "$SAMEDAY" = 1 ] || npx tsx scripts/operator-briefs.ts || true
 
 STARTED=0
 for KIND in "${ORDER[@]}"; do
@@ -197,6 +206,7 @@ for KIND in "${ORDER[@]}"; do
     allday)         run_allday ;;
     midday|evening) run_session "$KIND" ;;
     record)         run_record ;;
+    verify_midday)  run_verify_midday ;;
   esac
   RC=$?
   echo "EXIT($KIND):$RC"
@@ -213,7 +223,7 @@ for O in "${OUTCOMES[@]}"; do
 done
 # Best-effort: the summary row is what the Admin banner reads. A failure to
 # write it never changes the run's result.
-printf '%s\n' "${OUTCOMES[@]}" | npx tsx scripts/reel-run-summary.ts "$STAMP" "${FROM:-verify}" \
+[ "$SAMEDAY" = 1 ] || printf '%s\n' "${OUTCOMES[@]}" | npx tsx scripts/reel-run-summary.ts "$STAMP" "${FROM:-verify}" \
   || echo "⚠ run summary not written to app_config (banner will show the previous run)."
 if [ -n "${HM26_OUTCOMES_FILE:-}" ]; then printf '%s\n' "${OUTCOMES[@]}" >"$HM26_OUTCOMES_FILE"; fi
 if [ -z "${HM26_ASSEMBLE_ONLY:-}" ]; then

@@ -210,6 +210,17 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### REEL-MIDDAY-1: "ASSEMBLE MIDDAY VERIFY" IN THE CONSOLE, AND THE PDF'S SCHEDULE ON HIS ROUTES (Ledger 12/19 2:20 and 2:10 AM ET): BUILT 2026-12-19, not live until Gate M
+
+- **One lane, checked four times.** `verify_midday` is a run of its own. `console_reel_midday_start` stores that lane and no other; `reel-gate` reads the open run's lanes FROM THE DATABASE and lets a run write only the kinds of its lanes (`LANE_KINDS`); `run-daily-reels.sh` takes it alone or refuses; the button has an action of its own and names no kind. The same rule now holds the morning run to its lanes.
+- **It leaves the morning alone.** The gate refuses that run every morning kind, the two framed briefs, the run summary, and any putting-away of older rows (the next morning run does that). The day's captions PDF is drawn again, so it gains the new captions.
+- **When it can be made** (`reel_midday_why`): the renderer's own conditions, asked before a machine is started. Matches = the Midday board's six against the stored midday draws, late draws left out. No stored match flag is read there. The renderer's own last check (`fetchSamedayProvenance`) still reads the tracking rows; if the two disagree the run stops at "data" and nothing is made.
+- **Two conditions Ledger's order did not list but the reel has always had:** All-Day Free and Midday Free both marked posted (the reel shows that time), and no evening results yet.
+- **No overlap.** Same table, same lock, same 100-minute limit as the morning run, and one GitHub concurrency group.
+- **Time left:** the middle one of the last five good Midday runs, from three runs on. Before that the page says there are too few.
+- **PDF and Admin schedule (v3):** held to `lib/social/postLink.ts`'s map by a test. Admin's per-reel Buffer chips still say where a cut MAY go, not where he posts it.
+- Files: `supabase/migrations/2026_12_19_reel_midday.sql`, `_shared/reelGate.ts`, `reel-gate`, `console-pro`, `console/app.ts`, `scripts/assemble/ci.sh`, `scripts/run-daily-reels.sh`, `scripts/render-verification-reel.ts` (`--check`), `constants/postingSchedule.ts`, `lib/social/bufferPlan.ts`. Checks: `scripts/console-media-check/check.sh`, `walk.ts`, `__tests__/reelAssemble.test.ts`, `__tests__/bufferPlan.test.ts`.
+
 ### ROUTES-1: ONE CODE AND ONE CAPTION PER PLACE HE REALLY POSTS TO (Ledger 12/19 1:20 and 1:25 AM ET): BUILT 2026-12-19, not live until Gate R
 
 - **One map.** `POST_KINDS[].places` in `lib/social/postLink.ts`: All-Day Free = Page; record = Free group, YouTube, Instagram; same-day match = Page and Free group; every other kind = its own room. The console's copy (`console/content.ts`) is held equal by a test.

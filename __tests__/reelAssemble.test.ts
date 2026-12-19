@@ -3,10 +3,13 @@ import { execFileSync } from 'child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { gateRule, readOutcomes } from '../supabase/functions/_shared/reelGate';
+import { COPY as C } from '../console/copy';
+import { middayLeft } from '../console/reelEta';
+import { LANE_KINDS, REEL_KINDS, gateRule, readOutcomes } from '../supabase/functions/_shared/reelGate';
 
 const root = join(__dirname, '..'), read = (f: string) => readFileSync(join(root, f), 'utf8');
-const T = '2026-12-18', ask = (m: string, url: string, body: unknown = null) => { const u = new URL('https://x' + url); return gateRule(m, u.pathname, u.searchParams, body, T).go; };
+const DAY_LANES = ['verify', 'allday', 'midday', 'evening', 'record'];
+const T = '2026-12-18', ask = (m: string, url: string, body: unknown = null, lanes: readonly string[] = DAY_LANES) => { const u = new URL('https://x' + url); return gateRule(m, u.pathname, u.searchParams, body, T, lanes).go; };
 const row = { reel_date: T, kind: 'midday_pro', video_path: 'midday_pro/20261218/midday_pro_20261218.mp4', video_1x1_path: null, sheet_path: null, duration_s: 39, caption: 'x', caption_pro: null, caption_meta: null, status: 'ready', posted_at: null, target_name: null, updated_at: 'now' };
 const id = '"00000000-0000-4000-8000-000000000001"';
 
@@ -53,6 +56,42 @@ describe('the gate', () => {
   });
 });
 
+describe('REEL-MIDDAY-1: a run makes the kinds it was started for', () => {
+  const mid = ['verify_midday'], sd = { ...row, kind: 'verify_midday', video_path: 'verify_midday/20261218/verify_midday_20261218.mp4' };
+  it("the same-day run stores today's same-day reel and the day's PDF, and reads what the scripts read", () => {
+    expect(ask('POST', '/sign', { path: sd.video_path }, mid)).toBe('sign'); expect(ask('POST', '/rest/v1/marketing_reels', sd, mid)).toBe('row'); expect(ask('POST', '/sign', { path: 'captions/20261218.pdf' }, mid)).toBe('sign');
+    expect(ask('GET', '/rest/v1/histories?select=id', null, mid)).toBe('pass');
+  });
+  it('it cannot write, replace or put away any morning reel, brief or summary, and not another day', () => {
+    for (const kind of Object.keys(LANE_KINDS).filter(l => l !== 'verify_midday').flatMap(l => LANE_KINDS[l])) { const p = `${kind}/20261218/a.mp4`; expect([kind, ask('POST', '/sign', { path: p }, mid), ask('POST', '/rest/v1/marketing_reels', { ...row, kind, video_path: p }, mid)]).toEqual([kind, 'no', 'no']); }
+    expect(ask('PATCH', `/rest/v1/marketing_reels?id=in.(${id})`, { status: 'archived' }, mid)).toBe('no'); expect(ask('DELETE', '/storage/v1/object/marketing-reels', { prefixes: ['midday_pro/20261101/a.mp4'] }, mid)).toBe('no');
+    expect(ask('POST', '/sign', { path: '20261218/pro.png' }, mid)).toBe('no'); expect(ask('POST', '/rest/v1/app_config', { key: 'reel_last_run_summary', value: '{}' }, mid)).toBe('no');
+    expect(ask('POST', '/rest/v1/marketing_reels', { ...sd, reel_date: '2026-12-17' }, mid)).toBe('no'); expect(ask('POST', '/sign', { path: 'verify_midday/20261217/a.mp4' }, mid)).toBe('no');
+  });
+  it('the morning run cannot make the same-day reel, and a part run cannot make another lane', () => {
+    expect(ask('POST', '/sign', { path: sd.video_path })).toBe('no'); expect(ask('POST', '/rest/v1/marketing_reels', sd)).toBe('no');
+    expect(ask('POST', '/sign', { path: row.video_path }, ['evening'])).toBe('no'); expect(ask('POST', '/sign', { path: row.video_path }, [])).toBe('no');
+    expect(Object.values(LANE_KINDS).flat().sort()).toEqual([...REEL_KINDS].sort());
+  });
+  it('the run script takes the lane alone and only when asked; briefs and summary are left out', () => {
+    const sh = read('scripts/run-daily-reels.sh'); expect(sh).toContain('ORDER=(verify allday midday evening record)\n');
+    const go = (lanes: string) => { try { execFileSync('bash', [join(root, 'scripts/run-daily-reels.sh'), '--no-such-flag'], { env: { PATH: process.env.PATH!, HOME: tmpdir(), HM26_REEL_LANES: lanes } as unknown as NodeJS.ProcessEnv, stdio: 'pipe' }); return ''; } catch (e) { return (e as { stderr: Buffer }).stderr.toString(); } };
+    expect(go('verify_midday')).toContain('unknown argument'); for (const l of ['verify_midday record', 'verify verify_midday', 'x']) expect(go(l)).toContain('unknown lane');   // past the lanes = the lane was taken
+    expect(sh).toContain('[ "$SAMEDAY" = 1 ] || npx tsx scripts/operator-briefs.ts'); expect(sh).toMatch(/\[ "\$SAMEDAY" = 1 \] \|\| printf [^\n]*reel-run-summary/);
+    expect(read('scripts/assemble/ci.sh')).toContain('if [ "${LANES:-}" = verify_midday ]; then npx tsx scripts/render-verification-reel.ts --kind=verify_midday --check || stop; else npx tsx scripts/reel-preflight.ts || stop; fi');
+  });
+  it('the console can ask for it only by its own action, and names no kind', () => {
+    const fn = read('supabase/functions/console-pro/index.ts'); expect(fn).toContain("if (body?.action === 'reel_midday_start') return await startReels(user.id, json, 'console_reel_midday_start');");
+    expect(read('console/live.ts')).toContain("reelMiddayStart: () => call('reel_midday_start'),"); expect(fn).toContain("inputs: { lanes: run.lanes!.join(' ') }");
+    const sql = read('supabase/migrations/2026_12_19_reel_midday.sql'); expect(sql.replace(/--.*/g, '')).not.toMatch(/hit_(box|straight)/);   // no stored match flag
+    for (const [k, v] of Object.entries(C.reels.midday.why)) expect([k, sql.includes(v.replace(/'/g, "''"))]).toEqual([k, true]);   // the page and the server say the same words
+  });
+  it('the time left: the usual length less the time gone', () => {
+    const t = Date.parse('2026-12-19T20:00:00Z'), at = (min: number) => middayLeft(new Date(t - min * 6e4).toISOString(), 20, t);
+    expect(at(0)).toMatchObject({ minutes: 20, share: 0, over: false }); expect(at(15)).toMatchObject({ minutes: 5, over: false }); expect(at(60)).toMatchObject({ minutes: 1, over: true }); expect(at(60).share).toBeLessThan(1);
+  });
+});
+
 describe('the workflow', () => {
   const wf = read('.github/workflows/reels-assemble.yml'), live = wf.split('\n').filter(l => !l.trim().startsWith('#')).join('\n');
   it('starts only by hand, can change nothing in the repo, and keeps no file', () => {
@@ -93,17 +132,17 @@ describe('the run script in the two modes', () => {
 });
 
 describe('the gate itself, with a pretend database behind it', () => {
-  const KEY = 'k'.repeat(40), calls: { url: string; init: RequestInit }[] = []; let handler: (r: Request) => Promise<Response>, open: string | null = 'run-1', status = 'ready';
+  const KEY = 'k'.repeat(40), calls: { url: string; init: RequestInit }[] = []; let handler: (r: Request) => Promise<Response>, open: string | null = 'run-1', status = 'ready', lanes: string[] | null = DAY_LANES;
   const was = { fetch: global.fetch, Deno: (global as Record<string, unknown>).Deno };
   beforeAll(() => {
     (global as Record<string, unknown>).Deno = { env: { get: (k: string) => ({ SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'SERVICE', REEL_RUN_KEY: KEY } as Record<string, string>)[k] }, serve: (h: typeof handler) => { handler = h; } };
     global.fetch = (async (url: string, init: RequestInit = {}) => { calls.push({ url, init });
       const say = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } });
-      return url.endsWith('/rpc/reel_run_open') ? say(open) : url.includes('select=status') ? say([{ status }]) : url.includes('/upload/sign/') ? say({ url: '/object/upload/sign/marketing-reels/x?token=t' }) : say([{ ok: 1 }]); }) as typeof fetch;
+      return url.endsWith('/rpc/reel_run_open') ? say(open) : url.includes('/reel_runs?') ? say(lanes ? [{ lanes }] : []) : url.includes('select=status') ? say([{ status }]) : url.includes('/upload/sign/') ? say({ url: '/object/upload/sign/marketing-reels/x?token=t' }) : say([{ ok: 1 }]); }) as typeof fetch;
     jest.isolateModules(() => { require('../supabase/functions/reel-gate/index.ts'); });
   });
   afterAll(() => { global.fetch = was.fetch; (global as Record<string, unknown>).Deno = was.Deno; });
-  beforeEach(() => { calls.length = 0; open = 'run-1'; status = 'ready'; });
+  beforeEach(() => { calls.length = 0; open = 'run-1'; status = 'ready'; lanes = DAY_LANES; });
   const day = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), file = `midday_pro/${day.replace(/-/g, '')}/a.mp4`;
   const hit = (method: string, path: string, body?: unknown, key = KEY) => handler(new Request('https://db.test/functions/v1/reel-gate' + path, { method, headers: { apikey: key }, body: body === undefined ? undefined : JSON.stringify(body) }));
 
@@ -111,9 +150,14 @@ describe('the gate itself, with a pretend database behind it', () => {
   it('the right key opens nothing while no run is open', async () => { open = null; expect((await hit('GET', '/rest/v1/histories')).status).toBe(403); expect(calls.length).toBe(1); });
   it('an allowed read goes on as asked, with the function\'s own key', async () => {
     expect((await hit('GET', '/rest/v1/histories?select=id&date_et=eq.2026-12-17')).status).toBe(200);
-    expect(calls[1].url).toBe('https://db.test/rest/v1/histories?select=id&date_et=eq.2026-12-17'); expect(new Headers(calls[1].init.headers).get('apikey')).toBe('SERVICE');
+    expect(calls[2].url).toBe('https://db.test/rest/v1/histories?select=id&date_et=eq.2026-12-17'); expect(new Headers(calls[2].init.headers).get('apikey')).toBe('SERVICE');
   });
-  it('a refused read never reaches the database', async () => { expect((await hit('GET', '/rest/v1/pro_subscribers?select=email')).status).toBe(403); expect(calls.length).toBe(1); });
+  it('a refused read never reaches the database', async () => { expect((await hit('GET', '/rest/v1/pro_subscribers?select=email')).status).toBe(403); expect(calls.length).toBe(2); });
+  it('the lanes come from the database; not read = nothing goes', async () => {
+    lanes = ['verify_midday']; expect((await hit('POST', '/sign', { path: file })).status).toBe(403); const sd = `verify_midday/${day.replace(/-/g, '')}/a.mp4`; expect((await hit('POST', '/sign', { path: sd })).status).toBe(200);
+    status = 'posted'; expect((await hit('POST', '/sign', { path: sd })).status).toBe(409);   // a posted same-day reel stays
+    lanes = null; expect((await hit('GET', '/rest/v1/histories')).status).toBe(503);
+  });
   it('a reel already posted is not replaced: no row, no file', async () => {
     const r = { ...row, reel_date: day, video_path: file }; expect((await hit('POST', '/sign', { path: file })).status).toBe(200); expect((await hit('POST', '/rest/v1/marketing_reels?on_conflict=reel_date,kind', r)).status).toBe(200);
     status = 'posted'; expect((await hit('POST', '/sign', { path: file })).status).toBe(409); expect((await hit('POST', '/rest/v1/marketing_reels?on_conflict=reel_date,kind', r)).status).toBe(409);

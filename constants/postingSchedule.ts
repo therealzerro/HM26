@@ -1,5 +1,5 @@
-// Daily posting schedule v2 (Ledger work order 2026-12-12, MKT-106; v1 was
-// the operator's 2026-08-02 schedule) — STRUCTURED MIRROR of
+// Daily posting schedule v3 (ROUTES-1, 2026-12-19; v2 was MKT-106, v1 the
+// operator's 2026-08-02 schedule) — STRUCTURED MIRROR of
 // assets/marketing/POSTING_SCHEDULE.txt, which remains canonical for the
 // reasoning prose. This module is the ONE data source for both renderings:
 // the captions PDF's page-1 schedule card (scripts/render-captions-pdf.ts)
@@ -24,10 +24,8 @@ export interface ScheduleSession {
 }
 
 export const POSTING_SESSIONS: ScheduleSession[] = [
-  // v2 (MKT-106, Ledger work order 2026-12-12): groups by hand first, then the
-  // Page / Instagram / YouTube posts scheduled in Buffer the same morning. The
-  // Buffer slots themselves (kinds per channel, text, limits) live in
-  // lib/social/bufferPlan.ts — this list is the day's clock.
+  // v3 (ROUTES-1, Ledger 2026-12-19 1:20 and 2:10 AM ET): where he really posts each reel. The map of kinds to places is
+  // lib/social/postLink.ts; the tests hold this list to it. The Buffer slots are in lib/social/bufferPlan.ts.
   {
     time: '8:30 AM', title: 'Pro group · by hand · ALWAYS FIRST',
     kinds: ['allday_pro', 'midday_pro', 'evening_pro', 'verify'],
@@ -35,35 +33,29 @@ export const POSTING_SESSIONS: ScheduleSession[] = [
   },
   {
     time: '8:45 AM', title: 'Free group · by hand',
-    kinds: ['allday_free', 'midday_free'],
-    note: 'Free brief + Free All-Day reel, then the covered Midday board.',
+    kinds: ['midday_free', 'record_public'],
+    note: 'Free brief, then the covered Midday board, then the track record. Share the track record from the Free group to the groups until the limit.',
     deadline: 'midday_free live before ~12:30 PM ET',
   },
   {
-    time: '9:30 AM', title: 'Buffer · Page + Instagram · YouTube',
-    kinds: ['allday_public'],
-    note: 'Page + Instagram: the Free All-Day reel. YouTube: allday_public (Short 1 of 2). Then cross-post the Free reel to outside groups until noon — rotate the list, not the same groups daily. Pin the first comment by hand after each Page reel publishes.',
+    time: '9:30 AM', title: 'Page · Free All-Day, then the shares',
+    kinds: ['allday_free', 'allday_public'],
+    note: 'Post the Free All-Day reel on the Page, pin the first comment, then share it from the Page to the groups until the limit. allday_public is a spare for the Page: leave it on a day the Free reel is up.',
   },
   {
-    time: '1:00 PM', title: 'Buffer · the graded board',
-    kinds: ['verify_public', 'record_public'],
-    note: 'Page + Instagram: the verify reel — never on a zero-match day, check before scheduling. YouTube: verify_public if it was built, else record_public (Short 2 of 2 — never a third inside 24 hours).',
+    time: '1:00 PM', title: 'Buffer · the track record · Page: the graded board',
+    kinds: ['verify_public'],
+    note: 'Instagram and YouTube: the track record, each with its own caption. Page: verify_public if it was built.',
   },
   {
-    time: '4:30 PM', title: 'Same-day midday verify',
+    time: '4:30 PM', title: 'Same-day Midday verify · Page and/or Free group',
     kinds: ['verify_midday'],
-    note: 'CONDITIONAL + MANUAL (MKT-62): npm run reel:verify-midday, never reel:daily. Free room by hand; optional Page + Instagram through Buffer after 4:30 PM when it has matches. Never YouTube.',
+    note: 'Only on a day with a Midday match. Console → Growth → Reels → Assemble Midday verify (or npm run reel:verify-midday). Page, Free group or both, each with its own caption, then shared on until the limit. Never YouTube.',
   },
   {
     time: '5:30 PM', title: 'Evening · Free group',
     kinds: ['evening_free'],
     deadline: 'live before ~6:30 PM ET — some jurisdictions cut early',
-  },
-  // Ledger ruling 12/12: record_public has no daily Page slot — weekly instead.
-  {
-    time: '7:00 PM', title: 'SUNDAY · Buffer · the 30-day record', onlyDow: 0,
-    kinds: [],
-    note: 'Sundays only, alongside the Sunday receipts: record_public to Page + Instagram through Buffer.',
   },
 ];
 

@@ -375,17 +375,22 @@ function bufferBlock(rows: Row[], dayISO: string, cfg: BriefCfg): string {
     const slot = posts[0].slot;
     const page = posts.find(p => p.channel === 'fb');
     const yt = posts.find(p => p.channel === 'yt');
-    const pageCard = page ? `<section>
-      <h2>${esc(slot.time)} ET · ${esc(KIND_LABEL[page.reel.kind] ?? page.reel.kind)} <span class="meta">· channels: FB ☐ IG ☐ · board date ${esc(page.reel.reel_date)}</span></h2>
-      <div class="tag">FILE</div><pre>${esc(page.texts.file)}</pre>
+    const ig = posts.find(p => p.channel === 'ig');
+    const head = (p: PlannedPost, ch: string) => `<h2>${esc(slot.time)} ET · ${esc(KIND_LABEL[p.reel.kind] ?? p.reel.kind)} <span class="meta">· channel: ${ch} ☐ · board date ${esc(p.reel.reel_date)}</span></h2>
+      <div class="tag">FILE</div><pre>${esc(p.texts.file)}</pre>`;
+    const pageCard = (page ? `<section>
+      ${head(page, 'FB Page')}
       ${flag(`${page.reel.kind} FB caption`, page.texts.lint.fb)}
       <div class="tag">FACEBOOK CAPTION (copy)</div><pre>${esc(page.texts.fbCaption)}</pre>
-      ${flag(`${page.reel.kind} IG caption`, page.texts.lint.ig)}
-      <div class="tag">INSTAGRAM CAPTION (copy · ${page.texts.igCaption.length} of 2,200 characters · add no music, stickers or text in Buffer)</div><pre>${esc(page.texts.igCaption)}</pre>
       ${flag(`${page.reel.kind} first comment`, page.texts.lint.firstComment)}
-      <div class="tag">FIRST COMMENT — Facebook only, BY HAND after it publishes, then PIN</div><pre class="big">${esc(page.texts.firstComment ?? '')}</pre>
-      <div class="why">CHECKS: ☐ scheduled &nbsp; ☐ IG shows "Automatic" (not the orange phone) &nbsp; ☐ comment pinned${slot.id === 'afternoon' || slot.id === 'sameday' ? ' &nbsp; ☐ the reel shows at least one match (never post a no-match verify)' : ''}</div>
-    </section>` : '';
+      <div class="tag">FIRST COMMENT — BY HAND after it publishes, then PIN</div><pre class="big">${esc(page.texts.firstComment ?? '')}</pre>
+      <div class="why">CHECKS: ☐ scheduled &nbsp; ☐ comment pinned${slot.id === 'morning' || slot.id === 'sameday' ? ' &nbsp; ☐ shared from the Page to the groups' : ''}${page.reel.kind.startsWith('verify') ? ' &nbsp; ☐ the reel shows at least one match (never post a no-match verify)' : ''}</div>
+    </section>` : '') + (ig ? `<section>
+      ${head(ig, 'IG')}
+      ${flag(`${ig.reel.kind} IG caption`, ig.texts.lint.ig)}
+      <div class="tag">INSTAGRAM CAPTION (copy · ${ig.texts.igCaption.length} of 2,200 characters · add no music, stickers or text in Buffer)</div><pre>${esc(ig.texts.igCaption)}</pre>
+      <div class="why">CHECKS: ☐ scheduled &nbsp; ☐ IG shows "Automatic" (not the orange phone)</div>
+    </section>` : '');
     const ytCard = yt ? `<section>
       <h2>${esc(slot.time)} ET · ${esc(KIND_LABEL[yt.reel.kind] ?? yt.reel.kind)} <span class="meta">· channel: YT ☐ · covered cut only</span></h2>
       <div class="tag">FILE</div><pre>${esc(yt.texts.file)}</pre>
@@ -424,7 +429,7 @@ function buildHtml(rows: Row[], dayISO: string, briefCfg: BriefCfg = {}, onboard
   const schedulePage = `<div class="sched">
     <div class="schedhead">
       <h1>POSTING SCHEDULE</h1>
-      <div class="sub">all times EASTERN · v2 · canonical prose: assets/marketing/POSTING_SCHEDULE.txt</div>
+      <div class="sub">all times EASTERN · v3 · canonical prose: assets/marketing/POSTING_SCHEDULE.txt</div>
     </div>
     ${sessions}
     <div class="skip">${esc(SCHEDULE_SKIP_ORDER)}<div class="fallback">⚡ FALLBACK — MINIMUM PRO DAY · If the full run can't happen: Admin → 🎬 Reels → 📰 Social brief → 💎 Pro (framed) → Save/Share into the Pro group, plus today's Pro question (next page). Or: <b>npm run brief:pro</b></div></div>

@@ -275,43 +275,35 @@ export function buildBufferTexts(r: BufferReel, cfg: BufferCfg, postDay: string,
 
 // ── The day's Buffer slots (Section D, items 4–7) ────────────────────────────
 export interface BufferSlot {
-  id: 'morning' | 'afternoon' | 'sameday' | 'weekly';
+  id: 'morning' | 'afternoon' | 'sameday';
   /** Day of week this slot exists on (0 = Sunday); absent = every day. */
   onlyDow?: number;
   time: string;
   minutes: number;
   title: string;
-  /** Kind for Page + Instagram. */
-  pageKind: string;
-  /** Kinds for YouTube, first one that exists wins; empty = no YouTube post in this slot. */
-  youtubeKinds: string[];
+  /** ROUTES-1: the kinds each channel takes in this slot, the first one that exists wins; empty = nothing there. Held to postLink.ts's map by the tests. */
+  fb: string[];
+  ig: string[];
+  yt: string[];
   optional: boolean;
   note: string;
 }
 
 export const BUFFER_SLOTS: BufferSlot[] = [
   {
-    id: 'morning', time: '9:30 AM', minutes: m(9, 30), title: 'Free All-Day board',
-    pageKind: 'allday_free', youtubeKinds: ['allday_public'], optional: false,
-    note: 'YouTube slot 1 of 2. Schedule the same morning the reels are built.',
+    id: 'morning', time: '9:30 AM', minutes: m(9, 30), title: 'Free All-Day board · Page',
+    fb: ['allday_free'], ig: [], yt: [], optional: false,
+    note: 'Schedule it the same morning the reels are built. Then share it from the Page to the groups until the limit.',
   },
   {
-    id: 'afternoon', time: '1:00 PM', minutes: m(13, 0), title: "Yesterday's board, graded",
-    pageKind: 'verify', youtubeKinds: ['verify_public', 'record_public'], optional: false,
-    note: 'Never on a zero-match day — check the reel before scheduling. YouTube slot 2 of 2: the public verify if it was built (3 of 6 or better), else the 30-day record.',
+    id: 'afternoon', time: '1:00 PM', minutes: m(13, 0), title: 'The track record · Instagram + YouTube',
+    fb: ['verify_public'], ig: ['record_public'], yt: ['record_public'], optional: false,
+    note: 'The track record in the Free group is posted by hand, then shared on. Page: the public match reel, only if it was built (3 of 6 or better).',
   },
   {
-    id: 'sameday', time: 'after 4:30 PM', minutes: m(16, 30), title: 'Same-day midday verify',
-    pageKind: 'verify_midday', youtubeKinds: [], optional: true,
-    note: 'Only when it exists and has matches. Never YouTube — the cap of 2 is used.',
-  },
-  // Ledger ruling 12/12 (MKT-106 conflict 1): record_public has no daily Page
-  // slot; it goes to Page + Instagram once a week, Sunday evening, alongside
-  // the Sunday receipts.
-  {
-    id: 'weekly', time: '7:00 PM', minutes: m(19, 0), title: 'The 30-day record (Sundays)', onlyDow: 0,
-    pageKind: 'record_public', youtubeKinds: [], optional: true,
-    note: 'Sundays only, alongside the Sunday receipts. Page + Instagram. YouTube takes this reel only as the 1:00 PM fallback.',
+    id: 'sameday', time: 'after 4:30 PM', minutes: m(16, 30), title: 'Same-day Midday verify · Page',
+    fb: ['verify_midday'], ig: [], yt: [], optional: true,
+    note: 'Only when it exists. Page, Free group or both; the Free group is by hand. Then share it on until the limit. Never YouTube.',
   },
 ];
 
@@ -321,6 +313,7 @@ export function slotsFor(postDay: string): BufferSlot[] {
   return BUFFER_SLOTS.filter(s => s.onlyDow === undefined || s.onlyDow === dow);
 }
 
+const CHANNEL_NAME: Record<Channel, string> = { fb: 'the Page', ig: 'Instagram', yt: 'YouTube' };
 export interface PlannedPost { slot: BufferSlot; channel: Channel; reel: BufferReel; texts: BufferTexts }
 export interface DayPlan { posts: PlannedPost[]; warnings: string[] }
 
@@ -330,16 +323,13 @@ export function planBufferDay(rows: BufferReel[], cfg: BufferCfg, postDay: strin
   const warnings: string[] = [];
   const newest = (kind: string) => rows.filter(r => r.kind === kind).sort((a, b) => (a.reel_date < b.reel_date ? 1 : -1))[0];
   for (const slot of slotsFor(postDay)) {
-    const page = newest(slot.pageKind);
-    if (page) {
-      const texts = buildBufferTexts(page, cfg, postDay);
-      posts.push({ slot, channel: 'fb', reel: page, texts }, { slot, channel: 'ig', reel: page, texts });
-    } else if (!slot.optional) {
-      warnings.push(`${slot.time}: no ${slot.pageKind} reel was built — nothing for Page / Instagram in this slot.`);
-    }
-    const ytReel = slot.youtubeKinds.map(newest).find(Boolean);
-    if (ytReel) posts.push({ slot, channel: 'yt', reel: ytReel, texts: buildBufferTexts(ytReel, cfg, postDay) });
-    else if (slot.youtubeKinds.length) warnings.push(`${slot.time}: no ${slot.youtubeKinds.join(' / ')} reel was built — no YouTube post in this slot.`);
+    const take = (channel: Channel) => {
+      const reel = slot[channel].map(newest).find(Boolean);
+      if (reel) posts.push({ slot, channel, reel, texts: buildBufferTexts(reel, cfg, postDay) });
+      // The public match reel has a floor of its own: a day without it is no fault.
+      else if (slot[channel].length && !slot.optional && !slot[channel].includes('verify_public')) warnings.push(`${slot.time}: no ${slot[channel].join(' / ')} reel was built — nothing for ${CHANNEL_NAME[channel]} in this slot.`);
+    };
+    (['fb', 'ig', 'yt'] as const).forEach(take);
   }
   warnings.push(...checkPlan(posts));
   return { posts, warnings };

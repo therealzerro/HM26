@@ -23,7 +23,10 @@ case "${1:-}" in
     printf '%s\n' "SUPABASE_URL=${SUPABASE_URL%/}/functions/v1/reel-gate" "SUPABASE_SERVICE_ROLE_KEY=$REEL_RUN_KEY" >.env.backtest   # the run's own key, under the name the scripts read
     say "step setup: ok" ;;
   data)
-    stage data; npx tsx scripts/reel-preflight.ts || stop; say "step data: ok" ;;
+    stage data
+    # REEL-MIDDAY-1: the same-day reel has conditions of its own (today's Midday results, graded, a match), so it asks those and not yesterday's.
+    if [ "${LANES:-}" = verify_midday ]; then npx tsx scripts/render-verification-reel.ts --kind=verify_midday --check || stop; else npx tsx scripts/reel-preflight.ts || stop; fi
+    say "step data: ok" ;;
   server)
     stage server
     nohup npx expo start --port 8081 >"$D/server.log" 2>&1 3>&- &

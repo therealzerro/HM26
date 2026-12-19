@@ -18,7 +18,7 @@ it('the caption is copied as stored: nothing trims or changes it', () => {
 });
 it('it posts nothing, tells Google nothing, and runs no timer but the button word', () => {
   expect(part).not.toMatch(/facebook|analytics|gtag|fetch\(|setInterval/i); expect(part.match(/setTimeout/g)!.length).toBe(4);   // the button word, part B's look at a run that is going, and the wait before a card's file is fetched (one line, and its type)
-  expect([...new Set([...part.matchAll(/api\.(\w+)/g)].map(m => m[1]))].sort()).toEqual(['boardTeaser', 'fileAt', 'reelFile', 'reelPosted', 'reelRun', 'reelRunStart', 'reels']);
+  expect([...new Set([...part.matchAll(/api\.(\w+)/g)].map(m => m[1]))].sort()).toEqual(['boardTeaser', 'fileAt', 'reelFile', 'reelMiddayStart', 'reelPosted', 'reelRun', 'reelRunStart', 'reels']);
 });
 it('the server takes a day or nothing, and an id with yes or no; captions are never logged', () => {
   const fn = read('supabase/functions/console-pro/index.ts');
@@ -26,7 +26,7 @@ it('the server takes a day or nothing, and an id with yes or no; captions are ne
 });
 
 it('part B: one press asks once; the run is looked at only while it is going and the card is on the screen', () => {
-  expect(run).toContain('if (going) setTimeout(again, 30_000);'); expect(run).toContain('if (box.isConnected)'); expect(run.match(/api\.reelRunStart\(/g)!.length).toBe(1); expect(run).toMatch(/confirmBox\(\{[^\n]*api\.reelRunStart\(/);
+  expect(run).toContain('if (going) setTimeout(again, 30_000);'); expect(run).toContain('if (box.isConnected)'); expect(run.match(/api\.reelRunStart\(/g)!.length).toBe(1); for (const n of ['reelRunStart', 'reelMiddayStart']) expect(run).toMatch(new RegExp(`press\\(\\{[^\\n]*start: \\(\\) => api\\.${n}\\(`)); expect(run.match(/confirmBox\(/g)!.length).toBe(1);   // both ask once, through `press`
   expect(C.reels.run.ask.replace('{n}', '60')).toBe("Assemble today's reels? This takes about 60 minutes.");
 });
 it('part B: every stage the runner can end in has plain words', () => {

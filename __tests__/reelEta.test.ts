@@ -16,7 +16,7 @@ describe('about how long is left', () => {
   it('one odd run cannot throw the guess far', () => { expect(runMinutes(ALL, 1)).toBe(WHOLE / 2); expect(runMinutes(ALL, 9999)).toBe(WHOLE * 3); });
 });
 describe('the framed briefs', () => {
-  const ask = (path: string, more = {}) => gateRule('POST', '/sign', new URLSearchParams(), { path, ...more }, '2026-12-18');
+  const ask = (path: string, more = {}) => gateRule('POST', '/sign', new URLSearchParams(), { path, ...more }, '2026-12-18', ['verify', 'allday', 'midday', 'evening', 'record']);
   it("the run's key may store today's two, in the private store only", () => {
     for (const t of ['pro', 'free']) expect(ask(`20261218/${t}.png`)).toMatchObject({ go: 'sign', bucket: 'operator-briefs', kind: null, keep: false });
     expect(ask('20261218/pro.png', { keep: true })).toMatchObject({ keep: true }); expect(ask('captions/20261218.pdf')).toMatchObject({ bucket: 'marketing-reels' });

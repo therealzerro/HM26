@@ -4,7 +4,7 @@
  * Where to play rules from constants/wherePlay.ts); and the member build cannot import this folder (metro stops it).
  * Every text goes on the page through textContent: nothing a member typed is ever read as markup.
  */
-import { runLeft, runMinutes } from './reelEta';
+import { MIDDAY_RUNS_NEEDED, middayLeft, runLeft, runMinutes } from './reelEta';
 import { visitSteps } from './visits';
 import { CROSS, contentView, money } from './content';
 import { AREAS, areaOf, type Area, type Section } from './areas';
@@ -14,7 +14,7 @@ import { FB_SITE_LINK_LIVE, JOIN_HOST, JOIN_LINK_LIVE } from '../constants/searc
 import { parseSubscriberEmailExport } from '../lib/subscriberEmailParser';
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY, WHERE_PLAY_URL_MAX, WHERE_PLAY_WORDS_MAX } from '../constants/wherePlay';
 import { COPY as C } from './copy';
-import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type ListMail, type PressKind, type Reel, type Brief, type LogRow, type OrderRow, type Overview, type ImportMore, type People, type PeopleFilter, type ProKind, type SupportMessage, type SwitchRow, type TodayMore } from './types';
+import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type ListMail, type PressKind, type Reel, type ReelRun, type Brief, type LogRow, type OrderRow, type Overview, type ImportMore, type People, type PeopleFilter, type ProKind, type SupportMessage, type SwitchRow, type TodayMore } from './types';
 import { sampleApi } from './sample';
 import { faultWords, lastFaults, todayLines, todayStamp, todaySummary } from './today';
 import { likelyTypo } from './typo';
@@ -255,27 +255,42 @@ async function reelsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
   };
   await draw(null);
 }
-/** Part B: the one button, and how the newest run stands. Asked again every 30 seconds only while a run is going and this card is on the screen. */
+/** Part B and REEL-MIDDAY-1: the two buttons, and how the newest run of each stands. Asked again every 30 seconds only while a run is going and this card is on the screen. */
 async function reelRunCard(api: ConsoleApi, box: HTMLElement, finished: () => void, was = ''): Promise<void> {
-  const W = C.reels.run, got = await api.reelRun().catch(() => null);
+  const R = C.reels, W = R.run, D = R.midday, got = await api.reelRun().catch(() => null);
   if (!got) { box.remove(); return; }
-  const r = got.run, going = r?.state === 'started' || r?.state === 'running', today = !!r && todayStamp(r.pressed_at).split(',')[0] === todayStamp(new Date().toISOString()).split(',')[0];
-  const made = r ? r.outcomes.filter(o => o.status === 'built').length : 0, not = r ? r.outcomes.filter(o => o.status !== 'built') : [];
+  type Run = NonNullable<ReelRun['run']>; const isGoing = (r: Run | null) => r?.state === 'started' || r?.state === 'running';
+  const m = got.midday, going = isGoing(got.run) || isGoing(m?.run ?? null);
   if (was === 'going' && !going) { finished(); return; }
-  const said = h('p', { class: 'said', role: 'status' }), act = h('div', { class: 'act' }), again = () => { if (box.isConnected) void reelRunCard(api, box, finished, going ? 'going' : ''); };
-  const line = !r || (!going && !today) ? null : r.state === 'started' ? W.started.replace('{at}', todayStamp(r.pressed_at)) : r.state === 'running' ? W.running.replace('{at}', todayStamp(r.pressed_at))
-    : r.state === 'done' ? W.done.replace('{at}', todayStamp(r.ended_at!)).replace('{n}', String(made)) : W.failed.replace('{at}', todayStamp(r.ended_at ?? r.pressed_at)).replace('{why}', W.why[r.stage ?? ''] ?? W.why.silent) + (made ? ' ' + W.made.replace('{n}', String(made)) : '');
-  const what = got.missing.map(l => W.lane[l] ?? l).join(', ');
-  const idle = () => act.replaceChildren(...(going ? [button(W.again, again)] : got.missing.length ? [button(W.go, ask, 'primary')] : []));
-  const ask = () => act.replaceChildren(confirmBox({ title: W.ask.replace('{n}', String(runMinutes(got.missing, got.minutes))), help: got.missing.length < 5 ? [W.only.replace('{what}', what)] : [], go: W.yes, run: async () => { await api.reelRunStart(); return ''; } }, idle, () => again()));
-  idle();
-  // About how long is left: worked out again at each 30-second look, from the reels stored so far.
-  const eta = going && r?.lanes ? runLeft({ pressed_at: r.pressed_at, lanes: r.lanes, made: r.made ?? [] }, got.minutes, Date.now()) : null;
-  const clock = eta && new Date(Date.now() + eta.minutes * 60_000).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
-  const left = eta ? [h('p', { class: 'totals' }, (eta.over ? W.late : W.left).replace('{n}', String(eta.minutes)).replace('{at}', clock!.replace(' ', '\u00a0'))), h('progress', { max: '100', value: String(Math.round(eta.share * 100)), 'aria-label': W.leftLabel }), h('p', { class: 'fine' }, W.soFar.replace('{n}', String(eta.made)).replace('{of}', String(eta.of)))] : [];
-  box.replaceChildren(h('div', null, h('h2', null, W.title), line && h('p', { class: r!.state === 'failed' ? 'state bad' : 'state' }, line), ...left, !going && !got.missing.length && h('p', { class: 'fine' }, W.all),
-    ...(line && not.length ? [h('p', { class: 'fine' }, W.skipped + ':'), h('ul', { class: 'fine' }, ...not.map(o => h('li', null, `${C.reels.kind[o.kind] ?? o.kind}: ${o.why || W.noReason}`)))] : []), act, said,
-    line && r!.said ? h('details', null, h('summary', null, W.said), h('pre', { class: 'msg-body' }, r!.said)) : null));
+  const again = () => { if (box.isConnected) void reelRunCard(api, box, finished, going ? 'going' : ''); };
+  const et = (d: string) => todayStamp(d).split(',')[0], at = (line: string, d: string) => line.replace('{at}', todayStamp(d));
+  const timeLeft = (e: { minutes: number; share: number; over: boolean }) => [h('p', { class: 'totals' }, (e.over ? W.late : W.left).replace('{n}', String(e.minutes)).replace('{at}', new Date(Date.now() + e.minutes * 60_000).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }).replace(' ', '\u00a0'))), h('progress', { max: '100', value: String(Math.round(e.share * 100)), 'aria-label': W.leftLabel })];
+  // How a run stands, what it did not make, and its own words after a failure.
+  const stands = (r: Run | null, done: string, why: Record<string, string>): { line: HTMLElement | null; rest: HTMLElement[] } => {
+    if (!r || (!isGoing(r) && et(r.pressed_at) !== et(new Date().toISOString()))) return { line: null, rest: [] };
+    const made = r.outcomes.filter(o => o.status === 'built').length, not = r.outcomes.filter(o => o.status !== 'built');
+    const line = r.state === 'started' ? at(W.started, r.pressed_at) : r.state === 'running' ? at(W.running, r.pressed_at) : r.state === 'done' ? at(done, r.ended_at!).replace('{n}', String(made)) : at(W.failed, r.ended_at ?? r.pressed_at).replace('{why}', why[r.stage ?? ''] ?? W.why.silent) + (made ? ' ' + W.made.replace('{n}', String(made)) : '');
+    return { line: h('p', { class: r.state === 'failed' ? 'state bad' : 'state' }, line), rest: [...(not.length ? [h('p', { class: 'fine' }, W.skipped + ':'), h('ul', { class: 'fine' }, ...not.map(o => h('li', null, `${R.kind[o.kind] ?? o.kind}: ${o.why || W.noReason}`)))] : []), ...(r.said ? [h('details', null, h('summary', null, W.said), h('pre', { class: 'msg-body' }, r.said))] : [])] };
+  };
+  // A run button asks once. Shut = greyed, with the reason in one line under it.
+  const press = (o: { go: string; first: boolean; title: string; help: string[]; yes: string; start: () => Promise<unknown> }): HTMLElement => {
+    const act = h('div', { class: 'act' }), idle = () => act.replaceChildren(button(o.go, ask, o.first ? 'primary' : undefined));
+    const ask = () => act.replaceChildren(confirmBox({ title: o.title, help: o.help, go: o.yes, run: async () => { await o.start(); return ''; } }, idle, () => again())); idle(); return act;
+  };
+  const shut = (go: string, why: string, look: boolean): HTMLElement[] => { const b = button(go, () => undefined); b.disabled = true; b.setAttribute('aria-describedby', 'why-midday'); return [h('div', { class: 'act' }, b), h('p', { class: 'fine', id: 'why-midday' }, why), ...(look ? [h('div', { class: 'act' }, button(W.again, again))] : [])]; };
+
+  const r = got.run, day = stands(r, W.done, W.why), eta = isGoing(r) && r!.lanes ? runLeft({ pressed_at: r!.pressed_at, lanes: r!.lanes, made: r!.made ?? [] }, got.minutes, Date.now()) : null;
+  const morning = h('div', null, h('h2', null, W.title), day.line, ...(eta ? [...timeLeft(eta), h('p', { class: 'fine' }, W.soFar.replace('{n}', String(eta.made)).replace('{of}', String(eta.of)))] : []), !isGoing(r) && !got.missing.length && h('p', { class: 'fine' }, W.all), ...day.rest,
+    isGoing(r) ? h('div', { class: 'act' }, button(W.again, again)) : got.going === 'midday' ? got.missing.length > 0 && h('p', { class: 'fine' }, D.other.midday)
+      : got.missing.length > 0 && press({ go: W.go, first: true, title: W.ask.replace('{n}', String(runMinutes(got.missing, got.minutes))), help: got.missing.length < 5 ? [W.only.replace('{what}', got.missing.map(l => W.lane[l] ?? l).join(', '))] : [], yes: W.yes, start: () => api.reelRunStart() }));
+  let midday: HTMLElement | null = null;
+  if (m) {
+    const mine = isGoing(m.run), known = m.runs >= MIDDAY_RUNS_NEEDED && m.minutes !== null, now = stands(m.run, D.done, { ...W.why, data: D.data });
+    midday = h('div', { class: 'run-midday' }, h('h2', null, D.title), h('p', { class: 'fine' }, D.help), now.line, ...(mine ? known ? timeLeft(middayLeft(m.run!.pressed_at, m.minutes!, Date.now())) : [h('p', { class: 'fine' }, D.few)] : []), ...now.rest,
+      ...(mine ? [h('div', { class: 'act' }, button(W.again, again))] : got.going === 'day' ? shut(D.go, D.other.day, false) : m.why ? shut(D.go, D.why[m.why] ?? W.noReason, ['results', 'partial', 'posted'].includes(m.why))
+        : [press({ go: D.go, first: !got.missing.length, title: D.ask, help: [known ? D.takes.replace('{n}', String(m.minutes)) : D.few], yes: D.yes, start: () => api.reelMiddayStart() })]));
+  }
+  box.replaceChildren(morning, ...(midday ? [midday] : []));
   if (going) setTimeout(again, 30_000);
 }
 /** A phone that can hand a file to its own share sheet, whose "Save Video" / "Save Image" is the only way a web page reaches the camera roll. */

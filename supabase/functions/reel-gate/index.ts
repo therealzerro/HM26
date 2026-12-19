@@ -9,6 +9,7 @@
  *   POST /run/begin                            the runner is up
  *   POST /run/end { stage, outcomes, said }    the end, in the runner's words; kept in the database, never in a public log
  *   anything in gateRule                       passed on as it came, with this function's own key
+ * What a run may make is the lane list the DATABASE stored when it was started, never what the runner says it was asked for.
  */
 import { RUN_STAGES, gateRule, readOutcomes } from '../_shared/reelGate.ts';
 
@@ -46,7 +47,9 @@ Deno.serve(async (req: Request) => {
       return json(r.ok ? 200 : 502, { ok: r.ok });
     }
 
-    const a = gateRule(req.method, path, at.searchParams, body, new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }));
+    const told = await fetch(`${URL_}/rest/v1/reel_runs?id=eq.${run}&select=lanes`, { headers: own });
+    const lanes = told.ok ? ((await told.json()) as { lanes?: string[] }[])[0]?.lanes : null; if (!Array.isArray(lanes) || !lanes.length) return json(503, { error: 'run not read' });
+    const a = gateRule(req.method, path, at.searchParams, body, new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), lanes);
     if (a.go === 'no') { console.warn(`[reel-gate] refused: ${a.why}`); return json(403, { error: `not allowed: ${a.why}` }); }
     if ((a.go === 'row' || (a.go === 'sign' && a.kind)) && await posted(a.kind!, a.date)) return json(409, { error: 'that reel is already posted' });
     if (a.go === 'sign') {

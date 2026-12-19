@@ -309,6 +309,8 @@ function fmtET(d: Date): string {
       `straight board: ${prov.straightBoard ?? 'none'}`,
     );
   }
+  // REEL-MIDDAY-1: `--check` stops here: every condition above holds and nothing has been drawn yet.
+  if (process.argv.includes('--check')) { if (MIDDAY) { console.log('check: the same-day reel can be made'); process.exit(0); } console.error('ABORT: --check is a verify_midday-only hook.'); process.exit(1); }
   const fname = (i: number) => join(WORK, `frame_${String(i).padStart(4, '0')}.png`);
 
   const browser = await chromium.launch();

@@ -6,7 +6,7 @@
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY } from '../constants/wherePlay';
 import { MAIL_NAMES } from '../supabase/functions/_shared/switches';
 import { SWITCHES, TYPE_ON, TYPE_OPEN } from '../supabase/functions/_shared/switches';   // sample only: the real text of each switch
-import { Refused, WHO, type RosterPerson, type WherePlayRow, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberPage, type MemberRow, type OrderRow, type PeopleFilter, type Person, type ProKind, type Reel, type ReelRun, type SupportMessage } from './types';
+import { Refused, WHO, type RosterPerson, type WherePlayRow, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberPage, type MemberRow, type OrderRow, type MiddayWhy, type PeopleFilter, type Person, type ProKind, type Reel, type ReelRun, type SupportMessage } from './types';
 
 const day = 86_400_000;
 const iso = (offsetDays: number, now: number) => new Date(now + offsetDays * day).toISOString();
@@ -58,7 +58,9 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     places: kind === 'record_public' ? [{ room: 'free_group', text: `Sample caption for ${kind}.\n\nSecond line.` }, { room: 'youtube', title: 'Sample title', text: 'Sample YouTube words.' }, { room: 'instagram', text: 'Sample Instagram words.' }] : null,
     date: iso(kind.startsWith('verify') ? -1 : 0, now).slice(0, 10), seconds: 39.2, status: i < 2 ? 'posted' as const : 'ready' as const, posted_at: i < 2 ? iso(-0.1, now) : null, target: i < 2 ? 'sample' : null,
     caption: `Sample caption for ${kind}.\n\nSecond line.`, caption_pro: kind === 'verify' ? 'Sample Pro caption.' : null, video: kind === 'verify_public' ? null : `${kind}/sample.mp4` }));
-  let run: ReelRun['run'] = null;
+  let run: ReelRun['run'] = null, midRun: ReelRun['run'] = null;
+  const at = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('midday');
+  if (at === 'made') reels.unshift({ ...reels[0], id: '00000000-0000-4000-8000-0000000000aa', kind: 'verify_midday', status: 'ready', posted_at: null, target: null, caption: 'Sample Page caption.', caption_pro: null, places: [{ room: 'public_page', text: 'Sample Page caption.' }, { room: 'free_group', text: 'Sample Free group caption.' }] });
   const messages: SupportMessage[] = [
       { id: 4, created_at: '2026-12-17T14:20:00Z', topic: 'delete_account' as const, body: 'Please delete my account.', email: member(12).email, account: member(12).account, status: 'open' as const, done_at: null, pro_source: null },
       { id: 3, created_at: '2026-12-17T13:05:00Z', topic: 'signin' as const, body: 'The link opens but I am not signed in.', email: member(1).email, account: 'B2C3D4E5', status: 'open' as const, done_at: null, pro_source: null },
@@ -203,7 +205,10 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     reels: async (d: string | null) => ({ day: d ?? iso(0, now).slice(0, 10), days: [0, 1, 2].map(n => iso(-n, now).slice(0, 10)), pdf: null, briefs: d && d !== iso(0, now).slice(0, 10) ? [] : (['pro', 'free'] as const).map(tier => ({ tier, made_at: iso(-0.1, now), url: BRIEF_PIC })), reels: d && d !== iso(0, now).slice(0, 10) ? [] : reels }),
     reelPosted: async (rid: string, on: boolean) => { const r = reels.find(x => x.id === rid); if (!r || (r.status === 'posted') === on) throw new Refused('That reel has changed since this page was read. Nothing was changed.', 422);
       Object.assign(r, { status: on ? 'posted' : 'ready', posted_at: on ? new Date().toISOString() : null, target: on ? 'sample' : null }); return { status: r.status, posted_at: r.posted_at, target: r.target }; },
-    reelRun: async () => ({ missing: run ? [] : ['verify', 'allday', 'midday', 'evening', 'record'], minutes: 58, run }),
+    // REEL-MIDDAY-1: `?midday=` picks the state for the pictures and the walk: results, none, made, posted, ready, few, running.
+    reelRun: async () => { const r = midRun ? 'running' : at; const morning = run ? [] : at && at !== 'results' ? [] : ['verify', 'allday', 'midday', 'evening', 'record'];
+      return { missing: morning, minutes: 58, run, going: midRun ? 'midday' as const : run ? 'day' as const : null, midday: { why: r === 'ready' || r === 'few' || r === 'running' ? null : (r || 'results') as MiddayWhy, runs: at === 'few' ? 0 : 4, minutes: at === 'few' ? null : 22, run: midRun } }; },
+    reelMiddayStart: async () => { midRun = { state: 'running', pressed_at: new Date(Date.now() - 9 * 60e3).toISOString(), ended_at: null, stage: null, outcomes: [], said: null, lanes: ['verify_midday'], made: [] }; return {}; },
     reelRunStart: async () => { const t = Date.now(); run = { state: 'running', pressed_at: new Date(t - 24 * 60e3).toISOString(), ended_at: null, stage: null, outcomes: [], said: null, lanes: ['verify', 'allday', 'midday', 'evening', 'record'], made: [{ kind: 'verify', at: new Date(t - 3 * 60e3).toISOString() }] }; return {}; },
     fileAt: async () => new Blob(['sample'], { type: 'video/mp4' }),
     boardTeaser: async () => ({ sent: 3, failed: 0, report: [] }),

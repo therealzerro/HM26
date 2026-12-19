@@ -25,6 +25,7 @@
  *            words are checked here by _shared/wherePlay.ts, and the https and own-domain rules again in the database)
  *          · people { q, filter, page } · member_signout · member_block { on } · member_pro_give { until, kind } (CONSOLE-2 part A) · member_test { on } (MEMBERS-VIEW-1)
  *          · reels { day } · reel_posted { id, on } (CONSOLE-REELS-1 A: the reels made on a day; marks one posted with the time, or takes that back)
+ *          · reel_midday_start (REEL-MIDDAY-1: the same press for today's same-day Midday match reel alone; the database says whether it can be made)
  *          · reel_run · reel_run_start (part B: one press starts reels-assemble.yml on GitHub; the database refuses a second run and a day already made)
  *          · member_link · member_email { next } · member_erase { email } · unfinished_erase { count, confirm }: their own handler, because each
  *            also asks the sign-in or the storage service. The two deletes need an authenticator code typed in the last two minutes.
@@ -340,11 +341,11 @@ const briefAddress = async (path: string): Promise<string | null> => {
   const s = r?.ok ? await r.json().catch(() => null) as { signedURL?: string } | null : null;
   return s?.signedURL ? `${SUPABASE_URL}/storage/v1${s.signedURL}` : null;
 };
-async function startReels(operator: string, json: (status: number, payload: unknown) => Response): Promise<Response> {
+async function startReels(operator: string, json: (status: number, payload: unknown) => Response, start: 'console_reel_run_start' | 'console_reel_midday_start' = 'console_reel_run_start'): Promise<Response> {
   const own = { apikey: SERVICE_KEY, Authorization: 'Bearer ' + SERVICE_KEY, 'Content-Type': 'application/json' };
   const rpc = (name: string, args: unknown) => fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, { method: 'POST', headers: own, body: JSON.stringify(args) });
   if (!GH_TOKEN) return json(422, { error: 'The GitHub key is not set. Nothing was started.' });
-  const r = await rpc('console_reel_run_start', { p_operator: operator });
+  const r = await rpc(start, { p_operator: operator });
   const run = await r.json().catch(() => null) as { id?: string; lanes?: string[]; code?: string; message?: string } | null;
   if (!r.ok || !run?.id) return run?.code === 'P0001' ? json(422, { error: run.message }) : json(r.status === 403 || run?.code === '42501' ? 403 : 502, { error: 'not started' });
   let ok = false;
@@ -392,6 +393,7 @@ Deno.serve(async (req: Request) => {
   if (body?.action === 'member_link' || body?.action === 'member_email' || body?.action === 'member_erase' || body?.action === 'unfinished_erase') return await memberAct(user.id, body, claims, json);
 
   if (body?.action === 'reel_run_start') return await startReels(user.id, json);
+  if (body?.action === 'reel_midday_start') return await startReels(user.id, json, 'console_reel_midday_start');
 
   const make = body && typeof body.action === 'string' && Object.hasOwn(FUNCTIONS, body.action) ? FUNCTIONS[body.action] : undefined;
   const call = make ? await make(body!) : null;

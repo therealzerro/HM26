@@ -4,7 +4,9 @@
  * the operator started in the console is open. The scripts ask for the same addresses as on the operator's own machine.
  * Pure, so the tests read the real rule.
  */
-export const REEL_KINDS = ['verify', 'verify_public', 'allday_pro', 'allday_free', 'allday_public', 'midday_pro', 'midday_free', 'evening_pro', 'evening_free', 'record_public'] as const;
+/** The lanes of scripts/run-daily-reels.sh and the kinds each one makes. REEL-MIDDAY-1: `verify_midday` is a run of its own. */
+export const LANE_KINDS: Readonly<Record<string, readonly string[]>> = { verify: ['verify', 'verify_public'], allday: ['allday_pro', 'allday_free', 'allday_public'], midday: ['midday_pro', 'midday_free'], evening: ['evening_pro', 'evening_free'], record: ['record_public'], verify_midday: ['verify_midday'] };
+export const REEL_KINDS = ['verify', 'verify_public', 'allday_pro', 'allday_free', 'allday_public', 'midday_pro', 'midday_free', 'evening_pro', 'evening_free', 'record_public', 'verify_midday'] as const;
 export const REEL_BUCKET = 'marketing-reels';
 /** Read whole: boards, drawn numbers and the reel rows. No member, lead or subscriber table is here. */
 const READ_TABLES = new Set(['histories', 'slate_snapshots', 'adaptive_tracking', 'marketing_reels']);
@@ -28,10 +30,12 @@ const no = (why: string): GateAnswer => ({ go: 'no', why });
 const iso = (stamp: string) => `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6)}`;
 const dayBefore = (d: string) => new Date(Date.parse(d + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
 
-/** `path` starts after the function's own name. `today` is the Eastern day, YYYY-MM-DD. */
-export function gateRule(method: string, path: string, query: URLSearchParams, body: unknown, today: string): GateAnswer {
+/** `path` starts after the function's own name. `today` is the Eastern day, YYYY-MM-DD. `lanes` = what the open run was started for, as the database stored it. */
+export function gateRule(method: string, path: string, query: URLSearchParams, body: unknown, today: string, lanes: readonly string[]): GateAnswer {
   if (path.includes('..') || path.includes('//') || path.includes('%')) return no('path');
   const live = (d: string) => d === today || d === dayBefore(today);
+  // A run makes the kinds of its own lanes and no other. The same-day run makes one reel, of today, and puts nothing away.
+  const sameday = lanes.includes('verify_midday'), may = (kind: string, date: string) => lanes.some(l => LANE_KINDS[l]?.includes(kind)) && (kind !== 'verify_midday' || date === today);
   const b = body && typeof body === 'object' && !Array.isArray(body) ? body as Record<string, unknown> : null;
   const rest = /^\/rest\/v1\/([a-z_0-9]+)$/.exec(path)?.[1], fn = /^\/rest\/v1\/rpc\/([a-z_0-9]+)$/.exec(path)?.[1];
 
@@ -42,11 +46,13 @@ export function gateRule(method: string, path: string, query: URLSearchParams, b
     if (rest === 'app_config') return query.get('key') === CONFIG_READ && query.getAll('key').length === 1 && !query.has('or') ? { go: 'pass' } : no('setting');
     return no('table');
   }
+  if (sameday && (method === 'PATCH' || method === 'DELETE' || (rest === 'app_config' && method === 'POST'))) return no('lane');
   if (rest === 'app_config' && method === 'POST') return b?.key === 'reel_last_run_summary' && Object.keys(b).sort().join() === 'key,value' ? { go: 'pass' } : no('setting');
   if (rest === 'marketing_reels' && method === 'POST') {
     if (!b || Object.keys(b).some(k => !ROW_FIELDS.has(k))) return no('row');
     const kind = String(b.kind), date = String(b.reel_date);
     if (!(REEL_KINDS as readonly string[]).includes(kind) || !live(date) || b.status !== 'ready' || b.posted_at !== null) return no('row');
+    if (!may(kind, date)) return no('lane');
     for (const p of [b.video_path, b.video_1x1_path, b.sheet_path]) if (p !== null && !(typeof p === 'string' && REEL_FILE.exec(p)?.[1] === kind)) return no('row');
     return { go: 'row', kind, date };
   }
@@ -62,6 +68,7 @@ export function gateRule(method: string, path: string, query: URLSearchParams, b
   }
   if (path === '/sign' && method === 'POST') {
     const p = String(b?.path ?? ''), reel = REEL_FILE.exec(p), pdf = PDF_FILE.exec(p), brief = BRIEF_FILE.exec(p);
+    if (reel && !may(reel[1], iso(reel[2])) || brief && sameday) return no('lane');
     if (reel && live(iso(reel[2]))) return { go: 'sign', path: p, kind: reel[1], date: iso(reel[2]), bucket: REEL_BUCKET, keep: false };
     if (pdf && iso(pdf[1]) === today) return { go: 'sign', path: p, kind: null, date: today, bucket: REEL_BUCKET, keep: false };
     if (brief && iso(brief[1]) === today) return { go: 'sign', path: p, kind: null, date: today, bucket: BRIEF_BUCKET, keep: b?.keep === true };

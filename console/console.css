@@ -234,3 +234,5 @@ input,select,textarea,form.seek input,form.import textarea,form.import select,la
 /* CONTENT-LEDGER-1 C: the revenue card's details open under it. */
 .fold{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 16px;margin-top:16px}.fold>table,.fold>p{margin-bottom:12px}.fold details summary{font-weight:400;color:var(--dim)}.fold summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:700}.fold summary::before{content:'+';width:20px;color:var(--dim)}.fold[open]>summary::before{content:'\2212'}
 @container (max-width:340px){.fold{padding:4px 10px}table.tight td,table.tight th{padding-left:2px;padding-right:2px;overflow-wrap:anywhere}}
+/* REEL-MIDDAY-1: the second run under the first. */
+.run-midday{margin-top:20px;border-top:1px solid var(--line);padding-top:16px}.run-midday .act+.fine{margin-top:8px}

@@ -309,6 +309,12 @@ export const COPY = {
       why: { dispatch: 'GitHub did not start it.', setup: 'The machine was not ready: a secret is missing, or an install failed.', data: "The day's data is not complete: results, grading or a board is missing.", server: 'The screens did not start.',
         assemble: 'A reel did not build.', log: 'A line was not allowed in the public log.', silent: 'It stopped without saying why.' } as Record<string, string>,
     },
+    // REEL-MIDDAY-1 (Ledger 12/19 2:20 AM). The first three reasons and the button are his words; the rest is NOT RULED word for word (LEDGER CHECK).
+    midday: {
+      title: 'Midday verify', go: 'Assemble Midday verify', help: "Today's same-day Midday match reel. It leaves the morning reels as they are.", ask: 'Assemble the Midday verify?', takes: 'This takes about {n} minutes.', few: 'Too few past Midday runs to say how long it takes.', yes: 'Yes, assemble it',
+      why: { results: 'Midday results are not in yet.', none: 'No Midday match today. Nothing to make.', made: 'Already made today.', partial: 'Some Midday results are still missing.', evening: 'Evening results are in. This reel is made before them.', posted: "First mark today's All-Day Free and Midday Free reels posted." } as Record<string, string>,
+      other: { day: "Today's reels are being made. One run at a time.", midday: 'The Midday verify is being made. One run at a time.' }, done: 'Done {at}. The reel is below.', data: "Today's Midday data was not complete, or no on-time match could be shown.",
+    },
     ready: 'Not posted', posted: 'Posted {at}', old: 'Replaced by a newer day', oldPosted: 'Posted {at}, replaced since', gone: 'The file is no longer stored.', noPlay: 'This video did not load.',
     briefs: 'Daily brief, framed', brief: { pro: 'Pro brief', free: 'Free brief' }, briefAt: 'Made {at}', briefNone: 'Not made on this day. The reel run makes both.', briefGone: 'This picture did not load. Open Reels again.',
     save: { 'video/mp4': 'Save video', 'image/png': 'Save image' } as Record<string, string>, saving: 'Getting it...', saveReady: 'Tap to save', saved: '✓ Saved', savedLine: { 'video/mp4': 'Done. If you chose Save Video, it is in your camera roll.', 'image/png': 'Done. If you chose Save Image, it is in your camera roll.' } as Record<string, string>, saveShut: 'Not saved: the sheet was closed. Tap to try again.', saveNot: 'The file did not load. Check your connection and tap again.',

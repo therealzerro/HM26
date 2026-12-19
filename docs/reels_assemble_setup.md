@@ -11,6 +11,9 @@ After the code is on `main`. Steps 1 to 3 are the operator's; nobody else sees t
 7. First run: Growth, Reels, "Assemble today's reels", on a day whose reels are not made yet.
 8. After the first good run: on the page of step 2, if `REEL_SUPABASE_SERVICE_ROLE_KEY` is listed, delete it. Nothing uses it any more.
 
+## The second button, "Assemble Midday verify" (REEL-MIDDAY-1)
+Same keys, same workflow. It makes today's same-day Midday match reel and nothing else. It is greyed, with the reason, until today's Midday results are imported and graded, the Midday board has a match, and today's All-Day Free and Midday Free reels are marked posted. The old way still works: `npm run reel:verify-midday`.
+
 ## The GitHub key that starts the run: check it first
 `REEL_GH_TOKEN` (Supabase, already set for the site build) starts the run. It must hold **Actions: Read and write** on this repo and nothing wider (Ledger 12/18 2:22 PM).
 The old set-up script also asked for **Secrets**, so it may be wider. Only the operator can see it:

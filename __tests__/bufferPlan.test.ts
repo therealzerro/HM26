@@ -4,6 +4,8 @@ import {
   lintInstagramCaption, lintYoutubeDescription, lintYoutubeTitle, planBufferDay, youtubeTitle,
 } from '@/lib/social/bufferPlan';
 import { PRO_PRICE_DISPLAY, SOCIAL_PRO_URL } from '@/constants/proOffer';
+import { POSTING_SESSIONS } from '@/constants/postingSchedule';
+import { POST_KINDS, placesOf } from '@/lib/social/postLink';
 
 const FREE = 'https://www.facebook.com/groups/0000000000000000';
 const cfg = { freeGroupUrl: FREE, proUrl: SOCIAL_PRO_URL, proPrice: PRO_PRICE_DISPLAY };
@@ -127,25 +129,27 @@ describe('eligibility (Section C)', () => {
 });
 
 describe('the day plan (Section D)', () => {
-  it('fills the slots, falls back to the record reel on YouTube, and never plans a third Short', () => {
-    const plan = planBufferDay(rows, cfg, DAY);
-    const key = plan.posts.map(p => `${p.slot.id}:${p.channel}:${p.reel.kind}`);
-    // DAY is a Sunday: the weekly record slot is there too.
-    expect(key).toEqual(['morning:fb:allday_free', 'morning:ig:allday_free', 'morning:yt:allday_public', 'afternoon:fb:verify', 'afternoon:ig:verify', 'afternoon:yt:record_public', 'weekly:fb:record_public', 'weekly:ig:record_public']);
-    const monday = planBufferDay(rows, cfg, '2026-12-14').posts.map(p => `${p.slot.id}:${p.channel}`);
-    expect(monday.some(k => k.startsWith('weekly'))).toBe(false);
-    expect(monday).toContain('afternoon:yt');
-    expect(plan.posts.filter(p => p.channel === 'yt')).toHaveLength(BUFFER_FACTS.dailyCap.yt);
-    expect(plan.warnings).toEqual([]);
+  it('follows his routes: Free All-Day on the Page, the track record on Instagram and YouTube', () => {
+    const plan = planBufferDay(rows, cfg, DAY), key = plan.posts.map(p => `${p.slot.id}:${p.channel}:${p.reel.kind}`);
+    expect(key).toEqual(['morning:fb:allday_free', 'afternoon:ig:record_public', 'afternoon:yt:record_public']);
+    expect(planBufferDay(rows, cfg, '2026-12-14').posts).toHaveLength(3); expect(plan.warnings).toEqual([]);
+    expect(plan.posts.filter(p => p.channel === 'yt').length).toBeLessThanOrEqual(BUFFER_FACTS.dailyCap.yt);
   });
-  it('prefers the public verify when it was built', () => {
-    const plan = planBufferDay([...rows, { kind: 'verify_public', reel_date: '2026-12-12', caption: publicCaption('Checked the next morning.'), video_path: null }], cfg, DAY);
-    expect(plan.posts.find(p => p.slot.id === 'afternoon' && p.channel === 'yt')?.reel.kind).toBe('verify_public');
+  it('the Page takes the public match reel and the same-day reel when they were built', () => {
+    const more = [...rows, { kind: 'verify_public', reel_date: '2026-12-12', caption: publicCaption('Checked the next morning.'), video_path: null }, { kind: 'verify_midday', reel_date: DAY, caption: 'The same-day check.', video_path: null }];
+    expect(planBufferDay(more, cfg, DAY).posts.filter(p => p.channel === 'fb').map(p => p.reel.kind)).toEqual(['allday_free', 'verify_public', 'verify_midday']);
+  });
+  it('no slot and no session sends a reel where he does not post it (lib/social/postLink.ts is the map)', () => {
+    const room = { fb: 'public_page', ig: 'instagram', yt: 'youtube' } as const;
+    for (const s of BUFFER_SLOTS) for (const ch of ['fb', 'ig', 'yt'] as const) for (const k of s[ch]) expect([k, ch, placesOf(k).includes(room[ch])]).toEqual([k, ch, true]);
+    const said = POSTING_SESSIONS.flatMap(s => s.kinds.map(k => [k, s.title] as const)), by = (k: string) => said.filter(x => x[0] === k).map(x => x[1]).join();
+    expect(by('allday_free')).toMatch(/Page/); expect(by('record_public')).toMatch(/Free group/); expect(by('verify_midday')).toMatch(/Page and\/or Free group/);
+    expect(said.map(x => x[0]).sort()).toEqual(POST_KINDS.map(k => k.kind).filter(k => k !== 'verify_pro').sort());   // every reel once
   });
   it('keeps every slot 90 minutes apart and no Pro cut or YouTube post in the optional slot', () => {
     expect(checkPlan(BUFFER_SLOTS.flatMap(slot => (['fb', 'ig'] as const).map(channel => ({ slot, channel }))))).toEqual([]);
-    expect(BUFFER_SLOTS.every(s => !/_pro$/.test(s.pageKind))).toBe(true);
-    expect(BUFFER_SLOTS.find(s => s.id === 'sameday')?.youtubeKinds).toEqual([]);
+    expect(BUFFER_SLOTS.flatMap(s => [...s.fb, ...s.ig, ...s.yt]).filter(k => /_pro$/.test(k))).toEqual([]);
+    expect(BUFFER_SLOTS.find(s => s.id === 'sameday')?.yt).toEqual([]);
   });
   it('flags posts closer than 90 minutes and a third Short', () => {
     const s = (minutes: number) => ({ minutes, time: '' });
@@ -153,6 +157,6 @@ describe('the day plan (Section D)', () => {
     expect(checkPlan([{ slot: s(100), channel: 'yt' }, { slot: s(300), channel: 'yt' }, { slot: s(500), channel: 'yt' }]).some(w => w.startsWith('YouTube'))).toBe(true);
   });
   it('warns when a required reel is missing', () => {
-    expect(planBufferDay([rows[0]], cfg, DAY).warnings.length).toBeGreaterThan(0);
+    expect(planBufferDay([rows[0]], cfg, DAY).warnings).toEqual(['1:00 PM: no record_public reel was built — nothing for Instagram in this slot.', '1:00 PM: no record_public reel was built — nothing for YouTube in this slot.']);
   });
 });

@@ -289,7 +289,7 @@ async function countsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => voi
       : h('section', null, h('p', { class: 'fine' }, M.playsOff)))) || '',
     ((iv ? h('section', null, h('h2', null, M.invites), tight([M.step, M.count], (Object.keys(M.invitesCol) as (keyof typeof M.invitesCol)[]).map(x => [M.invitesCol[x], iv[x].toLocaleString('en-US')]), ''), h('p', { class: 'fine' }, M.invitesNote))
       : h('section', null, h('p', { class: 'fine' }, M.invitesOff)))) || '',
-    proWeekCounts(api),
+    pro7Counts(api), proWeekCounts(api),
     h('div', { class: 'grid' }, (k && counts(M.linksByDay, k.by_day, C.list.none)) || '', counts(M.byDay, m.by_day, C.list.none), counts(M.byStream, m.by_stream, C.list.none), counts(M.byTag, m.by_tag, C.list.none)));
 }
 
@@ -545,6 +545,18 @@ function reelCard(api: ConsoleApi, r: Reel, tally: () => void): HTMLElement {
 }
 
 /** PRO-WEEK-1: Pro weeks started, ended, still running and become paid Pro (roster match), by day. Counts only. */
+/** PRO7-1: the offer, one row for all of it and one for each link. */
+function pro7Counts(api: ConsoleApi): HTMLElement {
+  const W = C.pro7, box = h('section', { class: 'pro7' }, h('h2', null, W.title), h('p', { class: 'fine' }, C.loading));
+  void api.pro7().then(c => {
+    if (!c) { box.replaceChildren(h('h2', null, W.title), h('p', { class: 'empty' }, W.off)); return; }
+    const K = W.col;
+    box.replaceChildren(h('h2', null, W.title), h('p', null, c.on ? W.on : W.offNow),
+      h('p', { class: 'totals' }, total(c.visits, K.visits), total(c.started, K.started), total(c.active, K.active), total(c.ended, K.ended), total(c.paying, K.paying)),
+      tight([K.link, K.visits, K.started, K.paying], c.by_link.filter(r => r.src !== 'other' || r.visits > 0).map(r => [W.src[r.src], String(r.visits), String(r.started), String(r.paying)]), ''), h('p', { class: 'fine' }, W.note));
+  }).catch(() => box.replaceChildren(h('h2', null, W.title), h('p', { class: 'said' }, C.failed)));
+  return box;
+}
 function proWeekCounts(api: ConsoleApi): HTMLElement {
   const W = C.proWeek, box = h('section', null, h('h2', null, W.countsTitle), h('p', { class: 'fine' }, C.loading));
   void api.proWeek().then(c => {

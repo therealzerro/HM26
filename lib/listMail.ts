@@ -21,6 +21,8 @@ import { FREE_GROUP_URL } from '../constants/social';
 import { STREAMS } from '../site/streams';
 import { CONSENTS } from '../supabase/functions/_shared/webLead';
 import { listUnsubscribeHeaders } from '../supabase/functions/_shared/leadLink';
+import { FLASH, type Joined } from '../supabase/functions/_shared/proPrice';
+import { saleSpots } from './opsAlerts';
 import { GIFT_DAYS, GIFT_TOKEN, giftLink } from '../supabase/functions/_shared/giftLink';
 
 export { DAILY_SWITCH, MAIL1_ON, P1_SWITCH, LIST_DAY_CAP };
@@ -30,7 +32,7 @@ export const TRIGGERS: readonly Trigger[] = ['pro_post', 'allday_post', 'evening
 /** PRO2 tools that are live in the web app today (CTA-2): tracked numbers, and the number search in every state. An email about any other tool refuses to build. */
 export const LIVE_FEATURES: readonly MailFeature[] = ['tracking', 'search_all'];
 /** The two emails the console's test button may send, to the signed-in operator's own address and to nobody else. */
-export const TEST_KINDS: readonly MailId[] = ['L1', 'F1', 'P1'];
+export const TEST_KINDS: readonly MailId[] = ['L1', 'F1', 'P1', 'T1'];
 
 /** ROSTER-MAIL-1: the email to Facebook Pro subscribers who have not signed in to the app. Sent only by the operator's own press, never by a trigger. */
 /** R2 (1:10 PM): the same, for accounts that asked for a link and never signed in. */
@@ -80,6 +82,21 @@ export function composeP1(day: string, tiles: Tiles | null, links: Links, postal
   const ctx: MailCtx = { ...ctxFor(testPerson('', 'P1'), { today: day, board_before: true }, direct, postalAddress), three: { allday: n(allday), midday: n(midday), evening: n(evening) }, scores: tilesOf(tiles) };
   let mail: Mail;
   try { mail = buildMail('P1', ctx); } catch (e) { return { refusal: (e as Error).message.replace(/^MAIL-1 \w+: /, '') }; }
+  const no = footRefusal(mail, links, postalAddress);
+  return no ? { refusal: no } : { mail };
+}
+
+/** PRO7-1: T1's switch. */
+export const T1_SWITCH = 'mail_t1';
+/**
+ * PRO7-1: T1, the day before a 7-day offer week ends. `ends` = the moment it ends; `joined` = public.ops_roster_days(), for the places left at the flash price.
+ * The button is the Facebook subscribe page itself, with no token in it; the stop and settings links are this one email's own.
+ */
+export function composeT1(day: string, ends: string, joined: readonly Joined[], links: Links, postalAddress: string): { mail: Mail } | { refusal: string } {
+  const direct: Links = { ...links, go: door => DOORS[door] }, flashLeft = day <= FLASH.through ? Math.max(0, FLASH.members - saleSpots(joined)) : 0;
+  let mail: Mail;
+  try { mail = buildMail('T1', { ...ctxFor(testPerson('', 'T1'), { today: day }, direct, postalAddress), proWeekEnds: new Date(ends).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), flashLeft }); }
+  catch (e) { return { refusal: (e as Error).message.replace(/^MAIL-1 \w+: /, '') }; }
   const no = footRefusal(mail, links, postalAddress);
   return no ? { refusal: no } : { mail };
 }

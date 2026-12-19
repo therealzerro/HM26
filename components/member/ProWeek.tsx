@@ -12,16 +12,25 @@ import { annualLine, PRO_SITE_CHECKOUT_URL, SOCIAL_PRO_URL } from '@/constants/p
 import { PAY_COPY, cryptoUrl } from '@/constants/payCopy';
 import { PRO_WEEK_COPY as W } from '@/constants/proWeekCopy';
 import { getProWeek, isProWeekFirstDay, isProWeekLastDay, proWeekEndedLine, proWeekHeader, subscribeProWeek } from '@/lib/proWeek';
+import { PRO7_APP } from '@/constants/pro7Copy';
 import { PRO_WEEK_TIMELINE } from '@/constants/plainLines';
 import { countEvent } from '@/lib/memberCount';
 import { PlainLines } from '@/components/member/PlainLines';
 
 export const useProWeek = () => useSyncExternalStore(subscribeProWeek, getProWeek, getProWeek);
 
-export function ProWeekLine({ inset = 16 }: { inset?: number }) {
+export function ProWeekLine({ inset = 16, onKeep }: { inset?: number; /** PRO7-1, Home only: the Pro sheet, with the Facebook subscribe button */ onKeep?: () => void }) {
   const { colors } = useTheme();
-  const line = proWeekHeader(useProWeek());
+  const w = useProWeek(), line = proWeekHeader(w);
   if (!line) return null;
+  if (w?.offer === 'pro7' && onKeep) return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: inset, backgroundColor: colors.surface2, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+      <Text style={{ color: colors.gold, fontSize: 15, lineHeight: 20, fontWeight: '700' }}>{line}{'  ·  '}</Text>
+      <TouchableOpacity accessibilityRole="button" onPress={onKeep} style={{ minHeight: 44, justifyContent: 'center', paddingRight: 12 }}>
+        <Text style={{ color: colors.text, fontSize: 15, lineHeight: 20, fontWeight: '700', textDecorationLine: 'underline' }}>{PRO7_APP.keep}</Text>
+      </TouchableOpacity>
+    </View>
+  );
   return (
     <View accessibilityRole="text" style={{ paddingHorizontal: inset, paddingVertical: 6, backgroundColor: colors.surface2, borderBottomWidth: 1, borderBottomColor: colors.border }}>
       <Text style={{ color: colors.gold, fontSize: 14, lineHeight: 20, fontWeight: '700' }}>{line}</Text>

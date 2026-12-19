@@ -12,12 +12,12 @@ export const ALERT_KINDS = ['member', 'lead', 'pro', 'pro_end', 'gift', 'reels',
 export type AlertKind = (typeof ALERT_KINDS)[number];
 export interface AlertItem {
   at: string; email?: string | null; states?: string[] | null; pro?: boolean | null; code?: string | null; page?: string | null; note?: string | null; given?: number | null; joined_days?: Joined[] | null;
-  source?: string; how?: string | null; back?: boolean; since?: string; ends?: string; why?: string | null; day?: string; said?: string | null; stage?: string | null; step?: number; stored?: number; missing?: string[]; pressed?: boolean;
+  source?: string; /** PRO7-1: a 7-day offer week came before this paying Pro */ offer?: string | null; how?: string | null; back?: boolean; since?: string; ends?: string; why?: string | null; day?: string; said?: string | null; stage?: string | null; step?: number; stored?: number; missing?: string[]; pressed?: boolean;
   mail?: string; partly?: boolean; sent?: number; cap?: number; scope?: string; tier?: string;
 }
 export interface Digest {
   day: string; members: number; states: { s: string; n: number }[]; codes: { code: string; n: number }[]; leads: number; visits: number; pro_new: number; pro_end: number; gifts: number; stops: number; roster_new: number;
-  total: number; pro: number; paying: number; given: number; joined_days: Joined[]; mail: { id: string; n: number }[]; alerts: number; unsent: number; held: { kind: AlertKind; n: number }[]; reels: number; posted: number; claims: number; trouble: AlertKind[];
+  total: number; pro: number; paying: number; given: number; joined_days: Joined[]; mail: { id: string; n: number }[]; alerts: number; unsent: number; held: { kind: AlertKind; n: number }[]; /** missing until 2026_12_19_pro7.sql */ pro7?: { started: number; ended: number; paying: number }; reels: number; posted: number; claims: number; trouble: AlertKind[];
 }
 export interface AlertMail { subject: string; /** what the inbox shows beside the subject: the first words of both parts */ preheader: string; text: string; html: string }
 /** The provider's own limit a day, list mail and alerts together. */
@@ -45,7 +45,7 @@ function lines(kind: AlertKind, i: AlertItem): Line[] {
   switch (kind) {
     case 'member': return [...who, state, ['Has', i.pro ? 'Pro' : 'Free'], from, ...(i.page ? [['Signed up on', PAGE[i.page] ?? i.page] as Line] : []), when];
     case 'lead': return [...who, state, from, when];
-    case 'pro': return [...who, ['How', `${i.source === 'facebook' ? 'Facebook' : i.source === 'pass' ? 'Web payment' : i.source ?? ''}${i.how ? `: ${i.how}` : ''}`], ...(i.back ? [['Before', 'Had paying Pro earlier'] as Line] : []),
+    case 'pro': return [...who, ['How', `${i.source === 'facebook' ? 'Facebook' : i.source === 'pass' ? 'Web payment' : i.source ?? ''}${i.how ? `: ${i.how}` : ''}`], ...(i.back ? [['Before', 'Had paying Pro earlier'] as Line] : []), ...(i.offer === 'pro7' ? [['Source', 'pro7: had the 7 free days first'] as Line] : []),
       ...(i.source === 'facebook' ? [['Flash sale', `${saleSpots(i.joined_days)} of ${FLASH.members} spots counted on the roster`] as Line] : []), state, from, when];
     case 'pro_end': return [...who, ['How', i.how === 'roster' ? 'Not on the roster you uploaded' : i.how === 'hand' ? 'Ended by hand' : 'It ran out'], ...(i.since ? [['Pro since', dated(i.since)] as Line] : []), ...(i.ends ? [[Date.parse(i.ends) > Date.parse(i.at) ? 'Ends' : 'Ended', dated(i.ends)] as Line] : [])];
     case 'gift': return [...who, ['Your note', i.note || 'none'], ['Days', String(i.given ?? i.source ?? '')], ['Given by', 'you'], when];
@@ -61,7 +61,7 @@ function single(kind: AlertKind, i: AlertItem): string {
   const tail = (...p: string[]) => [kind === 'pro' && i.back ? 'Pro is back' : ONE[kind], ...p.filter(Boolean)].join(' · ');
   switch (kind) {
     case 'member': case 'lead': return tail(safeState(i), safeCode(i) && `from ${safeCode(i)}`);
-    case 'pro': return tail(i.source === 'facebook' ? 'Facebook' : 'Web', i.source === 'facebook' ? `flash sale ${saleSpots(i.joined_days)} of ${FLASH.members}` : '');
+    case 'pro': return tail(i.source === 'facebook' ? 'Facebook' : 'Web', i.source === 'facebook' ? `flash sale ${saleSpots(i.joined_days)} of ${FLASH.members}` : '', i.offer === 'pro7' ? 'pro7' : '');
     case 'pro_end': return tail(i.how === 'roster' ? 'not on the roster' : i.how === 'hand' ? 'by hand' : 'ran out');
     case 'gift': return tail(i.given ? `${i.given} days` : '');
     case 'reels': return tail(i.why === 'late' ? `not finished by ${ALERT_TEXT.reels}` : 'the run failed');
@@ -94,7 +94,7 @@ function digestParts(d: Digest, keyDays: number | null): { subject: string; part
   const need = [...(d.claims ? [`${d.claims} Pro ${d.claims === 1 ? 'request waits' : 'requests wait'} for you`] : []), ...d.trouble.map(k => `${cap(MANY[k])} today`), ...(d.unsent ? [`${d.unsent} of these alerts may not have reached you`] : []), ...(keyDays !== null ? [`The mail key ends in ${keyDays} days`] : [])];
   return { subject: `${weekday(d.day)} · ${d.members} new ${d.members === 1 ? 'member' : 'members'}, ${d.pro_new} new Pro`, parts: [
     { title: 'Today', rows: [['New members', String(d.members)], ...(d.members ? [['States', list(d.states.map(x => `${x.s} ${x.n}`))] as Line] : []), ['New list sign-ups', String(d.leads)], ['Came from', list(d.codes.map(x => `${x.code} ${x.n}`))], ['Members who came by', String(d.visits)], ['New paying Pro', String(d.pro_new)],
-      ...(d.roster_new ? [['New on the roster, not signed in yet', String(d.roster_new)] as Line] : []), ['Pro ended', String(d.pro_end)], ['Gifts claimed', String(d.gifts)], ['Left the list', String(d.stops)]] },
+      ...(d.roster_new ? [['New on the roster, not signed in yet', String(d.roster_new)] as Line] : []), ...(d.pro7 && d.pro7.started + d.pro7.ended + d.pro7.paying ? [['7 free days (PRO7)', `${d.pro7.started} started, ${d.pro7.ended} ended, ${d.pro7.paying} now paying`] as Line] : []), ['Pro ended', String(d.pro_end)], ['Gifts claimed', String(d.gifts)], ['Left the list', String(d.stops)]] },
     { title: 'Totals', rows: [['Members', String(d.total)], ['Free', String(d.total - d.pro)], ['Pro', `${d.pro} (${d.paying} paying, ${d.given} given by you, ${d.pro - d.paying - d.given} on a free week or month)`], ['Flash sale spots left', `${Math.max(0, FLASH.members - saleSpots(d.joined_days))} of ${FLASH.members}`]] },
     { title: 'Email', rows: [...d.mail.map(m => [m.id, String(m.n)] as Line), ['To members, of 200', String(d.mail.reduce((n, m) => n + m.n, 0))], ['Alerts to you, of 30', String(d.alerts)], ...d.held.map(h => [`Held for this email: ${MANY[h.kind]}`, String(h.n)] as Line)] },
     { title: 'Content', rows: [['Reels made', String(d.reels)], ['Marked posted', String(d.posted)]] },

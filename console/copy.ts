@@ -16,7 +16,7 @@ export const COPY = {
     hands: 'Your side', minutes: 'Hands-on minutes a day (his estimate)', clicks: 'Cross-post clicks a day (worked out)', clicksAre: 'about {a}; a full day about {b}',
     labels: ['A sign-up, account or Pro week counts for the first post that brought the person.', 'Facebook Pro money is by day, not by post: Facebook does not tell us which post sold it.', 'The flash sale: the first 5 new members from 12/18, until Sunday 1/17/2027, are counted at the sale price; everyone else at the usual price.', 'A post shared on into other groups keeps its own link. So the Page or the Free group and its group shares are one number: the two cannot be split.', 'YouTube and Instagram captions cannot be tapped, only typed in. The profile rows are the link people can tap.'],
     rooms: 'By place', sale: '{n}, {s} flash sale', roomCol: ['Place', 'Reels', 'List', 'Accounts', 'Pro weeks'], days: 'By day', dayCol: ['Day', 'Reels', 'List', 'Accts', 'New Pro', 'Revenue'],
-    room: { free_group: 'Free group + group shares', pro_group: 'Pro room', public_page: 'Page + group shares', instagram: 'Instagram', youtube: 'YouTube', youtube_profile: 'YouTube profile', instagram_profile: 'Instagram profile', elsewhere: 'Other links (record, invites)', none: 'No source stored' } as Record<string, string>,
+    room: { free_group: 'Free group + group shares', pro_group: 'Pro room', public_page: 'Page + group shares', instagram: 'Instagram', youtube: 'YouTube', youtube_profile: 'YouTube profile', instagram_profile: 'Instagram profile', pro7_offer: 'PRO7 offer (/pro7)', elsewhere: 'Other links (record, invites)', none: 'No source stored' } as Record<string, string>,
     posts: 'By post', postsNone: 'No post has brought a sign-up, an account or a Pro week in these 7 days yet.', postCol: ['Post', 'List', 'Accounts', 'Pro weeks'], more: 'Posts with nothing yet ({n})', postedAt: 'posted {at}', made: 'not marked posted',
     // PART D (Ledger 12/18 9:55 and 10:05 PM). The step names and "could a machine do it" are Step 0's. NOT RULED word for word (LEDGER CHECK).
     week: { title: 'Week in review, {a} to {b}', off: 'The week is not on yet: its database step is not applied.', sofar: 'So far, up to {at}. The week ends {b}.', whole: 'The whole week.', read: 'Read {at}. Close and open it again to read it anew.',
@@ -177,6 +177,12 @@ export const COPY = {
     countsTitle: 'Pro weeks', totals: 'Started {s} · still running {r} · ended {e} · became paid Pro {p}', given: 'given by you {g}',
     col: { day: 'Day', started: 'Started', ended: 'Ended', paid: 'Became paid' }, off: 'Not here yet: its migration is not applied.', none: 'None yet.',
   },
+  // PRO7-1
+  pro7: {
+    title: 'PRO7: Pro free for 7 days', on: 'The offer is on.', offNow: 'The offer is off. Weeks already running finish.', off: 'Not here yet: its migration is not applied.',
+    col: { link: 'Link', visits: 'Visits', started: 'Started', active: 'Active', ended: 'Ended', paying: 'Became paying' }, all: 'All', src: { pro7: '/pro7', ig: '/ig (Instagram)', yt: '/yt (YouTube)', other: 'Another link' },
+    note: 'A visit is one opening of the offer page while the offer is on. A free week is never counted as paying. Became paying: a paying Pro that began after the free week did. Your own and test accounts are left out.',
+  },
   // PROFILE-1: messages from the member app's Contact support (and its "Change email" requests).
   support: {
     title: 'Messages from members', help: 'Sent from Profile, Contact support. The console sends no mail yet: copy a reply, then answer from your own mail. Tap an address to open that member.',
@@ -311,7 +317,7 @@ export const COPY = {
       keyEnded: 'The mail key ended on {date}. No list email can be sent until a new one is stored under the same name.',
       test: 'Send me a test', testNote: 'One email, to the address you are signed in with. It cannot go anywhere else.',
       listSender: 'the list sender',
-      testKinds: ['L1', 'F1', 'P1'] as const, p1Sent: "{name}: {n} sent today.", l1Line: L1_LINE,
+      testKinds: ['L1', 'F1', 'P1', 'T1'] as const, p1Sent: "{name}: {n} sent today.", l1Line: L1_LINE,
       testSent: 'Sent: "{subject}". Check your inbox.', testNot: 'Not sent: {why}.',
     },
     // ROSTER-MAIL-1 (Ledger 12/18 12:58 PM ET).

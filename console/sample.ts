@@ -152,6 +152,8 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     // PRO-WEEK-1, sample: invented counts; opening sets a 7-day window in the sample only.
     proWeek: async () => ({ window: { ...sampleWeek }, started: 41, running: 38, ended: 3, paid: 2, given: 1,
       by_day: [{ day: '2026-12-18', started: 29, ended: 0, paid: 1 }, { day: '2026-12-17', started: 12, ended: 0, paid: 1 }] }),
+    // PRO7-1, sample: invented counts.
+    pro7: async () => ({ on: switchesOn.has('pro7'), visits: 412, started: 37, active: 29, ended: 5, paying: 3, by_link: [{ src: 'pro7' as const, visits: 301, started: 26, paying: 2 }, { src: 'ig' as const, visits: 64, started: 6, paying: 1 }, { src: 'yt' as const, visits: 41, started: 5, paying: 0 }, { src: 'other' as const, visits: 6, started: 0, paying: 0 }] }),
     proWeekSet: async (on: boolean, reason: string, confirm: string) => {
       need(reason); if (on && confirm !== TYPE_OPEN) throw new Refused(`Type ${TYPE_OPEN} to confirm. Nothing was changed.`, 422);
       if (on === sampleWeek.open) throw new Refused(on ? 'The Pro week offer is already open.' : 'The Pro week offer is already closed.', 422);
@@ -281,15 +283,15 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     // OPS-15 C. All off, as shipped; the checks as they read before the real domains exist.
     switches: async () => ({ rows: SWITCHES.map(s => ({ ...s, on: switchesOn.has(s.key), changed_at: switchesOn.has(s.key) ? new Date(now).toISOString() : null, changed_by: switchesOn.has(s.key) ? 'console:SAMPLE00' : null,
       in_code: s.key === 'payments' ? false : null,
-      check: s.key === 'join_link' ? [{ what: 'the join page is on the real domain', ok: true, note: '' }]
+      check: s.key === 'pro7' ? [{ what: 'the offer page is on the real domain', ok: true, note: '' }] : s.key === 'join_link' ? [{ what: 'the join page is on the real domain', ok: true, note: '' }]
         : s.key === 'fb_site_link' ? [{ what: 'the site is on the real domain', ok: false, note: 'no answer' }, { what: 'a sign-in link arrives', ok: false, note: 'ask for one on the join page, open it on your phone, then tick the box' }]
         : s.key === 'list_mail' ? ['R1', 'R2'].map(k => ({ what: `your own test of "${MAIL_NAMES[k as 'R1' | 'R2']}" went out in the last 7 days`, ok: true, note: '' }))
-        : s.key === 'mail_p1' || s.key === 'mail_l1' || s.key === 'mail_f1' || s.key === 'mail_g1' ? [{ what: `your own test of "${MAIL_NAMES[s.key === 'mail_p1' ? 'P1' : s.key === 'mail_l1' ? 'L1' : s.key === 'mail_f1' ? 'F1' : 'G1']}" went out in the last 7 days`, ok: true, note: '' }, { what: 'the main switch for list email is on', ok: switchesOn.has('list_mail'), note: switchesOn.has('list_mail') ? '' : 'turn it on first' }]
+        : s.key === 'mail_p1' || s.key === 'mail_l1' || s.key === 'mail_f1' || s.key === 'mail_g1' || s.key === 'mail_t1' ? [{ what: `your own test of "${MAIL_NAMES[s.key === 'mail_p1' ? 'P1' : s.key === 'mail_l1' ? 'L1' : s.key === 'mail_f1' ? 'F1' : s.key === 'mail_t1' ? 'T1' : 'G1']}" went out in the last 7 days`, ok: true, note: '' }, { what: 'the main switch for list email is on', ok: switchesOn.has('list_mail'), note: switchesOn.has('list_mail') ? '' : 'turn it on first' }]
         : [{ what: 'the launch check', ok: false, note: 'not ruled yet' }] })) }),
     switchSet: async (key: string, on: boolean, reason: string, _arrived: boolean, confirm: string) => {
       if (on && SWITCHES.find(x => x.key === key)?.once && confirm !== TYPE_ON) throw new Refused(`Type ${TYPE_ON} to confirm. Nothing was changed.`, 422);
       if (reason.trim().length < 3) throw new Refused('A reason is required.', 422);
-      if (on && !(['join_link', 'list_mail'].includes(key) || (/^mail_/.test(key) && switchesOn.has('list_mail')))) throw new Refused('The switch stays off: its launch check did not pass.', 422);
+      if (on && !(['pro7', 'join_link', 'list_mail'].includes(key) || (/^mail_/.test(key) && switchesOn.has('list_mail')))) throw new Refused('The switch stays off: its launch check did not pass.', 422);
       if (on) switchesOn.add(key); else switchesOn.delete(key); return { ok: true };
     },
     // OPS-15 D1. Two invented stored rows, so a paste shows a repeat.

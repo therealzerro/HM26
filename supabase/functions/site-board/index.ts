@@ -23,6 +23,8 @@
 //   503 { error: 'try_again' }
 //   It reads no board, writes no row, and the sign-in is never logged. It does not look at the page list above: the sign-in is the gate.
 //
+//   GET ?offer=pro7&src=ig     (PRO7-1: the offer page) 200 { on }   public; counts one visit by link, nothing about the person
+//
 //   GET ?best=midday|evening    (OPEN-TIMES-1: the home card and the join card, once yesterday's Pro board has opened to Free)
 //   200 { date, scope, rows: 6 of { rank, n, e }, finds: [[rank, stream, part, type]] }
 //   404 { error: 'none' }       before it opens to Free, or its draws are not graded, or it was not posted (one answer for all)
@@ -91,6 +93,13 @@ Deno.serve(async (req: Request) => {
   }
   if (new URL(req.url).searchParams.get('wake') === '1') {   // OPS-ALERTS-1: the scheduled check knocks here. It opens nothing and says nothing: the database decides whether an alert waits, one sender at a time
     afterAnswer(wakeAlerts(SUPABASE_URL, SERVICE_KEY)); return new Response(null, { status: 204, headers });
+  }
+  const offer = new URL(req.url).searchParams.get('offer');
+  if (offer !== null) {   // PRO7-1: the offer page asks whether the offer is on; the same question counts the visit, with no person in it
+    headers['Access-Control-Allow-Origin'] = '*';
+    if (offer !== 'pro7') return json(404, { error: 'none' });
+    const said = await ask('pro7_visit', { p_src: (new URL(req.url).searchParams.get('src') ?? '').slice(0, 24) }) as { on?: boolean } | null;
+    return said ? json(200, { on: said.on === true }) : json(500, { error: 'try_again' });
   }
   const best = new URL(req.url).searchParams.get('best');
   if (best !== null) {

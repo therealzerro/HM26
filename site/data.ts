@@ -218,14 +218,23 @@ export function readProBriefFromDatabase(dir: string): { date: string; file: str
  * PRO-WEEK-1: the launch offer's window, read once at build time (public.pro_week_window(), granted to the site's
  * read-only login). Open = the first door offers the Pro week. No SITE_DB_URL, no function yet, or any error → closed. Never throws.
  */
+function askDatabase(url: string, sql: string): string {
+  return execFileSync('psql', ['-X', '-At', '-v', 'ON_ERROR_STOP=1', '-c', sql], {
+    env: { ...process.env, PGDATABASE: undefined, DATABASE_URL: undefined, PGCONNECT_TIMEOUT: '20', PGAPPNAME: 'site-build', PGSERVICEFILE: '/dev/null', ...pgEnv(url) } as NodeJS.ProcessEnv,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).toString().trim();
+}
+/** PRO7-1: the 7-day offer's switch. No address, no function yet, or any error = off. Never throws. */
+export function readPro7FromDatabase(): boolean {
+  const url = process.env.SITE_DB_URL;
+  if (!url) return false;
+  try { return askDatabase(url, 'select public.pro7_open()') === 't'; } catch { return false; }
+}
 export function readProWeekFromDatabase(): { open: boolean; ends_at: string | null } {
   const url = process.env.SITE_DB_URL;
   if (!url) return { open: false, ends_at: null };
   try {
-    const out = execFileSync('psql', ['-X', '-At', '-v', 'ON_ERROR_STOP=1', '-c', 'select public.pro_week_window()'], {
-      env: { ...process.env, PGDATABASE: undefined, DATABASE_URL: undefined, PGCONNECT_TIMEOUT: '20', PGAPPNAME: 'site-build', PGSERVICEFILE: '/dev/null', ...pgEnv(url) } as NodeJS.ProcessEnv,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    }).toString().trim();
+    const out = askDatabase(url, 'select public.pro_week_window()');
     const j = out ? JSON.parse(out) as { open?: boolean; ends_at?: string | null } : null;
     return { open: j?.open === true, ends_at: j?.ends_at ?? null };
   } catch { return { open: false, ends_at: null }; }

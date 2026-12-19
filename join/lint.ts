@@ -12,7 +12,7 @@ export interface JoinFinding { file: string; rule: string; term: string }
 /** What a person or a link preview reads: visible text, the title, every meta content, every alt and label. */
 export function readable(html: string): string {
   const metas = [...html.matchAll(/<meta[^>]+content="([^"]*)"/gi)].map(m => m[1]);
-  const attrs = [...html.matchAll(/\b(?:alt|title|aria-label|placeholder|data-bad|data-fail|data-many|data-day|data-y|data-on|data-late)="([^"]*)"/gi)].map(m => m[1]);
+  const attrs = [...html.matchAll(/\b(?:alt|title|aria-label|placeholder|data-bad|data-fail|data-many|data-day|data-y|data-on|data-late|data-off)="([^"]*)"/gi)].map(m => m[1]);
   const text = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ');
   return [text, ...metas, ...attrs].join(' \n ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
 }
@@ -35,7 +35,7 @@ export function lintCode(file: string, raw: string, o: { joinOrigin?: string } =
   const origin = (o.joinOrigin ?? JOIN.origin).replace(/^https?:\/\//, '');
   // The main site and the member app are never named or linked. The join host's own name is the one exception, and only once it is set.
   // JOIN-PROOF-1: the front page's proof card alone may carry the record's address and its file, once each, to the letter.
-  const bare = file === 'index.html' ? [JOIN.record, JOIN.proof].reduce((t, u) => t.replace(`"${u}"`, '""'), body) : body;
+  const bare = file === 'index.html' || file === 'pro7/index.html' ? [JOIN.record, JOIN.proof].reduce((t, u) => t.replace(`"${u}"`, '""'), body) : body;
   for (const m of bare.matchAll(/(?:[a-z0-9-]+\.)*hitmasterzk[a-z0-9-]*\.(?:com|pages\.dev)/gi)) {
     const host = m[0].toLowerCase();
     const at = bare[(m.index ?? 0) - 1] === '@'; // the contact address on the privacy page is text, not a link (reported to Ledger)
@@ -60,7 +60,7 @@ export function lintPage(file: string, html: string, o: { index: boolean }): Joi
   const out = [...lintWords(file, readable(html)), ...lintDailyEmail(file, readable(html)).map(f => ({ file, rule: f.rule, term: f.term })), ...lintCode(file, html)];
   const hrefs = [...html.matchAll(/<a\b[^>]*href="([^"]*)"/gi)].map(m => m[1]);
   // The log-in page links to its own privacy page and, by its wordmark, this host's front page (LAUNCH-1 3d). Never the free group.
-  const allowed = file === 'index.html' ? [JOIN.freeGroup, JOIN.record, PLAIN_HELP_URL, '/login/', '/login/?mode=signin', '/privacy/', '/'] : file === 'login/index.html' ? ['/privacy/', '/'] : ['/'];
+  const allowed = file === 'index.html' ? [JOIN.freeGroup, JOIN.record, PLAIN_HELP_URL, '/login/', '/login/?mode=signin', '/privacy/', '/'] : file === 'login/index.html' ? ['/privacy/', '/'] : file === 'pro7/index.html' ? [JOIN.record, PLAIN_HELP_URL, '/login/', '/privacy/', '/'] : ['/'];
   for (const h of hrefs) if (!allowed.includes(h)) out.push({ file, rule: 'no-other-link', term: h });
   if (file === 'index.html' && hrefs.filter(h => h === JOIN.freeGroup).length !== 1) out.push({ file, rule: 'one-free-group-link', term: String(hrefs.length) });
   if ((html.match(/<h1\b/g) ?? []).length !== 1) out.push({ file, rule: 'one-h1', term: '' });

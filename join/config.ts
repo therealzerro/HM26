@@ -98,6 +98,9 @@ export const LOGIN = {
 /** PRO-WEEK-1: the account door while the offer window is open at build time. The app's and the site's words since 12/17. */
 export const PRO_WEEK_DOOR = { button: MEMBER_COPY.weekButton, line: 'No card. Ends by itself after 7 days.' } as const;
 
+/** PRO7-1: /pro7/, the offer version of this page. Its words: constants/pro7Copy.ts. */
+export { PRO7_PAGE } from '../constants/pro7Copy';
+
 /** The privacy page of this host (Part 3). DRAFT until Ledger has read the paragraph. `{email}` = the contact address. `live` = email is being sent (MKT-110 C2 drafts). */
 const WHAT: [string, string] = ['What this page collects', 'If you put your email address in the form, we keep the address, the state or province you chose (if any), which page the form was on, a short tag from the link that brought you (if it had one), the wording you agreed to, and the date and time.'];
 const BOT: [string, string] = ['The bot check', 'The form runs a bot check by Cloudflare when you use it, which may set a cookie of its own. For one day we keep a scrambled form of your network address that cannot be read back, to stop repeat sign-ups. This page sets no other cookie and carries no tracking code.'];

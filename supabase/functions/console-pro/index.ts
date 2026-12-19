@@ -146,7 +146,7 @@ async function switches(operator: string, b: Record<string, unknown>, json: (s: 
     r.code === 'PGRST202' ? json(200, null) : r.code === '42501' ? json(403, { error: 'closed' }) : r.code === 'P0001' ? json(422, { error: r.message }) : json(500, { error: 'try again' });
   const got = await rpc('console_switches', { p_operator: operator });   // the operator check
   if (!got.ok) return refused(got);
-  const db = got.data as { rows: { key: SwitchKey; on: boolean; changed_at: string | null; changed_by: string | null }[]; links_today: number | null; mail_tested?: Partial<Record<'P1' | 'L1' | 'F1' | 'R1' | 'R2' | 'G1', boolean>> };
+  const db = got.data as { rows: { key: SwitchKey; on: boolean; changed_at: string | null; changed_by: string | null }[]; links_today: number | null; mail_tested?: Partial<Record<'P1' | 'L1' | 'F1' | 'R1' | 'R2' | 'G1' | 'T1', boolean>> };
   const facts = { linksToday: db.links_today, linkArrived: b.link_arrived === true, catalogSize: PASS_CATALOG.length, importProofDays: Math.max(IMPORT_PROOF_DAYS, await provenDays(operator)), listMailOn: db.rows.some(r => r.key === 'list_mail' && r.on), mailTested: db.mail_tested };
   const code: Partial<Record<SwitchKey, boolean>> = { payments: PAYMENTS_LIVE };
   if (b.action === 'switch_set') {
@@ -314,6 +314,7 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
   list: () => ['console_list', {}],
   // PRO-WEEK-1: the launch offer window and its counts (counts only); open for 7 days or close early, with a reason.
   pro_week: () => ['console_pro_week', {}],
+  pro7: () => ['console_pro7', {}],   // PRO7-1
   pro_week_set: b => (b.on === true && b.confirm !== TYPE_OPEN ? `Type ${TYPE_OPEN} to confirm. Nothing was changed.` : typeof b.on === 'boolean' && typeof b.reason === 'string' ? ['console_pro_week_set', { p_on: b.on, p_reason: b.reason }] : null),
   // OPS-15 E: one member's page (E3), one list address (E2).
   member_page: b => (typeof b.q === 'string' && b.q.length <= 120 ? ['console_member_page', { p_q: b.q }] : null),
@@ -484,7 +485,7 @@ Deno.serve(async (req: Request) => {
   if (!res.ok) {
     const said = (() => { try { return JSON.parse(text) as { code?: string; message?: string }; } catch { return {}; } })();
     // The funnel and the link count are later migrations: until each is applied the MEMBERS tab still opens, and says it is not counted yet.
-    if (said.code === 'PGRST202' && (body!.action === 'alerts' || body!.action === 'funnel' || body!.action === 'gifts' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'content' || body!.action === 'week' || body!.action === 'reels' || body!.action === 'reel_run' || body!.action === 'workflow' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week' || body!.action === 'today_more' || body!.action === 'import_more' || body!.action === 'import_preview_log')) return json(200, null);
+    if (said.code === 'PGRST202' && (body!.action === 'alerts' || body!.action === 'pro7' || body!.action === 'funnel' || body!.action === 'gifts' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'content' || body!.action === 'week' || body!.action === 'reels' || body!.action === 'reel_run' || body!.action === 'workflow' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week' || body!.action === 'today_more' || body!.action === 'import_more' || body!.action === 'import_preview_log')) return json(200, null);
     if (said.code === '42501') { console.warn(`[console-pro] ${user.id}: not an operator (${body!.action})`); return json(403, { error: 'closed' }); }
     console.error(`[console-pro] ${user.id}: ${body!.action} refused (${res.status})`);
     // P0001 = a rule the function states in plain words ("A reason is required."): safe to show the operator.

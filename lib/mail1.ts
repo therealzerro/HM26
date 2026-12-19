@@ -7,6 +7,7 @@
  * Copy is Ledger's, word for word, except the lines changed in COPY_CHANGES (each with its reason). Voice: the public site's
  * (MKT-108 R-4): checked with site/lint.ts in __tests__/mail1.test.ts.
  */
+import { FLASH } from '../supabase/functions/_shared/proPrice';
 import { PRO_PRICE_DISPLAY, PRO_PRICE_USD } from '../constants/proOffer';
 import { SEARCH_SITE_HOST } from '../constants/searchSite';
 import { accountsFor, FREE_GROUP_URL, publicAccounts } from '../constants/social';
@@ -18,7 +19,7 @@ import { heatColor } from './theme/heat';
 import { scopeAccent } from './scopeAccent';
 
 export type MailGroup = 'L' | 'F' | 'B' | 'W' | 'P' | 'N' | 'R';
-export type MailId = 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7' | 'D1' | 'F1' | 'N1' | 'B1' | 'B2' | 'B3' | 'B4' | 'B5' | 'B6' | 'W1' | 'W3' | 'W5' | 'W7' | 'W8' | 'P1' | 'P2' | 'R1' | 'R2' | 'G1';
+export type MailId = 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7' | 'D1' | 'F1' | 'N1' | 'B1' | 'B2' | 'B3' | 'B4' | 'B5' | 'B6' | 'W1' | 'W3' | 'W5' | 'W7' | 'W8' | 'P1' | 'P2' | 'R1' | 'R2' | 'G1' | 'T1';
 /** PRO2 tools an email talks about. An email that needs one refuses to build until the caller says it is live. */
 export type MailFeature = 'tracking' | 'search_all' | 'my_states' | 'history_tools' | 'checklist';
 export type Door = 'signIn' | 'app' | 'proSheet' | 'record' | 'freeGroup' | 'proFacebook' | 'track' | 'states' | 'search' | 'gift';
@@ -64,6 +65,8 @@ export interface MailCtx {
   /** P2: one row per day of the member's week; their tracked numbers that were drawn; states followed. */
   /** G1 (GIFT-PRO-1): how many days the gift is. */
   giftDays?: number;
+  /** T1 (PRO7-1): places left at the flash price, counted from the roster at the send; 0 or missing = the line is left out. */
+  flashLeft?: number;
   /** R1: the first name on the roster, when it is one (lib/listMail.ts firstName). */
   firstName?: string | null;
   week?: WeekRow[]; theirDrawn?: string[]; statesFollowed?: string[];
@@ -189,6 +192,11 @@ export const MAIL1: readonly Def[] = [
   { id: 'W8', group: 'W', subject: 'Your Pro week ended. Your work is safe.', pre: '{paused} tracked numbers are paused, not gone.',
     blocks: [{ k: 'p', t: 'What stays: the All-Day six, results for your state, three tracked numbers.' }, { k: 'p', t: 'What is paused: Midday and Evening before the draw, every other state, {paused} tracked numbers.' }],
     button: ['Keep Pro', 'proSheet'], second: ['Keep Pro on Facebook', 'proFacebook'] },
+  // T1 (PRO7-1, Ledger 12/19 11:00 AM): the one email of the 7-day offer, the day before it ends. The sentences are the order's; the flash line only while places are left.
+  { id: 'T1', group: 'W', subject: 'Your Pro week ends tomorrow', pre: 'Keep Pro on our Facebook Page, with the same email.',
+    blocks: [{ k: 'p', t: 'Your Pro week ends tomorrow, {endDate}.' }, { k: 'p', t: 'Keep Pro: subscribe on our Facebook Page ({price}) with the same email. Pro turns on by itself.' },
+      { k: 'p', t: '§FLASH Flash sale: {flash} while spots last. {left} left.' }, { k: 'button' }, { k: 'p', t: 'If you do nothing, your account goes back to Free tomorrow. You are not charged, and what you saved stays.' }],
+    button: ['Keep Pro on Facebook', 'proFacebook'] },
   // GROUP P: Pro members. No selling in either.
   // P1 (OPEN-TIMES-1 section 4): opt-in on the Pro profile. No place beside a score (Ledger 12/19 5:30 AM, ruling 3), and nothing about yesterday: its Evening board is still closed to Free at that hour.
   { id: 'P1', group: 'P', subject: "Today's 18, each with its ZK6 score", pre: 'All-Day, Midday and Evening are open to Pro.',
@@ -297,6 +305,7 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
   if (d.group === 'W' && !c.proWeekEnds) throw new Error(`MAIL-1 ${id}: Pro week mail needs the member's end date`);
   if (/^\d{4}-\d\d-\d\d$/.test(c.date) === false) throw new Error(`MAIL-1 ${id}: bad date`);
 
+  if (id === 'T1' && Math.round((Date.parse(c.proWeekEnds!) - Date.parse(c.date)) / 86_400_000) !== 1) throw new Error(`MAIL-1 ${id}: only the day before the week ends`);
   if (id === 'G1' && !(c.giftDays && c.giftDays > 0)) throw new Error(`MAIL-1 ${id}: the number of days is required`);
 
   const hasState = !!c.state && c.state.trim().length > 0;
@@ -304,6 +313,7 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
     .replace(/\{state\}/g, hasState ? c.state!.trim() : '')
     .replace(/\{weekday\}/g, WEEKDAY(c.date)).replace(/\{date\}/g, MONDAY(c.date))
     .replace(/\{gift\}/g, () => String(c.giftDays))
+    .replace(/\{flash\}/g, () => `$${FLASH.usd.toFixed(2)}/mo`).replace(/\{left\}/g, () => (c.flashLeft === 1 ? '1 spot' : `${c.flashLeft} spots`))
     .replace(/\{first\}/g, () => c.firstName || 'there').replace(/\{price\}/g, PRO_PRICE_DISPLAY).replace(/\{cents\}/g, String(CENTS))
     .replace(/\{tracked\}/g, String(c.tracked ?? 0)).replace(/\{paused\}/g, String(c.paused ?? 0))
     .replace(/\{endDate\}/g, c.proWeekEnds ? `${WEEKDAY(c.proWeekEnds)}, ${MONDAY(c.proWeekEnds)}` : '');
@@ -390,7 +400,8 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
     else if (b.k === 'three') { const t = need(c.three, "today's three boards"); for (const [k, v, xs, at] of [['All-Day', t.allday, c.scores?.allday, 'allday'], ['Midday', t.midday, c.scores?.midday, 'midday'], ['Evening', t.evening, c.scores?.evening, 'evening']] as const) html.push(`<h3 style="margin:12px 0 6px;${font};font-size:15px;color:${INK};">${k}</h3>` + board(scored(v, xs, k), k, 6, k === 'Evening', at)); }
     else if (b.k === 'threeYesterday') { const t = need(c.threeYesterday, "yesterday's three"); for (const [k, v] of [['All-Day', t.allday], ['Midday', t.midday], ['Evening', t.evening]] as const) html.push(`<h3 style="margin:12px 0 6px;${font};font-size:15px;color:${INK};">${k}</h3>` + stampedGrid(v as Stamped[], `Yesterday's ${k}`)); }
     else if (b.k === 'p') {
-      if (b.t.startsWith('§PROWEEK ')) { if (c.proWeekOpen === true) html.push(para(tok(b.t.slice(9)), 'font-weight:700;')); }
+      if (b.t.startsWith('§FLASH ')) { if ((c.flashLeft ?? 0) > 0) html.push(para(tok(b.t.slice(7)), 'font-weight:700;')); }
+      else if (b.t.startsWith('§PROWEEK ')) { if (c.proWeekOpen === true) html.push(para(tok(b.t.slice(9)), 'font-weight:700;')); }
       else if (b.t.startsWith('§PROOPEN ')) { if (c.proOpen === true) html.push(para(tok(b.t.slice(9)))); }
       else html.push(para(tok(b.t)));
     }

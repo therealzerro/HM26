@@ -2,13 +2,13 @@
 import fs from 'fs';
 import path from 'path';
 import { chromium } from 'playwright';
-import { OG_HTML, OG_LOGIN_HTML } from './render';
+import { OG_HTML, OG_LOGIN_HTML, OG_PRO7_HTML } from './render';
 
 (async () => {
   const dir = path.join(__dirname, 'assets');
   const tmp = path.join(dir, '_og.html');
   const b = await chromium.launch();
-  for (const [file, html] of [['og.png', OG_HTML], ['og-login.png', OG_LOGIN_HTML]] as const) {
+  for (const [file, html] of [['og.png', OG_HTML], ['og-login.png', OG_LOGIN_HTML], ['og-pro7.png', OG_PRO7_HTML]] as const) {
     fs.writeFileSync(tmp, html);
     const page = await b.newPage({ viewport: { width: 1200, height: 630 } });
     await page.goto('file://' + tmp);

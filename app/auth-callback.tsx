@@ -15,6 +15,7 @@ import { MemberPage, m } from '@/components/member/SignInPage';
 import { AccountClosed, CLOSED_ADDRESS, claimKeyFromUrl, getSession, MemberAuthError, sessionFromTokenHash, sessionFromUrl } from '@/lib/memberAuth';
 import { finishSignIn as finish, inIfSignedIn } from '@/lib/memberSignedIn';
 import { clearPendingTap, pendingTap, takeReturnCode, type PendingTap } from '@/lib/memberReturn';
+import { offerFromUrl } from '@/lib/pro7';
 import { WEB_MEMBER, askedAddress } from '@/lib/webMember';
 
 export default function AuthCallback() {
@@ -31,11 +32,11 @@ export default function AuthCallback() {
     if (typeof window === 'undefined') return;
     alive.current = true;
     (async () => {
-      const claim = WEB_MEMBER ? claimKeyFromUrl(window.location.href) : null;
+      const claim = WEB_MEMBER ? claimKeyFromUrl(window.location.href) : null, offer = WEB_MEMBER ? offerFromUrl(window.location.href) : null;
       takeReturnCode();
       const waiting = pendingTap();
       if (waiting) {
-        if (await getSession().catch(() => null)) { clearPendingTap(); await inIfSignedIn(live); return; }
+        if (await getSession().catch(() => null)) { clearPendingTap(); await inIfSignedIn(live, waiting.offer); return; }
         if (live()) setTap(waiting);
         return;
       }
@@ -45,7 +46,7 @@ export default function AuthCallback() {
         window.history.replaceState(null, '', window.location.pathname);
         // BUG-191: a reload after a finished sign-in has nothing in the address; someone already in goes in, not to "expired".
         if (!s) { if (!(await inIfSignedIn(live)) && live()) setFailed(true); return; }
-        await finish(s, claim, live);
+        await finish(s, claim, live, offer);
       } catch (e) {
         try { window.history.replaceState(null, '', window.location.pathname); } catch { /* ignore */ }
         if (e instanceof AccountClosed) { if (live()) router.replace(CLOSED_ADDRESS as never); return; }
@@ -61,7 +62,7 @@ export default function AuthCallback() {
     try {
       const s = await sessionFromTokenHash(tap.hash);
       clearPendingTap();
-      await finish(s, tap.claim, live);
+      await finish(s, tap.claim, live, tap.offer);
     } catch (e) {
       if (e instanceof AccountClosed) { clearPendingTap(); if (live()) router.replace(CLOSED_ADDRESS as never); return; }
       const msg = e instanceof MemberAuthError ? e.message : C.tapFailed;

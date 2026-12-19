@@ -166,6 +166,7 @@ export function liveApi(s: () => Session | null, keep: (next: Session) => void):
     pressReset: kind => mail({ action: 'press_reset', kind }).then(() => undefined),
     listMailRun: trigger => mail<{ report?: string[] }>({ action: 'run', trigger }).then(r => r.report ?? [], () => []),
     proWeek: () => call('pro_week'),
+    pro7: () => call('pro7'),
     proWeekSet: (on, reason, confirm) => call('pro_week_set', { on, reason, confirm }),
     memberPage: q => call('member_page', { q }),
     memberTest: (q, on, reason) => call('member_test', { q, on, reason }),

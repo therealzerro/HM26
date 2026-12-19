@@ -52,6 +52,8 @@ export interface ProWeekCounts {
   started: number; running: number; ended: number; /** paying only */ paid: number; /** gifts, invite months and by hand; missing until 2026_12_19_gift_pro.sql */ given?: number;
   by_day: { day: string; started: number; ended: number; paid: number }[];
 }
+/** PRO7-1. Operator and test accounts left out. `active` and `ended` leave out those now paying, so the last three add up to `started`. */
+export interface Pro7Counts { on: boolean; visits: number; started: number; active: number; ended: number; paying: number; by_link: { src: 'pro7' | 'ig' | 'yt' | 'other'; visits: number; started: number; paying: number }[] }
 export type MemberPage = { found: false } | {
   found: true; account: string; email: string; internal: boolean; tier: 'free' | 'pro' | 'internal'; source: string | null; state: string | null;
   first_seen: string; last_seen: string | null;
@@ -88,7 +90,7 @@ export interface ResultFound {
 }
 /** OPS-15 C: one switch as console-pro reports it. `in_code` = the value in code where the server can see it (null = it cannot). */
 export interface SwitchRow {
-  key: 'fb_site_link' | 'join_link' | 'payments' | 'list_mail' | 'mail_p1' | 'mail_l1' | 'mail_f1' | 'mail_g1' | 'import_write'; /** absent until console-pro is deployed with it */ name?: string; code: string; does: string; read: 'build' | 'run'; where: string; once?: string;
+  key: 'pro7' | 'fb_site_link' | 'join_link' | 'payments' | 'list_mail' | 'mail_p1' | 'mail_l1' | 'mail_f1' | 'mail_g1' | 'mail_t1' | 'import_write'; /** absent until console-pro is deployed with it */ name?: string; code: string; does: string; read: 'build' | 'run'; where: string; once?: string;
   on: boolean; changed_at: string | null; changed_by: string | null; in_code: boolean | null; check: { what: string; ok: boolean; note: string }[];
 }
 /** OPS-15 B: the TODAY read. Publishes come from GitHub through console-pro; null when it could not read them. */
@@ -156,6 +158,8 @@ export interface ConsoleApi {
   members(q: string, page: number): Promise<Members>;
   /** PRO-WEEK-1. null = migration not applied. */
   proWeek(): Promise<ProWeekCounts | null>;
+  /** Null until its migration is applied. */
+  pro7(): Promise<Pro7Counts | null>;
   proWeekSet(on: boolean, reason: string, confirm: string): Promise<{ open: boolean; starts_at: string | null; ends_at: string | null }>;
   /** OPS-15 E. null = migration not applied. */
   memberPage(q: string): Promise<MemberPage | null>;

@@ -17,18 +17,21 @@ export const MAIL_NAMES = {
   P1: "Today's 18 for Pro members", P2: 'Weekly record for Pro members',
   R1: 'Roster: Pro members not in the app yet', R2: 'Asked for a link, never signed in',
   G1: 'Gift Pro: the link by email',
+  T1: 'Pro free for 7 days: ends tomorrow',
 } as const;
 export type MailName = keyof typeof MAIL_NAMES;
 /** Ledger's line under L1's name. */
 export const L1_LINE = 'To the email list, once per person, after you log the All-Day post';
 
-export type SwitchKey = 'fb_site_link' | 'join_link' | 'payments' | 'list_mail' | 'mail_p1' | 'mail_l1' | 'mail_f1' | 'mail_g1' | 'import_write';
+export type SwitchKey = 'pro7' | 'fb_site_link' | 'join_link' | 'payments' | 'list_mail' | 'mail_p1' | 'mail_l1' | 'mail_f1' | 'mail_g1' | 'mail_t1' | 'import_write';
 /** `once` (CONSOLE-2 part B): what turning it ON sends out that turning it off does not take back. These ask for TURN ON to be typed. */
 /** `name` = the plain name shown first; `code` = the small grey text after it. */
 export interface SwitchDef { key: SwitchKey; name: string; code: string; does: string; read: 'build' | 'run'; where: string; once?: string }
 export const TYPE_ON = 'TURN ON';
 export const TYPE_OPEN = 'OPEN';
 export const SWITCHES: readonly SwitchDef[] = [
+  { key: 'pro7', name: 'PRO7 offer: Pro free for 7 days', code: 'PRO7', read: 'run', where: 'the offer page and the app, on every visit; the site, at its next publish, for where /ig and /yt lead',
+    does: 'On: /pro7, /ig and /yt on the site open the offer, and each new or Free person can start 7 days of Pro once. Off: the page says the offer has ended and shows the Free sign-up. Weeks already running finish.' },
   { key: 'fb_site_link', name: 'Web app link on Facebook', code: 'FB_SITE_LINK_LIVE', read: 'build', where: 'reels, captions and the join page',
     does: 'Opens the web app on Facebook: the reel line and end card, the web app line as first comment, the join address as a link.',
     once: 'Posts already made with the link stay out.' },
@@ -53,6 +56,9 @@ export const SWITCHES: readonly SwitchDef[] = [
   { key: 'mail_g1', name: MAIL_NAMES.G1, code: 'G1', read: 'run', where: 'list-mail, on every press of "Send it to them"',
     does: 'Opens "Send it to them" on the Gift Pro card in Members: one gift link to the one address it was made for. It sends nothing by itself. The main switch must be on too.',
     once: 'A sent email cannot be called back.' },
+  { key: 'mail_t1', name: MAIL_NAMES.T1, code: 'T1', read: 'run', where: "list-mail, when you copy today's All-Day caption for the Free group, and when the Daily Workflow ends after 8 AM ET",
+    does: 'One email to each person on the 7-day offer, the day before it ends: how to keep Pro, and the flash sale while spots are left. Once per person. The main switch must be on too.',
+    once: 'A sent email cannot be called back.' },
   { key: 'import_write', name: 'Results import in the console', code: 'import_write', read: 'run', where: 'the console results import, on every write',
     does: 'Lets the console results import write rows and run grading. Off: the import only previews.' },
 ] as const;
@@ -72,7 +78,7 @@ export const IMPORT_PROOF_DAYS = 0;
 export const SENT_LIMIT = 150;
 
 export interface CheckLine { what: string; ok: boolean; note: string }
-export interface CheckFacts { linksToday: number | null; linkArrived: boolean; catalogSize: number; importProofDays: number; listMailOn?: boolean; mailTested?: Partial<Record<'P1' | 'L1' | 'F1' | 'R1' | 'R2' | 'G1', boolean>> }
+export interface CheckFacts { linksToday: number | null; linkArrived: boolean; catalogSize: number; importProofDays: number; listMailOn?: boolean; mailTested?: Partial<Record<'P1' | 'L1' | 'F1' | 'R1' | 'R2' | 'G1' | 'T1', boolean>> }
 
 async function door(get: typeof fetch, d: (typeof DOORS)[number]): Promise<CheckLine> {
   try {
@@ -86,19 +92,21 @@ async function door(get: typeof fetch, d: (typeof DOORS)[number]): Promise<Check
 
 /** Every line must pass for a turn-on. `want` limits the door fetches to the switch asked about. */
 export async function launchChecks(key: SwitchKey, f: CheckFacts, get: typeof fetch): Promise<CheckLine[]> {
-  const tested = (id: 'P1' | 'L1' | 'F1' | 'R1' | 'R2' | 'G1'): CheckLine => ({ what: `your own test of "${MAIL_NAMES[id]}" went out in the last 7 days`, ok: f.mailTested?.[id] === true, note: f.mailTested?.[id] === true ? '' : id === 'G1' ? 'press Send me a test on the Gift Pro card in Members' : 'press its Send me a test button in Growth, Email list' });
+  const tested = (id: 'P1' | 'L1' | 'F1' | 'R1' | 'R2' | 'G1' | 'T1'): CheckLine => ({ what: `your own test of "${MAIL_NAMES[id]}" went out in the last 7 days`, ok: f.mailTested?.[id] === true, note: f.mailTested?.[id] === true ? '' : id === 'G1' ? 'press Send me a test on the Gift Pro card in Members' : 'press its Send me a test button in Growth, Email list' });
   const listOn: CheckLine = { what: 'the main switch for list email is on', ok: f.listMailOn === true, note: f.listMailOn === true ? '' : 'turn it on first' };
   switch (key) {
     case 'fb_site_link': return [...await Promise.all(DOORS.map(d => door(get, d))),
       { what: 'a sign-in link arrives', ok: f.linkArrived, note: f.linkArrived ? '' : 'ask for one on the join page, open it on your phone, then tick the box' },
       { what: `links sent today are under ${SENT_LIMIT}`, ok: f.linksToday !== null && f.linksToday < SENT_LIMIT, note: f.linksToday === null ? 'not counted yet: its migration is not applied' : `${f.linksToday} today` }];
     case 'join_link': return [await door(get, DOORS[2])];
+    case 'pro7': return [await door(get, { what: 'the offer page', url: `https://join.${SITE_HOST}/pro7/`, has: 'data-pro7' })];
     case 'payments': return [{ what: 'the pass catalog has lengths and prices', ok: f.catalogSize > 0, note: f.catalogSize > 0 ? '' : 'the catalog is empty until lengths and prices are ruled' }];
     case 'list_mail': return [tested('R1'), tested('R2')];
     case 'mail_p1': return [tested('P1'), listOn];
     case 'mail_l1': return [tested('L1'), listOn];
     case 'mail_f1': return [tested('F1'), listOn];
     case 'mail_g1': return [tested('G1'), listOn];
+    case 'mail_t1': return [tested('T1'), listOn];
     case 'import_write': return [{ what: 'the import preview matched three real days, row for row', ok: f.importProofDays >= 3, note: `${f.importProofDays} of 3 on record` }];
   }
 }

@@ -25,13 +25,14 @@ export interface Sums { signups: number; accounts: number; weeks: number }
 export interface Post extends Sums { kind: string; room: Room; day: string; posted_at: string | null }
 export interface Money { n: number; usd: number; unknown: number; sale: number }
 export interface Week extends Sums, Money { from: string; to: string; posts: number }
-export type From = Room | 'youtube_profile' | 'instagram_profile' | 'elsewhere' | 'none';
+export type From = Room | 'youtube_profile' | 'instagram_profile' | /** PRO7-1: /pro7 */ 'pro7_offer' | 'elsewhere' | 'none';
 export interface ContentView { now: Week; before: Week; posts: Post[]; rooms: (Sums & { room: From; posts: number })[]; days: (Sums & Money & { day: string; posts: number })[] }
 
 /** A stored source read back: one of our posts, another tag of ours, or nothing stored. `on` = the day the person arrived, which gives the year. */
 export function readTag(tag: string, on: string): { room: From; kind?: string; day?: string } {
   if (!tag) return { room: 'none' };
   if (tag === 'yt' || tag === 'ig') return { room: PROFILES[tag] };
+  if (tag === 'pro7') return { room: 'pro7_offer' };
   const m = /^([a-z]{2})([wiy]?)(\d{2})(\d{2})$/.exec(tag), k = m && KIND_CODES[m[1]]; if (!m || !k) return { room: 'elsewhere' };
   const md = `${m[3]}-${m[4]}`, y = Number(on.slice(0, 4));
   return { room: m[2] ? AWAY[m[2]] : k[1], kind: k[0], day: `${md > on.slice(5) ? y - 1 : y}-${md}` };
@@ -60,7 +61,7 @@ export function contentView(d: ContentData, days = 7): ContentView {
     add(p, t);
   }
   const score = (p: Sums) => p.weeks * 1e6 + p.accounts * 1e3 + p.signups;
-  const order: From[] = ['free_group', 'pro_group', 'public_page', 'youtube', 'youtube_profile', 'instagram', 'instagram_profile', 'elsewhere', 'none'];
+  const order: From[] = ['free_group', 'pro_group', 'public_page', 'youtube', 'youtube_profile', 'instagram', 'instagram_profile', 'pro7_offer', 'elsewhere', 'none'];
   return {
     now: week(from, d.to), before: week(back(from, days), back(from, 1)), posts: posts.sort((a, b) => score(b) - score(a) || (a.day < b.day ? 1 : -1)),
     rooms: order.flatMap(r => rooms.get(r) ?? []),

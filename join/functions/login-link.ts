@@ -57,14 +57,16 @@ export const onRequestPost = async (ctx: { request: Request; env: Env }): Promis
   if (!token || token.length > 4096) return answer(400, { error: 'try_again' });
   const src = typeof b.src === 'string' && TAG.test(b.src) ? b.src : null;
 
-  const back = env.LOGIN_RETURN + (typeof b.k === 'string' && KEY.test(b.k) ? `?claim=${b.k}` : '');
+  // PRO7-1: the offer page's mark, on the return address (any account, any browser) and on a NEW account's sign-up. It gives nothing: the server decides.
+  const offer = b.offer === 'pro7';
+  const back = env.LOGIN_RETURN + (typeof b.k === 'string' && KEY.test(b.k) ? `?claim=${b.k}` : offer ? `?offer=pro7${src === 'ig' || src === 'yt' ? `_${src}` : ''}` : '');
 
   let sent: Response;
   try {
     sent = await fetch(`${env.AUTH_ENDPOINT}?redirect_to=${encodeURIComponent(back)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: env.AUTH_PUBLIC_KEY },
-      body: JSON.stringify({ email, create_user: true, gotrue_meta_security: { captcha_token: token }, ...(src ? { data: { src } } : {}) }),
+      body: JSON.stringify({ email, create_user: true, gotrue_meta_security: { captcha_token: token }, ...(src || offer ? { data: { ...(src ? { src } : {}), ...(offer ? { offer: 'pro7' } : {}) } } : {}) }),
     });
   } catch { return answer(502, { error: 'try_again' }); }
   // Too many, a refused bot check, or anything else: one plain line for the visitor, never the service's own words.

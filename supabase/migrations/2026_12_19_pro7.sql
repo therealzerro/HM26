@@ -177,7 +177,7 @@ END $patch$;
 REVOKE ALL ON FUNCTION public.pro7_open(), public.pro7_visit(text), public.pro7_give(uuid, text), public.member_pro7_claim(text), public.pro7_rows(), public.console_pro7(uuid),
   public.list_mail_t1_people(date), public.list_mail_t1_claim(uuid, date) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.member_pro7_claim(text) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.pro7_open(), public.pro7_visit(text), public.console_pro7(uuid), public.list_mail_t1_people(date), public.list_mail_t1_claim(uuid, date) TO service_role;
+GRANT EXECUTE ON FUNCTION public.pro7_open(), public.pro7_visit(text), public.console_pro7(uuid), public.list_mail_t1_people(date), public.list_mail_t1_claim(uuid, date), public.ops_roster_days() TO service_role;
 DO $g$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'site_build') THEN GRANT EXECUTE ON FUNCTION public.pro7_open() TO site_build; END IF; END $g$;   -- the site's build: where /ig and /yt lead
 NOTIFY pgrst, 'reload schema';
 -- CHECK AFTER APPLYING (read-only): SELECT key, is_on FROM public.operator_switches WHERE key IN ('pro7', 'mail_t1'); -- t, f   SELECT count(*) FROM public.pro7_rows(); -- 0

@@ -33,7 +33,7 @@ import { ScopeSegment } from '@/components/ScopeSegment';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { BrandMark } from '@/components/BrandMark';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { PlanPill, PRO_COPY, ProBlock } from '@/components/member/ProCovered';
+import { PlanPill, PRO_COPY, ProBlock, useProSheet } from '@/components/member/ProCovered';
 import { ClosedBoard, useBoardClock, useBoardOpenView } from '@/components/member/Opening';
 import { showsOpening } from '@/lib/memberOpening';
 import { BoardsRow, CheckButton, useGutter, useWide, wideCol } from '@/components/member/Wide';
@@ -140,6 +140,7 @@ function RecordRowLink({ states }: { states: readonly string[] }) {
 // ─── Home ───────────────────────────────────────────────────────────────
 export default function MemberHome() {
   const { colors } = useTheme();
+  const openPro = useProSheet();   // PRO7-1: "Keep Pro" on the slim line
   const s = useMemo(() => makeS(colors), [colors]);
   const insets = useSafeAreaInsets();
   const { scope: rawScope, setScope } = useScope();
@@ -239,7 +240,7 @@ export default function MemberHome() {
           {wide ? null : <ScopeSegment value={scope as any} onChange={setScope as any} size="compact" />}
         </ScreenHeader>
         {/* PRO-WEEK-1: the small header line while a member's Pro week runs. */}
-        <ProWeekLine inset={theme.layout.screenInset} />
+        <ProWeekLine inset={theme.layout.screenInset} onKeep={() => openPro('home')} />
 
         {!state ? (failed ? <LoadFailed retry={() => { void reload(); }} /> : <View style={s.loadingCard}><LoadingPhrase style={s.loadingText} phrases={[...C.loading]} /></View>) : (
           <View style={wide ? wideCol : undefined}>

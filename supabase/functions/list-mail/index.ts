@@ -16,7 +16,8 @@
 //                                the operator's console session only, the list mail switch on, a test of it in the last 7 days, and never more than `expect`.
 //   {action:'gift_test'} and {action:'gift_send', gift, token, email}   GIFT-PRO-1, email G1. The operator's console session only, both switches on, one gift link to the
 //                                one address it was made for. The database holds only hashes, so the console hands over the link it has just made; nothing of it is logged.
-//   {action:'test', kind:'L1'|'F1'|'P1'}   one email to the SIGNED-IN OPERATOR'S OWN address. No other address can be named: none is read from the call.
+//   PRO7-1, T1: the same two triggers (the All-Day caption copied, the Daily Workflow ended) also send the one email of the 7-day offer, the day before a week ends. No timer.
+//   {action:'test', kind:'L1'|'F1'|'P1'|'T1'}   one email to the SIGNED-IN OPERATOR'S OWN address. No other address can be named: none is read from the call.
 //
 // WHO MAY CALL: the operator's console session (email link + authenticator code, checked as console-pro checks it), or the app's
 //   Admin with the operator's stored key (X-Admin-Key). The test needs the console session, because the address comes from it.
@@ -31,7 +32,7 @@ import { goLink, leadLink, leadToken, rosterToken, settingsLink, MIN_SECRET, TES
 import { link, sleep, type Tick, type Went } from '../_shared/teaserClock.ts';
 import { armP1 } from '../_shared/mailWake.ts';
 // Bundled from lib/listMail.ts (npm run build:list-mail): the email builders, the trigger plan and every gate, as tested.
-import { compose, composeGift, composeP1, composePress, keyReminder, ALERT_KINDS, alertBody, composeAlert, sampleAlert, PRESS_MAILS, planDaily, sendBody, testPerson, DAILY_SWITCH, P1_SWITCH, LIST_KEY_EXPIRES, LIST_SENDER, TEST_KINDS, TRIGGERS } from '../_shared/listMail.gen.js';
+import { compose, composeGift, composeP1, composeT1, composePress, keyReminder, ALERT_KINDS, alertBody, composeAlert, sampleAlert, PRESS_MAILS, planDaily, sendBody, testPerson, DAILY_SWITCH, P1_SWITCH, T1_SWITCH, LIST_KEY_EXPIRES, LIST_SENDER, TEST_KINDS, TRIGGERS } from '../_shared/listMail.gen.js';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
@@ -163,10 +164,10 @@ Deno.serve(async (req: Request) => {
     // The address is the signed-in operator's own, read from the account. Nothing in the call can name another.
     const self = await rpc<string>('console_list_mail_self', { p_operator: operator });
     if (!self.ok || !self.data) return json(403, { error: 'not the operator' });
-    const p1 = body.kind === 'P1', data = p1 ? await rpc<Record<string, unknown> | null>('list_mail_p1_data', { p_day: day }) : await rpc<Record<string, unknown>>('list_mail_run_data', { p_day: day });
+    const p1 = body.kind === 'P1', t1 = body.kind === 'T1', data = t1 ? await rpc<Record<string, unknown> | null>('ops_roster_days', {}) : p1 ? await rpc<Record<string, unknown> | null>('list_mail_p1_data', { p_day: day }) : await rpc<Record<string, unknown>>('list_mail_run_data', { p_day: day });
     if (!data.ok) return json(502, { error: 'try again' });
     const links = await linksFor(null);
-    const made = p1 ? composeP1(day, data.data as never, links, POSTAL) : compose(testPerson(self.data, body.kind), body.kind, { ...data.data, tiles: await tilesFor(day) }, links, POSTAL);
+    const made = t1 ? composeT1(day, new Date(Date.now() + 86_400_000).toISOString(), (data.data ?? []) as never, links, POSTAL) : p1 ? composeP1(day, data.data as never, links, POSTAL) : compose(testPerson(self.data, body.kind), body.kind, { ...data.data, tiles: await tilesFor(day) }, links, POSTAL);
     if ('refusal' in made) return json(200, { sent: false, why: made.refusal });
     const claim = await rpc<string>('list_mail_claim', { p_lead: null, p_mail: body.kind, p_day: day, p_trigger: 'test' });
     if (!claim.ok || !String(claim.data).startsWith('ok:')) return json(200, { sent: false, why: claim.ok ? (claim.data === 'cap' ? 'the day\'s 200 are used' : String(claim.data)) : 'try again' });
@@ -246,6 +247,7 @@ Deno.serve(async (req: Request) => {
   }
 
   if (body?.action === 'run' && body.trigger === 'workflow') {   // today's boards were just stored; nothing is sent in this call
+    after(sendT1(day));
     const armed = await armP1(SUPABASE_URL, SERVICE_KEY);
     return armed ? json(200, { sent: 0, report: [armed.why === 'off' ? 'The 18 for Pro by email is off.' : armed.why === 'boards' ? 'The three boards are not all stored: no email to Pro is set.' : 'The 18 for Pro goes when the boards open to Pro.'] }) : json(502, { error: 'try again' });
   }
@@ -253,6 +255,7 @@ Deno.serve(async (req: Request) => {
     if (typeof body.trigger !== 'string' || !TRIGGERS.includes(body.trigger)) return json(400, { error: 'trigger' });
     // L1-DELAY-1: the All-Day Free caption was copied. The first copy of the day sets the time; nothing is sent in this call, whoever makes it.
     if (body.trigger === 'allday_post') {
+      after(sendT1(day));   // PRO7-1: it holds no board, so it does not wait for one
       const armed = await rpc<{ ticket: string | null; teaser: Teaser | null }>('list_mail_teaser_arm', {});
       if (!armed.ok || !armed.data?.teaser) return json(502, { error: 'try again' });
       if (armed.data.ticket) waitOn(armed.data.ticket); else await takeUp();
@@ -346,6 +349,33 @@ async function sendP1(day: string): Promise<Went> {
   }
   return went(failed ? { result: 'failed', some: sent > 0, again: !unsure, why: 'refused' } : unsure ? { result: 'failed', some: sent > 0, again: false, why: 'no answer' }
     : sent ? { result: 'sent', some: true, again: false, why: '' } : { result: 'none', some: false, again: false, why: 'nobody' });
+}
+
+/**
+ * T1 (PRO7-1). Who and whether is the database's: the day before the week ends, once ever, both switches, the stop list, the 200 a day, two a day, not before 8 AM ET.
+ * An answer that did not come keeps its place taken, so nobody can be sent it twice. The log never holds a count or an address.
+ */
+async function sendT1(day: string): Promise<string> {
+  const went = (w: string) => { if (w !== 'off' && w !== 'nobody') console.log(`[list-mail] T1 ${day}: ${w}`); return w; };
+  if (!MAIL_KEY || POSTAL.length < 10 || LINK_SECRET.length < MIN_SECRET) return went('not ready');
+  for (const key of ['list_mail', T1_SWITCH]) { const sw = await rpc<boolean>('switch_on', { p_key: key }); if (!sw.ok || sw.data !== true) return went('off'); }
+  const people = await rpc<{ who: string; email: string; ends_at: string }[]>('list_mail_t1_people', { p_day: day }), joined = await rpc<unknown[]>('ops_roster_days', {});
+  if (!people.ok || !joined.ok) return went('not read');
+  if (!people.data?.length) return went('nobody');
+  const began = Date.now(); let bad = '';
+  for (const p of people.data) {
+    if (Date.now() - began > 60_000) return went('the rest at the next press');
+    const claim = await rpc<string>('list_mail_t1_claim', { p_who: p.who, p_day: day }), c = claim.ok ? String(claim.data) : '';
+    if (c === 'off' || c === 'early' || c === 'cap') return went(c);
+    if (!c.startsWith('ok:')) continue;   // paying by now, stopped, two emails already, or sent
+    const id = Number(c.slice(3)), links = await rosterLinks(id), made = composeT1(day, p.ends_at, (joined.data ?? []) as never, links, POSTAL);
+    if ('refusal' in made) { await rpc('list_mail_done', { p_id: id, p_ok: false, p_provider: 'not built' }); return went('not built'); }
+    const out = await send(sendBody(made.mail, p.email, links, POSTAL, 'workflow'));
+    if (!out.ok && !/^4\d\d\b/.test(out.id)) { bad = 'no answer'; continue; }
+    await rpc('list_mail_done', { p_id: id, p_ok: out.ok, p_provider: out.id });
+    if (!out.ok) bad = 'refused';
+  }
+  return went(bad || 'sent');
 }
 
 interface Ran { sent: number; failed?: number; stopped: boolean; why?: Record<string, number>; report: string[]; off?: boolean; more?: boolean; unsure?: number }

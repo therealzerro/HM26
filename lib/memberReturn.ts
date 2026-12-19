@@ -8,9 +8,10 @@
  * until the page went blank. Never clear it with the router. Nothing is spent here: only the tap spends the code.
  */
 import { claimKeyFromUrl, tokenHashFromUrl } from './memberAuth';
+import { offerFromUrl, type Pro7From } from './pro7';
 import { WEB_MEMBER } from './webMember';
 
-export interface PendingTap { hash: string; claim: string | null }
+export interface PendingTap { hash: string; claim: string | null; /** PRO7-1: the link came from the offer page */ offer: Pro7From | null }
 let pending: PendingTap | null = null;
 
 export function takeReturnCode(): void {
@@ -19,7 +20,7 @@ export function takeReturnCode(): void {
   const at = w.__hmr ?? window.location.href; delete w.__hmr;
   const hash = tokenHashFromUrl(at);
   if (!hash) return;
-  pending = { hash, claim: WEB_MEMBER ? claimKeyFromUrl(at) : null };
+  pending = { hash, claim: WEB_MEMBER ? claimKeyFromUrl(at) : null, offer: WEB_MEMBER ? offerFromUrl(at) : null };
   // Only without the early script (a local dev page) is it still in the address here.
   if (tokenHashFromUrl(window.location.href)) window.history.replaceState(null, '', window.location.pathname);
 }

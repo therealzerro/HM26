@@ -12,7 +12,8 @@
  *   - a board in the HTML whose release time has not passed (R3 / E2),
  *   - the search-site host missing from a canonical, or a duplicate path.
  */
-import { profileLines, redirectLines } from '../lib/social/postLink';
+import { JOIN_HOST } from '../constants/searchSite';
+import { offerLines, redirectLines } from '../lib/social/postLink';
 import { INDEXNOW_KEY } from '../constants/indexNow';
 import { OG_SITE_PATH, ogFile, ogPath, ogSiteFile } from './og';
 import { PAGE_JS_FILE, pageJs } from './render';
@@ -21,7 +22,7 @@ import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { SCOPES, SITE, assertBotSiteKey, boardStillPath, type PageType, type Scope } from './config';
-import { etClock, etDate, isReleased, loadData, struckKey, struckRows, readProBriefFromDatabase, readProWeekFromDatabase, releaseInstant, type ResultRow, type SiteData } from './data';
+import { etClock, etDate, isReleased, loadData, struckKey, struckRows, readPro7FromDatabase, readProBriefFromDatabase, readProWeekFromDatabase, releaseInstant, type ResultRow, type SiteData } from './data';
 import { lintPage, VERBATIM, type SiteFinding } from './lint';
 import { SOCIAL_SPRITE, boardSetAt, onTime, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, recordPages, recordStreams, recordDaysOf, provenEarly, streamMonthPage, partPage, partsOf, resultsIndexPage, searchPages, gamePage, aboutPage, gradePage, GAME_PAGES, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
 import { PAGE_ONLY, STREAMS } from './streams';
@@ -38,6 +39,8 @@ export interface BuildOptions {
   proBrief?: { date: string; file: string };
   /** PRO-WEEK-1: the offer window as read at build time (readProWeekFromDatabase). Absent = closed. */
   proWeek?: { open: boolean; ends_at: string | null };
+  /** PRO7-1: the operator's switch, read when the site is built: /ig and /yt open the offer page while it is on. */
+  pro7?: boolean;
   /** Also build one stream, one date and one number page from MADE-UP rows, marked SAMPLE. Never uploaded. */
   samples?: boolean;
   /** Where the email's board stills are (board_allday_<date>.jpg). Default: assets/marketing/email. */
@@ -312,7 +315,7 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
   const appHost = SITE.siteDoors.freeAccountUrl ? new URL(SITE.siteDoors.freeAccountUrl).origin : '';
   files['_headers'] += `\n/v/*\n  X-Robots-Tag: noindex\n  Cache-Control: public, max-age=300\n${appHost ? `  Access-Control-Allow-Origin: ${appHost}\n` : ''}`;
   // ROUTES-1: the two profile links first, then CONTENT-LEDGER-1 part B: the short address of each post's caption. Rebuilt with every import, so the window moves by itself.
-  files['_redirects'] = [...profileLines('/'), ...redirectLines({ today, back: 56, ahead: 14, pro: false, to: '/' })].join('\n') + '\n';
+  files['_redirects'] = [...offerLines(`https://${JOIN_HOST}/pro7/`, opts.pro7 === true, '/'), ...redirectLines({ today, back: 56, ahead: 14, pro: false, to: '/' })].join('\n') + '\n';
   // IndexNow: the proof file, public by design. Sending is a separate switch, off (scripts/indexnow.ts).
   files[`${INDEXNOW_KEY}.txt`] = INDEXNOW_KEY;
   files['favicon.svg'] = FAVICON;
@@ -360,6 +363,7 @@ if (require.main === module) {
       fixtures: has('fixtures') ? join(__dirname, 'fixtures', 'sample.json') : undefined,
       index: process.env.SITE_INDEX === '1',
       proWeek: has('empty') || has('fixtures') ? undefined : readProWeekFromDatabase(),
+      pro7: has('empty') || has('fixtures') ? undefined : readPro7FromDatabase(),
       analyticsToken: process.env.SITE_CF_ANALYTICS_TOKEN || undefined,
       analytics: process.env.ANALYTICS_LIVE === '1' && !has('empty') && !has('fixtures'),   // GA-1: the operator's switch
     });

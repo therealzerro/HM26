@@ -52,6 +52,12 @@ export const postLink = (host: string, kind: string, day: string, room?: Room): 
 /** The two permanent profile links: the only address people can tap on YouTube Shorts and Instagram. The code is stored as the first source like any other. */
 export const PROFILE_LINKS = [{ code: 'yt', source: 'youtube' }, { code: 'ig', source: 'instagram' }] as const;
 /** With and without the closing slash: the host treats them as two addresses. */
+/**
+ * PRO7-1: /pro7 always opens the offer page (it says itself when the offer has ended). While the offer is on at the site's build, the two profile links open it too, with
+ * their own code and source. Off: they go to the home page again at the next publish. `page` = the offer page's whole address.
+ */
+export const offerLines = (page: string, on: boolean, home: string): string[] => [
+  ...['', '/'].map(end => `/pro7${end} ${page}?src=pro7&utm_source=facebook&utm_medium=offer&utm_campaign=pro7&utm_content=pro7 302`), ...profileLines(on ? page : home)];
 export const profileLines = (to: string): string[] => PROFILE_LINKS.flatMap(p => ['', '/'].map(end => `/${p.code}${end} ${to}?src=${p.code}&utm_source=${p.source}&utm_medium=profile&utm_campaign=profile_link&utm_content=${p.code} 302`));
 
 const DAY = 86_400_000, iso = (t: number) => new Date(t).toISOString().slice(0, 10);

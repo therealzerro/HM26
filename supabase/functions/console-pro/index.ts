@@ -33,7 +33,7 @@
 import { emailTooOld, freshCodeAt, readClaims, secondFactorRefusal, type TokenClaims } from '../_shared/consoleGate.ts';
 import { PASS_CATALOG } from '../_shared/passCatalog.ts';
 import { ADJUST, PAYMENTS_LIVE, testProvider } from '../_shared/payments.ts';
-import { payingDays, type Joined } from '../_shared/proPrice.ts';
+import { PAYING_DAYS, payingDays, type Joined } from '../_shared/proPrice.ts';
 import { urlRefusal, wordsRefusal } from '../_shared/wherePlay.ts';
 import { APP_ADDRESS, IMPORT_PROOF_DAYS, SWITCHES, TYPE_ON, TYPE_OPEN, launchChecks, type SwitchKey } from '../_shared/switches.ts';
 import { CONFLICT_REASONS, guardResults, keyOnly, type ResultRow } from '../_shared/resultGuard.ts';
@@ -327,7 +327,7 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
   reels: b => (b.day === null || (typeof b.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.day)) ? ['console_reels', { p_day: b.day }] : null),
   reel_run: () => ['console_reel_run', {}],   // part B: the newest assembly run and what today is missing
   reel_posted: b => (typeof b.id === 'string' && /^[0-9a-f-]{36}$/.test(b.id) && typeof b.on === 'boolean' ? ['console_reel_posted', { p_id: b.id, p_on: b.on }] : null),
-  content: b => ((b.to === null || (typeof b.to === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.to))) && Number.isInteger(b.days) ? ['console_content', { p_to: b.to, p_days: b.days }] : null),   // CONTENT-LEDGER-1 C: counts only
+  content: b => ((b.to === null || (typeof b.to === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.to))) && Number.isInteger(b.days) ? ['console_content', { p_to: b.to, p_days: PAYING_DAYS }] : null),   // CONTENT-LEDGER-1 C: counts only
   plays: () => ['console_plays', {}],   // WEB-2 section 4: plays logged and matched per day; no member detail
   invites: () => ['console_invites', {}],   // CTA-2 item 9: counts only
   where_play: () => ['console_where_to_play', {}],

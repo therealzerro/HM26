@@ -8,7 +8,7 @@ import { buildSite } from '../site/build';
 import { FIRST_JS } from '../scripts/member-first-view';
 import { rememberSrc, signUpSrc } from '../lib/webMember';
 import { PRO_PRICE_USD, PRO_PRICE_CHANGE_DATE } from '../constants/proOffer';
-import { FLASH, PRICE_STEPS, payingDays, priceOn } from '../supabase/functions/_shared/proPrice';
+import { FLASH, PRICE_STEPS, listedOn, payingDays } from '../supabase/functions/_shared/proPrice';
 import { KIND_CODES, contentView, money, readTag } from '../console/content';
 import { COPY as C } from '../console/copy';
 import { INDEXNOW_KEY } from '../constants/indexNow';
@@ -85,11 +85,16 @@ describe('the first source', () => {
 
 describe('the Content to revenue card', () => {
   it('the console\'s own list of codes is the caption code\'s list', () => { expect(KIND_CODES).toEqual(Object.fromEntries(POST_KINDS.map(k => [k.code, [k.kind, k.home]]))); });
-  it('the price file: the last step is the offer\'s price and day; during the sale a stored old price proves nothing', () => {
-    expect(PRICE_STEPS[PRICE_STEPS.length - 1]).toEqual({ from: PRO_PRICE_CHANGE_DATE, usd: PRO_PRICE_USD });
-    const old = PRICE_STEPS[1].usd;
-    expect([priceOn('2026-12-11', old), priceOn('2026-12-13', old), priceOn(FLASH.from, old), priceOn(FLASH.from, null), priceOn(FLASH.from, PRO_PRICE_USD)]).toEqual([old, PRO_PRICE_USD, null, null, PRO_PRICE_USD]);
-    expect(payingDays([{ day: DAY, price: old, n: 2 }, { day: '2026-12-13', price: old, n: 1 }, { day: DAY, price: null, n: 1 }])).toEqual([{ day: '2026-12-13', n: 1, usd: PRO_PRICE_USD, unknown: 0 }, { day: DAY, n: 3, usd: 0, unknown: 3 }]);
+  it('the price file: the last step is the offer\'s price and day', () => {
+    expect(PRICE_STEPS[PRICE_STEPS.length - 1]).toEqual({ from: PRO_PRICE_CHANGE_DATE, usd: PRO_PRICE_USD }); expect(listedOn('2026-12-11')).toBe(PRICE_STEPS[1].usd);
+  });
+  it('the flash sale: 30 days or 5 members, whichever comes first; the stored price is never read', () => {
+    const j = (day: string, n: number) => ({ day, price: 1, n }), two = (x: number) => Math.round(x * 100) / 100, S = FLASH.usd, P = PRO_PRICE_USD;
+    expect((Date.parse(FLASH.through) - Date.parse(FLASH.from)) / 864e5 + 1).toBe(30);
+    expect(payingDays([j('2026-12-13', 1), j('2026-12-18', 3)])).toEqual([{ day: '2026-12-13', n: 1, usd: P, unknown: 0 }, { day: '2026-12-18', n: 3, usd: two(3 * S), unknown: 0 }]);
+    expect(payingDays([j('2026-12-20', 2), j('2026-12-18', 4), j('2026-12-21', 1)]).map(d => d.usd)).toEqual([two(4 * S), two(S + P), P]);   // the sixth pays the usual price
+    expect(payingDays([j('2027-01-16', 1), j('2027-01-17', 1)]).map(d => d.usd)).toEqual([S, P]);
+    expect(payingDays([j('2026-03-01', 1)])[0]).toMatchObject({ usd: 0, unknown: 1 });
   });
   it('reads a tag back, the year included', () => {
     expect(readTag('afw1219', DAY)).toEqual({ room: 'public_page', kind: 'allday_free', day: DAY }); expect(readTag('rx1230', '2027-01-02').day).toBe('2026-12-30');

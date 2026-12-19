@@ -30,7 +30,10 @@ import { SOCIAL_ICON_PATHS, VIDEO_COPY, YOUTUBE_SUBSCRIBE_URL, publicAccounts } 
 import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
 import { RECORD_COPY, scoredSheet } from '../constants/recordCopy';
 import { JOIN_HOST, MEMBER_APP_HOST } from '../constants/searchSite';
-import { RECORD_CSS, RECORD_JS, dayHtml, recordDays, rowsHtml, type RecordDay } from './recordSlate';
+import { RECORD_CSS, RECORD_JS, dayHtml, publicBest, recordDays, rowsHtml, type RecordDay } from './recordSlate';
+import { BEST_COPY as B } from '../constants/bestBoardCopy';
+import { isProBoard } from '../lib/bestBoard';
+import type { GradedTile } from '../lib/homeGraded';
 import { ROW, ROW_COPY, daySpan } from '../lib/recordRows';
 import { ZK30_CTA, zk30Js, zk30Stamp } from '../constants/zk30Copy';
 import { maxFor } from '../lib/resultGuard';
@@ -724,16 +727,36 @@ function firstScreen(ctx: Ctx, strip: MatchRow[]): string {
   const proof = strip.length ? `<h2>${WELCOME.proofH}</h2>
 ${strip.map(m => straightRow(ctx, m)).join('\n')}
 <p class="pnote">${WELCOME.proofNote}</p>`
-    : l ? `<h2>${esc(gradedHead(ctx, l.date))}</h2>
+    : bestCard(ctx) ?? (l ? `<h2>${esc(gradedHead(ctx, l.date))}</h2>
 <div class="bcard">${cardHead(l, boardSetAt(l.rows, ctx.data.cutoffs), ctx.today).replace(' data-bt', '')}${tiles(l).replace(' data-tiles', '')}</div>
-<p class="pnote">${WELCOME.proofNote}</p>` : '';
+<p class="pnote">${WELCOME.proofNote}</p>` : '');
   return `<div class="first w2"><h1>${esc(WELCOME.h1(PLACES))}</h1>
 <p class="sub">${esc(WELCOME.sub(PLACES))}</p>
 ${welcomeDoors(false, ctx.proWeek)}
 ${proof}</div>`;
 }
+/**
+ * BEST-BOARD-1 item 3: yesterday's best of three boards. A Pro board (Midday, Evening) wears the gold frame and sells Pro; until it has opened
+ * to Free its tiles are covered, with the matches marked. No count, in any form (R-A). Null = not known: the old card stands.
+ */
+function bestCard(ctx: Ctx): string | null {
+  const b = publicBest(ctx.data, ctx.today, provenEarly(ctx));
+  if (!b) return null;
+  const pro = isProBoard(b.scope), name = B.board[b.scope], set = b.rows ? boardSetAt(b.rows, ctx.data.cutoffs) : null;
+  const tile = (t: GradedTile, i: number) => {
+    const under = t.place ? `${t.place}${t.more ? ' and more' : ''}` : '', cls = t.type ? (t.type === 'straight' ? ' st' : ' bx') : ' ms';
+    return t.digits ? `<div class="tl${cls}" role="img" aria-label="${esc(`Number posted ${ORD[i]}: ${spaced(t.digits)}, ${under || 'no match'}`)}"><i>#${i + 1}</i><b>${esc(t.digits)}</b><u>${esc(under)}</u></div>`
+      : `<div class="tl cv${t.type ? cls : ''}"><span class="vh">Covered.</span><b><s></s><s></s><s></s></b><u>${esc(under) || `${LOCK}${B.coveredTile}`}</u></div>`;
+  };
+  return `<h2>${esc(gradedHead(ctx, b.date))}</h2>
+<div class="bcard bb${pro ? ' pf' : ''}" data-best="${b.scope}:${b.date}"><p class="bh"><span>${esc((pro ? B.labelPro : B.label).replace('{Board}', name))}</span><b>${esc(`${set?.before && b.early ? `${set.clock} · ` : ''}${fmtShort(b.date)}`)}</b></p>
+${b.three ? `<p class="bn">${b.date === dayBefore(ctx.today) ? B.of3 : B.of3Day}</p>` : ''}<div class="tiles">${b.tiles.map(tile).join('')}</div>${b.spot ? `<p class="bs">${esc(b.spot)}</p>` : ''}${pro && b.early ? `<p class="bs">${B.proHad}</p>` : ''}</div>
+${pro ? `<a class="btn" href="https://${JOIN_HOST}/?src=best_board">${B.six}</a><p class="bl"><a class="lnk" href="/pro/">${B.seePro}</a></p>` : ''}`;
+}
 /** The proof: the last fully graded board, the one ruled proof line, and the plain count of that day's misses. */
 function proofSection(ctx: Ctx): string {
+  const best3 = bestCard(ctx);
+  if (best3) return `<section class="proofs">${best3}\n<p><a class="lnk" href="/record/">${HOME.recordLink}</a></p></section>`;
   const l = cardState(ctx).last;
   if (!l) return '';
   const misses = 6 - l.rows.filter(r => best(l.matches, r.rank)).length;
@@ -764,7 +787,7 @@ export function homePage(ctx: Ctx, open: Stream[]): Page {
     body: `<h2 id="board">${WELCOME.boardH}</h2>
 ${boardCard(ctx, 'site_home', 'home')}
 ${recordLine}
-${afterBlock(ctx, 'home', open)}
+${strip.length ? proofSection(ctx) : ''}${afterBlock(ctx, 'home', open)}
 ${open.length === STREAMS.length ? `<h2>${WELCOME.statesH}</h2>
 <nav class="fs" aria-label="${WELCOME.statesH}">${[...open].sort((a, b) => a.name.localeCompare(b.name)).map(s => `<a href="/${s.slug}/">${esc(s.name)}</a>`).join('')}</nav>
 ` : ''}${open.length ? `<p class="picker"><a href="/results/">Every state's latest results</a>${gameLinks(ctx) ? ` &middot; ${gameLinks(ctx)}` : ''}</p>
@@ -772,7 +795,6 @@ ${open.length === STREAMS.length ? `<h2>${WELCOME.statesH}</h2>
 <ol class="w3">${steps.map(([h, p]) => `<li><b>${esc(h)}</b><span>${esc(p)}</span></li>`).join('')}</ol>
 <p>${esc(VERBATIM.definition)}</p>
 <p><a class="lnk" href="/how-it-works/">Read the full explanation</a></p>
-${strip.length ? proofSection(ctx) : ''}
 ${plans(ctx)}`,
   });
 }

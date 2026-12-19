@@ -25,7 +25,7 @@ import { etClock, etDate, isReleased, loadData, struckKey, struckRows, readProBr
 import { lintPage, VERBATIM, type SiteFinding } from './lint';
 import { SOCIAL_SPRITE, boardSetAt, onTime, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, recordPages, recordStreams, recordDaysOf, provenEarly, streamMonthPage, partPage, partsOf, resultsIndexPage, searchPages, gamePage, aboutPage, gradePage, GAME_PAGES, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
 import { PAGE_ONLY, STREAMS } from './streams';
-import { proofJson } from './recordSlate';
+import { proofJson, publicBest } from './recordSlate';
 import { outlinesJson } from '../lib/stateOutline';
 import { VIDEO_LIST_PATH, videoCoverPath } from '../constants/social';
 import { fetchVideos, latestJson, type SiteVideo } from './videos';
@@ -302,10 +302,10 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
   const partial: BuildResult = { pages, files, assets, findings, data, now, flags };
   files['build.json'] = JSON.stringify({ line: summaryLine(partial), built_at: now.toISOString(), source: data.source, pages: pages.length, flags }) + '\n';
   files['_headers'] += `\n/build.json\n  Access-Control-Allow-Origin: *\n  Cache-Control: no-store\n\n/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/img/board/*\n  X-Robots-Tag: noindex\n`;
-  // JOIN-PROOF-1: graded days only (recordDays). The join page reads /proof.json from its own host, so any page may; nothing in it is not on /record/.
+  // JOIN-PROOF-1: graded days only (recordDays). The join page reads /proof.json from its own host, so any page may; a board not open to Free yet has no digit in it (BEST-BOARD-1).
   // RECORD-2 Part 5: the outline behind the ZK30 tiles, by state; asked for only when a visitor whose state is known opens the explainer.
   files['zk30-states.json'] = outlinesJson();
-  files['proof.json'] = proofJson(recordDaysOf(ctx), today, provenEarly(ctx));
+  files['proof.json'] = proofJson(recordDaysOf(ctx), today, provenEarly(ctx), publicBest(ctx.data, today, provenEarly(ctx)));
   files['_headers'] += `\n/proof.json\n  Access-Control-Allow-Origin: *\n  X-Robots-Tag: noindex\n  Cache-Control: public, max-age=300\n\n/zk30-states.json\n  X-Robots-Tag: noindex\n  Cache-Control: public, max-age=86400\n`;
   // MKT-114: the video list, readable by the member app's host. One host only: the one the site's own "Log in" points to.
   files[VIDEO_LIST_PATH.slice(1)] = latestJson(opts.videos ?? []);

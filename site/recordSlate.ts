@@ -6,7 +6,9 @@
  *   - /proof.json: the newest graded day, for the join page.
  * Only fully graded days ever reach this file's output. No count of matches is worked out here, in any form.
  */
-import { gradedCard, type GradedCard } from '../lib/homeGraded';
+import { gradedCard, type GradedCard, type GradedTile } from '../lib/homeGraded';
+import { BOARD_ORDER, bestOfBoards, coveredTiles } from '../lib/bestBoard';
+import type { Scope } from './config';
 import { GRADED_COPY as G } from '../constants/homeGradedCopy';
 import { RECORD_COPY as R, SCORED_CSS } from '../constants/recordCopy';
 import { matchLook } from '../lib/memberMatch';
@@ -35,15 +37,37 @@ export function recordDays(d: SiteData, before: string): RecordDay[] {
   }
   return out.reverse();
 }
-/** Home's own card for the day. `code` = state mode: only that stream's draws can light a number. */
-export function cardOf(x: RecordDay, today: string, code?: string): GradedCard | null {
+/** Home's own card for the day. `code` = state mode: only that stream's draws can light a number. `scope`: BEST-BOARD-1's cards only; the record is the All-Day board. */
+export function cardOf(x: RecordDay, today: string, code?: string, scope: Scope = 'allday'): GradedCard | null {
   if (!x.rows) return null;
-  const scope = 'allday' as const;
   return gradedCard(x.date, today, {
     boards: x.rows.map(r => ({ slate_date: x.date, scope, rank: r.rank, posted_order: r.posted_order, energy_score: r.energy == null ? null : Math.round(r.energy) })) as never,
     matches: x.matches.filter(m => !code || m.jurisdiction === code) as never,
     results: [{ date_et: x.date, session: 'midday' }, { date_et: x.date, session: 'evening' }],   // the day is final: both parts are in
-  }, null);
+  }, null, scope);
+}
+export interface PublicBest { date: string; scope: Scope; /** not open to Free yet: no digit is in `tiles` */ covered: boolean; /** all three boards were weighed */ three: boolean; early: boolean; tiles: GradedTile[]; spot: string | null; rows: BoardRow[] | null }
+/**
+ * BEST-BOARD-1 item 3: the last graded day's best board, for the site's home card and /proof.json. The rule is lib/bestBoard.ts. A board that
+ * has not opened to Free reaches the build only as `covered` rows (site_public_covered_finds: no digit). One that is neither here nor there is
+ * not known, so nothing is said to be best: null, and the cards show the All-Day board as before.
+ */
+export function publicBest(d: SiteData, today: string, early: (r: BoardRow[]) => boolean): PublicBest | null {
+  const date = [...new Set(d.days.filter(x => x.scope === 'allday' && x.graded_final && x.slate_date < today).map(x => x.slate_date))].sort().pop();
+  if (!date || !d.covered) return null;
+  const got: Partial<Record<Scope, Omit<PublicBest, 'date' | 'scope' | 'three'>>> = {};
+  for (const scope of BOARD_ORDER) {
+    const rows = d.boards.filter(b => b.slate_date === date && b.scope === scope).sort((a, b) => a.rank - b.rank), hid = d.covered.filter(c => c.slate_date === date && c.scope === scope);
+    if (rows.length === 6) {
+      const c = cardOf({ date, rows, matches: d.matches.filter(m => m.slate_date === date && m.scope === scope) }, today, undefined, scope);
+      if (c) got[scope] = { covered: false, early: early(rows), tiles: c.tiles, spot: c.spot, rows };
+    } else if (hid.length) {
+      got[scope] = { covered: true, early: !hid[0].late, spot: null, rows: null, tiles: coveredTiles(hid.filter(h => h.tile != null).map(h => ({ slate_date: date, scope, rank: null, posted_order: String(h.tile), jurisdiction: h.jurisdiction!, session: h.session!, result_digits: '', match_type: h.match_type! }))) };
+    }
+  }
+  if (!got.allday) return null;
+  const three = BOARD_ORDER.every(s => got[s]), scope = three ? bestOfBoards(got) : 'allday';
+  return { date, scope, three, ...got[scope]! };
 }
 const fmt = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
 /** One day's slate. A late board is drawn the same and says nothing about the first draw (ONTIME-1). */
@@ -68,15 +92,18 @@ export function rowsHtml(days: RecordDay[], today: string, early: (r: BoardRow[]
   };
   return recordItems(rows, s.name).map(i => (i.kind === 'day' ? row(i.row, true) : `<details class="rq"><summary>${esc(i.line)}</summary>${i.rows.map(r => row(r, false)).join('')}</details>`)).join('');
 }
+const tileJson = (t: GradedTile) => [t.digits, t.score, t.type === 'straight' ? 'x' : t.type ? 'y' : '', t.place ? `${t.place}${t.more ? ` +${t.more}` : ''}` : ''];
 /**
- * /proof.json for the join page's card: the newest graded All-Day board. The page asks for it when it opens, so the card is never older
+ * /proof.json for the join page's card: the last graded day's best board (`b` its name, `c` = covered: its tiles carry no digit, `n` = all three
+ * boards were weighed); where that is not known, the newest graded All-Day board. The page asks for it when it opens, so the card is never older
  * than the site's last publish. `on` = the board is known to have been on time; the page picks the ruled line from it.
  */
-export function proofJson(days: RecordDay[], today: string, onTime: (r: BoardRow[]) => boolean): string {
+export function proofJson(days: RecordDay[], today: string, onTime: (r: BoardRow[]) => boolean, best: PublicBest | null = null): string {
+  if (best) return JSON.stringify({ d: best.date, h: G.titleDay.replace('{weekday}', new Date(`${best.date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })), on: best.early ? 1 : 0, b: best.scope, n: best.three ? 1 : 0, c: best.covered ? 1 : 0, t: best.tiles.map(tileJson), s: best.spot ?? '' }) + '\n';
   const x = days.find(y => y.rows), c = x && cardOf(x, today);
   if (!x || !c) return '{}\n';
   const weekday = new Date(`${x.date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
-  return JSON.stringify({ d: x.date, h: G.titleDay.replace('{weekday}', weekday), on: onTime(x.rows!) ? 1 : 0, t: c.tiles.map(t => [t.digits, t.score, t.type === 'straight' ? 'x' : t.type ? 'y' : '', t.place ? `${t.place}${t.more ? ` +${t.more}` : ''}` : '']), s: c.spot ?? '' }) + '\n';
+  return JSON.stringify({ d: x.date, h: G.titleDay.replace('{weekday}', weekday), on: onTime(x.rows!) ? 1 : 0, t: c.tiles.map(tileJson), s: c.spot ?? '' }) + '\n';
 }
 
 /** The record's look. Panel, card, text, gold, green and blue are the app's dark tokens; a match is three filled tiles, as on Track Record. */

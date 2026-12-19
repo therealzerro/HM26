@@ -18,7 +18,7 @@ export const GRADED_COPY = {
   notRandom: 'Not random. Each of the six is a HitMaster ZK6 pick: scored on four measures across the Pick 3 draws of 42 states and provinces, then ranked.',
   full: 'See the full record',
   /** RUN-ALL-1: Home's slim button. The two counts are the ONE in-app exception to R-A (the operator, 12/18 10:53 PM): never public, never in mail or a caption. */
-  button: { title: "Yesterday's results", titleDay: "{weekday}'s results", box: '{n} box', straight: '{n} straight', none: 'graded' },   // titleDay MINE
+  button: { title: "Yesterday's results", titleDay: "{weekday}'s results", box: '{n} box', straight: '{n} straight', none: 'graded' },   // titleDay MINE; since BEST-BOARD-1 the two titles stand only on a day with no match on any board
   // The sheet. The four names and their lines are the app's ruled ones.
   sheetTitle: "How it's scored",                                              // MINE
   sheetSum: 'Each measure is read from 0 to 100. Together the four make one ZK6 score.',   // MINE

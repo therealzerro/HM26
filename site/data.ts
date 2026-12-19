@@ -18,6 +18,8 @@ export interface BoardRow { slate_date: string; scope: Scope; rank: number; post
 export interface MatchRow { slate_date: string; scope: Scope; rank: number; posted_order: string; jurisdiction: string; session: 'midday' | 'evening'; match_type: 'straight' | 'box'; /** the board came after this draw: labelled, in no verified total */ after_draw?: boolean }
 export interface DayRow { slate_date: string; scope: Scope; midday_rows: number; evening_rows: number; graded_final: boolean }
 export interface ResultRow { jurisdiction: string; game: string; date_et: string; session: 'midday' | 'evening'; result_digits: string; comboset_sorted: string; /** verified against a second source */ checked: boolean; /** order within one stream, date and session; stable, NOT the order the draws were held */ draw_no: number; /** when the row was stored; absent until the view carries it */ stored_at?: string | null }
+/** BEST-BOARD-1: yesterday's boards not open to Free yet, as site_public_covered_finds gives them: how and where a number matched. There is no digit in it. `tile` null = the board had no match. */
+export interface CoveredFind { slate_date: string; scope: Scope; late: boolean; tile: number | null; match_type: 'straight' | 'box' | null; jurisdiction: string | null; session: 'midday' | 'evening' | null }
 export interface StreamRow { jurisdiction: string; checked_through: string | null; last_import_at: string | null }
 export interface CutoffRow { stream: string; name: string | null; cutoff_et: string; no_sunday: boolean }
 export interface SiteData {
@@ -31,6 +33,8 @@ export interface SiteData {
   streams?: StreamRow[];
   /** JOIN-PROOF-1: every All-Day board since the history start, with its matches and grading, for the record pages only. Absent = the rows above serve. */
   history?: Pick<SiteData, 'boards' | 'matches' | 'days'>;
+  /** Absent = the view is not there (or could not be read): the cards then show the All-Day board and claim nothing about the others. */
+  covered?: CoveredFind[];
   source: 'live' | 'fixtures' | 'none';
 }
 
@@ -141,7 +145,13 @@ function fromFixtures(now: Date, file: string): SiteData {
   const matches = raw.matches.filter(m => isReleased(m.slate_date, m.scope, now));
   const keys = new Set(boards.map(b => `${b.slate_date}|${b.scope}`));
   const days = raw.days.filter(d => keys.has(`${d.slate_date}|${d.scope}`));
-  return hardGate(applyLateRule({ boards, matches, days, results: raw.results ?? [], pageOnly: raw.pageOnly ?? [], streams: raw.streams ?? [], cutoffs: raw.cutoffs, config: raw.config, source: 'fixtures' as const,
+  // What the view gives for the same rows: yesterday's unreleased boards, with no digit.
+  const y = etDate(new Date(Date.parse(etDate(now) + 'T12:00:00Z') - 86_400_000)), covered = (['midday', 'evening'] as const).flatMap((scope): CoveredFind[] => {
+    const six = raw.boards.filter(b => b.slate_date === y && b.scope === scope); if (six.length !== 6 || isReleased(y, scope, now)) return [];
+    const ms = raw.matches.filter(m => m.slate_date === y && m.scope === scope), at = [...new Set(ms.map(m => m.rank))], late = six.some(b => !!b.after_draw);
+    return ms.length ? ms.map(m => ({ slate_date: y, scope, late, tile: at.indexOf(m.rank) + 1, match_type: m.match_type, jurisdiction: m.jurisdiction, session: m.session })) : [{ slate_date: y, scope, late, tile: null, match_type: null, jurisdiction: null, session: null }];
+  });
+  return hardGate(applyLateRule({ boards, matches, days, results: raw.results ?? [], pageOnly: raw.pageOnly ?? [], streams: raw.streams ?? [], cutoffs: raw.cutoffs, config: raw.config, covered, source: 'fixtures' as const,
     ...(raw.history ? { history: hardGate(applyLateRule({ ...raw.history, cutoffs: raw.cutoffs })) } : {}) }));   // the live shape, for a test that gives it
 }
 
@@ -173,8 +183,16 @@ function fromDatabase(url: string): SiteData {
       maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
     }).toString()) as ResultRow[];
   } catch { pageOnly = []; }
+  // BEST-BOARD-1: read on its own too, so the site still builds before the view exists.
+  let covered: CoveredFind[] | undefined;
+  try {
+    covered = JSON.parse(execFileSync('psql', ['-X', '-At', '-v', 'ON_ERROR_STOP=1', '-c', "select coalesce(json_agg(t), '[]') from (select slate_date, scope, late, tile, match_type, jurisdiction, session from site_public_covered_finds order by scope, tile) t"], {
+      env: { ...process.env, PGDATABASE: undefined, DATABASE_URL: undefined, PGCONNECT_TIMEOUT: '20', PGAPPNAME: 'site-build', PGSERVICEFILE: '/dev/null', ...pgEnv(url) } as NodeJS.ProcessEnv,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).toString()) as CoveredFind[];
+  } catch { covered = undefined; }
   const h = hardGate(applyLateRule({ boards: j.h_boards as BoardRow[], matches: j.h_matches as MatchRow[], days: j.h_days as DayRow[], cutoffs: j.cutoffs as CutoffRow[] }));   // the same two rules as every other row
-  return hardGate(applyLateRule({ boards: j.boards, matches: j.matches, days: j.days, history: { boards: h.boards, matches: h.matches, days: h.days }, results: j.results, pageOnly, streams: j.streams, cutoffs: j.cutoffs, config, source: 'live' as const }));
+  return hardGate(applyLateRule({ boards: j.boards, matches: j.matches, days: j.days, history: { boards: h.boards, matches: h.matches, days: h.days }, results: j.results, pageOnly, streams: j.streams, cutoffs: j.cutoffs, config, covered, source: 'live' as const }));
 }
 
 /**

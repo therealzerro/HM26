@@ -1,6 +1,6 @@
 /**
  * WEBAPP-UI-3 and RECORD-2 — pictures (made-up rows) and checks of the member build, the public record and the join page.
- *   npx tsx scripts/webapp-ui3-shots.ts <member build> <site build> <join build> <out>    CHECK=1: no pictures; 390 and 1280 in both engines, 360 and 820 in Chromium
+ *   npx tsx scripts/webapp-ui3-shots.ts <member build> <site build> <join build> <out>    CHECK=1: no pictures; 390 and 1280 in both engines, 360 and 820 in Chromium. ENG=webkit and W=390 pick one
  * The member build needs EXPO_PUBLIC_ANALYTICS_LIVE=1 for the event checks (every outside host is stopped here, so nothing is sent).
  * The builds are made from sample rows (scripts/member-sample.ts, scripts/record-sample.ts). Nothing is read from or written to our systems.
  */
@@ -32,9 +32,9 @@ const small = (p: Page) => p.evaluate(() => [...document.querySelectorAll('butto
 (async () => {
   const M = await serve(MEMBER, true), S = await serve(SITE, false), J = await serve(JOIN, false);
   if (!CHECK) fs.mkdirSync(OUT, { recursive: true });
-  for (const engine of CHECK ? [chromium, webkit] : [chromium]) {
+  for (const engine of process.env.ENG ? [process.env.ENG === 'webkit' ? webkit : chromium] : CHECK ? [chromium, webkit] : [chromium]) {
     const b = await engine.launch(), E = engine.name();
-    const open = async (url: string, o: { w?: number; h?: number; theme?: 'dark' | 'light'; pro?: boolean; states?: string; quiet?: boolean } = {}) => {
+    const open = async (url: string, o: { w?: number; h?: number; theme?: 'dark' | 'light'; pro?: boolean; states?: string; quiet?: boolean; /** Eastern time of the visit, '10:00' if not given */ et?: string; held?: boolean } = {}) => {
       const w = o.w ?? 390, c = await b.newContext({ viewport: { width: w, height: o.h ?? 844 }, deviceScaleFactor: CHECK ? 1 : 2, colorScheme: o.theme ?? 'dark', ...(E === 'chromium' && w < 600 ? { isMobile: true, hasTouch: true } : {}) });
       const seen: [string, unknown][] = [], asked: string[] = [];
       await c.exposeFunction('hmSeen', (n: string, p: unknown) => { seen.push([n, p]); });
@@ -43,17 +43,19 @@ const small = (p: Page) => p.evaluate(() => [...document.querySelectorAll('butto
         try { localStorage.setItem('hm:theme-mode', theme); localStorage.setItem('hm:member-session', JSON.stringify({ access_token: 'sample', refresh_token: 'sample', expires_at: Math.floor(Date.now() / 1000) + 86400, user_id: '00000000-0000-4000-8000-000000000001', email: 'sample@example.com' })); } catch { /* no storage */ }
       }, [o.theme ?? 'dark']);
       if (url.startsWith(M.base)) {
-        await c.clock.install({ time: new Date(today + 'T15:00:00Z') });   // a clock that runs: a stopped one also stops the slide from screen to screen
+        await c.clock.install({ time: new Date(`${today}T${o.et ?? '10:00'}:00-05:00`) });   // a clock that runs: a stopped one also stops the slide from screen to screen
         await c.route(u => u.hostname.endsWith('supabase.co'), r => {
           const fn = new URL(r.request().url()).pathname.split('/').pop(); let body = {}; try { body = JSON.parse(r.request().postData() ?? '{}'); } catch { /* none */ }
           if (fn === 'member_boards') asked.push((body as { p_from: string }).p_from);
           if (o.states !== undefined) process.env.SAMPLE_STATES = o.states; else delete process.env.SAMPLE_STATES;
+          if (o.held) process.env.SAMPLE_EVENING_HELD = '1'; else delete process.env.SAMPLE_EVENING_HELD;
           let a = sampleAnswer(fn, body, o.pro ?? false);
           if (o.quiet && fn === 'member_matches') a = (a as { slate_date: string }[]).filter(x => x.slate_date !== day(-1));
           return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(a) });
         });
       }
-      await c.route(u => u.hostname !== 'localhost' && !u.hostname.endsWith('supabase.co'), r => r.abort());
+      if (url.startsWith(J.base)) await c.clock.install({ time: new Date('2026-12-18T14:00:00Z') });   // the sample record's day, so its card is yesterday's
+      await c.route(u => u.hostname !== 'localhost' && !u.hostname.endsWith('supabase.co'), r => (r.request().url().endsWith('/proof.json') ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: fs.readFileSync(path.join(SITE, 'proof.json'), 'utf8') }) : r.abort()));
       const p = await c.newPage(); p.on('pageerror', e => ok(`${E} ${w} ${url.replace(/^http:\/\/localhost:\d+/, '')} no script error`, false, String(e).slice(0, 160)));
       await p.goto(url, { waitUntil: 'load' }); await p.waitForTimeout(url.startsWith(M.base) ? 1600 : 250);
       return Object.assign(p, { seen, asked });
@@ -63,11 +65,12 @@ const small = (p: Page) => p.evaluate(() => [...document.querySelectorAll('butto
     const id = (p: Page, t: string) => p.getByTestId(t).filter({ visible: true });
 
     if (!CHECK) {
-      for (const pro of [true, false]) for (const theme of ['dark', 'light'] as const) {
+      for (const pro of process.env.PUBLIC_ONLY ? [] : [true, false]) for (const theme of ['dark', 'light'] as const) {
         const t = `${pro ? 'pro' : 'free'}_${theme}`, o = { pro, theme };
         let p: Page;
         for (const [n, addr, h] of [['home', '/home', 2400], ['my-numbers', '/numbers', 1100], ['results', '/results/all', 900], ['profile', '/my-account', 1300]] as const) { p = await open(M.base + addr, { ...o, h }); await shot(p, `${n}__${t}`); if (n === 'profile') { await id(p, 'profile-row').click(); await p.waitForTimeout(300); await shot(p, `${n}-open__${t}`); } await close(p); }
         p = await open(M.base + '/home', o); await id(p, 'yesterday-results').scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await shot(p, `home-button__${t}`); await id(p, 'yesterday-results').click(); await p.waitForTimeout(700); await shot(p, `home-yesterday-sheet__${t}`); await close(p);
+        if (!pro) { p = await open(M.base + '/home', { ...o, et: '07:50', held: true }); await id(p, 'yesterday-results').scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await shot(p, `home-button-before-830__${t}`); await id(p, 'yesterday-results').click(); await p.waitForTimeout(700); await shot(p, `home-yesterday-sheet-before-830__${t}`); await close(p); }
         p = await open(M.base + '/home', { ...o, quiet: true }); await id(p, 'yesterday-results').scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await shot(p, `home-button-no-match__${t}`); await close(p);
         p = await open(M.base + '/track-record?from=row&mode=all&period=30', o); await shot(p, `record-all__${t}`);
         await p.mouse.move(195, 500); await p.mouse.wheel(0, 900); await p.waitForTimeout(400); await shot(p, `record-all-collapsed__${t}`); await close(p);
@@ -75,12 +78,12 @@ const small = (p: Page) => p.evaluate(() => [...document.querySelectorAll('butto
         p = await open(M.base + '/track-record?from=row&mode=state&period=30', o); await shot(p, `record-state-several__${t}`); await id(p, 'stamp-state').click(); await p.waitForTimeout(300); await shot(p, `zk30-app__${t}`); await close(p);
         p = await open(M.base + `/track-record?from=tile&mode=all&period=30&board=allday&day=${day(-1)}&n=000`, o); await close(p);
       }
-      for (const [n, u, h] of [['site-record-michigan-1', S.base + '/record/michigan/', 1500], ['site-record-michigan-2', S.base + '/record/michigan/2/', 1500], ['site-home-360', S.base + '/', 740], ['join', J.base + '/', 1500]] as const) {
+      for (const [n, u, h] of [['site-record-michigan-1', S.base + '/record/michigan/', 1500], ['site-record-michigan-2', S.base + '/record/michigan/2/', 1500], ['site-home-360', S.base + '/', 740], ['join', J.base + '/', 1500], ['site-home-best', S.base + '/', 1300]] as const) {
         const p = await open(u, { h, w: n.endsWith('360') ? 360 : 390 }); if (n.startsWith('site-record')) await p.locator('.rr summary').first().click(); await p.waitForTimeout(200); await shot(p, n); await close(p);
       }
       for (const [n, u] of [['zk30-site', S.base + '/record/michigan/'], ['zk30-join', J.base + '/']] as const) { const p = await open(u); await p.locator('[data-zk]').click(); await p.waitForTimeout(400); await shot(p, n); await close(p); }
     } else {
-      for (const w of E === 'chromium' ? [360, 390, 820, 1280] : [390, 1280]) {
+      for (const w of (process.env.W ? process.env.W.split(',').map(Number) : E === 'chromium' ? [360, 390, 820, 1280] : [390, 1280])) {
         const h = w < 600 ? 800 : 900, at = `${E} ${w}`;
         for (const [n, addr] of [['home', '/home'], ['numbers', '/numbers'], ['results', '/results/all'], ['results tab', '/results'], ['profile', '/my-account'], ['record', '/track-record'], ['record state', '/track-record?mode=state']]) for (const pro of [true, false]) {
           const p = await open(M.base + addr, { w, h, pro }); ok(`${at} ${n} ${pro ? 'pro' : 'free'}: no sideways scroll`, await wide(p) <= 0, await wide(p));
@@ -93,7 +96,7 @@ const small = (p: Page) => p.evaluate(() => [...document.querySelectorAll('butto
         };
         const sheet = async (p: Page) => { await id(p, 'yesterday-results').click(); await p.waitForTimeout(600); };
         await close(await land('hero', p => id(p, 'score-hero').click(), /mode=all&period=30&board=allday$/, { from: 'hero', mode: 'all' }));
-        await close(await land('yesterday', async p => { await sheet(p); ok(`${at} yesterday_open`, p.url().includes('/home')); await id(p, 'full-record').click(); }, new RegExp(`board=allday&day=${day(-1)}$`), { from: 'yesterday', mode: 'all' }));
+        await close(await land('yesterday', async p => { await sheet(p); ok(`${at} yesterday_open`, p.url().includes('/home')); await id(p, 'full-record').click(); }, new RegExp(`board=evening&day=${day(-1)}$`), { from: 'yesterday', mode: 'all' }));
         const t = await land('tile', async p => { await sheet(p); await p.locator('[data-testid=graded-tile][data-match]').first().click(); }, new RegExp(`day=${day(-1)}&n=\\d{3}$`), { from: 'tile', mode: 'all' });
         ok(`${at} tile: that match is marked`, await id(t, 'asked-match').count() >= 1); ok(`${at} tile: its day is on screen`, await t.getByTestId(/^asked-/).filter({ visible: true }).first().evaluate(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; })); await close(t);
         await close(await land('marquee', p => p.getByTestId('ticker-open').click(), /mode=all&period=7&board=all$/, { from: 'marquee', mode: 'all' }));
@@ -101,7 +104,17 @@ const small = (p: Page) => p.evaluate(() => [...document.querySelectorAll('butto
         await close(await land('row, none saved', p => id(p, 'record-row-link').click(), /mode=all&period=30&board=all$/, { from: 'row', mode: 'all' }, { pro: true, states: '' }));
         // the sheet closes three ways
         for (const [n, shut] of [['X', async (p: Page) => { await p.getByRole('button', { name: 'Close' }).filter({ visible: true }).last().click(); }], ['outside', async (p: Page) => { await p.mouse.click(w / 2, 8); }], ['Escape', async (p: Page) => { await p.keyboard.press('Escape'); }], ['swipe', async (p: Page) => { const r = (await id(p, 'sheet-head').boundingBox())!; await p.mouse.move(r.x + 60, r.y + 20); await p.mouse.down(); await p.mouse.move(r.x + 60, r.y + 70, { steps: 4 }); await p.mouse.move(r.x + 60, r.y + 170, { steps: 5 }); await p.mouse.up(); }]] as const) {
-          const p = await open(M.base + '/home', { w, h, pro: true }); await sheet(p); ok(`${at} sheet opens`, await id(p, 'yesterday-sheet').count() === 1); ok(`${at} yesterday_open fires`, p.seen.some(x => x[0] === 'yesterday_open')); await shut(p); await p.waitForTimeout(700); ok(`${at} sheet closes by ${n}`, await id(p, 'yesterday-sheet').count() === 0); await close(p);
+          const p = await open(M.base + '/home', { w, h, pro: true }); await sheet(p); ok(`${at} sheet opens`, await id(p, 'yesterday-sheet').count() === 1); ok(`${at} yesterday_open fires`, JSON.stringify(p.seen.find(x => x[0] === 'yesterday_open')?.[1]) === '{"board":"evening","pro":"true"}', p.seen); await shut(p); await p.waitForTimeout(700); ok(`${at} sheet closes by ${n}`, await id(p, 'yesterday-sheet').count() === 0); await close(p);
+        }
+        { const p = await open(M.base + '/home', { w, h, pro: true }); await sheet(p); await p.getByText("See how it's scored").click(); await p.waitForTimeout(600); const four = p.getByText('Analysis, not a prediction.'); ok(`${at} the scoring sheet opens`, await four.isVisible()); await p.keyboard.press('Escape'); await p.waitForTimeout(700); ok(`${at} Escape closes the top sheet only`, await id(p, 'yesterday-sheet').count() === 1 && !(await four.isVisible())); await close(p); }
+        // BEST-BOARD-1: the best board first, three tabs, and what Free may see before and after 8:30 AM
+        for (const [who, o] of [['pro', { pro: true }], ['free after', { pro: false, et: '10:00' }], ['free before', { pro: false, et: '07:50', held: true }]] as const) {
+          const p = await open(M.base + '/home', { w, h, ...o }); ok(`${at} ${who}: the button names Evening`, /Yesterday's best: Evening/.test(await id(p, 'yesterday-results').innerText())); await sheet(p);
+          const six = await id(p, 'pro-frame').innerText(), cov = await p.getByTestId('covered-tile').count(); ok(`${at} ${who}: digits only where open`, who === 'free before' ? cov === 6 && !/\d{3}/.test(six) : cov === 0 && (six.match(/\b\d{3}\b/g) ?? []).length === 6, six);
+          ok(`${at} ${who}: the lines`, (await p.getByTestId('opens-line').count() === 1) === (who === 'free before') && (await p.getByTestId('had-line').count()) === 1 && (await p.getByTestId('best-get-pro').count() === 1) === (who !== 'pro'));
+          ok(`${at} ${who}: no sideways scroll`, await wide(p) <= 0); await p.getByTestId('best-tabs').getByText('All-Day').click(); await p.waitForTimeout(150); ok(`${at} ${who}: the All-Day tab, no frame`, await p.getByTestId('graded-tile').count() === 6 && await p.getByTestId('pro-frame').count() === 0);
+          if (who === 'free after') { await p.getByTestId('best-tabs').getByText('Evening').click(); await id(p, 'best-get-pro').click(); await p.waitForTimeout(500); ok(`${at} Get Pro: its event, then the Pro sheet`, p.seen.some(x => x[0] === 'best_get_pro') && await p.getByText(/\$4\.99/).filter({ visible: true }).count() > 0, p.seen); }
+          await close(p);
         }
         // state mode
         for (const pro of [true, false]) {
@@ -128,10 +141,10 @@ const small = (p: Page) => p.evaluate(() => [...document.querySelectorAll('butto
             await p.waitForTimeout(250); ok(`${at} ${n} closes by ${how}`, await p.locator(box).count() === 0); await close(p);
           }
         }
-        for (const u of ['/record/', '/record/michigan/', '/record/michigan/2/', '/michigan/', '/today/', '/pro/']) { const p = await open(S.base + u, { w, h }); ok(`${at} ${u} no sideways scroll`, await wide(p) <= 0, await wide(p)); await close(p); }
+        for (const u of ['/', '/record/', '/record/michigan/', '/record/michigan/2/', '/michigan/', '/today/', '/pro/']) { const p = await open(S.base + u, { w, h }); ok(`${at} ${u} no sideways scroll`, await wide(p) <= 0, await wide(p)); await close(p); }
       }
     }
     await b.close(); console.log(`${E}: ${good} passed, ${bad} failed so far`);
   }
-  M.stop(); S.stop(); J.stop(); if (CHECK) { console.log(bad ? `FAILED ${bad} of ${good + bad}` : `OK ${good} checks: 390 and 1280 in both engines, 360 and 820 in Chromium`); process.exitCode = bad ? 1 : 0; }
+  M.stop(); S.stop(); J.stop(); if (CHECK) { console.log(bad ? `FAILED ${bad} of ${good + bad}` : `OK ${good} checks`); process.exitCode = bad ? 1 : 0; }
 })();

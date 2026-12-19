@@ -79,9 +79,9 @@ describe('the slim button on Home (RUN-ALL-1)', () => {
     const c = card([m(2, 'TX', 'midday'), m(2, 'GA', 'evening', true), m(2, 'FL', 'evening'), m(1, 'GA', 'evening'), m(4, 'FL', 'midday')])!;
     expect(gradedCounts(c)).toEqual({ box: 2, straight: 1 });
     const x = await shown({ slim: true, matches: [m(2, 'TX', 'midday'), m(2, 'GA', 'evening', true), m(1, 'GA', 'evening'), m(4, 'FL', 'midday')] });
-    expect(x).toBe("Yesterday's results 2 box 1 straight"); expect(await shown({ slim: true })).toBe("Yesterday's results · graded");
+    expect(x).toBe("Yesterday's best: All-Day 2 box 1 straight"); expect(await shown({ slim: true })).toBe("Yesterday's results · graded");
   });
-  it('a tap opens the card under "Not random" and counts one open', async () => { mockCount.mockClear(); const x = await shown(); expect(mockCount.mock.calls).toEqual([['yesterday_open']]); expect(x.replace(/\u00a0/g, ' ')).toContain('Not random. Each of the six is a HitMaster ZK6 pick'); });
+  it('a tap opens the card under "Not random" and counts one open', async () => { mockCount.mockClear(); const x = await shown(); expect(mockCount.mock.calls).toEqual([['yesterday_open', { board: 'allday', pro: 'false' }]]); expect(x.replace(/\u00a0/g, ' ')).toContain('Not random. Each of the six is a HitMaster ZK6 pick'); });
   it('the count is read by the button and by nothing public', () => { for (const d of ['site', 'join', 'lib/social']) for (const f of readdirSync(d).filter(n => n.endsWith('.ts'))) expect([f, /gradedCounts|G\.button|GRADED_COPY\.button/.test(readFileSync(`${d}/${f}`, 'utf8'))]).toEqual([f, false]); });
 });
 it('the words: no count of matches, no likelihood, no banned word', async () => {

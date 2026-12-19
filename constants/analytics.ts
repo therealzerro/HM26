@@ -19,9 +19,10 @@
  */
 export const GA_ID = 'G-LL3MX5M9BM';
 export const GA_EVENTS = ['join_submit', 'join_account_click', 'sign_in_complete', 'pro_offer_click', 'record_view', 'record_join_click', 'join_proof_record_click',
-  'record_open', 'yesterday_open', 'zk30_explainer_open', 'zk30_explainer_cta'] as const;
-/** RECORD-2: the two small words an event may carry (record_open: from, mode; zk30_explainer_*: from). Set words of ours, never a state, a number or an account. */
-export type GaExtra = { from?: string; mode?: 'all' | 'state' };
+  'record_open', 'yesterday_open', 'zk30_explainer_open', 'zk30_explainer_cta', 'best_get_pro'] as const;
+/** RECORD-2: the small words an event may carry (record_open: from, mode; zk30_explainer_*: from). Set words of ours, never a state, a number or an account. */
+/** BEST-BOARD-1: yesterday_open and best_get_pro carry the board's name and whether the member is Pro. */
+export type GaExtra = { from?: string; mode?: 'all' | 'state'; board?: 'allday' | 'midday' | 'evening'; pro?: 'true' | 'false' };
 export type GaEvent = (typeof GA_EVENTS)[number];
 
 export const TAG_JS = String.raw`(function(){var w=window,d=document,l=location,n=navigator,q=[],on=false,wait=false,seen=false;if(w.hmv)return;
@@ -31,7 +32,7 @@ function addr(){var a=new URLSearchParams(l.search),k=new URLSearchParams();['ut
 function ref(){try{var r=new URL(d.referrer);return r.origin+(r.hostname===l.hostname?'/':r.pathname)}catch(e){return ''}}
 function g(){w.dataLayer.push(arguments)}
 function off(v){w['ga-disable-${GA_ID}']=v}
-function send(x){off(false);var o={page_location:x[1]||addr(),page_title:x[2],page_referrer:x[3]||''},p=x[4]||{};['from','mode'].forEach(function(k){if(/^[a-z0-9_]{1,20}$/.test(p[k]||''))o[k]=p[k]});g('event',x[0],o);off(true)}
+function send(x){off(false);var o={page_location:x[1]||addr(),page_title:x[2],page_referrer:x[3]||''},p=x[4]||{};['from','mode','board','pro'].forEach(function(k){if(/^[a-z0-9_]{1,20}$/.test(p[k]||''))o[k]=p[k]});g('event',x[0],o);off(true)}
 function load(){if(wait==='on'||back())return;wait='on';off(true);w.dataLayer=w.dataLayer||[];g('js',new Date());g('set',{page_location:addr(),page_referrer:'',page_title:title()});g('config','${GA_ID}',{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false});var s=d.createElement('script');s.async=true;s.onload=function(){setTimeout(function(){on=true;q.forEach(send);q=[]},60)};s.src='https://www.googletagmanager.com/gtag/js?id=${GA_ID}';d.head.appendChild(s)}
 function title(){return /^app\./.test(l.hostname)?'HitMaster ZK6 web app':d.title}
 function soon(){if(wait)return;wait=true;var go=function(){setTimeout(function(){if(back()){wait=false;return}if(w.requestIdleCallback)requestIdleCallback(load,{timeout:3000});else load()},300)};if(d.readyState==='complete')go();else w.addEventListener('load',go)}

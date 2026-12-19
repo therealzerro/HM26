@@ -17,8 +17,9 @@ export const recordPath = (v: Partial<RecordView> & { from: RecordFrom }): strin
 /** The table, row by row. */
 export const RECORD_PATHS = {
   hero: () => recordPath({ from: 'hero', period: 30, board: 'allday' }),
-  yesterday: (day: string) => recordPath({ from: 'yesterday', board: 'allday', day }),
-  tile: (day: string, number: string) => recordPath({ from: 'tile', board: 'allday', day, number }),
+  /** the board is the one shown on the sheet (BEST-BOARD-1) */
+  yesterday: (day: string, board: Scope = 'allday') => recordPath({ from: 'yesterday', board, day }),
+  tile: (day: string, number: string, board: Scope = 'allday') => recordPath({ from: 'tile', board, day, number }),
   marquee: () => recordPath({ from: 'marquee', period: 7 }),
   row: (states: readonly string[]) => recordPath({ from: 'row', mode: states.length ? 'state' : 'all' }),
   profile: () => recordPath({ from: 'profile' }),

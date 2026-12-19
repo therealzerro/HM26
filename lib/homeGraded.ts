@@ -1,13 +1,14 @@
 /**
  * HOME-GRADED-1 (Ledger 12/18 3:20 PM ET): what Home's graded card shows. Pure: no read, no write.
- * The board is the All-Day six, for Free and Pro alike. It is shown only once every part of its day has results.
+ * The board is the All-Day six unless another is asked for (BEST-BOARD-1, lib/bestBoard.ts). It is shown only once every part of its day has results.
  */
 import { GRADED_COPY as G } from '@/constants/homeGradedCopy';
+import { BEST_COPY as B } from '@/constants/bestBoardCopy';
 import { drawSpanET } from '@/site/drawTimes';
 import { STREAMS, drawName } from '@/site/streams';
 import { addDays } from '@/lib/memberClock';
 import { drawOf, gradedOn, onTime } from '@/lib/memberMatch';
-import type { BoardRow, BoardTime, MatchRow, ResultRow } from '@/lib/memberData';
+import type { BoardRow, BoardTime, MatchRow, ResultRow, Scope } from '@/lib/memberData';
 
 export interface GradedTile { digits: string; score: number | null; type: MatchRow['match_type'] | null; place: string | null; more: number; /** the draw, short: "MI evening" (the compact row) */ draw: string | null }
 export interface GradedCard { date: string; title: string; sub: string; onTime: boolean; tiles: GradedTile[]; spot: string | null }
@@ -34,17 +35,17 @@ export const gradedTiles = (six: readonly Pick<BoardRow, 'rank' | 'posted_order'
 /** Numbers matched on the card, by their best match: "+1" is still one number, a miss is none. Read by Home's button and by nothing else (R-A). */
 export const gradedCounts = (c: Pick<GradedCard, 'tiles'>): { box: number; straight: number } => ({ box: c.tiles.filter(t => t.type === 'box').length, straight: c.tiles.filter(t => t.type === 'straight').length });
 
-export function gradedCard(date: string, today: string, rows: { boards: readonly BoardRow[]; matches: readonly MatchRow[]; results: readonly Pick<ResultRow, 'date_et' | 'session'>[] }, times: readonly BoardTime[] | null): GradedCard | null {
-  const six = rows.boards.filter(b => b.scope === 'allday' && b.slate_date === date).sort((a, b) => a.rank - b.rank);
-  if (six.length !== 6 || !gradedOn('allday', date, rows.results)) return null;
-  const mine = rows.matches.filter(m => m.scope === 'allday' && m.slate_date === date && m.rank != null);
+export function gradedCard(date: string, today: string, rows: { boards: readonly BoardRow[]; matches: readonly MatchRow[]; results: readonly Pick<ResultRow, 'date_et' | 'session'>[] }, times: readonly BoardTime[] | null, scope: Scope = 'allday'): GradedCard | null {
+  const six = rows.boards.filter(b => b.scope === scope && b.slate_date === date).sort((a, b) => a.rank - b.rank);
+  if (six.length !== 6 || !gradedOn(scope, date, rows.results)) return null;
+  const mine = rows.matches.filter(m => m.scope === scope && m.slate_date === date && m.rank != null);
   const tiles = gradedTiles(six, mine);
   const exact = mine.filter(m => m.match_type === 'straight').sort(byDraw)[0];
   const any = exact ? undefined : [...mine].sort((a, b) => a.rank! - b.rank! || byDraw(a, b))[0];
   const spot = exact ?? any;
-  const ok = onTime({ slate_date: date, scope: 'allday' }, times) === true;   // not known = no claim
+  const ok = onTime({ slate_date: date, scope }, times) === true;   // not known = no claim
   return {
-    date, onTime: ok, tiles, sub: ok ? G.subOn : G.subLate,
+    date, onTime: ok, tiles, sub: scope === 'allday' ? (ok ? G.subOn : G.subLate) : (ok ? B.subOn : B.subLate).split('{part}').join(scope),
     title: date === addDays(today, -1) ? G.title : G.titleDay.replace('{weekday}', new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })),
     spot: spot ? (exact ? G.spotExact : G.spotAny).replace('{n}', spot.posted_order).replace('{draw}', drawOf(spot)) : null,
   };

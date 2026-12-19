@@ -6,6 +6,8 @@
 //
 // NO TIMER (OPS-01). A run is started only at the end of an operator's own action:
 //   {action:'run', trigger:'allday_post'|'pro_post'|'evening_import'|'sunday_import'}   today (Eastern) only; a missed day is never sent late.
+// L1-DELAY-1: 'allday_post' sends nothing at once. The first one of the day sets the time, ten minutes on (not before 8:46 AM ET, when the board is open to Free),
+//   and the send follows from here, read afresh at that moment. {action:'teaser'} says how it stands; {action:'teaser_link', ticket} is the wait handing itself on.
 // Two more, for the console's list area:
 //   {action:'status'}            counts, which kinds are on, whether the stored names are present. Never a value.
 //   {action:'press_test'|'press_send'|'press_reset', kind:'R1'|'R2', expect:<for press_send: the number the operator confirmed>}   ROSTER-MAIL-1. Never on a trigger:
@@ -21,6 +23,7 @@
 
 import { emailTooOld, readClaims, secondFactorRefusal } from '../_shared/consoleGate.ts';
 import { goLink, leadLink, leadToken, rosterToken, settingsLink, MIN_SECRET, TEST_TOKEN } from '../_shared/leadLink.ts';
+import { link, sleep, type Tick, type Went } from '../_shared/teaserClock.ts';
 // Bundled from lib/listMail.ts (npm run build:list-mail): the email builders, the trigger plan and every gate, as tested.
 import { compose, composePress, keyReminder, PRESS_MAILS, planDaily, sendBody, testPerson, DAILY_SWITCH, LIST_KEY_EXPIRES, LIST_SENDER, TEST_KINDS, TRIGGERS } from '../_shared/listMail.gen.js';
 
@@ -84,6 +87,14 @@ Deno.serve(async (req: Request) => {
   if (req.method !== 'POST') return json(405, { error: 'POST only' });
   if (!SUPABASE_URL || !ANON_KEY || !SERVICE_KEY) return json(500, { error: 'not configured' });
 
+  // A link of the teaser's wait. It names nobody and asks for nothing: the ticket, made by the first copy of the day, opens that day's own send and only when it is due.
+  const body = await req.json().catch(() => null) as Record<string, unknown> | null;
+  const ready = { key: MAIL_KEY.length > 0, postal: POSTAL.length >= 10, links: LINK_SECRET.length >= MIN_SECRET };
+  if (body?.action === 'teaser_link') {
+    if (typeof body.ticket !== 'string' || !/^[0-9a-f-]{36}$/.test(body.ticket)) return json(400, { error: 'ticket' });
+    waitOn(body.ticket); return json(202, {});
+  }
+
   // 1. Who is this? The app's Admin key, or the operator's console session.
   let operator: string | null = null;
   const adminKey = req.headers.get('x-admin-key') ?? '';
@@ -101,9 +112,7 @@ Deno.serve(async (req: Request) => {
     operator = user.id;
   }
 
-  const body = await req.json().catch(() => null) as Record<string, unknown> | null;
   const day = todayET();
-  const ready = { key: MAIL_KEY.length > 0, postal: POSTAL.length >= 10, links: LINK_SECRET.length >= MIN_SECRET };
 
   if (body?.action === 'status') {
     // The counts need the operator (the database checks it); the app's Admin key gets the switches and names only.
@@ -191,37 +200,91 @@ Deno.serve(async (req: Request) => {
 
   if (body?.action === 'run') {
     if (typeof body.trigger !== 'string' || !TRIGGERS.includes(body.trigger)) return json(400, { error: 'trigger' });
-    const asked = typeof body.day === 'string' ? body.day : day;
-    const sw = await rpc<boolean>('switch_on', { p_key: 'list_mail' });
-    if (!sw.ok || sw.data !== true) return json(200, { sent: 0, stopped: false, report: ['The list mail switch is off. Nothing was sent.'] });
-    const daily = await dailyOn();
-    if (!daily.length) return json(200, { sent: 0, stopped: false, report: ['Both daily emails are off. Nothing was sent.'] });
-    const data = await rpc<Record<string, unknown>>('list_mail_run_data', { p_day: asked });
-    if (!data.ok) return json(502, { error: 'try again' });
-    data.data.tiles = await tilesFor(asked);
-    const plan = planDaily(body.trigger, asked, data.data, daily);
-    if (plan.stopped) return json(200, { sent: 0, failed: 0, stopped: false, why: {}, report: plan.report });   // not today, or the Sunday mail on another day
-    let sent = 0, failed = 0, stopped = false;   // the cap: the database decides, under a lock
-    const why: Record<string, number> = { ...plan.why };
-    const note = (w: string) => { why[w] = (why[w] ?? 0) + 1; };
-    for (const s of plan.sends) {
-      // Past the cap nothing more is built or sent today; each one left is put on record as refused, so the console can count them.
-      if (stopped) { await rpc('list_mail_claim', { p_lead: s.person.lead, p_mail: s.id, p_day: asked, p_trigger: body.trigger }); note('list cap 200 reached'); continue; }
-      const links = await linksFor(s.person.lead);
-      const made = compose(s.person, s.id, data.data, links, POSTAL);
-      if ('refusal' in made) { note(made.refusal); continue; }
-      const claim = await rpc<string>('list_mail_claim', { p_lead: s.person.lead, p_mail: s.id, p_day: asked, p_trigger: body.trigger });
-      const c = claim.ok ? String(claim.data) : 'no answer';
-      if (c === 'cap') { stopped = true; note('list cap 200 reached'); continue; }   // STOP: nothing more today, nothing queued
-      if (!c.startsWith('ok:')) { note(c === 'two' ? 'two emails already today' : c === 'dup' ? 'this email already sent today' : c === 'stopped' ? 'email settings: stop' : c); continue; }
-      const out = await send(sendBody(made.mail, s.person.email, links, POSTAL, body.trigger));
-      await rpc('list_mail_done', { p_id: Number(c.slice(3)), p_ok: out.ok, p_provider: out.id });
-      if (out.ok) sent++; else { failed++; note(`the mail provider answered ${out.id}`); }
+    // L1-DELAY-1: the All-Day Free caption was copied. The first copy of the day sets the time; nothing is sent in this call, whoever makes it.
+    if (body.trigger === 'allday_post') {
+      const armed = await rpc<{ ticket: string | null; teaser: Teaser | null }>('list_mail_teaser_arm', {});
+      if (!armed.ok || !armed.data?.teaser) return json(502, { error: 'try again' });
+      if (armed.data.ticket) waitOn(armed.data.ticket); else await takeUp();
+      return json(200, { sent: 0, failed: 0, stopped: false, why: {}, report: [teaserWord(armed.data.teaser)], teaser: armed.data.teaser });
     }
-    const report = [...plan.report, `${body.trigger} ${asked}: ${sent} sent, ${failed} failed.`, ...(stopped ? ['STOPPED at the list cap (200 a day). The rest are not sent, and not queued to tomorrow.'] : [])];
-    console.log(`[list-mail] ${report.join(' ')}`);   // counts only
-    return json(200, { sent, failed, stopped, why, report });
+    const out = await runDaily(body.trigger, typeof body.day === 'string' ? body.day : day);
+    if (!out) return json(502, { error: 'try again' });
+    const { off: _off, ...said } = out; return json(200, said);
+  }
+  if (body?.action === 'teaser') {   // how today's teaser stands. A wait that went quiet is taken up again.
+    await takeUp();
+    const now = await rpc<Teaser | null>('list_mail_teaser_view', {});
+    return now.ok ? json(200, { teaser: now.data }) : json(now.status === 404 ? 200 : 502, now.status === 404 ? { teaser: null, off: true } : { error: 'try again' });
   }
 
   return json(400, { error: 'action' });
 });
+
+interface Teaser { state: 'waiting' | 'sending' | 'sent' | 'none' | 'failed'; due_at: string; sent_at: string | null; again: boolean; partly: boolean; why: string | null }
+const teaserWord = (t: Teaser) => (t.state === 'waiting' ? `Teaser email goes at ${new Date(t.due_at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })} ET.` : `Teaser email: ${t.state}.`);
+/** Work that goes on after the answer. */
+const after = (p: Promise<unknown>) => { const q = p.catch(() => undefined); (globalThis as unknown as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime?.waitUntil(q); };
+const takeUp = async () => { const lost = await rpc<string | null>('list_mail_teaser_lost', {}); if (lost.ok && lost.data) waitOn(lost.data); };
+const own = { apikey: SERVICE_KEY, Authorization: 'Bearer ' + SERVICE_KEY, 'Content-Type': 'application/json' };
+/** One link of the wait (_shared/teaserClock.ts). The log says how it stands, with no address and no count. */
+function waitOn(ticket: string): void {
+  after(link({
+    tick: async () => { const t = await rpc<Tick>('list_mail_teaser_tick', { p_ticket: ticket }); return t.ok ? t.data : null; },
+    send: sendTeaser,
+    end: async w => { const e = await rpc<boolean>('list_mail_teaser_end', { p_ticket: ticket, p_result: w.result, p_some: w.some, p_again: w.again, p_why: w.why }); return e.ok ? e.data : null; },
+    next: async () => (await fetch(`${SUPABASE_URL}/functions/v1/list-mail`, { method: 'POST', headers: own, body: JSON.stringify({ action: 'teaser_link', ticket }), signal: AbortSignal.timeout(15000) })).status === 202,
+    sleep,
+  }).then(how => { if (how !== 'handed') console.log(`[list-mail] teaser: ${how}`); }));
+}
+/** The send itself. The switches, the list and the caps are read now, not when the caption was copied. */
+async function sendTeaser(day: string): Promise<Went> {
+  if (!MAIL_KEY || POSTAL.length < 10 || LINK_SECRET.length < MIN_SECRET) return { result: 'failed', some: false, again: false, why: 'not ready' };
+  const r = await runDaily('allday_post', day, true);
+  const w: Went = !r ? { result: 'failed', some: false, again: true, why: 'not read' }                      // nothing was sent yet
+    : r.off ? { result: 'none', some: false, again: false, why: 'off' }
+    : r.more ? { result: 'more', some: r.sent > 0, again: false, why: '' }
+    : r.unsure ? { result: 'failed', some: r.sent > 0, again: false, why: 'no answer' }                     // it may have gone: never sent again
+    : r.failed ? { result: 'failed', some: r.sent > 0, again: true, why: 'refused' }
+    : r.sent ? { result: 'sent', some: true, again: false, why: '' } : { result: 'none', some: false, again: false, why: r.stopped ? 'cap' : 'nobody' };
+  console.log(`[list-mail] teaser ${day}: ${w.result}${w.why ? ` (${w.why})` : ''}`);
+  return w;
+}
+
+interface Ran { sent: number; failed?: number; stopped: boolean; why?: Record<string, number>; report: string[]; off?: boolean; more?: boolean; unsure?: number }
+/** One trigger's emails. Null = the day's data or a switch could not be read; nothing was sent. `timed` = the teaser: its log line and its retry rules are its own. */
+export async function runDaily(trigger: string, asked: string, timed = false): Promise<Ran | null> {
+    const sw = await rpc<boolean>('switch_on', { p_key: 'list_mail' });
+    if (timed && !sw.ok) return null;
+    if (!sw.ok || sw.data !== true) return { sent: 0, stopped: false, off: true, report: ['The list mail switch is off. Nothing was sent.'] };
+    if (timed && !(await rpc<boolean>('switch_on', { p_key: DAILY_SWITCH.L1 })).ok) return null;   // a switch that cannot be read sends nothing, and is not called off
+    const daily = await dailyOn();
+    if (!daily.length) return { sent: 0, stopped: false, off: true, report: ['Both daily emails are off. Nothing was sent.'] };
+    const data = await rpc<Record<string, unknown>>('list_mail_run_data', { p_day: asked });
+    if (!data.ok) return null;
+    data.data.tiles = await tilesFor(asked);
+    const plan = planDaily(trigger, asked, data.data, daily);
+    if (plan.stopped) return { sent: 0, failed: 0, stopped: false, why: {}, report: plan.report };   // not today, or the Sunday mail on another day
+    let sent = 0, failed = 0, stopped = false, unsure = 0;   // the cap: the database decides, under a lock
+    const began = Date.now(), why: Record<string, number> = { ...plan.why };
+    const note = (w: string) => { why[w] = (why[w] ?? 0) + 1; };
+    for (const s of plan.sends) {
+      if (timed && Date.now() - began > 60_000) return { sent, failed, stopped, why, report: [], more: true };   // a new call goes on with the rest; nobody is claimed for it yet
+      // Past the cap nothing more is built or sent today; each one left is put on record as refused, so the console can count them.
+      if (stopped) { await rpc('list_mail_claim', { p_lead: s.person.lead, p_mail: s.id, p_day: asked, p_trigger: trigger }); note('list cap 200 reached'); continue; }
+      const links = await linksFor(s.person.lead);
+      const made = compose(s.person, s.id, data.data, links, POSTAL);
+      if ('refusal' in made) { note(made.refusal); continue; }
+      const claim = await rpc<string>('list_mail_claim', { p_lead: s.person.lead, p_mail: s.id, p_day: asked, p_trigger: trigger });
+      const c = claim.ok ? String(claim.data) : 'no answer';
+      if (c === 'cap') { stopped = true; note('list cap 200 reached'); continue; }   // STOP: nothing more today, nothing queued
+      if (!c.startsWith('ok:')) { note(c === 'two' ? 'two emails already today' : c === 'dup' ? 'this email already sent today' : c === 'stopped' ? 'email settings: stop' : c); continue; }
+      const out = await send(sendBody(made.mail, s.person.email, links, POSTAL, trigger));
+      // No clear answer: it may be on its way. The teaser keeps the place taken, so the one more try can never send it a second time.
+      if (timed && !out.ok && !/^4\d\d\b/.test(out.id)) { unsure++; note(`the mail provider answered ${out.id}`); continue; }
+      await rpc('list_mail_done', { p_id: Number(c.slice(3)), p_ok: out.ok, p_provider: out.id });
+      if (out.ok) sent++; else { failed++; note(`the mail provider answered ${out.id}`); }
+    }
+    const report = [...plan.report, `${trigger} ${asked}: ${sent} sent, ${failed} failed.`, ...(stopped ? ['STOPPED at the list cap (200 a day). The rest are not sent, and not queued to tomorrow.'] : [])];
+    if (!timed) console.log(`[list-mail] ${report.join(' ')}`);   // counts only
+    return { sent, failed, stopped, why, report, ...(unsure ? { unsure } : {}) };
+}

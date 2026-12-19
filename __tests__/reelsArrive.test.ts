@@ -6,6 +6,6 @@ describe('reels arrive one by one', () => {
   it('the run card asks for new reels when the stored count changes and when the run ends', () => {
     expect(run).toContain('going ? stored !== Math.max(was, 0) : was >= 0'); expect(run).toContain('setTimeout(again, 30_000)'); expect(run).not.toContain('finished');
   });
-  it('a card already on the page is not built or moved again', () => { expect(tab).toContain('dataset.id === r.id'); expect(tab.match(/host\.replaceChildren\(run/g)).toHaveLength(1); });
-  it('the run stores each kind as it finishes', () => { const sh = read('scripts/run-daily-reels.sh'); expect(sh.match(/publish-reels\.ts/g)!.length).toBeGreaterThan(4); expect(sh).toContain('Each kind publishes as it completes'); });
+  it('a card already on the page is not built or moved again', () => { expect(tab).toContain('dataset.id === r.id)) continue'); expect(tab.match(/insertBefore\(/g)).toHaveLength(1); expect(tab).not.toMatch(/grid\.(append|replaceChildren|innerHTML)/); expect(tab.match(/host\.replaceChildren\(run/g)).toHaveLength(1); });
+  it('the run stores each kind as it finishes', () => { const sh = read('scripts/run-daily-reels.sh'); expect(sh.match(/publish-reels\.ts/g)!.length).toBeGreaterThan(3); expect(sh).toContain('Each kind publishes as it completes'); });
 });

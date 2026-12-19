@@ -10,6 +10,8 @@ export interface Reel { id: string; kind: string; date: string; seconds: number 
   /** ROUTES-1: one caption per place, when the reel is posted to more than one; the first is `caption`. Missing until its migration is applied. */ places?: PlaceCaption[] | null }
 export interface PlaceCaption { room: string; text: string; title?: string }
 /** The newest assembly run. `missing` = the lanes today does not have; `minutes` = how long the last whole run took. */
+/** The day's board teaser email. `again` = the first try failed and one more follows. `why` with 'none': off, nobody or cap. */
+export interface Teaser { state: 'waiting' | 'sending' | 'sent' | 'none' | 'failed'; due_at: string; sent_at: string | null; again: boolean; partly: boolean; why: string | null }
 export interface ReelRun { missing: string[]; minutes: number | null; run: { state: 'started' | 'running' | 'done' | 'failed'; pressed_at: string; ended_at: string | null; stage: string | null; outcomes: { kind: string; status: 'built' | 'skipped' | 'failed'; why: string }[]; said: string | null; /** the run's lanes and the reels stored so far (missing until 2026_12_18_console_reels_2.sql) */ lanes?: string[]; made?: { kind: string; at: string }[] } | null;
   /** REEL-MIDDAY-1 (both missing until 2026_12_19_reel_midday.sql): which run is going now; and the same-day Midday reel. `why` null = it can be made. `minutes` = the middle one of the last `runs` good runs. */
   going?: 'day' | 'midday' | null; /** why the morning run cannot start now */ day_why?: 'boards' | 'grades' | null; /** the Daily Workflow is running */ workflow?: boolean; /** false = a key is missing on the server */ gate?: boolean; midday?: { why: MiddayWhy | null; runs: number; minutes: number | null; run: ReelRun['run'] } }
@@ -182,8 +184,10 @@ export interface ConsoleApi {
   reelFile(path: string, name?: string): string;
   /** The file itself, for the phone's share sheet. */
   fileAt(url: string): Promise<Blob>;
-  /** The board teaser (L1) to the email list: today only, once a person, if its switch is on. Null = the door did not answer. */
-  boardTeaser(): Promise<{ sent: number; failed: number; report: string[] } | null>;
+  /** L1-DELAY-1: the All-Day Free caption was copied. The first copy of the day sets when the teaser goes; later ones change nothing. Null = no answer. */
+  boardTeaser(): Promise<Teaser | null>;
+  /** How today's teaser stands. Null = not set yet today, or no answer. */
+  teaserState(): Promise<Teaser | null>;
   importMore(): Promise<ImportMore | null>;
   /** Keeps the parsed rows of one preview ('state|game|digits'), so the days it matched can be counted. Never the pasted text. */
   importPreviewLog(a: { date: string; session: 'midday' | 'evening'; rows: string[]; new_rows: Record<string, number>; held: number }): Promise<unknown>;

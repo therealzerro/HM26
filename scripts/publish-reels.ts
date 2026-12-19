@@ -56,6 +56,7 @@ import { RECORD_DIR, RECORD_KIND } from './record-config';
 import { fetchSamedayProvenance, fmtGap } from './reel-sameday';
 import { REEL_SCOPES, RETENTION_EXEMPT_KINDS, isScope, reelKind, parseVariantFlag, parseSkipVariantFlag, type Scope } from './reel-scopes';
 import { putReelFile } from './reel-upload';
+import { reelRank } from '../constants/reelOrder';
 import { generateAndUploadCaptionsPdf } from './render-captions-pdf';
 
 loadEnv({ path: '.env.backtest' });
@@ -191,7 +192,8 @@ function reelFiles(): ReelFiles[] {
   }
   const spec = REEL_SCOPES[mode as Scope];
   const dir = join(ASSETS, spec.dir);
-  const variants = (ONLY_VARIANT ? spec.variants.filter((v) => v === ONLY_VARIANT) : spec.variants).filter((v) => v !== SKIP_VARIANT);
+  const variants = (ONLY_VARIANT ? spec.variants.filter((v) => v === ONLY_VARIANT) : spec.variants).filter((v) => v !== SKIP_VARIANT)
+    .sort((a, b) => reelRank(reelKind(spec.scope, a)) - reelRank(reelKind(spec.scope, b)));   // REEL-ORDER-1: Free is stored before Pro
   if (variants.length === 0) {
     console.error(`ABORT: scope "${mode}" declares no "${ONLY_VARIANT}" variant.`);
     process.exit(1);

@@ -7,7 +7,7 @@
  */
 import { botCheckToken } from '../lib/botCheck';
 import { CONSOLE_SESSION_SECONDS, readClaims } from '../supabase/functions/_shared/consoleGate';
-import { Refused, type ConsoleApi } from './types';
+import { Refused, type ConsoleApi, type Teaser } from './types';
 
 declare const __SUPABASE_URL__: string;
 declare const __SUPABASE_ANON_KEY__: string;
@@ -201,7 +201,8 @@ export function liveApi(s: () => Session | null, keep: (next: Session) => void):
     workflowStep: (id, step) => call('workflow_step', { id, step }),
     reelFile: (path, name) => `${URL_}/storage/v1/object/public/marketing-reels/${path.split('/').map(encodeURIComponent).join('/')}${name ? '?download=' + encodeURIComponent(name) : ''}`,
     fileAt: async url => { const r = await fetch(url); if (!r.ok) throw new Refused('try again', r.status); return r.blob(); },
-    boardTeaser: () => mail<{ sent?: number; failed?: number; report?: string[] }>({ action: 'run', trigger: 'allday_post' }).then(r => ({ sent: r.sent ?? 0, failed: r.failed ?? 0, report: r.report ?? [] }), () => null),
+    boardTeaser: () => mail<{ teaser?: Teaser | null }>({ action: 'run', trigger: 'allday_post' }).then(r => r.teaser ?? null, () => null),
+    teaserState: () => mail<{ teaser?: Teaser | null }>({ action: 'teaser' }).then(r => r.teaser ?? null, () => null),
     todayMore: () => call('today_more'),
     importMore: () => call('import_more'),
     importPreviewLog: a => call('import_preview_log', a),

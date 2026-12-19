@@ -11,9 +11,10 @@
 //   6.4–7.4  8.4–9.4  hold; the rightmost tile carries a faint pulse
 //
 // ⛔ UNMATCHED DAYS STAY DIM AND VISIBLE. Never hidden, never removed. The
-// misses on screen are the honesty; a strip with no dim tile is a REJECT and
-// this renderer aborts on it unless --allow-all-matched is passed for a day
-// the record genuinely reads 30 of 30. Do not "clean them up".
+// misses on screen are the honesty. Do not "clean them up". A day when all 30
+// matched has none to show, and the reel is built then too (the operator by
+// Ledger, 2026-12-19): `npm run reel:record` and the daily run always pass
+// --allow-all-matched. Run by hand without it, this still stops.
 //
 // DATA: scripts/reel-record-stats.ts — the SAME computation the track-record
 // screen's summary band runs (query, scope gate, dedupe, summary), over the
@@ -164,13 +165,13 @@ const GOLD = '#FBBF24';
     }
   }
   if (sum.days > sum.windowDays) { console.error(`ABORT(record): days ${sum.days} > window ${sum.windowDays}.`); process.exit(1); }
-  // ⛔ ALL-MATCHED = REJECT (the honesty beat has nothing to show).
+  // ALL-MATCHED: a reject only for a run by hand without the flag (2026-12-19; every daily path passes it).
   // Classic-strip gate (content agent 2026-10-13 rule c: UNCHANGED). It applies to the
   // classic single strip only — a --three-row build carries its own reject (rule ii,
   // all three rows 30 of 30) further down; applying this one too had blocked the
   // three-row strip on every "any row lit every day" window, i.e. the expected case.
   if (!THREE_ROW && sum.days === sum.windowDays && !ALLOW_ALL) {
-    console.error(`ABORT(record): every one of the ${sum.windowDays} tiles would be gold — no dim tile on screen. The order treats an all-matched render as a REJECT. If the record genuinely reads ${sum.days} of ${sum.windowDays}, re-run with --allow-all-matched (operator decision, stated).`);
+    console.error(`ABORT(record): every one of the ${sum.windowDays} tiles would be gold — no dim tile on screen. The daily run builds it. By hand: if the record reads ${sum.days} of ${sum.windowDays}, run it with --allow-all-matched.`);
     process.exit(1);
   }
 

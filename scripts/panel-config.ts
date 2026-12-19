@@ -20,13 +20,19 @@ export interface PanelClearance {
   cleared: string;
   /** sha256 of the source PNG at clearance time. */
   sha256: string;
+  /** The words on the artwork, as read when it was cleared (Ledger 2026-12-19): `reel:check` and the test suite put them through the word check. */
+  words: string[];
+  /** Faults already reported and waiting for new artwork: shown as a warning each time, not as a failure. */
+  known?: string[];
 }
 
 export const CLEARANCE: Record<string, PanelClearance> = {
-  'panel_brand.png':    { cleared: '2026-07-27', sha256: '5a19e745edff220ef32b71b841fedcf945445f124416f1efddad765ec05e0689' },
+  'panel_brand.png':    { cleared: '2026-07-27', sha256: '5a19e745edff220ef32b71b841fedcf945445f124416f1efddad765ec05e0689', words: ['HITMASTER ZK6'] },
   // 'panel_signals.png' RETIRED 2026-08-19 (MKT-60) — replaced by panel_measures; last cleared sha e1a13a10….
-  'panel_coverage.png': { cleared: '2026-07-27', sha256: 'd2131c7f441ddd31ac0372df56d2d5683eb0eb12066d238d6d31bb9376eb77dd' },
-  'panel_anchor.png':   { cleared: '2026-07-27', sha256: 'c60f1d524bfc2f58dfdadfbb14348476d6153c27f906b646e6a3a14abe8f4565' },
+  'panel_coverage.png': { cleared: '2026-07-27', sha256: 'd2131c7f441ddd31ac0372df56d2d5683eb0eb12066d238d6d31bb9376eb77dd', words: ['EVERY DRAW IN THE COUNTRY', '39 TRACKED FEEDS · 40+ STATES & PROVINCES'],
+    // Found 2026-12-19 when banners joined the word check: the house wording is "42 states and provinces". The words are in the picture; new artwork is Ledger's to order.
+    known: ['no-40-plus'] },
+  'panel_anchor.png':   { cleared: '2026-07-27', sha256: 'c60f1d524bfc2f58dfdadfbb14348476d6153c27f906b646e6a3a14abe8f4565', words: ['THE DATA DESK', 'HITMASTER ZK6'] },
   // ⚠ COPY IS STALE — awaiting regenerated artwork (content agent, 2026-07-28).
   // Reads "THE APP IS COMING / APP STORE · GOOGLE PLAY", written for a reel
   // viewer who does not have the app. Since the capture gate was removed on
@@ -58,7 +64,9 @@ export const CLEARANCE: Record<string, PanelClearance> = {
   // no numerals, no glyphs in the light, no watermark inside the band (band
   // y294-732 of 1536x1024, 3.50:1). Previous source sha 1af55fb… (7/29 bars
   // artwork) is in git history.
-  'panel_app.png':      { cleared: '2026-08-19', sha256: 'd0dfc723858440d295fe90a1a392194c7876d3906cc8a2dbb91e87c8b4ace143' },
+  // 2026-12-19 (Ledger 4:40 AM ET, R-C): "SIX SIGNALS. EVERY MORNING." is now "SIX SIGNALS A DAY." Same art, size and gold line; the words are
+  // set from the banner's own letters by scripts/panel-app-words.py. Read by eye at 2x: strings exact, no numerals.
+  'panel_app.png':      { cleared: '2026-12-19', sha256: '622939fea97d3117e3d580c2c0b444488d8f4692dd5728dbe31e24c875bdbfb6', words: ['SIX SIGNALS A DAY.', 'RANKED · EXPLAINED · VERIFIED'] },
   // MKT-60 new members, cleared by eye from rendered pixels at modal size:
   //   receipts — "PUBLISHED BEFORE THE DRAW." / "GRADED AFTER · IN THE OPEN";
   //              plain gold ring round the bolt (no marks/lettering, 2x);
@@ -68,9 +76,9 @@ export const CLEARANCE: Record<string, PanelClearance> = {
   //              ~1000px in-modal width); four gold rules are equal-length
   //              PLAIN MARKS, not a chart (2x); band y285-735, 3.41:1.
   //   Both tier-neutral, true in both rooms, no numerals ("FOUR" is a word).
-  'panel_receipts.png': { cleared: '2026-08-19', sha256: '745ce7613bf99eb2121a796ffdc60c5a79226bab35c82ec1e094d46fc9436021' },
-  'panel_measures.png': { cleared: '2026-08-19', sha256: 'cc518b0d09eb2d9472f9069c7d1da850f66c6c45dd71e135929f11348e60d8e0' },
-  'panel_zk30.png':     { cleared: '2026-07-27', sha256: '6bdea3fa148fcf6ce5c3a2a25e57a4297d7f0045ca1afa8450be376473ed9723' },
+  'panel_receipts.png': { cleared: '2026-08-19', sha256: '745ce7613bf99eb2121a796ffdc60c5a79226bab35c82ec1e094d46fc9436021', words: ['PUBLISHED BEFORE THE DRAW.', 'GRADED AFTER · IN THE OPEN'] },
+  'panel_measures.png': { cleared: '2026-08-19', sha256: 'cc518b0d09eb2d9472f9069c7d1da850f66c6c45dd71e135929f11348e60d8e0', words: ['ENERGY · MOMENTUM', 'PATTERN · CONSISTENCY', 'FOUR MEASURES BEHIND EVERY SIGNAL'] },
+  'panel_zk30.png':     { cleared: '2026-07-27', sha256: '6bdea3fa148fcf6ce5c3a2a25e57a4297d7f0045ca1afa8450be376473ed9723', words: ['HITMASTER ZK30', 'SINGLE-STATE ENGINE · COMING SOON'] },
   // MKT-65 (2026-08-22) — eighth member, cleared by eye from rendered pixels
   // at the ~1005px in-modal width AND 2x crops of both light fields + the
   // bolt base: "NEW BOARDS. EVERY DAY." / "ALL-DAY · MIDDAY · EVENING" —
@@ -85,7 +93,7 @@ export const CLEARANCE: Record<string, PanelClearance> = {
   // range 2.97-4.40). Delivered via GitHub web upload+rename (fe4129e) —
   // rename PRESERVED bytes this time (1,306,819 both sides), verified
   // before pull; landed at assets/marketing/, moved to panels/ by git mv.
-  'panel_cadence.png':  { cleared: '2026-08-22', sha256: 'f1e6cf310ab792227901096231e2cad903909afa3d41ff06640cb128a92c276a' },
+  'panel_cadence.png':  { cleared: '2026-08-22', sha256: 'f1e6cf310ab792227901096231e2cad903909afa3d41ff06640cb128a92c276a', words: ['NEW BOARDS. EVERY DAY.', 'ALL-DAY · MIDDAY · EVENING'] },
 };
 
 export { REEL_PANELS as PANELS };

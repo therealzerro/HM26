@@ -3,10 +3,10 @@
 # whatever session launched it. The pipelines run on the codespace VM either
 # way; this removes the last tether (the launching shell).
 #
-#   npm run reel:daily              # verify → allday → midday → evening → record
+#   npm run reel:daily              # in the order of constants/reelOrder.json (REEL-ORDER-1: the order he posts them)
 #   npm run reel:daily -- --from=midday   # resume after a partial run
 #   npm run reel:daily -- --skip-preflight         # bypass the OPS-07 data gate (operator-stated)
-#   npm run reel:daily -- --allow-all-matched      # let record_public render a 30-of-30 strip (operator-stated)
+#   npm run reel:daily -- --plan                   # say the order and stop
 #   tail -f "$(ls -t ~/.hm26_reel_runs/*.log | head -1)"   # watch it
 #
 # Each kind publishes as it completes (upsert per (reel_date, kind)), so a
@@ -20,26 +20,29 @@
 # never had (OPS-05: the 9/26 midday gap ran half a day through verify).
 set -u
 
-# MKT-79: `record` (record_public, the 30-day track record reel) runs LAST —
-# purely additive: if it aborts, everything before it has already published.
-ORDER=(verify allday midday evening record)
+# REEL-ORDER-1 (2026-12-19): the order is constants/reelOrder.json and nowhere else. A step named *_public is the public cut of its lane.
+ORDER_FILE="$(dirname "$0")/../constants/reelOrder.json"
+read -ra ORDER <<<"$(node -e 'const l=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));console.log([...new Set(l.map(r=>r.step))].filter(s=>s!=="verify_midday").join(" "))' "$ORDER_FILE")"
+[ "${#ORDER[@]}" -gt 0 ] || { echo "ABORT: the order list could not be read" >&2; exit 1; }
 # CONSOLE-REELS-1 B: the GitHub runner sets these three; on the operator's machine they are unset and nothing changes.
 #   HM26_REEL_LANES="midday evening"  only these   HM26_ASSEMBLE_ONLY=1  no Pro Brief, no site build   HM26_OUTCOMES_FILE  one line per reel
 if [ -n "${HM26_REEL_LANES:-}" ]; then
   read -ra LANES_ASKED <<<"$HM26_REEL_LANES"
   # REEL-MIDDAY-1: the same-day Midday match reel is a run of its own. It is never part of the daily order and never mixed with it.
   [ "$HM26_REEL_LANES" = verify_midday ] && ORDER=(verify_midday)
-  for L in "${LANES_ASKED[@]}"; do [[ " ${ORDER[*]} " == *" $L "* ]] || { echo "ABORT: unknown lane" >&2; exit 1; }; done
-  ORDER=("${LANES_ASKED[@]}")
+  for L in "${LANES_ASKED[@]}"; do [[ "$L" != *_public && " ${ORDER[*]} " == *" $L "* ]] || { echo "ABORT: unknown lane" >&2; exit 1; }; done
+  # What is asked for decides WHICH steps run, the list decides in what order.
+  KEEP=(); for S in "${ORDER[@]}"; do [[ " ${LANES_ASKED[*]} " == *" ${S%_public} "* ]] && KEEP+=("$S"); done; ORDER=("${KEEP[@]}")
 fi
 FROM=""
 SKIP_PREFLIGHT=0
-ALLOW_ALL_MATCHED=0
+PLAN=0
 for ARG in "$@"; do
   case "$ARG" in
     --from=*)            FROM="${ARG#--from=}" ;;
     --skip-preflight)    SKIP_PREFLIGHT=1 ;;
-    --allow-all-matched) ALLOW_ALL_MATCHED=1 ;;
+    --allow-all-matched) ;;   # always so since 2026-12-19; still taken, so an old command works
+    --plan)              PLAN=1 ;;   # say what would run, and stop
     "")                  ;;   # npm passes an empty arg for the bare form
     *) echo "ABORT: unknown argument '$ARG' (known: --from=<kind> --skip-preflight --allow-all-matched)" >&2; exit 1 ;;
   esac
@@ -48,6 +51,8 @@ if [ -n "$FROM" ]; then
   KNOWN=0; for K in "${ORDER[@]}"; do [ "$K" = "$FROM" ] && KNOWN=1; done
   [ "$KNOWN" = 1 ] || { echo "ABORT: --from=$FROM is not a kind (${ORDER[*]})" >&2; exit 1; }
 fi
+
+[ "$PLAN" = 1 ] && { echo "order: ${ORDER[*]}"; exit 0; }
 
 LOGDIR="$HOME/.hm26_reel_runs"
 mkdir -p "$LOGDIR"
@@ -80,17 +85,17 @@ fi
 cd "$(dirname "$0")/.."
 FLAGS=""
 [ "$SKIP_PREFLIGHT" = 1 ] && FLAGS="$FLAGS · preflight skipped"
-[ "$ALLOW_ALL_MATCHED" = 1 ] && FLAGS="$FLAGS · record --allow-all-matched"
-echo "=== daily reel run $STAMP (from=${FROM:-verify}$FLAGS) ==="
+echo "=== daily reel run $STAMP (from=${FROM:-the first}$FLAGS) ==="
+echo "=== order: ${ORDER[*]} ==="
 
 # ── MKT-94 (Ledger ruling 2026-12-12) — RUN HARDENING ───────────────────────
 # Three rules, all learned from the 10/24 run (BUG-189: a tier-1 abort in the
 # PUBLIC All-Day render took allday_pro + allday_free down with it and then
 # stopped midday and evening):
-#   1. GROUP CUTS FIRST. Each kind renders, assembles and PUBLISHES its Pro /
-#      Free cuts before the public (redacted, tier-1 linted) cut is touched.
-#   2. THE PUBLIC CUT IS ISOLATED. It runs last in its kind; a failure is
-#      logged as SKIPPED and is never fatal.
+#   1. GROUP CUTS FIRST. Each kind renders, assembles and PUBLISHES its Free /
+#      Pro cuts before any public (redacted, tier-1 linted) cut is touched.
+#   2. THE PUBLIC CUT IS ISOLATED. It is a step of its own, after the group
+#      cuts (REEL-ORDER-1); a failure is logged as SKIPPED and is never fatal.
 #   3. ONE FAILED KIND NEVER STOPS THE NEXT. The loop always runs to the end;
 #      the exit code reports failures after everything else has had its turn.
 # Every outcome lands in the RUN SUMMARY at the bottom of the log and in
@@ -101,6 +106,9 @@ OUTCOMES=()   # "<reel kind>|built|skipped|failed|<why>"
 note() { OUTCOMES+=("$1|$2|$3"); echo "--- outcome: $1 → $2${3:+ ($3)}"; }
 FAILED=0
 
+# A public cut has a render of its own and reads nothing its group cut wrote. It is left out when the group cut was tried in THIS run and did not build.
+VERIFY_OK="" ALLDAY_OK=""
+
 run_verify() {
   # Group verify: render → assemble → publish (public left out).
   npx tsx scripts/render-verification-reel.ts \
@@ -109,12 +117,14 @@ run_verify() {
   local RC=$?
   if [ "$RC" -ne 0 ]; then
     # verify legitimately aborts on a zero-match day (never post a no-match verify).
-    note verify skipped "exit $RC — zero-match day or render gate; see the log above"
-    note verify_public skipped "group verify did not build"
+    VERIFY_OK=0; note verify skipped "exit $RC — zero-match day or render gate; see the log above"
     return 0
   fi
-  note verify built ""
-  # Public half, isolated.
+  VERIFY_OK=1; note verify built ""
+}
+
+run_verify_public() {
+  [ "$VERIFY_OK" = 0 ] && { note verify_public skipped "group verify did not build"; return 0; }
   local PUB="assets/marketing/verify_reels/verify_public_${YDAY_ET}.mp4"
   if npx tsx scripts/render-verification-reel.ts --public \
       && npx tsx scripts/assemble-verification-reel.ts --variant=public; then
@@ -137,12 +147,15 @@ run_allday() {
     && npx tsx scripts/publish-reels.ts allday --skip-variant=public
   local RC=$?
   if [ "$RC" -ne 0 ]; then
-    note allday_pro failed "exit $RC"; note allday_free failed "exit $RC"
-    note allday_public skipped "group All-Day did not build"
+    ALLDAY_OK=0; note allday_free failed "exit $RC"; note allday_pro failed "exit $RC"
     return "$RC"
   fi
-  note allday_pro built ""; note allday_free built ""
-  # Public cut, isolated: redact + relabel render → assemble → publish.
+  ALLDAY_OK=1; note allday_free built ""; note allday_pro built ""
+}
+
+run_allday_public() {
+  [ "$ALLDAY_OK" = 0 ] && { note allday_public skipped "group All-Day did not build"; return 0; }
+  # Isolated: redact + relabel render → assemble → publish.
   if npx tsx scripts/render-allday-body.ts --redact --relabel \
       && npx tsx scripts/assemble-allday-reels.ts --variant=public \
       && [ -f "assets/marketing/allday_reels/allday_public_${TODAY_ET}.mp4" ] \
@@ -158,10 +171,10 @@ run_session() {   # $1 = midday | evening
   npm run "reel:$1"
   local RC=$?
   if [ "$RC" -ne 0 ]; then
-    note "${1}_pro" failed "exit $RC"; note "${1}_free" failed "exit $RC"
+    note "${1}_free" failed "exit $RC"; note "${1}_pro" failed "exit $RC"
     return "$RC"
   fi
-  note "${1}_pro" built ""; note "${1}_free" built ""
+  note "${1}_free" built ""; note "${1}_pro" built ""
   return 0
 }
 
@@ -172,22 +185,17 @@ run_verify_midday() {
 }
 
 run_record() {
-  if [ "$ALLOW_ALL_MATCHED" = 1 ]; then
-    # Same chain as package.json reel:record, with the renderer's all-matched
-    # override — the one flag reel:record cannot carry through npm.
-    npx tsx scripts/render-record-body.ts --allow-all-matched \
-      && npx tsx scripts/assemble-record-reel.ts \
-      && npx tsx scripts/publish-reels.ts record
-  else
-    npm run reel:record
-  fi
-  local RC=$?
+  # Built every day, also when all 30 days matched (the operator by Ledger, 2026-12-19 4:42 AM ET; the all-gold stop was his own gate until then).
+  # Every other check of the renderer and the assembler still stops it, and the line kept for the console is that check's own.
+  local OUT RC WHY; OUT="$(mktemp)"
+  npm run reel:record 2>&1 | tee "$OUT"; RC=${PIPESTATUS[0]}
   if [ "$RC" -ne 0 ]; then
-    note record_public skipped "exit $RC — record gate (30 of 30 needs --allow-all-matched on the operator's word) or render gate"
+    WHY="$(grep -E '^ABORT' "$OUT" | tail -1 | tr '|' '/' | cut -c1-190)"
+    note record_public skipped "${WHY:-it did not build (exit $RC); see the log above}"
   else
     note record_public built ""
   fi
-  return 0
+  rm -f "$OUT"; return 0
 }
 
 # The operator, 12/18: the two framed briefs (Pro, Free) for the console's Reels page. First, so they are there before the long encodes.
@@ -203,7 +211,9 @@ for KIND in "${ORDER[@]}"; do
   echo "=== reel:$KIND ==="
   case "$KIND" in
     verify)         run_verify ;;
+    verify_public)  run_verify_public ;;
     allday)         run_allday ;;
+    allday_public)  run_allday_public ;;
     midday|evening) run_session "$KIND" ;;
     record)         run_record ;;
     verify_midday)  run_verify_midday ;;
@@ -223,7 +233,7 @@ for O in "${OUTCOMES[@]}"; do
 done
 # Best-effort: the summary row is what the Admin banner reads. A failure to
 # write it never changes the run's result.
-[ "$SAMEDAY" = 1 ] || printf '%s\n' "${OUTCOMES[@]}" | npx tsx scripts/reel-run-summary.ts "$STAMP" "${FROM:-verify}" \
+[ "$SAMEDAY" = 1 ] || printf '%s\n' "${OUTCOMES[@]}" | npx tsx scripts/reel-run-summary.ts "$STAMP" "${FROM:-${ORDER[0]}}" \
   || echo "⚠ run summary not written to app_config (banner will show the previous run)."
 if [ -n "${HM26_OUTCOMES_FILE:-}" ]; then printf '%s\n' "${OUTCOMES[@]}" >"$HM26_OUTCOMES_FILE"; fi
 if [ -z "${HM26_ASSEMBLE_ONLY:-}" ]; then

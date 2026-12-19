@@ -80,7 +80,7 @@ if (st.marks !== st.days) {
 for (const [k, v] of Object.entries({ days: st.days, of: st.of, exact: st.exact, juris: st.juris })) {
   if (v < 0 || v > RECORD_STAT_MAX) { console.error(`ABORT(${RECORD_KIND}): THREE-DIGIT ASSERT — "${k}" = ${v} on the body's tags. Not building.`); process.exit(1); }
 }
-if (st.days === st.of) console.log(`NOTE(${RECORD_KIND}): ⚠ all ${st.of} tiles gold — the renderer was run with --allow-all-matched; there is no dim tile on this cut.`);
+if (st.days === st.of) console.log(`NOTE(${RECORD_KIND}): all ${st.of} tiles gold: every day matched, so there is no dim tile on this cut.`);
 console.log(`NOTE(${RECORD_KIND}): COUNT GATE PASS — ${st.marks} gold tiles = ${st.days} OF ${st.of} · ${st.exact} exact-order · ${st.juris} states & provinces · ${st.range}.`);
 // 9/21: P2-LINT + layout tags travel with the body; re-asserted here and copied onto the final.
 const extras = readRecordExtras(body);

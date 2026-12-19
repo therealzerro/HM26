@@ -6,6 +6,7 @@
 import { chromium, webkit, type Page } from 'playwright';
 import { mkdirSync, readFileSync } from 'fs'; import { join } from 'path';
 import { COPY as C } from '../console/copy';
+import { REEL_ORDER } from '../constants/reelOrder';
 const out = process.argv[2], dist = join(__dirname, '..', 'console', 'dist'); if (out) mkdirSync(out, { recursive: true }); let bad = 0; const R = C.reels;
 const ok = (n: string, v: boolean, x: unknown = '') => { if (!v) bad++; console.log(`${v ? 'ok    ' : 'BROKEN'} ${n}${x === '' ? '' : `: ${String(x)}`}`); };
 const T: Record<string, string> = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
@@ -27,6 +28,7 @@ const shot = async (p: Page, n: string, full = false) => { if (out) await p.scre
         film: Math.round(R(q('.reel video,.reel .nofilm')[0]).width), card: Math.round(R(q('.reel')[0]).width), cols: new Set(q('.reel').map(e => Math.round(R(e).left))).size, sections: q('main section').slice(1).map((s, i) => Math.round(R(s).top - R(q('main section')[i]).bottom)).join(' ') }; })()`) as Record<string, unknown>;
     ok(`${who}: no sideways scroll, every button at least 44 px, no word cut`, m.wide as number <= 0 && !(m.small as []).length && !(m.cut as []).length, JSON.stringify(m)); const long = (m.wrap as string[]).filter(t => !Object.values(R.place).some(x => t === R.copyAt.replace('{place}', x))); ok(`${who}: no button needs two lines, but for the copy buttons that name a place`, !long.length, long);
     ok(`${who}: even gaps in a card`, m.gaps === '8', m.gaps);
+    ok(`${who}: one list in his order, each title its own`, (await p.locator('.reel').evaluateAll(x => x.map(e => (e as HTMLElement).dataset.kind))).join() === REEL_ORDER.slice(0, 10).map(x => x.kind).join() && (await p.locator('.reel h3').allInnerTexts()).join() === REEL_ORDER.slice(0, 10).map(x => R.kind[x.kind]).join());
     ok(`${who}: both framed briefs, side by side`, await p.locator('.brief img').count() === 2 && await p.evaluate(() => { const [a, z] = [...document.querySelectorAll('.brief')].map(x => x.getBoundingClientRect()); return a.top === z.top && Math.abs(a.width - z.width) < 1; }));
     if (eng === 'Chrome') await shot(p, `reels_${w}`, true);
     if (touch) {
@@ -37,7 +39,7 @@ const shot = async (p: Page, n: string, full = false) => { if (out) await p.scre
       await p.evaluate(() => { (window as never as { refuse: boolean }).refuse = true; }); await mark.tap(); await p.waitForTimeout(150); const again = p.getByRole('button', { name: R.saveReady }); ok(`${who}: a sheet the phone refused is one tap away`, await again.isVisible()); await again.tap(); await p.waitForTimeout(150); ok(`${who}: and then it opens`, (await got()).length === 2); }
     else ok(`${who}: a computer keeps the plain download`, await p.locator('.reel a.btn[download]').count() > 5 && await p.getByRole('button', { name: R.save['video/mp4'] }).count() === 0);
     const pro = p.locator('.reel[data-kind=allday_pro]'), free = p.locator('.reel[data-kind=allday_free]'); await pro.getByRole('button', { name: R.copy }).click(); await p.waitForTimeout(150); ok(`${who}: another reel's caption sends nothing`, !/teaser/i.test(await pro.locator('.mailed').innerText().catch(() => '')));
-    await free.getByRole('button', { name: R.copy }).click(); await p.waitForTimeout(200); ok(`${who}: the All-Day Free copy reports the teaser`, (await free.locator('.mailed').innerText()) === R.teaserSent.replace('{n}', '3')); if (eng === 'Chrome' && w === 390) await free.screenshot({ path: join(out ?? '.', 'teaser_390.png') }).catch(() => undefined);
+    await free.getByRole('button', { name: R.copy }).click(); await p.waitForTimeout(200); ok(`${who}: the All-Day Free copy reports the teaser`, /^Teaser email goes at \d+:\d\d\s[AP]M$/.test(await free.locator('.mailed').innerText()) && /:15\s/.test(await free.locator('.mailed').innerText())); if (eng === 'Chrome' && w === 390) await free.screenshot({ path: join(out ?? '.', 'teaser_390.png') }).catch(() => undefined);
     await p.evaluate(() => scrollTo(0, 0)); await p.getByRole('button', { name: R.run.go }).click(); await p.getByRole('button', { name: R.run.yes }).click(); await p.locator('progress').waitFor(); const line = await p.locator('.totals').first().innerText(); ok(`${who}: the time left is on the screen`, /^About \d+ min left, done around \d+:\d\d\s[AP]M\.$/.test(line), line);
     await p.waitForTimeout(150); if (eng === 'Chrome') await shot(p, `run_${w}`); 
     const cards = () => p.locator('.reel').count(), n0 = await cards(), first = p.locator('.reel').first(); await first.evaluate(v => { (window as never as { kept: Element }).kept = v; (window as never as { moved: number }).moved = 0; new MutationObserver(() => { if (!document.contains(v)) (window as never as { moved: number }).moved++; }).observe(document.body, { childList: true, subtree: true }); });

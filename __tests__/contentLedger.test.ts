@@ -118,7 +118,7 @@ describe('the Content to revenue card', () => {
     expect(w.labels.join(' ')).toMatch(/first post that brought the person.*by day, not by post/s);
   });
   it('only a Copy starts the list email: Save and Download never do (the operator, 12/19)', () => {
-    const a = read('console/app.ts'); expect(a.match(/void teaser\(api, r, mailSaid\)/g)).toHaveLength(1); expect(a).not.toContain('pressed?'); expect(a.slice(a.indexOf('function saveControl('), a.indexOf('function reelCard('))).not.toMatch(/void teaser\(/);
+    const a = read('console/app.ts'); expect(a.match(/void teaser\(api, r, mailSaid, mailed, true\)/g)).toHaveLength(1); expect(a).not.toContain('pressed?'); expect(a.slice(a.indexOf('function saveControl('), a.indexOf('function briefCard('))).not.toMatch(/teaser\(/);
   });
 });
 

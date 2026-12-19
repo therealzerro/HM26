@@ -24,6 +24,7 @@ import { lintCaption } from '../lib/social/brandLint';
 import { CAPTION_BANKS, lintBanks } from '../lib/social/captionBanks';
 import { HOOK_DUR, CTA_CUT_KINDS, CTA_BOARD_DUR, CTA_VO_LEAD, CTA_VOICE_FILES, CTA_VOICE_DEFAULT, CTA_HOOK_COPY, PUBLIC_STAMP_HOOK_EYEBROW, PUBLIC_STAMP_HOOK_FROM } from './public-hook-config';
 import { GRID_DUR } from '../constants/reelPanels';
+import { RUN_STEPS } from '../constants/reelOrder';
 import {
   RECORD_KIND, RECORD_WINDOW_DAYS, RECORD_HOOK_COPY, RECORD_TOTAL, RECORD_FURNITURE, RECORD_BODY_DUR, RECORD_END_DISSOLVE, RECORD_CARD,
   RECORD_BODY_LINES, RECORD_BODY_LINES_P2, RECORD_THREE_ROW,
@@ -33,7 +34,7 @@ import { buildReelCaption, shiftDate } from './reel-captions';
 import { YT_SHORTS_SETS } from '../constants/socialPlatforms';
 import { CARRIERS, CARRIER_KINDS, allCarrierFiles, PART1_DUR_TOLERANCE } from './carrier-config';
 import { bedWindow } from './reel-bed';
-import { available, sourcePath, builtPath, sha256, clearanceFor } from './reel-panels';
+import { available, sourcePath, builtPath, sha256, clearanceFor, panelWordFaults } from './reel-panels';
 import { PANELS, PANEL_W } from './panel-config';
 import { MODAL_COUNT, PANEL_BUCKET, panelUrl, panelSequence, rotationDegenerate } from '../constants/reelPanels';
 import { STINGERS, STINGER_DUR, INTRO_XFADE, stingerFile } from './stinger-config';
@@ -650,7 +651,7 @@ function checkSlateCarrier(kind: string): number | null {
  *   2. the kind itself sits in NO lane list (CARRIER_KINDS, ENDCARD_KINDS,
  *      STINGER_KINDS, SEAL_KINDS) — registering it moved no live kind's offset;
  *   3. it has NO stinger entry (ruling) and NO public variant;
- *   4. the daily run cannot draw it (run-daily-reels.sh ORDER) and publish-reels
+ *   4. the daily run cannot draw it (constants/reelOrder.json) and publish-reels
  *      exempts it from both retention functions.
  */
 // ── MKT-63: the strike overlay — a SOURCE asset (never pruned; retention only
@@ -760,10 +761,8 @@ function checkVerifyMidday(): void {
   if (CHIP_LABELS_HAS(K)) add('PASS', `${K} chip`, "TODAY'S MIDDAY DRAWS · GRADED — chips TODAY (MKT-69: both boards) (inverse of verify's rule)");
   else add('FAIL', `${K} chip`, 'no CHIP_LABELS entry — the kind would assemble with no frame-one identification and it has no stinger to fall back on');
   // 4. daily run cannot draw it; retention exempt
-  const daily = readFileSync(resolve('scripts/run-daily-reels.sh'), 'utf8');
-  const orderLine = daily.split('\n').find(l => /^ORDER=\(/.test(l)) ?? '';
-  if (/verify_midday/.test(orderLine)) add('FAIL', 'run-daily-reels.sh', `ORDER contains verify_midday — the same-day kind must NEVER be part of reel:daily (a midday verify built on a day with no midday grading is this kind's worst failure)`);
-  else add('PASS', 'run-daily-reels.sh', `ORDER=${orderLine.replace(/^ORDER=/, '')} — verify_midday absent; manual trigger only (npm run reel:verify-midday)`);
+  if (RUN_STEPS.includes('verify_midday')) add('FAIL', 'run-daily-reels.sh', `ORDER contains verify_midday — the same-day kind must NEVER be part of reel:daily (a midday verify built on a day with no midday grading is this kind's worst failure)`);
+  else add('PASS', 'run-daily-reels.sh', `order: ${RUN_STEPS.join(' ')} — verify_midday absent; manual trigger only (npm run reel:verify-midday)`);
   if (!RETENTION_EXEMPT_KINDS.includes(K)) add('FAIL', K, 'not in RETENTION_EXEMPT_KINDS — the 30d prune would delete it between runs');
   else {
     const pub = readFileSync(resolve('scripts/publish-reels.ts'), 'utf8');
@@ -878,6 +877,9 @@ function checkPanels(): void {
       add('FAIL', p.file, 'no clearance hash pinned — review the copy, then run npm run panel:build -- --print-hashes');
       continue;
     }
+    const all = panelWordFaults(cl.words), known = (f: string) => (cl.known ?? []).some(k => f.endsWith(`(${k})`)), faults = all.filter(f => !known(f));
+    if (all.length > faults.length) add('WARN', p.file, `its words need new artwork: ${all.filter(known).join(', ')}`);
+    if (faults.length) { add('FAIL', p.file, `its words fail the word check: ${faults.join(', ')}`); continue; }
     const actual = sha256(src);
     if (actual !== cl.sha256) {
       add('FAIL', p.file, `artwork changed since clearance ${cl.cleared} (hash ${actual.slice(0, 12)}… ≠ ${cl.sha256.slice(0, 12)}…) — re-review the copy and re-pin the hash`);
@@ -1335,10 +1337,9 @@ function checkCtaCut(): void {
  *     context, with no 3-digit run; the YouTube 6/3 set is present;
  *   · the registered voice (if any) exists, was measured after its last
  *     delivery, and its last word is inside the budget — else "bed";
- *   · run-daily-reels.sh ORDER contains `record` (daily by ruling);
+ *   · the order list (constants/reelOrder.json) contains `record` (daily by ruling);
  *   · KIND_UI in ReelsView carries the kind (the MKT-13 crash class).
- * The stat gates themselves (three-digit assert, count gate, all-matched
- * reject) live in the renderer/assembler — they need the day's data.
+ * The stat gates themselves (three-digit assert, count gate) live in the renderer/assembler — they need the day's data.
  */
 function checkRecordPublic(): void {
   const K = RECORD_KIND;
@@ -1424,11 +1425,8 @@ function checkRecordPublic(): void {
   if (CARRIERS[K]) add('FAIL', K, 'has a CARRIERS entry — the record voice is registered in record-config.ts (single part, no pt2, gated), not the carrier registry');
   if (STINGERS[K]) add('FAIL', K, 'has a STINGERS entry — no stinger on this kind (cold open)');
   if (CHIP_LABELS_HAS(K)) add('FAIL', K, 'has a CHIP_LABELS entry — no shoulder chip on this kind (cold open)');
-  const daily = readFileSync(resolve('scripts/run-daily-reels.sh'), 'utf8');
-  const orderLine = daily.split('\n').find(l => /^ORDER=\(/.test(l)) ?? '';
-  if (!/\brecord\b/.test(orderLine)) add('FAIL', 'run-daily-reels.sh', `ORDER lacks record — record_public is DAILY by ruling (both public cuts daily, MKT-79)`);
-  else if (!/record\)$/.test(orderLine)) add('WARN', 'run-daily-reels.sh', `record is not LAST in ORDER — it should be, so an abort on its own gates never stops a slate kind`);
-  else add('PASS', 'run-daily-reels.sh', `ORDER=${orderLine.replace(/^ORDER=/, '')} — record last (additive)`);
+  if (!RUN_STEPS.includes('record')) add('FAIL', 'reelOrder.json', `the order lacks record — record_public is DAILY by ruling (both public cuts daily, MKT-79)`);
+  else add('PASS', 'reelOrder.json', `order: ${RUN_STEPS.join(' ')} — an abort on the record's own gates never stops the next kind`);
   const ui = readFileSync(resolve('components/admin/ReelsView.tsx'), 'utf8');
   if (!new RegExp(`^\\s*${K}:\\s*\\{`, 'm').test(ui)) add('FAIL', 'ReelsView.tsx', `KIND_UI has no ${K} entry (MKT-13: a kind without one crashed the Reels tab)`);
   else add('PASS', 'ReelsView.tsx', `KIND_UI carries ${K}`);

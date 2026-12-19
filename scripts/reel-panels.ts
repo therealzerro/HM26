@@ -9,6 +9,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { PANELS, CLEARANCE, SRC_DIR, BUILT_DIR } from './panel-config';
 import type { ReelPanel } from '../constants/reelPanels';
+import { lintCaption, NO_MORNING_NO_START } from '../lib/social/brandLint';
 
 export function sourcePath(assetsDir: string, p: ReelPanel): string {
   return join(assetsDir, SRC_DIR, p.file);
@@ -54,4 +55,13 @@ export function available(assetsDir: string): PanelAvailability {
     usable.push(p);
   }
   return { usable, dropped };
+}
+
+/** What the word check says about the words on a banner. Tier 1, the strictest room, and the no-morning rule. Empty = clean. */
+export function panelWordFaults(words: readonly string[]): string[] {
+  if (!words.length) return ['its words are not written down'];
+  return words.flatMap(w => [
+    ...lintCaption(w, 1).violations.filter(v => v.blocking).map(v => `"${v.term}" (${v.rule})`),
+    ...[...w.matchAll(NO_MORNING_NO_START.re)].map(m => `"${m[0]}" (${NO_MORNING_NO_START.rule})`),
+  ]);
 }

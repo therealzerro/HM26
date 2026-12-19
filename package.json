@@ -60,7 +60,7 @@
     "reel:allday": "tsx scripts/render-allday-body.ts && tsx scripts/assemble-allday-reels.ts --skip-variant=public && tsx scripts/publish-reels.ts allday --skip-variant=public && (tsx scripts/render-allday-body.ts --redact --relabel && tsx scripts/assemble-allday-reels.ts --variant=public && tsx scripts/publish-reels.ts allday --variant=public || echo 'SKIPPED allday_public (public render, assembly or publish failed) — Pro and Free All-Day are published')",
     "reel:midday": "tsx scripts/render-allday-body.ts --scope=midday && tsx scripts/render-allday-body.ts --scope=midday --redact && tsx scripts/assemble-allday-reels.ts --scope=midday && tsx scripts/publish-reels.ts midday",
     "reel:evening": "tsx scripts/render-allday-body.ts --scope=evening && tsx scripts/render-allday-body.ts --scope=evening --redact && tsx scripts/assemble-allday-reels.ts --scope=evening && tsx scripts/publish-reels.ts evening",
-    "reel:record": "tsx scripts/render-record-body.ts && tsx scripts/assemble-record-reel.ts && tsx scripts/publish-reels.ts record",
+    "reel:record": "tsx scripts/render-record-body.ts --allow-all-matched && tsx scripts/assemble-record-reel.ts && tsx scripts/publish-reels.ts record",
     "reel:daily": "bash scripts/run-daily-reels.sh",
     "reel:minimum": "bash scripts/run-minimum-day.sh",
     "reel:publish": "tsx scripts/publish-reels.ts",

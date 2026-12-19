@@ -52,8 +52,8 @@ export const REEL_PANELS: ReelPanel[] = [
   { file: 'panel_anchor.png',   label: 'The Data Desk' },
   // Filename kept: it is the clearance key, the bucket object name and the
   // built-artifact name, so renaming it would void clearance and orphan the
-  // uploaded object for a cosmetic gain. The LABEL tracks the copy, which
-  // changed 2026-07-29 from "THE APP IS COMING" to "SIX SIGNALS. EVERY MORNING."
+  // uploaded object for a cosmetic gain. The LABEL tracks the copy, which is
+  // "SIX SIGNALS A DAY." since 2026-12-19 (every banner's words: scripts/panel-config.ts).
   { file: 'panel_app.png',      label: 'Six signals' },
   { file: 'panel_zk30.png',     label: 'ZK30 teaser' },
   // MKT-60 (2026-08-19) — two new members. Copy is tier-neutral, true in both

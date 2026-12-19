@@ -1,9 +1,11 @@
+import { laneOf, REEL_ORDER, RUN_STEPS } from '../constants/reelOrder';
 /**
  * About how long a reel run still needs (the operator, 12/18 10:05 PM). Pure. Minutes per reel are the middle of eight days of real runs
  * (12/11 to 12/18, the times the reels were stored). Once a whole run has finished, its own length scales them, so the guess learns the machine.
  */
-export const REEL_MINUTES: readonly (readonly [lane: string, kind: string, minutes: number])[] = [
-  ['verify', 'verify', 10], ['verify', 'verify_public', 6], ['allday', 'allday_free', 11], ['allday', 'allday_public', 5], ['midday', 'midday_free', 10], ['evening', 'evening_free', 9], ['record', 'record_public', 3]];
+const STEP_MINUTES: Readonly<Record<string, number>> = { verify: 10, verify_public: 6, allday: 11, allday_public: 5, midday: 10, evening: 9, record: 3 };
+/** In the run's own order (REEL-ORDER-1). A step that makes two reels is over when its last one is stored. */
+export const REEL_MINUTES: readonly (readonly [lane: string, kind: string, minutes: number])[] = RUN_STEPS.map(s => [laneOf(s), REEL_ORDER.filter(r => r.step === s).at(-1)!.kind, STEP_MINUTES[s]]);
 /** Before the first reel: the machine starts, installs, checks the day and makes the two brief images. */
 export const SETUP_MINUTES = 10;
 const WHOLE = SETUP_MINUTES + REEL_MINUTES.reduce((n, r) => n + r[2], 0);

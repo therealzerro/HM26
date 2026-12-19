@@ -15,9 +15,8 @@
 //
 // ⛔ THE DIM TILES ARE THE DESIGN. Unmatched days are rendered on purpose,
 // stay visible, are never hidden and never removed. The misses on screen are
-// the honesty; a strip with no dim tile is a REJECT (renderer aborts unless
-// --allow-all-matched, for the day the record genuinely reads 30 of 30).
-// Do not "clean them up".
+// the honesty. Do not "clean them up". When all 30 days matched there is none,
+// and the reel is still built (2026-12-19; a reject until then).
 //
 // DISPATCH (ruled, 2026-09-11): BOTH public cuts DAILY — allday_public keeps
 // its morning slot, record_public takes the 7pm attention-clock slot

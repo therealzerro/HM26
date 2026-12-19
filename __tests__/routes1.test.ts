@@ -86,6 +86,6 @@ it('the card: a row for each place, shares counted with their post and said so',
   expect(C.content.room).toMatchObject({ public_page: 'Page + group shares', free_group: 'Free group + group shares', youtube_profile: 'YouTube profile', instagram_profile: 'Instagram profile' }); expect(C.content.labels.join(' ')).toContain('the two cannot be split');
 });
 it('the console: a Copy button for each place, L1 still on any first copy, and only the stored text when it was changed later', () => {
-  const a = read('console/app.ts'); expect(a).toContain("r.places[0].text === r.caption ? r.places : null"); expect(a).toContain("copy(R.copyAt.replace('{place}', to(p)), p.text)"); expect(a).toContain("if (r.kind !== 'allday_free' || r.date !== today");
+  const a = read('console/app.ts'); expect(a).toContain("r.places[0].text === r.caption ? r.places : null"); expect(a).toContain("copy(R.copyAt.replace('{place}', to(p)), p.text)"); expect(a).toContain("r.kind === 'allday_free' && r.status !== 'archived'");
   for (const k of POST_KINDS) if (placesOf(k.kind).length > 1) for (const r of placesOf(k.kind)) expect(typeof C.reels.place[r]).toBe('string');
 });

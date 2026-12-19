@@ -20,6 +20,8 @@ const runData = (over: Record<string, unknown> = {}) => ({
     hours_since_benefit: null, sent_today: 0, member: false, home: null, pro: false, week_start: null, week_end: null, week_on: false, plays: 0, tracked: 0 }], ...over,
 });
 
+let mod: { runDaily(t: string, day: string, timed?: boolean): Promise<Record<string, unknown> | null> };
+let held: Promise<unknown>[] = [];
 let handler: (req: Request) => Promise<Response>;
 let calls: Call[] = [];
 let rpcs: Record<string, (args: Record<string, unknown>) => unknown>;
@@ -34,10 +36,12 @@ beforeAll(() => {
     const fn = /\/rest\/v1\/rpc\/([a-z_]+)$/.exec(url)?.[1];
     if (fn) { if (!rpcs[fn]) return answer(404, {}); const out = rpcs[fn](JSON.parse(String(init.body))); return out instanceof Response ? out : answer(200, out); }
     if (url === 'https://api.brevo.com/v3/smtp/email') return provider();
+    if (url.endsWith('/functions/v1/list-mail')) return handler(new Request(url, init));   // a link of the teaser's wait calls the next
     throw new Error('unexpected request: ' + url);
   };
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  require('../supabase/functions/list-mail/index.ts');
+  mod = require('../supabase/functions/list-mail/index.ts');
+  (globalThis as unknown as { EdgeRuntime: unknown }).EdgeRuntime = { waitUntil: (p: Promise<unknown>) => { held.push(p); } };
 });
 beforeEach(() => {
   calls = []; provider = () => answer(201, { messageId: '<1@relay>' });
@@ -84,7 +88,7 @@ describe('list-mail: status', () => {
 
 describe('list-mail: a run', () => {
   it('sends NOTHING while list mail is off, as shipped, so the list is not even read', async () => {
-    for (const trigger of ['allday_post', 'pro_post', 'evening_import', 'sunday_import']) {
+    for (const trigger of ['pro_post', 'evening_import', 'sunday_import']) {
       const out = await (await post({ action: 'run', trigger }, { 'X-Admin-Key': ENV.ADMIN_OPS_KEY })).json();
       expect(out).toEqual({ sent: 0, stopped: false, report: ['The list mail switch is off. Nothing was sent.'] });
     }
@@ -148,7 +152,8 @@ describe('list-mail: the test email', () => {
 const switchedOn = (...on: string[]) => { rpcs.switch_on = (a: { p_key?: string }) => on.includes(String(a.p_key)); };
 describe('list-mail: the operator\'s posts and imports, by switch', () => {
   const person = (lead: number, over: Record<string, unknown> = {}) => ({ ...runData().people[0], lead, email: `p${lead}@example.com`, ...over });
-  const run = async (trigger = 'allday_post') => (await post({ action: 'run', trigger }, { 'X-Admin-Key': ENV.ADMIN_OPS_KEY })).json();
+  // The board teaser's own door sends nothing at once (L1-DELAY-1, below); this is the send itself, the same for every trigger.
+  const run = async (trigger = 'allday_post') => { const { off: _off, ...said } = (await mod.runDaily(trigger, today))! as { off?: boolean; report: string[] }; return said as never as { sent: number; stopped: boolean; why: Record<string, number>; report: string[] }; };
 
   it('list mail ON, L1 and F1 OFF: no post and no import sends anything, and nobody is even read', async () => {
     switchedOn('list_mail'); rpcs.list_mail_run_data = () => runData({ people: [person(1), person(2, { member: true }), person(3, { member: true, pro: true })] });
@@ -198,11 +203,66 @@ describe('list-mail: the operator\'s posts and imports, by switch', () => {
   it('a day that is not today, a late board, or no board: nothing', async () => {
     switchedOn('list_mail', 'mail_l1');
     rpcs.list_mail_run_data = () => ({ today, not_today: true });
-    expect((await (await post({ action: 'run', trigger: 'allday_post', day: '2026-12-01' }, { 'X-Admin-Key': ENV.ADMIN_OPS_KEY })).json()).report[0]).toMatch(/is not today .* never sent late/);
+    expect(((await mod.runDaily('allday_post', '2026-12-01'))!.report as string[])[0]).toMatch(/is not today .* never sent late/);
     rpcs.list_mail_run_data = () => runData({ board_before: false });
     expect(await run()).toMatchObject({ sent: 0, why: { "today's board was not up before the first draw": 1 } });
     rpcs.list_mail_run_data = () => runData({ board: null });
     expect(await run()).toMatchObject({ sent: 0, why: { "today's board is required": 1 } });
     expect(sentTo()).toEqual([]);
   });
+});
+
+// L1-DELAY-1: ten minutes after the first copy of the day. The database is played by `row`, with the rules that check.sh proves on the real SQL.
+describe('the board teaser, ten minutes after the first copy', () => {
+  const T = '11111111-2222-4333-8444-555555555555', person = (lead: number, over: Record<string, unknown> = {}) => ({ ...runData().people[0], lead, email: `p${lead}@example.com`, ...over });
+  let row: { state: string; left: number; fails: number; some: boolean; why: string } | null, logs: string[], slept: number[], claimed: Set<number>, real: typeof setTimeout;
+  const view = () => row && { state: row.state, due_at: `${today}T14:03:00Z`, sent_at: row.some ? `${today}T14:03:05Z` : null, again: row.state === 'waiting' && row.fails > 0, partly: false, why: row.why || null };
+  beforeEach(() => {
+    row = null; held = []; logs = []; slept = []; claimed = new Set(); real = globalThis.setTimeout;
+    jest.spyOn(console, 'log').mockImplementation((...x) => { logs.push(x.join(' ')); });
+    // Time passes at once: a sleep only takes its length off what is left.
+    (globalThis as unknown as { setTimeout: unknown }).setTimeout = (f: () => void, ms = 0) => { slept.push(ms); if (row && row.left > 0) row.left = Math.max(0, row.left - ms / 1000); return real(f, 0); };
+    Object.assign(rpcs, {
+      list_mail_teaser_arm: () => { if (row) return { ticket: null, teaser: view() }; row = { state: 'waiting', left: 600, fails: 0, some: false, why: '' }; return { ticket: T, teaser: view() }; },
+      list_mail_teaser_view: () => view(), list_mail_teaser_lost: () => null,
+      list_mail_teaser_tick: (a: Record<string, unknown>) => { if (a.p_ticket !== T || !row || row.state !== 'waiting') return { do: 'stop' }; if (row.left > 0) return { do: 'wait', seconds: row.left }; row.state = 'sending'; return { do: 'send', day: today }; },
+      list_mail_teaser_end: (a: Record<string, unknown>) => { row!.some ||= !!a.p_some; row!.why = String(a.p_why); if (a.p_result === 'more' || (a.p_result === 'failed' && a.p_again && row!.fails === 0)) { row!.state = 'waiting'; if (a.p_result === 'failed') { row!.fails++; row!.left = 60; } return true; } row!.state = row!.some ? 'sent' : a.p_result === 'failed' ? 'failed' : 'none'; return false; },
+      list_mail_claim: (a: Record<string, unknown>) => { const n = Number(a.p_lead); if (claimed.has(n)) return 'dup'; claimed.add(n); return `ok:${n}`; },
+      list_mail_done: (a: Record<string, unknown>) => { if (!a.p_ok) claimed.delete(Number(a.p_id)); return null; },
+    });
+    switchedOn('list_mail', 'mail_l1'); rpcs.list_mail_run_data = () => runData({ people: [person(1), person(2)] });
+  });
+  afterEach(() => { (globalThis as unknown as { setTimeout: unknown }).setTimeout = real; jest.restoreAllMocks(); });
+  const copy = async () => (await post({ action: 'run', trigger: 'allday_post' })).json(), settle = async () => { for (let i = 0; i < held.length; i++) await held[i]; };
+
+  it('the copy itself sends nothing and says when; ten minutes of waiting, then one send, and the page need not be open', async () => {
+    const said = await copy(); expect(said).toMatchObject({ sent: 0, teaser: { state: 'waiting' } }); expect(sentTo()).toEqual([]);
+    await settle(); expect(sentTo()).toHaveLength(2); expect(row!.state).toBe('sent');
+    expect(slept.filter(ms => ms <= 40_000).reduce((n, ms) => n + ms, 0)).toBeGreaterThanOrEqual(600_000); expect(slept.filter(ms => ms > 40_000)).toEqual([]);   // no link sleeps longer than one call may live
+  });
+  it('copied again, by two pages, before and after: still one email each', async () => {
+    await copy(); await copy(); await copy(); await settle(); await copy(); await settle(); expect(sentTo()).toHaveLength(2);
+  });
+  it('the switch is read at the moment of sending: off by then, nothing goes; on by then, it goes', async () => {
+    await copy(); switchedOn('list_mail'); await settle(); expect(sentTo()).toEqual([]); expect(row).toMatchObject({ state: 'none', why: 'off' });
+    row = null; held = []; switchedOn(); await copy(); switchedOn('list_mail', 'mail_l1'); await settle(); expect(sentTo()).toHaveLength(2);
+  });
+  it('a switch that cannot be read is a failure, not "off": one more try, then it stops for good', async () => {
+    await copy(); rpcs.switch_on = () => answer(500, {}); await settle(); expect(sentTo()).toEqual([]); expect(row).toMatchObject({ state: 'failed', fails: 1 }); expect(logs.filter(l => /not read/.test(l))).toHaveLength(2);
+  });
+  it('the caps are the database\'s, asked for each person as before', async () => {
+    rpcs.list_mail_run_data = () => runData({ people: [1, 2, 3, 4].map(i => person(i)) }); let n = 0; rpcs.list_mail_claim = () => (++n === 1 ? 'two' : n === 2 ? 'ok:2' : 'cap'); await copy(); await settle();
+    expect(sentTo()).toHaveLength(1); expect(JSON.parse(String(calls.find(c => c.url.endsWith('list_mail_claim'))!.init.body))).toMatchObject({ p_mail: 'L1', p_day: today, p_trigger: 'allday_post' });
+  });
+  it('the provider refuses: one more try, never a third', async () => { provider = () => answer(400, { code: 'x' }); await copy(); await settle(); expect(sentTo()).toHaveLength(4); expect(row!.state).toBe('failed'); });
+  it('one refused: the second try goes to that one alone', async () => {
+    let n = 0; provider = () => (++n === 2 ? answer(400, {}) : answer(201, { messageId: 'm' })); await copy(); await settle(); expect(sentTo().map(c => JSON.parse(String(c.init.body)).to[0].email)).toEqual(['p1@example.com', 'p2@example.com', 'p2@example.com']); expect(row!.state).toBe('sent');
+  });
+  it('no clear answer from the provider: it may have gone, so it is never sent again', async () => { provider = () => answer(502, {}); await copy(); await settle(); expect(sentTo()).toHaveLength(2); expect(row).toMatchObject({ state: 'failed', why: 'no answer' }); });
+  it('only the ticket opens the wait, and only its own day\'s send; a look reads and sends nothing', async () => {
+    const tick = (ticket: unknown) => post({ action: 'teaser_link', ticket }, {}); expect((await tick('x')).status).toBe(400); expect((await tick('99999999-2222-4333-8444-555555555555')).status).toBe(202); await settle(); expect(sentTo()).toEqual([]);
+    expect((await post({ action: 'teaser' }, {})).status).toBe(401); expect(await (await post({ action: 'teaser' })).json()).toEqual({ teaser: null });
+  });
+  it('a wait that went quiet is taken up by the next look', async () => { row = { state: 'waiting', left: 0, fails: 0, some: false, why: '' }; rpcs.list_mail_teaser_lost = () => T; await post({ action: 'teaser' }); await settle(); expect(sentTo()).toHaveLength(2); });
+  it('the log has no address and no count', async () => { await copy(); await settle(); expect(logs.length).toBeGreaterThan(0); for (const l of logs) expect(l).not.toMatch(/@|\b2\b sent|p\d|\d+ (sent|failed)/); });
 });

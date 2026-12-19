@@ -1,0 +1,13 @@
+[
+  { "kind": "allday_free", "step": "allday" },
+  { "kind": "allday_pro", "step": "allday" },
+  { "kind": "midday_free", "step": "midday" },
+  { "kind": "midday_pro", "step": "midday" },
+  { "kind": "verify", "step": "verify" },
+  { "kind": "record_public", "step": "record" },
+  { "kind": "evening_free", "step": "evening" },
+  { "kind": "evening_pro", "step": "evening" },
+  { "kind": "allday_public", "step": "allday_public" },
+  { "kind": "verify_public", "step": "verify_public" },
+  { "kind": "verify_midday", "step": "verify_midday" }
+]

@@ -4,6 +4,7 @@
  * Where to play rules from constants/wherePlay.ts); and the member build cannot import this folder (metro stops it).
  * Every text goes on the page through textContent: nothing a member typed is ever read as markup.
  */
+import { reelRank, RUN_STEPS } from '../constants/reelOrder';
 import { MIDDAY_RUNS_NEEDED, middayLeft, runLeft, runMinutes } from './reelEta';
 import { visitSteps } from './visits';
 import { CROSS, contentView, money } from './content';
@@ -14,7 +15,7 @@ import { FB_SITE_LINK_LIVE, JOIN_HOST, JOIN_LINK_LIVE } from '../constants/searc
 import { parseSubscriberEmailExport } from '../lib/subscriberEmailParser';
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY, WHERE_PLAY_URL_MAX, WHERE_PLAY_WORDS_MAX } from '../constants/wherePlay';
 import { COPY as C } from './copy';
-import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type ListMail, type PressKind, type Reel, type ReelRun, type Workflow, type WorkflowRun, type Brief, type LogRow, type OrderRow, type Overview, type ImportMore, type People, type PeopleFilter, type ProKind, type SupportMessage, type SwitchRow, type TodayMore } from './types';
+import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type ListMail, type PressKind, type Reel, type ReelRun, type Teaser, type Workflow, type WorkflowRun, type Brief, type LogRow, type OrderRow, type Overview, type ImportMore, type People, type PeopleFilter, type ProKind, type SupportMessage, type SwitchRow, type TodayMore } from './types';
 import { sampleApi } from './sample';
 import { faultWords, lastFaults, todayLines, todayStamp, todaySummary } from './today';
 import { likelyTypo } from './typo';
@@ -246,9 +247,16 @@ async function reelsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
     const tally = () => { total.textContent = d.reels.length ? R.count.replace('{posted}', String(d.reels.filter(r => r.posted_at).length)).replace('{n}', String(d.reels.length)) : R.none; total.className = d.reels.length ? 'totals' : 'empty'; };
     const pick = field(R.day, { type: 'date', value: d.day, ...(d.days.length ? { min: d.days[d.days.length - 1], max: d.days[0] > d.day ? d.days[0] : d.day } : {}) });
     pick.i.addEventListener('change', () => { if (/^\d{4}-\d{2}-\d{2}$/.test(pick.i.value)) void draw(pick.i.value); });
-    const groups = (['pro', 'free', 'public'] as const).map(g => { const grid = h('div', { class: 'reels' }), mine = () => d.reels.filter(r => reelRoom(r.kind) === g); return { g, grid, mine, box: h('section', null, h('h2', null, R.group[g]), grid) }; });
-    // Puts in only what is not on the page yet. A card already here is never touched, so a film that is playing or being saved goes on.
-    const fill = () => { for (const { grid, mine, box } of groups) { mine().forEach((r, i) => { if (![...grid.children].some(c => (c as HTMLElement).dataset.id === r.id)) { const c = reelCard(api, r, tally); c.dataset.id = r.id; grid.insertBefore(c, grid.children[i] ?? null); } }); box.hidden = !grid.children.length; } tally(); };
+    // REEL-ORDER-1: one list, in the order he posts them (constants/reelOrder.json).
+    const grid = h('div', { class: 'reels' }), list = h('section', null, h('h2', null, R.list), grid);
+    // Puts in only what is not on the page yet, each at its own place. A card already here is never touched, so a film that is playing or being saved goes on.
+    const fill = () => {
+      for (const r of [...d.reels].sort((x, y) => reelRank(x.kind) - reelRank(y.kind))) {
+        const here = [...grid.children] as HTMLElement[]; if (here.some(c => c.dataset.id === r.id)) continue;
+        const c = reelCard(api, r, tally); c.dataset.id = r.id; grid.insertBefore(c, here.find(x => reelRank(x.dataset.kind!) > reelRank(r.kind)) ?? null);
+      }
+      list.hidden = !grid.children.length; tally();
+    };
     const pdf = h('div', null), briefs = h('section', null);
     const extras = () => { pdf.replaceChildren(...(d.pdf ? [h('p', null, h('a', { class: 'out', href: api.reelFile(d.pdf), target: '_blank', rel: 'noopener noreferrer' }, R.pdf))] : []));
       briefs.hidden = !d.briefs; if (d.briefs) briefs.replaceChildren(h('h2', null, R.briefs), d.briefs.length ? h('div', { class: 'briefs' }, ...d.briefs.map(b => briefCard(api, b, d.day))) : h('p', { class: 'empty' }, R.briefNone)); };
@@ -261,7 +269,7 @@ async function reelsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
     };
     fill(); extras();
     const run = h('section', null); void reelRunCard(api, run, grew);
-    host.replaceChildren(run, h('section', null, h('h2', null, R.title), h('p', { class: 'fine' }, R.help), phone() && h('p', { class: 'fine' }, R.saveHelp), h('form', { class: 'find' }, pick.el), total, pdf), briefs, ...groups.map(g => g.box));
+    host.replaceChildren(run, h('section', null, h('h2', null, R.title), h('p', { class: 'fine' }, R.help), phone() && h('p', { class: 'fine' }, R.saveHelp), h('form', { class: 'find' }, pick.el), total, pdf), briefs, list);
   };
   await draw(null);
 }
@@ -303,7 +311,7 @@ async function reelRunCard(api: ConsoleApi, box: HTMLElement, grew: () => Promis
   const r = got.run, day = stands(r, W.done, W.why), eta = r?.state === 'running' && r.lanes ? runLeft({ pressed_at: r.pressed_at, lanes: r.lanes, made: r.made ?? [] }, got.minutes, Date.now()) : null, dayWhy = both || (got.day_why ? W.shut[got.day_why] : '');
   const morning = h('div', { class: 'run-day' }, h('h2', null, W.title), day.line, ...(eta ? [...timeLeft(eta), h('p', { class: 'fine' }, W.soFar.replace('{n}', String(eta.made)).replace('{of}', String(eta.of)))] : []), !isGoing(r) && !got.missing.length && h('p', { class: 'fine' }, W.all), ...day.rest,
     ...(isGoing(r) ? [look()] : !got.missing.length ? [] : got.going === 'midday' ? [h('p', { class: 'fine' }, D.other.midday)] : dayWhy ? shut(W.go, dayWhy, true)
-      : [press({ go: W.go, first: true, title: W.ask.replace('{n}', String(runMinutes(got.missing, got.minutes))), help: got.missing.length < 5 ? [W.only.replace('{what}', got.missing.map(l => W.lane[l] ?? l).join(', '))] : [], yes: W.yes, start: () => api.reelRunStart() })]));
+      : [press({ go: W.go, first: true, title: W.ask.replace('{n}', String(runMinutes(got.missing, got.minutes))), help: got.missing.length < 5 ? [W.only.replace('{what}', [...got.missing].sort((a, b) => RUN_STEPS.indexOf(a) - RUN_STEPS.indexOf(b)).map(l => W.lane[l] ?? l).join(', '))] : [], yes: W.yes, start: () => api.reelRunStart() })]));
   let midday: HTMLElement | null = null;
   if (m) {
     const mine = isGoing(m.run), known = m.runs >= MIDDAY_RUNS_NEEDED && m.minutes !== null, now = stands(m.run, D.done, { ...W.why, data: D.data });
@@ -347,23 +355,32 @@ function briefCard(api: ConsoleApi, b: Brief, day: string): HTMLElement {
     saveControl(api, { src: b.url, download: `${b.url}&download=hitmaster-${b.tier}-brief-${day}.png`, name: `hitmaster-${b.tier}-brief-${day}.png`, type: 'image/png', card: () => card, say: l => { said.textContent = l; } }), said);
   return card;
 }
-/** L1 rides the copy he already makes (Ledger 12/18 10:05 PM): today's All-Day Free reel, the first Copy of its caption. Never Save or Download: he saves every reel first and comes back for the captions (the operator, 12/19). The server holds today-only and once a person. */
-const teaserDays = new Set<string>();
-async function teaser(api: ConsoleApi, r: Reel, say: (line: string) => void): Promise<void> {
-  const R = C.reels, today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
-  if (r.kind !== 'allday_free' || r.date !== today || teaserDays.has(today)) return;
-  teaserDays.add(today); say(R.teaserGoing);
-  const got = await api.boardTeaser().catch(() => null);
-  if (!got) { teaserDays.delete(today); say(R.teaserNoAnswer); return; }
-  say([got.sent ? R.teaserSent.replace('{n}', String(got.sent)) : got.report.find(l => / off\. /.test(l)) ?? R.teaserNobody, got.failed ? R.teaserFailed.replace('{n}', String(got.failed)) : ''].filter(Boolean).join(' '));
+/**
+ * L1-DELAY-1: the teaser email rides the copy he already makes (today's All-Day Free caption; never Save or Download: he saves every reel first and comes
+ * back for the captions). The first copy of the day sets the time on the server, which sends it whether or not this page is open. This shows how it stands.
+ */
+const teaserLine = (t: Teaser): string => {
+  const W = C.reels.teaser, at = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(' ', '\u00a0');   // his own clock
+  const line = t.state === 'waiting' ? (t.again ? (t.sent_at ? W.partly : W.again) : W.goes) : t.state === 'sending' ? W.now : t.state === 'sent' ? (t.partly ? W.partly : W.sent) : t.state === 'none' ? W[t.why ?? ''] ?? W.nobody : W.failed;
+  return line.replace('{at}', at(t.sent_at ?? t.due_at));
+};
+const todayFree = (r: Reel): boolean => r.kind === 'allday_free' && r.status !== 'archived' && r.date === new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+async function teaser(api: ConsoleApi, r: Reel, say: (line: string) => void, box: HTMLElement, copied: boolean): Promise<void> {
+  if (!todayFree(r)) return;
+  clearTimeout(nextLook.get(box));
+  const t = await (copied ? api.boardTeaser() : api.teaserState()).catch(() => null);
+  if (t) say(teaserLine(t)); else if (copied) say(C.reels.teaser.noAnswer);
+  if (!t || (t.state !== 'waiting' && t.state !== 'sending')) return;
+  // Looked at again just after its time, then every 20 seconds until it has gone; at least every 5 minutes before that.
+  const left = Date.parse(t.due_at) - Date.now(); clearTimeout(nextLook.get(box));
+  nextLook.set(box, setTimeout(() => { if (box.isConnected) void teaser(api, r, say, box, false); }, left > 0 ? Math.min(left + 8_000, 300_000) : 20_000));
 }
 /** A stamp whose "6:41 AM" never breaks over two lines. */
 const whole = (iso: string): string => todayStamp(iso).replace(/\s([AP]M)/, '\u00a0$1');
-const reelRoom = (kind: string): 'pro' | 'free' | 'public' => (kind.endsWith('_pro') ? 'pro' : kind.endsWith('_public') ? 'public' : 'free');
 function reelCard(api: ConsoleApi, r: Reel, tally: () => void): HTMLElement {
   const R = C.reels, said = h('p', { class: 'said', role: 'status' }), mailed = h('p', { class: 'said mailed', role: 'status' }), mailSaid = (l: string) => { mailed.textContent = l; }, state = h('p', { class: 'state' }), act = h('div', { class: 'act' });
   const at = whole;
-  const copy = (label: string, text: string) => { const b = button(label, () => { void navigator.clipboard.writeText(text).then(() => { b.textContent = R.copied; setTimeout(() => { b.textContent = label; }, 2000); void teaser(api, r, mailSaid); }, () => { said.textContent = R.copyFailed; }); }); return b; };
+  const copy = (label: string, text: string) => { const b = button(label, () => { void navigator.clipboard.writeText(text).then(() => { b.textContent = R.copied; setTimeout(() => { b.textContent = label; }, 2000); void teaser(api, r, mailSaid, mailed, true); }, () => { said.textContent = R.copyFailed; }); }); return b; };
   const paint = () => {
     state.textContent = r.status === 'archived' ? (r.posted_at ? R.oldPosted.replace('{at}', at(r.posted_at)) : R.old) : r.posted_at ? R.posted.replace('{at}', at(r.posted_at)) : R.ready;
     state.className = 'state' + (r.posted_at ? ' done' : '');
@@ -385,7 +402,8 @@ function reelCard(api: ConsoleApi, r: Reel, tally: () => void): HTMLElement {
     h('h3', null, name), h('p', { class: 'fine' }, `${when(r.date + 'T12:00:00Z')}${r.seconds ? ` · ${Math.round(r.seconds)} s` : ''}`), state,
     src && saveControl(api, { src, download: api.reelFile(r.video!, file!), name: file!, type: 'video/mp4', card: () => card, say: l => { said.textContent = l; } }),
     ...(spots ? spots.map(p => copy(R.copyAt.replace('{place}', to(p)), p.text)) : [copy(r.caption_pro !== null ? R.copyFree : R.copy, r.caption)]), r.caption_pro !== null && copy(R.copyPro, r.caption_pro), act, said, mailed), r.kind === 'allday_free' && r.status !== 'archived' && h('p', { class: 'fine wide' }, R.teaserHelp),
-    h('details', null, h('summary', null, R.words), ...(spots ? spots.flatMap(p => [h('h4', null, to(p)), ...(p.title ? [h('p', { class: 'msg-body' }, p.title), copy(R.copyTitle, p.title)] : []), h('p', { class: 'msg-body' }, p.text)]) : [h('p', { class: 'msg-body' }, r.caption)]), r.caption_pro !== null && h('p', { class: 'msg-body' }, R.group.pro + ':\n' + r.caption_pro)));
+    h('details', null, h('summary', null, R.words), ...(spots ? spots.flatMap(p => [h('h4', null, to(p)), ...(p.title ? [h('p', { class: 'msg-body' }, p.title), copy(R.copyTitle, p.title)] : []), h('p', { class: 'msg-body' }, p.text)]) : [h('p', { class: 'msg-body' }, r.caption)]), r.caption_pro !== null && h('p', { class: 'msg-body' }, R.proRoom + ':\n' + r.caption_pro)));
+  void teaser(api, r, mailSaid, mailed, false);
   return card;
 }
 

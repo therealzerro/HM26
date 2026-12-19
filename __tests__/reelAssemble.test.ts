@@ -74,7 +74,7 @@ describe('REEL-MIDDAY-1: a run makes the kinds it was started for', () => {
     expect(Object.values(LANE_KINDS).flat().sort()).toEqual([...REEL_KINDS].sort());
   });
   it('the run script takes the lane alone and only when asked; briefs and summary are left out', () => {
-    const sh = read('scripts/run-daily-reels.sh'); expect(sh).toContain('ORDER=(verify allday midday evening record)\n');
+    const sh = read('scripts/run-daily-reels.sh'); expect(sh).toContain('constants/reelOrder.json');
     const go = (lanes: string) => { try { execFileSync('bash', [join(root, 'scripts/run-daily-reels.sh'), '--no-such-flag'], { env: { PATH: process.env.PATH!, HOME: tmpdir(), HM26_REEL_LANES: lanes } as unknown as NodeJS.ProcessEnv, stdio: 'pipe' }); return ''; } catch (e) { return (e as { stderr: Buffer }).stderr.toString(); } };
     expect(go('verify_midday')).toContain('unknown argument'); for (const l of ['verify_midday record', 'verify verify_midday', 'x']) expect(go(l)).toContain('unknown lane');   // past the lanes = the lane was taken
     expect(sh).toContain('[ "$SAMEDAY" = 1 ] || npx tsx scripts/operator-briefs.ts'); expect(sh).toMatch(/\[ "\$SAMEDAY" = 1 \] \|\| printf [^\n]*reel-run-summary/);

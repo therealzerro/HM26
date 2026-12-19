@@ -14,6 +14,12 @@ After the code is on `main`. Steps 1 to 3 are the operator's; nobody else sees t
 ## The second button, "Assemble Midday verify" (REEL-MIDDAY-1)
 Same keys, same workflow. It makes today's same-day Midday match reel and nothing else. It is greyed, with the reason, until today's Midday results are imported and graded, and the Midday board has a match. Nothing has to be marked posted. The old way still works: `npm run reel:verify-midday`.
 
+## The order, and Track Record
+The reels are built, stored and listed in the order of `constants/reelOrder.json`. Track Record is built every day, also when all 30 days matched. If one of its other checks stops it, the run's line says which one.
+
+## The teaser email (L1-DELAY-1)
+Copying today's All-Day Free caption sets it: ten minutes later, not before 8:46 AM ET. The card says when it goes and when it went. To stop it in those ten minutes, switch L1 (or list mail) off: the switch is read at the send.
+
 ## The GitHub key that starts the run: check it first
 `REEL_GH_TOKEN` (Supabase, already set for the site build) starts the run. It must hold **Actions: Read and write** on this repo and nothing wider (Ledger 12/18 2:22 PM).
 The old set-up script also asked for **Secrets**, so it may be wider. Only the operator can see it:

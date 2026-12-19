@@ -13,7 +13,8 @@
 // is what the app loads at runtime on web AND native. Nothing is bundled, so
 // swapping artwork needs no app release.
 //
-// Usage: tsx scripts/build-panels.ts [--print-hashes]
+// Usage: tsx scripts/build-panels.ts [--print-hashes] [--only=panel_app.png]
+//   --only builds AND uploads that one file; the others stay as they are, here and in the bucket.
 import { config as loadEnv } from 'dotenv';
 import { execSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -27,6 +28,9 @@ loadEnv({ path: resolve('.env.backtest'), quiet: true });
 
 const ASSETS = resolve('assets/marketing');
 const printHashes = process.argv.includes('--print-hashes');
+const only = process.argv.find(a => a.startsWith('--only='))?.slice('--only='.length);
+const CHOSEN = only ? PANELS.filter(p => p.file === only) : PANELS;
+if (!CHOSEN.length) { console.error(`ABORT: no panel is called ${only}.`); process.exit(1); }
 
 /**
  * Publish built artwork to the public `app-panels` bucket — what the app loads
@@ -45,7 +49,7 @@ async function uploadAll(): Promise<void> {
     return;
   }
   let ok = 0;
-  for (const p of PANELS) {
+  for (const p of CHOSEN) {
     const f = builtPath(ASSETS, p);
     if (!existsSync(f)) continue;
     const body = readFileSync(f);
@@ -61,7 +65,7 @@ async function uploadAll(): Promise<void> {
     console.log(`  ↑ ${PANEL_BUCKET}/${p.file} (${(body.length / 1e3).toFixed(0)}KB)`);
     ok++;
   }
-  console.log(`${ok}/${PANELS.length} published to the ${PANEL_BUCKET} bucket — live in the app immediately.`);
+  console.log(`${ok}/${CHOSEN.length} published to the ${PANEL_BUCKET} bucket — live in the app immediately.`);
 }
 
 /**
@@ -97,7 +101,7 @@ mkdirSync(join(ASSETS, BUILT_DIR), { recursive: true });
 let warned = 0;
 const hashes: string[] = [];
 
-for (const p of PANELS) {
+for (const p of CHOSEN) {
   const src = sourcePath(ASSETS, p);
   if (!existsSync(src)) {
     console.log(`⚠️  ${p.file} — not present, skipped (rotation drops it until delivered)`);
@@ -127,7 +131,7 @@ for (const p of PANELS) {
   hashes.push(`  { file: '${p.file}', ... sha256: '${sha256(src)}' },`);
 }
 
-console.log(`\n${PANELS.length - warned}/${PANELS.length} panels built.`);
+console.log(`\n${CHOSEN.length - warned}/${CHOSEN.length} panels built.`);
 if (printHashes) {
   console.log('\nClearance hashes (paste into scripts/panel-config.ts after reviewing the artwork):');
   hashes.forEach(h => console.log(h));

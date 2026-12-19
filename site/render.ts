@@ -213,8 +213,13 @@ export function momentsOf(ctx: Ctx, s: Stream, mail: boolean = LIST_MAIL_LIVE) {
  */
 export const SRC_DAYS = 90;
 export const SRC_JS = String.raw`(function(){var d=document,n=navigator,K='hm_src',ok=/^[A-Za-z0-9_]{1,24}$/,q=new URLSearchParams(location.search),v=q.get('src')||'',o='';if(!ok.test(v))v=[q.get('utm_source'),q.get('utm_medium')].filter(Boolean).join('_').replace(/\W/g,'_').slice(0,24);try{var s=(localStorage.getItem(K)||'').split('|');if(ok.test(s[0])&&+s[1]>Date.now()-${SRC_DAYS}*864e5)o=s[0]}catch(e){}if(v&&(!o||/^inv_/.test(v))){o=v;if(n.globalPrivacyControl!==true&&n.doNotTrack!=='1')try{localStorage.setItem(K,v+'|'+Date.now())}catch(e){}}if(!o)return;window.hmSrc=o;[].forEach.call(d.querySelectorAll('a[href^="https://${JOIN_HOST}/"],a[href^="https://${MEMBER_APP_HOST}/"]'),function(a){var u=new URL(a.href);u.searchParams.set('src',o);a.setAttribute('href',u.toString())})})();`;
+/**
+ * PRO7 hotfix: an address that looks like one of ours is never a dead end. Capitals or a full stop after it: the right address. Letters and 4 digits we do not
+ * know: the sign-up page, with the code kept as the first source (`unknown_xx1219`). The host's own rules cannot match a pattern, so the page does it.
+ */
+export const LOST_JS = String.raw`(function(){var p=location.pathname.slice(1),c=p.toLowerCase().replace(/[^a-z0-9]+$/,'');if(!/^(pro7|ig|yt|[a-z]{1,8}\d{4})$/.test(c))return;if(c!==p.replace(/\/$/,''))location.replace('/'+c);else if(/\d{4}$/.test(c))location.replace('https://${JOIN_HOST}/login/?src=unknown_'+c)})();`;
 const part = (mark: string, js: string) => `if(document.querySelector('${mark}')){${js}}`;
-export const pageJs = (): string => [SRC_JS, part('[data-vid]', VIDEO_JS), part('[data-card],[data-gate]', V3_JS), part('[data-bo]', OPEN_JS + HOME_OPEN_JS), part('form[data-lead]', LEAD_JS), part('form[data-mo]', MOMENT_JS), part('[data-rk]', RECORD_JS), part('[data-zk]', zk30Js(ZK30_CTA.site))].join('\n') + '\n';
+export const pageJs = (): string => [part('[data-lost]', LOST_JS), SRC_JS, part('[data-vid]', VIDEO_JS), part('[data-card],[data-gate]', V3_JS), part('[data-bo]', OPEN_JS + HOME_OPEN_JS), part('form[data-lead]', LEAD_JS), part('form[data-mo]', MOMENT_JS), part('[data-rk]', RECORD_JS), part('[data-zk]', zk30Js(ZK30_CTA.site))].join('\n') + '\n';
 export const PAGE_JS_FILE = 'hm.js';
 let lineMemo = '';
 export const pageJsLine = (): string => (lineMemo ||= `<script defer src="/${PAGE_JS_FILE}?v=${createHash('sha256').update(pageJs()).digest('hex').slice(0, 8)}"></script>`);
@@ -1063,7 +1068,10 @@ export function notFoundPage(ctx: Ctx): Page {
   return layout(ctx, {
     path: '/404.html', type: 'legal', index: false,
     title: 'Page not found | HitMaster ZK6', description: 'That page is not here.',
-    body: `<h1>That page is not here.</h1><p>Today's board is, though.</p><p><a href="/today/">See today's six signals</a></p>`,
+    body: `<h1 data-lost>That page is not here.</h1><p>Today's six is, though. It's free, and graded in the open.</p>
+<p><a class="btn" href="https://${JOIN_HOST}/login/?src=not_found">Join free</a></p><p><a class="btn o" href="/record/">See the record</a></p>
+<p><a class="lnk" href="/today/">See today's six signals</a></p>
+${proofSection(ctx)}`,
   });
 }
 

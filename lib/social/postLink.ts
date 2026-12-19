@@ -52,6 +52,8 @@ export const postLink = (host: string, kind: string, day: string, room?: Room): 
 /** The two permanent profile links: the only address people can tap on YouTube Shorts and Instagram. The code is stored as the first source like any other. */
 export const PROFILE_LINKS = [{ code: 'yt', source: 'youtube' }, { code: 'ig', source: 'instagram' }] as const;
 /** With and without the closing slash: the host treats them as two addresses. */
+/** PRO7 hotfix (Ledger 12/19 11:15 AM ET): the offer's address was posted before its page existed. It opens the sign-up page, with its own code as the first source. */
+export const pro7Lines = (signUp: string): string[] => ['', '/'].map(end => `/pro7${end} ${signUp}?src=pro7&utm_source=facebook&utm_medium=offer&utm_campaign=pro7&utm_content=pro7 302`);
 export const profileLines = (to: string): string[] => PROFILE_LINKS.flatMap(p => ['', '/'].map(end => `/${p.code}${end} ${to}?src=${p.code}&utm_source=${p.source}&utm_medium=profile&utm_campaign=profile_link&utm_content=${p.code} 302`));
 
 const DAY = 86_400_000, iso = (t: number) => new Date(t).toISOString().slice(0, 10);

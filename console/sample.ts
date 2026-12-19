@@ -3,8 +3,8 @@
  * It keeps the same rules the database functions keep (a reason of 3 characters or more; days 1 to 366), so the
  * screens can be exercised. It is compiled into the SAMPLE build only (console/build.ts --sample).
  */
+import { COPY } from './copy';
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY } from '../constants/wherePlay';
-import { ALERT_KINDS } from '../lib/opsAlerts';   // sample only
 import { MAIL_NAMES } from '../supabase/functions/_shared/switches';
 import { SWITCHES, TYPE_ON, TYPE_OPEN } from '../supabase/functions/_shared/switches';   // sample only: the real text of each switch
 import { Refused, WHO, type Gift, type RosterPerson, type WherePlayRow, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberPage, type MemberRow, type OrderRow, type MiddayWhy, type Teaser, type WorkflowRun, type PeopleFilter, type Person, type ProKind, type Reel, type ReelRun, type SupportMessage } from './types';
@@ -53,7 +53,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
   // LAUNCH-1 7b: off and empty, as the migration leaves it. The same rules as console-pro and the database.
   let where: WherePlayRow = { url: null, words: WHERE_PLAY_COPY.wordsDefault, on: false, paid: false, changed_at: null, changed_by: null };
   const switchesOn = new Set<string>();   // OPS-15 C
-  const alertsOff = new Set<string>(), alertRows = () => ({ rows: ALERT_KINDS.map((kind, i) => ({ kind, on: !alertsOff.has(kind), last: i < 2 ? new Date(now).toISOString() : null })), today: 4, by_clock: !alertsOff.has('clock') });   // OPS-ALERTS-1
+  const alertsOff = new Set<string>(), alertRows = () => ({ rows: Object.keys(COPY.alerts.kind).map((kind, i) => ({ kind, on: !alertsOff.has(kind), last: i < 2 ? new Date(now).toISOString() : null })), today: 4, by_clock: !alertsOff.has('clock') });   // OPS-ALERTS-1
   const TYPO = 'sample.typo@gmial.com';   // invented: the one mistyped address, so the screen can point at it
   // CONSOLE-REELS-1: invented reels; the caption words are placeholders and there is no film.
   const heavy = typeof location !== 'undefined' && new URLSearchParams(location.search).has('heavy');   // ?heavy: results & record past the split line

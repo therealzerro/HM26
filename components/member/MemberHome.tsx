@@ -317,7 +317,7 @@ export default function MemberHome() {
               <RecordRowLink states={extra?.states ?? []} />
             </View>
 
-            {series.length >= 2 && <TouchableOpacity testID="score-hero" accessibilityRole="link" accessibilityLabel={RECORD_LINK.see} onPress={go(RECORD_PATHS.hero())} activeOpacity={0.9}><EnergySparkline series={series} highlight={items.length ? avgScore : series[series.length - 1]} scopeLabel={SCOPE_LABELS[scope]} /><Text style={{ fontSize: 14, fontWeight: '800', color: colors.cyan, textAlign: 'right', paddingHorizontal: theme.layout.screenInset, marginTop: 4 }}>{RECORD_LINK.see} ›</Text></TouchableOpacity>}
+            {series.length >= 2 && <TouchableOpacity testID="score-hero" accessibilityRole="link" accessibilityLabel={RECORD_LINK.see} onPress={go(RECORD_PATHS.hero())} activeOpacity={0.9}><EnergySparkline series={series} highlight={items.length ? avgScore : series[series.length - 1]} scopeLabel={SCOPE_LABELS[scope]} lastLabel={items.length ? 'today' : 'latest'} /><Text style={{ fontSize: 14, fontWeight: '800', color: colors.cyan, textAlign: 'right', paddingHorizontal: theme.layout.screenInset, marginTop: 4 }}>{RECORD_LINK.see} ›</Text></TouchableOpacity>}
             <View style={{ paddingHorizontal: theme.layout.screenInset }}><VideoCard /></View>
             {!pro ? <View style={{ marginTop: 18, paddingHorizontal: theme.layout.screenInset }}><ProBlock origin="home" /></View> : null}
 

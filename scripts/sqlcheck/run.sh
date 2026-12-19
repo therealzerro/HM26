@@ -5,9 +5,9 @@
 # Loads scripts/sqlcheck/stubs.sql (stand-in auth, Pro and operator tables) and the real draw_cutoffs migration first.
 set -e
 R=$(cd "$(dirname "$0")/../.." && pwd)
-docker rm -f hm_sqlcheck >/dev/null 2>&1 || true
+docker rm -fv hm_sqlcheck >/dev/null 2>&1 || true
 docker run -d --name hm_sqlcheck -e POSTGRES_PASSWORD=local -e TZ=UTC postgres:16-alpine >/dev/null
-trap 'docker rm -f hm_sqlcheck >/dev/null 2>&1' EXIT
+trap 'docker rm -fv hm_sqlcheck >/dev/null 2>&1' EXIT
 for i in $(seq 1 30); do docker exec hm_sqlcheck pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done; sleep 2
 P="docker exec -i hm_sqlcheck psql -U postgres -v ON_ERROR_STOP=1 -q"
 $P < "$R/scripts/sqlcheck/stubs.sql"

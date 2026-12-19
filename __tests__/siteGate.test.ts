@@ -170,7 +170,7 @@ describe('copy and look', () => {
     expect(after).not.toContain('or pay with crypto');   // PAY-2: not drawn while payments are off
   });
   it('/record/: match and miss never rest on brightness alone (Ledger 12/15 3:06 PM); the rest of the page is in recordPage.test.ts', () => {
-    const h = r.pages.find(p => p.path === '/record/')!.html, cards = [...h.matchAll(/<li(?: class="([xy])")?><i>[\s\S]*?<\/li>/g)];
+    const h = r.pages.find(p => p.path === '/record/')!.html, cards = [...h.matchAll(/<li(?: class="([xy])")?>(?:<u>[^<]*<\/u>)?<b>[\s\S]*?<\/li>/g)];
     expect(cards.length).toBeGreaterThanOrEqual(30); expect(cards.length % 6).toBe(0);
     for (const c of cards) expect(c[0]).toMatch(c[1] ? /<p>(Straight|Box) · [^<]+<\/p>/ : /<em class="vh">no match<\/em>/);
   });

@@ -128,6 +128,11 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### PLACE-LABELS-1 and the GIFT-PRO-1 rulings: BUILT 2026-12-19 on `batch-3-all`, not live
+- **PLACE-LABELS-1 (Ledger 12/19 5:30 AM):** no 1st to 6th and no medal beside a score: Slates grid and list, the desktop board, the number page and its share text, Replay, the record (phone, table, opened day), the site's record tiles, and the signal cards and text of the list emails. The chip names the board instead. The order of the six is the engine's own, unchanged and unexplained; two help entries that explained it ("in the order our engine ranked them") now only say that a place makes nothing more likely. No engine change. Places stay where no score is beside them (the site's home tiles, the Budget Planner, Triple Board). A note saved earlier as "ZK6 1st" is shown as "ZK6". Pictures: `docs/place_labels/`.
+- **GIFT-PRO-1 (Ledger 12/19 5:55 AM):** his words on the claim screen. A gift made for one address is claimed inside `member_free_months_start` when that member is signed in (it runs at every app opening), on any browser, with no second tap; never for an address that is not confirmed, never while the function runs for a friend who is not here. `console_pro_week` counts paying only as "became paid" and returns `given` (gifts, invite months, by hand) as its own figure.
+- **Gap found by the joined suite:** `member_mail_optins` (P1) was missing from the list of personal rows at the top of `2026_12_17_ops15e_member_requests.sql`. Fixed on `open-times-join@a827367`. The count and the delete themselves already covered it.
+
 ### OPEN-TIMES-1, joined, with BRIEF-CAPTIONS-1 and the captions PDF fix: BUILT 2026-12-19 on `open-times-join`, not live
 - **Joined:** `ot-app`, `ot-site`, `ot-mail`, `ot-brief` on the one clock file (`constants/openTimes.ts`). The "typed nowhere" test is green with no exception added.
 - **BRIEF-CAPTIONS-1** (Ledger 12/19 6:10 AM): `lib/social/briefCaption.ts` is the one text for the console's brief cards and the captions PDF. Copying it starts no L1.

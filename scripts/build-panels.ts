@@ -13,7 +13,7 @@
 // is what the app loads at runtime on web AND native. Nothing is bundled, so
 // swapping artwork needs no app release.
 //
-// Usage: tsx scripts/build-panels.ts [--print-hashes] [--only=panel_app.png]
+// Usage: tsx scripts/build-panels.ts [--print-hashes] [--only=panel_app.png] [--local]
 //   --only builds AND uploads that one file; the others stay as they are, here and in the bucket.
 import { config as loadEnv } from 'dotenv';
 import { execSync } from 'node:child_process';
@@ -28,6 +28,8 @@ loadEnv({ path: resolve('.env.backtest'), quiet: true });
 
 const ASSETS = resolve('assets/marketing');
 const printHashes = process.argv.includes('--print-hashes');
+/** Builds here and sends nothing: for artwork that still waits for a yes. */
+const local = process.argv.includes('--local');
 const only = process.argv.find(a => a.startsWith('--only='))?.slice('--only='.length);
 const CHOSEN = only ? PANELS.filter(p => p.file === only) : PANELS;
 if (!CHOSEN.length) { console.error(`ABORT: no panel is called ${only}.`); process.exit(1); }
@@ -136,4 +138,4 @@ if (printHashes) {
   console.log('\nClearance hashes (paste into scripts/panel-config.ts after reviewing the artwork):');
   hashes.forEach(h => console.log(h));
 }
-void uploadAll();
+if (local) console.log('--local: nothing was uploaded.'); else void uploadAll();

@@ -251,6 +251,7 @@ async function reelRunCard(api: ConsoleApi, box: HTMLElement, finished: () => vo
 }
 /** A phone that can hand a file to its own share sheet, whose "Save Video" / "Save Image" is the only way a web page reaches the camera roll. */
 const phone = (): boolean => { try { return matchMedia('(pointer:coarse)').matches && navigator.canShare({ files: [new File(['x'], 'x.mp4', { type: 'video/mp4' })] }); } catch { return false; } };
+const savedFiles = new Set<string>();   // marked until the page is loaded again
 const heldFiles: { drop(): void }[] = [];   // at most three files wait in memory
 /**
  * The one way to keep a file. A computer downloads it. A phone opens its share sheet. The sheet opens only straight after a tap, so the file is
@@ -259,9 +260,14 @@ const heldFiles: { drop(): void }[] = [];   // at most three files wait in memor
 function saveControl(api: ConsoleApi, a: { src: string; download: string; name: string; type: string; card: () => HTMLElement; say: (line: string) => void }): HTMLElement {
   const R = C.reels, word = R.save[a.type]; if (!phone()) return h('a', { class: 'btn', href: a.download, download: a.name }, R.download);
   let file: File | null = null, coming: Promise<File> | null = null;
-  const get = () => (coming ??= api.fileAt(a.src).then(b => { file = new File([b], a.name, { type: a.type }); heldFiles.push({ drop: () => { file = null; coming = null; b2.textContent = word; } }); if (heldFiles.length > 3) heldFiles.shift()!.drop(); return file; }, e => { coming = null; throw e; }));
-  const sheet = async (f: File) => { try { await navigator.share({ files: [f] }); b2.textContent = word; } catch (e) { b2.textContent = (e as Error).name === 'NotAllowedError' ? R.saveReady : word; } };
-  const b2 = button(word, () => { a.say(''); if (file) { void sheet(file); return; } b2.textContent = R.saving; get().then(sheet, () => { b2.textContent = word; a.say(R.saveNot); }); });
+  const get = () => (coming ??= api.fileAt(a.src).then(b => { file = new File([b], a.name, { type: a.type }); heldFiles.push({ drop: () => { file = null; coming = null; } }); if (heldFiles.length > 3) heldFiles.shift()!.drop(); return file; }, e => { coming = null; throw e; }));
+  const rest = () => { const done = savedFiles.has(a.src); b2.textContent = done ? R.saved : word; b2.classList.toggle('saved', done); };
+  // The phone answers when its sheet is finished with, or says it was closed. It never says which choice was made, so the line does not claim more.
+  const sheet = async (f: File) => {
+    try { await navigator.share({ files: [f] }); savedFiles.add(a.src); rest(); a.say(R.savedLine[a.type]); }
+    catch (e) { rest(); if ((e as Error).name === 'NotAllowedError') b2.textContent = R.saveReady; else a.say(R.saveShut); }
+  };
+  const b2 = button(word, () => { a.say(''); if (file) { void sheet(file); return; } b2.textContent = R.saving; get().then(sheet, () => { rest(); a.say(R.saveNot); }); });
   let wait: ReturnType<typeof setTimeout> | undefined;
   const seen = new IntersectionObserver(es => { clearTimeout(wait); if (es[es.length - 1].isIntersecting) wait = setTimeout(() => { void get().catch(() => undefined); }, 700); }, { threshold: 0.6 });
   queueMicrotask(() => seen.observe(a.card()));

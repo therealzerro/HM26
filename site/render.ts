@@ -28,7 +28,7 @@ import { VIDEO_CSS, VIDEO_JS } from './videos';
 import { SOCIAL_ICON_PATHS, VIDEO_COPY, YOUTUBE_SUBSCRIBE_URL, publicAccounts } from '../constants/social';
 import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
 import { RECORD_COPY, scoredSheet } from '../constants/recordCopy';
-import { JOIN_HOST } from '../constants/searchSite';
+import { JOIN_HOST, MEMBER_APP_HOST } from '../constants/searchSite';
 import { RECORD_CSS, RECORD_JS, dayHtml, marksOf, recordDays, type RecordDay } from './recordSlate';
 import { maxFor } from '../lib/resultGuard';
 import { COUNT_LABEL, countTools, type Part } from '../lib/countTools';
@@ -197,8 +197,15 @@ export function momentsOf(ctx: Ctx, s: Stream, mail: boolean = LIST_MAIL_LIVE) {
  * Each part runs only on a page that carries its mark, exactly as the build chose before. The address carries the file's own
  * fingerprint, so a changed file is a new address and the old one can be kept for a year.
  */
+/**
+ * CONTENT-LEDGER-1 part B: the FIRST source wins. The tag a visitor arrives with is kept in this browser once, for 90 days, and goes with an
+ * email sign-up (LEAD_JS) and on the links to the join page and the web app. An invite is a person's own link, so it is the one thing that
+ * replaces it. A browser that asks not to be tracked keeps nothing: the tag then lives for that one page only.
+ */
+export const SRC_DAYS = 90;
+export const SRC_JS = String.raw`(function(){var d=document,n=navigator,K='hm_src',ok=/^[A-Za-z0-9_]{1,24}$/,q=new URLSearchParams(location.search),v=q.get('src')||'',o='';if(!ok.test(v))v=[q.get('utm_source'),q.get('utm_medium')].filter(Boolean).join('_').replace(/\W/g,'_').slice(0,24);try{var s=(localStorage.getItem(K)||'').split('|');if(ok.test(s[0])&&+s[1]>Date.now()-${SRC_DAYS}*864e5)o=s[0]}catch(e){}if(v&&(!o||/^inv_/.test(v))){o=v;if(n.globalPrivacyControl!==true&&n.doNotTrack!=='1')try{localStorage.setItem(K,v+'|'+Date.now())}catch(e){}}if(!o)return;window.hmSrc=o;[].forEach.call(d.querySelectorAll('a[href^="https://${JOIN_HOST}/"],a[href^="https://${MEMBER_APP_HOST}/"]'),function(a){var u=new URL(a.href);u.searchParams.set('src',o);a.setAttribute('href',u.toString())})})();`;
 const part = (mark: string, js: string) => `if(document.querySelector('${mark}')){${js}}`;
-export const pageJs = (): string => [part('[data-vid]', VIDEO_JS), part('[data-card],[data-gate]', V3_JS), part('form[data-lead]', LEAD_JS), part('form[data-mo]', MOMENT_JS), part('[data-rk]', RECORD_JS)].join('\n') + '\n';
+export const pageJs = (): string => [SRC_JS, part('[data-vid]', VIDEO_JS), part('[data-card],[data-gate]', V3_JS), part('form[data-lead]', LEAD_JS), part('form[data-mo]', MOMENT_JS), part('[data-rk]', RECORD_JS)].join('\n') + '\n';
 export const PAGE_JS_FILE = 'hm.js';
 let lineMemo = '';
 export const pageJsLine = (): string => (lineMemo ||= `<script defer src="/${PAGE_JS_FILE}?v=${createHash('sha256').update(pageJs()).digest('hex').slice(0, 8)}"></script>`);
@@ -225,7 +232,7 @@ ${o.door ? '' : `<p class="door2 small"><a href="${fb}" rel="noopener">${LEAD.do
 <p class="note small lcons">${esc(LEAD.consent)} ${LEAD.small}</p>
 <p class="lead-done" role="status" tabindex="-1" hidden>${esc(LEAD.done)}</p></div>`;
 }
-const LEAD_JS = String.raw`(function(){var d=document,f=d.querySelector('form[data-lead]');if(!f||!window.fetch)return;var g=function(n){return f.getAttribute(n)||''},ep=g('data-ep'),key=g('data-key'),box=f.querySelector('[data-ts]'),msg=f.querySelector('.lead-msg'),done=f.parentNode.querySelector('.lead-done'),btn=f.querySelector('button'),inp=f.querySelector('input'),se=f.querySelector('select'),tok='',wid=null,want=false,q='';try{q=new URLSearchParams(location.search).get('src')||''}catch(e){}var src=/^[A-Za-z0-9_]{1,24}$/.test(q)?q:'';function say(t){msg.textContent=t;msg.hidden=!t}function sl(){return g('data-stream')||(se&&se.value)||null}function load(){if(!key||window.hmTs)return;window.hmTs=function(){wid=window.turnstile.render(box,{sitekey:key,callback:function(t){tok=t;if(want){want=false;send()}},'expired-callback':function(){tok=''},'error-callback':function(){tok='';if(want){want=false;btn.disabled=false;say(g('data-fail'))}}})};var s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=hmTs&render=explicit';s.async=true;s.onerror=function(){if(want){want=false;btn.disabled=false;say(g('data-fail'))}};d.head.appendChild(s)}function send(){btn.disabled=true;fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:inp.value.trim(),page:g('data-lead'),stream:sl(),src:src||g('data-mt')||null,consent:g('data-consent'),token:tok})}).then(function(r){return r.json()}).then(function(j){btn.disabled=false;if(j&&j.ok){window.hmv&&hmv('join_submit');f.hidden=true;var sh=function(){done.hidden=false;done.focus()};if(j.token&&window.hmIn){window.hmDone=sh;window.hmIn(j.token,sl()||'')}else sh()}else{say(j&&j.error==='email'?g('data-bad'):g('data-fail'));tok='';if(window.turnstile&&wid!==null)window.turnstile.reset(wid)}}).catch(function(){btn.disabled=false;say(g('data-fail'))})}inp.addEventListener('focus',load);f.addEventListener('submit',function(e){e.preventDefault();say('');if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(inp.value.trim())){say(g('data-bad'));return}if(!ep||!key){say(g('data-fail'));return}if(tok){send()}else{want=true;btn.disabled=true;load()}})})();`;
+const LEAD_JS = String.raw`(function(){var d=document,f=d.querySelector('form[data-lead]');if(!f||!window.fetch)return;var g=function(n){return f.getAttribute(n)||''},ep=g('data-ep'),key=g('data-key'),box=f.querySelector('[data-ts]'),msg=f.querySelector('.lead-msg'),done=f.parentNode.querySelector('.lead-done'),btn=f.querySelector('button'),inp=f.querySelector('input'),se=f.querySelector('select'),tok='',wid=null,want=false,q='';try{q=new URLSearchParams(location.search).get('src')||''}catch(e){}var src=/^[A-Za-z0-9_]{1,24}$/.test(q)?q:'';function say(t){msg.textContent=t;msg.hidden=!t}function sl(){return g('data-stream')||(se&&se.value)||null}function load(){if(!key||window.hmTs)return;window.hmTs=function(){wid=window.turnstile.render(box,{sitekey:key,callback:function(t){tok=t;if(want){want=false;send()}},'expired-callback':function(){tok=''},'error-callback':function(){tok='';if(want){want=false;btn.disabled=false;say(g('data-fail'))}}})};var s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=hmTs&render=explicit';s.async=true;s.onerror=function(){if(want){want=false;btn.disabled=false;say(g('data-fail'))}};d.head.appendChild(s)}function send(){btn.disabled=true;fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:inp.value.trim(),page:g('data-lead'),stream:sl(),src:window.hmSrc||src||g('data-mt')||null,consent:g('data-consent'),token:tok})}).then(function(r){return r.json()}).then(function(j){btn.disabled=false;if(j&&j.ok){window.hmv&&hmv('join_submit');f.hidden=true;var sh=function(){done.hidden=false;done.focus()};if(j.token&&window.hmIn){window.hmDone=sh;window.hmIn(j.token,sl()||'')}else sh()}else{say(j&&j.error==='email'?g('data-bad'):g('data-fail'));tok='';if(window.turnstile&&wid!==null)window.turnstile.reset(wid)}}).catch(function(){btn.disabled=false;say(g('data-fail'))})}inp.addEventListener('focus',load);f.addEventListener('submit',function(e){e.preventDefault();say('');if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(inp.value.trim())){say(g('data-bad'));return}if(!ep||!key){say(g('data-fail'));return}if(tok){send()}else{want=true;btn.disabled=true;load()}})})();`;
 
 // ── Links and asks ──────────────────────────────────────────────────────────
 function freeUrl(ctx: Ctx, type: PageType, id: string): string {
@@ -319,6 +326,11 @@ function dataAt(ctx: Ctx): string | undefined {
   const xs = [...(ctx.data.streams ?? []).map(x => x.last_import_at), ...ctx.data.boards.map(b => b.board_set_at)].filter((x): x is string => !!x).map(x => new Date(x).toISOString()).sort();
   return xs[xs.length - 1];
 }
+/**
+ * When these very rows last changed: the sitemap's date, and the Updated line, of a number or a date page. A database whose view does not carry
+ * the stored time yet gives the last draw day; a number never drawn has the day its fixed words were last revised.
+ */
+const rowsAt = (rows: ResultRow[]): string => { const t = rows.reduce((m, r) => Math.max(m, r.stored_at ? Date.parse(r.stored_at) : 0), 0); return t ? new Date(t).toISOString() : rows.reduce((m, r) => (r.date_et > m ? r.date_et : m), '') || REVISED; };
 const streamAt = (ctx: Ctx, code: string) => { const v = ctx.data.streams?.find(x => x.jurisdiction === code)?.last_import_at; return v ? new Date(v).toISOString() : dataAt(ctx); };
 /** The streams whose state page is built: the ones with a result on record. A link is never written to a page that is not there. */
 const OPEN = new WeakMap<SiteData, Stream[]>();
@@ -405,7 +417,8 @@ ${SOCIAL_ROW}
 <p>${esc(VERBATIM.short)}</p>
 </div></footer>
 ${sticky}
-<script data-hm>${SITE.siteDoors.freeAccountUrl ? ACCT_JS : ''}${JS}</script>${shared ? '\n' + pageJsLine() : ''}${ctx.analytics ? '\n' + TAG_LINE : ''}
+<script data-hm>${SITE.siteDoors.freeAccountUrl ? ACCT_JS : ''}${JS}</script>
+${pageJsLine()}${ctx.analytics ? '\n' + TAG_LINE : ''}
 ${beacon}</body></html>
 `;
   return { path: p.path, html: lighter(trimStyles(html, shared)), type: p.type, index, sample: p.sample, title: p.title, description: p.description, lastmod: p.updated };
@@ -812,6 +825,7 @@ export function recordPage(ctx: Ctx, s?: Stream): Page {
     bar: door.replace(' data-hero-btn', ''),
     tight: true,
     hero: `<div class="rh"><h1>${esc(s ? fill(RECORD_COPY.h1State) : RECORD_COPY.h1)}</h1>${door}</div>
+<p>${esc(RECORD_COPY.scope)}</p>
 <p>${esc(top)}</p>
 ${states.length ? `<div class="rm"><a href="/record/"${s ? '' : ' class="on" aria-current="page"'}>${RECORD_COPY.all}</a><details><summary${s ? ' class="on"' : ''}>${RECORD_COPY.mine}${s ? `: ${esc(s.name)}` : ''}</summary><nav aria-label="${s ? RECORD_COPY.change : RECORD_COPY.choose}">${states.map(x => `<a data-s="${x.slug}" href="${recordHref(x)}">${esc(x.name)}</a>`).join('')}</nav></details></div>` : ''}
 ${s ? `<p class="zk">${RECORD_COPY.stamp}</p>\n` : ''}${scoredSheet()}`,
@@ -913,6 +927,7 @@ const PRO = {
     ['Your log.', 'Tap "I played this" on any number. Each play is graded when its draw is in, and stays on your log.'],
     ['Your tracked numbers.', 'When one is drawn, it is on your Home screen with the state and the date.'],
     ['Search.', 'Type any number and see each time it was drawn, in every state we follow.'],
+    ['Every board graded:', 'Midday, Evening and All-Day, the full history.'],   // Ledger 12/18 9:22 PM
     ['Pattern Explorer and the Budget Planner.', 'Past draws by pattern, and a limit you set split across the numbers on a board.'],
   ],
   morning: [
@@ -978,6 +993,8 @@ ${proDoorPair(ctx, 'cost')}` : ''}
 /** MKT-111, ruling Q6, and LAUNCH-1 3a: what the browser keeps. DRAFT until Ledger has read it. */
 export const MEMBER_MARKER = 'After you give your email, your browser keeps a marker for 4 hours so the six numbers stay open on that device, and after that only a note that they were opened there before. Neither holds an email address or anything about you, and removing your address from our list does not clear them from your device.';
 /** 8d. LEDGER CHECK (words). */
+/** MINE (LEDGER CHECK): true of SRC_JS above and of the web app's own copy of the tag. */
+export const SRC_PRIVACY = `If you come from one of our posts, your browser keeps a short tag that names the post, for ${SRC_DAYS} days. If you then join the email list or make an account, we store that tag with it, so we know which post brought you. The tag names the post, not you. If your browser sends Do Not Track or Global Privacy Control, this site does not keep it.`;
 export const ACCOUNT_MARKER = 'If you are signed in to the HitMaster web app, it sets one cookie that tells this site only that: this device has an account. It holds an end date and a signature, nothing about you. It lasts 30 days from your last visit to the web app, and signing out removes it.';
 // Privacy and terms: no Ledger copy yet. Template drafts, noindex.
 const DRAFT = '<p class="card"><strong>Template draft.</strong> This page is a draft awaiting review and is not legal advice.</p>';
@@ -990,7 +1007,9 @@ export function privacyPage(ctx: Ctx): Page {
 ${leadOpen() ? `<h2>The email list</h2>
 <p>${esc(LEAD_PRIVACY.replace('{email}', MEMBER_HELP_EMAIL))}</p>
 <p>${esc(MEMBER_MARKER)}</p>
-` : ''}<h2>If you have a web app account</h2>
+` : ''}<h2>If one of our posts brought you</h2>
+<p>${esc(SRC_PRIVACY)}</p>
+<h2>If you have a web app account</h2>
 <p>${esc(ACCOUNT_MARKER)}</p>
 <h2>Links to other sites</h2><p>The free group and Pro are on Facebook. Facebook's own privacy policy applies there.</p>`,
   });
@@ -1608,7 +1627,7 @@ export function datePage(ctx: Ctx, date: string, results: ResultRow[], o: { samp
   const multi = [...bySet.entries()].filter(([, v]) => v.length > 1).sort(([a], [b]) => (a < b ? -1 : 1));
   const nav = o.prev || o.next ? `<p>${o.prev ? `<a href="${dateHref(o.prev)}">${fmtDate(o.prev)}</a>` : ''}${o.prev && o.next ? ' &middot; ' : ''}${o.next ? `<a href="${dateHref(o.next)}">${fmtDate(o.next)}</a>` : ''}</p>` : '';
   return layout(ctx, {
-    path: dateHref(date), type: 'date', updated: dataAt(ctx), crumbs: [[fmtDate(date), dateHref(date)]], wide: true, sample: o.sample,
+    path: dateHref(date), type: 'date', updated: rowsAt(rs), crumbs: [[fmtDate(date), dateHref(date)]], wide: true, sample: o.sample,
     index: n >= SITE.indexableAtStreams,
     title: `${fmtDate(date)}: three-digit draws by state | HitMaster ZK6`,
     description: `Every three-digit draw on record for ${fmtDate(date)}, by state and session. ${covers(n)}`,
@@ -1646,7 +1665,7 @@ export function numberPage(ctx: Ctx, nnn: string, rows: ResultRow[], o: { sample
     ? `<div class="tw"><table class="res"><caption class="small">${cap}</caption><thead><tr><th scope="col">Date</th><th scope="col">Where</th><th scope="col">Draw</th>${withResult ? '<th scope="col">Result</th>' : ''}</tr></thead><tbody>${list.map(r => `<tr><td>${dateLink(r.date_et, fmtShortY(r.date_et))}</td><td>${esc(streamByCode(r.jurisdiction)?.name ?? r.jurisdiction)}</td><td>${SESSION[r.session]}</td>${withResult ? `<td>${cellRow(r)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`
     : '<p>None on record in the period shown.</p>';
   return layout(ctx, {
-    path: `/number/${nnn}/`, type: 'number', updated: dataAt(ctx), crumbs: [[dashed, `/number/${nnn}/`]], wide: true, sample: o.sample,
+    path: `/number/${nnn}/`, type: 'number', updated: rowsAt(any), crumbs: [[dashed, `/number/${nnn}/`]], wide: true, sample: o.sample,
     index: n >= SITE.indexableAtStreams,
     title: `${nnn}: every draw on record since ${SITE.historyStartLabel}`,
     description: `Where and when ${dashed} drew, by state and session, exact order and any order. On record since ${SITE.historyStartLabel}.`,

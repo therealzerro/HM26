@@ -53,7 +53,7 @@ describe('5a: the Free group link leaves the post; the web app line goes in the 
     for (const kind of ['allday_free', 'verify', 'verify_midday', 'allday_public']) {
       const t = build(kind, true);
       expect(t.fbCaption).not.toMatch(/https?:/i);
-      expect(t.fbCaption.match(/hitmasterzk\.com\S*/gi)).toEqual(['hitmasterzk.com']);
+      expect(t.fbCaption.match(/hitmasterzk\.com\S*/gi)).toEqual([expect.stringMatching(/^hitmasterzk\.com\/[a-z]{2}w?1218$/)]);
       expect(t.firstComment!.split(JOIN_HOST)).toHaveLength(2); expect(t.firstComment).not.toContain(FREE);
       expect(t.firstComment!.includes(PRO)).toBe(kind.startsWith('verify') && kind !== 'verify_public');
       // With the constant still off, the only thing the lint holds against the comment is the switch itself.
@@ -62,7 +62,7 @@ describe('5a: the Free group link leaves the post; the web app line goes in the 
     expect(build('midday_pro', true)).toEqual(build('midday_pro', false));
     // CAPTION-FIX-1 (Ledger 12/17 11:25 AM): YouTube carries the web app line and the site's address in place of the Free group link.
     const yt = build('allday_public', true).ytDescription!;
-    expect(yt).not.toContain(FREE); expect(yt.match(/hitmasterzk\.com\S*/gi)).toEqual(['hitmasterzk.com']);
+    expect(yt).not.toContain(FREE); expect(yt.match(/hitmasterzk\.com\S*/gi)).toEqual(['hitmasterzk.com/awy1218']);
     expect(build('allday_public', false).ytDescription).toContain(FREE);
   });
   test('the body helper drops a pointer line whole and keeps the sentence of any other', () => {

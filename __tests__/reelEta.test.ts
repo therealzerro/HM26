@@ -28,7 +28,7 @@ describe('the framed briefs', () => {
 describe('L1 on the copy', () => {
   const app = readFileSync(join(__dirname, '../console/app.ts'), 'utf8'), f = app.slice(app.indexOf('async function teaser('), app.indexOf('/** A stamp whose'));
   it("only today's All-Day Free reel, once a day a page, after the copy, and a failure may be tried again", () => {
-    expect(f).toContain("r.kind !== 'allday_free' || r.date !== today || teaserDays.has(today)"); expect(f).toContain('teaserDays.delete(today)'); expect(app.match(/api\.boardTeaser\(/g)!.length).toBe(1); expect(app.match(/void teaser\(/g)!.length).toBe(1);
+    expect(f).toContain("r.kind !== 'allday_free' || r.date !== today || teaserDays.has(today)"); expect(f).toContain('teaserDays.delete(today)'); expect(app.match(/api\.boardTeaser\(/g)!.length).toBe(1); expect(app.match(/void teaser\(/g)!.length).toBe(2);
     expect(app).toMatch(/writeText\(text\)\.then\([^\n]*void teaser\(/);
   });
 });

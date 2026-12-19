@@ -6,6 +6,19 @@ export const COPY = {
   sample: 'SAMPLE DATA. Nothing on this page is a real member, and no button changes anything.',
   // CONSOLE-3: five places, and the sections inside each. NOT RULED word for word (LEDGER CHECK).
   // CONSOLE-3 part D, way 3 (Ledger 12/18): our own steps, and the door to Google's report. Google's numbers are never on this page.
+  // CONTENT-LEDGER-1 C (Ledger 12/18 9:55 and 10:05 PM). Wording MINE except the labels in the order.
+  content: {
+    title: 'Content to revenue', span: '{a} to {b}, beside the 7 days before', off: 'This card is not on yet: its database step is not applied.',
+    col: { what: 'What', now: 'Last 7 days', before: 'Before' },
+    row: { posts: 'Posts made', signups: 'List sign-ups', accounts: 'New accounts', weeks: 'Free Pro weeks started', paying: 'New paying Facebook Pro', revenue: 'Revenue, first month' },
+    unknown: 'price not known', plus: '{usd} + {n} at a price not known',
+    hands: 'Your side', minutes: 'Hands-on minutes a day (his estimate)', clicks: 'Cross-post clicks a day (worked out)', clicksAre: 'about {a}; a full day about {b}',
+    labels: ['A sign-up, account or Pro week counts for the first post that brought the person.', 'Facebook Pro money is by day, not by post: Facebook does not tell us which post sold it.', 'A post shared on into other groups keeps its own link, so its shares count with it.'],
+    rooms: 'By room', roomCol: ['Room', 'Posts', 'List', 'Accounts', 'Pro weeks'], days: 'By day', dayCol: ['Day', 'Posts', 'List', 'Accts', 'New Pro', 'Revenue'],
+    room: { free_group: 'Free group', pro_group: 'Pro room', public_page: 'Page', cross_post: 'Cross-post reel', instagram: 'Instagram', youtube: 'YouTube', elsewhere: 'Other links (record, invites)', none: 'No source stored' } as Record<string, string>,
+    posts: 'By post', postsNone: 'No post has brought a sign-up, an account or a Pro week in these 7 days yet.', postCol: ['Post', 'List', 'Accounts', 'Pro weeks'], more: 'Posts with nothing yet ({n})', postedAt: 'posted {at}', made: 'not marked posted',
+    roster: 'Facebook Pro is read from the roster, last uploaded {at}.', rosterNone: 'No roster has been uploaded.',
+  },
   visits: {
     report: 'Visitors', reportHelp: "How many people visit, where they come from, the top pages and the device are in Google's report. On a phone with the Google Analytics app it opens there; otherwise in this tab, with your Google sign-in.", open: 'Open Google Analytics',
     steps: 'From sign-up to Pro, accounts made in the last {n} days', stepsHelp: 'From our own tables. The share is of the step above. Operator and test accounts are left out.',
@@ -300,7 +313,7 @@ export const COPY = {
     briefs: 'Daily brief, framed', brief: { pro: 'Pro brief', free: 'Free brief' }, briefAt: 'Made {at}', briefNone: 'Not made on this day. The reel run makes both.', briefGone: 'This picture did not load. Open Reels again.',
     save: { 'video/mp4': 'Save video', 'image/png': 'Save image' } as Record<string, string>, saving: 'Getting it...', saveReady: 'Tap to save', saved: '✓ Saved', savedLine: { 'video/mp4': 'Done. If you chose Save Video, it is in your camera roll.', 'image/png': 'Done. If you chose Save Image, it is in your camera roll.' } as Record<string, string>, saveShut: 'Not saved: the sheet was closed. Tap to try again.', saveNot: 'The file did not load. Check your connection and tap again.',
     saveHelp: 'To your camera roll: tap Save video or Save image here, then the same words in the sheet your phone opens.',
-    teaserHelp: "Copying this caption also sends the board teaser (L1) to the email list, if it's switched on. Each person gets it once.", teaserGoing: 'Caption copied. Sending the board teaser...', teaserSent: 'Board teaser: sent to {n}.', teaserFailed: '{n} did not go.', teaserNobody: 'Board teaser: nobody new to send to.', teaserNoAnswer: 'Caption copied. The email door did not answer: copy again to retry.',
+    teaserHelp: "Copying this caption or saving this video also sends the board teaser (L1) to the email list, if it's switched on. Each person gets it once.", teaserGoing: 'Sending the board teaser...', teaserSent: 'Board teaser: sent to {n}.', teaserFailed: '{n} did not go.', teaserNobody: 'Board teaser: nobody new to send to.', teaserNoAnswer: 'Caption copied. The email door did not answer: copy again to retry.',
     download: 'Download', copy: 'Copy caption', copyFree: 'Copy for Free', copyPro: 'Copy for Pro', copied: 'Copied', copyFailed: 'Not copied. Open the caption below and copy it by hand.', words: 'Read the caption',
     mark: 'Mark posted', marking: 'Saving...', undo: 'Undo', undoAsk: 'Take back "posted" for this reel?', undoHelp: 'The time is removed. The same-day match reel reads that time.', undoGo: 'Yes, take it back', undone: 'Taken back.',
   },

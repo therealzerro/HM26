@@ -191,6 +191,7 @@ export function liveApi(s: () => Session | null, keep: (next: Session) => void):
     supportDone: id => call('support_done', { id }),
     supportUndo: id => call('support_undo', { id }),
     reels: day => call('reels', { day }),
+    content: (to, days) => call('content', { to, days }),
     reelPosted: (id, on) => call('reel_posted', { id, on }),
     reelRun: () => call('reel_run'),
     reelRunStart: () => call('reel_run_start'),

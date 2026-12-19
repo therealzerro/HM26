@@ -11,6 +11,7 @@
  * No 18+ line in any caption (operator, 2026-12-17; replaces the 18+ line in Ledger's order of 2:35 AM).
  */
 import { FB_SITE_LINK_LIVE, MEMBER_APP_HOST, SEARCH_SITE_HOST } from '../../constants/searchSite';
+import { postLink, type Room } from './postLink';
 import { isCommentPrompt, isWeekCloses, withCommentPrompt } from './commentPrompts';
 
 export const WEB_APP_CAPTION = {
@@ -33,8 +34,11 @@ export const promptOffset = (kind: string): number => 1 + ['allday', 'verify', '
 /** The reel kinds posted in the Pro room. Their readers are Pro already. */
 export const PRO_ROOM_KINDS: ReadonlySet<string> = new Set(['allday_pro', 'midday_pro', 'evening_pro', 'verify_pro']);
 
-export function webAppBlock(o: { proRoom: boolean; proWeek: boolean }): string {
-  return (o.proRoom ? [WEB_APP_CAPTION.pro, WEB_APP_CAPTION.proLink] : [WEB_APP_CAPTION.open, ...(o.proWeek ? [WEB_APP_CAPTION.proWeek] : []), WEB_APP_CAPTION.link]).join('\n');
+/** `post`: with it the address carries that post's own short code (CONTENT-LEDGER-1 part B); without it, the plain address. */
+export interface PostOf { kind: string; day: string; room?: Room }
+export const blockLink = (proRoom: boolean, post?: PostOf): string => { const host = proRoom ? WEB_APP_CAPTION.proLink : WEB_APP_CAPTION.link; return post ? postLink(host, post.kind, post.day, post.room) : host; };
+export function webAppBlock(o: { proRoom: boolean; proWeek: boolean; post?: PostOf }): string {
+  return (o.proRoom ? [WEB_APP_CAPTION.pro, blockLink(true, o.post)] : [WEB_APP_CAPTION.open, ...(o.proWeek ? [WEB_APP_CAPTION.proWeek] : []), blockLink(false, o.post)]).join('\n');
 }
 
 const URL_RE = /(?:https?:\/\/|www\.)[^\s)]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|dev|app|io)(?:\/[^\s)]*)?/gi;
@@ -54,7 +58,7 @@ export function withoutLinks(text: string): string {
 /** The caption without the web app block (lib/social/bufferPlan.ts adds it back channel by channel). Pure: tested. */
 export function stripWebApp(text: string): string {
   const ours = new Set<string>(Object.values(WEB_APP_CAPTION));
-  return text.split('\n').filter(l => !ours.has(l.trim()) && !isCommentPrompt(l) && !isWeekCloses(l)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return text.split('\n').filter(l => !ours.has(l.trim().replace(/\/[a-z]{2,3}\d{4}$/, '')) && !isCommentPrompt(l) && !isWeekCloses(l)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 /** The reels posted on the public Page: their caption ends with the day's comment prompt. */
@@ -65,6 +69,6 @@ export function withWebApp(text: string, o: { kind: string; proWeek: boolean; da
   const lines = withoutLinks(text).split('\n');
   const tags = lines.length && HASHTAGS.test(lines[lines.length - 1]) ? lines.pop()! : null;
   const body = lines.join('\n').trim();
-  const all = [body, webAppBlock({ proRoom: PRO_ROOM_KINDS.has(o.kind), proWeek: o.proWeek }), ...(tags ? [tags] : [])].filter(Boolean).join('\n\n');
+  const all = [body, webAppBlock({ proRoom: PRO_ROOM_KINDS.has(o.kind), proWeek: o.proWeek, post: o.day ? { kind: o.kind, day: o.day } : undefined }), ...(tags ? [tags] : [])].filter(Boolean).join('\n\n');
   return o.day && isPageKind(o.kind) ? withCommentPrompt(all, o.day, promptOffset(o.kind)) : all;
 }

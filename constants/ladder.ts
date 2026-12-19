@@ -22,6 +22,7 @@ export const PRO_LADDER_LINES = [
   `Your tracked numbers: up to ${LADDER.trackedPro}, in any state or every state, with an alert here when one is drawn`,
   'Search: any number, every state, the full history',
   'All three boards at 8:30 AM Eastern, and the Triple Board Signal',
+  'Every board graded: Midday, Evening and All-Day, the full history',   // Ledger 12/18 9:22 PM
   'Pattern Explorer, the Budget Planner, and how to play in every state',
 ] as const;
 /**

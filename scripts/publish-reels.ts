@@ -362,7 +362,7 @@ async function buildCaptions(kinds: Kind[]): Promise<Record<string, CaptionSet>>
     const pro = k === 'verify' ? v2('verify_pro') : null;
     out[k] = {
       caption: withWebApp((free ? free.text : subUrl(buildReelCaption(k, isoDate, receipts, k === 'verify_midday' ? sameday : null, k === RECORD_KIND ? record : null))) + tripleCaptionSuffix(k), { kind: k, proWeek, day }),
-      caption_pro: k === 'verify' ? withWebApp(pro ? pro.text : buildReelCaption('verify_pro', isoDate, receipts), { kind: 'verify_pro', proWeek }) : null,
+      caption_pro: k === 'verify' ? withWebApp(pro ? pro.text : buildReelCaption('verify_pro', isoDate, receipts), { kind: 'verify_pro', proWeek, day }) : null,
       caption_meta: captionMetaFor(free?.meta, pro?.meta),
     };
   }

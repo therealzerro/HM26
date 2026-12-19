@@ -69,7 +69,8 @@ export function takeNext(): string | null {
 /** CTA-2 item 9: where a new member came from (?src=, an invite's tag). Kept on this browser until the sign-up link is asked for; the server keeps it for a new account only. */
 const SRC_KEY = 'hm:signup-src';
 export const safeSrc = (raw: unknown): string | null => (typeof raw === 'string' && /^[A-Za-z0-9_]{1,24}$/.test(raw) ? raw : null);
-export function rememberSrc(raw: unknown): void { const v = safeSrc(raw); if (v) try { window.localStorage.setItem(SRC_KEY, v); } catch { /* private mode: not counted */ } }
+/** The first source wins (CONTENT-LEDGER-1 part B); only an invite, a person's own link, replaces it. FIRST_JS (scripts/member-first-view.ts) does the same before the app wakes. */
+export function rememberSrc(raw: unknown): void { const v = safeSrc(raw); if (v) try { if (/^inv_/.test(v) || !signUpSrc()) window.localStorage.setItem(SRC_KEY, v); } catch { /* private mode: not counted */ } }
 export function signUpSrc(): string | null { try { return safeSrc(window.localStorage.getItem(SRC_KEY)); } catch { return null; } }
 
 // ── Create account or sign in (operator order 2026-12-15) ───────────────────────

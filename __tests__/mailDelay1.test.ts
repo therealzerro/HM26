@@ -78,8 +78,8 @@ describe('WTP-RULE-1, LEDGER CHECK 3: where to play, in the Pro block only, only
     expect(proSheetLines(false)).toBe(PRO_LADDER_LINES);
     expect(proSheetLines(false).join(' ')).not.toMatch(/where to play/i);
     const on = proSheetLines(true);
-    expect(on.slice(0, 4)).toEqual(PRO_LADDER_LINES.slice(0, 4));
-    expect(on.slice(4)).toEqual(['Pattern Explorer and the Budget Planner', PRO_WHERE_LINE]);
+    expect(on.slice(0, 5)).toEqual(PRO_LADDER_LINES.slice(0, 5));
+    expect(on.slice(5)).toEqual(['Pattern Explorer and the Budget Planner', PRO_WHERE_LINE]);
     expect(on.join(' ').match(/how to play/gi)).toHaveLength(1);
   });
   it('the Pro block asks the server once and shows the line only on a link that passes every rule', () => {

@@ -54,10 +54,9 @@ describe('SEO-2 step 1: the page script is one shared file', () => {
     expect(b.files['_headers']).toContain(`/${PAGE_JS_FILE}\n  Cache-Control: public, max-age=31536000, immutable`);
     expect(line).toBe(`<script defer src="/${PAGE_JS_FILE}?v=${createHash('sha256').update(pageJs()).digest('hex').slice(0, 8)}"></script>`);
   });
-  it('a page carries the line exactly when it has a mark the file acts on; no part of the file is inline', () => {
+  it('every page carries the line once (the first source is kept on any page, CONTENT-LEDGER-1); no part of the file is inline', () => {
     for (const p of b.pages) {
-      const marked = /data-vid=|data-card|data-gate|data-lead=|data-mo=|data-rk=/.test(p.html.replace(/<script[\s\S]*?<\/script>/g, ''));
-      expect([p.path, p.html.split(line).length - 1]).toEqual([p.path, marked ? 1 : 0]);
+      expect([p.path, p.html.split(line).length - 1]).toEqual([p.path, 1]);
       const inline = /<script data-hm>([\s\S]*?)<\/script>/.exec(p.html)![1];
       expect([p.path, Buffer.byteLength(inline) < 1500, /hmIn|hmVid|data-lead|data-mo/.test(inline)]).toEqual([p.path, true, false]);
     }

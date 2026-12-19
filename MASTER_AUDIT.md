@@ -210,6 +210,17 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### CONTENT-LEDGER-1 parts B + C, sitemap dates, IndexNow, wording: BUILT 2026-12-19 (RUN-ALL-1 batch 1), not live until Gate 1
+
+- **Short links.** `lib/social/postLink.ts`: one code per reel kind, room and post day (`hitmasterzk.com/af1219`), typed in the caption by `withWebApp` and the Buffer texts, so the console and the PDF carry it. The site build writes 1,875 redirect lines (day -60 to +14), the member build 1,460 Pro codes (a year). Cloudflare Pages takes 2,000. **Order matters: the site must be deployed before a caption with a code is posted, or the address is a 404.**
+- **First source.** Kept once in the browser for 90 days (`SRC_JS`), sent with the list sign-up and on links to the join page and the app; nothing is kept for a browser that sends Do Not Track or GPC. Only an invite replaces it. Found and fixed on the way: the app's `rememberSrc` let the LAST source win, and the hop from `/` to the sign-in page dropped `?src=`.
+- **The card.** Migration `2026_12_19_content_ledger.sql` (`console_content`, counts only), `console-pro` action `content`, `console/content.ts`. Growth, top of Counts.
+- **Known gap: the roster does not hold the price.** `pro_subscribers.monthly_price_usd` defaults to the old price in the live table (the 12/13 migration that would have changed it is not applied), the same amount as the flash sale. From 12/18 such a row reads "price not known". `_shared/proPrice.ts` `FLASH.through` ends that when the sale ends.
+- **BUG-197 (fixed):** number and date pages took the site's newest import as their sitemap date, so every publish claimed all of them had changed. They now use the time their own rows were stored (`stored_at`, new in `site_public_results`).
+- **IndexNow:** key and key file made on the operator's word (12/19), public by design. Sending is off: repo variable `INDEXNOW_LIVE`.
+- Save and Download on today's All-Day Free reel start L1 too. Privacy and Pro wording as ruled 12/18.
+- Checks: suite 1,745, lint 0 errors, database checks 10, both engines at 320 to 1280, Cloudflare's local server on the short addresses.
+
 ### CONSOLE-REELS-2 — THE REELS PAGE: SAVE TO PHONE, TIME LEFT, FRAMED BRIEFS, AND L1 ON THE COPY (operator 12/18 10:05 PM; CONTENT-LEDGER-1 part A) — BUILT 2026-12-18, not live
 Needs, each on the operator's word: `main`, migration `2026_12_18_console_reels_2.sql`, functions `console-pro` and `reel-gate`, then his `console-deploy`. Tomorrow's briefs also need the Admin folder at `main`.
 - **L1 on the copy.** The operator posts by copying in the console, and L1 hung only on the Admin app's "posted" log. (Corrected in Step 0: he did press that log daily through 12/18; both now send, and the database allows one L1 per person.) The first copy of today's All-Day Free caption now asks `list-mail` to run `allday_post`. The server's own rules stand (switch, today only, once a person, consent). A failure never touches the copy. F1 hangs on the same trigger, so if its switch is on it goes too.

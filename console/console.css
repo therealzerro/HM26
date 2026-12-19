@@ -231,3 +231,6 @@ input,select,textarea,form.seek input,form.import textarea,form.import select,la
 .who-line button.link{color:var(--ink);font-weight:400;text-decoration-color:var(--dim)}
 
 .kcode{color:var(--dim);font-size:var(--t1);font-weight:400;letter-spacing:0;text-transform:none}
+/* CONTENT-LEDGER-1 C: the revenue card's details open under it. */
+.fold{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 16px;margin-top:16px}.fold>table,.fold>p{margin-bottom:12px}.fold details summary{font-weight:400;color:var(--dim)}.fold summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:700}.fold summary::before{content:'+';width:20px;color:var(--dim)}.fold[open]>summary::before{content:'\2212'}
+@container (max-width:340px){.fold{padding:4px 10px}table.tight td,table.tight th{padding-left:2px;padding-right:2px;overflow-wrap:anywhere}}

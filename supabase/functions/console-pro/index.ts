@@ -33,6 +33,7 @@
 import { emailTooOld, freshCodeAt, readClaims, secondFactorRefusal, type TokenClaims } from '../_shared/consoleGate.ts';
 import { PASS_CATALOG } from '../_shared/passCatalog.ts';
 import { ADJUST, PAYMENTS_LIVE, testProvider } from '../_shared/payments.ts';
+import { payingDays, type Joined } from '../_shared/proPrice.ts';
 import { urlRefusal, wordsRefusal } from '../_shared/wherePlay.ts';
 import { APP_ADDRESS, IMPORT_PROOF_DAYS, SWITCHES, TYPE_ON, TYPE_OPEN, launchChecks, type SwitchKey } from '../_shared/switches.ts';
 import { CONFLICT_REASONS, guardResults, keyOnly, type ResultRow } from '../_shared/resultGuard.ts';
@@ -326,6 +327,7 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
   reels: b => (b.day === null || (typeof b.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.day)) ? ['console_reels', { p_day: b.day }] : null),
   reel_run: () => ['console_reel_run', {}],   // part B: the newest assembly run and what today is missing
   reel_posted: b => (typeof b.id === 'string' && /^[0-9a-f-]{36}$/.test(b.id) && typeof b.on === 'boolean' ? ['console_reel_posted', { p_id: b.id, p_on: b.on }] : null),
+  content: b => ((b.to === null || (typeof b.to === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.to))) && Number.isInteger(b.days) ? ['console_content', { p_to: b.to, p_days: b.days }] : null),   // CONTENT-LEDGER-1 C: counts only
   plays: () => ['console_plays', {}],   // WEB-2 section 4: plays logged and matched per day; no member detail
   invites: () => ['console_invites', {}],   // CTA-2 item 9: counts only
   where_play: () => ['console_where_to_play', {}],
@@ -406,7 +408,7 @@ Deno.serve(async (req: Request) => {
   if (!res.ok) {
     const said = (() => { try { return JSON.parse(text) as { code?: string; message?: string }; } catch { return {}; } })();
     // The funnel and the link count are later migrations: until each is applied the MEMBERS tab still opens, and says it is not counted yet.
-    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'reels' || body!.action === 'reel_run' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week' || body!.action === 'today_more' || body!.action === 'import_more' || body!.action === 'import_preview_log')) return json(200, null);
+    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'content' || body!.action === 'reels' || body!.action === 'reel_run' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week' || body!.action === 'today_more' || body!.action === 'import_more' || body!.action === 'import_preview_log')) return json(200, null);
     if (said.code === '42501') { console.warn(`[console-pro] ${user.id}: not an operator (${body!.action})`); return json(403, { error: 'closed' }); }
     console.error(`[console-pro] ${user.id}: ${body!.action} refused (${res.status})`);
     // P0001 = a rule the function states in plain words ("A reason is required."): safe to show the operator.
@@ -420,6 +422,7 @@ Deno.serve(async (req: Request) => {
     const d = JSON.parse(text) as { briefs?: { path: string }[] } | null;
     if (d?.briefs?.length) return json(200, { ...d, briefs: (await Promise.all(d.briefs.map(async ({ path, ...b }) => ({ ...b, url: await briefAddress(path) })))).filter(b => b.url) });
   }
+  if (body!.action === 'content') { const d = JSON.parse(text) as { paying: Joined[] }; return json(200, { ...d, paying: payingDays(d.paying) }); }
   // TODAY: the database part passed the operator check above; only now is GitHub read.
   if (body!.action === 'today') return json(200, { ...JSON.parse(text), publishes: await publishes() });
   return new Response(text || 'null', { status: 200, headers });

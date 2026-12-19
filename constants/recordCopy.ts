@@ -9,6 +9,7 @@ import { GRADED_COPY as G } from './homeGradedCopy';
 
 export const RECORD_COPY = {
   h1: 'The record', h1State: 'The record in {State}',                                   // h1State MINE
+  scope: 'The All-Day board, graded. Midday and Evening, and the full history, are in Pro.',   // Ledger 12/18 9:22 PM
   top: 'Every board, every match, every miss. Checked against every Pick 3 draw in {places} states and provinces.',
   sub: 'The All-Day board, the last 30 days, newest first. A lit number came up. A dim one did not.',   // MINE
   subState: 'Every graded All-Day board since {since}, newest first. A lit number came up in {State}.', // MINE

@@ -24,7 +24,7 @@ export type GaEvent = (typeof GA_EVENTS)[number];
 export const TAG_JS = String.raw`(function(){var w=window,d=document,l=location,n=navigator,q=[],on=false,wait=false,seen=false;if(w.hmv)return;
 function back(){return /^\/auth-callback/.test(l.pathname)}
 function no(){return n.globalPrivacyControl===true||n.doNotTrack==='1'||w.doNotTrack==='1'||!/\.com$/.test(l.hostname)}
-function addr(){var a=new URLSearchParams(l.search),k=new URLSearchParams();['utm_source','utm_medium','utm_campaign','src'].forEach(function(x){var v=a.get(x);if(v&&/^[\w.-]{1,40}$/.test(v))k.set(x,v)});var s=k.get('src');if(s&&/^fb_/.test(s)&&!k.get('utm_source')){k.set('utm_source','facebook');k.set('utm_medium','social');k.set('utm_campaign',s)}k=k.toString();var p=l.pathname;if(/^app\./.test(l.hostname))p=p.replace(/^\/results\/(?!states$)[^\/]+/,'/results/state');return l.origin+p+(k?'?'+k:'')}
+function addr(){var a=new URLSearchParams(l.search),k=new URLSearchParams();['utm_source','utm_medium','utm_campaign','utm_content','src'].forEach(function(x){var v=a.get(x);if(v&&/^[\w.-]{1,40}$/.test(v))k.set(x,v)});var s=k.get('src');if(s&&/^fb_/.test(s)&&!k.get('utm_source')){k.set('utm_source','facebook');k.set('utm_medium','social');k.set('utm_campaign',s)}k=k.toString();var p=l.pathname;if(/^app\./.test(l.hostname))p=p.replace(/^\/results\/(?!states$)[^\/]+/,'/results/state');return l.origin+p+(k?'?'+k:'')}
 function ref(){try{var r=new URL(d.referrer);return r.origin+(r.hostname===l.hostname?'/':r.pathname)}catch(e){return ''}}
 function g(){w.dataLayer.push(arguments)}
 function off(v){w['ga-disable-${GA_ID}']=v}

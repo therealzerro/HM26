@@ -86,7 +86,7 @@ describe('the redrafted list lines (drafts, switch off)', () => {
     // CONSENT-WORDS-1: true of what happens today, on both pages. Opens and taps ARE recorded by the mail service (its event record, read 12/18).
     const join = privacyParas().map((p: [string, string]) => p[1]).join(' ');
     for (const t of [leadPrivacy(), join]) {
-      for (const line of ['to send you the board by email.', 'Our email is delivered by Brevo, which handles your address to deliver it.', 'records whether an email is opened and which links are tapped.', 'When you open a link in an email, we note the day.', 'Every email carries an Unsubscribe link.']) expect(t).toContain(line);
+      for (const line of ['to send you the board by email.', 'Our email is delivered by Brevo, which handles your address to deliver it.', 'records whether an email is opened and which links are tapped.', 'When you open a link in an email, we note the day and the network address it came from.', 'Every email carries an Unsubscribe link.']) expect(t).toContain(line);
       expect(t).not.toMatch(/No email is sent yet|once it starts|will carry|Amazon|anyone\./);
     }
     expect(privacyParas().length).toBe(6);

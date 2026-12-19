@@ -16,6 +16,9 @@ cat > "$OUT/_headers" <<'H'
   X-Frame-Options: DENY
 H
 
+# CONTENT-LEDGER-1 part B: the Pro room captions' short addresses, a year of them (this build is made rarely).
+npx tsx -e "import { redirectLines } from './lib/social/postLink'; process.stdout.write(redirectLines({ today: new Date().toISOString().slice(0, 10), back: 60, ahead: 304, pro: true, to: '/' }).join('\n') + '\n')" > "$OUT/_redirects"
+
 # P3 3.4: the home-screen icon, from assets/app-icon.png resized (assets/member/icon-*.png). Icons are fetched by the
 # browser only when a member adds the app to a home screen; they are not page pictures.
 cp assets/member/icon-180.png assets/member/icon-192.png assets/member/icon-512.png "$OUT/"

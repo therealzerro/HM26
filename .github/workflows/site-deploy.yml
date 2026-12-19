@@ -76,6 +76,13 @@ jobs:
             npx tsx site/build.ts --empty | tee "$RUNNER_TEMP/site-build.log"
           fi
 
+      - name: Keep the live sitemaps (IndexNow, off unless the operator turns it on)
+        if: vars.INDEXNOW_LIVE == '1'
+        continue-on-error: true
+        env:
+          INDEXNOW_LIVE: ${{ vars.INDEXNOW_LIVE }}
+        run: npx tsx scripts/indexnow.ts before "$RUNNER_TEMP/live-maps"
+
       - name: Upload to Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -91,6 +98,13 @@ jobs:
           fi
           $W pages deploy site/dist --project-name "$PAGES_PROJECT" --branch main --commit-dirty=true \
             --commit-message "site build (run #${{ github.run_number }})"
+
+      - name: Tell the search engines what changed (IndexNow, off unless the operator turns it on)
+        if: vars.INDEXNOW_LIVE == '1'
+        continue-on-error: true
+        env:
+          INDEXNOW_LIVE: ${{ vars.INDEXNOW_LIVE }}
+        run: npx tsx scripts/indexnow.ts send "$RUNNER_TEMP/live-maps"
 
       - name: Run summary
         if: always()

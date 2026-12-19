@@ -6,6 +6,7 @@
  */
 import { runLeft, runMinutes } from './reelEta';
 import { visitSteps } from './visits';
+import { CROSS, contentView, money } from './content';
 import { AREAS, areaOf, type Area, type Section } from './areas';
 import MARK from './mark.webp';
 import { BOT_CHECK_ELEMENT_ID, loadBotCheck } from '../lib/botCheck';
@@ -138,6 +139,33 @@ async function membersTab(api: ConsoleApi, host: HTMLElement, _onClosed: () => v
   host.replaceChildren(peoplePart(api, nav, arg));
 }
 
+/** CONTENT-LEDGER-1 C: what the week's posts brought, readable in ten seconds: one small table first, the rest under it. Counts only; nothing to press. */
+async function contentCard(api: ConsoleApi, host: HTMLElement, onClosed: () => void): Promise<void> {
+  const K = C.content, got = await load(() => api.content(null, 14).then(d => ({ d })), host, onClosed); if (!got) return;
+  if (!got.d) { host.replaceChildren(h('section', null, h('h2', null, K.title), h('p', { class: 'empty' }, K.off))); return; }
+  const v = contentView(got.d), n = (x: number) => x.toLocaleString('en-US'), md = (d: string) => d.slice(5), kind = (k: string) => C.reels.kind[k] ?? k;
+  const post = (p: typeof v.posts[number]) => [`${kind(p.kind)}, ${K.room[p.room]}, ${md(p.day)}${p.posted_at ? ', ' + K.postedAt.replace('{at}', whole(p.posted_at)) : ''}`, n(p.signups), n(p.accounts), n(p.weeks)];
+  const some = v.posts.filter(p => p.signups + p.accounts + p.weeks > 0), idle = v.posts.filter(p => p.signups + p.accounts + p.weeks === 0);
+  const small = (head: readonly string[], rows: string[][]) => tight([...head], rows, C.list.none);
+  host.replaceChildren(
+    h('section', null, h('h2', null, K.title), h('p', { class: 'fine' }, K.span.replace('{a}', md(v.now.from)).replace('{b}', md(v.now.to))),
+      small([K.col.what, K.col.now, K.col.before], [...(['posts', 'signups', 'accounts', 'weeks'] as const).map(x => [K.row[x], n(v.now[x]), n(v.before[x])]),
+        [K.row.paying, n(v.now.n), n(v.before.n)], [K.row.revenue, money(v.now, K), money(v.before, K)]]),
+      h('p', { class: 'fine' }, got.d.roster_at ? K.roster.replace('{at}', whole(got.d.roster_at)) : K.rosterNone),
+      ...K.labels.map(l => h('p', { class: 'fine' }, l))),
+    h('section', null, h('h2', null, K.hands), small([K.col.what, ''], [[K.minutes, CROSS.minutes.join(' to ')], [K.clicks, K.clicksAre.replace('{a}', n(Math.round(CROSS.usual * CROSS.clicks / 10) * 10)).replace('{b}', n(Math.round(CROSS.full * CROSS.clicks / 10) * 10))]])),
+    h('details', { class: 'fold' }, h('summary', null, K.rooms), small(K.roomCol, v.rooms.map(r => [K.room[r.room], n(r.posts), n(r.signups), n(r.accounts), n(r.weeks)]))),
+    h('details', { class: 'fold' }, h('summary', null, K.days), small(K.dayCol, v.days.map(d => [md(d.day), n(d.posts), n(d.signups), n(d.accounts), n(d.n), money(d, K)]))),
+    h('details', { class: 'fold' }, h('summary', null, K.posts), some.length ? small(K.postCol, some.map(post)) : h('p', { class: 'empty' }, K.postsNone),
+      idle.length ? h('details', null, h('summary', null, K.more.replace('{n}', String(idle.length))), small(K.postCol, idle.map(post))) : null));
+}
+
+/** Growth opens on it: the card first, the counts under it. Each loads by itself, so the card never waits. */
+async function growthTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void, nav: Nav): Promise<void> {
+  const card = h('div', { class: 'stack' }), rest = h('div', { class: 'stack' }); host.replaceChildren(card, rest);
+  await Promise.all([contentCard(api, card, onClosed), countsTab(api, rest, onClosed, nav)]);
+}
+
 /** The operator's goal for paying Facebook Pro members (Ledger 12/18). */
 const PRO_GOAL = 4000;
 type WhoCounts = Record<PeopleFilter, number>;
@@ -257,8 +285,8 @@ const heldFiles: { drop(): void }[] = [];   // at most three files wait in memor
  * The one way to keep a file. A computer downloads it. A phone opens its share sheet. The sheet opens only straight after a tap, so the file is
  * fetched once its card has been in view for a moment; if it is still on its way at the tap, the button says when it is ready.
  */
-function saveControl(api: ConsoleApi, a: { src: string; download: string; name: string; type: string; card: () => HTMLElement; say: (line: string) => void }): HTMLElement {
-  const R = C.reels, word = R.save[a.type]; if (!phone()) return h('a', { class: 'btn', href: a.download, download: a.name }, R.download);
+function saveControl(api: ConsoleApi, a: { src: string; download: string; name: string; type: string; card: () => HTMLElement; say: (line: string) => void; pressed?: () => void }): HTMLElement {
+  const R = C.reels, word = R.save[a.type]; if (!phone()) { const link = h('a', { class: 'btn', href: a.download, download: a.name }, R.download); link.addEventListener('click', () => a.pressed?.()); return link; }
   let file: File | null = null, coming: Promise<File> | null = null;
   const get = () => (coming ??= api.fileAt(a.src).then(b => { file = new File([b], a.name, { type: a.type }); heldFiles.push({ drop: () => { file = null; coming = null; } }); if (heldFiles.length > 3) heldFiles.shift()!.drop(); return file; }, e => { coming = null; throw e; }));
   const rest = () => { const done = savedFiles.has(a.src); b2.textContent = done ? R.saved : word; b2.classList.toggle('saved', done); };
@@ -267,7 +295,7 @@ function saveControl(api: ConsoleApi, a: { src: string; download: string; name: 
     try { await navigator.share({ files: [f] }); savedFiles.add(a.src); rest(); a.say(R.savedLine[a.type]); }
     catch (e) { rest(); if ((e as Error).name === 'NotAllowedError') b2.textContent = R.saveReady; else a.say(R.saveShut); }
   };
-  const b2 = button(word, () => { a.say(''); if (file) { void sheet(file); return; } b2.textContent = R.saving; get().then(sheet, () => { rest(); a.say(R.saveNot); }); });
+  const b2 = button(word, () => { a.say(''); a.pressed?.(); if (file) { void sheet(file); return; } b2.textContent = R.saving; get().then(sheet, () => { rest(); a.say(R.saveNot); }); });
   let wait: ReturnType<typeof setTimeout> | undefined;
   const seen = new IntersectionObserver(es => { clearTimeout(wait); if (es[es.length - 1].isIntersecting) wait = setTimeout(() => { void get().catch(() => undefined); }, 700); }, { threshold: 0.6 });
   queueMicrotask(() => seen.observe(a.card()));
@@ -280,7 +308,7 @@ function briefCard(api: ConsoleApi, b: Brief, day: string): HTMLElement {
     saveControl(api, { src: b.url, download: `${b.url}&download=hitmaster-${b.tier}-brief-${day}.png`, name: `hitmaster-${b.tier}-brief-${day}.png`, type: 'image/png', card: () => card, say: l => { said.textContent = l; } }), said);
   return card;
 }
-/** L1 rides the copy he already makes (Ledger 12/18 10:05 PM): today's All-Day Free caption, the first copy. The server holds today-only and once a person. */
+/** L1 rides the copy he already makes (Ledger 12/18 10:05 PM): today's All-Day Free reel, the first Copy, Save or Download. The server holds today-only and once a person. */
 const teaserDays = new Set<string>();
 async function teaser(api: ConsoleApi, r: Reel, say: (line: string) => void): Promise<void> {
   const R = C.reels, today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
@@ -294,9 +322,9 @@ async function teaser(api: ConsoleApi, r: Reel, say: (line: string) => void): Pr
 const whole = (iso: string): string => todayStamp(iso).replace(/\s([AP]M)/, '\u00a0$1');
 const reelRoom = (kind: string): 'pro' | 'free' | 'public' => (kind.endsWith('_pro') ? 'pro' : kind.endsWith('_public') ? 'public' : 'free');
 function reelCard(api: ConsoleApi, r: Reel, tally: () => void): HTMLElement {
-  const R = C.reels, said = h('p', { class: 'said', role: 'status' }), state = h('p', { class: 'state' }), act = h('div', { class: 'act' });
+  const R = C.reels, said = h('p', { class: 'said', role: 'status' }), mailed = h('p', { class: 'said mailed', role: 'status' }), mailSaid = (l: string) => { mailed.textContent = l; }, state = h('p', { class: 'state' }), act = h('div', { class: 'act' });
   const at = whole;
-  const copy = (label: string, text: string) => { const b = button(label, () => { void navigator.clipboard.writeText(text).then(() => { b.textContent = R.copied; setTimeout(() => { b.textContent = label; }, 2000); void teaser(api, r, l => { said.textContent = l; }); }, () => { said.textContent = R.copyFailed; }); }); return b; };
+  const copy = (label: string, text: string) => { const b = button(label, () => { void navigator.clipboard.writeText(text).then(() => { b.textContent = R.copied; setTimeout(() => { b.textContent = label; }, 2000); void teaser(api, r, mailSaid); }, () => { said.textContent = R.copyFailed; }); }); return b; };
   const paint = () => {
     state.textContent = r.status === 'archived' ? (r.posted_at ? R.oldPosted.replace('{at}', at(r.posted_at)) : R.old) : r.posted_at ? R.posted.replace('{at}', at(r.posted_at)) : R.ready;
     state.className = 'state' + (r.posted_at ? ' done' : '');
@@ -314,8 +342,8 @@ function reelCard(api: ConsoleApi, r: Reel, tally: () => void): HTMLElement {
   paint();
   const card: HTMLElement = h('article', { class: 'reel', 'data-kind': r.kind }, film, h('div', { class: 'reel-side' },
     h('h3', null, name), h('p', { class: 'fine' }, `${when(r.date + 'T12:00:00Z')}${r.seconds ? ` · ${Math.round(r.seconds)} s` : ''}`), state,
-    src && saveControl(api, { src, download: api.reelFile(r.video!, file!), name: file!, type: 'video/mp4', card: () => card, say: l => { said.textContent = l; } }),
-    copy(r.caption_pro !== null ? R.copyFree : R.copy, r.caption), r.caption_pro !== null && copy(R.copyPro, r.caption_pro), act, said), r.kind === 'allday_free' && r.status !== 'archived' && h('p', { class: 'fine wide' }, R.teaserHelp),
+    src && saveControl(api, { src, download: api.reelFile(r.video!, file!), name: file!, type: 'video/mp4', card: () => card, say: l => { said.textContent = l; }, pressed: () => { void teaser(api, r, mailSaid); } }),
+    copy(r.caption_pro !== null ? R.copyFree : R.copy, r.caption), r.caption_pro !== null && copy(R.copyPro, r.caption_pro), act, said, mailed), r.kind === 'allday_free' && r.status !== 'archived' && h('p', { class: 'fine wide' }, R.teaserHelp),
     h('details', null, h('summary', null, R.words), h('p', { class: 'msg-body' }, r.caption), r.caption_pro !== null && h('p', { class: 'msg-body' }, R.group.pro + ':\n' + r.caption_pro)));
   return card;
 }
@@ -922,7 +950,7 @@ async function proWeekCard(api: ConsoleApi, again: () => void): Promise<HTMLElem
     h('p', { class: 'fine' }, W.reads), change, slot);
 }
 
-const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void, nav: Nav, arg?: NavArg) => Promise<void>> = { today: todayTab, requests: requestsTab, import: importTab, switches: switchesTab, pro: proTab, members: membersTab, counts: countsTab, visits: visitsTab, reels: reelsTab, roster: rosterTab, list: listTab, log: (a, b, c) => logTab(a, b, c), payments: paymentsTab, howto: howtoTab };
+const TABS: Record<string, (api: ConsoleApi, host: HTMLElement, onClosed: () => void, nav: Nav, arg?: NavArg) => Promise<void>> = { today: todayTab, requests: requestsTab, import: importTab, switches: switchesTab, pro: proTab, members: membersTab, counts: growthTab, visits: visitsTab, reels: reelsTab, roster: rosterTab, list: listTab, log: (a, b, c) => logTab(a, b, c), payments: paymentsTab, howto: howtoTab };
 /** CONSOLE-3: the five places. Line pictures drawn here: the page may load no picture file but its own mark. */
 const ICON: Record<Area, string> = {
   today: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',

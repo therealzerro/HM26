@@ -16,7 +16,7 @@
  */
 export const LIST_PRIVACY = {
   why: 'For one purpose: to send you the board by email. We do not sell the list.',
-  delivery: 'Our email is delivered by Brevo, which handles your address to deliver it. Our email service records whether an email is opened and which links are tapped. When you open a link in an email, we note the day.',
+  delivery: 'Our email is delivered by Brevo, which handles your address to deliver it. Our email service records whether an email is opened and which links are tapped. When you open a link in an email, we note the day and the network address it came from.',
   remove: 'Every email carries an Unsubscribe link. You can also write to {email} from the address you gave and we delete it.',
 } as const;
 

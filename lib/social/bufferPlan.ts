@@ -13,7 +13,7 @@ import { lintCaption, type LintViolation } from './brandLint';
 import { PRO_PRICE_DISPLAY, SOCIAL_PRO_URL } from '../../constants/proOffer';
 import { FB_SITE_LINK_LIVE, JOIN_HOST } from '../../constants/searchSite';
 import { loginDoorLine } from './loginDoor';
-import { WEB_APP_CAPTION, stripWebApp, webAppBlock, promptOffset } from './webAppCaption';
+import { WEB_APP_CAPTION, blockLink, stripWebApp, webAppBlock, promptOffset } from './webAppCaption';
 import { withCommentPrompt } from './commentPrompts';
 
 // ── Buffer free-plan facts (Section B; Buffer's pricing + support pages, 12/12) ──
@@ -179,11 +179,12 @@ export function lintYoutubeDescription(text: string, freeGroupUrl: string, webAp
 }
 
 /** No link anywhere (not clickable on Instagram), the bio line present, ≤2,200, Page rules. */
+const OUR_LINK = new RegExp(`${WEB_APP_CAPTION.link.replace('.', '\\.')}(?:\\/[a-z]{2,3}\\d{4})?(?![\\w/?#-])`, 'g');
 /** With the web app switch on: the site's bare address may stand as plain text, and the bio line is gone. */
 export function lintInstagramCaption(text: string, webApp = false): FieldLint {
   const problems: string[] = [];
   if (text.length > BUFFER_FACTS.igCaptionMax) problems.push(`caption is ${text.length} characters (limit ${BUFFER_FACTS.igCaptionMax})`);
-  if (URL_RE.test(webApp ? text.split(WEB_APP_CAPTION.link).join('') : text)) problems.push('caption carries a link (not clickable on Instagram)');
+  if (URL_RE.test(webApp ? text.replace(OUR_LINK, '') : text)) problems.push('caption carries a link (not clickable on Instagram)');
   if (webApp ? /link in bio/i.test(text) : false) problems.push('"link in bio" is not used');
   if (!webApp && !text.includes(IG_LINK_LINE)) problems.push('caption is missing the "link in bio" line');
   problems.push(...fromViolations(lintCaption(text, 2, { webApp }).violations));
@@ -243,15 +244,15 @@ export function buildBufferTexts(r: BufferReel, cfg: BufferCfg, postDay: string,
   // Line 1 (R18): the free group link; the Subscribe link on a released Pro-room cut.
   const line1 = isPro ? `Subscribe: ${proUrl}` : `Free board every morning: ${free}`;
   // FB-PLAN-1: every Page post ends with the day's one comment prompt.
-  const fbCaption = withCommentPrompt([...(webOpen && !isPro ? [] : [line1, '']), body, '', ...(webOpen && !isPro ? [webAppBlock({ proRoom: false, proWeek: cfg.proWeekOpen === true }), ''] : []), HASHTAGS].join('\n'), postDay, promptOffset(r.kind));
+  const fbCaption = withCommentPrompt([...(webOpen && !isPro ? [] : [line1, '']), body, '', ...(webOpen && !isPro ? [webAppBlock({ proRoom: false, proWeek: cfg.proWeekOpen === true, post: { kind: r.kind, day: postDay, room: 'public_page' } }), ''] : []), HASHTAGS].join('\n'), postDay, promptOffset(r.kind));
   // CAPTION-FIX-1 (Ledger 12/17 11:25 AM): Instagram and YouTube keep the web app line. The address is plain text; "link in bio" is not used.
   const onWeb = webOpen && !isPro;
-  const igCaption = (onWeb ? [body, '', webAppBlock({ proRoom: false, proWeek: cfg.proWeekOpen === true }), '', HASHTAGS] : [IG_LINK_LINE, '', body, '', HASHTAGS]).join('\n');
+  const igCaption = (onWeb ? [body, '', webAppBlock({ proRoom: false, proWeek: cfg.proWeekOpen === true, post: { kind: r.kind, day: postDay, room: 'instagram' } }), '', HASHTAGS] : [IG_LINK_LINE, '', body, '', HASHTAGS]).join('\n');
 
   const yt = YOUTUBE_KINDS.has(r.kind);
   const ytTitle = yt ? youtubeTitle(r.kind, postDay) : null;
   // YouTube stays tier 1: the web app line and the address, no Pro week line.
-  const ytDescription = yt ? [body, '', ...(onWeb ? [WEB_APP_CAPTION.open, WEB_APP_CAPTION.link] : [`Free board every morning: ${free}`]), '', `#Shorts ${HASHTAGS}`].join('\n') : null;
+  const ytDescription = yt ? [body, '', ...(onWeb ? [WEB_APP_CAPTION.open, blockLink(false, { kind: r.kind, day: postDay, room: 'youtube' })] : [`Free board every morning: ${free}`]), '', `#Shorts ${HASHTAGS}`].join('\n') : null;
 
   const proComment = `Pro reads every board first — ${price} 👇 ${proUrl}`;
   const firstComment = webOpen && !isPro ? [loginDoorLine('fb_page', true, cfg.proWeekOpen === true), ...(isVerify ? [proComment] : [])].join('\n')

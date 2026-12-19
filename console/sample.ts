@@ -189,6 +189,16 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     },
     listFind: async (email: string) => (/@/.test(email) ? { found: true as const, id: 41, email: email.trim().toLowerCase(), joined: '2026-11-19T12:00:00Z', unsubscribed_at: null, source_page: 'join', source_tag: null } : { found: false as const }),
     supportList: async () => messages.map(m => ({ ...m })),
+    // CONTENT-LEDGER-1 C, sample: invented counts.
+    content: async (to: string | null) => {
+      const end = to ?? iso(0, now).slice(0, 10), day = (n: number) => new Date(Date.parse(end + 'T12:00:00Z') - n * 86400e3).toISOString().slice(0, 10), code = (c: string, n: number) => c + day(n).slice(5).replace('-', '');
+      const kinds = ['verify', 'allday_pro', 'midday_pro', 'evening_pro', 'allday_free', 'midday_free', 'evening_free', 'allday_public', 'verify_public'];
+      const t = (n: number, tag: string, signups: number, accounts: number, weeks: number) => ({ day: day(n), tag, signups, accounts, weeks });
+      return { from: day(13), to: end, roster_at: iso(-1, now),
+        posts: Array.from({ length: 14 }, (_, n) => kinds.slice(0, n % 3 ? 9 : 8).map((kind, i) => ({ kind, day: day(n), posted_at: i < 6 ? day(n) + 'T13:0' + i + ':00Z' : null, target: null }))).flat(),
+        tags: [t(0, code('af', 0), 4, 3, 1), t(1, code('af', 1), 3, 2, 1), t(1, code('vf', 1), 2, 1, 0), t(2, code('rx', 2), 5, 2, 1), t(2, code('afw', 2), 1, 1, 0), t(3, code('awy', 3), 1, 0, 0), t(3, code('ap', 4), 0, 2, 0), t(4, 'record', 2, 1, 0), t(0, 'invite', 0, 1, 1), t(5, '', 3, 2, 1), t(9, '', 6, 4, 1), t(10, code('af', 10), 1, 1, 0)],
+        paying: [{ day: day(0), n: 2, usd: 0, unknown: 2 }, { day: day(3), n: 1, usd: 4.99, unknown: 0 }, { day: day(8), n: 1, usd: 4.99, unknown: 0 }] };
+    },
     reels: async (d: string | null) => ({ day: d ?? iso(0, now).slice(0, 10), days: [0, 1, 2].map(n => iso(-n, now).slice(0, 10)), pdf: null, briefs: d && d !== iso(0, now).slice(0, 10) ? [] : (['pro', 'free'] as const).map(tier => ({ tier, made_at: iso(-0.1, now), url: BRIEF_PIC })), reels: d && d !== iso(0, now).slice(0, 10) ? [] : reels }),
     reelPosted: async (rid: string, on: boolean) => { const r = reels.find(x => x.id === rid); if (!r || (r.status === 'posted') === on) throw new Refused('That reel has changed since this page was read. Nothing was changed.', 422);
       Object.assign(r, { status: on ? 'posted' : 'ready', posted_at: on ? new Date().toISOString() : null, target: on ? 'sample' : null }); return { status: r.status, posted_at: r.posted_at, target: r.target }; },

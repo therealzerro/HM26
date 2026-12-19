@@ -35,6 +35,9 @@ var REEL_OPEN_LINE = `WEB APP OPEN · ${SEARCH_SITE_HOST.toUpperCase()}`;
 var MEMBER_APP_HOST = `app.${SEARCH_SITE_HOST}`;
 var DOT = "(?:\\.|\\(dot\\)|\\[dot\\]|\\bdot\\b)";
 var ANY_HOST_RE = new RegExp(`((?:[a-z0-9-]+\\s*${DOT}\\s*)*)hitmasterzk\\s*${DOT}\\s*com`, "gi");
+var CODE = "(?:\\/[amevsr][fpwx][wiy]?\\d{4})?";
+var SITE_HOME_RE = new RegExp(`(^|[\\s(])(?:https?:\\/\\/)?(?:www\\.)?hitmasterzk\\.com${CODE}\\/?(?![\\w.-]|\\/?[A-Za-z0-9?#])`, "gim");
+var APP_HOME_RE = new RegExp(`(^|[\\s(])(?:https?:\\/\\/)?app\\.hitmasterzk\\.com${CODE}\\/?(?![\\w.-]|\\/?[A-Za-z0-9?#])`, "gim");
 var WELCOME_URL = `${SEARCH_SITE_ORIGIN}/?welcome`;
 var MEMBER_HELP_EMAIL = `zerro@${SEARCH_SITE_HOST}`;
 
@@ -81,6 +84,8 @@ var PRO_LADDER_LINES = [
   `Your tracked numbers: up to ${LADDER.trackedPro}, in any state or every state, with an alert here when one is drawn`,
   "Search: any number, every state, the full history",
   "All three boards at 8:30 AM Eastern, and the Triple Board Signal",
+  "Every board graded: Midday, Evening and All-Day, the full history",
+  // Ledger 12/18 9:22 PM
   "Pattern Explorer, the Budget Planner, and how to play in every state"
 ];
 var FREE_LADDER_LINES = [

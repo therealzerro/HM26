@@ -21,6 +21,7 @@ import { FREE_GROUP_URL } from '../constants/social';
 import { STREAMS } from '../site/streams';
 import { CONSENTS } from '../supabase/functions/_shared/webLead';
 import { listUnsubscribeHeaders } from '../supabase/functions/_shared/leadLink';
+import { GIFT_DAYS, GIFT_TOKEN, giftLink } from '../supabase/functions/_shared/giftLink';
 
 export { DAILY_SWITCH, MAIL1_ON, LIST_DAY_CAP };
 export const LIST_SENDER = `board@${LIST_MAIL_HOST}`;
@@ -49,6 +50,20 @@ export function composePress(id: MailId, p: { name: string | null; week: boolean
     today: tiles?.allday ? { numbers: tiles.allday.map(x => x.n), graded: false } : undefined, scores: { ...tilesOf(id === 'R2' ? { allday: tiles?.allday } : null), cover: id === 'R1' ? tiles?.cover ?? undefined : undefined } };
   let mail: Mail;
   try { mail = buildMail(id, ctx); } catch (e) { return { refusal: (e as Error).message.replace(/^MAIL-1 \w+: /, '') }; }
+  const no = footRefusal(mail, links, postalAddress);
+  return no ? { refusal: no } : { mail };
+}
+
+/**
+ * GIFT-PRO-1, email G1: one gift link to the one address it was made for. The link carries the token after its #, so no server on the way is sent it,
+ * and it stands on the button only: never in the subject, the preview line or the foot. Without the tiles the email goes out all the same.
+ */
+export function composeGift(days: number, token: string, day: string, links: Links, postalAddress: string, tiles: Tiles | null = null): { mail: Mail } | { refusal: string } {
+  if (!(GIFT_DAYS as readonly number[]).includes(days) || !GIFT_TOKEN.test(token)) return { refusal: 'not a gift link' };
+  const base = ctxFor(testPerson('', 'G1'), { today: day }, links, postalAddress);
+  let mail: Mail;
+  try { mail = buildMail('G1', { ...base, today: undefined, giftDays: days, scores: { cover: tiles?.cover ?? undefined }, urls: { ...base.urls, gift: giftLink(APP, token) } }); } catch (e) { return { refusal: (e as Error).message.replace(/^MAIL-1 \w+: /, '') }; }
+  if (`${mail.subject}\n${mail.preheader}\n${mail.text.slice(0, 200)}`.includes(token)) return { refusal: 'the link is too near the preview line' };
   const no = footRefusal(mail, links, postalAddress);
   return no ? { refusal: no } : { mail };
 }
@@ -125,7 +140,7 @@ export interface Links { unsubscribe: string; settings: string; go: (door: Door)
 const APP = `https://app.${SEARCH_SITE_HOST}`;
 export const DOORS: Record<Door, string> = {
   signIn: `${APP}/sign-in`, app: `${APP}/home`, proSheet: `${APP}/paywall`, record: `https://${SEARCH_SITE_HOST}/record/`,
-  freeGroup: FREE_GROUP_URL, proFacebook: SOCIAL_PRO_URL, track: `${APP}/numbers`, states: `${APP}/home`, search: `${APP}/check`,
+  freeGroup: FREE_GROUP_URL, proFacebook: SOCIAL_PRO_URL, track: `${APP}/numbers`, states: `${APP}/home`, search: `${APP}/check`, gift: `${APP}/gift`,
 };
 export const ANCHOR = `https://${SEARCH_SITE_HOST}/anchor.jpg`;
 

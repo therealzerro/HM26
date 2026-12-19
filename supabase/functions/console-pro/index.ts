@@ -32,6 +32,7 @@
  */
 import { emailTooOld, freshCodeAt, readClaims, secondFactorRefusal, type TokenClaims } from '../_shared/consoleGate.ts';
 import { PASS_CATALOG } from '../_shared/passCatalog.ts';
+import { GIFT_DAYS, giftHash, giftLink, giftToken } from '../_shared/giftLink.ts';
 import { ADJUST, PAYMENTS_LIVE, testProvider } from '../_shared/payments.ts';
 import { PAYING_DAYS, payingDays, type Joined } from '../_shared/proPrice.ts';
 import { urlRefusal, wordsRefusal } from '../_shared/wherePlay.ts';
@@ -129,7 +130,7 @@ async function switches(operator: string, b: Record<string, unknown>, json: (s: 
     r.code === 'PGRST202' ? json(200, null) : r.code === '42501' ? json(403, { error: 'closed' }) : r.code === 'P0001' ? json(422, { error: r.message }) : json(500, { error: 'try again' });
   const got = await rpc('console_switches', { p_operator: operator });   // the operator check
   if (!got.ok) return refused(got);
-  const db = got.data as { rows: { key: SwitchKey; on: boolean; changed_at: string | null; changed_by: string | null }[]; links_today: number | null; mail_tested?: Partial<Record<'L1' | 'F1' | 'R1' | 'R2', boolean>> };
+  const db = got.data as { rows: { key: SwitchKey; on: boolean; changed_at: string | null; changed_by: string | null }[]; links_today: number | null; mail_tested?: Partial<Record<'L1' | 'F1' | 'R1' | 'R2' | 'G1', boolean>> };
   const facts = { linksToday: db.links_today, linkArrived: b.link_arrived === true, catalogSize: PASS_CATALOG.length, importProofDays: Math.max(IMPORT_PROOF_DAYS, await provenDays(operator)), listMailOn: db.rows.some(r => r.key === 'list_mail' && r.on), mailTested: db.mail_tested };
   const code: Partial<Record<SwitchKey, boolean>> = { payments: PAYMENTS_LIVE };
   if (b.action === 'switch_set') {
@@ -233,6 +234,16 @@ async function memberAct(operator: string, b: Record<string, unknown>, claims: T
   return json(200, r.data);
 }
 
+/** GIFT-PRO-1. Never logs the link, the address or the note. */
+async function giftMake(operator: string, b: Record<string, unknown>, json: (s: number, p: unknown) => Response): Promise<Response> {
+  if (typeof b.days !== 'number' || !(GIFT_DAYS as readonly number[]).includes(b.days) || typeof b.email !== 'string' || b.email.length > 254 || typeof b.note !== 'string') return json(400, { error: 'bad request' });
+  const token = giftToken();
+  const r = await rpc('console_gift_make', { p_operator: operator, p_hash: await giftHash(token), p_days: b.days, p_email: b.email, p_note: b.note });
+  if (!r.ok) return r.code === 'PGRST202' ? json(422, { error: 'Gift Pro is not here yet. Its migration is not applied.' }) : r.code === '42501' ? json(403, { error: 'closed' }) : r.code === 'P0001' ? json(422, { error: r.message }) : json(500, { error: 'try again' });
+  console.log(`[console-pro] ${operator}: gift_make`);
+  return json(200, { ...(r.data as object), link: giftLink(APP_ADDRESS, token) });
+}
+
 type ImportRow = ResultRow & { game: string };
 const isRow = (x: unknown): x is ImportRow => !!x && typeof x === 'object' && ['jurisdiction', 'game', 'date_et', 'session', 'result_digits'].every(k => typeof (x as Record<string, unknown>)[k] === 'string');
 
@@ -330,6 +341,10 @@ const FUNCTIONS: Record<string, (b: Record<string, unknown>) => Make | Promise<M
   content: b => ((b.to === null || (typeof b.to === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.to))) && Number.isInteger(b.days) ? ['console_content', { p_to: b.to, p_days: PAYING_DAYS }] : null),   // CONTENT-LEDGER-1 C: counts only
   plays: () => ['console_plays', {}],   // WEB-2 section 4: plays logged and matched per day; no member detail
   invites: () => ['console_invites', {}],   // CTA-2 item 9: counts only
+  // GIFT-PRO-1: every gift, cancel a waiting link, end a claimed one early.
+  gifts: () => ['console_gifts', {}],
+  gift_cancel: b => (typeof b.gift === 'string' && /^[0-9a-f-]{36}$/.test(b.gift) ? ['console_gift_cancel', { p_gift: b.gift }] : null),
+  gift_end: b => (typeof b.gift === 'string' && /^[0-9a-f-]{36}$/.test(b.gift) ? ['console_gift_end', { p_gift: b.gift }] : null),
   where_play: () => ['console_where_to_play', {}],
   where_play_set: wherePlaySet,
 };
@@ -391,6 +406,9 @@ Deno.serve(async (req: Request) => {
   // CONSOLE-2 part A: these four also ask the sign-in or the storage service.
   if (body?.action === 'member_link' || body?.action === 'member_email' || body?.action === 'member_erase' || body?.action === 'unfinished_erase') return await memberAct(user.id, body, claims, json);
 
+  // GIFT-PRO-1: the token is made here, its hash is stored, and the link is in this one answer and nowhere else.
+  if (body?.action === 'gift_make') return await giftMake(user.id, body, json);
+
   if (body?.action === 'reel_run_start') return await startReels(user.id, json);
 
   const make = body && typeof body.action === 'string' && Object.hasOwn(FUNCTIONS, body.action) ? FUNCTIONS[body.action] : undefined;
@@ -408,7 +426,7 @@ Deno.serve(async (req: Request) => {
   if (!res.ok) {
     const said = (() => { try { return JSON.parse(text) as { code?: string; message?: string }; } catch { return {}; } })();
     // The funnel and the link count are later migrations: until each is applied the MEMBERS tab still opens, and says it is not counted yet.
-    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'content' || body!.action === 'reels' || body!.action === 'reel_run' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week' || body!.action === 'today_more' || body!.action === 'import_more' || body!.action === 'import_preview_log')) return json(200, null);
+    if (said.code === 'PGRST202' && (body!.action === 'funnel' || body!.action === 'gifts' || body!.action === 'links' || body!.action === 'boards' || body!.action === 'roster' || body!.action === 'where_play' || body!.action === 'plays' || body!.action === 'content' || body!.action === 'reels' || body!.action === 'reel_run' || body!.action === 'invites' || body!.action === 'today' || body!.action === 'import_stored' || body!.action === 'result_find' || body!.action === 'member_page' || body!.action === 'list_find' || body!.action === 'people' || body!.action === 'pro_week' || body!.action === 'today_more' || body!.action === 'import_more' || body!.action === 'import_preview_log')) return json(200, null);
     if (said.code === '42501') { console.warn(`[console-pro] ${user.id}: not an operator (${body!.action})`); return json(403, { error: 'closed' }); }
     console.error(`[console-pro] ${user.id}: ${body!.action} refused (${res.status})`);
     // P0001 = a rule the function states in plain words ("A reason is required."): safe to show the operator.

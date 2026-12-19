@@ -10,6 +10,8 @@
 //   {action:'status'}            counts, which kinds are on, whether the stored names are present. Never a value.
 //   {action:'press_test'|'press_send'|'press_reset', kind:'R1'|'R2', expect:<for press_send: the number the operator confirmed>}   ROSTER-MAIL-1. Never on a trigger:
 //                                the operator's console session only, the list mail switch on, a test of it in the last 7 days, and never more than `expect`.
+//   {action:'gift_test'} and {action:'gift_send', gift, token, email}   GIFT-PRO-1, email G1. The operator's console session only, both switches on, one gift link to the
+//                                one address it was made for. The database holds only hashes, so the console hands over the link it has just made; nothing of it is logged.
 //   {action:'test', kind:'L1'|'F1'}   one email to the SIGNED-IN OPERATOR'S OWN address. No other address can be named: none is read from the call.
 //
 // WHO MAY CALL: the operator's console session (email link + authenticator code, checked as console-pro checks it), or the app's
@@ -20,9 +22,10 @@
 //   (signs each person's links), ADMIN_OPS_KEY. No value is ever logged or answered. No address is ever logged or answered.
 
 import { emailTooOld, readClaims, secondFactorRefusal } from '../_shared/consoleGate.ts';
+import { GIFT_TEST_TOKEN, GIFT_TOKEN, giftHash } from '../_shared/giftLink.ts';
 import { goLink, leadLink, leadToken, rosterToken, settingsLink, MIN_SECRET, TEST_TOKEN } from '../_shared/leadLink.ts';
 // Bundled from lib/listMail.ts (npm run build:list-mail): the email builders, the trigger plan and every gate, as tested.
-import { compose, composePress, keyReminder, PRESS_MAILS, planDaily, sendBody, testPerson, DAILY_SWITCH, LIST_KEY_EXPIRES, LIST_SENDER, TEST_KINDS, TRIGGERS } from '../_shared/listMail.gen.js';
+import { compose, composeGift, composePress, keyReminder, PRESS_MAILS, planDaily, sendBody, testPerson, DAILY_SWITCH, LIST_KEY_EXPIRES, LIST_SENDER, TEST_KINDS, TRIGGERS } from '../_shared/listMail.gen.js';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
@@ -76,6 +79,26 @@ const linksFor = async (lead: number | null) => {
   const token = lead === null ? TEST_TOKEN : await leadToken(lead, LINK_SECRET);
   return { unsubscribe: leadLink(LINK_BASE, token), settings: settingsLink(LINK_BASE, token), go: (door: string) => goLink(LINK_BASE, token, door) };
 };
+
+/** GIFT-PRO-1: email G1. Every rule is in gift_mail_claim, under the lock of all list mail. Never the token or the address in a log or an answer. */
+const GIFT_NO: Record<string, string> = { off: 'The email is off. Turn it on in Settings, Switches. Nothing was sent.', gone: 'This link is not waiting any more, or it is for another address. Nothing was sent.', sent: 'This link was already sent.', stopped: 'This address asked for no email. Copy the link and send it yourself.',
+  cap: 'The day\'s 200 emails are used. Nothing was sent.', two: 'This address already has two emails from us today. Nothing was sent.' };
+async function giftMail(operator: string, b: Record<string, unknown>, day: string, json: (s: number, p: unknown) => Response): Promise<Response> {
+  const self = await rpc<string>('console_list_mail_self', { p_operator: operator });   // refuses anyone but the operator
+  if (!self.ok || !self.data) return json(403, { error: 'not the operator' });
+  const test = b.action === 'gift_test', token = test ? GIFT_TEST_TOKEN : String(b.token ?? ''), to = test ? self.data : String(b.email ?? '').trim().toLowerCase();
+  if (!GIFT_TOKEN.test(token) || (!test && (typeof b.gift !== 'string' || !/^[0-9a-f-]{36}$/.test(b.gift) || to.length > 254))) return json(400, { error: 'bad request' });
+  const claim = test ? await rpc<string>('list_mail_claim', { p_lead: null, p_mail: 'G1', p_day: day, p_trigger: 'test' })
+    : await rpc<string>('gift_mail_claim', { p_operator: operator, p_gift: b.gift, p_token_hash: await giftHash(token), p_email: to, p_day: day });
+  const c = claim.ok ? String(claim.data) : 'try again';
+  if (!c.startsWith('ok:')) return json(200, { sent: false, why: GIFT_NO[c] ?? 'Try again. Nothing was sent.' });
+  const [, id, days] = c.split(':').map(Number), links = test ? await linksFor(null) : await rosterLinks(id);
+  const made = composeGift(test ? 30 : days, token, day, links, POSTAL, await tilesFor(day));
+  const out = 'refusal' in made ? { ok: false, id: 'not built' } : await send(sendBody(made.mail, to, links, POSTAL, test ? 'test' : 'press'));
+  await rpc('list_mail_done', { p_id: id, p_ok: out.ok, p_provider: out.id });
+  console.log(`[list-mail] ${test ? 'test ' : ''}G1: ${out.ok ? 'sent' : 'not sent (' + out.id + ')'}`);
+  return json(200, { sent: out.ok, why: out.ok ? '' : 'refusal' in made ? made.refusal : `the mail provider answered ${out.id}`, ...('mail' in made ? { subject: made.mail.subject } : {}) });
+}
 
 Deno.serve(async (req: Request) => {
   const headers = { ...cors(req.headers.get('origin')), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
@@ -135,6 +158,9 @@ Deno.serve(async (req: Request) => {
     console.log(`[list-mail] test ${body.kind}: ${out.ok ? 'sent' : 'not sent (' + out.id + ')'}`);   // never the address
     return json(200, { sent: out.ok, why: out.ok ? '' : `the mail provider answered ${out.id}`, subject: made.mail.subject });
   }
+
+  // ── GIFT-PRO-1 ──
+  if (body?.action === 'gift_test' || body?.action === 'gift_send') return operator ? giftMail(operator, body, day, json) : json(401, { error: 'sign in first' });   // the Admin key may not
 
   // ── ROSTER-MAIL-1 ──
   if (body?.action === 'press_test' || body?.action === 'press_send' || body?.action === 'press_reset') {

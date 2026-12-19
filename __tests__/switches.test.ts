@@ -14,7 +14,8 @@ const facts = { linksToday: 10, linkArrived: true, catalogSize: 0, importProofDa
 
 describe('switches: one list, one check', () => {
   it('the switches Ledger named, in order, the same in the table', () => {
-    expect(SWITCHES.map(s => s.key)).toEqual(['fb_site_link', 'join_link', 'payments', 'list_mail', 'mail_l1', 'mail_f1', 'import_write']);
+    expect(SWITCHES.map(s => s.key)).toEqual(['fb_site_link', 'join_link', 'payments', 'list_mail', 'mail_l1', 'mail_f1', 'mail_g1', 'import_write']);
+    expect(read('supabase/migrations/2026_12_19_gift_pro.sql')).toMatch(/CHECK \(key IN \([^)]*'mail_g1'/);
     expect(read('supabase/migrations/2026_12_18_mail_switches.sql')).toContain("CHECK (key IN ('fb_site_link', 'join_link', 'payments', 'list_mail', 'mail_l1', 'mail_f1', 'import_write'))");
     expect(MIG).toContain("CHECK (key IN ('fb_site_link', 'join_link', 'payments', 'list_mail', 'import_write'))");
     for (const s of SWITCHES) expect(s.does.length).toBeGreaterThan(10);

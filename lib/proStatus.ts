@@ -8,7 +8,7 @@
  * A Facebook entitlement has no end date (expires_at null) until a roster
  * import schedules one. No date is ever shown for Facebook.
  */
-export type ProSource = 'crypto' | 'facebook' | 'admin' | 'iap' | 'invite' | 'operator_preview'; // operator_preview: OPS-12, the operator's own account only
+export type ProSource = 'crypto' | 'facebook' | 'admin' | 'iap' | 'invite' | 'gift' | 'operator_preview'; // operator_preview: OPS-12, the operator's own account only
 export interface EntitlementRow { source: ProSource; starts_at: string; expires_at: string | null; status: 'active' | 'revoked' }
 export type ProStatus =
   | { kind: 'free' }

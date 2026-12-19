@@ -18,10 +18,10 @@ import { heatColor } from './theme/heat';
 import { scopeAccent } from './scopeAccent';
 
 export type MailGroup = 'L' | 'F' | 'B' | 'W' | 'P' | 'N' | 'R';
-export type MailId = 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7' | 'D1' | 'F1' | 'N1' | 'B1' | 'B2' | 'B3' | 'B4' | 'B5' | 'B6' | 'W1' | 'W3' | 'W5' | 'W7' | 'W8' | 'P1' | 'P2' | 'R1' | 'R2';
+export type MailId = 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7' | 'D1' | 'F1' | 'N1' | 'B1' | 'B2' | 'B3' | 'B4' | 'B5' | 'B6' | 'W1' | 'W3' | 'W5' | 'W7' | 'W8' | 'P1' | 'P2' | 'R1' | 'R2' | 'G1';
 /** PRO2 tools an email talks about. An email that needs one refuses to build until the caller says it is live. */
 export type MailFeature = 'tracking' | 'search_all' | 'my_states' | 'history_tools' | 'checklist';
-export type Door = 'signIn' | 'app' | 'proSheet' | 'record' | 'freeGroup' | 'proFacebook' | 'track' | 'states' | 'search';
+export type Door = 'signIn' | 'app' | 'proSheet' | 'record' | 'freeGroup' | 'proFacebook' | 'track' | 'states' | 'search' | 'gift';
 
 /** One stamped number of a graded board. */
 export interface Stamped { n: string; match: null | { state: string; draw: string; exact: boolean } }
@@ -62,6 +62,8 @@ export interface MailCtx {
   /** Pro week: its end, YYYY-MM-DD (Eastern), and the steps done of 5 (W1). */
   proWeekEnds?: string; stepsDone?: number;
   /** P2: one row per day of the member's week; their tracked numbers that were drawn; states followed. */
+  /** G1 (GIFT-PRO-1): how many days the gift is. */
+  giftDays?: number;
   /** R1: the first name on the roster, when it is one (lib/listMail.ts firstName). */
   firstName?: string | null;
   week?: WeekRow[]; theirDrawn?: string[]; statesFollowed?: string[];
@@ -206,6 +208,11 @@ export const MAIL1: readonly Def[] = [
       { k: 'button', note: "It arrives in a minute or two. Check Promotions or Spam if you don't see it." }, { k: 'teaser' },
       { k: 'p', t: '§PROWEEK Then start 7 days of Pro free: Midday and Evening before the draws, all 18 signals. No card. Ends by itself.' }],
     button: ['Send my sign-in link', 'signIn'] },
+  // G1 (GIFT-PRO-1): the operator's gift, sent only by his press, to the one address the link was made for. The link itself stands on the button and nowhere near the preview line.
+  { id: 'G1', group: 'R', subject: "You've been given {gift} days of HitMaster Pro", pre: 'Open it, sign in with this email address, and your Pro is on.',
+    blocks: [{ k: 'p', t: 'Open it and sign in with this email address. Your {gift} days are added then, and they end by themselves.' },
+      { k: 'button', note: 'This link works once and expires in 14 days.' }, { k: 'covered' }],
+    button: ['Open my Pro', 'gift'] },
 ];
 
 /** MAIL-2 (Ledger 12/17 9:50 PM): the last line of every list email's foot. */
@@ -287,10 +294,13 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
   if (d.group === 'W' && !c.proWeekEnds) throw new Error(`MAIL-1 ${id}: Pro week mail needs the member's end date`);
   if (/^\d{4}-\d\d-\d\d$/.test(c.date) === false) throw new Error(`MAIL-1 ${id}: bad date`);
 
+  if (id === 'G1' && !(c.giftDays && c.giftDays > 0)) throw new Error(`MAIL-1 ${id}: the number of days is required`);
+
   const hasState = !!c.state && c.state.trim().length > 0;
   const tok = (s: string) => s
     .replace(/\{state\}/g, hasState ? c.state!.trim() : '')
     .replace(/\{weekday\}/g, WEEKDAY(c.date)).replace(/\{date\}/g, MONDAY(c.date))
+    .replace(/\{gift\}/g, () => String(c.giftDays))
     .replace(/\{first\}/g, () => c.firstName || 'there').replace(/\{price\}/g, PRO_PRICE_DISPLAY).replace(/\{cents\}/g, String(CENTS))
     .replace(/\{tracked\}/g, String(c.tracked ?? 0)).replace(/\{paused\}/g, String(c.paused ?? 0))
     .replace(/\{endDate\}/g, c.proWeekEnds ? `${WEEKDAY(c.proWeekEnds)}, ${MONDAY(c.proWeekEnds)}` : '');

@@ -14,11 +14,12 @@ import { FB_SITE_LINK_LIVE, JOIN_HOST, JOIN_LINK_LIVE } from '../constants/searc
 import { parseSubscriberEmailExport } from '../lib/subscriberEmailParser';
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY, WHERE_PLAY_URL_MAX, WHERE_PLAY_WORDS_MAX } from '../constants/wherePlay';
 import { COPY as C } from './copy';
-import { Refused, type AdjustWhat, type ConsoleApi, type Count, type History, type ListMail, type PressKind, type Reel, type Brief, type LogRow, type OrderRow, type Overview, type ImportMore, type People, type PeopleFilter, type ProKind, type SupportMessage, type SwitchRow, type TodayMore } from './types';
+import { Refused, type Gift, type AdjustWhat, type ConsoleApi, type Count, type History, type ListMail, type PressKind, type Reel, type Brief, type LogRow, type OrderRow, type Overview, type ImportMore, type People, type PeopleFilter, type ProKind, type SupportMessage, type SwitchRow, type TodayMore } from './types';
 import { sampleApi } from './sample';
 import { faultWords, lastFaults, todayLines, todayStamp, todaySummary } from './today';
 import { likelyTypo } from './typo';
 import { SLOW_MAIL_MARK, slowMail } from '../constants/slowMail';
+import { GIFT_DAYS } from '../supabase/functions/_shared/giftLink';
 import { TYPE_ON, TYPE_OPEN } from '../supabase/functions/_shared/switches';
 import { MAIL_NAMES, type MailName } from '../supabase/functions/_shared/switches';
 import { correctionTouches, previewImport } from '../lib/importPreview';
@@ -136,7 +137,59 @@ async function load<T>(get: () => Promise<T>, host: HTMLElement, onClosed: () =>
 
 /** CONSOLE-3: Members is the list and a member's page, and nothing else: it opens at once, with no count to wait for. */
 async function membersTab(api: ConsoleApi, host: HTMLElement, _onClosed: () => void, nav: Nav, arg?: NavArg): Promise<void> {
-  host.replaceChildren(peoplePart(api, nav, arg));
+  host.replaceChildren(giftPart(api, nav), peoplePart(api, nav, arg));
+}
+
+/** GIFT-PRO-1: make a link, see every gift, cancel or end one. Folded: the list of members stays the first thing on the page. The link is on the page until it is left, and nowhere else. */
+function giftPart(api: ConsoleApi, nav: Nav): HTMLElement {
+  const G = C.gift, body = h('div', null, h('p', { class: 'fine' }, C.loading)), fold = h('details', { class: 'fold gift' }, h('summary', null, h('b', null, G.title), h('span', { class: 'fine' }, G.fold)), body);
+  const why = (e: unknown) => (e instanceof Refused ? e.message : C.failed);
+  const listBox = h('div', null), said = h('p', { class: 'said', role: 'status' });
+  const draw = (all: Gift[], every = false): void => {
+    const slot = h('div', { class: 'slot' });
+    const ask = (title: string, go: string, done: string, run: () => Promise<unknown>) => { slot.replaceChildren(confirmBox({ title, go, danger: true, run: async () => { await run(); return done; } }, () => slot.replaceChildren(), line => { said.textContent = line; void list(every); })); slot.scrollIntoView({ block: 'nearest' }); };
+    const line = (t: string, ...kids: Kid[]) => h('span', { class: 'fine' }, t, ...kids);
+    const state = (g: Gift): HTMLElement => {
+      const who = g.account ? button(g.email ?? g.account, () => nav.go('members', { member: g.account! }), 'link') : G.deleted, [a, b] = G.state.claimed.replace('{date}', g.claimed_at ? when(g.claimed_at) : '').split('{account}');
+      return h('span', { class: 'gift-state' }, g.state === 'claimed' ? h('b', null, a, who, b) : h('b', null, G.state[g.state]),
+        g.state === 'waiting' && line(G.until.replace('{date}', when(g.expires_at))), g.state === 'waiting' && g.one_address && line(G.oneAddress + (g.mailed_at ? '. ' + G.mailed.replace('{date}', when(g.mailed_at)) : '')),
+        g.days_left && line(G.left[g.days_left].replace('{date}', g.ends ? when(g.ends) : '')));
+    };
+    const rows = every ? all : all.slice(0, 20);
+    listBox.replaceChildren(h('h3', null, G.list), table([G.col.days, G.col.note, G.col.made, G.col.state, ''], rows.map(g => [G.day.replace('{n}', String(g.days)), g.note ?? '', when(g.made_at), state(g),
+      g.state === 'waiting' ? button(G.cancel, () => ask(G.cancelAsk, G.cancel, G.cancelDone, () => api.giftCancel(g.id))) : g.days_left === 'on' || g.days_left === 'held' ? button(G.end, () => ask(G.endAsk, G.end, G.endDone, () => api.giftEnd(g.id)), 'danger') : '']), G.none),
+      ...(all.length > rows.length ? [button(G.all.replace('{n}', String(all.length)), () => draw(all, true))] : []), slot);
+  };
+  const list = async (every = false): Promise<boolean> => {
+    try { const all = await api.gifts(); if (!all) { body.replaceChildren(h('p', { class: 'fine' }, G.off)); return false; } draw(all, every); } catch (e) { listBox.replaceChildren(h('p', { class: 'said', role: 'alert' }, why(e))); }
+    return true;
+  };
+  const make = (): HTMLElement => {
+    let days = 0;
+    const email = field(G.email, { type: 'email', autocomplete: 'off' }), note = field(G.note, { type: 'text', maxlength: '200', autocomplete: 'off' }), out = h('div', { role: 'status' });
+    const picks = GIFT_DAYS.map(n => { const b = button(G.day.replace('{n}', String(n)), () => { days = n; picks.forEach(x => x.setAttribute('aria-pressed', String(x === b))); }); b.setAttribute('aria-pressed', 'false'); return b; });
+    const go = h('button', { type: 'submit', class: 'primary' }, G.make);
+    const f = h('form', { class: 'find' }, email.el, note.el, go);
+    f.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      if (!days) { out.replaceChildren(h('p', { class: 'said' }, G.needDays)); return; }
+      const to = email.i.value.trim().toLowerCase(); go.disabled = true; out.replaceChildren(h('p', { class: 'said' }, G.making));
+      try {
+        const m = await api.giftMake(days, to, note.i.value), line = h('p', { class: 'said' });
+        const send = to ? button(G.send, async () => { send!.disabled = true; line.textContent = G.sending; try { const r = await api.giftSend(m.id, m.link, to); line.textContent = r.sent ? G.sent.replace('{email}', to) : G.notSent.replace('{why}', r.why); if (r.sent) void list(); else send!.disabled = false; } catch (e) { line.textContent = why(e); send!.disabled = false; } }) : null;
+        out.replaceChildren(h('div', { class: 'gift-made' }, h('p', null, h('b', null, G.made.replace('{n}', String(m.days)).replace('{date}', when(m.expires_at)))), h('p', null, h('code', null, m.link)), h('p', { class: 'fine' }, to ? G.forOne.replace('{email}', to) : G.forAny), h('p', { class: 'fine' }, G.once),
+          h('div', { class: 'row' }, button(G.copy, () => { void navigator.clipboard.writeText(m.link).then(() => { line.textContent = G.copied; }, () => { line.textContent = G.copyFailed; }); }, 'primary'), send), to && h('p', { class: 'fine' }, G.switchNote), line));
+        email.i.value = note.i.value = ''; void list();
+      } catch (e) { out.replaceChildren(h('p', { class: 'said' }, why(e))); }
+      go.disabled = false;
+    });
+    const testSaid = h('p', { class: 'said', role: 'status' });
+    const test = button(G.test, async () => { test.disabled = true; testSaid.textContent = ''; try { const t = await api.giftTest(); testSaid.textContent = t.sent ? G.testSent.replace('{subject}', t.subject ?? '') : G.notSent.replace('{why}', t.why); } catch (e) { testSaid.textContent = why(e); } test.disabled = false; }, 'link');
+    return h('div', null, h('p', { class: 'fine' }, G.help), h('p', { class: 'gift-label' }, G.days), h('div', { class: 'row chips', role: 'group', 'aria-label': G.days }, ...picks), f, out, test, testSaid);
+  };
+  let opened = false;
+  fold.addEventListener('toggle', () => { if (!fold.open || opened) return; opened = true; body.replaceChildren(make(), said, listBox); void list(); });   // nothing is asked of the server until it is opened
+  return fold;
 }
 
 /** CONTENT-LEDGER-1 C: what the week's posts brought, readable in ten seconds: one small table first, the rest under it. Counts only; nothing to press. */

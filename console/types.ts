@@ -5,6 +5,10 @@ export interface Claim { id: string; created_at: string; email: string; account:
 export interface Roster { on_roster: number; signed_in: number; not_yet: number; claims_no_row: number; in_grace: number; uploaded_at: string | null; key: string | null; key_made_at: string | null; by_day: Count[] }
 /** The two emails sent only by the operator's press: R1 roster not in the app, R2 asked for a link and never signed in. */
 export type PressKind = 'R1' | 'R2';
+/** GIFT-PRO-1. One gift link. The link and the address it is for are not stored, so neither is here. `account` null on a claimed one = deleted since. */
+export interface Gift { id: string; days: number; note: string | null; made_at: string; expires_at: string; one_address: boolean; state: 'waiting' | 'claimed' | 'expired' | 'cancelled'; account: string | null; email: string | null; claimed_at: string | null;
+  starts: string | null; ends: string | null; days_left: 'on' | 'held' | 'over' | 'ended' | null; mailed_at: string | null }
+export interface GiftMade { id: string; days: number; expires_at: string; link: string }
 /** One stored reel. `video` null = its file is no longer in storage (a newer day replaced it). */
 export interface Reel { id: string; kind: string; date: string; seconds: number | null; status: 'ready' | 'posted' | 'archived'; posted_at: string | null; target: string | null; caption: string; caption_pro: string | null; video: string | null;
   /** ROUTES-1: one caption per place, when the reel is posted to more than one; the first is `caption`. Missing until its migration is applied. */ places?: PlaceCaption[] | null }
@@ -70,7 +74,7 @@ export interface ResultFound {
 }
 /** OPS-15 C: one switch as console-pro reports it. `in_code` = the value in code where the server can see it (null = it cannot). */
 export interface SwitchRow {
-  key: 'fb_site_link' | 'join_link' | 'payments' | 'list_mail' | 'mail_l1' | 'mail_f1' | 'import_write'; /** absent until console-pro is deployed with it */ name?: string; code: string; does: string; read: 'build' | 'run'; where: string; once?: string;
+  key: 'fb_site_link' | 'join_link' | 'payments' | 'list_mail' | 'mail_l1' | 'mail_f1' | 'mail_g1' | 'import_write'; /** absent until console-pro is deployed with it */ name?: string; code: string; does: string; read: 'build' | 'run'; where: string; once?: string;
   on: boolean; changed_at: string | null; changed_by: string | null; in_code: boolean | null; check: { what: string; ok: boolean; note: string }[];
 }
 /** OPS-15 B: the TODAY read. Publishes come from GitHub through console-pro; null when it could not read them. */
@@ -153,6 +157,13 @@ export interface ConsoleApi {
   freshCode(code: string): Promise<void>;
   memberErase(q: string, email: string, reason: string): Promise<{ removed: Record<string, number> }>;
   unfinishedErase(count: number, confirm: string, reason: string): Promise<{ deleted: number }>;
+  /** GIFT-PRO-1. gifts: null = migration not applied. The link is in giftMake's answer only. */
+  gifts(): Promise<Gift[] | null>;
+  giftMake(days: number, email: string, note: string): Promise<GiftMade>;
+  giftCancel(id: string): Promise<unknown>;
+  giftEnd(id: string): Promise<unknown>;
+  giftSend(id: string, link: string, email: string): Promise<{ sent: boolean; why: string }>;
+  giftTest(): Promise<{ sent: boolean; why: string; subject?: string }>;
   listFind(email: string): Promise<ListAddress | null>;
   listRemove(id: number, what: 'unsubscribe' | 'delete', reason: string): Promise<{ done: string; id: number }>;
   /** PROFILE-1. Null until its migration is applied. */

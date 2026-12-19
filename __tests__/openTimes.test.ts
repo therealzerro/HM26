@@ -10,6 +10,9 @@ const root = path.join(__dirname, '..'), read = (f: string) => fs.readFileSync(p
 /** Comments may name a time; code may not. */
 const code = (f: string) => read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
 
+/** Clock times that are not a board's opening: lines that name one to catch it. */
+const LINE_OK: [string, RegExp][] = [['scripts/sweep-static.ts', /a clock time said of a past board/], ['lib/mail1.ts', /\bwas: 'opened to Pro/]];   // two checks that name the old words to catch them
+
 describe('when a board opens', () => {
   it('is one table, the same in the app, on the server and in the database', () => {
     expect([FREE_TIME, PRO_TIME]).toEqual([{ allday: '9:30 AM', midday: '5:00 PM', evening: '9:30 AM' }, '8:30 AM']);
@@ -33,6 +36,16 @@ describe('when a board opens', () => {
     files.push(...['constants', 'lib'].flatMap(d => fs.readdirSync(path.join(root, d)).filter(f => /^(member|home|ladder|triple|plain|lead|mail|pro|my)/i.test(f) && /\.tsx?$/.test(f)).map(f => `${d}/${f}`)), 'lib/social/briefWebApp.ts');
     expect(files.length).toBeGreaterThan(90);
     for (const f of files) expect([f, code(f).match(/\b(?:8:30|8:45|4:30) ?[AP]M\b|\b(?:8 \* 60 \+ (?:30|45)|16 \* 60 \+ 30)\b/g)]).toEqual([f, null]);
+  });
+  it('is typed nowhere at all: app, phone app, site, join, record, console, emails, captions, briefs, reels, functions', () => {
+    const files: string[] = [];
+    const walk = (d: string) => { for (const e of fs.readdirSync(path.join(root, d), { withFileTypes: true })) { const f = `${d}/${e.name}`; if (e.isDirectory()) { if (!/^(dist|assets|fixtures|out|node_modules|research|backtest)$/.test(e.name)) walk(f); } else if (/\.(tsx?|json|html)$/.test(e.name) && !/\.gen\./.test(e.name)) files.push(f); } };
+    for (const d of ['app', 'components', 'hooks', 'lib', 'constants', 'site', 'join', 'console', 'scripts', 'supabase/functions']) walk(d);
+    expect(files.length).toBeGreaterThan(300);
+    const found: string[] = [];
+    for (const f of files) if (!/(^|\/)openTimes\.ts$/.test(f)) for (const [i, l] of code(f).split('\n').entries())
+      for (const m of l.matchAll(/\b(?:8:30|8:4[56]|9:30) ?AM\b|\b(?:4:30|5:00) ?PM\b|\b0?8:(?:30|4[56])\b(?! ?PM)|\b(?:8 \* 60 \+ (?:30|4[56])|9 \* 60 \+ 30|16 \* 60 \+ 30|17 \* 60)\b|\bm\((?:8, 30|8, 45|16, 30|17, 0)\)/g)) if (!LINE_OK.some(([g, re]) => g === f && re.test(l))) found.push(`${f}:${i + 1} ${m[0]}`);
+    expect(found).toEqual([]);
   });
   it('a Pro member whose boards are in is told about tomorrow, not that today\'s will post', () => {
     const board = (scope: string) => ({ slate_date: '2026-12-18', scope, rank: 1, posted_order: '123', board_set_at: '2026-12-18T06:01:00Z' }) as never;

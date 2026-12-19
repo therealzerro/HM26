@@ -19,13 +19,13 @@ const words = (s: Seen): [string, string | null] => {
     case 'on': return [n(s.added ? C.added : C.on), (s.added ? C.addedEnds : C.ends).replace('{date}', fmtProDate(s.ends))];
     case 'waits': return [n(C.waits), n(C.waitsLine)];
     case 'other': return [C.other, C.otherLine];
-    case 'used': return [C.used, C.usedLine];
+    case 'used': return [C.used, null];
     case 'cancelled': return [C.cancelled, C.askNew];
-    case 'expired': return [C.expired, C.goneLine];
+    case 'expired': return [C.expired, C.askNew];
     case 'test': return [C.test, C.testLine];
     case 'failed': return [C.failed, null];
     case 'look': return [C.wait, null];
-    default: return [C.bad, C.badLine];
+    default: return [C.bad, null];
   }
 };
 

@@ -550,7 +550,7 @@ function proWeekCounts(api: ConsoleApi): HTMLElement {
   void api.proWeek().then(c => {
     if (!c) { box.replaceChildren(h('h2', null, W.countsTitle), h('p', { class: 'empty' }, W.off)); return; }
     box.replaceChildren(h('h2', null, W.countsTitle),
-      h('p', { class: 'totals' }, W.totals.replace('{s}', String(c.started)).replace('{r}', String(c.running)).replace('{e}', String(c.ended)).replace('{p}', String(c.paid))),
+      h('p', { class: 'totals' }, W.totals.replace('{s}', String(c.started)).replace('{r}', String(c.running)).replace('{e}', String(c.ended)).replace('{p}', String(c.paid)) + (c.given === undefined ? '' : ` · ${W.given.replace('{g}', String(c.given))}`)),
       tight([W.col.day, W.col.started, W.col.ended, W.col.paid], c.by_day.map(d => [d.day.slice(5), String(d.started), String(d.ended), String(d.paid)]), W.none));
   }).catch(() => box.replaceChildren(h('h2', null, W.countsTitle), h('p', { class: 'said' }, C.failed)));
   return box;

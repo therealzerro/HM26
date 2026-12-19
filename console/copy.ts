@@ -166,7 +166,7 @@ export const COPY = {
     owedTitle: 'After it closes, two publishes are owed', owed: { site: 'the site', join: 'the join page' }, owedWait: 'after it closes', owedNow: 'OWED NOW', owedDone: 'done {at}', owedUnknown: 'not read',
     once: 'Weeks already given run to their end, even if you close the offer.',
     reads: 'Read by the app at each sign-in; by the site and join page at their next publish; by the caption sheet at its next run.',
-    countsTitle: 'Pro weeks', totals: 'Started {s} · still running {r} · ended {e} · became paid Pro {p}',
+    countsTitle: 'Pro weeks', totals: 'Started {s} · still running {r} · ended {e} · became paid Pro {p}', given: 'given by you {g}',
     col: { day: 'Day', started: 'Started', ended: 'Ended', paid: 'Became paid' }, off: 'Not here yet: its migration is not applied.', none: 'None yet.',
   },
   // PROFILE-1: messages from the member app's Contact support (and its "Change email" requests).

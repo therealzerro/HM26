@@ -49,6 +49,12 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $f$
 DECLARE r record; v_from timestamptz; v_id uuid; v_any boolean := false;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('free_months:' || p_user::text));
+  -- A gift made for one address is this account's as soon as it is signed in, on any browser, with no second tap (Ledger 12/19 5:55 AM). Only for the
+  -- signed-in member themselves: this also runs for a friend who invited them and is not here.
+  IF p_user = auth.uid() THEN
+    UPDATE public.pro_gifts g SET user_id = p_user, claimed_at = now() WHERE g.claimed_at IS NULL AND g.cancelled_at IS NULL AND g.expires_at > now()
+       AND g.email_hash = (SELECT public.address_hash(u.email::text) FROM auth.users u WHERE u.id = p_user AND u.email_confirmed_at IS NOT NULL);
+  END IF;
   FOR r IN SELECT m.id, m.made_at AS at, false AS gift, 30 AS days FROM public.member_free_months m WHERE m.user_id = p_user AND m.given_at IS NULL
            UNION ALL SELECT g.id, g.claimed_at, true, g.days FROM public.pro_gifts g WHERE g.user_id = p_user AND g.claimed_at IS NOT NULL AND g.started_at IS NULL AND g.ended_at IS NULL
            ORDER BY 2, 1 LOOP
@@ -74,6 +80,7 @@ DECLARE me uuid := auth.uid(); g public.pro_gifts; e record;
 BEGIN
   IF me IS NULL THEN RETURN NULL; END IF;
   IF p_token IS NULL OR p_token !~ '^[A-Za-z0-9_-]{43}$' THEN RETURN jsonb_build_object('state', 'bad'); END IF;
+  PERFORM pg_advisory_xact_lock(hashtext('free_months:' || me::text));   -- the same order of locks as member_free_months_start
   SELECT * INTO g FROM public.pro_gifts x WHERE x.token_hash = encode(sha256(convert_to(p_token, 'UTF8')), 'hex') FOR UPDATE;
   IF g.id IS NULL THEN RETURN jsonb_build_object('state', 'bad'); END IF;
   IF g.claimed_at IS NULL THEN
@@ -195,7 +202,8 @@ BEGIN
   FOR r IN SELECT * FROM (VALUES
     ('public.console_people(uuid, text, text, int)',  $a$WHEN u.src = 'admin' THEN 'given'$a$, $b$WHEN u.src IN ('admin', 'gift') THEN 'given'$b$),                 -- given by you (COUNTS-FB-1)
     ('public.console_today_more(uuid)',               $a$NOT IN ('trial', 'invite', 'admin')$a$, $b$NOT IN ('trial', 'invite', 'admin', 'gift')$b$),                 -- never paying Pro
-    ('public.console_pro_week(uuid)',                 $a$e.source NOT IN ('trial', 'operator_preview')$a$, $b$e.source NOT IN ('trial', 'operator_preview', 'gift')$b$),  -- never a week that turned into paid Pro
+    ('public.console_pro_week(uuid)',                 $a$e.source NOT IN ('trial', 'operator_preview')$a$, $b$e.source NOT IN ('trial', 'operator_preview', 'gift', 'invite', 'admin')$b$),  -- "became paid" = paying only
+    ('public.console_pro_week(uuid)',                 $a$'paid', (SELECT count(*) FROM paid),$a$, $b$'paid', (SELECT count(*) FROM paid), 'given', (SELECT count(DISTINCT tr.user_id) FROM tr JOIN public.pro_entitlements e ON e.user_id = tr.user_id AND e.source IN ('gift', 'invite', 'admin') AND e.created_at >= tr.created_at),$b$),  -- and given by you, a line of its own
     ('public.member_pro_source(uuid)',                $a$'admin', 'invite', 'trial'$a$, $b$'admin', 'gift', 'invite', 'trial'$b$),
     ('public.member_personal_counts(uuid)',           $a$'member_free_months'$a$, $b$'member_free_months', 'pro_gifts'$b$),                                       -- the member page and the delete
     ('public.console_switches(uuid)',                 $a$'mail_f1', 'import_write'$a$, $b$'mail_f1', 'mail_g1', 'import_write'$b$),

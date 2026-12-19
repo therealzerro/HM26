@@ -148,7 +148,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     },
     claimKey: async reason => { need(reason); key = { key: String(full.length).padStart(24, '0'), at: new Date(now).toISOString() }; write('claim_link_changed', '', reason, null); return { key: key.key }; },
     // PRO-WEEK-1, sample: invented counts; opening sets a 7-day window in the sample only.
-    proWeek: async () => ({ window: { ...sampleWeek }, started: 41, running: 38, ended: 3, paid: 2,
+    proWeek: async () => ({ window: { ...sampleWeek }, started: 41, running: 38, ended: 3, paid: 2, given: 1,
       by_day: [{ day: '2026-12-18', started: 29, ended: 0, paid: 1 }, { day: '2026-12-17', started: 12, ended: 0, paid: 1 }] }),
     proWeekSet: async (on: boolean, reason: string, confirm: string) => {
       need(reason); if (on && confirm !== TYPE_OPEN) throw new Refused(`Type ${TYPE_OPEN} to confirm. Nothing was changed.`, 422);

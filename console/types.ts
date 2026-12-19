@@ -49,7 +49,7 @@ export type History = { found: false } | { found: true; account: string; email: 
 export interface Count { key: string; n: number }
 export interface ProWeekCounts {
   window: { open: boolean; starts_at: string | null; ends_at: string | null };
-  started: number; running: number; ended: number; paid: number;
+  started: number; running: number; ended: number; /** paying only */ paid: number; /** gifts, invite months and by hand; missing until 2026_12_19_gift_pro.sql */ given?: number;
   by_day: { day: string; started: number; ended: number; paid: number }[];
 }
 export type MemberPage = { found: false } | {

@@ -82,7 +82,7 @@ BEGIN
   ASSERT (j -> 'who' ->> 'paying')::int = 0 AND (j -> 'who' ->> 'other')::int = 0 AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(public.console_people(op, '', 'other', 0) -> 'rows') r WHERE r ->> 'source' = 'gift'), 'never paying, never "from a pass or a store"';
   ASSERT (SELECT sum((c ->> 'pro')::int) FROM jsonb_array_elements(public.console_today_more(op) -> 'counts') c) = (SELECT count(*) FROM auth.users u WHERE public.member_pro_source(u.id) = 'facebook'), 'TODAY: only the Facebook ones are paying';
   INSERT INTO public.pro_entitlements (user_id, source, starts_at, expires_at, status, created_by) VALUES (pg_temp.u('09'), 'trial', now(), now() + interval '7 days', 'active', 'check'); PERFORM pg_temp.gift('wk', 7); PERFORM pg_temp.open('09', 'wk');
-  ASSERT pg_temp.days('09') = 14 AND (public.console_pro_week(op) ->> 'paid')::int = 0, 'after the free week, and not a week that became paid';
+  ASSERT pg_temp.days('09') = 14 AND (public.console_pro_week(op) ->> 'paid')::int = 0 AND (public.console_pro_week(op) ->> 'given')::int = 1, 'after the free week: given by you, not a week that became paid';
   -- input, the member page, the delete, the switch panel
   FOREACH s IN ARRAY ARRAY['1', '31', '0', 'NULL'] LOOP ASSERT pg_temp.said(format('SELECT public.console_gift_make(%L, %L, %s, NULL, NULL)', op, pg_temp.h('z' || s), s)) LIKE 'Choose 7, 30%', s; END LOOP;
   ASSERT pg_temp.said(format('SELECT public.console_gift_make(%L, %L, 7, %L, NULL)', op, pg_temp.h('zz'), 'a b@c')) LIKE 'Type one full%', 'bad address';
@@ -96,4 +96,22 @@ BEGIN
   ASSERT (SELECT bool_and(NOT has_function_privilege(r, f, 'EXECUTE')) FROM unnest(ARRAY['anon', 'authenticated']) r, unnest(ARRAY['public.console_gift_make(uuid, text, int, text, text)', 'public.console_gifts(uuid)', 'public.console_gift_cancel(uuid, uuid)', 'public.console_gift_end(uuid, uuid)', 'public.gift_mail_claim(uuid, uuid, text, text, date)', 'public.member_free_months_start(uuid)', 'public.console_people(uuid, text, text, int)', 'public.console_switches(uuid)']) f), 'no browser role';
   ASSERT has_function_privilege('authenticated', 'public.member_gift_claim(text)', 'EXECUTE') AND NOT has_function_privilege('anon', 'public.member_gift_claim(text)', 'EXECUTE') AND NOT has_table_privilege('authenticated', 'public.pro_gifts', 'SELECT'), 'the claim is for a signed-in member, the table for nobody';
   RAISE INFO 'GIFT-PRO-1: every check holds';
+END $$;
+-- Ledger 12/19 5:55 AM: a gift for one address is claimed at the sign-in, on any browser; nobody else's, no copied link, nothing cancelled or over.
+DO $$
+DECLARE op uuid := pg_temp.u('ff'); mine uuid; link uuid; gone uuid; late uuid; held uuid;
+BEGIN
+  INSERT INTO auth.users (id, email, email_confirmed_at, last_sign_in_at) VALUES (pg_temp.u('91'), '91@example.com', now(), now()), (pg_temp.u('92'), '92@example.com', NULL, now()), (pg_temp.u('93'), '93@example.com', now(), now());
+  mine := pg_temp.gift('n1', 30, '91@example.com'); link := pg_temp.gift('n2', 30); gone := pg_temp.gift('n3', 30, '91@example.com'); late := pg_temp.gift('n4', 30, '91@example.com'); held := pg_temp.gift('n5', 30, '92@example.com');
+  PERFORM public.console_gift_cancel(op, gone); UPDATE public.pro_gifts SET expires_at = now() - interval '1 minute' WHERE id = late;
+  PERFORM pg_temp.me('93'); PERFORM public.member_invite_day(); ASSERT pg_temp.row(mine) ->> 'state' = 'waiting', 'another account opens the app: nothing';
+  PERFORM public.member_free_months_start(pg_temp.u('91')); ASSERT pg_temp.row(mine) ->> 'state' = 'waiting', 'not while that member is not signed in';
+  PERFORM pg_temp.me('92'); PERFORM public.member_invite_day(); ASSERT pg_temp.row(held) ->> 'state' = 'waiting', 'not for an address that is not confirmed';
+  PERFORM pg_temp.me('91'); ASSERT (public.member_invite_day() ->> 'started')::boolean, 'the app is told Pro has started';
+  ASSERT pg_temp.row(mine) ->> 'state' = 'claimed' AND pg_temp.days('91') = 30, 'claimed at the sign-in, 30 days';
+  ASSERT pg_temp.row(link) ->> 'state' = 'waiting' AND pg_temp.row(gone) ->> 'state' = 'cancelled' AND pg_temp.row(late) ->> 'state' = 'expired', 'a copied link, a cancelled and an expired one stay as they are';
+  PERFORM public.member_invite_day(); ASSERT pg_temp.days('91') = 30, 'opening the app again adds nothing';
+  ASSERT pg_temp.open('91', 'n1') ->> 'state' = 'on' AND pg_temp.days('91') = 30, 'the link opened afterwards gives the same answer and no more days';
+  ASSERT pg_temp.open('93', 'n1') ->> 'state' = 'used', 'and is used for anybody else';
+  RAISE INFO 'GIFT-PRO-1: claimed at the sign-in, every check holds';
 END $$;

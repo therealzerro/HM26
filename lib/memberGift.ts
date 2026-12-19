@@ -43,13 +43,14 @@ export async function openGift(s: MemberSession, token: string, d: Deps = defaul
 export const GIFT_COPY = {
   title: 'Your gift', wait: 'Opening your gift',
   on: 'You have Pro for {n} days.', added: '{n} days of Pro are added.', ends: 'Ends {date}.', addedEnds: 'Your Pro now ends {date}.',
-  waits: '{n} days of Pro are kept for you.', waitsLine: 'You already have Pro through Facebook. Your {n} days start when that Pro ends, so you lose none of them.',
+  // The next seven are Ledger's words (12/19 5:55 AM), head and line.
+  waits: 'Your gift is saved.', waitsLine: '{n} days of Pro start when your current Pro ends.',
   what: 'Pro opens all 18 signals the moment they are stored, with results for every state.',
   home: 'Go to Home',
-  other: 'This gift is for another email address.', otherLine: 'Sign in with the address it was sent to. The gift is still waiting.', change: 'Sign in with another address',
-  used: 'This link was already used.', usedLine: 'Each gift link works once.',
-  cancelled: 'This link was taken back.', expired: 'This link has expired.', goneLine: 'A gift link works for 14 days. Ask the person who sent it for a new one.', askNew: 'Ask the person who sent it for a new one.',
-  bad: 'Open your gift link again.', badLine: 'We could not find a gift on this page. Open the whole link you were sent, in this browser.',
+  other: 'This gift is for a different email.', otherLine: 'Sign in with the email it was sent to.', change: 'Sign in with another address',
+  used: 'This gift has already been used.',
+  cancelled: 'This gift link was cancelled.', expired: 'This gift link has expired.', askNew: 'Ask the person who sent it for a new one.',
+  bad: 'Open this gift link again on this device to claim it.',
   test: 'This was a test email.', testLine: 'A real gift link opens Pro on this page.',
   failed: 'We could not open your gift. Nothing was used up.', again: 'Try again',
 } as const;

@@ -12,7 +12,8 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { RELEASE, SITE, type Scope } from './config';
+import { SITE, type Scope } from './config';
+import { opensAt } from '../constants/openTimes';
 
 export interface BoardRow { slate_date: string; scope: Scope; rank: number; posted_order: string; /** When the board was set (the stored slate's creation time). Absent until the view carries it. */ board_set_at?: string | null; /** Set after every draw it covers (the database's board_after_draw). Shown and marked, labelled, in no verified total. */ after_draw?: boolean; /** ENERGY, the value the reels print under a number (MKT-111). Absent until the view carries it. */ energy?: number | null }
 export interface MatchRow { slate_date: string; scope: Scope; rank: number; posted_order: string; jurisdiction: string; session: 'midday' | 'evening'; match_type: 'straight' | 'box'; /** the board came after this draw: labelled, in no verified total */ after_draw?: boolean }
@@ -47,16 +48,9 @@ function etOffsetMinutes(at: Date): number {
   return Math.round((asUtc - at.getTime()) / 60000);
 }
 
-/** The instant a board is released — the mirror of public.site_board_released(). */
+/** The instant a board opens to Free: the one clock file. public.site_board_released() holds the same table. */
 export function releaseInstant(slateDate: string, scope: Scope): Date {
-  const r = RELEASE[scope];
-  if (!r) return new Date(8.64e15); // an unknown scope is never released
-  const [y, m, d] = slateDate.split('-').map(Number);
-  const wallAsUtc = Date.UTC(y, m - 1, d + r.dayOffset, r.hour, r.minute);
-  // Two passes settle the offset across a DST change.
-  let t = wallAsUtc - etOffsetMinutes(new Date(wallAsUtc)) * 60000;
-  t = wallAsUtc - etOffsetMinutes(new Date(t)) * 60000;
-  return new Date(t);
+  return new Date(opensAt('free', slateDate, scope));
 }
 export const isReleased = (slateDate: string, scope: Scope, now: Date) => now.getTime() >= releaseInstant(slateDate, scope).getTime();
 

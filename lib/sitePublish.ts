@@ -6,7 +6,7 @@
  * log taps, never from a timer.
  *
  * Nothing about a board travels through here. The build reads the
- * site_public_* views, which hold the release times: a build before 8:45 AM ET
+ * site_public_* views, which hold the release times: a build before the All-Day board opens to Free
  * carries yesterday's free board.
  *
  * Auth mirrors reelRun: the stored ADMIN_OPS_KEY goes out as X-Admin-Key.

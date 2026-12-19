@@ -14,7 +14,7 @@ export interface GradedTile { digits: string; score: number | null; type: MatchR
 export interface GradedCard { date: string; title: string; sub: string; onTime: boolean; tiles: GradedTile[]; spot: string | null }
 
 /** Minutes after midnight Eastern, for the order of draws only. A stream with no time on file sorts as an ordinary midday or evening draw. */
-const drawnAt = (m: MatchRow): number => {
+export const drawnAt = (m: MatchRow): number => {
   const span = drawSpanET(m.jurisdiction, new Date(`${m.slate_date}T17:00:00Z`));
   return span ? (m.session === 'midday' ? span.first : span.last) : m.session === 'midday' ? 14 * 60 : 23 * 60;
 };

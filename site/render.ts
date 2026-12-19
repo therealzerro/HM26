@@ -40,6 +40,7 @@ import { maxFor } from '../lib/resultGuard';
 import { COUNT_LABEL, countTools, type Part } from '../lib/countTools';
 import { type Draw, STATS_CSS, MIN_DRAWS, NOT_ENOUGH, count, digitsTable, pairsTable } from './stats';
 import { BOLT, LOCK, SYMBOLS, V3_CSS, V3_JS } from './v3';
+import { HOME_OPEN_JS, OPEN_JS } from './openBoard';
 import { lighter } from './css';
 import { releaseInstant } from './data';
 import { PAY_COPY, cryptoUrl } from '../constants/payCopy';
@@ -51,7 +52,7 @@ export interface Ctx {
   data: SiteData; today: string; publishedClock: string; noindex: boolean; analyticsToken?: string; /** GA-1: the operator's switch (ANALYTICS_LIVE). */ analytics?: boolean;
   /** A Pro Brief whose three boards have ALL passed public release, copied into the site. */
   proBrief?: { date: string; src: string };
-  /** True once today's All-Day release time (8:45 AM ET) has passed. */
+  /** True once today's All-Day board has opened to Free (constants/openTimes.ts). */
   alldayDue?: boolean;
   /** PRO-WEEK-1: the launch offer's window was open at build time. The first door offers the Pro week. */
   proWeek?: boolean;
@@ -64,6 +65,8 @@ const fmtShortY = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('
 const fmtDay = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
 
 // ── Shared copy (Part 3.1) ──────────────────────────────────────────────────
+/** OPEN-TIMES-1 §7: Pro's value line, said the same on the home page and /pro/. */
+const VALUE = `Pro: all three boards at ${PRO_TIME}. Free: the All-Day board at ${FREE_TIME.allday}. Eastern time.`;
 const COPY = {
   button: 'Join the free group on Facebook',
   note: 'Free. The board is posted there.',
@@ -211,7 +214,7 @@ export function momentsOf(ctx: Ctx, s: Stream, mail: boolean = LIST_MAIL_LIVE) {
 export const SRC_DAYS = 90;
 export const SRC_JS = String.raw`(function(){var d=document,n=navigator,K='hm_src',ok=/^[A-Za-z0-9_]{1,24}$/,q=new URLSearchParams(location.search),v=q.get('src')||'',o='';if(!ok.test(v))v=[q.get('utm_source'),q.get('utm_medium')].filter(Boolean).join('_').replace(/\W/g,'_').slice(0,24);try{var s=(localStorage.getItem(K)||'').split('|');if(ok.test(s[0])&&+s[1]>Date.now()-${SRC_DAYS}*864e5)o=s[0]}catch(e){}if(v&&(!o||/^inv_/.test(v))){o=v;if(n.globalPrivacyControl!==true&&n.doNotTrack!=='1')try{localStorage.setItem(K,v+'|'+Date.now())}catch(e){}}if(!o)return;window.hmSrc=o;[].forEach.call(d.querySelectorAll('a[href^="https://${JOIN_HOST}/"],a[href^="https://${MEMBER_APP_HOST}/"]'),function(a){var u=new URL(a.href);u.searchParams.set('src',o);a.setAttribute('href',u.toString())})})();`;
 const part = (mark: string, js: string) => `if(document.querySelector('${mark}')){${js}}`;
-export const pageJs = (): string => [SRC_JS, part('[data-vid]', VIDEO_JS), part('[data-card],[data-gate]', V3_JS), part('form[data-lead]', LEAD_JS), part('form[data-mo]', MOMENT_JS), part('[data-rk]', RECORD_JS), part('[data-zk]', zk30Js(ZK30_CTA.site))].join('\n') + '\n';
+export const pageJs = (): string => [SRC_JS, part('[data-vid]', VIDEO_JS), part('[data-card],[data-gate]', V3_JS), part('[data-bo]', OPEN_JS + HOME_OPEN_JS), part('form[data-lead]', LEAD_JS), part('form[data-mo]', MOMENT_JS), part('[data-rk]', RECORD_JS), part('[data-zk]', zk30Js(ZK30_CTA.site))].join('\n') + '\n';
 export const PAGE_JS_FILE = 'hm.js';
 let lineMemo = '';
 export const pageJsLine = (): string => (lineMemo ||= `<script defer src="/${PAGE_JS_FILE}?v=${createHash('sha256').update(pageJs()).digest('hex').slice(0, 8)}"></script>`);
@@ -475,7 +478,7 @@ export const onTime = (rows: BoardRow[], cutoffs?: { cutoff_et: string; no_sunda
 const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'] as const;
 const CARD = {
   title: 'All-Day board',
-  notYet: `Today's board posts at ${COPY.release} Eastern.`,
+  notYet: `Today's board opens to Free at ${COPY.release} Eastern.`,
   notPosted: 'No board was posted today.',
   yesterday: "Yesterday's board, graded",
   covered: 'Free members',
@@ -532,10 +535,10 @@ export function boardCard(ctx: Ctx, page: SourcePage, type: PageType, o: { strea
   const stampText = shown && set ? (shown.final ? (set.before ? (po ? CARD.set : CARD.graded) : po ? '' : CARD.gradedOnly) : set.before ? l1 : l0).replace('{t}', set.clock) : '';
   const old = k.st === 'a' || k.st === 'e';
   const label = k.last && k.last.date === dayBefore(ctx.today) ? CARD.yesterday : k.last ? `The board for ${fmtShort(k.last.date)}, graded` : ''; // Ledger 2:57 PM: never "Yesterday's" unless it is
-  return `<section class="bc" data-card data-st="${k.st}" data-rel="${releaseInstant(ctx.today, 'allday').getTime()}" data-ep="${esc(SITE.lead.boardEndpoint)}" data-l1="${esc(l1)}" data-l0="${esc(l0)}" data-m1="${esc(m1)}" data-m0="">
+  return `<section class="bc" data-card data-st="${k.st}" data-day="${ctx.today}" data-rel="${releaseInstant(ctx.today, 'allday').getTime()}" data-ep="${esc(SITE.lead.boardEndpoint)}" data-l1="${esc(l1)}" data-l0="${esc(l0)}" data-m1="${esc(m1)}" data-m0="">
 <div class="bcard">${cardHead(shown, set, ctx.today)}
 ${old ? `<p class="bn" data-old>${k.st === 'a' ? CARD.notYet : CARD.notPosted}</p>` : ''}${k.st === 'a' && shown ? `<p class="by mono" data-old>${esc(label)}</p>` : ''}
-${shown ? tiles(shown) : '<div class="tiles" data-tiles></div>'}${old ? `<template>${coveredTile(2)}</template>` : ''}</div>
+${shown ? tiles(shown) : '<div class="tiles" data-tiles></div>'}<template>${coveredTile(2)}</template></div>
 <p class="stamp" data-stamp${stampText ? '' : ' hidden'}>${esc(stampText)}</p>
 ${leadOpen() ? `<p class="covl"><span>${BOLT}${coveredLine(k.today)}</span><a class="tlink" href="#email" data-open>${WELCOME.open}</a></p>` : ''}
 ${o.door ? searchDoor(ctx, type) : ''}${emailBox(ctx, page, type, o)}</section>`;
@@ -749,7 +752,7 @@ function bestCard(ctx: Ctx): string | null {
       : `<div class="tl cv${t.type ? cls : ''}"><span class="vh">Covered.</span><b><s></s><s></s><s></s></b><u>${esc(under) || `${LOCK}${B.coveredTile}`}</u></div>`;
   };
   return `<h2>${esc(gradedHead(ctx, b.date))}</h2>
-<div class="bcard bb${pro ? ' pf' : ''}" data-best="${b.scope}:${b.date}"><p class="bh"><span>${esc((pro ? B.labelPro : B.label).replace('{Board}', name))}</span><b>${esc(`${set?.before && b.early ? `${set.clock} · ` : ''}${fmtShort(b.date)}`)}</b></p>
+<div class="bcard bb${pro ? ' pf' : ''}" data-best="${b.scope}:${b.date}"${b.covered ? ` data-bo="${releaseInstant(b.date, b.scope).getTime()}" data-bu="${esc(SITE.lead.boardEndpoint)}"` : ''}><p class="bh"><span>${esc((pro ? B.labelPro : B.label).replace('{Board}', name))}</span><b>${esc(`${set?.before && b.early ? `${set.clock} · ` : ''}${fmtShort(b.date)}`)}</b></p>
 ${b.three ? `<p class="bn">${b.date === dayBefore(ctx.today) ? B.of3 : B.of3Day}</p>` : ''}<div class="tiles">${b.tiles.map(tile).join('')}</div>${b.spot ? `<p class="bs">${esc(b.spot)}</p>` : ''}${pro && b.early ? `<p class="bs">${B.proHad}</p>` : ''}</div>
 ${pro ? `<a class="btn" href="https://${JOIN_HOST}/?src=best_board">${B.six}</a><p class="bl"><a class="lnk" href="/pro/">${B.seePro}</a></p>` : ''}`;
 }
@@ -771,6 +774,7 @@ function plans(ctx: Ctx): string {
   const price = ctx.data.config.pro_price_display;
   const list = (xs: readonly string[]) => `<ul>${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
   return `<h2>${WELCOME.planH}</h2>
+<p>${VALUE}</p>
 <div class="lad two"><div class="fm"><h3><span class="mono">Free</span></h3>${list(WELCOME.free)}${welcomeDoors().replace(' data-hero-btn', '')}</div>
 <div><h3><span class="mono">Pro</span>${price ? `<span>${esc(price)}</span>` : ''}</h3>${list(WELCOME.pro)}<div class="wd">${payDoors(ctx, 'plans', 'home', 'btn')}<a class="btn o" href="/pro/">${WELCOME.proMore}</a></div>\n${PLAIN_HTML}</div></div>`;
 }
@@ -808,10 +812,10 @@ export function todayPage(ctx: Ctx, open: Stream[] = []): Page {
     title: `Today's six signals, ${fmtDate(ctx.today)} | HitMaster ZK6`,
     description: 'Today\'s six signals, posted before the draw. Come back after the draws to see each one graded against results in 42 states and provinces.',
     hero: `<h1>Today's six signals</h1>
-<p class="sub">${fmtDate(ctx.today)}</p>
+<p class="sub" data-td>${fmtDate(ctx.today)}</p>
 ${boardCard(ctx, 'site_today', 'today')}`,
     body: `${afterBlock(ctx, 'today', open)}
-${k.today ? gradingRows(k.today) : ''}
+${k.today && gradingRows(k.today) ? `<div data-old>${gradingRows(k.today)}</div>` : ''}
 ${help}
 <p class="center" style="margin-top:24px">Tomorrow's board is published here at ${COPY.release} Eastern.</p>
 ${price ? `<p>Pro members get all three of today's boards, for ${esc(price)}.</p>` : ''}
@@ -1006,7 +1010,7 @@ ${PRO.compare.map(([k, f, p]) => `<div class="cmp-r"><h3>${esc(k)}</h3><p><span 
 <h2>${PRO.keepH}</h2>
 <ul class="list">${PRO.keep.map(([k, v]) => `<li><strong>${esc(k)}</strong> ${esc(v)}</li>`).join('')}</ul>
 ${proBriefBlock(ctx)}<h2>The two boards you see covered</h2>
-<p>${esc(PRO.covered)}</p>
+<p>${esc(PRO.covered)} ${VALUE}</p>
 <h2>A Pro morning</h2>
 <ul class="list">${PRO.morning.map(([k, v]) => `<li><strong>${esc(k)}</strong> ${esc(v)}</li>`).join('')}</ul>
 <h2>What Pro does not change</h2>

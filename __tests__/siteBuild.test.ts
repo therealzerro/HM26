@@ -31,13 +31,13 @@ const all = (now: Date) => {
 
 describe('release clock (R3)', () => {
   it('mirrors the SQL function', () => {
-    expect(releaseInstant('2026-12-14', 'allday').toISOString()).toBe('2026-12-14T13:45:00.000Z');
-    expect(releaseInstant('2026-12-14', 'midday').toISOString()).toBe('2026-12-14T21:30:00.000Z');
-    expect(releaseInstant('2026-12-14', 'evening').toISOString()).toBe('2026-12-15T13:30:00.000Z');
+    expect(releaseInstant('2026-12-14', 'allday').toISOString()).toBe('2026-12-14T14:30:00.000Z');
+    expect(releaseInstant('2026-12-14', 'midday').toISOString()).toBe('2026-12-14T22:00:00.000Z');
+    expect(releaseInstant('2026-12-14', 'evening').toISOString()).toBe('2026-12-15T14:30:00.000Z');
     // Daylight time: UTC-4.
-    expect(releaseInstant('2026-07-01', 'allday').toISOString()).toBe('2026-07-01T12:45:00.000Z');
+    expect(releaseInstant('2026-07-01', 'allday').toISOString()).toBe('2026-07-01T13:30:00.000Z');
     // The evening release that lands on the morning the clocks change.
-    expect(releaseInstant('2026-10-31', 'evening').toISOString()).toBe('2026-11-01T13:30:00.000Z');
+    expect(releaseInstant('2026-10-31', 'evening').toISOString()).toBe('2026-11-01T14:30:00.000Z');
     expect(isReleased('2026-12-14', 'nope' as never, new Date('2099-01-01'))).toBe(false);
   });
 
@@ -140,7 +140,7 @@ describe('design v2', () => {
   const stampOf = (html: string) => /<p class="stamp" data-stamp>([^<]*)<\/p>/.exec(html)?.[1];
 
   it('state A says the board shown is yesterday\'s and stamps it as graded', () => {
-    expect(today(at('08:00'))).toContain("Today's board posts at 8:45 AM Eastern.");
+    expect(today(at('08:00'))).toContain("Today's board opens to Free at 9:30 AM Eastern.");
     expect(today(at('08:00'))).toContain("Yesterday's board, graded");
     expect(stampOf(today(at('08:00')))).toBe('Set 8:10 AM Eastern. Graded after the draws.');
   });
@@ -238,9 +238,9 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
     expect(h).toMatch(/<div class="sticky" hidden><a class="btn app" href="https:\/\/app\.hitmasterzk\.com\/sign-in">Log in free<\/a><a class="tb" href="https:\/\/www\.facebook\.com\/groups\/[^"]*" rel="noopener">Join the free group on Facebook<\/a><\/div>/);
     expect(h).toContain('<html lang="en" data-st="b">');
   });
-  it('before 8:45 (state A) says when the board posts and shows yesterday\'s graded board, all six, with the field', () => {
+  it('before 9:30 (state A) says when the board posts and shows yesterday\'s graded board, all six, with the field', () => {
     const h = home(at('08:00'));
-    expect(h).toContain("Today's board posts at 8:45 AM Eastern.");
+    expect(h).toContain("Today's board opens to Free at 9:30 AM Eastern.");
     expect(h).toContain("Yesterday's board, graded");
     expect(h).toContain('data-st="a"');
     expect(h).toContain('data-board="allday:2026-12-13"');
@@ -312,7 +312,7 @@ describe('home first screen (docs/mkt107_first_screen.md)', () => {
     const h = home(at('09:00')), t = text(h);
     const price = JSON.parse(require('fs').readFileSync(fixtures, 'utf8')).config.pro_price_display;
     for (const line of ['Reads every draw.', 'Results from every daily game we follow go in each day.', 'Scores every combination.', 'Posts six, then grades them.', 'straight match, any-order match, or no match.',
-      'It is an entry on the record, not a prediction.', "Today's All-Day six at 8:45 AM Eastern", 'Results for every state, and the graded record', 'Your whole log, every play you logged', 'Search every state, the full history', 'All three boards at 8:30 AM Eastern, and the Triple Board Signal', 'Get Pro: pay by card through Facebook', 'See what Pro includes']) expect(t).toContain(line);
+      'It is an entry on the record, not a prediction.', "Today's All-Day six at 9:30 AM Eastern", 'Results for every state, and the graded record', 'Your whole log, every play you logged', 'Search every state, the full history', 'All three boards at 8:30 AM Eastern, and the Triple Board Signal', 'Get Pro: pay by card through Facebook', 'See what Pro includes']) expect(t).toContain(line);
     expect(t).not.toMatch(/daily games in|draws on record since/);   // not every game has results here: the figures are left out, never typed
     expect(h).not.toContain('$0');
     expect(t.split(price).length - 1).toBe(2);   // the plans, and the covered Pro boards after the email
@@ -385,8 +385,8 @@ describe('two doors (MKT-108 6.1 / 6.2)', () => {
     expect([...h.matchAll(/<div class="cmp-r"><h3>([^<]*)/g)].map(m => m[1]).slice(0, 4)).toEqual(['Your log', 'Tracked numbers', 'Search by number', 'Boards you can read']);
     expect(t).toContain(`Your log Free The last ${LADDER.logDays} days. Older plays are kept. Pro Every play you logged`);
     expect(t).toContain(`Tracked numbers Free ${LADDER.trackedFree}, in your own states Pro Up to ${LADDER.trackedPro}, in any state or every state`);
-    expect(t).toContain('Midday board Free Covered until 4:30 PM Eastern, after its draws Pro Open at 8:30 AM');
-    expect(t).toContain('Evening board Free Covered until 8:30 AM the next day Pro Open at 8:30 AM');
+    expect(t).toContain('Midday board Free Covered until 5:00 PM Eastern, after its draws Pro Open at 8:30 AM');
+    expect(t).toContain('Evening board Free Covered until 9:30 AM the next day Pro Open at 8:30 AM');
     expect(t).toContain('It does not change how likely any combination is to draw. Every combination is equally likely on every draw.');
     expect(t).toContain('No ranking makes any combination more likely.');
     expect(t).not.toContain('is not counted for that draw');   // untrue since 2026-12-16: late boards count
@@ -432,9 +432,9 @@ describe('Pro Brief on /pro/ (released days only)', () => {
   const png = join(require('os').tmpdir(), 'site_test_brief.png');
   require('fs').writeFileSync(png, Buffer.from([0x89, 0x50, 0x4e, 0x47]));
   const pro = (o: any) => buildSite({ fixtures, ...o }).pages.find((x: any) => x.path === '/pro/')!.html;
-  it('a day qualifies only after its Evening board is released (8:30 AM ET the next day)', () => {
+  it('a day qualifies only after its Evening board is released (9:30 AM ET the next day)', () => {
     expect(briefDays(new Date('2026-12-13T08:29:00-05:00'))[0]).toBe('2026-12-11');
-    expect(briefDays(new Date('2026-12-13T08:30:00-05:00'))[0]).toBe('2026-12-12');
+    expect(briefDays(new Date('2026-12-13T09:30:00-05:00'))[0]).toBe('2026-12-12');
     expect(briefDays(new Date('2026-12-13T23:59:00-05:00'))).not.toContain('2026-12-13');
   });
   it('shows the block with the caption and alt text, serving the site\'s own copy', () => {
@@ -838,7 +838,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
     expect(h).toMatch(/<div class="sticky" hidden><a class="btn app" href="https:\/\/app\.hitmasterzk\.com\/sign-in">Log in free<\/a><a class="tb" href="https:\/\/www\.facebook\.com\/groups\/[^"]*" rel="noopener">Join the free group on Facebook<\/a><\/div>/);
     const early = buildSite({ now: at('08:00'), fixtures: withResults(40, ['FL']) }).pages.find(x => x.path === '/florida/')!.html;
     const c2 = early.slice(early.indexOf('<section class="bc" data-card'), early.indexOf('<nav class="jump"'));
-    expect(text(c2)).toContain("Today's board posts at 8:45 AM Eastern.");
+    expect(text(c2)).toContain("Today's board opens to Free at 9:30 AM Eastern.");
     expect(c2).toContain('data-board="allday:2026-12-13"');
     expect(c2).not.toContain('data-board="allday:2026-12-14"');
   });

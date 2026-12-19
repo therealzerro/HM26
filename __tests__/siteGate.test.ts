@@ -158,10 +158,10 @@ describe('copy and look', () => {
     const after = /<section class="after" data-after hidden>[\s\S]*?<\/section>/.exec(h)![0];
     expect(after).not.toContain('Two more boards were posted this morning');   // ONTIME-1: the build cannot see today's Midday and Evening boards
     for (const line of ["You're in. All six are open.", 'Pro · 8:30 AM Eastern', 'Pro members get Midday and Evening before their draws. Free sees them after their draws.',
-      'Opens to Free at 4:30 PM Eastern, after the midday draws.', 'Opens to Free at 8:30 AM tomorrow, after the evening draws.', `Pro gets all 18 numbers at 8:30 AM Eastern, plus Pattern Explorer and the full record. ${PRO_PRICE_DISPLAY}, about 17 cents a day.`, 'Get Pro: pay by card through Facebook']) expect(text(after)).toContain(line);
+      'Opens to Free at 5:00 PM Eastern, after the midday draws.', 'Opens to Free at 9:30 AM tomorrow, after the evening draws.', `Pro gets all 18 numbers at 8:30 AM Eastern, plus Pattern Explorer and the full record. ${PRO_PRICE_DISPLAY}, about 17 cents a day.`, 'Get Pro: pay by card through Facebook']) expect(text(after)).toContain(line);
     const { RELEASE } = require('../site/config');
-    expect(RELEASE.midday).toEqual({ dayOffset: 0, hour: 16, minute: 30 });
-    expect(RELEASE.evening).toEqual({ dayOffset: 1, hour: 8, minute: 30 });
+    expect(RELEASE.midday).toEqual({ dayOffset: 0, hour: 17, minute: 0 });
+    expect(RELEASE.evening).toEqual({ dayOffset: 1, hour: 9, minute: 30 });
     expect((after.match(/<div class="six">(<s><\/s>){6}<\/div>/g) ?? []).length).toBe(2);
     expect(after).not.toMatch(/\d{3}<\/b>/);
     // while list mail is off, no line promises tomorrow's email; while the web app has no address, no account block and no "Log in"

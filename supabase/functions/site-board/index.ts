@@ -5,11 +5,11 @@
 // THE HARD GATE. Today's numbers 2 to 6 are in no page, no script and no other public answer until
 // the day is fully graded. This function is the only door to them, and it opens only when ALL hold:
 //   - the caller sends a device token this server signed (functions/_shared/memberToken.ts), not run out;
-//   - today's All-Day board has passed its public release (8:45 AM Eastern) and is a whole, posted board
+//   - today's All-Day board has passed its public release (the one clock: public.board_opens_at, the same table as _shared/openTimes.ts) and is a whole, posted board
 //     (the same view the site is built from decides that: public.site_public_boards);
 //   - the caller's network is under the hourly limit.
 // With NO token it answers with the number posted 1st only, after the same release. That number is
-// public on the page already; this lets a page that was built before 8:45 show it without a new
+// public on the page already; this lets a page that was built before that show it without a new
 // publish (Ledger Q7: no timer; the visitor's own page load is the event).
 //
 //   GET, header "Authorization: Bearer <token>" (optional)
@@ -22,6 +22,11 @@
 //   401 { error: 'signin' }     no sign-in, or one the auth server refuses (signed out, ended or blocked)
 //   503 { error: 'try_again' }
 //   It reads no board, writes no row, and the sign-in is never logged. It does not look at the page list above: the sign-in is the gate.
+//
+//   GET ?best=midday|evening    (OPEN-TIMES-1: the home card and the join card, once yesterday's Pro board has opened to Free)
+//   200 { date, scope, rows: 6 of { rank, n, e }, finds: [[rank, stream, part, type]] }
+//   404 { error: 'none' }       before it opens to Free, or its draws are not graded, or it was not posted (one answer for all)
+//   Public by then, so it needs no token; the answer is the same for everyone and kept 5 minutes.
 //   404 { error: 'none' }       before release, or no board posted today (one answer for both)
 //   429 { error: 'limited' }
 // It writes one rate-limit row (a one-way hash of the network address) and nothing else.
@@ -41,6 +46,22 @@ const PEPPER = Deno.env.get('WEB_LEAD_PEPPER') ?? SERVICE_KEY.slice(-24);
 const ORIGINS = (Deno.env.get('WEB_LEAD_ORIGINS') ?? '').split(',').map(s => s.trim()).filter(Boolean);
 
 const sha = async (s: string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map(b => b.toString(16).padStart(2, '0')).join('');
+
+interface Answer { state?: string; date?: string; scope?: string; set_at?: string; before?: boolean; rows?: unknown[]; finds?: unknown[] }
+async function ask(fn: string, args: Record<string, unknown>): Promise<Answer | null> {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST', headers: { apikey: SERVICE_KEY, Authorization: 'Bearer ' + SERVICE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args),
+  }).catch(() => null);
+  if (!res || !res.ok) { console.error(`[site-board] database refused (${res?.status ?? 'no answer'})`); return null; }
+  return await res.json().catch(() => ({})) as Answer;
+}
+async function netKey(req: Request): Promise<string | null> {
+  const ip = req.headers.get('cf-connecting-ip') ?? (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim();
+  return ip ? await sha(`b|${PEPPER}|${ip}`) : null;
+}
+const etDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+/** An opened board, the same for everyone. A new day empties it: "yesterday" is then another board. */
+const kept = new Map<string, { at: number; day: string; body: unknown }>();
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get('origin');
@@ -66,6 +87,22 @@ Deno.serve(async (req: Request) => {
     console.log('[site-board] marker: 1');
     return json(200, { mark: await mintMarker(MEMBER_SECRET, Date.now()), days: MARKER_DAYS });
   }
+  const best = new URL(req.url).searchParams.get('best');
+  if (best !== null) {
+    headers['Access-Control-Allow-Origin'] = '*';
+    if (best !== 'midday' && best !== 'evening') return json(404, { error: 'none' });
+    const hit = kept.get(best);
+    if (!hit || Date.now() - hit.at > 5 * 60_000 || hit.day !== etDay()) {
+      const out = await ask('site_board_best', { p_net_key: await netKey(req), p_scope: best });
+      if (!out) return json(500, { error: 'try_again' });
+      if (out.state === 'limited') return json(429, { error: 'limited' });
+      if (out.state !== 'ok' || !Array.isArray(out.rows) || out.rows.length !== 6) return json(404, { error: 'none' });
+      kept.set(best, { at: Date.now(), day: etDay(), body: { date: out.date, scope: out.scope, rows: out.rows, finds: out.finds ?? [] } });
+      console.log(`[site-board] best: ${out.rows.length}`);
+    }
+    headers['Cache-Control'] = 'public, max-age=300';
+    return json(200, kept.get(best)!.body);
+  }
   if (!ok) return json(403, { error: 'origin' });
 
   const token = bearer(req.headers.get('authorization'));
@@ -74,14 +111,8 @@ Deno.serve(async (req: Request) => {
   // A header that is not a good token is refused outright: it never falls back to the open answer by accident.
   if (sentSomething && !member) return json(401, { error: 'token' });
 
-  const ip = req.headers.get('cf-connecting-ip') ?? (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim();
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/site_board_today`, {
-    method: 'POST',
-    headers: { apikey: SERVICE_KEY, Authorization: 'Bearer ' + SERVICE_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_net_key: ip ? await sha(`b|${PEPPER}|${ip}`) : null, p_member: member }),
-  }).catch(() => null);
-  if (!res || !res.ok) { console.error(`[site-board] database refused (${res?.status ?? 'no answer'})`); return json(500, { error: 'try_again' }); }
-  const out = await res.json().catch(() => null) as { state?: string; date?: string; set_at?: string; before?: boolean; rows?: unknown[] } | null;
+  const out = await ask('site_board_today', { p_net_key: await netKey(req), p_member: member });
+  if (!out) return json(500, { error: 'try_again' });
   if (out?.state === 'limited') return json(429, { error: 'limited' });
   if (out?.state !== 'ok' || !Array.isArray(out.rows)) return json(404, { error: 'none' });
   // Belt and braces: whatever the database sent, a caller without a token never gets more than the first.

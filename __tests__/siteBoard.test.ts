@@ -95,7 +95,7 @@ describe('site-board, the real file against a stand-in database', () => {
     }
     expect(db.calls.length).toBe(0);
   });
-  it('before the 8:45 release, or with no board today, a valid token still gets nothing', async () => {
+  it('before it opens to Free, or with no board today, a valid token still gets nothing', async () => {
     db.state = 'none';
     for (const token of [undefined, await mintMemberToken(SECRET, Date.now())]) {
       const r = await call({ token });
@@ -119,6 +119,15 @@ describe('site-board, the real file against a stand-in database', () => {
     expect((await r.json()).rows.length).toBe(1);
     expect(db.calls[0].p_net_key).toMatch(/^[0-9a-f]{64}$/);
     expect(JSON.stringify(db.calls[0])).not.toContain('203.0.113.9');
+  });
+  it("OPEN-TIMES-1: ?best= gives yesterday's opened Pro board to anyone, keeps it 5 minutes, and nothing while it is closed", async () => {
+    const was = globalThis.fetch, asked: string[] = []; let state = 'none';
+    globalThis.fetch = (async (u: string, i: { body: string }) => { asked.push(`${u.split('/').pop()} ${JSON.parse(i.body).p_scope}`); return new Response(JSON.stringify(state === 'ok' ? { state, date: '2026-12-14', scope: 'evening', rows: six, finds: [[3, 'NJ', 'evening', 'box']] } : { state })); }) as never;
+    const best = (b: string) => handler(new Request(`https://fn.local/site-board?best=${b}`, { headers: { origin: 'https://elsewhere.example' } }));
+    const shut = await best('evening'); expect([shut.status, await shut.json(), shut.headers.get('cache-control')]).toEqual([404, { error: 'none' }, 'no-store']);
+    expect((await best('allday')).status).toBe(404); expect(asked).toEqual(['site_board_best evening']);
+    state = 'ok'; for (let i = 0; i < 2; i++) { const r = await best('evening'); expect([r.status, r.headers.get('cache-control')]).toEqual([200, 'public, max-age=300']); expect(await r.json()).toEqual({ date: '2026-12-14', scope: 'evening', rows: six, finds: [[3, 'NJ', 'evening', 'box']] }); }
+    expect(asked).toHaveLength(2); globalThis.fetch = was;
   });
   it('when the operator sets the list of pages, a page off the list is refused', () => {
     expect(fnSrc).toContain("const ok = ORIGINS.length === 0 || originAllowed(origin, ORIGINS);");
@@ -144,7 +153,7 @@ describe('the files around it', () => {
     const code = fnSrc.replace(/^\s*\/\/.*$/gm, '');
     expect((code.match(/fetch\(/g) ?? []).length).toBe(2);   // the board, and the auth server for the member marker (8d)
     expect(code).toContain('/auth/v1/user');
-    expect(code).toContain('/rest/v1/rpc/site_board_today');
+    expect(code).toContain('/rest/v1/rpc/${fn}'); expect([...code.matchAll(/await ask\('(\w+)'/g)].map(x => x[1]).sort()).toEqual(['site_board_best', 'site_board_today']);
     expect(code).not.toMatch(/rest\/v1\/(adaptive_tracking|slate_snapshots|site_public_boards)/);
   });
   it('the migration: read-only, service role only, release and late-board rules kept', () => {

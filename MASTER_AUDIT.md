@@ -210,6 +210,13 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### L1-CONSENT-2 + CONSENT-WORDS-1 + plain email names (Ledger 12/18 7:00 and 7:15 PM ET; the operator's ruling 7:09 PM) — BUILT 2026-12-18 on `consent-words-1`
+- The three 12/17 "we'll write" sentences get L1 once, opened by the line that answers them; nothing daily (`DAILY_STARTED` stays false, `mayMail`). `2026_12_18_l1_ruling.sql` notes the ruling on the lead's row when its L1 is sent (`web_leads.l1_ruling`); the sentence each saw was already there.
+- L1 carries Unsubscribe and Email settings at the top right of the band. It did not before: only the foot had them.
+- New sentences `site-2026-12-18a`, `join-2026-12-18a`; every old version is still accepted. **`web-lead` must be live before the pages.** Privacy on both pages: Brevo's event record was read 12/18 and shows opens AND link taps, for list mail and sign-in mail, so the text says so. "or pass it to anyone" came out: Brevo handles the address.
+- `MAIL_NAMES` in `_shared/switches.ts` is the one list of plain names; the code follows in small grey text.
+- OPEN for a later ruling: when a daily series starts, the "we'll write" groups have already had their one email, so `mayMail` would refuse them the notice they asked for.
+
 ### CONSOLE PICTURE SCRIPT (Ledger live queue item 5) — FIXED 2026-12-18
 `scripts/console-shots.ts` stopped at "Find" (the header has one too) and then at the old Members filters (replaced by the numbers in MEMBERS-VIEW-1). Both steps follow today's screens; it runs to the end.
 

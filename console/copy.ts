@@ -1,4 +1,6 @@
 /** OPS-13 — every word the console shows. Operator surface: the app's member voice rules do not apply here. NOT RULED word for word. */
+import { L1_LINE } from '../supabase/functions/_shared/switches';
+
 export const COPY = {
   title: 'HitMaster operator console',
   sample: 'SAMPLE DATA. Nothing on this page is a real member, and no button changes anything.',
@@ -249,25 +251,24 @@ export const COPY = {
     mail: {
       title: 'List email', off: 'The list email function is not here yet: it is not deployed, or its migration is not applied.',
       sent: 'sent today, of {cap}', refused: 'refused by the cap today', stops: 'addresses that said stop', tests: 'tests today', failed: 'failed today',
-      allOff: 'Both daily emails (L1, F1) are off: no post and no import sends anything.', kindsOn: 'Daily emails on: {kinds}.', switchOff: 'The list mail switch is off.', switchOn: 'The list mail switch is on: the two cards below can send when you press.',
+      allOff: 'Both emails that go out with your All-Day post are off: no post and no import sends anything.', kindsOn: 'On: {kinds}.', switchOff: 'The main switch for list email is off.', switchOn: 'The main switch for list email is on: the two cards below can send when you press.',
       from: 'Sent only from {sender}. At most 200 a day, and two a day to one address. At the cap the run stops; nothing is queued to the next day.',
       stored: 'Stored names: mail key {key}, postal address {postal}, link secret {links}.', yes: 'present', no: 'MISSING',
       keyEnds: 'The mail key ends on {date}: {days} days left. Make a new one at the mail provider and store it under the same name.',
       keyEnded: 'The mail key ended on {date}. No list email can be sent until a new one is stored under the same name.',
       test: 'Send me a test', testNote: 'One email, to the address you are signed in with. It cannot go anywhere else.',
       listSender: 'the list sender',
-      kind: { L1: 'The list email (one number open)', F1: 'The Free member email (all six)' },
+      testKinds: ['L1', 'F1'] as const, l1Line: L1_LINE,
       testSent: 'Sent: "{subject}". Check your inbox.', testNot: 'Not sent: {why}.',
     },
     // ROSTER-MAIL-1 (Ledger 12/18 12:58 PM ET).
     press: {
-      title: { R1: 'Roster: Pro members not in the app yet', R2: 'Asked for a link, never signed in' },
       who: { R1: 'Active Facebook Pro members whose email has never signed in.', R2: 'Asked more than 2 hours ago. Blocked, unsubscribed and test addresses are left out. Facebook Pro members get the card above instead.' }, open: 'Email those who never signed in', off: 'Not here yet: its migration is not applied, or the list email function is not deployed.',
       go: 'would get it now', wait: 'had it in the last 7 days', done: 'had it 3 times', last: 'Last sent {when}.', never: 'Not sent yet.',
       rule: 'One address gets it at most once in 7 days and 3 times in all. It stops once they sign in or unsubscribe.',
       cap: 'These count toward the 200 list emails a day. Left today: {n}.',
       test: 'Send me a test', send: 'Send to them', sure: 'Send to {n} now?', yes: 'Yes, send to {n}', no: 'Not now', sending: 'Sending. Keep this page open.',
-      testFirst: 'Send yourself a test first.', switchOff: 'The list mail switch is off, so nothing can be sent.', none: 'Nobody to send to now.',
+      testFirst: 'Send yourself a test first.', switchOff: 'The main switch for list email is off, so nothing can be sent.', none: 'Nobody to send to now.',
       reset: 'Start the 3 again', resetSure: 'Let everyone who had it 3 times get it again? The 7 days still hold.', resetYes: 'Yes, start again',
     },
   },

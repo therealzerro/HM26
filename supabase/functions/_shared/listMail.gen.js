@@ -511,6 +511,7 @@ function didLine(x) {
   if (x.plays > 0) return `${x.plays} ${x.plays === 1 ? "play" : "plays"} logged this week.`;
   return x.tracked > 0 ? `You track ${x.tracked} ${x.tracked === 1 ? "number" : "numbers"}.` : null;
 }
+var L1_ASKED = "You asked us to write when the daily board email starts. Here's a first look at today's board.";
 function buildMail(id, c) {
   const d = MAIL1.find((x) => x.id === id);
   if (!d) throw new Error(`MAIL-1: no email ${id}`);
@@ -591,6 +592,7 @@ function buildMail(id, c) {
     text.push(t);
     return `<p style="margin:0 0 10px;font-size:16px;line-height:23px;color:${INK};${extra}">${esc(t)}</p>`;
   };
+  if (id === "L1" && c.askedToHear === true) html.push(para(L1_ASKED));
   for (const b of d.blocks) {
     if (b.k === "lead") {
       const t = need(c.today, "today's board"), xs = scored(t.numbers, c.scores?.allday, "today's board");
@@ -666,6 +668,8 @@ function buildMail(id, c) {
   }
   const second = d.second ? tok(d.second[0]) : null;
   const social = (d.group === "P" || d.group === "W" ? accountsFor(true) : publicAccounts()).filter((a) => d.group !== "R" || a.url !== FREE_GROUP_URL).map((a) => `<a href="${esc(mailLink(a.url, id))}" style="color:${LINK};font-weight:600;white-space:nowrap;">${esc(a.name)}</a>`).join(" &middot; ");
+  const bandLink = (u, t) => `<a href="${esc(mailLink(u, id))}" style="display:inline-block;padding:6px 0;${font};font-size:13px;line-height:18px;color:#E6E3FF;text-decoration:underline;white-space:nowrap;">${t}</a>`;
+  const bandLinks = `<td align="right" valign="middle" style="${font};">${bandLink(c.urls.unsubscribe, "Unsubscribe")}<br>${bandLink(c.urls.settings, "Email settings")}</td>`;
   const doc = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(subject)}</title>
 <style>body{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (prefers-color-scheme: dark){.paper{background:#0F0D24 !important}.ink,.ink p,.ink li,.ink h2,.ink h3,.ink .cell{color:#ECEAF8 !important}.small,.small p{color:#B9B5D6 !important}.ink a,.small a{color:#C4B5FD !important}.ink a.btn{color:${INK} !important}.door2{border-color:#ECEAF8 !important}.door2 a{color:#ECEAF8 !important}}</style></head>
@@ -677,7 +681,7 @@ function buildMail(id, c) {
 <tr><td style="background:${NIGHT};border-radius:0 0 16px 16px;padding:16px 20px;${font};">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
 <td style="${font};font-size:18px;font-weight:800;color:#FFFFFF;"><span style="color:${GOLD};">&#9889;</span> HitMaster <span style="color:#2BFFD0;">ZK6</span></td>
-<td align="right" width="44"><img src="${esc(c.urls.anchor)}" width="40" height="40" alt="" style="display:block;border:0;border-radius:10px;"></td>
+${id === "L1" ? bandLinks : `<td align="right" width="44"><img src="${esc(c.urls.anchor)}" width="40" height="40" alt="" style="display:block;border:0;border-radius:10px;"></td>`}
 </tr></table></td></tr>
 <tr><td class="ink" style="padding:20px 4px 4px;${font};color:${INK};">
 <h1 style="margin:0 0 12px;font-size:24px;line-height:30px;">${esc(d.h1 ?? subject)}</h1>
@@ -874,13 +878,16 @@ var CONSENTS = {
   "join-2026-12-17a": "Leave your email and we'll write when the daily board email starts. Free. Unsubscribe any time. 18 and over.",
   // Ledger 12/17 2:55 PM: the site's box says the same until list email starts.
   "site-2026-12-17a": "We'll write when the daily board email starts. Free. Unsubscribe any time. 18 and over.",
-  "login-2026-12-17a": "Tell me when the daily board email starts."
+  "login-2026-12-17a": "Tell me when the daily board email starts.",
+  // CONSENT-WORDS-1 (Ledger 12/18 7:00 PM, the operator 7:09 PM): one scored board now (L1), then a note when a daily email starts.
+  "site-2026-12-18a": "We'll send you one scored board, then write when the daily email starts. Free. Unsubscribe any time. 18 and over.",
+  "join-2026-12-18a": "Leave your email. We'll send you one scored board, then write when the daily email starts. Free. Unsubscribe any time. 18 and over."
 };
-var CONSENT_VERSION = LIST_MAIL_LIVE ? "2026-12-15b" : "site-2026-12-17a";
+var CONSENT_VERSION = LIST_MAIL_LIVE ? "2026-12-15b" : "site-2026-12-18a";
 var CONSENT_TEXT = CONSENTS[CONSENT_VERSION];
 var LOGIN_CONSENT_VERSION = "login-2026-12-17a";
 var LOGIN_CONSENT_TEXT = CONSENTS[LOGIN_CONSENT_VERSION];
-var JOIN_CONSENT_VERSION = LIST_MAIL_LIVE ? CONSENT_VERSION : "join-2026-12-17a";
+var JOIN_CONSENT_VERSION = LIST_MAIL_LIVE ? CONSENT_VERSION : "join-2026-12-18a";
 var JOIN_CONSENT_TEXT = CONSENTS[JOIN_CONSENT_VERSION];
 
 // supabase/functions/_shared/leadLink.ts
@@ -927,7 +934,8 @@ function keyReminder(todayISO) {
 }
 var DAILY_STARTED = false;
 var DAILY = ["2026-12-15a", "2026-12-15b", "login-2026-12-15a"];
-var NOTICE = ["join-2026-12-17a", "site-2026-12-17a", "login-2026-12-17a"];
+var ASKED_TO_HEAR = ["join-2026-12-17a", "site-2026-12-17a", "login-2026-12-17a"];
+var NOTICE = [...ASKED_TO_HEAR, "site-2026-12-18a", "join-2026-12-18a"];
 function consentKind(version) {
   if (!version || !Object.hasOwn(CONSENTS, version)) return null;
   return DAILY.includes(version) ? "daily" : NOTICE.includes(version) ? "notice" : null;
@@ -936,7 +944,7 @@ var days = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
 function mayMail(p, id, started = DAILY_STARTED) {
   const k = consentKind(p.consent);
   if (!k) return "no consent sentence on file";
-  if (k === "notice" && !p.chosen && !started) return "asked only to be told when the daily email starts, and it has not started";
+  if (k === "notice" && !p.chosen && !started) return id === "L1" && p.ever === 0 ? null : "agreed to one board, and the daily email has not started";
   if (k === "notice" && !p.chosen && !(p.ever === 0 && (id === "L1" || id === "F1"))) return "asked only to be told when it starts: one email, then their own choice";
   return null;
 }
@@ -982,6 +990,7 @@ function ctxFor(p, d, links, postalAddress) {
   const y3 = d.yesterday?.length === 6 && d.yesterday_midday?.length === 6 && d.yesterday_evening?.length === 6 && p.pro ? { allday: d.yesterday.map(stamp), midday: d.yesterday_midday.map(stamp), evening: d.yesterday_evening.map(stamp) } : void 0;
   const urls = Object.fromEntries(Object.keys(DOORS).map((k) => [k, links.go(k)]));
   return {
+    askedToHear: ASKED_TO_HEAR.includes(p.consent),
     date: d.today,
     boardBefore: d.board_before === true,
     state: st?.name ?? null,
@@ -1100,6 +1109,7 @@ function testPerson(email, kind) {
 }
 export {
   ANCHOR,
+  ASKED_TO_HEAR,
   DAILY_STARTED,
   DAILY_SWITCH,
   DOORS,

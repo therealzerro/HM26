@@ -4,31 +4,49 @@
  * refuses a turn-on while it fails. Turning off is never refused.
  * Pure, except `launchChecks`, which is given its own fetch so tests never touch the network.
  */
+/**
+ * One plain name per email, the code second (Ledger 12/18 7:15 PM ET, part 3), so one email never has two names. L1, F1, R1 and R2 are
+ * Ledger's words; the rest are drafts in the same pattern. The console shows these in Settings, Switches and in Growth, Email list.
+ */
+export const MAIL_NAMES = {
+  L1: 'Board teaser: one number open', L2: "Yesterday's board, graded", L3: "Your state's results", L4: 'Track three numbers', L5: 'A free Pro week',
+  L6: 'How a board gets graded', L7: 'Free and Pro, side by side', D1: 'Daily teaser after the first seven',
+  F1: 'Daily board for Free members', N1: 'A tracked number was drawn',
+  B1: 'Pro: two boards you did not see', B2: 'Pro: track every number', B3: 'Pro: search every state', B4: 'Pro: six states', B5: 'Pro: the whole calendar', B6: 'Pro: the price',
+  W1: 'Pro week: started', W3: 'Pro week: a second state', W5: 'Pro week: search every state', W7: 'Pro week: ends tomorrow', W8: 'Pro week: ended',
+  P1: 'Daily 18 for Pro members', P2: 'Weekly record for Pro members',
+  R1: 'Roster: Pro members not in the app yet', R2: 'Asked for a link, never signed in',
+} as const;
+export type MailName = keyof typeof MAIL_NAMES;
+/** Ledger's line under L1's name. */
+export const L1_LINE = 'To the email list, once per person, after you log the All-Day post';
+
 export type SwitchKey = 'fb_site_link' | 'join_link' | 'payments' | 'list_mail' | 'mail_l1' | 'mail_f1' | 'import_write';
 /** `once` (CONSOLE-2 part B): what turning it ON sends out that turning it off does not take back. These ask for TURN ON to be typed. */
-export interface SwitchDef { key: SwitchKey; code: string; does: string; read: 'build' | 'run'; where: string; once?: string }
+/** `name` = the plain name shown first; `code` = the small grey text after it. */
+export interface SwitchDef { key: SwitchKey; name: string; code: string; does: string; read: 'build' | 'run'; where: string; once?: string }
 export const TYPE_ON = 'TURN ON';
 export const TYPE_OPEN = 'OPEN';
 export const SWITCHES: readonly SwitchDef[] = [
-  { key: 'fb_site_link', code: 'FB_SITE_LINK_LIVE', read: 'build', where: 'reels, captions and the join page',
+  { key: 'fb_site_link', name: 'Web app link on Facebook', code: 'FB_SITE_LINK_LIVE', read: 'build', where: 'reels, captions and the join page',
     does: 'Opens the web app on Facebook: the reel line and end card, the web app line as first comment, the join address as a link.',
     once: 'Posts already made with the link stay out.' },
-  { key: 'join_link', code: 'JOIN_LINK_LIVE', read: 'build', where: 'the join page and captions',
+  { key: 'join_link', name: 'Join page link on Facebook and YouTube', code: 'JOIN_LINK_LIVE', read: 'build', where: 'the join page and captions',
     does: 'Allows the join page address as a link on Facebook and YouTube text. Nothing else.',
     once: 'Posts already made with the link stay out.' },
-  { key: 'payments', code: 'PAYMENTS_LIVE', read: 'run', where: 'order-confirm, on every call',
+  { key: 'payments', name: 'Payments for Pro', code: 'PAYMENTS_LIVE', read: 'run', where: 'order-confirm, on every call',
     does: 'Lets order-confirm accept payment confirmations and grant Pro. Off: it answers every caller "not found".',
     once: 'Money taken and Pro given while it was on stay so.' },
-  { key: 'list_mail', code: 'List mail (R1 and R2)', read: 'run', where: 'list-mail, on every press',
-    does: 'Opens the "Send to them" button on the two cards in Growth, Email list: Pro members not in the app yet (R1), and people who asked for a link and never signed in (R2). It sends nothing by itself.',
+  { key: 'list_mail', name: 'All list email: the main switch', code: 'list_mail', read: 'run', where: 'list-mail, on every press',
+    does: 'Every email below needs this on. It also opens the "Send to them" button on two cards in Growth, Email list: ' + `"${MAIL_NAMES.R1}" and "${MAIL_NAMES.R2}". It sends nothing by itself.`,
     once: 'A sent email cannot be called back.' },
-  { key: 'mail_l1', code: 'List email (L1)', read: 'run', where: 'list-mail, when you log the All-Day board as posted to the Free group',
-    does: 'Sends the list email, one number open, to people on the list without an account. Each gets it once: the emails that follow it are not approved yet. List mail must be on too.',
+  { key: 'mail_l1', name: MAIL_NAMES.L1, code: 'L1', read: 'run', where: 'list-mail, when you log the All-Day board as posted to the Free group',
+    does: `${L1_LINE}. People who have an account do not get it. The main switch must be on too.`,
     once: 'A sent email cannot be called back.' },
-  { key: 'mail_f1', code: 'Free member email (F1)', read: 'run', where: 'list-mail, when you log the All-Day board as posted to the Free group',
-    does: 'Sends today\'s six to Free members on the list, each day you log that post. List mail must be on too.',
+  { key: 'mail_f1', name: MAIL_NAMES.F1, code: 'F1', read: 'run', where: 'list-mail, when you log the All-Day board as posted to the Free group',
+    does: 'Sends today\'s six to Free members on the list, each day you log that post. The main switch must be on too.',
     once: 'A sent email cannot be called back.' },
-  { key: 'import_write', code: 'import write (OPS-15 D2)', read: 'run', where: 'the console results import, on every write',
+  { key: 'import_write', name: 'Results import in the console', code: 'import_write', read: 'run', where: 'the console results import, on every write',
     does: 'Lets the console results import write rows and run grading. Off: the import only previews.' },
 ] as const;
 
@@ -61,8 +79,8 @@ async function door(get: typeof fetch, d: (typeof DOORS)[number]): Promise<Check
 
 /** Every line must pass for a turn-on. `want` limits the door fetches to the switch asked about. */
 export async function launchChecks(key: SwitchKey, f: CheckFacts, get: typeof fetch): Promise<CheckLine[]> {
-  const tested = (id: 'L1' | 'F1' | 'R1' | 'R2'): CheckLine => ({ what: `your own test of ${id} went out in the last 7 days`, ok: f.mailTested?.[id] === true, note: f.mailTested?.[id] === true ? '' : 'press its Send me a test button in Growth, Email list' });
-  const listOn: CheckLine = { what: 'list mail is on', ok: f.listMailOn === true, note: f.listMailOn === true ? '' : 'turn on list mail first' };
+  const tested = (id: 'L1' | 'F1' | 'R1' | 'R2'): CheckLine => ({ what: `your own test of "${MAIL_NAMES[id]}" went out in the last 7 days`, ok: f.mailTested?.[id] === true, note: f.mailTested?.[id] === true ? '' : 'press its Send me a test button in Growth, Email list' });
+  const listOn: CheckLine = { what: 'the main switch for list email is on', ok: f.listMailOn === true, note: f.listMailOn === true ? '' : 'turn it on first' };
   switch (key) {
     case 'fb_site_link': return [...await Promise.all(DOORS.map(d => door(get, d))),
       { what: 'a sign-in link arrives', ok: f.linkArrived, note: f.linkArrived ? '' : 'ask for one on the join page, open it on your phone, then tick the box' },

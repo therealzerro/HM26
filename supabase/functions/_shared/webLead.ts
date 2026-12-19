@@ -6,7 +6,7 @@
 
 /**
  * MKT-110 C2 (Ledger 2026-12-15) — THE ONE SWITCH for "the list now gets email".
- * OFF: both forms and both privacy texts read exactly as they did (no email is sent yet).
+ * OFF: the forms and privacy texts of today: one scored board (L1), no daily email (CONSENT-WORDS-1, 12/18).
  * ON:  they read the redrafted lines (constants/leadCopyNext.ts) and carry the new consent version.
  * It turns on only on the operator's word, with the first send. Nothing here sends anything.
  */
@@ -24,17 +24,20 @@ export const CONSENTS = {
   // Ledger 12/17 2:55 PM: the site's box says the same until list email starts.
   'site-2026-12-17a': "We'll write when the daily board email starts. Free. Unsubscribe any time. 18 and over.",
   'login-2026-12-17a': 'Tell me when the daily board email starts.',
+  // CONSENT-WORDS-1 (Ledger 12/18 7:00 PM, the operator 7:09 PM): one scored board now (L1), then a note when a daily email starts.
+  'site-2026-12-18a': "We'll send you one scored board, then write when the daily email starts. Free. Unsubscribe any time. 18 and over.",
+  'join-2026-12-18a': "Leave your email. We'll send you one scored board, then write when the daily email starts. Free. Unsubscribe any time. 18 and over.",
 } as const;
 export type ConsentVersion = keyof typeof CONSENTS;
 /** The consent sentence under the site's box today. */
-export const CONSENT_VERSION: ConsentVersion = LIST_MAIL_LIVE ? '2026-12-15b' : 'site-2026-12-17a';
+export const CONSENT_VERSION: ConsentVersion = LIST_MAIL_LIVE ? '2026-12-15b' : 'site-2026-12-18a';
 export const CONSENT_TEXT: string = CONSENTS[CONSENT_VERSION];
 /** The log-in page's box. A row from that page carries a 'login-' version (this one, or the one a page still open shows) and no other; no other page may send it. */
 export const LOGIN_CONSENT_VERSION: ConsentVersion = 'login-2026-12-17a';
 export const LOGIN_CONSENT_TEXT: string = CONSENTS[LOGIN_CONSENT_VERSION];
 export const LOGIN_PAGE = 'join_login';
 /** The join page's own sentence, under its list form. With list email on, it goes back to the shared one. */
-export const JOIN_CONSENT_VERSION: ConsentVersion = LIST_MAIL_LIVE ? CONSENT_VERSION : 'join-2026-12-17a';
+export const JOIN_CONSENT_VERSION: ConsentVersion = LIST_MAIL_LIVE ? CONSENT_VERSION : 'join-2026-12-18a';
 export const JOIN_CONSENT_TEXT: string = CONSENTS[JOIN_CONSENT_VERSION];
 
 /** Where a form can sit. Anything else is refused: the table never holds a free-typed page. */

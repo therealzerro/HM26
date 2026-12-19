@@ -15,7 +15,7 @@ import { createHash } from 'crypto';
 import { ANALYTICS_PRIVACY, TAG_LINE } from '../constants/analytics';
 import { MEMBER_HELP_EMAIL } from '../constants/searchSite';
 import { CONSENT_TEXT, CONSENT_VERSION, LIST_MAIL_LIVE, type SourcePage } from '../supabase/functions/_shared/webLead';
-import { LEAD_COPY_NEXT } from '../constants/leadCopyNext';
+import { LEAD_COPY_NEXT, LIST_PRIVACY } from '../constants/leadCopyNext';
 import { FIRST_DRAW_ET, SITE, withUtm, type PageType, type Scope } from './config';
 import { VERBATIM } from './lint';
 import { trimStyles } from './css';
@@ -165,8 +165,8 @@ const LEAD = {
   bad: "That doesn't look like an email address. Check it and try again.",
   fail: 'Something went wrong. Try again in a minute.',
 } as const;
-/** The privacy paragraph for the list (MKT-109 Part 3). DRAFT until Ledger has read it; the join page carries the same one. */
-const LEAD_PRIVACY_NOW = 'If you put your email address in the box, we keep the address, the state or province you chose or were reading (if any), which page the box was on, a short tag from the link that brought you (if it had one), the wording you agreed to, and the date and time. We keep it for one purpose: to send you the daily email once it starts. No email is sent yet. We do not sell the list or pass it to anyone. The box runs a bot check by Cloudflare when you use it, which may set a cookie of its own, and for one day we keep a scrambled form of your network address that cannot be read back, to stop repeat sign-ups. To be removed, write to {email} from the address you gave and we delete it. Every email will carry a link to unsubscribe.';
+/** The privacy paragraph for the list (MKT-109 Part 3). Ruled 12/18 (CONSENT-WORDS-1); the join page carries the same one. */
+const LEAD_PRIVACY_NOW = `If you put your email address in the box, we keep the address, the state or province you chose or were reading (if any), which page the box was on, a short tag from the link that brought you (if it had one), the wording you agreed to, and the date and time. ${LIST_PRIVACY.why.replace('For one purpose: ', 'We keep it for one purpose: ')} ${LIST_PRIVACY.delivery} The box runs a bot check by Cloudflare when you use it, which may set a cookie of its own, and for one day we keep a scrambled form of your network address that cannot be read back, to stop repeat sign-ups. ${LIST_PRIVACY.remove}`;
 /** MKT-110 C2 draft: the same paragraph for the day email is sent (LIST_MAIL_LIVE). */
 const LEAD_PRIVACY_NEXT = `If you put your email address in the box, we keep the address, the state or province you chose or were reading (if any), which page the box was on, a short tag from the link that brought you (if it had one), the wording you agreed to, and the date and time. ${LEAD_COPY_NEXT.why.replace('For one purpose: ', 'We keep it for one purpose: ')} ${LEAD_COPY_NEXT.delivery} The box runs a bot check by Cloudflare when you use it, which may set a cookie of its own, and for one day we keep a scrambled form of your network address that cannot be read back, to stop repeat sign-ups. ${LEAD_COPY_NEXT.remove}`;
 export const leadPrivacy = (live: boolean = LIST_MAIL_LIVE) => (live ? LEAD_PRIVACY_NEXT : LEAD_PRIVACY_NOW);
@@ -993,7 +993,7 @@ export function privacyPage(ctx: Ctx): Page {
     title: 'Privacy | HitMaster ZK6', description: 'What this site collects and what it does not.',
     body: `<h1>Privacy</h1>${DRAFT}<h2>What this site collects</h2>${ctx.analytics ? `<p>Visits are counted with Cloudflare Web Analytics, which records page views without cookies.</p>
 <h2>${esc(ANALYTICS_PRIVACY[0])}</h2><p>${esc(ANALYTICS_PRIVACY[1])}</p>` : '<p>Pages on this site set no cookies. Visits are counted with Cloudflare Web Analytics, which records page views without cookies and without building a profile of a visitor.</p>'}
-${leadOpen() ? `<h2>The daily email list</h2>
+${leadOpen() ? `<h2>The email list</h2>
 <p>${esc(LEAD_PRIVACY.replace('{email}', MEMBER_HELP_EMAIL))}</p>
 <p>${esc(MEMBER_MARKER)}</p>
 ` : ''}<h2>If you have a web app account</h2>

@@ -63,15 +63,17 @@ export function keyReminder(todayISO: string): { days: number } | null {
 }
 
 /**
- * What the sentence under the form promised. 'daily' = one email a day. 'notice' = "we'll write when the daily board email starts":
- * nothing at all until it does start (DAILY_STARTED), then ONE email, the first, until the person picks daily or weekly on the
- * settings page. Unknown sentence = no mail.
- * L1-CONSENT-1 (Ledger 12/18 5:00 PM): L1 goes once and no daily email follows it, so L1 is not the email the 'notice' sentence named.
+ * What the sentence under the form promised. 'daily' = one email a day. 'notice' = "we'll write when the daily board email starts", with or
+ * without "one scored board" before it: L1 once, and nothing daily until a daily series starts (DAILY_STARTED) or the person picks daily or
+ * weekly on the settings page. Unknown sentence = no mail.
+ * L1-CONSENT-2 (the operator, 12/18 7:09 PM ET): the three 12/17 sentences did not name L1; he ruled them agreed to L1, with unsubscribe.
  */
-/** Turns true only with a daily series switched on (L2 onward approved). Until then the 'notice' group gets no list email. */
+/** Turns true only with a daily series switched on (L2 onward approved, a new ruling). Until then the 'notice' group gets L1 and nothing else. */
 export const DAILY_STARTED = false;
 const DAILY: readonly string[] = ['2026-12-15a', '2026-12-15b', 'login-2026-12-15a'];
-const NOTICE: readonly string[] = ['join-2026-12-17a', 'site-2026-12-17a', 'login-2026-12-17a'];
+/** The three sentences his ruling covers: L1 opens with the line that answers them. */
+export const ASKED_TO_HEAR: readonly string[] = ['join-2026-12-17a', 'site-2026-12-17a', 'login-2026-12-17a'];
+const NOTICE: readonly string[] = [...ASKED_TO_HEAR, 'site-2026-12-18a', 'join-2026-12-18a'];
 export function consentKind(version: string | null | undefined): 'daily' | 'notice' | null {
   if (!version || !Object.hasOwn(CONSENTS, version)) return null;
   return DAILY.includes(version) ? 'daily' : NOTICE.includes(version) ? 'notice' : null;
@@ -97,7 +99,7 @@ const days = (a: string, b: string) => Math.round((Date.parse(a) - Date.parse(b)
 export function mayMail(p: Person, id: MailId, started: boolean = DAILY_STARTED): string | null {
   const k = consentKind(p.consent);
   if (!k) return 'no consent sentence on file';
-  if (k === 'notice' && !p.chosen && !started) return 'asked only to be told when the daily email starts, and it has not started';
+  if (k === 'notice' && !p.chosen && !started) return id === 'L1' && p.ever === 0 ? null : 'agreed to one board, and the daily email has not started';
   if (k === 'notice' && !p.chosen && !(p.ever === 0 && (id === 'L1' || id === 'F1'))) return 'asked only to be told when it starts: one email, then their own choice';
   return null;
 }
@@ -134,6 +136,7 @@ export function ctxFor(p: Person, d: RunData, links: Links, postalAddress: strin
     ? { allday: d.yesterday.map(stamp), midday: d.yesterday_midday.map(stamp), evening: d.yesterday_evening.map(stamp) } : undefined;
   const urls = Object.fromEntries((Object.keys(DOORS) as Door[]).map(k => [k, links.go(k)])) as Record<Door, string>;
   return {
+    askedToHear: ASKED_TO_HEAR.includes(p.consent),
     date: d.today, boardBefore: d.board_before === true, state: st?.name ?? null,
     today: six(d.board) ? { numbers: d.board, graded: false } : undefined,
     scores: tilesOf(three ? d.tiles : { allday: d.tiles?.allday }),

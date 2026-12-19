@@ -7,7 +7,7 @@
  * state and province names.
  */
 import { JOIN_CONSENT_TEXT, JOIN_CONSENT_VERSION, LIST_MAIL_LIVE, LOGIN_CONSENT_TEXT, LOGIN_CONSENT_VERSION } from '../supabase/functions/_shared/webLead';
-import { LEAD_COPY_NEXT } from '../constants/leadCopyNext';
+import { LEAD_COPY_NEXT, LIST_PRIVACY } from '../constants/leadCopyNext';
 import { STREAMS } from '../site/streams';
 import { MEMBER_HELP_EMAIL } from '../constants/searchSite';
 import { MEMBER_COPY } from '../constants/memberCopy';
@@ -31,8 +31,8 @@ export const JOIN = {
 } as const;
 
 /**
- * The front. Ledger 12/17 11:45 AM: the account leads, the email list is the second, quieter choice. No list email is sent
- * today, so nothing here says one arrives. The account block is the web app's create-account words.
+ * The front. Ledger 12/17 11:45 AM: the account leads, the email list is the second, quieter choice. Since
+ * 12/18 a sign-up gets one scored board (L1) and no daily email. The account block is the web app's create-account words.
  */
 export const COPY = {
   title: 'HitMaster ZK6: create your free account',
@@ -40,15 +40,15 @@ export const COPY = {
   sub: "Today's six, every state's results, and your own record.",
   account: MEMBER_COPY.createButton,
   listHead: 'Not ready for an account?',
-  list: "Leave your email and we'll write when the daily board email starts.",
+  list: "Leave your email. We'll send you one scored board, then write when the daily email starts.",
   email: 'Email address',
   state: 'Your state or province (optional)',
   button: 'Put me on the list',
   /** Shown: the consent without its first sentence, which stands above the form as `list`. */
-  consent: JOIN_CONSENT_TEXT.replace("Leave your email and we'll write when the daily board email starts. ", ''),
+  consent: JOIN_CONSENT_TEXT.replace("Leave your email. We'll send you one scored board, then write when the daily email starts. ", ''),
   below: 'A signal is one of the six combinations HitMaster posts each day. It is an entry on the record, not a prediction. HitMaster does not claim its signals are more likely to draw than any other combination.',
   footer: '18+ only. Not affiliated with or endorsed by any state or provincial gaming agency.',
-  done: LIST_MAIL_LIVE ? LEAD_COPY_NEXT.joinDone : "You're on the list. We'll write when the daily board email starts.",
+  done: LIST_MAIL_LIVE ? LEAD_COPY_NEXT.joinDone : "You're on the list. One scored board is coming to your email, and we'll write when the daily email starts.",
   /** Ledger 12/17 11:45 AM, 3: after the form, the account again as a plain link. */
   doneLogin: 'Create your free account',
   doneButton: 'Open the free group',
@@ -99,7 +99,7 @@ const BOT: [string, string] = ['The bot check', 'The form runs a bot check by Cl
 const LOGIN_PARA: [string, string] = ['The log-in page', 'If you use the log-in page, we send a one-time link to the address you enter and keep that address as your log-in, with the short tag from the link that brought you (if it had one). If you tick the box, the address also joins the email list described above.'];
 export const privacyParas = (live: boolean = LIST_MAIL_LIVE): [string, string][] => live
   ? [WHAT, ['Why', LEAD_COPY_NEXT.why], ['The email', LEAD_COPY_NEXT.delivery], LOGIN_PARA, BOT, ['How to be removed', LEAD_COPY_NEXT.remove]]
-  : [WHAT, ['Why', 'For one purpose: to send you the daily email once it starts. No email is sent yet. We do not sell the list or pass it to anyone.'], BOT, ['How to be removed', 'Write to {email} from the address you gave and we delete it. Every email will carry a link to unsubscribe.']].flatMap((p, i) => (i === 2 ? [LOGIN_PARA, p] : [p])) as [string, string][];
+  : [WHAT, ['Why', LIST_PRIVACY.why], ['The email', LIST_PRIVACY.delivery], LOGIN_PARA, BOT, ['How to be removed', LIST_PRIVACY.remove]];
 export const PRIVACY = {
   title: 'Privacy | HitMaster ZK6',
   h1: 'Privacy',

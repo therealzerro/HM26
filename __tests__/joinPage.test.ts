@@ -26,11 +26,11 @@ describe('the join page', () => {
     expect(html).toContain('<h1>Create your free HitMaster account</h1>');
     for (const line of [
       "Today's six, every state's results, and your own record.", 'Create my free account', 'Already have an account?',
-      'Not ready for an account?', "Leave your email and we'll write when the daily board email starts.",
+      'Not ready for an account?', "Leave your email. We'll send you one scored board, then write when the daily email starts.",
       'Email address', 'Your state or province (optional)', 'Put me on the list', 'Free. Unsubscribe any time. 18 and over.',
       'A signal is one of the six combinations HitMaster posts each day. It is an entry on the record, not a prediction. HitMaster does not claim its signals are more likely to draw than any other combination.',
       '18+ only. Not affiliated with or endorsed by any state or provincial gaming agency.',
-      "You're on the list. We'll write when the daily board email starts.", 'Open the free group',
+      "You're on the list. One scored board is coming to your email, and we'll write when the daily email starts.", 'Open the free group',
     ]) expect(text).toContain(line);
     expect(html.indexOf('href="/login/"')).toBeLessThan(html.indexOf('<form'));
     expect((html.match(/<(a|button)[^>]*class="btn"/g) ?? []).length).toBe(1);   // one filled button; the list's is outlined
@@ -62,7 +62,7 @@ describe('the join page', () => {
   });
   it('has its own privacy page that says what is kept, why, and how to be removed', () => {
     const p = readable(r.files['privacy/index.html']);
-    for (const s of ['What this page collects', 'Why', 'How to be removed', 'No email is sent yet', 'We do not sell the list']) expect(p).toContain(s);
+    for (const s of ['What this page collects', 'Why', 'How to be removed', 'Every email carries an Unsubscribe link.', 'We do not sell the list']) expect(p).toContain(s);
   });
   it('open graph follows the same rules', () => {
     expect(html).toContain('<meta property="og:title" content="HitMaster ZK6: create your free account">');

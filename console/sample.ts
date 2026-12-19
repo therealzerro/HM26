@@ -4,6 +4,7 @@
  * screens can be exercised. It is compiled into the SAMPLE build only (console/build.ts --sample).
  */
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY } from '../constants/wherePlay';
+import { MAIL_NAMES } from '../supabase/functions/_shared/switches';
 import { SWITCHES, TYPE_ON, TYPE_OPEN } from '../supabase/functions/_shared/switches';   // sample only: the real text of each switch
 import { Refused, WHO, type RosterPerson, type WherePlayRow, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberPage, type MemberRow, type OrderRow, type PeopleFilter, type Person, type ProKind, type Reel, type ReelRun, type SupportMessage } from './types';
 
@@ -228,8 +229,8 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
       in_code: s.key === 'payments' ? false : null,
       check: s.key === 'join_link' ? [{ what: 'the join page is on the real domain', ok: true, note: '' }]
         : s.key === 'fb_site_link' ? [{ what: 'the site is on the real domain', ok: false, note: 'no answer' }, { what: 'a sign-in link arrives', ok: false, note: 'ask for one on the join page, open it on your phone, then tick the box' }]
-        : s.key === 'list_mail' ? ['R1', 'R2'].map(k => ({ what: `your own test of ${k} went out in the last 7 days`, ok: true, note: '' }))
-        : s.key === 'mail_l1' || s.key === 'mail_f1' ? [{ what: `your own test of ${s.key === 'mail_l1' ? 'L1' : 'F1'} went out in the last 7 days`, ok: true, note: '' }, { what: 'list mail is on', ok: switchesOn.has('list_mail'), note: switchesOn.has('list_mail') ? '' : 'turn on list mail first' }]
+        : s.key === 'list_mail' ? ['R1', 'R2'].map(k => ({ what: `your own test of "${MAIL_NAMES[k as 'R1' | 'R2']}" went out in the last 7 days`, ok: true, note: '' }))
+        : s.key === 'mail_l1' || s.key === 'mail_f1' ? [{ what: `your own test of "${MAIL_NAMES[s.key === 'mail_l1' ? 'L1' : 'F1']}" went out in the last 7 days`, ok: true, note: '' }, { what: 'the main switch for list email is on', ok: switchesOn.has('list_mail'), note: switchesOn.has('list_mail') ? '' : 'turn it on first' }]
         : [{ what: 'the launch check', ok: false, note: 'not ruled yet' }] })) }),
     switchSet: async (key: string, on: boolean, reason: string, _arrived: boolean, confirm: string) => {
       if (on && SWITCHES.find(x => x.key === key)?.once && confirm !== TYPE_ON) throw new Refused(`Type ${TYPE_ON} to confirm. Nothing was changed.`, 422);

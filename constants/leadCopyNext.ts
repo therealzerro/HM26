@@ -9,6 +9,17 @@
  * one a day. If the daily email does not start with it, "then one a day" must come out first.
  * No line here names the site, the app or a price (the join page uses them, and its word list is stricter).
  */
+/**
+ * CONSENT-WORDS-1 (Ledger 12/18 7:00 PM): what the two privacy texts say TODAY. Every sentence is true of the live set-up: Brevo's own event
+ * record shows opens and link taps for list mail and for sign-in mail (read 12/18), and our link redirect notes the day (web_leads.last_click_at).
+ * If either setting is changed at the mail service, these lines change with it.
+ */
+export const LIST_PRIVACY = {
+  why: 'For one purpose: to send you the board by email. We do not sell the list.',
+  delivery: 'Our email is delivered by Brevo, which handles your address to deliver it. Our email service records whether an email is opened and which links are tapped. When you open a link in an email, we note the day.',
+  remove: 'Every email carries an Unsubscribe link. You can also write to {email} from the address you gave and we delete it.',
+} as const;
+
 export const LEAD_COPY_NEXT = {
   /** The site's email box, after a sign-up. Was: "The daily email starts soon. Until then, today's numbers are on this page every morning." */
   siteDone: "You're on the list. The latest board is on its way to your email. If it is not there in a few minutes, look in your spam folder.",

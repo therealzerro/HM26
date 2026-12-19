@@ -18,6 +18,7 @@ import { faultWords, lastFaults, todayLines, todayStamp, todaySummary } from './
 import { likelyTypo } from './typo';
 import { SLOW_MAIL_MARK, slowMail } from '../constants/slowMail';
 import { TYPE_ON, TYPE_OPEN } from '../supabase/functions/_shared/switches';
+import { MAIL_NAMES, type MailName } from '../supabase/functions/_shared/switches';
 import { correctionTouches, previewImport } from '../lib/importPreview';
 import * as live from './live';
 
@@ -518,6 +519,9 @@ async function listTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void,
     ...(await listMailPanel(api)));
   if (arg?.card) host.querySelector(`[data-press="${arg.card}"]`)?.scrollIntoView({ block: 'start' });
 }
+/** One name per email, the code after it in small grey text (Ledger 12/18 7:15 PM). */
+const codeTag = (code: string) => h('small', { class: 'kcode' }, ' ' + code);
+const mailName = (k: MailName) => h('span', null, MAIL_NAMES[k], codeTag(k));
 /** MAIL-2: which list-mail trigger a results import is. The Sunday mail rides any import; the function refuses it on every day but Sunday. */
 export const importTriggers = (session: 'midday' | 'evening'): string[] => (session === 'evening' ? ['evening_import', 'sunday_import'] : ['sunday_import']);
 /** MAIL-2: sent today, refused by the cap, stops, the key's end date from 30 days before, and a test to the operator's own address. Counts only. */
@@ -528,23 +532,23 @@ async function listMailPanel(api: ConsoleApi): Promise<HTMLElement[]> {
   const on = Object.entries(m.on).filter(([, v]) => v).map(([k]) => k);
   const key = m.key_reminder && m.key_expires ? h('p', { class: 'said', role: 'status' }, (m.key_reminder.days < 0 ? M.keyEnded : M.keyEnds).replace('{date}', m.key_expires).replace('{days}', String(m.key_reminder.days))) : null;
   const said = h('p', { class: 'said', role: 'status' });
-  const tests = (Object.keys(M.kind) as (keyof typeof M.kind)[]).map(k => { const b = button(M.kind[k], async () => {
+  const tests = M.testKinds.map(k => { const b = button(MAIL_NAMES[k], async () => {
     b.disabled = true; said.textContent = '';
     try { const r = await api.listMailTest(k); said.textContent = r.sent ? M.testSent.replace('{subject}', r.subject ?? '') : M.testNot.replace('{why}', r.why); }
     catch (e) { said.textContent = e instanceof Refused ? e.message : C.failed; }
     b.disabled = false;
-  }); return b; });
+  }); b.append(codeTag(k)); return b; });
   return [h('section', null, h('h2', null, M.title), ...(key ? [key] : []),
     h('p', { class: 'totals' }, total(m.sent ?? 0, M.sent.replace('{cap}', String(m.cap ?? 200))), total(m.refused ?? 0, M.refused), total(m.stops ?? 0, M.stops), total(typeof m.tests === 'number' ? m.tests : 0, M.tests), total(m.failed ?? 0, M.failed)),
-    h('p', null, on.length ? M.kindsOn.replace('{kinds}', on.join(', ')) : M.allOff, ' ', m.switch_on ? M.switchOn : M.switchOff),
+    h('p', null, on.length ? M.kindsOn.replace('{kinds}', on.map(k => MAIL_NAMES[k as MailName] ?? k).join('; ')) : M.allOff, ' ', m.switch_on ? M.switchOn : M.switchOff),
     h('p', { class: 'fine' }, M.from.replace('{sender}', m.sender ?? M.listSender)), h('p', { class: 'fine' }, storedLine(m)),
-    h('h3', null, M.test), h('p', { class: 'fine' }, M.testNote), h('div', { class: 'row' }, ...tests), said), ...pressCards(api, m)];
+    h('h3', null, M.test), h('p', { class: 'fine' }, `${MAIL_NAMES.L1}: ${M.l1Line}.`), h('p', { class: 'fine' }, M.testNote), h('div', { class: 'row' }, ...tests), said), ...pressCards(api, m)];
 }
 const pressCards = (api: ConsoleApi, m: ListMail | null) => [pressCard(api, m, 'R1'), pressCard(api, m, 'R2')];
 /** ROSTER-MAIL-1 and R2: the two emails sent only from here. Counts only; the second button asks once, with the number. */
 function pressCard(api: ConsoleApi, m: ListMail | null, kind: PressKind): HTMLElement {
   const R = C.list.press, r = m?.press?.[kind] ?? null;
-  if (!m || !r) return h('section', { 'data-press': kind }, h('h2', null, R.title[kind]), h('p', { class: 'fine' }, R.off));
+  if (!m || !r) return h('section', { 'data-press': kind }, h('h2', null, mailName(kind)), h('p', { class: 'fine' }, R.off));
   const said = h('p', { class: 'said', role: 'status' }), ask = h('div', { class: 'row' });
   const n = Math.min(r.go, r.left_today);
   const again = async (line: string) => { const fresh = pressCard(api, await api.listMail().catch(() => m), kind); fresh.querySelector('.said')!.textContent = line; box.replaceWith(fresh); };
@@ -564,7 +568,7 @@ function pressCard(api: ConsoleApi, m: ListMail | null, kind: PressKind): HTMLEl
   const block = !m.switch_on ? R.switchOff : !r.tested ? R.testFirst : n < 1 ? R.none : '';
   send.disabled = block !== '';
   const reset = r.done > 0 ? button(R.reset, () => confirm(R.resetSure, R.resetYes, async () => { await api.pressReset(kind); return ''; })) : null;
-  const box: HTMLElement = h('section', { 'data-press': kind }, h('h2', null, R.title[kind]),
+  const box: HTMLElement = h('section', { 'data-press': kind }, h('h2', null, mailName(kind)),
     h('p', { class: 'totals' }, total(r.go, R.go), total(r.wait, R.wait), total(r.done, R.done)),
     h('p', null, r.last_at ? R.last.replace('{when}', new Date(r.last_at).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET') : R.never),
     h('p', { class: 'fine' }, R.who[kind]), h('p', { class: 'fine' }, R.rule), h('p', { class: 'fine' }, R.cap.replace('{n}', String(r.left_today))),
@@ -833,12 +837,12 @@ async function switchesTab(api: ConsoleApi, host: HTMLElement, onClosed: () => v
     ...got.v.rows.map(r => {
       const slot = h('div', null);
       const arrived = h('input', { type: 'checkbox' });
-      const name = r.code;
+      const name = r.name ?? r.code;
       const change = button(r.on ? S.turnOff : S.turnOn, () => slot.replaceChildren(
         askReason(S.what[r.on ? 'off' : 'on'].replace('{name}', name), why => api.switchSet(r.key, !r.on, why, arrived.checked, !r.on && r.once ? TYPE_ON : ''), again, '', api, !r.on && r.once ? { word: TYPE_ON, note: r.once } : undefined)), r.on ? '' : 'primary');
       const cv = codeValue(r);
       return h('article', { class: 'switch ' + (r.on ? 'on' : 'off') },
-        h('h3', null, h('span', { class: 'state' }, S.state[r.on ? 'on' : 'off']), ' ', name),
+        h('h3', null, h('span', { class: 'state' }, S.state[r.on ? 'on' : 'off']), ' ', name, r.name ? codeTag(r.code) : ''),
         h('p', null, r.does), r.once ? h('p', { class: 'fine' }, S.once.replace('{what}', r.once)) : '',
         h('p', { class: 'fine' }, S[r.read].replace('{where}', r.where)),
         cv === null ? '' : h('p', { class: 'fine' }, (r.read === 'run' ? S.codeLid : S.codeSays).replace('{v}', cv ? S.state.on : S.state.off)),

@@ -39,6 +39,8 @@ export interface MailCtx {
   today?: { numbers: string[]; graded: boolean };
   /** The scores of today's boards, in posted order. A tile is never drawn without its own number's score. `cover` = the stored All-Day board, for R1, where every number is covered. */
   scores?: { allday?: Scored[]; midday?: Scored[]; evening?: Scored[]; cover?: Scored[] };
+  /** L1-CONSENT-2: this person saw one of the three "we'll write" sentences, so L1 opens by answering it. */
+  askedToHear?: boolean;
   /** Yesterday's All-Day board, each number stamped. */
   yesterday?: Stamped[];
   /** Pro's three boards today (P1, W1). */
@@ -268,6 +270,9 @@ export function didLine(x: { plays: number; tracked: number }): string | null {
   return x.tracked > 0 ? `You track ${x.tracked} ${x.tracked === 1 ? 'number' : 'numbers'}.` : null;
 }
 
+/** Ledger 12/18 7:15 PM, word for word: the line above the board for the "we'll write when it starts" sign-ups. */
+export const L1_ASKED = "You asked us to write when the daily board email starts. Here's a first look at today's board.";
+
 export function buildMail(id: MailId, c: MailCtx): Mail {
   const d = MAIL1.find(x => x.id === id);
   if (!d) throw new Error(`MAIL-1: no email ${id}`);
@@ -351,6 +356,7 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
   const head2 = (t: string) => { text.push(t); return `<h2 style="margin:8px 0 8px;${font};font-size:18px;line-height:24px;color:${INK};">${esc(t)}</h2>`; };
   const html: string[] = [];
   const para = (t: string, extra = '') => { text.push(t); return `<p style="margin:0 0 10px;font-size:16px;line-height:23px;color:${INK};${extra}">${esc(t)}</p>`; };
+  if (id === 'L1' && c.askedToHear === true) html.push(para(L1_ASKED));
   for (const b of d.blocks) {
     if (b.k === 'lead') {
       const t = need(c.today, "today's board"), xs = scored(t.numbers, c.scores?.allday, "today's board");
@@ -403,6 +409,9 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
 
   const second = d.second ? tok(d.second[0]) : null;
   const social = (d.group === 'P' || d.group === 'W' ? accountsFor(true) : publicAccounts()).filter(a => d.group !== 'R' || a.url !== FREE_GROUP_URL).map(a => `<a href="${esc(mailLink(a.url, id))}" style="color:${LINK};font-weight:600;white-space:nowrap;">${esc(a.name)}</a>`).join(' &middot; ');
+  // L1-CONSENT-2: the way out stands at the top right of the band as well as in the foot. On the dark band in both modes, so its own colour.
+  const bandLink = (u: string, t: string) => `<a href="${esc(mailLink(u, id))}" style="display:inline-block;padding:6px 0;${font};font-size:13px;line-height:18px;color:#E6E3FF;text-decoration:underline;white-space:nowrap;">${t}</a>`;
+  const bandLinks = `<td align="right" valign="middle" style="${font};">${bandLink(c.urls.unsubscribe, 'Unsubscribe')}<br>${bandLink(c.urls.settings, 'Email settings')}</td>`;
   const doc = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(subject)}</title>
 <style>body{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (prefers-color-scheme: dark){.paper{background:#0F0D24 !important}.ink,.ink p,.ink li,.ink h2,.ink h3,.ink .cell{color:#ECEAF8 !important}.small,.small p{color:#B9B5D6 !important}.ink a,.small a{color:#C4B5FD !important}.ink a.btn{color:${INK} !important}.door2{border-color:#ECEAF8 !important}.door2 a{color:#ECEAF8 !important}}</style></head>
@@ -414,7 +423,7 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
 <tr><td style="background:${NIGHT};border-radius:0 0 16px 16px;padding:16px 20px;${font};">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
 <td style="${font};font-size:18px;font-weight:800;color:#FFFFFF;"><span style="color:${GOLD};">&#9889;</span> HitMaster <span style="color:#2BFFD0;">ZK6</span></td>
-<td align="right" width="44"><img src="${esc(c.urls.anchor)}" width="40" height="40" alt="" style="display:block;border:0;border-radius:10px;"></td>
+${id === 'L1' ? bandLinks : `<td align="right" width="44"><img src="${esc(c.urls.anchor)}" width="40" height="40" alt="" style="display:block;border:0;border-radius:10px;"></td>`}
 </tr></table></td></tr>
 <tr><td class="ink" style="padding:20px 4px 4px;${font};color:${INK};">
 <h1 style="margin:0 0 12px;font-size:24px;line-height:30px;">${esc(d.h1 ?? subject)}</h1>

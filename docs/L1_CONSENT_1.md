@@ -1,3 +1,5 @@
+> Ruled 12/18 7:00 to 7:15 PM ET and built as L1-CONSENT-2 and CONSENT-WORDS-1: the three 12/17 sentences now get L1 once. What stands below is the record from before that ruling.
+
 # L1-CONSENT-1: the sentence each L1 reader agreed to, and drafts (Ledger 12/18 5:00 PM ET)
 
 `LIST_MAIL_LIVE` has been `false` in every build, so no visitor has seen a "live" sentence (`2026-12-15b`).

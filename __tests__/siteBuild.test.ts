@@ -970,7 +970,7 @@ describe('stream pages with statistics (ruling 12/13 + Ledger 12/14)', () => {
         expect([path, (h.match(/<form/g) ?? []).length, (h.match(/data-lead="/g) ?? []).length]).toEqual([path, 1, 1]);
         expect(h).toContain(`data-lead="${id}"`);
         const t = text(h);
-        for (const line of ['Email address', 'Open all six, free', "We'll write when the daily board email starts. Free. Unsubscribe any time. 18 and over. No password. No card.", 'or join the free group on Facebook',
+        for (const line of ['Email address', 'Open all six, free', "We'll send you one scored board, then write when the daily email starts. Free. Unsubscribe any time. 18 and over. No password. No card.", 'or join the free group on Facebook',
 
           "You're on the list. Today's numbers are on this page every morning."]) expect(t).toContain(line);
         expect(h).toContain("That doesn't look like an email address. Check it and try again.".replace("'", '&#39;').replace('&#39;', "'"));

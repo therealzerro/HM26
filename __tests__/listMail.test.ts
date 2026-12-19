@@ -8,6 +8,7 @@ import {
   planDaily, planFromData, sendBody, testPerson, TEST_KINDS, toRecipient, type Links, type Person, type RunData,
 } from '../lib/listMail';
 import { LIST_MAIL_HOST, REPLY_TO, SIGN_IN_SENDER } from '../constants/mail';
+import { L1_ASKED } from '../lib/mail1';
 import { CONSENTS } from '../supabase/functions/_shared/webLead';
 import { goLink, goTarget, leadLink, leadToken, readSetting, settingsLink, settingsPage, SETTINGS_COPY, TEST_TOKEN } from '../supabase/functions/_shared/leadLink';
 import { lintWords } from '../join/lint';
@@ -45,7 +46,7 @@ describe('MAIL-2: who may be mailed', () => {
   });
   it('only a known consent sentence; "tell me when it starts" is ONE email until the person chooses', () => {
     expect(Object.keys(CONSENTS).map(v => [v, consentKind(v)])).toEqual([
-      ['2026-12-15a', 'daily'], ['2026-12-15b', 'daily'], ['login-2026-12-15a', 'daily'], ['join-2026-12-17a', 'notice'], ['site-2026-12-17a', 'notice'], ['login-2026-12-17a', 'notice']]);
+      ['2026-12-15a', 'daily'], ['2026-12-15b', 'daily'], ['login-2026-12-15a', 'daily'], ['join-2026-12-17a', 'notice'], ['site-2026-12-17a', 'notice'], ['login-2026-12-17a', 'notice'], ['site-2026-12-18a', 'notice'], ['join-2026-12-18a', 'notice']]);
     expect(consentKind('made-up')).toBeNull(); expect(consentKind(null)).toBeNull(); expect(consentKind('toString')).toBeNull();
     expect(mayMail(person({ consent: 'made-up' }), 'L1')).toMatch(/no consent/);
     const n = person({ consent: 'site-2026-12-17a' });
@@ -55,13 +56,27 @@ describe('MAIL-2: who may be mailed', () => {
     expect(mayMail({ ...n, ever: 1, chosen: true }, 'L2')).toBeNull();
     expect(mayMail(person(), 'L5')).toBeNull();
   });
-  it('L1-CONSENT-1: with only L1 on, the daily has not started, so every "tell me when it starts" sentence is skipped and every daily one is sent', () => {
+  it('L1-CONSENT-2 (the operator, 12/18 7:09 PM): with the daily not started, every sentence gets L1 once, and the "we\'ll write" groups nothing else', () => {
     expect(DAILY_STARTED).toBe(false);
     const people = Object.keys(CONSENTS).map((consent, i) => person({ lead: 20 + i, consent }));
-    const p = planDaily('allday_post', '2026-12-18', data({ people }), ['L1']);
-    expect(p.sends.map(s => [s.person.consent, s.id])).toEqual([['2026-12-15a', 'L1'], ['2026-12-15b', 'L1'], ['login-2026-12-15a', 'L1']]);
-    expect(p.why['asked only to be told when the daily email starts, and it has not started']).toBe(3);
-    expect(planDaily('allday_post', '2026-12-18', data({ people: people.map(x => ({ ...x, chosen: true })) }), ['L1']).sends).toHaveLength(6);   // they chose on the settings page
+    expect(planDaily('allday_post', '2026-12-18', data({ people }), ['L1']).sends.map(s => [s.person.consent, s.id])).toEqual(Object.keys(CONSENTS).map(c => [c, 'L1']));
+    for (const consent of Object.keys(CONSENTS).filter(c => consentKind(c) === 'notice')) {
+      const p = person({ consent });
+      for (const id of ['L2', 'L5', 'L7', 'D1', 'F1', 'B1'] as const) expect(mayMail(p, id)).toMatch(/daily email has not started/);
+      expect(mayMail({ ...p, ever: 1 }, 'L1')).toMatch(/daily email has not started/);   // once per person
+    }
+    // the same plan as an account holder: F1 is a daily email, so it is refused
+    expect(planDaily('allday_post', '2026-12-18', data({ people: [person({ consent: 'login-2026-12-17a', member: true })] }), ['L1', 'F1']).sends).toEqual([]);
+  });
+  it('L1-CONSENT-2: the line that answers them stands above the board for those three sentences only; the way out is at the top right and in the foot', () => {
+    for (const consent of Object.keys(CONSENTS)) {
+      const l = links(); const made = compose(person({ consent }), 'L1', data(), l, POSTAL); if (!('mail' in made)) throw new Error(made.refusal);
+      const { html, text } = made.mail, asked = /^(join|site|login)-2026-12-17a$/.test(consent);
+      expect([consent, text.replace(/\s+/g, ' ').includes(L1_ASKED)]).toEqual([consent, asked]);
+      if (asked) expect(html.indexOf('You asked us to write')).toBeLessThan(html.indexOf('one number open'));
+      const band = html.slice(0, html.indexOf('<h1'));
+      for (const w of ['>Unsubscribe</a>', '>Email settings</a>']) expect([band.split(w).length, html.split(w).length]).toEqual([2, 3]);
+    }
   });
   it('a plan holds only people the database listed (it lists nobody who said stop), and drops a person with no consent on file', () => {
     expect(sql).toMatch(/FROM web_leads l[\s\S]*?WHERE l\.unsubscribed_at IS NULL AND \(u\.id IS NULL OR NOT public\.is_internal_account\(u\.id\)\)/);
@@ -99,7 +114,7 @@ describe('MAIL-2: the email itself', () => {
     const m = made.mail;
     expect(footRefusal(m, l, POSTAL)).toBeNull();
     expect(footRefusal({ ...m, text: m.text.replace(`Unsubscribe:\n${l.unsubscribe}`, "Unsubscribe:\nhttps://x.example/u") }, l, POSTAL)).toMatch(/unsubscribe/);
-    expect(footRefusal({ ...m, html: m.html.replace(/<a href="[^"]*p=settings[^"]*"/, '<a href="https://x.example/s"') }, l, POSTAL)).toMatch(/settings/);
+    expect(footRefusal({ ...m, html: m.html.replace(/<a href="[^"]*p=settings[^"]*"/g, '<a href="https://x.example/s"') }, l, POSTAL)).toMatch(/settings/);
     expect(footRefusal(m, { ...l, settings: l.unsubscribe }, POSTAL)).toMatch(/settings/);
     expect(footRefusal(m, { ...l, unsubscribe: 'http://plain.example/u' }, POSTAL)).toMatch(/unsubscribe/);
     expect(footRefusal(m, l, 'Another Street 9, Elsewhere')).toMatch(/postal/);

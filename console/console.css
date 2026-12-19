@@ -223,3 +223,5 @@ input,select,textarea,form.seek input,form.import textarea,form.import select,la
 #who-list{scroll-margin-top:12px}#who-list~form.find{margin-top:12px}
 .who-line{display:flex;flex-wrap:wrap;gap:0 20px;margin:0 0 12px}
 .who-line button.link{color:var(--ink);font-weight:400;text-decoration-color:var(--dim)}
+
+.kcode{color:var(--dim);font-size:var(--t1);font-weight:400;letter-spacing:0;text-transform:none}

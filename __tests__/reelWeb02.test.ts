@@ -44,7 +44,7 @@ describe('captions: the web app block, one link', () => {
   it('publish-reels puts every caption through it, with the window the site reads', () => {
     const s = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'publish-reels.ts'), 'utf8');
     expect(s).toContain('const week = FB_SITE_LINK_LIVE ? await proWeekNow() : null;');
-    expect((s.match(/withWebApp\(/g) ?? []).length).toBe(2);
+    expect((s.match(/withWebApp\(/g) ?? []).length).toBe(1); expect((s.match(/placeCaptions\(/g) ?? []).length).toBe(1);   // ROUTES-1: verify's Pro draft, and every other text by place
   });
 });
 

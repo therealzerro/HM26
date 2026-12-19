@@ -20,13 +20,15 @@
  * Pure: no env, no I/O, no process — importable by __tests__. The one fetch
  * (fetchCaptionMetaRows) takes the caller's GET.
  */
+import type { PlaceCaption } from '../lib/social/placeCaptions';
 import { CAPTION_BANKS, type CaptionBanks } from '../lib/social/captionBanks';
 import { assembleCaption, type AssembledCaption, type CaptionFacts, type CaptionLinks, type CaptionMemory, type CaptionMeta } from '../lib/social/captionAssembler';
 
 /** days of caption_meta read back: the 7-day question cooldown + today */
 export const MEMORY_DAYS = 8;
 
-export type CaptionMetaPair = { free?: CaptionMeta; pro?: CaptionMeta };
+/** `places` (ROUTES-1): the same reel's text for each place it is posted to, the first one being `caption` itself. Only when there is more than one. */
+export type CaptionMetaPair = { free?: CaptionMeta; pro?: CaptionMeta; places?: PlaceCaption[] };
 export interface CaptionMetaRow { reel_date: string; kind: string; caption_meta: CaptionMetaPair | null }
 
 /** kinds whose reel_date is the CONTENT day (D−1) — they post the morning after */

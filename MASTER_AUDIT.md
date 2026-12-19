@@ -210,6 +210,16 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### ROUTES-1: ONE CODE AND ONE CAPTION PER PLACE HE REALLY POSTS TO (Ledger 12/19 1:20 and 1:25 AM ET): BUILT 2026-12-19, not live until Gate R
+
+- **One map.** `POST_KINDS[].places` in `lib/social/postLink.ts`: All-Day Free = Page; record = Free group, YouTube, Instagram; same-day match = Page and Free group; every other kind = its own room. The console's copy (`console/content.ts`) is held equal by a test.
+- **The codes were already there** (`afw`, `rxy`, `rxi`, `sfw`: batch 1's third letter). What changed is which one a caption carries. `rx` alone now means the Free group (it said "cross-post"). Every older code keeps its address.
+- **Captions.** `lib/social/placeCaptions.ts` makes one text per place; the first is the row's `caption`, the others sit in `caption_meta.places`. The PDF builds them from the same function. Instagram and YouTube take `bufferPlan.ts`'s texts plus "Link in profile."; one that fails its word check is left out and said.
+- **Page rule (FB-PLAN-1) follows the place:** All-Day Free and the Page text of the same-day match now end with a comment prompt, different from the day's other Page posts; the record caption, now for the Free group, has none.
+- **Profile links** `/yt` and `/ig`: permanent, in the site's `_redirects`, checked against every page, file and code. Stored as first source like any code.
+- **Console.** Migration `2026_12_19_routes_1.sql` (`console_reels` also returns the places; read only). Without it the console shows one Copy button, as before. The revenue card: rows by place, "+ group shares", the two profile rows, "Reels made" for "Posts made" (one reel has several places).
+- **Flash sale** last day corrected to Sunday 1/17/2027 (Ledger 12:50 AM), and the card says how many joins are at the sale price. Replaces the 1/16 below.
+
 ### CONTENT-LEDGER-1 parts B + C, sitemap dates, IndexNow, wording: BUILT 2026-12-19 (RUN-ALL-1 batch 1), not live until Gate 1
 
 - **Short links.** `lib/social/postLink.ts`: one code per reel kind, room and post day (`hitmasterzk.com/af1219`), typed in the caption by `withWebApp` and the Buffer texts, so the console and the PDF carry it. The site build writes 1,875 redirect lines (day -60 to +14), the member build 1,460 Pro codes (a year). Cloudflare Pages takes 2,000. **Order matters: the site must be deployed before a caption with a code is posted, or the address is a 404.**

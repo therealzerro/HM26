@@ -41,6 +41,7 @@ import { execSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { withWebApp } from '../lib/social/webAppCaption';
+import { placeCaptions } from '../lib/social/placeCaptions';
 import { FB_SITE_LINK_LIVE } from '../constants/searchSite';
 import { proWeekNow } from './reel-web-line';
 import { buildReelCaption, fetchReceiptsData, fetchSamedayFacts, receiptsToFacts, shiftDate, kindNeedsReceipts, ReceiptsData, ReelCaptionKind, SamedayCtx, RecordCtx } from './reel-captions';
@@ -360,10 +361,14 @@ async function buildCaptions(kinds: Kind[]): Promise<Record<string, CaptionSet>>
   for (const k of kinds) {
     const free = v2(k);
     const pro = k === 'verify' ? v2('verify_pro') : null;
+    // ROUTES-1: one text per place he posts it to, each with that place's own code (lib/social/postLink.ts holds the places).
+    const text = (free ? free.text : subUrl(buildReelCaption(k, isoDate, receipts, k === 'verify_midday' ? sameday : null, k === RECORD_KIND ? record : null))) + tripleCaptionSuffix(k);
+    const places = placeCaptions({ kind: k, caption: text, day, proWeek, warn: (m) => console.warn(`[publish-reels] ${m}`) });
+    const meta = captionMetaFor(free?.meta, pro?.meta);
     out[k] = {
-      caption: withWebApp((free ? free.text : subUrl(buildReelCaption(k, isoDate, receipts, k === 'verify_midday' ? sameday : null, k === RECORD_KIND ? record : null))) + tripleCaptionSuffix(k), { kind: k, proWeek, day }),
+      caption: places[0].text,
       caption_pro: k === 'verify' ? withWebApp(pro ? pro.text : buildReelCaption('verify_pro', isoDate, receipts), { kind: 'verify_pro', proWeek, day }) : null,
-      caption_meta: captionMetaFor(free?.meta, pro?.meta),
+      caption_meta: places.length > 1 ? { ...meta, places } : meta,
     };
   }
   return out;
@@ -545,6 +550,7 @@ async function main(): Promise<void> {
       m?.[side] ? `   ↳ caption v2 · ${formatCaptionMeta(m[side])}` : `   ↳ old family (${k} not on live_kinds)`;
     for (const k of kinds) {
       console.log(`\n── ${k} · ${isoDate} ──\n${captions[k].caption}\n${metaLine(k, captions[k].caption_meta, 'free')}`);
+      for (const p of captions[k].caption_meta?.places?.slice(1) ?? []) console.log(`\n── ${k} for ${p.room} · ${isoDate} ──\n${p.title ? `title: ${p.title}\n` : ''}${p.text}`);
       if (captions[k].caption_pro) console.log(`\n── ${k} (PRO draft) · ${isoDate} ──\n${captions[k].caption_pro}\n${metaLine('verify_pro', captions[k].caption_meta, 'pro')}`);
     }
     return;

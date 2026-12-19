@@ -6,7 +6,9 @@ export interface Roster { on_roster: number; signed_in: number; not_yet: number;
 /** The two emails sent only by the operator's press: R1 roster not in the app, R2 asked for a link and never signed in. */
 export type PressKind = 'R1' | 'R2';
 /** One stored reel. `video` null = its file is no longer in storage (a newer day replaced it). */
-export interface Reel { id: string; kind: string; date: string; seconds: number | null; status: 'ready' | 'posted' | 'archived'; posted_at: string | null; target: string | null; caption: string; caption_pro: string | null; video: string | null }
+export interface Reel { id: string; kind: string; date: string; seconds: number | null; status: 'ready' | 'posted' | 'archived'; posted_at: string | null; target: string | null; caption: string; caption_pro: string | null; video: string | null;
+  /** ROUTES-1: one caption per place, when the reel is posted to more than one; the first is `caption`. Missing until its migration is applied. */ places?: PlaceCaption[] | null }
+export interface PlaceCaption { room: string; text: string; title?: string }
 /** The newest assembly run. `missing` = the lanes today does not have; `minutes` = how long the last whole run took. */
 export interface ReelRun { missing: string[]; minutes: number | null; run: { state: 'started' | 'running' | 'done' | 'failed'; pressed_at: string; ended_at: string | null; stage: string | null; outcomes: { kind: string; status: 'built' | 'skipped' | 'failed'; why: string }[]; said: string | null; /** the run's lanes and the reels stored so far (missing until 2026_12_18_console_reels_2.sql) */ lanes?: string[]; made?: { kind: string; at: string }[] } | null }
 /** One framed daily brief. `url` works for two hours. */
@@ -16,7 +18,7 @@ export interface ContentData {
   from: string; to: string; roster_at: string | null;
   posts: { kind: string; day: string; posted_at: string | null; target: string | null }[];
   tags: { day: string; tag: string; signups: number; accounts: number; weeks: number }[];
-  paying: { day: string; n: number; usd: number; unknown: number }[];
+  paying: { day: string; n: number; usd: number; unknown: number; sale?: number }[];
 }
 export interface ReelDay { day: string; days: string[]; pdf: string | null; briefs?: Brief[]; reels: Reel[] }
 export interface RosterRow { email: string; date: string; name: string }

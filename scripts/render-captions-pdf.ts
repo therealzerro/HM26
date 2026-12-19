@@ -36,6 +36,8 @@ import { CAPTION_BANKS } from '../lib/social/captionBanks';
 import { numWord } from './reel-captions';
 import { loginDoorLine, withoutFreeLink, type LoginDoorSource } from '../lib/social/loginDoor';
 import { FB_SITE_LINK_LIVE } from '../constants/searchSite';
+import { placeCaptions } from '../lib/social/placeCaptions';
+import { placesOf, type Room } from '../lib/social/postLink';
 import { BUFFER_QUEUE_LINE, planBufferDay, type FieldLint, type PlannedPost } from '../lib/social/bufferPlan';
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -277,6 +279,9 @@ const KIND_LABEL: Record<string, string> = {
   record_public: '📈 Track Record · PUBLIC (cross-post)',
 };
 
+/** ROUTES-1: the name of each place a caption is for. */
+const PLACE_LABEL: Record<Room, string> = { public_page: 'PUBLIC PAGE, then share from the Page to the groups', free_group: 'FREE GROUP, then share to the groups', pro_group: 'PRO GROUP', instagram: 'INSTAGRAM', youtube: 'YOUTUBE' };
+
 /** Session a kind posts in, for the caption-card group headers. */
 function sessionOf(kind: string): { time: string; title: string } | null {
   const s = POSTING_SESSIONS.find(x => x.kinds.includes(kind));
@@ -435,7 +440,8 @@ function buildHtml(rows: Row[], dayISO: string, briefCfg: BriefCfg = {}, onboard
     const pro = r.caption_pro
       ? `<div class="tag">PRO GROUP DRAFT</div><pre>${esc(r.caption_pro)}</pre>${ids('pro')}`
       : '';
-    const freeTag = r.caption_pro ? '<div class="tag">FREE GROUP DRAFT</div>' : '';
+    const at = placesOf(r.kind), many = at.length > 1;
+    const freeTag = r.caption_pro ? '<div class="tag">FREE GROUP DRAFT</div>' : at.length === 1 ? `<div class="tag">${esc(PLACE_LABEL[at[0]])}</div>` : '';
     const sess = sessionOf(r.kind);
     const sessKey = sess ? `${sess.time} — ${sess.title}` : 'Unscheduled';
     const header = sessKey !== lastSession
@@ -444,9 +450,12 @@ function buildHtml(rows: Row[], dayISO: string, briefCfg: BriefCfg = {}, onboard
     lastSession = sessKey;
     const caption = withoutFreeLink(r.caption);
     const push = r.kind === 'verify_midday' ? proPushBlock(r, briefCfg) : '';
+    // ROUTES-1: a reel posted to more than one place has one caption for each, with its own code. Built from the row, so a saved edit is kept.
+    const perPlace = many ? placeCaptions({ kind: r.kind, caption: r.caption, day: dayISO, proWeek: PRO_WEEK_OPEN, warn: (m) => console.warn(`[captions-pdf] ${m}`) })
+      .map(p => `<div class="tag">${esc(PLACE_LABEL[p.room])}</div>${p.title ? `<div class="meta">Title</div><pre class="big">${esc(p.title)}</pre>` : ''}<pre>${esc(p.text)}</pre>`).join('') : '';
     return `${header}<section${push ? ' class="push"' : ''}>
       <h2>${esc(label)} <span class="meta">· board date ${esc(r.reel_date)} · ${esc(r.status)}</span></h2>
-      ${freeTag}<pre>${esc(caption)}</pre>${caption !== r.caption ? doorComment('fb_page') : ''}${ids('free')}${pro}${push}
+      ${many ? perPlace : `${freeTag}<pre>${esc(caption)}</pre>`}${caption !== r.caption ? doorComment('fb_page') : ''}${ids('free')}${pro}${push}
     </section>`;
   }).join('\n');
   // ── MKT-73: anchor thread (daily) + receipts thread (Sundays). Both sit at

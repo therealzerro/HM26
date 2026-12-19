@@ -144,18 +144,19 @@ async function contentCard(api: ConsoleApi, host: HTMLElement, onClosed: () => v
   const K = C.content, got = await load(() => api.content(null, 14).then(d => ({ d })), host, onClosed); if (!got) return;
   if (!got.d) { host.replaceChildren(h('section', null, h('h2', null, K.title), h('p', { class: 'empty' }, K.off))); return; }
   const v = contentView(got.d), n = (x: number) => x.toLocaleString('en-US'), md = (d: string) => d.slice(5), kind = (k: string) => C.reels.kind[k] ?? k;
+  const joined = (m: { n: number; sale: number }) => (m.sale ? K.sale.replace('{n}', n(m.n)).replace('{s}', n(m.sale)) : n(m.n));
   const post = (p: typeof v.posts[number]) => [`${kind(p.kind)}, ${K.room[p.room]}, ${md(p.day)}${p.posted_at ? ', ' + K.postedAt.replace('{at}', whole(p.posted_at)) : ''}`, n(p.signups), n(p.accounts), n(p.weeks)];
   const some = v.posts.filter(p => p.signups + p.accounts + p.weeks > 0), idle = v.posts.filter(p => p.signups + p.accounts + p.weeks === 0);
   const small = (head: readonly string[], rows: string[][]) => tight([...head], rows, C.list.none);
   host.replaceChildren(
     h('section', null, h('h2', null, K.title), h('p', { class: 'fine' }, K.span.replace('{a}', md(v.now.from)).replace('{b}', md(v.now.to))),
       small([K.col.what, K.col.now, K.col.before], [...(['posts', 'signups', 'accounts', 'weeks'] as const).map(x => [K.row[x], n(v.now[x]), n(v.before[x])]),
-        [K.row.paying, n(v.now.n), n(v.before.n)], [K.row.revenue, money(v.now, K), money(v.before, K)]]),
+        [K.row.paying, joined(v.now), joined(v.before)], [K.row.revenue, money(v.now, K), money(v.before, K)]]),
       h('p', { class: 'fine' }, got.d.roster_at ? K.roster.replace('{at}', whole(got.d.roster_at)) : K.rosterNone),
       ...K.labels.map(l => h('p', { class: 'fine' }, l))),
     h('section', null, h('h2', null, K.hands), small([K.col.what, ''], [[K.minutes, CROSS.minutes.join(' to ')], [K.clicks, K.clicksAre.replace('{a}', n(Math.round(CROSS.usual * CROSS.clicks / 10) * 10)).replace('{b}', n(Math.round(CROSS.full * CROSS.clicks / 10) * 10))]])),
     h('details', { class: 'fold' }, h('summary', null, K.rooms), small(K.roomCol, v.rooms.map(r => [K.room[r.room], n(r.posts), n(r.signups), n(r.accounts), n(r.weeks)]))),
-    h('details', { class: 'fold' }, h('summary', null, K.days), small(K.dayCol, v.days.map(d => [md(d.day), n(d.posts), n(d.signups), n(d.accounts), n(d.n), money(d, K)]))),
+    h('details', { class: 'fold' }, h('summary', null, K.days), small(K.dayCol, v.days.map(d => [md(d.day), n(d.posts), n(d.signups), n(d.accounts), joined(d), money(d, K)]))),
     h('details', { class: 'fold' }, h('summary', null, K.posts), some.length ? small(K.postCol, some.map(post)) : h('p', { class: 'empty' }, K.postsNone),
       idle.length ? h('details', null, h('summary', null, K.more.replace('{n}', String(idle.length))), small(K.postCol, idle.map(post))) : null));
 }
@@ -336,6 +337,8 @@ function reelCard(api: ConsoleApi, r: Reel, tally: () => void): HTMLElement {
     try { Object.assign(r, await api.reelPosted(r.id, true)); said.textContent = ''; paint(); } catch (e) { said.textContent = e instanceof Refused ? e.message : C.failed; b.disabled = false; }
   }, 'primary'); return b; };
   const undo = () => act.replaceChildren(confirmBox({ title: R.undoAsk, help: [R.undoHelp], go: R.undoGo, run: async () => { Object.assign(r, await api.reelPosted(r.id, false)); return R.undone; } }, paint, line => { said.textContent = line; paint(); }));
+  // ROUTES-1: one caption per place. A caption changed after the run no longer fits the others, so then only the stored one is offered.
+  const spots = r.places && r.places.length > 1 && r.places[0].text === r.caption ? r.places : null, to = (p: { room: string }) => R.place[p.room] ?? p.room;
   const name = R.kind[r.kind] ?? r.kind, file = r.video && r.video.split('/').pop()!, src = r.video ? api.reelFile(r.video) : '';
   const film = src ? h('video', { src: src + '#t=0.1', controls: '', playsinline: '', preload: 'metadata', 'aria-label': name }) : h('p', { class: 'nofilm fine' }, R.gone);
   film.addEventListener('error', () => { film.replaceWith(h('p', { class: 'nofilm fine' }, R.noPlay)); });
@@ -343,8 +346,8 @@ function reelCard(api: ConsoleApi, r: Reel, tally: () => void): HTMLElement {
   const card: HTMLElement = h('article', { class: 'reel', 'data-kind': r.kind }, film, h('div', { class: 'reel-side' },
     h('h3', null, name), h('p', { class: 'fine' }, `${when(r.date + 'T12:00:00Z')}${r.seconds ? ` · ${Math.round(r.seconds)} s` : ''}`), state,
     src && saveControl(api, { src, download: api.reelFile(r.video!, file!), name: file!, type: 'video/mp4', card: () => card, say: l => { said.textContent = l; }, pressed: () => { void teaser(api, r, mailSaid); } }),
-    copy(r.caption_pro !== null ? R.copyFree : R.copy, r.caption), r.caption_pro !== null && copy(R.copyPro, r.caption_pro), act, said, mailed), r.kind === 'allday_free' && r.status !== 'archived' && h('p', { class: 'fine wide' }, R.teaserHelp),
-    h('details', null, h('summary', null, R.words), h('p', { class: 'msg-body' }, r.caption), r.caption_pro !== null && h('p', { class: 'msg-body' }, R.group.pro + ':\n' + r.caption_pro)));
+    ...(spots ? spots.map(p => copy(R.copyAt.replace('{place}', to(p)), p.text)) : [copy(r.caption_pro !== null ? R.copyFree : R.copy, r.caption)]), r.caption_pro !== null && copy(R.copyPro, r.caption_pro), act, said, mailed), r.kind === 'allday_free' && r.status !== 'archived' && h('p', { class: 'fine wide' }, R.teaserHelp),
+    h('details', null, h('summary', null, R.words), ...(spots ? spots.flatMap(p => [h('h4', null, to(p)), ...(p.title ? [h('p', { class: 'msg-body' }, p.title), copy(R.copyTitle, p.title)] : []), h('p', { class: 'msg-body' }, p.text)]) : [h('p', { class: 'msg-body' }, r.caption)]), r.caption_pro !== null && h('p', { class: 'msg-body' }, R.group.pro + ':\n' + r.caption_pro)));
   return card;
 }
 

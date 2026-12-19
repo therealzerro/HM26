@@ -42,9 +42,10 @@ describe('where they go', () => {
     for (const s of ['public', 'free'] as const) { expect(brief(s)).toMatch(/7 days of Pro free/); expect(brief(s)).not.toMatch(/closes/i); } expect(brief('pro')).not.toMatch(/free week|7 days of Pro/i);
     expect(brief('free', false) + brief('public', false)).not.toMatch(/free week/i);
   });
-  it('reel captions: the public cuts only get a prompt, the Pro cuts get no offer', () => {
+  it('reel captions: what goes on the Page gets a prompt, no two the same that day; the Pro cuts get no offer', () => {
     const cap = (kind: string) => withWebApp('The board is up.', { kind, proWeek: true, day: DAY, live: true });
-    expect(isPrompt(last(cap('allday_public')))).toBe(true); expect(isPrompt(last(cap('allday_free')))).toBe(false);
+    expect(isPrompt(last(cap('allday_public')))).toBe(true); expect(isPrompt(last(cap('allday_free')))).toBe(true); expect(isPrompt(last(cap('midday_free')))).toBe(false);
+    const page = ['allday_public', 'allday_free', 'verify_public', 'verify_midday'].map(k => last(cap(k))); expect([...page, commentPrompt(DAY, 0)].filter(isPrompt)).toHaveLength(5); expect(new Set([...page, commentPrompt(DAY, 0)]).size).toBe(5);
     expect(cap('allday_free')).toContain('7 days of Pro free'); expect(cap('allday_free') + cap('allday_pro')).not.toMatch(/closes/i); expect(cap('allday_pro')).not.toContain('7 days');
     expect(stripWebApp(cap('allday_public'))).toBe('The board is up.');
   });

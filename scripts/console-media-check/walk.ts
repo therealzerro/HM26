@@ -10,16 +10,16 @@ const T: Record<string, string> = { html: 'text/html', js: 'text/javascript', cs
   await nav.getByRole('button', { name: 'Growth' }).click(); await p.getByRole('tab', { name: /^Reels/ }).click(); await p.locator('.reel').first().waitFor();
   await p.waitForTimeout(500); await p.screenshot({ path: `${out}/${eng}_${w}.png`, fullPage: true });
   const ok = (n: string, v: boolean) => console.log(eng, w, v ? 'PASS' : 'FAIL', n);
-  ok('9 reels', await p.locator('.reel').count() === 9);
+  ok('10 reels', await p.locator('.reel').count() === 10);
   ok('no sideways scroll', await p.evaluate('document.documentElement.scrollWidth <= innerWidth') as boolean);
   ok('targets 44', await p.evaluate(`[...document.querySelectorAll('.reel button,.reel a,.reel summary,main input')].every(e => e.getBoundingClientRect().height >= 44)`) as boolean);
   ok('field 16px', await p.evaluate(`[...document.querySelectorAll('main input')].every(e => parseFloat(getComputedStyle(e).fontSize) >= 16)`) as boolean);
   const card = p.locator('.reel[data-kind=midday_pro]');
   if (eng === 'cr') { await card.getByRole('button', { name: 'Copy caption' }).click(); ok('copied exactly', await p.evaluate('navigator.clipboard.readText()') === 'Sample caption for midday_pro.\n\nSecond line.'); ok('says Copied', await card.getByRole('button', { name: 'Copied' }).count() === 1); }
-  ok('verify has both', await p.locator('.reel[data-kind=verify]').getByRole('button', { name: /^Copy caption, / }).count() === 2);
-  const tot = () => p.locator('.totals').innerText(); ok('2 of 9', (await tot()).startsWith('2 of 9'));
-  await card.getByRole('button', { name: 'Mark posted' }).click(); await card.getByRole('button', { name: 'Undo' }).waitFor(); ok('posted, 3 of 9', (await tot()).startsWith('3 of 9') && /Posted/.test(await card.locator('.state').innerText()));
-  await card.getByRole('button', { name: 'Undo' }).click(); await card.getByRole('button', { name: 'Yes, take it back' }).click(); await card.getByRole('button', { name: 'Mark posted' }).waitFor(); ok('taken back, 2 of 9', (await tot()).startsWith('2 of 9'));
+  ok('verify has both', await p.locator('.reel[data-kind=verify]').getByRole('button', { name: /^Copy for (Free|Pro)$/ }).count() === 2);
+  const tot = () => p.locator('.totals').innerText(); ok('2 of 10', (await tot()).startsWith('2 of 10'));
+  await card.getByRole('button', { name: 'Mark posted' }).click(); await card.getByRole('button', { name: 'Undo' }).waitFor(); ok('posted, 3 of 10', (await tot()).startsWith('3 of 10') && /Posted/.test(await card.locator('.state').innerText()));
+  await card.getByRole('button', { name: 'Undo' }).click(); await card.getByRole('button', { name: 'Yes, take it back' }).click(); await card.getByRole('button', { name: 'Mark posted' }).waitFor(); ok('taken back, 2 of 10', (await tot()).startsWith('2 of 10'));
   // Part B: the button asks once, then shows the run.
   const go = p.getByRole('button', { name: "Assemble today's reels" }); await go.click(); ok('asks once, with the minutes', /This takes about 58 minutes/.test(await p.locator('main').innerText())); await p.screenshot({ path: `${out}/${eng}_${w}_ask.png` });
   await p.getByRole('button', { name: 'Yes, assemble them' }).click(); await p.getByText(/Running since/).waitFor(); ok('no stray word', !/null|undefined|false/.test(await p.locator('main').innerText())); ok('running, and no second button', await go.count() === 0); await p.screenshot({ path: `${out}/${eng}_${w}_running.png` });

@@ -1,25 +1,30 @@
 /**
- * CONTENT-LEDGER-1 part B (Ledger 12/18 9:55, 10:05 and 11:45 PM ET): one short link per reel kind, room and day.
+ * CONTENT-LEDGER-1 part B (Ledger 12/18 9:55, 10:05 and 11:45 PM ET): one short link per reel kind, place and day.
+ * ROUTES-1 (Ledger 12/19 1:20 and 1:25 AM ET): the places are where he really posts each reel (`places` below, the one map), not the cut's assumed room.
  *
  *   hitmasterzk.com/af1219      a = All-Day, f = the Free cut, 12/19 = the day it is posted
  *   app.hitmasterzk.com/ap1219  the Pro room's, on the app's own address (CAPTION-FIX-2)
- *   hitmasterzk.com/afw1219     the same Free reel on the public Page: a third letter only when it is not in the cut's own room
+ *   hitmasterzk.com/afw1219     the same Free reel on the public Page: a third letter (w Page, i Instagram, y YouTube) only away from the cut's own room
+ *   hitmasterzk.com/yt, /ig     our channel's profile link; no date, for good (PROFILE_LINKS)
  *
  * The code itself is the source we store (`src`, at most 24 letters and digits, already on list sign-ups and accounts), so nothing new is kept
  * about a person. The short address sends the visitor to the home page with the four tags for our own page counts.
  * A post shared on into a group keeps the link it was posted with: Facebook shares the post, not the text. So a share cannot be told from its post.
  * No imports: read by the caption code, both site builds and the tests.
  */
-export interface PostKind { kind: string; code: string; home: Room }
-export type Room = 'free_group' | 'pro_group' | 'public_page' | 'cross_post' | 'instagram' | 'youtube';
-/** The two letters of each reel kind, and the room it is made for. record_public is the one he cross-posts by itself. */
+/** `home` = the room the two letters alone mean. `places` = where he posts it, when that is not just `home`; the first one's text is the stored caption. */
+export interface PostKind { kind: string; code: string; home: Room; places?: readonly Room[] }
+export type Room = 'free_group' | 'pro_group' | 'public_page' | 'instagram' | 'youtube';
+/** The two letters of each reel kind, and the one map of kinds to places. From the Page and the Free group he shares on into about 90 groups. */
 export const POST_KINDS: readonly PostKind[] = [
-  { kind: 'allday_free', code: 'af', home: 'free_group' }, { kind: 'allday_pro', code: 'ap', home: 'pro_group' }, { kind: 'allday_public', code: 'aw', home: 'public_page' },
+  { kind: 'allday_free', code: 'af', home: 'free_group', places: ['public_page'] }, { kind: 'allday_pro', code: 'ap', home: 'pro_group' }, { kind: 'allday_public', code: 'aw', home: 'public_page' },
   { kind: 'midday_free', code: 'mf', home: 'free_group' }, { kind: 'midday_pro', code: 'mp', home: 'pro_group' },
   { kind: 'evening_free', code: 'ef', home: 'free_group' }, { kind: 'evening_pro', code: 'ep', home: 'pro_group' },
   { kind: 'verify', code: 'vf', home: 'free_group' }, { kind: 'verify_pro', code: 'vp', home: 'pro_group' }, { kind: 'verify_public', code: 'vw', home: 'public_page' },
-  { kind: 'verify_midday', code: 'sf', home: 'free_group' }, { kind: 'record_public', code: 'rx', home: 'cross_post' },
+  { kind: 'verify_midday', code: 'sf', home: 'free_group', places: ['public_page', 'free_group'] }, { kind: 'record_public', code: 'rx', home: 'free_group', places: ['free_group', 'youtube', 'instagram'] },
 ];
+/** Where a reel kind is posted, the first place first. Empty for a kind we do not know. */
+export const placesOf = (kind: string): readonly Room[] => { const k = POST_KINDS.find(x => x.kind === kind); return k ? k.places ?? [k.home] : []; };
 /** The third letter, only away from the cut's own room: Buffer's three channels. */
 export const AWAY: Readonly<Partial<Record<Room, string>>> = { public_page: 'w', instagram: 'i', youtube: 'y' };
 /** `utm_source` of a room. */
@@ -39,6 +44,11 @@ export function readCode(code: string): PostTag | null {
 }
 /** The typed address in a caption. `host` is the site's, or the app's for the Pro room. */
 export const postLink = (host: string, kind: string, day: string, room?: Room): string => { const c = postCode(kind, day, room); return c ? `${host}/${c}` : host; };
+
+/** The two permanent profile links: the only address people can tap on YouTube Shorts and Instagram. The code is stored as the first source like any other. */
+export const PROFILE_LINKS = [{ code: 'yt', source: 'youtube' }, { code: 'ig', source: 'instagram' }] as const;
+/** With and without the closing slash: the host treats them as two addresses. */
+export const profileLines = (to: string): string[] => PROFILE_LINKS.flatMap(p => ['', '/'].map(end => `/${p.code}${end} ${to}?src=${p.code}&utm_source=${p.source}&utm_medium=profile&utm_campaign=profile_link&utm_content=${p.code} 302`));
 
 const DAY = 86_400_000, iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 const tags = (code: string, t: PostTag, day: string) => `src=${code}&utm_source=${SOURCE[t.room] ?? 'facebook'}&utm_medium=${t.room}&utm_campaign=${t.kind}&utm_content=${day}`;

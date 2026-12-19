@@ -42,11 +42,11 @@ Preview lines are set and tested since MAIL-DESIGN-1 item 13. Subjects and lines
 | B1 | Two boards went up without you | Pro reads them first. They opened to you later. |
 | B2 | Three numbers is a start | Pro tracks every number you follow, in every state. |
 | B3 | One number. Every state. Back to April 9. | Pro search does not stop at your state line. |
-| B4 | Six states on one sheet | Follow where you play and where your people play. |
+| B4 | Eight states on one sheet | Follow where you play and where your people play. |
 | B5 | The whole calendar, yours to print | Full history, calendar, print and download. |
 | B6 | Pro is $4.99/mo | About 17 cents a day. Both doors inside. |
 | W1 | Your Pro week started | Seven days. No card. Here is where to begin. |
-| W3 | Your Pro week: follow a second state | One state on your sheet now. Pro holds six. |
+| W3 | Your Pro week: add more states | Free keeps 2 states. Pro keeps 8. |
 | W5 | Your Pro week: search every state | One number, every state, back to April 9. |
 | W7 | Your Pro week ends tomorrow | Nothing is deleted. Here is what pauses. |
 | W8 | Your Pro week ended. Your work is safe. | 0 tracked numbers are paused, not gone. |

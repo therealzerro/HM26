@@ -217,7 +217,7 @@ var COPY_CHANGES = [
   { id: "L7, W7, W8", was: "the All-Day six each morning", now: "the All-Day six", why: "R-C: no promise of a time of day." },
   { id: "L6, P2", was: "match or no match / No match.", now: "a match is named, a miss carries no words", why: "MAIL-DESIGN-1, item 3." },
   { id: "L5, L7", was: "Your first week is Pro. No card.", now: "sent / shown only while the offer window is open", why: "True only while PRO-WEEK-1's window is open." },
-  { id: "L4, B2, B3, B4, B5, W1, W3, W5", was: "as written", now: "built, but refuse to build until their PRO2 tool is live", why: "Tracking, search across states, six states and history tools are not built yet (PRO2 Phase 0)." },
+  { id: "L4, B2, B3, B4, B5, W1, W3, W5", was: "as written", now: "built, but refuse to build until their PRO2 tool is live", why: "Tracking, search across states, your own states and history tools are not built yet (PRO2 Phase 0)." },
   { id: "L3", was: "Pick a state. / Pick your state", now: "Choose a state. / Choose your state", why: 'The site word list bans "pick" (it reads as "daily picks").' },
   { id: "B6", was: "About {cents} cents a day", now: `About ${CENTS} cents a day`, why: "No cents line existed; it is worked out from PRO_PRICE_USD / 30." }
 ];
@@ -345,10 +345,10 @@ var MAIL1 = [
   {
     id: "B4",
     group: "B",
-    subject: "Six states on one sheet",
+    subject: "Eight states on one sheet",
     pre: "Follow where you play and where your people play.",
     needs: ["my_states"],
-    blocks: [{ k: "did" }, { k: "paused" }, { k: "p", t: "Pro follows up to six states and puts their results on one daily sheet. Free follows one." }],
+    blocks: [{ k: "did" }, { k: "paused" }, { k: "p", t: `Pro keeps up to ${LADDER.statesPro} states and puts their results in one place. Free keeps ${LADDER.statesFree}.` }],
     ...B_DOORS
   },
   {
@@ -382,10 +382,10 @@ var MAIL1 = [
   {
     id: "W3",
     group: "W",
-    subject: "Your Pro week: follow a second state",
-    pre: "One state on your sheet now. Pro holds six.",
+    subject: "Your Pro week: add more states",
+    pre: `Free keeps ${LADDER.statesFree} states. Pro keeps ${LADDER.statesPro}.`,
     needs: ["my_states"],
-    blocks: [{ k: "p", t: "Your daily sheet has one state. With Pro it can hold six, all on one sheet." }],
+    blocks: [{ k: "p", t: `Free keeps ${LADDER.statesFree} states. Pro keeps up to ${LADDER.statesPro}, and their results come first on every screen.` }],
     button: ["Add a state", "states"]
   },
   {
@@ -673,7 +673,7 @@ function buildMail(id, c) {
     } else if (b.k === "steps") {
       const done = need(c.stepsDone, "the steps done");
       if (done < 2 || done > 5) throw new Error(`MAIL-1 ${id}: steps done is 2 to 5 (1 and 2 are done on arrival)`);
-      const open = [["Track a number", "track"], ["Follow a second state", "states"], ["Open a covered board", "app"]].slice(done - 2);
+      const open = [["Track a number", "track"], ["Add your states", "states"], ["Open a covered board", "app"]].slice(done - 2);
       text.push(`${done} of 5 done`, ...open.map(([l, dd]) => `${l}: ${L(dd)}`));
       html.push(`<p style="margin:0 0 6px;${font};font-size:16px;font-weight:700;color:${INK};">${done} of 5 done</p><ul style="margin:0 0 10px;padding-left:20px;${font};font-size:16px;line-height:26px;">${open.map(([l, dd]) => `<li><a href="${esc(L(dd))}" style="color:${LINK};font-weight:700;">${esc(l)}</a></li>`).join("")}</ul>`);
     } else if (b.k === "week") {

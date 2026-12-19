@@ -73,11 +73,12 @@ export default function MemberResultsAll() {
   const scroll = useRef<ScrollView>(null), tableY = useRef(0);
   const short = prog.n < prog.m, live = !!d && !!a && d.date === a.today_et && short;
   const chip = (!short ? R.allIn : live ? R.live : R.short).replace('{n}', String(prog.n)).replace('{m}', String(prog.m));
-  // While today's draws are still coming in and the page is in sight, look again every two minutes.
+  // While today's draws are still coming in: look again when the member comes back to the page. No timer on this screen.
   useEffect(() => {
-    if (!live) return;
-    const t = setInterval(() => { if (typeof document === 'undefined' || document.visibilityState !== 'hidden') void reload(); }, 120_000);
-    return () => clearInterval(t);
+    if (!live || typeof document === 'undefined') return;
+    const back = () => { if (document.visibilityState === 'visible') void reload(); };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
   }, [live, reload]);
   const boardStates = d && a ? SCOPE_ORDER.map(sc => [sc, boardState(sc, d.date, d.boards, a.pro, now)] as const) : [];
   const strip = boardStates.find(([sc]) => sc === scope)?.[1];

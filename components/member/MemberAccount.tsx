@@ -237,7 +237,7 @@ export default function MemberAccount() {
           ) : null}
           <Text style={s.sectionLabel}>{L.secPlan}</Text>
           <View style={isPro ? s.planActiveCard : s.planFreeCard}>
-            <Text style={s.planLine}>{statusLine}</Text>
+            <Text style={s.statusLine}>{statusLine}</Text>
             {err ? <Text accessibilityRole="alert" style={s.err}>{err}</Text> : null}
           </View>
           {/* 2.5: for Free, the status line and then the one Pro block. The claim is its text button, never the primary. */}
@@ -321,7 +321,7 @@ const makeS = (colors: ColorTokens, shadows: ShadowTokens) => StyleSheet.create(
   hair: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   planFreeCard: { backgroundColor: colors.bgElevated, borderRadius: theme.borderRadius.card, borderWidth: 1.5, borderColor: colors.purple + '44', padding: 18, ...shadows.glow },
   planActiveCard: { backgroundColor: colors.bgElevated, borderRadius: theme.borderRadius.card, borderWidth: 1, borderColor: colors.border, padding: 18, ...shadows.glow },
-  planLine: { fontSize: 15, fontWeight: '800', color: colors.text, lineHeight: 22 },
+  statusLine: { fontSize: 15, fontWeight: '800', color: colors.text, lineHeight: 22 },
   planNote: { fontSize: 12, color: colors.textSecondary, lineHeight: 18 },
   upgradeBtn: { backgroundColor: colors.purple, borderRadius: theme.borderRadius.tile, minHeight: 46, justifyContent: 'center', alignItems: 'center', marginTop: 14, paddingHorizontal: 12 },
   upgradeBtnText: { color: '#fff', fontWeight: '700', fontSize: 14, textAlign: 'center' },

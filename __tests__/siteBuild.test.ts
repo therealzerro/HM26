@@ -384,7 +384,7 @@ describe('two doors (MKT-108 6.1 / 6.2)', () => {
     expect((h.match(/<div class="cmp-r">/g) ?? []).length).toBe(8);
     expect([...h.matchAll(/<div class="cmp-r"><h3>([^<]*)/g)].map(m => m[1]).slice(0, 4)).toEqual(['Your log', 'Tracked numbers', 'Search by number', 'Boards you can read']);
     expect(t).toContain(`Your log Free The last ${LADDER.logDays} days. Older plays are kept. Pro Every play you logged`);
-    expect(t).toContain(`Tracked numbers Free ${LADDER.trackedFree}, in your own state Pro Up to ${LADDER.trackedPro}, in any state or every state`);
+    expect(t).toContain(`Tracked numbers Free ${LADDER.trackedFree}, in your own states Pro Up to ${LADDER.trackedPro}, in any state or every state`);
     expect(t).toContain('Midday board Free Covered until 4:30 PM Eastern, after its draws Pro Open at 8:30 AM');
     expect(t).toContain('Evening board Free Covered until 8:30 AM the next day Pro Open at 8:30 AM');
     expect(t).toContain('It does not change how likely any combination is to draw. Every combination is equally likely on every draw.');

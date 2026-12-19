@@ -262,7 +262,7 @@ describe('Account page additions (member build)', () => {
     // Restore step 9: the member build's Account is the same ruled lines and actions in the app's Profile form.
     expect(readFileSync(join(root, 'app/(member)/my-account.tsx'), 'utf8')).toMatch(/export \{ default \} from '@\/components\/member\/MemberAccount';\s*$/);
     const acct = readFileSync(join(root, 'components/member/MemberAccount.tsx'), 'utf8');
-    for (const k of ['M.free', 'M.revoked', 'M.endedFacebook', 'M.endedDated', 'M.proFacebook', 'M.proDated', 'M.stateLine', 'M.change', 'M.pickTitle', 'M.pickSub', 'M.save']) expect(acct).toContain(k);
+    for (const k of ['M.free', 'M.revoked', 'M.endedFacebook', 'M.endedDated', 'M.proFacebook', 'M.proDated', '<YourStates mine={mine}', 'M.pickTitle', 'M.pickSub', 'M.save']) expect(acct).toContain(k);
     expect(acct.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/\$\d|Seeker|Oracle|Subscribe|Restore|coming soon|Notification|streak|2,400|paywall/i);
   });
 });

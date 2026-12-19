@@ -38,7 +38,7 @@ describe('the "Posted" line', () => {
     const b = (at: string) => ({ slate_date: '2026-12-18', scope: 'allday', board_set_at: at }) as never;
     expect(postedLine(b('2026-12-18T06:01:00Z'), [])).toBe('Posted Fri, Dec 18 · 1:01 AM ET');
     expect(postedLine(b('2026-12-18T04:50:00Z'), [])).toBe('Posted Thu, Dec 17 · 11:50 PM ET');
-    expect(postedLine(b('2026-12-18T06:01:00Z'), null)).toBeNull();   // not known to be on time = no time at all, as before
+    expect(postedLine(b('2026-12-18T15:01:00Z'), null)).toBeNull();   // after 8:30 AM and not known to be on time = no time at all, as before
   });
   it('is the only way Home, Slates and the wide screen print it', () => {
     for (const f of ['MemberHome', 'MemberSlates', 'Wide']) { expect([f, /postedLine\(/.test(read(`components/member/${f}.tsx`))]).toEqual([f, true]); expect([f, /`Posted \$/.test(code(`components/member/${f}.tsx`))]).toEqual([f, false]); }

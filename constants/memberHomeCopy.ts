@@ -57,7 +57,6 @@ export const HOME_COPY = {
     proOn: 'Pro is on, through your Facebook subscription.',   // the line's first words are Ledger's; the rest is MINE
     homeScreen: 'Add HitMaster to your home screen', dismiss: 'Dismiss',
     since: 'Since you were last here: {n} boards graded.', sinceOne: 'Since you were last here: 1 board graded.',
-   ,
   },
 
   // LAUNCH-1 section 4 and M5-R2 section 3c, word for word. Lines marked MINE were not given and are flagged.

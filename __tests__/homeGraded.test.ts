@@ -52,7 +52,7 @@ describe('the tiles', () => {
   it('a miss has no words', async () => { const x = await shown(); expect(x).not.toMatch(/no match|miss/i); expect(x.match(/ZK6 \d\d/g) ?? x.match(/ZK6\s+\d\d/g)).toHaveLength(6); });
 });
 describe('on time or late (ONTIME-1)', () => {
-  it('on time: before the first draw, and the line under it', async () => { expect(card([])!.sub).toBe(G.subOn); expect(await shown()).toContain('Posted to Pro before the draws. The All-Day board opened to Free at 8:45 AM ET.'); });
+  it('on time: before the first draw, and the line under it', async () => { expect(card([])!.sub).toBe(G.subOn); expect(await shown()).toContain('Posted to Pro before the draws. The All-Day board opened to Free at 9:30 AM ET.'); });
   it('late, or not known: no such claim, no line', async () => {
     expect(card([], late)!.sub).toBe(G.subLate); expect(card([], null)!.sub).toBe(G.subLate);
     mockRows.times = late; const x = await shown(); expect(x).toContain(G.subLate); expect(x).not.toMatch(/before the (first )?draws?\. (Opened|Checked)/);

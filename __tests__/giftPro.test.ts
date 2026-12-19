@@ -6,11 +6,12 @@ import { readFileSync } from 'fs';
 import { composeGift } from '../lib/listMail';
 import { MAIL_BANNED } from '../lib/mail1';
 import { forgetGift, GIFT_COPY, GIFT_KEY, openGift, pendingGift } from '../lib/memberGift';
+import * as memberGift from '../lib/memberGift';
 import { proStatus } from '../lib/proStatus';
 import { signInAddress } from '../lib/webMember';
 import { FIRST_JS } from '../scripts/member-first-view';
 import { TAG_JS } from '../constants/analytics';
-import { GIFT_TEST_TOKEN, GIFT_TOKEN, giftHash, giftLink, giftToken } from '../supabase/functions/_shared/giftLink';
+import { GIFT_MARK, GIFT_TEST_TOKEN, GIFT_TOKEN, giftHash, giftLink, giftToken } from '../supabase/functions/_shared/giftLink';
 import { launchChecks, SWITCHES } from '../supabase/functions/_shared/switches';
 
 const OP = '00000000-0000-0000-0000-000000000001', GIFT = '11111111-2222-4333-8444-555555555555', POSTAL = '100 Sample Street, Sample City, ST 00000';
@@ -133,6 +134,7 @@ describe('the link in the web app', () => {
     const s = readFileSync('lib/memberSignedIn.ts', 'utf8'); expect(s.indexOf("router.replace('/gift'")).toBeGreaterThan(0); expect(s.indexOf("router.replace('/gift'")).toBeLessThan(s.indexOf('/my-account?first=1'));
     expect(readFileSync('app/(member)/_layout.tsx', 'utf8')).toContain("'gift'"); expect(GIFT_COPY.on).toBe('You have Pro for {n} days.'); expect(GIFT_COPY.ends).toBe('Ends {date}.');
   });
+  it('the page and the server read the same link', () => { expect([memberGift.GIFT_MARK, memberGift.GIFT_TOKEN.source, memberGift.GIFT_TEST_TOKEN]).toEqual([GIFT_MARK, GIFT_TOKEN.source, GIFT_TEST_TOKEN]); expect(GIFT_TEST_TOKEN).toMatch(GIFT_TOKEN); });
   it('a gift reads as dated Pro on the account page', () => {
     expect(proStatus([{ source: 'gift', starts_at: '2026-12-01T00:00:00Z', expires_at: '2026-12-31T00:00:00Z', status: 'active' }], Date.parse('2026-12-19T00:00:00Z'))).toMatchObject({ kind: 'pro', source: 'gift', until: '2026-12-31T00:00:00Z' });
   });

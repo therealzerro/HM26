@@ -3,10 +3,11 @@
  * The page's early script (scripts/member-first-view.ts) takes it out of the address before the router or the sign-in hop can read it, and keeps it on
  * this browser only, so it is still here after the sign-in. It goes as soon as the server has answered. Nothing here gives Pro: the server does, once.
  */
-import { GIFT_MARK, GIFT_TEST_TOKEN, GIFT_TOKEN } from '../supabase/functions/_shared/giftLink';
 import { defaultDeps, type Deps, type MemberSession } from './memberAuth';
 import { memberRpc } from './memberData';
 
+/** The same three as supabase/functions/_shared/giftLink.ts, which the member build may not import. A test holds them equal. */
+export const GIFT_MARK = '#g=', GIFT_TOKEN = /^[A-Za-z0-9_-]{43}$/, GIFT_TEST_TOKEN = 'test'.padEnd(43, '_');
 /** The early script writes the same key in the same shape. */
 export const GIFT_KEY = 'hm:gift';
 export const GIFT_KEEP_MS = 14 * 86_400_000;   // as long as a link waits
@@ -43,7 +44,7 @@ export const GIFT_COPY = {
   title: 'Your gift', wait: 'Opening your gift',
   on: 'You have Pro for {n} days.', added: '{n} days of Pro are added.', ends: 'Ends {date}.', addedEnds: 'Your Pro now ends {date}.',
   waits: '{n} days of Pro are kept for you.', waitsLine: 'You already have Pro through Facebook. Your {n} days start when that Pro ends, so you lose none of them.',
-  what: 'All 18 signals are open, with results for every state.',
+  what: 'Pro opens all 18 signals the moment they are stored, with results for every state.',
   home: 'Go to Home',
   other: 'This gift is for another email address.', otherLine: 'Sign in with the address it was sent to. The gift is still waiting.', change: 'Sign in with another address',
   used: 'This link was already used.', usedLine: 'Each gift link works once.',

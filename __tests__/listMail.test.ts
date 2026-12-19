@@ -246,7 +246,10 @@ describe('MAIL-2: only this one function can send, and only list mail', () => {
   it('one send call, fed only by the checked request body', () => {
     const c = code(fn);
     expect(c.match(/fetch\(PROVIDER_SEND/g)).toHaveLength(1);
-    expect(c.match(/await send\(/g)).toHaveLength(6);
+    expect(c.match(/await send\(/g)).toHaveLength(8);
+    // OPS-ALERTS-1: the other two are the operator's own alerts. The address is the one the database read from the operator's account; no request can name one.
+    expect([...c.matchAll(/await send\(alertBody\(\w+, ([\w.]+)!?,/g)].map(m => m[1]).sort()).toEqual(["n.data.to", "t.data.to"]);
+    expect(c).not.toMatch(/alertBody\([^)]*body\./);
     expect(c.match(/await send\(sendBody\(/g)).toHaveLength(6);   // the test and the run, ROSTER-MAIL-1's two and GIFT-PRO-1's one and P1, all through sendBody
     expect(c).toMatch(/const PROVIDER_SEND = 'https:\/\/api\.brevo\.com\/v3\/smtp\/email';/);
     expect(c).not.toMatch(/\b(cc|bcc)\b\s*:/);

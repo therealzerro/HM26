@@ -42,7 +42,8 @@ describe('site-board ?mark=1', () => {
     urls.length = 0; auth = () => new Response(JSON.stringify({ id: 'u-1', email: 'a@b.co' }), { status: 200 });
     const r = await ask('Bearer ' + 'x'.repeat(40)), t = await r.text(), j = JSON.parse(t);
     expect([r.status, j.days, Object.keys(j)]).toEqual([200, 30, ['mark', 'days']]); expect(await memberTokenValid(j.mark, SECRET, Date.now())).toBe(true);
-    expect(urls).toEqual(['http://db.local/auth/v1/user']); expect(t + said.join('')).not.toMatch(/u-1|a@b|xxxx/);
+    expect(urls).toEqual(['http://db.local/auth/v1/user', 'http://db.local/rest/v1/rpc/ops_alerts_due']);   // the second: does an alert wait for the operator? It carries nothing of the member
+    expect(t + said.join('')).not.toMatch(/u-1|a@b|xxxx/);
   });
 });
 

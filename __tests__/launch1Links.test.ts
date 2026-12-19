@@ -57,7 +57,8 @@ it('2b, 2d: only list-mail can send an email, and only list email; the sign-in s
   const sender = /api\.(brevo|sendinblue|resend|sendgrid|mailgun|postmarkapp)\b|smtp-relay|email\.[a-z0-9-]+\.amazonaws|nodemailer|SendEmailCommand|smtps?:\/\//i;
   expect(files.filter(f => sender.test(readFileSync(join(root, f), 'utf8')))).toEqual(['supabase/functions/list-mail/index.ts']);
   const fn = readFileSync(join(root, 'supabase/functions/list-mail/index.ts'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
-  expect(fn.match(/await send\(/g)).toHaveLength(fn.match(/await send\(sendBody\(/g)!.length);   // every send goes through the checked body: list sender, one address, foot, one-click headers
+  expect(fn.match(/await send\((?!alertBody\()/g)).toHaveLength(fn.match(/await send\(sendBody\(/g)!.length); expect(fn.match(/await send\(alertBody\(/g)).toHaveLength(2);   // OPS-ALERTS-1's two go to the operator alone (listMail.test.ts)
+    // every send goes through the checked body: list sender, one address, foot, one-click headers
   expect(fn).not.toMatch(/signin@|SIGN_IN_SENDER|MAIL_HOST\b/);
 });
 

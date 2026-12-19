@@ -49,7 +49,7 @@ async function rest<T>(path: string): Promise<T> {
 
 /** Yesterday's published board plus the cross-check. Throws on disagreement. */
 export async function loadSlate(dateISO: string, scope = 'allday'): Promise<SlatePick[]> {
-  // The board beat says RANKED BEFORE THE DRAW (Ledger 2026-12-16, 1b): a board set after a draw it covers is never filmed under it.
+  // The board beat says SCORED BEFORE THE DRAW (Ledger 2026-12-16, 1b): a board set after a draw it covers is never filmed under it.
   if ([...await fetchLate(rest, dateISO, dateISO)].some(k => k.startsWith(lateKey(dateISO, scope)))) throw new Error(`ABORT: the ${scope} board of ${dateISO} was set after a draw it covers, so it is not verified. No verify reel for it.`);
   const snaps = await rest<Array<{ top_k_straights_json: SlatePick[] }>>(
     `/rest/v1/slate_snapshots?slate_date=eq.${dateISO}&scope=eq.${scope}&deleted_at=is.null` +
@@ -124,7 +124,7 @@ const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', '
 
 /**
  * MKT-62 — per-board copy overrides for the same-day midday verify. The
- * default board (verify) reads PUBLISHED <date> / SIX SIGNALS · RANKED BEFORE
+ * default board (verify) reads PUBLISHED <date> / SIX SIGNALS · SCORED BEFORE
  * THE DRAW / RECEIPTS BELOW (no count since REEL-OPEN-1). The midday kind supplies its own
  * eyebrow/sub/foot per layer (covered vs graded) — copy is PROVISIONAL pending
  * the content agent's pass (work order item 11).
@@ -258,7 +258,7 @@ function html(picks: SlatePick[], dateISO: string, publicCut = false, covered = 
     <div class="board" ${layerId ? `id="${layerId}"` : ''}>
     <div class="hd"><div class="eyebrow">${labels.eyebrow ?? `PUBLISHED ${when}`}</div>
       <div class="title">THE BOARD WE POSTED</div>
-      <div class="sub">${labels.sub ?? 'SIX SIGNALS · RANKED BEFORE THE DRAW'}</div></div>
+      <div class="sub">${labels.sub ?? 'SIX SIGNALS · SCORED BEFORE THE DRAW'}</div></div>
     ${rows}
     <div class="foot">${labels.foot ?? 'RECEIPTS BELOW'}</div>
     </div>

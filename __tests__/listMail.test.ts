@@ -152,7 +152,7 @@ describe('MAIL-2: the email itself', () => {
   it('the Free member email: all six, the state\'s fresh midday number in the subject, "open to Pro now" only when both boards are stored', () => {
     const f = person({ member: true, home: 'FL' });
     const made = compose(f, 'F1', data(), links(), POSTAL); if (!('mail' in made)) throw new Error(made.refusal);
-    expect(made.mail.subject).toBe("FL: 471 midday. Today's six, scored and ranked.");
+    expect(made.mail.subject).toBe("FL: 471 midday. Today's six are scored.");
     for (const n of data().board!) expect(made.mail.text).toContain(`${n}, ZK6 score`); expect(made.mail.text).toContain('Midday and Evening are open to Pro now.');
     for (const over of [{ pro_at: null }, { evening_board: null }]) { const x = compose(f, 'F1', data(over), links(), POSTAL); if (!('mail' in x)) throw new Error(x.refusal); expect(x.mail.text).not.toContain('open to Pro now'); }
     expect(ctxFor(f, data(), links(), POSTAL).scores).toEqual({ allday: data().tiles!.allday });   // nor do their scores

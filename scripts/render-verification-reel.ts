@@ -754,7 +754,7 @@ function fmtET(d: Date): string {
     };
     const graded: BoardLabels = {
       eyebrow: `GRADED ${grd} · TODAY`,
-      sub: 'MIDDAY · SIX SIGNALS · RANKED BEFORE THE DRAW',
+      sub: 'MIDDAY · SIX SIGNALS · SCORED BEFORE THE DRAW',
     };
     landed = await renderCoverLiftFrames(WORK, fname, 0, F_COVER, F_LIFT, F_SLATE, dateISO, 'midday', covered, graded);
     const midEnd = F_COVER + F_LIFT + F_SLATE;
@@ -766,7 +766,7 @@ function fmtET(d: Date): string {
     // ribbon band (clear y 0-300). Copy PROVISIONAL (content agent pass).
     const alldayLabels: BoardLabels = {
       eyebrow: `${said} ${fmtET(prov.boards.allday.postedAt)} · GRADED ${grd}`,
-      sub: prov.by === 'posted' ? 'ALL-DAY · SIX SIGNALS · POSTED IN FULL TODAY' : 'ALL-DAY · SIX SIGNALS · RANKED BEFORE THE DRAW',
+      sub: prov.by === 'posted' ? 'ALL-DAY · SIX SIGNALS · POSTED IN FULL TODAY' : 'ALL-DAY · SIX SIGNALS · SCORED BEFORE THE DRAW',
     };
     const landedA = await renderSlateFrames(WORK, fname, midEnd, F_SLATE, dateISO, 'allday', false, alldayLabels);
     landedAllday = landedA;

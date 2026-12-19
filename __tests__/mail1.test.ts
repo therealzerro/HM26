@@ -111,7 +111,7 @@ describe('MAIL-1: the set', () => {
     const pre = (id: MailId, over = {}) => buildMail(id, sampleCtx(over)).preheader;
     expect(pre('R2')).toBe('Your board is waiting. One tap sends a fresh sign-in link.');
     expect(pre('R1')).toBe('Sign in with the email on your Facebook subscription. Pro turns on by itself.');
-    expect(pre('F1')).toBe('Six signals, scored and ranked, posted before the draw.'); expect(pre('F1', { boardBefore: false })).toBe('Six signals, scored and ranked.');
+    expect(pre('F1')).toBe('Six signals, scored, posted before the draw.'); expect(pre('F1', { boardBefore: false })).toBe('Six signals, scored.');
     expect(pre('L1')).toBe('The other five open when you log in.');
   });
   it('MAIL-DESIGN-1: a score that is missing, or belongs to another number, refuses the email', () => {
@@ -142,11 +142,11 @@ describe('MAIL-1: the set', () => {
     expect(() => buildMail('N1', sampleCtx({ drawn: { n: '580', as: '058', state: 'No match', draw: 'Evening', date: '2026-12-16' } }))).toThrow(/banned/);
   });
   it('CTA-2 item 7: the daily subject carries the state and its midday number, only while fresh', () => {
-    expect(buildMail('F1', sampleCtx()).subject).toBe("OH: 407 midday. Today's six, scored and ranked.");
+    expect(buildMail('F1', sampleCtx()).subject).toBe("OH: 407 midday. Today's six are scored.");
     expect(buildMail('F1', sampleCtx()).text).toContain('Ohio midday, Wednesday, Dec 16: 407');
     expect(buildMail('D1', sampleCtx()).subject).toBe("OH: 407 midday. Today's six are scored.");
     for (const midday of [undefined, { code: 'OH', number: '407', date: '2026-12-14' }, { code: 'OH', number: '407', date: '2026-12-18' }]) {
-      expect(buildMail('F1', sampleCtx({ midday })).subject).toBe("Today's six, scored and ranked");
+      expect(buildMail('F1', sampleCtx({ midday })).subject).toBe("Today's six are scored");
       expect(buildMail('F1', sampleCtx({ midday })).text).not.toContain('407');
     }
   });

@@ -27,7 +27,7 @@ export function LockedPicksSummary({ lockedPicks, onUnlock, onWatchAd }: Props) 
     <View style={s.card}>
       <View style={s.header}>
         <Text style={s.headerLabel}>{lockedPicks.length} HIDDEN PICKS</Text>
-        <Text style={s.headerSub}>Top-ranked · Oracle+ only</Text>
+        <Text style={s.headerSub}>Oracle+ only</Text>
       </View>
       {lockedPicks.map(p => (
         <View key={p.rank} style={s.row}>

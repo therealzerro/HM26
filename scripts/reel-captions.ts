@@ -492,10 +492,10 @@ function sessionProKind(label: string, offset: number): KindSpec {
       c => `${c.reelMd}'s ${label} board is in. All six signals, in full.`,
       c => `The ${label} session board for ${c.reelMd} is yours now, in complete detail. 💎`,
       c => `Six ${label} signals for ${c.reelMd}, straight from the engine and graded in the open.`,
-      () => `${label} board is set. Six signals, ranked, stored ahead of the draw.`,
+      () => `${label} board is set. Six signals, scored, stored ahead of the draw.`,
       () => `${label}: six signals, four measures behind each.`,
-      () => `Today's ${label} board, posted before the ${label} draw. Six signals, ranked, reasoning on each. ⚡`,
-      () => `${label} board's live: ranked, explained, on the record.`,
+      () => `Today's ${label} board, posted before the ${label} draw. Six signals, scored, reasoning on each. ⚡`,
+      () => `${label} board's live: scored, explained, on the record.`,
     ],
   };
 }
@@ -557,10 +557,10 @@ function sessionFreeKind(label: string, when: string, offset: number): KindSpec 
       c => `${label} intelligence for ${c.reelMd}, posted before ${when}. Full methodology in the open, digits covered. The complete six live in Pro.`,
       // MKT-37 — templates 9-12, delivered 2026-07-31 ({scope} → label; pricing
       // sanctioned at tier 2, carried in 9 and 12 per the delivered set).
-      () => `${label} board is up: ranked, explained, digits covered. Pro sees it in full before the draw.`,
+      () => `${label} board is up: scored, explained, digits covered. Pro sees it in full before the draw.`,
       () => `You're seeing the whole method here: six signals, four measures each. The digits stay covered on this one — Pro has them now.`,
       () => `Everything but the digits. Pro isn't waiting for the cover to come off.`,
-      () => `${label} signals ranked and explained. The values are the gap — that's what Pro closes.`,
+      () => `${label} signals scored and explained. The values are the gap — that's what Pro closes.`,
     ]),
   };
 }
@@ -634,13 +634,13 @@ const CAPTION_REGISTRY = {
       c => `New day, new board: six pattern signals for ${c.reelMd}, live now. Yesterday's tape is already graded in the open.`,
       c => `All-Day intelligence for ${c.reelMd} just dropped — six signals built from national pattern data, graded in the open.`,
       c => `Six signals. 42 states and provinces. One reel 🎬 ${c.reelMd}'s All-Day board is up — watch the signal-by-signal breakdown.`,
-      c => `${c.reelMd}'s All-Day board is in. Six signals, ranked. Find your state and check the receipts tomorrow.`,
+      c => `${c.reelMd}'s All-Day board is in. Six signals, scored. Find your state and check the receipts tomorrow.`,
       c => `Board's set for ${c.reelMd} ☀️🌙 Six All-Day signals covering both sessions — the breakdown's in the reel.`,
       // MKT-37 — templates 9-12, delivered 2026-07-31 (pure value, SOCIAL-13).
-      () => `Full board, free: six signals ranked, with the reasoning behind every one. Check it against your state's results.`,
+      () => `Full board, free: six signals scored, with the reasoning behind every one. Check it against your state's results.`,
       () => `Six signals, four measures each, nothing held back. This is the whole method.`,
-      () => `Today's board is yours — ranked, explained, published before the draw. Check the work against the draw results.`,
-      () => `Every signal shows why it ranked where it did. That's the part most methods never show. ⚡`,
+      () => `Today's board is yours — scored, explained, published before the draw. Check the work against the draw results.`,
+      () => `Every signal shows why it scored what it did. That's the part most methods never show. ⚡`,
     ],
   },
   // The ONLY realNumbers kind: never commercial — no pricing, no first-access
@@ -655,11 +655,11 @@ const CAPTION_REGISTRY = {
       c => `The ${c.reelMd} board is yours 💎 Six signals, both sessions covered.`,
       c => `${c.reelMd}'s All-Day intelligence is in: all six signals, in full.`,
       c => `The ${c.reelMd} board is live: six signals, complete detail.`,
-      c => `The full All-Day six for ${c.reelMd}, ranked and explained. 💎`,
+      c => `The full All-Day six for ${c.reelMd}, scored and explained. 💎`,
       c => `${c.reelMd}'s six All-Day signals, full breakdown inside.`,
-      () => `Board's up. Six signals ranked, every one stored before the first draw, reasoning on each. ⚡`,
+      () => `Board's up. Six signals scored, every one stored before the first draw, reasoning on each. ⚡`,
       () => `Today's six are live: energy, momentum, pattern and consistency, scored across 42 states and provinces.`,
-      () => `Ranked, explained, locked. Nothing changes after the stamp. That's the whole point of publishing early.`,
+      () => `Scored, explained, locked. Nothing changes after the stamp. That's the whole point of publishing early.`,
       () => `The engine ran overnight. Six signals out, reasoning on each. 🤠`,
     ],
   },
@@ -726,13 +726,13 @@ const CAPTION_REGISTRY = {
     realNumbers: false,
     templates: tagged(linkFirst([
       () => `Today's six signals. 42 states and provinces. Scored overnight, posted this morning before the draw. Every one shows its reasoning — energy, momentum, pattern, consistency. The full board is free: {free_group_url}`,
-      () => `42 states and provinces, scored overnight. Today's six signals are up, ranked, posted this morning before the draw. Nothing gets edited after. That's the whole discipline. Free to read: {free_group_url}`,
+      () => `42 states and provinces, scored overnight. Today's six signals are up, posted this morning before the draw. Nothing gets edited after. That's the whole discipline. Free to read: {free_group_url}`,
       () => `Four measures. Six signals, posted this morning before the draw. Energy, momentum, pattern and consistency — scored across 42 states and provinces. The full board is free: {free_group_url}`,
-      () => `Today's six ranked signals, posted this morning before the draw. Scored across 42 states and provinces overnight, with the reasoning shown on every one. Free in our community: {free_group_url}`,
-      () => `Scored across 42 states and provinces. Today's six signals, ranked and posted before the draw. Then graded against the draw results, in public. Read it free: {free_group_url}`,
+      () => `Today's six signals, posted this morning before the draw. Scored across 42 states and provinces overnight, with the reasoning shown on every one. Free in our community: {free_group_url}`,
+      () => `Scored across 42 states and provinces. Today's six signals, posted before the draw. Then graded against the draw results, in public. Read it free: {free_group_url}`,
       () => `Today's six signals. Four measures behind each one. 42 states and provinces. Posted this morning before the draw, checked after it. Free: {free_group_url}`,
       () => `This is what pattern analysis looks like at scale: 42 states and provinces, scored overnight, and today's six signals posted before the draw. The full board is free: {free_group_url}`,
-      () => `Overnight the engine read 42 states and provinces. Today's six signals are up, ranked and stamped. The reasoning is shown on all six. Nothing is edited after. Free to check: {free_group_url}`,
+      () => `Overnight the engine read 42 states and provinces. Today's six signals are up, scored and stamped. The reasoning is shown on all six. Nothing is edited after. Free to check: {free_group_url}`,
     ])),
   },
   /**

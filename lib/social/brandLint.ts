@@ -150,6 +150,8 @@ export const UNIVERSAL_VOCAB: { re: RegExp; rule: string; suggestion: string }[]
   { re: /\bhot\b/gi, rule: 'no-edge-claim', suggestion: '(remove — R-B)' },
   { re: /\bcold\b/gi, rule: 'no-edge-claim', suggestion: '(remove — R-B)' },
   { re: /\btrend(s|ing|y)?\b/gi, rule: 'no-edge-claim', suggestion: '(remove — R-B)' },
+  // Ledger 12/19 7:45 AM, after PLACE-LABELS-1: no copy says the six are ranked, so none hints at an order. "No ranking makes any combination likelier." stays.
+  { re: /\b(?:top-)?ranked\b/gi, rule: 'no-ranked', suggestion: 'scored' },
   // STAT-01 Phase 6 §3 — a day's grading is a record entry, never rolled into
   // a streak or a running total.
   { re: /\bstreak\b/gi, rule: 'no-streak', suggestion: '(remove — one day is a record entry, never a streak)' },

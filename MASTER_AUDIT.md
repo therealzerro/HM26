@@ -128,10 +128,15 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### RANKED-1: no copy says "ranked" (Ledger 12/19 7:45 AM, item 6): BUILT 2026-12-19 on `ranked-1`, not live
+- Universal word rule `no-ranked` in `lib/social/brandLint.ts` (captions of every tier, briefs, site, join page, banners); `__tests__/brandLintStayRules.test.ts` also reads the member copy, the reel frames and every live email. "No ranking makes any combination likelier." stays.
+- Words changed: the home card, the Free email F1, the public brief line, about 20 reel and post captions, the reel frame line (now SCORED BEFORE THE DRAW), four strings of the native app. L1 already said "scored".
+- **Open:** the banner `panel_app.png` has RANKED in the picture (known, `no-ranked`), and the two MKT-78 carrier videos say "ranked" aloud. New artwork and audio are Ledger's to order.
+
 ### BANNER-42: the coverage banner says 42 STATES & PROVINCES (Ledger 12/19 7:45 AM accepted the picture)
 - Only the "2" was redrawn (`scripts/panel-coverage-words.py`); the words are tied to `constants/coverage.ts`. `build-panels.ts --local` builds without uploading. Uploaded together with the push of Batch 3.
 
-### PLACE-LABELS-1 and the GIFT-PRO-1 rulings: BUILT 2026-12-19 on `batch-3-all`, not live
+### PLACE-LABELS-1 and the GIFT-PRO-1 rulings: LIVE 2026-12-19, `main@4ae5414`
 - **PLACE-LABELS-1 (Ledger 12/19 5:30 AM):** no 1st to 6th and no medal beside a score: Slates grid and list, the desktop board, the number page and its share text, Replay, the record (phone, table, opened day), the site's record tiles, and the signal cards and text of the list emails. The chip names the board instead. The order of the six is the engine's own, unchanged and unexplained; two help entries that explained it ("in the order our engine ranked them") now only say that a place makes nothing more likely. No engine change. Places stay where no score is beside them (the site's home tiles, the Budget Planner, Triple Board). A note saved earlier as "ZK6 1st" is shown as "ZK6". Pictures: `docs/place_labels/`.
 - **GIFT-PRO-1 (Ledger 12/19 5:55 AM):** his words on the claim screen. A gift made for one address is claimed inside `member_free_months_start` when that member is signed in (it runs at every app opening), on any browser, with no second tap; never for an address that is not confirmed, never while the function runs for a friend who is not here. `console_pro_week` counts paying only as "became paid" and returns `given` (gifts, invite months, by hand) as its own figure.
 - **Gap found by the joined suite:** `member_mail_optins` (P1) was missing from the list of personal rows at the top of `2026_12_17_ops15e_member_requests.sql`. Fixed on `open-times-join@a827367`. The count and the delete themselves already covered it.
@@ -249,7 +254,7 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **Time left:** the middle one of the last five good Midday runs, from three runs on. Before that the page says there are too few.
 - **PDF and Admin schedule (v3):** held to `lib/social/postLink.ts`'s map by a test. Admin's per-reel Buffer chips still say where a cut MAY go, not where he posts it.
 - Files: `supabase/migrations/2026_12_19_reel_midday.sql`, `_shared/reelGate.ts`, `reel-gate`, `console-pro`, `console/app.ts`, `scripts/assemble/ci.sh`, `scripts/run-daily-reels.sh`, `scripts/render-verification-reel.ts` (`--check`), `constants/postingSchedule.ts`, `lib/social/bufferPlan.ts`. Checks: `scripts/console-media-check/check.sh`, `walk.ts`, `__tests__/reelAssemble.test.ts`, `__tests__/bufferPlan.test.ts`.
-### SAVE-GROUP-1 AND THE WEEK IN REVIEW (CONTENT-LEDGER-1 PART D): BUILT 2026-12-19 on `batch-3b`, for a later gate, not live
+### SAVE-GROUP-1 AND THE WEEK IN REVIEW (CONTENT-LEDGER-1 PART D): LIVE 2026-12-19, `main@4ae5414`
 
 - **One tap saves a group (phones).** Briefs, All-Day, Midday, results & record (Verified, Track Record, Midday verify), Evening, publics: the order of `constants/reelOrder.json`. `console/saveGroups.ts` says what belongs where and where a group splits. A computer keeps Download.
 - **The split is 40 MB in one share.** The reels of 12/19 were 5 to 19 MB (read from storage), so every group of that day stays whole, the heaviest (Verified + Track Record + Midday verify) at about 38 MB. No phone maker publishes a limit; not tried on a real iPhone.

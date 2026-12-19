@@ -379,20 +379,20 @@ export interface YtShortsSet { titles: string[]; descriptions: string[] }
 export const YT_SHORTS_SETS: Record<string, YtShortsSet> = {
   allday_public: {
     titles: [
-      'Today’s six signals, ranked before the draw',
+      'Today’s six signals, scored before the draw',
       'How we score daily 3-digit draw patterns',
       'Today’s board, posted before the draw',
-      'Ranked, explained, and checked the next morning',
+      'Scored, explained, and checked the next morning',
       'What pattern analysis actually looks like',
       'Scored across 42 states & provinces',
       'Six signals a day, across 42 states & provinces',
       'Six signals a day, four measures each',
     ],
     descriptions: [
-      `Our engine scored combinations across 42 states & provinces overnight. Today's six ranked signals were posted this morning, before the draw. Next, every one is checked against the draw results and goes on the record.\nThe full board is free in our community: {free_group_url}`,
-      `This is pattern analysis, not prediction. Six signals ranked by four measures — energy, momentum, pattern and consistency — posted this morning before the draw, then graded against the draw results.\nFull board, free: {free_group_url}`,
+      `Our engine scored combinations across 42 states & provinces overnight. Today's six signals were posted this morning, before the draw. Next, every one is checked against the draw results and goes on the record.\nThe full board is free in our community: {free_group_url}`,
+      `This is pattern analysis, not prediction. Six signals scored on four measures — energy, momentum, pattern and consistency — posted this morning before the draw, then graded against the draw results.\nFull board, free: {free_group_url}`,
       `No fees, no promises. Today's analysis first, the receipts after, across 42 states & provinces. You can check every one of them yourself.\nJoin free: {free_group_url}`,
-      `Most methods never show their work. Today's six ranked signals were posted before the draw, with the reasoning behind each. Then we grade them against the draw results in the open.\nThe whole method is free in our community: {free_group_url}`,
+      `Most methods never show their work. Today's six signals were posted before the draw, with the reasoning behind each. Then we grade them against the draw results in the open.\nThe whole method is free in our community: {free_group_url}`,
     ],
   },
   // MKT-40 — delivered 2026-07-31 (docs/verify_public_copy_delivery_2026-07-31.md).

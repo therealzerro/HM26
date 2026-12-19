@@ -67,7 +67,9 @@ export const CLEARANCE: Record<string, PanelClearance> = {
   // artwork) is in git history.
   // 2026-12-19 (Ledger 4:40 AM ET, R-C): "SIX SIGNALS. EVERY MORNING." is now "SIX SIGNALS A DAY." Same art, size and gold line; the words are
   // set from the banner's own letters by scripts/panel-app-words.py. Read by eye at 2x: strings exact, no numerals.
-  'panel_app.png':      { cleared: '2026-12-19', sha256: '622939fea97d3117e3d580c2c0b444488d8f4692dd5728dbe31e24c875bdbfb6', words: ['SIX SIGNALS A DAY.', 'RANKED · EXPLAINED · VERIFIED'] },
+  'panel_app.png':      { cleared: '2026-12-19', sha256: '622939fea97d3117e3d580c2c0b444488d8f4692dd5728dbe31e24c875bdbfb6', words: ['SIX SIGNALS A DAY.', 'RANKED · EXPLAINED · VERIFIED'],
+    // Found 2026-12-19 when "ranked" joined the word check: the word is in the picture; new artwork is Ledger's to order.
+    known: ['no-ranked'] },
   // MKT-60 new members, cleared by eye from rendered pixels at modal size:
   //   receipts — "PUBLISHED BEFORE THE DRAW." / "GRADED AFTER · IN THE OPEN";
   //              plain gold ring round the bolt (no marks/lettering, 2x);

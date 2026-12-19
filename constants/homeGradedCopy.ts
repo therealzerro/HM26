@@ -15,7 +15,7 @@ export const GRADED_COPY = {
   offer: 'Pro sees Midday and Evening before the draws. 7 days free, no card.',
   // The sheet. The four names and their lines are the app's ruled ones (HOME_COPY.readings, readingLines, scoreNote).
   /** WEBAPP-UI-3 item 6, word for word: under the title, in the sheet the button opens. */
-  notRandom: 'Not random. Each of the six is a HitMaster ZK6 pick: scored on four measures across the Pick 3 draws of 42 states and provinces, then ranked.',
+  notRandom: 'Not random. Each of the six is a HitMaster ZK6 pick: scored on four measures across the Pick 3 draws of 42 states and provinces.',
   full: 'See the full record',
   /** RUN-ALL-1: Home's slim button. The two counts are the ONE in-app exception to R-A (the operator, 12/18 10:53 PM): never public, never in mail or a caption. */
   button: { title: "Yesterday's results", titleDay: "{weekday}'s results", box: '{n} box', straight: '{n} straight', none: 'graded' },   // titleDay MINE; since BEST-BOARD-1 the two titles stand only on a day with no match on any board

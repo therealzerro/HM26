@@ -156,7 +156,7 @@ export const MAIL1: readonly Def[] = [
   { id: 'D1', group: 'L', subject: "Today's six are scored. One is open.", pre: 'The other five open when you log in.', daily: "{ST}: {midday} midday. Today's six are scored.",
     blocks: [{ k: 'result' }, { k: 'lead' }, { k: 'p', t: '§PROWEEK 7 days of Pro free. No card. Ends by itself.' }], button: ["Open today's six", 'signIn'] },
   // GROUP F: Free members.
-  { id: 'F1', group: 'F', subject: "Today's six, scored and ranked", pre: 'Six signals, scored and ranked, posted before the draw.', preLate: 'Six signals, scored and ranked.', daily: "{ST}: {midday} midday. Today's six, scored and ranked.",
+  { id: 'F1', group: 'F', subject: "Today's six are scored", pre: 'Six signals, scored, posted before the draw.', preLate: 'Six signals, scored.', daily: "{ST}: {midday} midday. Today's six are scored.",
     blocks: [{ k: 'result' }, { k: 'today' }, { k: 'h', t: "Yesterday's six, put to the test" }, { k: 'yesterday' }, { k: 'p', t: '§PROOPEN Midday and Evening are open to Pro now.' }],
     button: ['Open the app', 'app'] },
   // CTA-2 item 7, "Tell me when my number draws", by email. Sells nothing. The subject holds no number.

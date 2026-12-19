@@ -26,7 +26,7 @@ export type GroupTier = 'free' | 'pro';
 
 /** The content agent's line, verbatim (MKT-82 R1, 2026-10-10). All tiers. */
 export const BRIEF_FOOTER_LINE =
-  "Today's boards: ranked by the engine, posted before the draw. Graded across 42 states & provinces. No ranking makes any combination likelier.";
+  "Today's boards: scored by the engine, posted before the draw. Graded across 42 states & provinces. No ranking makes any combination likelier.";
 
 export const BRIEF_COPY = {
   brand: 'HITMASTER',

@@ -35,6 +35,7 @@ const DOC_FILES = [
   'assets/HitMaster_Master_Marketing_Brand_Reference.md', 'assets/marketing/POSTING_SCHEDULE.txt',
 ];
 const ALLOW: Record<string, string> = {
+  'supabase/functions/_shared/proPrice.ts': 'accounting: what a new member paid on the day they joined, for the console\'s revenue card; a test holds its last step equal to the mirror',
   'lib/earningsParser.ts': 'comment documents the per-renewal amounts found in past Meta earnings exports',
   // MAIL-2: a built file, not a source. scripts/build-list-mail.ts bundles lib/listMail.ts into it, the price mirror included; a test holds it equal to its sources to the byte.
   'supabase/functions/_shared/listMail.gen.js': 'built bundle of lib/listMail.ts; holds the mirror by copy',

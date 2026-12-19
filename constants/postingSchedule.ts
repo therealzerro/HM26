@@ -39,7 +39,7 @@ export const POSTING_SESSIONS: ScheduleSession[] = [
     deadline: 'midday_free live before ~12:30 PM ET',
   },
   {
-    time: '9:30 AM', title: 'Page · Free All-Day, then the shares',
+    time: FREE_TIME.allday, title: 'Page · Free All-Day, then the shares',
     kinds: ['allday_free', 'allday_public'],
     note: 'Post the Free All-Day reel on the Page, pin the first comment, then share it from the Page to the groups until the limit. allday_public is a spare for the Page: leave it on a day the Free reel is up.',
   },

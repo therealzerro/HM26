@@ -3,6 +3,7 @@
  * Lines come only from the straight-match rows the page itself holds (run `npm run site:sample` first: fixture rows), plus the next-board line.
  *   npx tsx scripts/site-ticker-picture.ts <out-dir>
  */
+import { FREE_TIME } from '../constants/openTimes';
 import { chromium } from 'playwright';
 import http from 'http'; import fs from 'fs'; import path from 'path';
 const dir = path.resolve('site/dist'), out = process.argv[2];
@@ -24,7 +25,7 @@ const srv = http.createServer((q, r) => { let f = path.join(dir, decodeURICompon
         return '<a href="#" style="display:inline-flex;align-items:center;gap:8px;padding:0 18px;height:44px;white-space:nowrap;text-decoration:none;color:inherit"><b style="color:' + (gold ? '#FFD23F' : '#B9A7FF') + ';letter-spacing:.08em;font-size:12px">' + lead + '</b><span style="font-weight:700;font-size:14px">' + text + '</span></a>';
       }
       var items = rows.slice(0, 4).map(function (r) { return line('&#9733; STRAIGHT MATCH', r.where + ' &middot; ' + r.n, true); })
-        .concat([line('NEXT', 'Tomorrow&rsquo;s board posts 8:30 AM Eastern', false)])
+        .concat([line('NEXT', `Tomorrow&rsquo;s board opens ${FREE_TIME.allday} Eastern`, false)])
         .join('<span aria-hidden="true" style="opacity:.35">&middot;</span>');
       var strip = document.createElement('div');
       strip.setAttribute('aria-label', 'Latest from the record');

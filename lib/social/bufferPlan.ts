@@ -292,7 +292,7 @@ export interface BufferSlot {
 
 export const BUFFER_SLOTS: BufferSlot[] = [
   {
-    id: 'morning', time: '9:30 AM', minutes: m(9, 30), title: 'Free All-Day board · Page',
+    id: 'morning', time: FREE_TIME.allday, minutes: FREE_MINUTES.allday, title: 'Free All-Day board · Page',
     fb: ['allday_free'], ig: [], yt: [], optional: false,
     note: 'Schedule it the same morning the reels are built. Then share it from the Page to the groups until the limit.',
   },

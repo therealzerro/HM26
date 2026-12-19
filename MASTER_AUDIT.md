@@ -210,6 +210,10 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### BUG-196 — NEW COUNTERS ON THE SITE WAITED A DAY BEHIND A CACHED FILE (found 12/18 in the live check after `site-deploy`) — FIXED 2026-12-18; needs `site-deploy`
+- **Cause:** every page names `/hmv.js` at one fixed address, kept for a day by browsers and by Cloudflare. After the deploy visitors still got the old file, so `record_view` and `record_join_click` were not counted. The join page carries its counter inside the page and was right at once.
+- **Fix:** the address carries the file's own mark (`?v=`), as the page script's does. A changed file is a new address.
+
 ### BUG-195 — THE SITE BUILD STOPPED ON EVERY EARLIER RECORD DAY (12/18 8:46 PM ET, first `site-deploy` of JOIN-PROOF-1) — FIXED 2026-12-18
 - **Cause:** the build's last check (no ungraded board past its 1st number) held the whole All-Day history against the main rows' grading list, which covers 45 days. Every older graded board read as ungraded: 785 stops. Nothing was written; the last good site stayed up.
 - **Why the tests missed it:** made-up rows came as one set, and the real-rows check drew the pages without that last step.

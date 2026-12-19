@@ -46,6 +46,7 @@ describe('where the tag is', () => {
     // SITE-SIZE-1: the site carries one line a page; the tag itself is one shared file
     for (const p of s.pages) expect([p.path, p.html.split(TAG_LINE).length, p.html.includes(TAG_STATIC_JS.slice(0, 80))]).toEqual([p.path, 2, false]);
     expect(s.files[TAG_FILE]).toBe(TAG_STATIC_JS + '\n'); expect(s.files['_headers']).toContain(`/${TAG_FILE}\n  Cache-Control: public, max-age=86400`);
+    expect(TAG_LINE).toMatch(/^<script defer src="\/hmv\.js\?v=[0-9a-f]{6,8}"><\/script>$/);   // BUG-196: the address changes with the file
     expect(buildSite({ fixtures }).files[TAG_FILE]).toBeUndefined();
     for (const h of [j.files['privacy/index.html'], s.pages.find(p => p.path === '/privacy/')!.html]) { expect(h).toContain(ANALYTICS_PRIVACY[0]); expect(h).toContain('rough location'); expect(h).not.toMatch(/set no cookies|carries no tracking code|sets no other cookie/); }
   });

@@ -44,7 +44,9 @@ export const TAG_STATIC_JS = `${TAG_JS}hmv('page_view');document.addEventListene
  * A page carries this one line and nothing else for analytics. The join page (three small pages) keeps the tag inline.
  */
 export const TAG_FILE = 'hmv.js';
-export const TAG_LINE = `<script defer src="/${TAG_FILE}"></script>`;
+/** The file's own mark: a changed file has a new address, so no browser and no Cloudflare copy can hand out yesterday's (BUG-196). */
+const mark = (t: string): string => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) >>> 0; return h.toString(16); };
+export const TAG_LINE = `<script defer src="/${TAG_FILE}?v=${mark(TAG_STATIC_JS)}"></script>`;
 /** The most the switch may add to any site page, in bytes: the line above and the two marks on the Pro doors. */
 export const TAG_PAGE_COST_MAX = 256;
 

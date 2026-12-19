@@ -299,7 +299,7 @@ export const COPY = {
     title: 'Reels', off: 'Reels are not here yet: their database step is not applied.', day: 'Day made', none: 'No reel was made on this day.',
     help: 'Nothing here posts anything. Copy the caption, post in Facebook, then mark it.', count: '{posted} of {n} marked posted.', pdf: "The day's captions (PDF)",
     group: { pro: 'Pro', free: 'Free', public: 'Public' },
-    kind: { verify: 'Match reel', verify_midday: 'Same-day match', verify_public: 'Match reel, public', allday_pro: 'All-Day', allday_free: 'All-Day', allday_public: 'All-Day, public', midday_pro: 'Midday', midday_free: 'Midday', evening_pro: 'Evening', evening_free: 'Evening', record_public: 'Record' } as Record<string, string>,
+    kind: { verify: 'Match reel', verify_midday: 'Same-day match', verify_public: 'Match reel, public', allday_pro: 'All-Day', allday_free: 'All-Day', allday_public: 'All-Day, public', midday_pro: 'Midday', midday_free: 'Midday', evening_pro: 'Evening', evening_free: 'Evening', record_public: 'Record', brief_pro: 'Pro brief', brief_free: 'Free brief' } as Record<string, string>,
     run: {
       title: "Assemble today's reels", go: "Assemble today's reels", ask: "Assemble today's reels? This takes about {n} minutes.", only: 'This makes only what is missing: {what}.', yes: 'Yes, assemble them',
       lane: { verify: 'Match reel', allday: 'All-Day', midday: 'Midday', evening: 'Evening', record: 'Record' } as Record<string, string>, all: "Today's reels are made.",

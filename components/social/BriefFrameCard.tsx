@@ -6,29 +6,28 @@
    frame's measured screen rectangle. Exact digits, branded frame; the image
    generator never carries a digit.
 
-   Same model + same lint + same fit assert as the plain card: the strings
-   come from buildBriefModel() (Pro), lintBrief() has already passed before
-   this mounts, and `onFit` reports whether the screen content fit its rect.
+   BRIEF-2 (12/19): the Pro and Member briefs are drawn from their own model
+   (`glass`, lib/social/frameBrief.ts → FrameBriefGlass.tsx); lintFrame() has
+   passed before this mounts. The PUBLIC brief keeps buildBriefModel(). `onFit`
+   reports whether the screen content fit its rect, for both.
 
    Logical 540×675 → captured at pixelRatio 2 = 1080×1350 (4:5). The frame's
    928×1152 source is drawn with `cover`, which crops 3 source px per side —
    exactly the 4:5 crop the gate measured, so outputRect() lands on the glass.
-   Digit floor (F6): ≥ 31.5 px at 1080 → 17 pt logical here = 34 px.
    ============================================================================ */
 
 import React, { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Image, Platform, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import type { SocialBriefData } from '@/lib/social/socialBrief';
-import { buildBriefModel, BRIEF_COPY, setBraces, type BriefRow, type BriefSession, type BriefChip, type BriefVariant, type GroupTier } from '@/lib/social/briefCopy';
+import { buildBriefModel, BRIEF_COPY } from '@/lib/social/briefCopy';
+import type { FrameModel } from '@/lib/social/frameBrief';
+import { FrameBriefGlass } from '@/components/social/FrameBriefGlass';
 import { outputRect, type BriefFrame } from '@/lib/social/briefFrames';
 import { useFrameImage } from '@/components/social/useFrameImage';
 import type { BriefFit } from '@/components/social/SocialBriefCard';
 
 const C = {
   purpleSoft: '#C084FC', gold: '#FBBF24', goldSoft: '#FCD34D', cyan: '#06B6D4', cyanSoft: '#67E8F9', green: '#34D399',
-  // MKT-88 (operator, 10/16): gold is reserved for a STRAIGHT MATCH that was DRAWN; the
-  // triple (a before-the-draw fact) is EMBER here as on the reels (hue ≤ 28°).
-  ember: '#FF6A1A', emberSoft: '#FF8A4A',
   text: '#FFFFFF', textDim: 'rgba(255,255,255,0.70)', textFaint: 'rgba(255,255,255,0.45)', hair: 'rgba(255,255,255,0.10)',
   glass: 'rgba(10,8,22,0.55)', tile: 'rgba(168,85,247,0.14)', tileEdge: 'rgba(168,85,247,0.35)',
 };
@@ -45,11 +44,11 @@ const MONO = 'JetBrainsMono_400Regular', MONO_B = 'JetBrainsMono_700Bold';
 const LOGICAL_W = 540, LOGICAL_H = 675;   // ×2 = 1080×1350
 
 export interface BriefFrameCardProps {
-  data: SocialBriefData;
+  /** The public brief's data. Null when `glass` is drawn. */
+  data: SocialBriefData | null;
+  /** The Pro or Member brief, ready to draw (BRIEF-2). */
+  glass?: FrameModel;
   frame: BriefFrame;
-  /** Which brief goes on the glass (10/10 operator: free and public are framed too). */
-  variant?: BriefVariant;
-  groupTier?: GroupTier;
   /** ET date "YYYY-MM-DD" for the header ("SAT · OCT 10"). */
   dateISO: string;
   onFit?: (fit: BriefFit) => void;
@@ -62,24 +61,8 @@ export function headerDate(dateISO: string): string {
   return `${wd} · ${mo} ${d.getDate()}`;
 }
 
-function Chips({ chips }: { chips: BriefChip[] }) {
-  return (
-    <Text numberOfLines={1}>
-      {chips.map((c, i) => (
-        <Text key={i} style={[styles.chip, { color: c.straight ? C.goldSoft : C.green }]}>{i ? '  ' : ''}{c.text}</Text>
-      ))}
-    </Text>
-  );
-}
-
-function tagColor(tag: BriefRow['tag']): string {
-  if (tag === 'STRAIGHT MATCH') return C.goldSoft;
-  if (tag === 'BOX MATCH') return C.green;
-  return C.textFaint;
-}
-
-export const BriefFrameCard = forwardRef<View, BriefFrameCardProps>(function BriefFrameCard({ data, frame, dateISO, onFit, variant = 'group', groupTier = 'pro' }, ref) {
-  const model = useMemo(() => buildBriefModel(data, variant, groupTier), [data, variant, groupTier]);
+export const BriefFrameCard = forwardRef<View, BriefFrameCardProps>(function BriefFrameCard({ data, glass, frame, dateISO, onFit }, ref) {
+  const model = useMemo(() => (data && !glass ? buildBriefModel(data, 'public') : null), [data, glass]);
   // Frame decoded to a data URL + capture gated on load + fetch failures
   // reported — the BUG-183 lane, shared with WeeklyReceiptsCard (MKT-83).
   const img = useFrameImage(frame);
@@ -102,9 +85,12 @@ export const BriefFrameCard = forwardRef<View, BriefFrameCardProps>(function Bri
     <View ref={ref} collapsable={false} style={styles.card}>
       {frameSource ? <Image source={frameSource} style={styles.frame} resizeMode="cover" onLoad={img.onLoad} /> : null}
       {/* the glass: measured rect, clipped, slightly inset from the glow line */}
-      <View style={[styles.screen, screen]} onLayout={(e: LayoutChangeEvent) => setBandH(e.nativeEvent.layout.height - 2 * PAD)}>
+      <View style={[styles.screen, screen]} onLayout={(e: LayoutChangeEvent) => setBandH(e.nativeEvent.layout.height - 2 * PAD_V)}>
         <View style={styles.glassTint} pointerEvents="none" />
-        <View style={styles.content} onLayout={(e: LayoutChangeEvent) => setContentH(e.nativeEvent.layout.height)}>
+        {/* the new glass spreads its parts over the whole screen: at least the screen's height, and more is still refused */}
+        <View style={[styles.content, glass && { minHeight: screen.height - 2 * PAD_V, justifyContent: 'space-between' }]} onLayout={(e: LayoutChangeEvent) => setContentH(e.nativeEvent.layout.height)}>
+          {glass ? <FrameBriefGlass m={glass} date={headerDate(dateISO)} /> : null}
+          {model ? <>
           <View style={styles.header}>
             <Text style={styles.brand}>{BRIEF_COPY.brand} <Text style={{ color: C.cyan }}>{BRIEF_COPY.brandAccent}</Text></Text>
             <Text style={styles.kicker}>{model.kicker.split(' · ')[0]}</Text>
@@ -128,31 +114,10 @@ export const BriefFrameCard = forwardRef<View, BriefFrameCardProps>(function Bri
               <Text style={styles.publicBody}>{model.publicHero.body}</Text>
               <Text style={styles.publicCta}>{model.publicHero.cta}</Text>
             </View>
-          ) : (
-            <>
-              {/* TRIPLE BOARD SIGNAL (MKT-87): rides the TODAY section label — zero
-                  added height (the present frame has ~7 pt headroom); the gold
-                  tiles below carry the digits at the F6 floor size. */}
-              <Text style={styles.section}>
-                {model.todayLabel}
-                {model.triple ? <Text style={styles.tripleLine}>  ·  ⚡ {model.triple.line}</Text> : null}
-              </Text>
-              {(model.sessions ?? []).map((s, i) => <Session key={i} s={s} />)}
-
-              <Text style={[styles.section, { marginTop: 3 }]}>{model.yesterdayLabel}</Text>
-              {(model.yesterdayRows ?? []).map((row, i) => (
-                <View key={i} style={styles.yRow}>
-                  <Text style={styles.yScope}>{row.scopeLabel}</Text>
-                  <Text style={[styles.yTag, { color: tagColor(row.tag) }]}>{row.tag}</Text>
-                  <View style={{ flex: 1 }}><Chips chips={row.chips} /></View>
-                </View>
-              ))}
-              {model.release && <Text style={styles.release}>💎 {model.release.title} — {model.release.sub}</Text>}
-            </>
-          )}
+          ) : null}
 
           <Text style={styles.footer}>{model.footer}</Text>
-          {model.footerCta ? <Text style={styles.footerCta}>{model.footerCta}</Text> : null}
+          </> : null}
         </View>
         {/* 2.5: faint scanlines so it reads as ON the screen — 4% lines, no contrast loss */}
         <View style={styles.scanlines} pointerEvents="none">
@@ -163,39 +128,12 @@ export const BriefFrameCard = forwardRef<View, BriefFrameCardProps>(function Bri
   );
 });
 
-function Session({ s }: { s: BriefSession }) {
-  return (
-    <View style={styles.session}>
-      <View style={styles.sessionHead}>
-        <Text style={styles.sessionScope}>{s.scopeLabel.toUpperCase()}</Text>
-        {s.state && <Text style={[styles.sessionState, { color: s.resolved ? (s.resolved.tag === 'STRAIGHT MATCH' ? C.goldSoft : C.green) : C.cyanSoft }]}>{s.state}</Text>}
-      </View>
-      {s.resolved ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 1 }}><Text style={[styles.resolved, { color: s.resolved.tag === 'STRAIGHT MATCH' ? C.goldSoft : C.green }]}>{s.resolved.tag}</Text><Chips chips={s.resolved.chips} /></View>
-      ) : s.miss || s.none ? (
-        <Text style={styles.miss}>{s.miss ?? s.none}</Text>
-      ) : s.locked ? (
-        <Text style={styles.locked}>🔒 {s.locked}</Text>
-      ) : (
-        <View style={styles.signalRow}>
-          {(s.signals ?? []).map((g, i) => (
-            <View key={i} style={[styles.signal, g.triple && styles.signalTriple]}>
-              <Text style={[styles.digits, g.triple && { color: C.emberSoft }]}>{g.digits}</Text>
-              <Text style={[styles.set, g.triple && { color: C.ember }]}>{setBraces(g.set)}</Text>
-            </View>
-          ))}
-        </View>
-      )}
-    </View>
-  );
-}
-
-const PAD = 6;
+const PAD = 6, PAD_V = 4;
 
 const styles = StyleSheet.create({
   card: { width: LOGICAL_W, height: LOGICAL_H, backgroundColor: '#0A0A0F', overflow: 'hidden' },
   frame: { position: 'absolute', left: 0, top: 0, width: LOGICAL_W, height: LOGICAL_H },
-  screen: { position: 'absolute', overflow: 'hidden', padding: PAD, borderRadius: 2 },
+  screen: { position: 'absolute', overflow: 'hidden', paddingHorizontal: PAD, paddingVertical: PAD_V, borderRadius: 2 },
   glassTint: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: C.glass },
   content: { flexShrink: 0 },
   scanlines: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, gap: 2 },
@@ -207,31 +145,7 @@ const styles = StyleSheet.create({
   date: { color: C.textDim, fontSize: 7.5, lineHeight: 10, letterSpacing: 1.5, fontFamily: MONO_B },
   section: { color: C.textFaint, fontFamily: SANS_B, fontSize: 6.5, lineHeight: 8, letterSpacing: 2, marginBottom: 1 },
 
-  session: { marginBottom: 2 },
-  sessionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  sessionScope: { color: C.cyanSoft, fontFamily: SANS_B, fontSize: 7, lineHeight: 9, letterSpacing: 1.6 },
-  sessionState: { fontSize: 6.5, lineHeight: 9, letterSpacing: 0.8, fontFamily: MONO_B },
-  signalRow: { flexDirection: 'row', gap: 3, marginTop: 1 },
-  signal: { flex: 1, alignItems: 'center', backgroundColor: C.tile, borderWidth: 0.5, borderColor: C.tileEdge, borderRadius: 4, paddingVertical: 1 },
-  // TRIPLE BOARD SIGNAL (MKT-87): same box — borderWidth unchanged so the row height is identical.
-  // MKT-88: EMBER, not gold (gold = a drawn straight).
-  signalTriple: { backgroundColor: 'rgba(255,106,26,0.16)', borderColor: C.ember },
-  tripleLine: { color: C.emberSoft, fontFamily: SANS_B, fontSize: 6.5, lineHeight: 8, letterSpacing: 1.6 },
-  // 17 pt logical = 34 px at 1080 ≥ the 31.5 px floor (F6)
-  digits: { color: C.text, fontSize: 17, lineHeight: 19, fontFamily: MONO_B, letterSpacing: 1.2 },
-  set: { color: C.textFaint, fontSize: 7, lineHeight: 8, fontFamily: MONO },
-  resolved: { fontSize: 9, lineHeight: 12, fontFamily: MONO_B, letterSpacing: 0.4, marginTop: 1 },
-  miss: { color: C.textFaint, fontFamily: SANS, fontSize: 8, lineHeight: 11, fontStyle: 'italic', marginTop: 1 },
-
-  yRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 0.5, borderTopWidth: 0.5, borderTopColor: C.hair },
-  yScope: { width: 42, color: C.purpleSoft, fontFamily: SANS_B, fontSize: 8, lineHeight: 11 },
-  yTag: { width: 78, fontSize: 7.5, lineHeight: 11, letterSpacing: 0.4, fontFamily: MONO_B },
-  chip: { fontSize: 7.5, lineHeight: 11, fontFamily: MONO_B },
-
   footer: { color: C.textFaint, fontFamily: SANS_B, fontSize: 6, lineHeight: 8.5, marginTop: 3 },
-  footerCta: { color: C.gold, fontFamily: SANS_B, fontSize: 7, lineHeight: 10, marginTop: 2 },
-  locked: { color: C.goldSoft, fontFamily: SANS_B, fontSize: 8, lineHeight: 11, marginTop: 1 },
-  release: { color: C.goldSoft, fontFamily: SANS_B, fontSize: 7, lineHeight: 10, marginTop: 4 },
   // ── public hero on the glass ──
   hero: { alignItems: 'center', paddingTop: 4 },
   heroFigure: { flexDirection: 'row', alignItems: 'baseline', marginTop: 2 },

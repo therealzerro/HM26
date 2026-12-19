@@ -17,7 +17,7 @@ import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 
-const BASE = 'http://localhost:8081';
+const BASE = process.env.HM_BASE ?? 'http://localhost:8081';
 const args = process.argv.slice(2);
 const OUT = resolve(args.find(a => !a.startsWith('--')) ?? 'assets/marketing/brief_previews');
 const WEEKLY = args.includes('--weekly');
@@ -25,9 +25,12 @@ const TIERS = (args.find(a => a.startsWith('--tiers='))?.slice(8) ?? (WEEKLY ? '
 // Per-frame override (operator ruling 10/10: lives here, not on the Reels page):
 //   --frame=point | --frame=present   → the exporter reads ?hmframe=<key> on web.
 const FRAME = args.find(a => a.startsWith('--frame='))?.slice(8) ?? '';
+// --day=YYYY-MM-DD: draw that day's brief as it stood at 5:00 AM ET (BRIEF-2, for before/after pictures). The page's own clock is set; nothing is written.
+const DAY = args.find(a => a.startsWith('--day='))?.slice(6) ?? '';
 const LABEL: Record<string, string> = { wk_pro: '💎 Pro', wk_free: '👥 Free', wk_public: '📡 Public', wk_pro_classic: '🗂 Pro · classic', wk_free_classic: '🗂 Free · classic', wk_public_classic: '🗂 Public · classic', pro: '💎 Pro', pro_framed: '🖼 Pro · framed', free_framed: '🖼 Free · framed', public_framed: '🖼 Public · framed', free_classic: '🗂 Free · classic', public_classic: '🗂 Public · classic', pro_point: '🖼 Pro · point', pro_present: '🖼 Pro · present', pro_classic: '🗂 Pro · classic', free: '👥 Free', public: '📡 Public' };
 
 function todayET(): string {
+  if (DAY) return DAY;
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 }
 
@@ -36,6 +39,8 @@ async function main() {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 1000 }, deviceScaleFactor: 1, colorScheme: 'dark', acceptDownloads: true });
   const page = await ctx.newPage();
+  // Dates are moved back by a whole number of milliseconds and go on ticking: a frozen clock stops the app's own waits.
+  if (DAY) await page.addInitScript({ content: `(function(){var D=Date,off=${Date.now() - Date.parse(`${DAY}T10:00:00Z`)};function S(){return arguments.length?new D(...arguments):new D(D.now()-off)}S.prototype=D.prototype;S.now=function(){return D.now()-off};S.parse=D.parse;S.UTC=D.UTC;window.Date=S})()` });
   await page.addInitScript(() => {
     try {
       window.localStorage.setItem('user', JSON.stringify({ id: 'default', role: 'admin' }));

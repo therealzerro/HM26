@@ -13,16 +13,19 @@
  * is likelier. Three texts a room; the day picks one.
  */
 import { FREE_TIME } from '../../constants/openTimes';
+import { postLink } from './postLink';
 import { WEB_APP_CAPTION } from './webAppCaption';
 
 export type BriefRoom = 'free' | 'pro' | 'public';
-export interface BriefWebAppData { dateLabel: string; proWeekOpen?: boolean }
+/** `dayISO`: with it the address carries the brief's own code (BRIEF-2), the one printed on its picture. */
+export interface BriefWebAppData { dateLabel: string; dayISO?: string; proWeekOpen?: boolean }
 
-const DOOR = {
-  free: `👉 Sign in free: ${WEB_APP_CAPTION.link}`,
-  pro: `👉 Open your boards: ${WEB_APP_CAPTION.link}`,
-  public: '👇 Sign in free: the link is in the first comment.',
-} as const;
+const link = (kind: string, d: BriefWebAppData) => (d.dayISO ? postLink(WEB_APP_CAPTION.link, kind, d.dayISO) : WEB_APP_CAPTION.link);
+const DOOR: Record<BriefRoom, (d: BriefWebAppData) => string> = {
+  free: d => `👉 Sign in free: ${link('brief_free', d)}`,
+  pro: d => `👉 Open your boards: ${link('brief_pro', d)}`,
+  public: () => '👇 Sign in free: the link is in the first comment.',
+};
 const OFFER = `Sign in and get ${WEB_APP_CAPTION.proWeek}`;
 const PRO_HOW = "Use the email you subscribed with. No password needed. Can't get in? Message us and we'll sort it out.";
 
@@ -51,7 +54,7 @@ export const BRIEF_VARIANTS = 3;
 export function briefWebApp(room: BriefRoom, d: BriefWebAppData, variant: number, emoji: string): string {
   const t = TEXTS[room](d)[((variant % BRIEF_VARIANTS) + BRIEF_VARIANTS) % BRIEF_VARIANTS];
   return [
-    `${emoji} ${t.lead}`, DOOR[room], '',
+    `${emoji} ${t.lead}`, DOOR[room](d), '',
     ...(room === 'pro' ? [PRO_HOW, ''] : d.proWeekOpen ? [OFFER, ''] : []),
     t.more,
   ].join('\n');

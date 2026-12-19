@@ -14,7 +14,7 @@
  * BEFORE capture and refuse on a block. Pure; unit-tested in __tests__.
  */
 
-import { lintCaption, type SocialTier } from './brandLint';
+import { lintCaption, NO_MORNING_NO_START, type LintOpts, type SocialTier } from './brandLint';
 import { briefModelStrings, type BriefModel } from './briefCopy';
 
 export interface BriefLintViolation {
@@ -35,6 +35,8 @@ interface BriefRule { re: RegExp; rule: string; tiers?: SocialTier[] }
 
 /** Blocking on every tier unless `tiers` narrows it. */
 export const BRIEF_RULES: BriefRule[] = [
+  // BRIEF-2 (Ledger 12/19): "every morning", "each morning", "since Apr". The captions' own rule, by name.
+  { re: NO_MORNING_NO_START.re, rule: NO_MORNING_NO_START.rule },
   // R-A — a rolling total as a stat tile ("125 · 30d", "125 30d", "verified · 30d").
   { re: /\b\d+\s*[·•]?\s*\d+d\b/i, rule: 'no-aggregate-count' },
   { re: /\b(verified|matches|matched|signals)\s*[·•]\s*\d+d\b/i, rule: 'no-aggregate-count' },
@@ -62,10 +64,10 @@ const LIKELIER_DENIAL = /no ranking makes any combination likelier\./i;
 /** The strings-core (MKT-83, 2026-10-11): every card model is linted through
  *  this — the daily brief via `lintBrief`, the weekly receipts via
  *  `lintWeekly` (lib/social/weeklyReceipts.ts). Same rules, same tiers. */
-export function lintStrings(tier: SocialTier, strings: { where: string; text: string }[]): BriefLintResult {
+export function lintStrings(tier: SocialTier, strings: { where: string; text: string }[], opts: LintOpts = {}): BriefLintResult {
   const violations: BriefLintViolation[] = [];
   for (const { where, text } of strings) {
-    const r = lintCaption(text, tier);
+    const r = lintCaption(text, tier, opts);
     for (const v of r.violations) {
       if (!v.blocking) continue;
       violations.push({ where, text, term: v.term, rule: v.rule });

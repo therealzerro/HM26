@@ -28,8 +28,9 @@ import { WEB_MEMBER } from '@/lib/webMember';
 import { useStampPress } from '@/lib/memberStamp';
 
 // Member web build (MKT-108 M5, rule 3): the tile keeps its form; the likelihood words are replaced
-// with the ruled ones ("1st … 6th", "ZK6" and the score as a figure).
-const M_ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
+// with the ruled ones (the board's name, "ZK6" and the score as a figure).
+// PLACE-LABELS-1 (Ledger 12/19 5:30 AM): no place label beside a score. The chip names the board, as the email's card does.
+const M_BOARD: Record<string, string> = { allday: 'All-Day', midday: 'Midday', evening: 'Evening' };
 
 // DESIGN-03 F10: gold reads from the (mode-locked) palette, not a hex twin.
 const REDACT_LOCK_GOLD = darkColors.gold;
@@ -147,11 +148,11 @@ export function SlatePosterCard({ pick, onPress, redact = false, triple = false 
           is an identity tint only, per its own contract. Falls back to the
           heat color when the pick carries no scope. */}
       <View style={gt.topRow}>
-        {(() => {
+        {WEB_MEMBER && !M_BOARD[pick.snapshotScope ?? ''] ? null : (() => {
           const sa = pick.snapshotScope ? scopeAccent(pick.snapshotScope, colors) : tc;
           return (
             <View style={[gt.rankChip, { borderColor: sa + '66', backgroundColor: sa + '14' }]}>
-              <Text style={[gt.rankNum, { color: sa }]}>{WEB_MEMBER ? (M_ORD[pick.rank - 1] ?? pick.rank) : `#${pick.rank}`}</Text>
+              <Text style={[gt.rankNum, { color: sa }]}>{WEB_MEMBER ? M_BOARD[pick.snapshotScope ?? ''] : `#${pick.rank}`}</Text>
             </View>
           );
         })()}

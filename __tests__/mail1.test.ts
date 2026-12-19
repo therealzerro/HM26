@@ -68,13 +68,13 @@ describe('MAIL-1: the set', () => {
     expect(buildMail('F1', sampleCtx()).text).toContain('Midday and Evening are open to Pro now.');
     expect(buildMail('F1', sampleCtx({ proOpen: false })).text).not.toMatch(/open to Pro now|§/);
   });
-  it('MAIL-DESIGN-1: every board tile has its place, ZK6 score and four measures, in the app\'s letters and colours', () => {
+  it('MAIL-DESIGN-1: every board tile has its board, ZK6 score (no place: PLACE-LABELS-1) and four measures, in the app\'s letters and colours', () => {
     expect(MEASURES.map(m => m[2].toLowerCase())).toEqual([darkColors.cyan, darkColors.rose, darkColors.purple, darkColors.gold].map(x => x.toLowerCase()));
     expect([MATCH_GREEN.toLowerCase(), MATCH_GOLD.toLowerCase()]).toEqual([darkColors.success.toLowerCase(), darkColors.gold.toLowerCase()]);
     const c = sampleCtx();
     for (const id of ['L1', 'D1', 'F1', 'R1', 'R2'] as MailId[]) {
       const m = buildMail(id, c), words = strip(m.html);
-      for (const p of ['1st', '2nd', '3rd', '4th', '5th', '6th']) expect(words).toMatch(new RegExp(`${p}\\s+ZK6`));
+      expect(words).toMatch(/All-Day\s+ZK6/); expect(words + m.text).not.toMatch(/\b(1st|2nd|3rd|[4-6]th)\b/);
       for (const x of c.scores!.allday!) expect(m.html).toContain(`>ZK6</span> ${x.score}</span>`);
       expect(m.text).toContain('does not measure how likely');
       for (const bad of [/flex|grid-template|position:|@font-face|<svg|<button/i]) expect(m.html.replace(/<style[\s\S]*?<\/style>/, '')).not.toMatch(bad);

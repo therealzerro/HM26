@@ -531,7 +531,6 @@ ${m[2]}`);
 }
 var SCORE_KEY = "Each number is scored on four measures, and together they make its ZK6 score.";
 var SCORE_NOTE = "The score describes how a number sits in past draws. It does not measure how likely it is to be drawn.";
-var PLACE = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
 var esc = (s2) => s2.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var https = (u) => typeof u === "string" && /^https:\/\/[^\s]+$/.test(u);
 var WEEKDAY = (d) => (/* @__PURE__ */ new Date(d + "T12:00:00Z")).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
@@ -588,9 +587,9 @@ function buildMail(id, c) {
     const slot = `<td width="22" height="28" bgcolor="${darkColors.surface2}" style="box-sizing:border-box;width:22px;height:28px;background:${darkColors.surface2};border:1px solid ${edge};border-radius:5px;font-size:0;line-height:0;">&nbsp;</td><td width="5" style="width:5px;font-size:0;line-height:0;">&nbsp;</td>`;
     return `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${slot.repeat(3)}<td width="14" valign="middle" style="width:14px;font-size:0;line-height:0;"><table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td width="4" style="width:4px;height:5px;border:2px solid ${tier};border-bottom:0;border-radius:4px 4px 0 0;font-size:0;line-height:0;">&nbsp;</td></tr></table><table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td width="12" height="8" bgcolor="${tier}" style="width:12px;height:8px;background:${tier};border-radius:2px;font-size:0;line-height:0;">&nbsp;</td></tr></table></td></tr></table>`;
   };
-  const tile = (x, i, open, scope) => {
+  const tile = (x, open, scope) => {
     const heat = heatColor(x.score, darkColors), tier = heat[0] === "#" ? heat : onCard(heat), chip = scopeAccent(scope, darkColors), dim = onCard(darkColors.textSecondary);
-    const top = T("", `<tr><td align="left" style="${tiny(chip, CARD.rank)}"><span style="display:inline-block;padding:1px 6px;border:1px solid ${onCard(chip + "66")};border-radius:6px;background:${onCard(chip + "14")};letter-spacing:0.3px;">${id === "P1" ? { allday: "All-Day", midday: "Midday", evening: "Evening" }[scope] : PLACE[i]}</span></td><td align="right" style="${tiny(tier)}white-space:nowrap;"><span style="display:inline-block;padding:1px 6px;border:1px solid ${tier};border-radius:999px;background:${darkColors.surface2};"><span style="letter-spacing:0.8px;">ZK6</span> ${x.score}</span></td></tr>`);
+    const top = T("", `<tr><td align="left" style="${tiny(chip, CARD.rank)}"><span style="display:inline-block;padding:1px 6px;border:1px solid ${onCard(chip + "66")};border-radius:6px;background:${onCard(chip + "14")};letter-spacing:0.3px;">${{ allday: "All-Day", midday: "Midday", evening: "Evening" }[scope]}</span></td><td align="right" style="${tiny(tier)}white-space:nowrap;"><span style="display:inline-block;padding:1px 6px;border:1px solid ${tier};border-radius:999px;background:${darkColors.surface2};"><span style="letter-spacing:0.8px;">ZK6</span> ${x.score}</span></td></tr>`);
     const digits = open ? `<div style="${cardMono};font-size:${CARD.digits}px;line-height:${CARD.digitsLine}px;height:${CARD.digitsLine}px;letter-spacing:${CARD.digitsSpace}px;font-weight:900;text-align:left;white-space:nowrap;color:${tier};">${esc(x.n.split("").join(" "))}</div>` : slots(tier);
     const set = T("", `<tr><td align="left" style="${tiny(dim)}font-weight:400;">${open ? `{${x.n.split("").sort().join(",")}}` : "{&bull;,&bull;,&bull;}"}</td><td align="right" style="${tiny(tier)}letter-spacing:1px;">${typeOf(x.n)}</td></tr>`);
     const track = onCard(darkColors.border);
@@ -599,9 +598,9 @@ function buildMail(id, c) {
   };
   const measured = (x) => MEASURES.map(([k, letter]) => `${letter} ${x[k]}`).join(" ");
   const board = (xs, label, open, key = true, scope = "allday") => {
-    text.push(`${label}:`, ...xs.map((x, i) => `${id === "P1" ? "" : `${PLACE[i]}: `}${i < open ? x.n : "covered"}, ZK6 score ${x.score} (${measured(x)})`));
+    text.push(`${label}:`, ...xs.map((x, i) => `${i < open ? x.n : "covered"}, ZK6 score ${x.score} (${measured(x)})`));
     if (key) text.push(MEASURES.map((m) => `${m[1]} ${m[3]}`).join(", ") + ".", SCORE_KEY, SCORE_NOTE);
-    return T(` aria-label="${esc(label)}"`, rowsOf(xs.map((x, i) => tile(x, i, i < open, scope)), 2)) + (key ? `<p style="margin:6px 4px 4px;${font};font-size:13px;line-height:19px;color:${INK};">${MEASURES.map((m) => `<b>${m[1]}</b>&nbsp;${esc(m[3])}`).join(" &middot; ")}</p><p style="margin:0 4px 12px;${font};font-size:13px;line-height:19px;color:${INK};">${SCORE_KEY} ${SCORE_NOTE}</p>` : '<div style="height:6px;line-height:6px;font-size:0;">&nbsp;</div>');
+    return T(` aria-label="${esc(label)}"`, rowsOf(xs.map((x, i) => tile(x, i < open, scope)), 2)) + (key ? `<p style="margin:6px 4px 4px;${font};font-size:13px;line-height:19px;color:${INK};">${MEASURES.map((m) => `<b>${m[1]}</b>&nbsp;${esc(m[3])}`).join(" &middot; ")}</p><p style="margin:0 4px 12px;${font};font-size:13px;line-height:19px;color:${INK};">${SCORE_KEY} ${SCORE_NOTE}</p>` : '<div style="height:6px;line-height:6px;font-size:0;">&nbsp;</div>');
   };
   const scored = (numbers, xs, what) => {
     const whole = (v) => Number.isInteger(v) && v >= 0 && v <= 100;

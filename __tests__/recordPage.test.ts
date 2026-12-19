@@ -17,10 +17,10 @@ const days = (h: string) => [...h.matchAll(/<section class="rd"(?: data-board="a
 const all = page('/record/'), fl = page('/record/florida/'), J = buildJoin({ proWeek: true });
 
 describe('/record/', () => {
-  it('builds clean: 30 days, newest first, six cards each with place and score', () => {
+  it('builds clean: 30 days, newest first, six cards each with its score and no place', () => {
     expect(r.findings).toEqual([]);
     const d = days(all); expect(d).toHaveLength(30); expect(d[0].date).toBe(EXACT);
-    for (const x of d.filter(y => y.date)) { expect(x.html.match(/<li/g)).toHaveLength(6); expect(x.html.match(/<u>ZK6 \d+<\/u>/g)).toHaveLength(6); expect(x.html).toContain('<i>1st</i>'); }
+    for (const x of d.filter(y => y.date)) { expect(x.html.match(/<li/g)).toHaveLength(6); expect(x.html.match(/<u>ZK6 \d+<\/u>/g)).toHaveLength(6); expect(x.html).not.toMatch(/1st|2nd|3rd|[4-6]th<|#[1-6]</); }
   });
   it('a match carries its place and kind; a miss carries no words on screen; exact wins over any order', () => {
     const y = days(all)[0].html;

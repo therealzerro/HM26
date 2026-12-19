@@ -19,7 +19,6 @@ import type { BoardRow, MatchRow, SiteData } from './data';
 
 const DARK = { bg: '#0a0613', card: '#140c26', line: 'rgba(255,255,255,.14)', text: '#fff', dim: '#A59BC0', gold: '#ffd93d', success: '#34c759', blue: '#22a3ff' } as const;
 const GOLD = matchLook('straight', { gold: DARK.gold, success: DARK.success }), GREEN = matchLook('box', { gold: DARK.gold, success: DARK.success });
-const PLACE = ['1st', '2nd', '3rd', '4th', '5th', '6th'] as const;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 export const nextDay = (d: string, n = 1) => new Date(Date.parse(d + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 
@@ -75,7 +74,7 @@ const fmt = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US'
 export function dayHtml(x: RecordDay, today: string, onTime: boolean, code?: string): string {
   const c = cardOf(x, today, code);
   if (!c) return `<section class="rd"><h3>${fmt(x.date)}</h3><p>${R.noBoard}</p></section>`;
-  return `<section class="rd" data-board="allday:${x.date}"><h3>${fmt(x.date)}${onTime ? `<small>${R.onTime}</small>` : ''}</h3><ol>${c.tiles.map((t, i) => `<li${t.type ? ` class="${t.type === 'straight' ? 'x' : 'y'}"` : ''}><i>${PLACE[i]}</i>${t.score == null ? '' : `<u>ZK6 ${t.score}</u>`}${t.type
+  return `<section class="rd" data-board="allday:${x.date}"><h3>${fmt(x.date)}${onTime ? `<small>${R.onTime}</small>` : ''}</h3><ol>${c.tiles.map(t => `<li${t.type ? ` class="${t.type === 'straight' ? 'x' : 'y'}"` : ''}>${t.score == null ? '' : `<u>ZK6 ${t.score}</u>`}${t.type
     ? `<b>${[...t.digits].map(n => `<s>${n}</s>`).join('')}</b><p>${esc(t.place!)}${t.more ? ' and more' : ''}</p>` : `<b>${t.digits}</b><em class="vh">${R.miss}</em>`}</li>`).join('')}</ol><span class="vh">.</span></section>`;   // the stop ends the day for a screen reader, and for the timing lint: one day's words never run into the next
 }
 /**
@@ -113,7 +112,7 @@ export const RECORD_CSS = `
 .rd{padding:12px 0;border-top:1px solid ${DARK.line}}.rd:first-child{border-top:0}.rd h3{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 8px;font-size:16px;line-height:22px}.rd h3 small{font-weight:400;font-size:13px;line-height:18px;color:${DARK.dim};text-align:right}.rd>p{margin:0;color:${DARK.dim};font-size:15px}
 .rd ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .rd li{background:${DARK.card};border:1px solid ${DARK.line};border-radius:10px;padding:6px 6px 7px;min-height:88px;display:flex;flex-wrap:wrap;justify-content:space-between;align-content:flex-start;gap:4px 2px}
-.rd i,.rd u{font:700 10px/14px "JBM",ui-monospace,Menlo,Consolas,monospace;color:${DARK.dim};text-decoration:none}.rd i{border:1px solid ${DARK.line};border-radius:6px;padding:0 4px}
+.rd u{font:700 10px/14px "JBM",ui-monospace,Menlo,Consolas,monospace;color:${DARK.dim};text-decoration:none}.rd u{margin-left:auto}
 .rd b{flex:0 0 100%;display:flex;justify-content:center;gap:3px;font:700 22px/32px "JBM",ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;color:${DARK.dim}}
 .rd s{text-decoration:none;letter-spacing:0;width:22px;text-align:center;border-radius:6px;color:${GOLD.ink};background:${GOLD.fill}}.rd .y s{background:${GREEN.fill}}
 .rd .x{border-color:${GOLD.fill}}.rd .y{border-color:${GREEN.fill}}.rd li p{flex:0 0 100%;margin:0;text-align:center;font-size:12px;line-height:15px;font-weight:700}

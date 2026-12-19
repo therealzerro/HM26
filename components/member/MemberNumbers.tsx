@@ -309,7 +309,7 @@ export default function MemberNumbers() {
     const st = boardState(sc, state.access.today_et, state.data.boards, state.access.pro, state.at);
     if (st.kind !== 'open') { note(B.slateNone.replace('{board}', C.tabs[sc])); return; }
     const have = new Set(active.combos.map(c => c.combo));
-    const add = st.picks.filter(p => !have.has(p.posted_order)).map(p => ({ combo: p.posted_order, note: B.slateNote.replace('{place}', C.posted[p.rank - 1]), starred: false, ...(zk6Score(p) == null ? {} : { score: zk6Score(p)! }) }));
+    const add = st.picks.filter(p => !have.has(p.posted_order)).map(p => ({ combo: p.posted_order, note: B.slateNote.replace('{board}', C.boardName[p.scope]), starred: false, ...(zk6Score(p) == null ? {} : { score: zk6Score(p)! }) }));
     if (add.length === 0) { note(B.slateHave); return; }
     setCombos(active, [...active.combos, ...add]); note(B.slateAdded.replace('{n}', String(add.length)));
   };
@@ -462,7 +462,7 @@ export default function MemberNumbers() {
                         <Text style={{ color: colors.primary }}>{B.history}</Text>
                       </Text></View>
                     </TouchableOpacity>
-                  ) : <Text style={s.comboNote} numberOfLines={1}>{item.note || B.noNote}</Text>}
+                  ) : <Text style={s.comboNote} numberOfLines={1}>{item.note?.replace(/^ZK6 [1-6](st|nd|rd|th)$/, 'ZK6') || B.noNote}</Text>}
                 </View>
                 <PlayedButton digits={item.combo} source="number_book" style={s.iconBtn} compact />
                 <TouchableOpacity onPress={go('/check')} style={s.iconBtn} accessibilityRole="link" accessibilityLabel={C.sheet.check}><Search size={17} color={colors.primary} /></TouchableOpacity>

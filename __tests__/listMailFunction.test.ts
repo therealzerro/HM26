@@ -112,7 +112,7 @@ describe('list-mail: the test email', () => {
     expect(body.headers['List-Unsubscribe']).toBe('<https://proj.supabase.co/functions/v1/lead-unsubscribe?t=test>');
     expect(body.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
     for (const part of ['Unsubscribe', 'Email settings', ENV.LIST_POSTAL_ADDRESS, '18 and over.']) { expect(body.textContent).toContain(part); expect(body.htmlContent).toContain(part); }
-    expect(body.textContent).toContain('1st: 418, ZK6 score 94');
+    expect(body.textContent).toContain('418, ZK6 score 94');
     // counted under the cap before it is sent, and closed after
     const order = calls.map(c => /rpc\/([a-z_]+)$/.exec(c.url)?.[1] ?? (c.url.includes('brevo') ? 'SEND' : 'auth'));
     expect(order).toEqual(['auth', 'console_list_mail_self', 'list_mail_run_data', 'list_mail_tiles', 'list_mail_claim', 'SEND', 'list_mail_done']);

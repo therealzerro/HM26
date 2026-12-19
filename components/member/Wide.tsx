@@ -63,8 +63,7 @@ export function BoardsRow({ access, boards, matches, at, view, date, graded = ()
         {view === 'rows' ? items.map(x => {
           const m = bestOf(matches.filter(y => y.slate_date === today && y.scope === scope && y.rank === x.rank));
           return (
-            <TouchableOpacity key={x.rank} accessibilityRole="link" accessibilityLabel={`${C.posted[x.rank - 1]}: ${(x.bestOrder ?? x.combo).split('').join(' ')}${m ? `, ${MATCH_WORDS[m.match_type].stamp}, ${drawOf(m)}` : ''}`} onPress={open(x.rank)} style={s.row}>
-              <Text style={s.place}>{C.posted[x.rank - 1]}</Text>
+            <TouchableOpacity key={x.rank} accessibilityRole="link" accessibilityLabel={`${(x.bestOrder ?? x.combo).split('').join(' ')}${m ? `, ${MATCH_WORDS[m.match_type].stamp}, ${drawOf(m)}` : ''}`} onPress={open(x.rank)} style={s.row}>
               {m ? <MatchTiles digits={x.bestOrder ?? x.combo} type={m.match_type} w={22} h={32} size={19} /> : <Text style={s.digits}>{x.bestOrder ?? x.combo}</Text>}
               {tripled.has(x.bestOrder ?? '') ? <View accessible accessibilityLabel={TRIPLE_COPY.title}><TripleMark size={17} color={colors.orange} /></View> : null}
               <View style={s.match}>{m ? <><MatchPill type={m.match_type} size={9} /><Text numberOfLines={1} style={{ fontSize: 11, color: colors.text }}>{drawOf(m)}</Text></> : null}</View>
@@ -110,7 +109,6 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   posted: { fontSize: 12, color: colors.textTertiary },
   none: { fontSize: 14, lineHeight: 20, color: colors.textSecondary },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 48, gap: 12, paddingHorizontal: 8, borderRadius: 8, borderTopWidth: 1, borderTopColor: colors.border },
-  place: { width: 30, fontSize: 12, color: colors.textTertiary },
   digits: { fontSize: 24, fontWeight: '900', letterSpacing: 4, color: colors.text, fontFamily: theme.typography.fontFamily.monoBold },
   match: { flex: 1, minWidth: 0, gap: 2 },
   score: { fontSize: 12, color: colors.textSecondary, fontFamily: theme.typography.fontFamily.mono },

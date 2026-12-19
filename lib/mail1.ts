@@ -258,7 +258,6 @@ export function layText(lines: readonly string[]): string {
 }
 const SCORE_KEY = 'Each number is scored on four measures, and together they make its ZK6 score.';
 const SCORE_NOTE = 'The score describes how a number sits in past draws. It does not measure how likely it is to be drawn.';
-const PLACE = ['1st', '2nd', '3rd', '4th', '5th', '6th'] as const;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const https = (u: unknown): u is string => typeof u === 'string' && /^https:\/\/[^\s]+$/.test(u);
 const WEEKDAY = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
@@ -339,9 +338,9 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
    * Item 12 (Ledger 12/18 3:45 PM ET, the operator's ruling): one signal card = the app's Slates Grid card, line for line. `open` false: the same
    * card with slots for the digits; the number is nowhere in the email. Dark in both modes, as the app's card is.
    */
-  const tile = (x: Scored, i: number, open: boolean, scope: Scope3) => {
+  const tile = (x: Scored, open: boolean, scope: Scope3) => {
     const heat = heatColor(x.score, darkColors as never), tier = heat[0] === '#' ? heat : onCard(heat), chip = scopeAccent(scope, darkColors as never), dim = onCard(darkColors.textSecondary);
-    const top = T('', `<tr><td align="left" style="${tiny(chip, CARD.rank)}"><span style="display:inline-block;padding:1px 6px;border:1px solid ${onCard(chip + '66')};border-radius:6px;background:${onCard(chip + '14')};letter-spacing:0.3px;">${id === 'P1' ? { allday: 'All-Day', midday: 'Midday', evening: 'Evening' }[scope] : PLACE[i]}</span></td><td align="right" style="${tiny(tier)}white-space:nowrap;"><span style="display:inline-block;padding:1px 6px;border:1px solid ${tier};border-radius:999px;background:${darkColors.surface2};"><span style="letter-spacing:0.8px;">ZK6</span> ${x.score}</span></td></tr>`);
+    const top = T('', `<tr><td align="left" style="${tiny(chip, CARD.rank)}"><span style="display:inline-block;padding:1px 6px;border:1px solid ${onCard(chip + '66')};border-radius:6px;background:${onCard(chip + '14')};letter-spacing:0.3px;">${{ allday: 'All-Day', midday: 'Midday', evening: 'Evening' }[scope]}</span></td><td align="right" style="${tiny(tier)}white-space:nowrap;"><span style="display:inline-block;padding:1px 6px;border:1px solid ${tier};border-radius:999px;background:${darkColors.surface2};"><span style="letter-spacing:0.8px;">ZK6</span> ${x.score}</span></td></tr>`);
     const digits = open ? `<div style="${cardMono};font-size:${CARD.digits}px;line-height:${CARD.digitsLine}px;height:${CARD.digitsLine}px;letter-spacing:${CARD.digitsSpace}px;font-weight:900;text-align:left;white-space:nowrap;color:${tier};">${esc(x.n.split('').join(' '))}</div>` : slots(tier);
     const set = T('', `<tr><td align="left" style="${tiny(dim)}font-weight:400;">${open ? `{${x.n.split('').sort().join(',')}}` : '{&bull;,&bull;,&bull;}'}</td><td align="right" style="${tiny(tier)}letter-spacing:1px;">${typeOf(x.n)}</td></tr>`);
     const track = onCard(darkColors.border);
@@ -349,8 +348,8 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
     return `<td width="50%" valign="top" style="padding:${CARD.gap / 2}px;">${T(` class="card" bgcolor="${CARD_FILL}" style="background:${CARD_FILL};border:${CARD.border}px solid ${onCard(tier + '66')};border-radius:${CARD.radius}px;border-collapse:separate;"`, `<tr><td style="padding:${CARD.pad}px;">${top}${gapRow(4)}${digits}${gapRow(4)}${set}${gapRow(CARD_ROOM)}${bars}</td></tr>`)}</td>`; };
   const measured = (x: Scored) => MEASURES.map(([k, letter]) => `${letter} ${x[k]}`).join(' ');
   const board = (xs: Scored[], label: string, open: number, key = true, scope: Scope3 = 'allday') => {
-    text.push(`${label}:`, ...xs.map((x, i) => `${id === 'P1' ? '' : `${PLACE[i]}: `}${i < open ? x.n : 'covered'}, ZK6 score ${x.score} (${measured(x)})`)); if (key) text.push(MEASURES.map(m => `${m[1]} ${m[3]}`).join(', ') + '.', SCORE_KEY, SCORE_NOTE);
-    return T(` aria-label="${esc(label)}"`, rowsOf(xs.map((x, i) => tile(x, i, i < open, scope)), 2)) + (key ? `<p style="margin:6px 4px 4px;${font};font-size:13px;line-height:19px;color:${INK};">${MEASURES.map(m => `<b>${m[1]}</b>&nbsp;${esc(m[3])}`).join(' &middot; ')}</p><p style="margin:0 4px 12px;${font};font-size:13px;line-height:19px;color:${INK};">${SCORE_KEY} ${SCORE_NOTE}</p>` : '<div style="height:6px;line-height:6px;font-size:0;">&nbsp;</div>');
+    text.push(`${label}:`, ...xs.map((x, i) => `${i < open ? x.n : 'covered'}, ZK6 score ${x.score} (${measured(x)})`)); if (key) text.push(MEASURES.map(m => `${m[1]} ${m[3]}`).join(', ') + '.', SCORE_KEY, SCORE_NOTE);
+    return T(` aria-label="${esc(label)}"`, rowsOf(xs.map((x, i) => tile(x, i < open, scope)), 2)) + (key ? `<p style="margin:6px 4px 4px;${font};font-size:13px;line-height:19px;color:${INK};">${MEASURES.map(m => `<b>${m[1]}</b>&nbsp;${esc(m[3])}`).join(' &middot; ')}</p><p style="margin:0 4px 12px;${font};font-size:13px;line-height:19px;color:${INK};">${SCORE_KEY} ${SCORE_NOTE}</p>` : '<div style="height:6px;line-height:6px;font-size:0;">&nbsp;</div>');
   };
   /** The scores for these six numbers, in this order, or a refusal: a score is never shown beside another number. */
   const scored = (numbers: readonly string[], xs: Scored[] | undefined, what: string): Scored[] => {

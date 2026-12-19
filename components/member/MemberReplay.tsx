@@ -109,10 +109,9 @@ export default function MemberReplay() {
                               const hit = str > 0 ? 'straight' : box > 0 ? 'box' : null;
                               return (
                                 <TouchableOpacity key={p.rank} onPress={() => router.push(numberPath(p) as never)} activeOpacity={0.85} accessibilityRole="button"
-                                  accessibilityLabel={`${C.posted[p.rank - 1]} ${p.posted_order}${hit ? `, ${MATCH_WORDS[hit].stamp}` : ''}`}
+                                  accessibilityLabel={`${p.posted_order}${hit ? `, ${MATCH_WORDS[hit].stamp}` : ''}`}
                                   {...tagged(hit ?? undefined)}
                                   style={[s.pickPill, hit === 'straight' && s.pickPillStraight, hit === 'box' && s.pickPillBox]}>
-                                  <Text style={[s.pickRank, hit && { color: matchLook(hit, colors, scheme).ink }]}>{C.posted[p.rank - 1]}</Text>
                                   <Text style={[s.pickCombo, hit && { color: matchLook(hit, colors, scheme).ink }]}>{p.posted_order}</Text>
                                   {hit ? <MatchMark type={hit} size={12} color={matchLook(hit, colors, scheme).ink} /> : null}
                                 </TouchableOpacity>

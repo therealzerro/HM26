@@ -58,7 +58,7 @@ describe('matches and copy', () => {
     expect(all).not.toMatch(/Seeker|Oracle|Mystic/);
     expect(all).not.toMatch(/\bwin|lucky|jackpot|payout|\bbet\b|guarantee|\bhot\b|overdue|\bdue\b|optimal|\bbest\b/i);
     // "more likely to" appears only inside Ledger's denial (rulings item 8), never as a claim.
-    expect(all.replace(/does not make any combination more likely to draw/gi, '')).not.toMatch(/more likely/i);
+    expect(all.replace(/does not make (?:any combination|it) more likely to draw/gi, '')).not.toMatch(/more likely/i);
     expect(HOME_COPY.readings.dgc).toBe('Draw spacing'); // rulings item 9
     expect(all).not.toMatch(/one a day|1 a day|used today's check/i); // the limit was dropped for launch (Ledger ruling 3)
     expect(HOME_COPY.foot).toBe('Every combination is equally likely on every draw. A board is what we post, not a prediction.');

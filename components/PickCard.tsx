@@ -17,7 +17,6 @@ import { WEB_MEMBER } from '@/lib/webMember';
 
 // Member web build (MKT-108 M5, rule 3): the card keeps its form; likelihood wording is replaced with the
 // ruled words, and the parts that need data the member functions do not serve are left out.
-const M_ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
 const M_READ = { BOX: 'Set history', PBURST: 'Position pairs', CO: 'Pairs together', DGC: 'Draw spacing' } as const;
 
 function signalColors(colors: ColorTokens) {
@@ -335,7 +334,8 @@ export function PickCard({ pick, onTap, onUnlock, noMatch, triple }: PickCardPro
           {/* Rank badge with medal. Silver/bronze are literal metal materials
               (not signals) — kept mode-locked; the medal emoji carries the
               content so the fills stay legible on white too (LIGHT-01). */}
-          <View style={[
+          {/* PLACE-LABELS-1 (Ledger 12/19 5:30 AM): no place label beside a score, and no medal. The app's own (admin) card keeps its badge. */}
+          {WEB_MEMBER ? null : <View style={[
             s.rankBadge,
             pick.rank === 1 ? { backgroundColor: colors.gold }
             : pick.rank === 2 ? { backgroundColor: '#C0C0C0' }
@@ -350,13 +350,13 @@ export function PickCard({ pick, onTap, onUnlock, noMatch, triple }: PickCardPro
                 #{pick.rank}
               </Text>
             )}
-          </View>
+          </View>}
 
           {/* Body */}
           <View style={{ flex: 1 }}>
             {/* Best Straight — primary */}
             <View style={{ marginBottom: 6 }} onLayout={WEB_MEMBER ? e => setDigitsRoom(e.nativeEvent.layout.width) : undefined}>
-              <Text style={[s.bestStraightLabel, { color: tempC }]}>{WEB_MEMBER ? `⚡ Posted ${M_ORD[pick.rank - 1] ?? ''}` : '⚡ Best Straight'}</Text>
+              <Text style={[s.bestStraightLabel, { color: tempC }]}>{WEB_MEMBER ? '⚡ Posted' : '⚡ Best Straight'}</Text>
               <Text
                 style={[
                   s.bestStraightDigits,

@@ -161,8 +161,8 @@ export const HOME_COPY = {
       'A board is six three-digit numbers we post before the draws.',
       'There are three boards a day: All-Day, Midday and Evening. The All-Day board is graded against every draw that day. The Midday and Evening boards are graded against the draws in their part of the day.',
     ] },
-    { h: 'Posted 1st to 6th', p: [
-      'The six are listed in the order our engine ranked them, 1st to 6th. The rank is ours. It does not make any combination more likely to draw. Every combination is equally likely on every draw.', // (Ledger) rulings item 8
+    { h: 'The order on a board', p: [
+      'Where a number sits on a board does not make it more likely to draw. Every combination is equally likely on every draw.', // (Ledger) rulings item 8, less the words that explained the order (PLACE-LABELS-1)
     ] },
     { h: 'When each board opens', p: [
       `Pro: all three boards at ${PRO_TIME}. Free: the All-Day board at ${FREE_TIME.allday}.`,   // (Ledger) OPEN-TIMES-1 section 7
@@ -242,7 +242,6 @@ export const HOME_COPY = {
     footer: 'HITMASTER ZK6',
   },
   // NUMBER DETAIL — DRAFT, except scoreLabel / scoreNote (ruled, B1) which it reuses.
-  detailPlace: 'Posted {place} on the {board}, {date}.',
   detailMissing: 'That number is not on a board you can see.',
   detailReadings: 'The four readings',
   detailMatches: 'Matches that day',
@@ -307,7 +306,7 @@ export const HOME_COPY = {
     drew: 'Drew {digits} in {state} {part}',
     dayOne: '1 match', dayMany: '{n} matches', noMatch: 'No match',
     foot: 'verified daily · {date}',
-    table: ['Date', 'Number', 'Match', 'Board', 'Posted', 'Drew', 'State', 'Draw'], // P6: the head row at 1024 px and wider
+    table: ['Date', 'Number', 'Match', 'Board', 'Drew', 'State', 'Draw'], // P6: the head row at 1024 px and wider
     loading: ['🧾 Pulling verified matches…', '🧾 Cross-checking against draws…', '🧾 Sorting the receipts…'],
   },
   replay: {
@@ -346,7 +345,7 @@ export const HOME_COPY = {
     statesTitle: 'List States', statesSub: 'Tag this list to the states you follow. Leave empty for all states.',
     addTitle: 'Add Number', digitsPh: '3 digits', notePh: 'Note (optional)', addNumber: 'Add Number',
     deleteTitle: 'Delete list?', deleteSub: 'This cannot be undone.', delete: 'Delete',
-    slateNote: 'ZK6 {place}',
+    slateNote: 'ZK6 {board}',
     slateNone: 'No {board} board is open to you today.', slateHave: "All of today's signals are already in this list.", slateAdded: 'Added {n}.',
     listsFull: 'Your lists are full. Delete one to add another.',
   },
@@ -370,8 +369,8 @@ export const HOME_COPY = {
   // written on the operator's 2026-12-14 best-judgement direction. No heat word, no "best", no pay figure, no
   // commentary on a pair; the pair figures wait for a server function the operator has not approved yet.
   sheet: {
-    title: 'POSTED {place}  ·  ZK6',
-    posted: '⚡ POSTED {place}',
+    title: '{BOARD}  ·  ZK6',
+    posted: '⚡ POSTED',
     anyOrder: 'ANY ORDER',
     postedAt: 'Posted',
     tabs: { intel: 'INTEL', pairs: 'PAIRS', action: 'ACTION' },

@@ -221,13 +221,13 @@ export default function MemberRecord({ capture = false, scope: startScope = 'all
           </View>
 
           {/* P6: one table at 1024 px and wider. The same rows: every match, and every day with none. */}
-          {wide ? <View onLayout={e => { tableAt.current = e.nativeEvent.layout.y; }}><WideTable head={R.table} flex={[2, 1.3, 1.6, 1.4, 1, 1.2, 2.6, 1.2]} rows={days.flatMap((date): WideRow[] => { const g = byDay.get(date); return !g
-            ? [{ key: date, dim: true, ...askedRow(date, 0, false), cells: [dayLabel(date, today), '', '–', '', '', '', '', ''] }]
+          {wide ? <View onLayout={e => { tableAt.current = e.nativeEvent.layout.y; }}><WideTable head={R.table} flex={[2, 1.3, 1.6, 1.4, 1.2, 2.6, 1.2]} rows={days.flatMap((date): WideRow[] => { const g = byDay.get(date); return !g
+            ? [{ key: date, dim: true, ...askedRow(date, 0, false), cells: [dayLabel(date, today), '', '–', '', '', '', ''] }]
             : g.rows.map((x, i) => {
               const straight = x.match_type === 'straight', hid = isCoveredMatch(x), shown = hid ? C.saw.covered : straight ? x.result_digits : x.posted_order;
               return { key: `${date}-${i}`, ...askedRow(date, i, asked(x)), onPress: () => openMatch(x), label: `${shown}, ${MATCH_WORDS[x.match_type].stamp}, ${hid ? C.board[x.scope] : streamName(x.jurisdiction)}`,
                 cells: [i === 0 ? dayLabel(date, today) : '', hid ? <CoveredTiles key="n" type={x.match_type} w={14} h={20} /> : <Text key="n" style={s.hitCombo}>{shown}</Text>, <MatchPill key="m" type={x.match_type} size={10} />,
-                  SCOPE_LABEL[x.scope] ?? x.scope, x.rank ? C.posted[x.rank - 1] : '', x.result_digits, hid ? C.saw.covered : streamName(x.jurisdiction), hid ? '' : C.session[x.session]] };
+                  SCOPE_LABEL[x.scope] ?? x.scope, x.result_digits, hid ? C.saw.covered : streamName(x.jurisdiction), hid ? '' : C.session[x.session]] };
             }); })} /></View> : null}
           {(wide ? [] : days).map(date => { const g = byDay.get(date); return !g ? (
             // 1.4: a day with no match is listed too, one dim line.
@@ -256,7 +256,6 @@ export default function MemberRecord({ capture = false, scope: startScope = 'all
                       </Text>
                       <Text style={s.hitMeta}>{hid ? C.covered[x.scope] : R.drew.replace('{digits}', x.result_digits).replace('{state}', x.jurisdiction).replace('{part}', C.session[x.session])}</Text>
                     </View>
-                    {x.rank ? <View style={s.rankChip}><Text style={s.rankChipText}>{C.posted[x.rank - 1]}</Text></View> : null}
                   </TouchableOpacity>
                 );
               })}
@@ -414,8 +413,6 @@ const makeS = (colors: ColorTokens) => StyleSheet.create({
   stampNote: { fontSize: 11, lineHeight: 15, color: colors.textSecondary, marginTop: 4 },
 
   hitRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 10, backgroundColor: colors.card, borderRadius: 10, borderLeftWidth: 3, borderColor: colors.border, borderWidth: 1 },
-  rankChip: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background },
-  rankChipText: { fontSize: 9, fontWeight: '900', color: colors.textTertiary, fontFamily: theme.typography.fontFamily.monoBold, letterSpacing: 0.4 },
 
   brandFooter: { alignItems: 'center', gap: 2, marginTop: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border },
   brandWordmark: { fontSize: 11, fontWeight: '900', color: colors.text, fontFamily: theme.typography.fontFamily.monoBold, letterSpacing: 2 },

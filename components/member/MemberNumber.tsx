@@ -126,7 +126,6 @@ export default function MemberNumber() {
   }
 
   const digits = row.posted_order;
-  const place = C.posted[row.rank - 1] ?? String(row.rank);
   const tone = heatColor(pick.energy, colors); // a colour on the app's own scale; no word goes with it
   const shape = shapeOf(digits);
   const pairFigures = state.data.drawn?.long?.pairs ?? null;
@@ -147,7 +146,7 @@ export default function MemberNumber() {
     const lines = [
       S.shareHead,
       `  ${digits[0]} · ${digits[1]} · ${digits[2]}`,
-      `  ${C.board[row.scope]} · ${fmtDay(row.slate_date)} · ${place}`,
+      `  ${C.board[row.scope]} · ${fmtDay(row.slate_date)}`,
       '',
       `  ${C.scoreLabel.padEnd(16)}${pick.energy}/100`,
       ...readings.map(([name, v]) => `  ${name.padEnd(16)}${Math.round(v * 100)}`),
@@ -304,8 +303,7 @@ export default function MemberNumber() {
           <View style={s.closeBtnInner}><Text style={s.closeX}>✕</Text></View>
         </TouchableOpacity>
         <View style={s.headerCenter}>
-          <View style={s.rankBadge}><Text style={s.rankText}>{row.rank}</Text></View>
-          <Text accessibilityRole="header" style={s.headerTitle}>{S.title.replace('{place}', place)}</Text>
+          <Text accessibilityRole="header" style={s.headerTitle}>{S.title.replace('{BOARD}', C.boardName[row.scope].toUpperCase())}</Text>
         </View>
         <TouchableOpacity onPress={() => { void share(); }} style={s.closeBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel={S.share}>
           <View style={s.closeBtnInner}><Share2 size={16} color={D.text} /></View>
@@ -329,7 +327,7 @@ export default function MemberNumber() {
       <View style={s.hero}>
         <View style={s.heroLeft}><EnergyArc value={pick.energy} size={80} /></View>
         <View style={s.heroCenter}>
-          <Text style={s.heroLabel}>{S.posted.replace('{place}', place)}</Text>
+          <Text style={s.heroLabel}>{S.posted}</Text>
           <Text accessibilityLabel={digits.split('').join(' ')} style={[s.heroDigits, { color: tone }]} numberOfLines={1}>{digits[0]} · {digits[1]} · {digits[2]}</Text>
           <View style={s.posRow}>
             {digits.split('').map((d, i) => (
@@ -388,8 +386,6 @@ const makeS = (D: DTokens) => StyleSheet.create({
 
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: D.glassBorder },
   headerCenter: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  rankBadge: { width: 24, height: 24, borderRadius: 12, backgroundColor: D.gold + '22', borderWidth: 1, borderColor: D.gold + '55', alignItems: 'center', justifyContent: 'center' },
-  rankText: { fontSize: 10, fontWeight: '900', color: D.gold },
   headerTitle: { fontSize: 14, fontWeight: '900', color: D.text, letterSpacing: 0.5 },
   closeBtn: { padding: 4 },
   closeBtnInner: { width: 44, height: 44, borderRadius: 22, backgroundColor: D.text + theme.alpha.soft, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: D.borderMed },

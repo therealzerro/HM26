@@ -48,8 +48,7 @@ function FullCards({ r }: { r: RecordRow }) {
         const look = t.type ? matchLook(t.type, colors, scheme) : null;
         return (
           <View key={i} style={{ flexBasis: '31%', flexGrow: 1, minHeight: 88, borderRadius: 10, borderWidth: 1, borderColor: look ? look.fill : colors.border, backgroundColor: colors.card, padding: 6, gap: 4 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textSecondary }}>{C.posted[i]}</Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
               {t.score == null ? null : <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textSecondary }}>ZK6 {t.score}</Text>}
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 3 }}>

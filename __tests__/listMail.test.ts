@@ -134,7 +134,7 @@ describe('MAIL-2: the email itself', () => {
   });
   it('a lead sees one number of today\'s board; a link never holds the address; every door goes through the person\'s own link', () => {
     const l = links(); const made = compose(person(), 'L1', data(), l, POSTAL); if (!('mail' in made)) throw new Error(made.refusal);
-    expect(made.mail.text).toContain('1st: 418, ZK6 score 94');
+    expect(made.mail.text).toContain('418, ZK6 score 94');
     for (const n of ['905', '273', '660', '137', '582']) expect(made.mail.html + made.mail.text).not.toMatch(new RegExp(`(^|[^0-9#])${n}([^0-9]|$)|${n.split('').join(' ')}`));
     expect(made.mail.html + made.mail.text).not.toContain('reader@example.com');
     const hrefs = [...made.mail.html.matchAll(/href="([^"]+)"/g)].map(x => x[1].replace(/&amp;/g, '&'));
@@ -153,7 +153,7 @@ describe('MAIL-2: the email itself', () => {
     const f = person({ member: true, home: 'FL' });
     const made = compose(f, 'F1', data(), links(), POSTAL); if (!('mail' in made)) throw new Error(made.refusal);
     expect(made.mail.subject).toBe("FL: 471 midday. Today's six, scored and ranked.");
-    for (const n of data().board!) expect(made.mail.text).toContain(`: ${n}, ZK6 score`); expect(made.mail.text).toContain('Midday and Evening are open to Pro now.');
+    for (const n of data().board!) expect(made.mail.text).toContain(`${n}, ZK6 score`); expect(made.mail.text).toContain('Midday and Evening are open to Pro now.');
     for (const over of [{ pro_at: null }, { evening_board: null }]) { const x = compose(f, 'F1', data(over), links(), POSTAL); if (!('mail' in x)) throw new Error(x.refusal); expect(x.mail.text).not.toContain('open to Pro now'); }
     expect(ctxFor(f, data(), links(), POSTAL).scores).toEqual({ allday: data().tiles!.allday });   // nor do their scores
     expect(compose(f, 'F1', data({ tiles: null }), links(), POSTAL)).toEqual({ refusal: "the scores of today's board are required" });
@@ -246,7 +246,7 @@ describe('MAIL-2: only this one function can send, and only list mail', () => {
   it('one send call, fed only by the checked request body', () => {
     const c = code(fn);
     expect(c.match(/fetch\(PROVIDER_SEND/g)).toHaveLength(1);
-    expect(c.match(/await send\(/g)).toHaveLength(5);
+    expect(c.match(/await send\(/g)).toHaveLength(6);
     expect(c.match(/await send\(sendBody\(/g)).toHaveLength(6);   // the test and the run, ROSTER-MAIL-1's two and GIFT-PRO-1's one and P1, all through sendBody
     expect(c).toMatch(/const PROVIDER_SEND = 'https:\/\/api\.brevo\.com\/v3\/smtp\/email';/);
     expect(c).not.toMatch(/\b(cc|bcc)\b\s*:/);

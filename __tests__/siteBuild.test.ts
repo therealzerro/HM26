@@ -78,7 +78,7 @@ describe('release clock (R3)', () => {
     const held = raw.boards.filter(b => b.slate_date === '2026-12-14').map(b => b.posted_order);
     const shown = new Set(raw.boards.filter(b => b.slate_date < '2026-12-14').map(b => b.posted_order));
     const tiles = r.pages.flatMap(p => [...p.html.matchAll(/aria-label="Signal (\d) (\d) (\d)/g)].map(m => m[1] + m[2] + m[3]));
-    tiles.push(...[...r.files['record/index.html'].matchAll(/<\/(?:i|u)><b>([\s\S]*?)<\/b>/g)].map(m => m[1].replace(/<[^>]+>/g, '')));
+    tiles.push(...[...r.files['record/index.html'].matchAll(/<li[^>]*>(?:<u>[^<]*<\/u>)?<b>([\s\S]*?)<\/b>/g)].map(m => m[1].replace(/<[^>]+>/g, '')));
     expect(tiles.length).toBeGreaterThan(6);
     for (const h of held.filter(x => !shown.has(x))) expect(tiles).not.toContain(h);
   });

@@ -14,7 +14,7 @@ export const ACCOUNT_EXTRA_COPY = {
   words: [
     { t: 'Board', d: 'Six three-digit numbers we post before the draws.' },
     { t: 'All-Day, Midday, Evening', d: 'The three boards we post each day. Midday and evening are the two parts of the day a state draws in.' },
-    { t: 'Posted 1st to 6th', d: 'The order our engine ranked the six. It does not make any combination more likely to draw.' }, // (Ledger) rulings item 8
+    { t: 'The order on a board', d: 'Where a number sits on a board does not make it more likely to draw.' }, // (Ledger) rulings item 8, less the words that explained the order (PLACE-LABELS-1)
     { t: 'Straight match', d: 'Our number came up in the exact order drawn.' }, // (ruled, site)
     { t: 'Box match', d: 'The same three digits came up in any order.' }, // (ruled, site)
     { t: 'ZK6 score', d: 'A ZK6 score describes how a combination sits in past draws. It does not measure how likely it is to be drawn.' }, // (ruled, B1)

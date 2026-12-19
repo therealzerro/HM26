@@ -45,7 +45,7 @@ const med = (a: number[]) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 
       let total = 0, n = 0; cdp.on('Network.loadingFinished', (e: { encodedDataLength: number }) => { total += e.encodedDataLength; n++; });
       const t0 = Date.now();
       await page.goto(base + '/home', { waitUntil: 'commit', timeout: 120000 });
-      await page.getByText('Posted 1st', { exact: false }).first().waitFor({ timeout: 120000 });   // the first board number's card is on screen
+      await page.getByText('⚡ Posted', { exact: false }).first().waitFor({ timeout: 120000 });   // the first board number's card is on screen
       usable.push(Date.now() - t0);
       const m = await page.evaluate(() => ({ fcp: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? -1, script: (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter(r => r.name.endsWith('.js')).reduce((a, r) => a + r.duration, 0) }));
       fcp.push(Math.round(m.fcp)); scriptMs.push(Math.round(m.script)); await page.waitForTimeout(1500); bytes.push(total); reqs.push(n);

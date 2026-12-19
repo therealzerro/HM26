@@ -65,7 +65,7 @@ const scrollEnd = (page: Page) => page.evaluate(() => {
     // the way to Check stays on the screen, in its header
     if (!(await page.getByLabel('Check a number', { exact: true }).count()) && !(await page.getByText('Check a number', { exact: true }).count())) { bad++; console.log(`✗ ${w} ${tier} ${addr}: no Check button in the header`); }
     if (addr === '/home') {
-      const y = await page.evaluate(() => { const el = [...document.querySelectorAll('div')].find(d => /^Posted 1st$/.test((d.textContent ?? '').trim().replace(/^⚡\s*/, ''))); return el ? el.getBoundingClientRect().top : -1; });
+      const y = await page.evaluate(() => { const el = [...document.querySelectorAll('div')].find(d => /^Posted( 1st)?$/.test((d.textContent ?? '').trim().replace(/^⚡\s*/, ''))); return el ? el.getBoundingClientRect().top : -1; });
       console.log(`${w} ${tier} home: first of the six starts at ${Math.round(y)} px of a ${h} px screen (${y < h ? 'first' : y < 2 * h ? 'second' : 'third or later'} screen)`);
       if (w === 390 && !(y >= 0 && y < 2 * h)) { bad++; console.log('  ✗ Ledger: the first of the six must start within the second screen at 390'); }
     }

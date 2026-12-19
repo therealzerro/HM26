@@ -6,7 +6,7 @@
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY } from '../constants/wherePlay';
 import { MAIL_NAMES } from '../supabase/functions/_shared/switches';
 import { SWITCHES, TYPE_ON, TYPE_OPEN } from '../supabase/functions/_shared/switches';   // sample only: the real text of each switch
-import { Refused, WHO, type RosterPerson, type WherePlayRow, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberPage, type MemberRow, type OrderRow, type MiddayWhy, type Teaser, type WorkflowRun, type PeopleFilter, type Person, type ProKind, type Reel, type ReelRun, type SupportMessage } from './types';
+import { Refused, WHO, type Gift, type RosterPerson, type WherePlayRow, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberPage, type MemberRow, type OrderRow, type MiddayWhy, type Teaser, type WorkflowRun, type PeopleFilter, type Person, type ProKind, type Reel, type ReelRun, type SupportMessage } from './types';
 
 const day = 86_400_000;
 const iso = (offsetDays: number, now: number) => new Date(now + offsetDays * day).toISOString();
@@ -71,6 +71,13 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
       { id: 3, created_at: '2026-12-17T13:05:00Z', topic: 'signin' as const, body: 'The link opens but I am not signed in.', email: member(1).email, account: 'B2C3D4E5', status: 'open' as const, done_at: null, pro_source: null },
       { id: 2, created_at: '2026-12-17T12:40:00Z', topic: 'email_change' as const, body: 'Please change my email to the new address I use now.', email: member(0).email, account: 'A1B2C3D4', status: 'open' as const, done_at: null, pro_source: null },
       { id: 1, created_at: '2026-12-16T20:10:00Z', topic: 'results' as const, body: 'Ohio evening is missing.', email: member(2).email, account: 'C3D4E5F6', status: 'done' as const, done_at: '2026-12-16T21:00:00Z', pro_source: null },
+  ];
+  const blankGift: Gift = { id: '', days: 30, note: null, made_at: '', expires_at: '', one_address: false, state: 'waiting', account: null, email: null, claimed_at: null, starts: null, ends: null, days_left: null, mailed_at: null };
+  const gift = (n: number, days: number, made: number, note: string | null, more: Partial<Gift>): Gift => ({ ...blankGift, id: id(900 + n), days, note, made_at: iso(made, now), expires_at: iso(made + 14, now), ...more });
+  const taken = (n: number, at: number, left: Gift['days_left'], from: number | null, days: number): Partial<Gift> => ({ state: 'claimed', ...member(n), claimed_at: iso(at, now), days_left: left, starts: from === null ? null : iso(from, now), ends: from === null ? null : iso(from + days, now) });
+  const gifts: Gift[] = [
+    gift(1, 30, -1, 'Sample: thanks for the help', { one_address: true, mailed_at: iso(-1, now) }), gift(2, 7, -3, null, {}), gift(3, 60, -5, 'Sample: a birthday', taken(5, -4, 'on', -4, 60)),
+    gift(4, 90, -6, null, taken(2, -5, 'held', null, 90)), gift(5, 30, -20, 'Sample: not opened', { state: 'expired' }), gift(6, 7, -8, 'Sample: wrong length', { state: 'cancelled' }), gift(7, 7, -22, null, taken(7, -21, 'over', -21, 7)),
   ];
   const sampleWeek: { open: boolean; starts_at: string | null; ends_at: string | null } = { open: false, starts_at: null, ends_at: null };   // PRO-WEEK-1
   return {
@@ -275,7 +282,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
       check: s.key === 'join_link' ? [{ what: 'the join page is on the real domain', ok: true, note: '' }]
         : s.key === 'fb_site_link' ? [{ what: 'the site is on the real domain', ok: false, note: 'no answer' }, { what: 'a sign-in link arrives', ok: false, note: 'ask for one on the join page, open it on your phone, then tick the box' }]
         : s.key === 'list_mail' ? ['R1', 'R2'].map(k => ({ what: `your own test of "${MAIL_NAMES[k as 'R1' | 'R2']}" went out in the last 7 days`, ok: true, note: '' }))
-        : s.key === 'mail_l1' || s.key === 'mail_f1' ? [{ what: `your own test of "${MAIL_NAMES[s.key === 'mail_l1' ? 'L1' : 'F1']}" went out in the last 7 days`, ok: true, note: '' }, { what: 'the main switch for list email is on', ok: switchesOn.has('list_mail'), note: switchesOn.has('list_mail') ? '' : 'turn it on first' }]
+        : s.key === 'mail_l1' || s.key === 'mail_f1' || s.key === 'mail_g1' ? [{ what: `your own test of "${MAIL_NAMES[s.key === 'mail_l1' ? 'L1' : s.key === 'mail_f1' ? 'F1' : 'G1']}" went out in the last 7 days`, ok: true, note: '' }, { what: 'the main switch for list email is on', ok: switchesOn.has('list_mail'), note: switchesOn.has('list_mail') ? '' : 'turn it on first' }]
         : [{ what: 'the launch check', ok: false, note: 'not ruled yet' }] })) }),
     switchSet: async (key: string, on: boolean, reason: string, _arrived: boolean, confirm: string) => {
       if (on && SWITCHES.find(x => x.key === key)?.once && confirm !== TYPE_ON) throw new Refused(`Type ${TYPE_ON} to confirm. Nothing was changed.`, 422);
@@ -317,6 +324,18 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
                      failed: [{ at: t(30), what: 'site' as const }] },
       };
     },
+    // GIFT-PRO-1, sample: made-up gifts, one of each state; a new link opens nothing.
+    gifts: async () => [...gifts],
+    giftMake: async (days: number, email: string, note: string) => {
+      if (email && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email.trim())) throw new Refused('Type one full email address, or leave it empty.', 422);
+      const g: Gift = { ...blankGift, id: id(next++), days, note: note.trim() || null, made_at: iso(0, now), expires_at: iso(14, now), one_address: !!email.trim() };
+      gifts.unshift(g); write('gift_made', g.id, `${days} days`, null);
+      return { id: g.id, days, expires_at: g.expires_at, link: `https://app.hitmasterzk.com/gift#g=SAMPLE-${String(gifts.length).padStart(2, '0')}-this-link-opens-nothing-at-all-000` };
+    },
+    giftCancel: async (gift: string) => { const g = gifts.find(x => x.id === gift && x.state === 'waiting'); if (!g) throw new Refused('That link is not waiting any more. Nothing was changed.', 422); g.state = 'cancelled'; write('gift_cancelled', gift, 'from the gift list', null); },
+    giftEnd: async (gift: string) => { const g = gifts.find(x => x.id === gift && (x.days_left === 'on' || x.days_left === 'held')); if (!g) throw new Refused('That gift is not running. Nothing was changed.', 422); g.days_left = 'ended'; write('gift_ended', gift, 'from the gift list', null); },
+    giftSend: async () => ({ sent: false, why: 'The email is off. Turn it on in Settings, Switches. Nothing was sent.' }),
+    giftTest: async () => ({ sent: true, why: '', subject: "You've been given 30 days of HitMaster Pro" }),
     plays: async () => ({ members: 3, sharing: 1, by_day: Array.from({ length: 31 }, (_, i) => ({ key: new Date(now + (1 - i) * day).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), logged: i < 1 ? 0 : (i * 7) % 5, matched: i % 9 === 3 ? 1 : 0, straight: 0 })) }),
     invites: async () => ({ links: 9, joined: 4, finished: 2, months: 3, waiting: 1 }),
     wherePlay: async () => ({ ...where }),

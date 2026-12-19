@@ -7,6 +7,7 @@
  */
 import { botCheckToken } from '../lib/botCheck';
 import { CONSOLE_SESSION_SECONDS, readClaims } from '../supabase/functions/_shared/consoleGate';
+import { GIFT_MARK } from '../supabase/functions/_shared/giftLink';
 import { Refused, type ConsoleApi, type Teaser } from './types';
 
 declare const __SUPABASE_URL__: string;
@@ -185,6 +186,12 @@ export function liveApi(s: () => Session | null, keep: (next: Session) => void):
     },
     memberErase: (q, email, reason) => call('member_erase', { q, email, reason }),
     unfinishedErase: (count, confirm, reason) => call('unfinished_erase', { count, confirm, reason }),
+    gifts: () => call('gifts'),
+    giftMake: (days, email, note) => call('gift_make', { days, email, note }),
+    giftCancel: gift => call('gift_cancel', { gift }),
+    giftEnd: gift => call('gift_end', { gift }),
+    giftSend: (gift, link, email) => mail({ action: 'gift_send', gift, email, token: link.slice(link.indexOf(GIFT_MARK) + GIFT_MARK.length) }),
+    giftTest: () => mail({ action: 'gift_test' }),
     listFind: email => call('list_find', { email }),
     listRemove: (id, what, reason) => call('list_remove', { id, what, reason }),
     supportList: () => call('support_list'),

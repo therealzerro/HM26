@@ -3,6 +3,7 @@
  */
 import { router } from 'expo-router';
 import { getHomeStream, getSession, saveSession, type MemberSession } from './memberAuth';
+import { pendingGift } from './memberGift';
 import { countVisitEvent } from './visitCount';
 import { MEMBER_HOME, WEB_MEMBER, forgetAsked, markSeen, takeNext } from './webMember';
 
@@ -13,6 +14,7 @@ export async function finishSignIn(s: MemberSession, claim: string | null, live:
   forgetAsked(); // MAIL-DELAY-1: signed in, so the address kept for a new link is not needed
   markSeen(); // this browser has an account now: the sign-in page opens on "Sign in" next time
   if (claim) { if (live()) router.replace(`/claim?k=${claim}` as never); return; }
+  if (WEB_MEMBER && pendingGift()) { if (live()) router.replace('/gift' as never); return; }   // GIFT-PRO-1: the gift first; its screen goes on to the state pick
   // P5.1: no state chosen yet = the first sign-in. Pick one, then the page the visitor came for (kept for MemberAccount), else Home. A failed look never holds up the sign-in.
   if (WEB_MEMBER && (await getHomeStream(s).catch(() => 'unknown')) === null) { if (live()) router.replace('/my-account?first=1' as never); return; }
   // M5: in the member build, back to the address the visitor asked for, else home.

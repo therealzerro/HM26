@@ -25,7 +25,7 @@ export function sampleCtx(over: Partial<MailCtx> = {}): MailCtx {
     proOpen: true, middayToday: ['061', '447', '928', '305', '712', '859'],
     midday: { code: 'OH', number: '407', date: '2026-12-16' }, did: { plays: 3, tracked: 2 },
     drawn: { n: '580', as: '058', state: 'Ohio', draw: 'Evening', date: '2026-12-16' },
-    tracked: 2, paused: 0, proWeekEnds: '2026-12-23', stepsDone: 2,
+    giftDays: 30, tracked: 2, paused: 0, proWeekEnds: '2026-12-23', stepsDone: 2,
     week: ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'].map((day, i) => ({
       day, boards: 3, matches: i === 2 ? [{ state: 'Florida', draw: 'Midday', n: '274', exact: true }] : i === 5 ? [{ state: 'Texas', draw: 'Evening', n: '729', exact: false }] : [],
     })),
@@ -34,7 +34,7 @@ export function sampleCtx(over: Partial<MailCtx> = {}): MailCtx {
     urls: {
       signIn: `${app}/sign-in`, app: `${app}/home`, proSheet: `${app}/home?pro=1`, record: `https://${SEARCH_SITE_HOST}/record/`,
       freeGroup: FREE_GROUP_URL, proFacebook: SOCIAL_PRO_URL,
-      track: `${app}/track`, states: `${app}/states`, search: `${app}/check`,
+      track: `${app}/track`, states: `${app}/states`, search: `${app}/check`, gift: `${app}/gift`,
       unsubscribe: 'https://example.com/u/SAMPLE', settings: 'https://example.com/s/SAMPLE', anchor: `https://${SEARCH_SITE_HOST}/anchor.jpg`,
     },
     postalAddress: '100 Sample Street, Sample City, ST 00000',

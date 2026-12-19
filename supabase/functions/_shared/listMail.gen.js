@@ -471,6 +471,19 @@ var MAIL1 = [
       { k: "p", t: "§PROWEEK Then start 7 days of Pro free: Midday and Evening before the draws, all 18 signals. No card. Ends by itself." }
     ],
     button: ["Send my sign-in link", "signIn"]
+  },
+  // G1 (GIFT-PRO-1): the operator's gift, sent only by his press, to the one address the link was made for. The link itself stands on the button and nowhere near the preview line.
+  {
+    id: "G1",
+    group: "R",
+    subject: "You've been given {gift} days of HitMaster Pro",
+    pre: "Open it, sign in with this email address, and your Pro is on.",
+    blocks: [
+      { k: "p", t: "Open it and sign in with this email address. Your {gift} days are added then, and they end by themselves." },
+      { k: "button", note: "This link works once and expires in 14 days." },
+      { k: "covered" }
+    ],
+    button: ["Open my Pro", "gift"]
   }
 ];
 var MAIL_ADULT_LINE = "18 and over.";
@@ -547,8 +560,9 @@ function buildMail(id, c) {
   if (d.proWeekOnly && c.proWeekOpen !== true) throw new Error(`MAIL-1 ${id}: only while the Pro week offer window is open`);
   if (d.group === "W" && !c.proWeekEnds) throw new Error(`MAIL-1 ${id}: Pro week mail needs the member's end date`);
   if (/^\d{4}-\d\d-\d\d$/.test(c.date) === false) throw new Error(`MAIL-1 ${id}: bad date`);
+  if (id === "G1" && !(c.giftDays && c.giftDays > 0)) throw new Error(`MAIL-1 ${id}: the number of days is required`);
   const hasState = !!c.state && c.state.trim().length > 0;
-  const tok = (s2) => s2.replace(/\{state\}/g, hasState ? c.state.trim() : "").replace(/\{weekday\}/g, WEEKDAY(c.date)).replace(/\{date\}/g, MONDAY(c.date)).replace(/\{first\}/g, () => c.firstName || "there").replace(/\{price\}/g, PRO_PRICE_DISPLAY).replace(/\{cents\}/g, String(CENTS)).replace(/\{tracked\}/g, String(c.tracked ?? 0)).replace(/\{paused\}/g, String(c.paused ?? 0)).replace(/\{endDate\}/g, c.proWeekEnds ? `${WEEKDAY(c.proWeekEnds)}, ${MONDAY(c.proWeekEnds)}` : "");
+  const tok = (s2) => s2.replace(/\{state\}/g, hasState ? c.state.trim() : "").replace(/\{weekday\}/g, WEEKDAY(c.date)).replace(/\{date\}/g, MONDAY(c.date)).replace(/\{gift\}/g, () => String(c.giftDays)).replace(/\{first\}/g, () => c.firstName || "there").replace(/\{price\}/g, PRO_PRICE_DISPLAY).replace(/\{cents\}/g, String(CENTS)).replace(/\{tracked\}/g, String(c.tracked ?? 0)).replace(/\{paused\}/g, String(c.paused ?? 0)).replace(/\{endDate\}/g, c.proWeekEnds ? `${WEEKDAY(c.proWeekEnds)}, ${MONDAY(c.proWeekEnds)}` : "");
   const mid = c.midday && /^\d{3}$/.test(c.midday.number) && c.midday.date <= c.date && (Date.parse(c.date) - Date.parse(c.midday.date)) / 864e5 <= 1 ? c.midday : null;
   const head = d.daily && mid ? `${mid.code}: ${mid.number} midday.` : "";
   const subject = head ? d.daily.replace("{ST}: {midday} midday.", head) : tok(!hasState && d.stateFallback?.subject ? d.stateFallback.subject : d.subject);
@@ -921,6 +935,13 @@ var listUnsubscribeHeaders = (link) => ({
   "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"
 });
 
+// supabase/functions/_shared/giftLink.ts
+var GIFT_DAYS = [7, 30, 60, 90];
+var GIFT_TOKEN = /^[A-Za-z0-9_-]{43}$/;
+var GIFT_MARK = "#g=";
+var GIFT_TEST_TOKEN = "test".padEnd(43, "_");
+var giftLink = (app, token) => `${app}/gift${GIFT_MARK}${token}`;
+
 // lib/listMail.ts
 var LIST_SENDER = `board@${LIST_MAIL_HOST}`;
 var TRIGGERS = ["pro_post", "allday_post", "evening_import", "sunday_import"];
@@ -947,6 +968,21 @@ function composePress(id, p, day, links, postalAddress, tiles = null) {
   } catch (e) {
     return { refusal: e.message.replace(/^MAIL-1 \w+: /, "") };
   }
+  const no = footRefusal(mail, links, postalAddress);
+  return no ? { refusal: no } : { mail };
+}
+function composeGift(days2, token, day, links, postalAddress, tiles = null) {
+  if (!GIFT_DAYS.includes(days2) || !GIFT_TOKEN.test(token)) return { refusal: "not a gift link" };
+  const base = ctxFor(testPerson("", "G1"), { today: day }, links, postalAddress);
+  let mail;
+  try {
+    mail = buildMail("G1", { ...base, today: void 0, giftDays: days2, scores: { cover: tiles?.cover ?? void 0 }, urls: { ...base.urls, gift: giftLink(APP, token) } });
+  } catch (e) {
+    return { refusal: e.message.replace(/^MAIL-1 \w+: /, "") };
+  }
+  if (`${mail.subject}
+${mail.preheader}
+${mail.text.slice(0, 200)}`.includes(token)) return { refusal: "the link is too near the preview line" };
   const no = footRefusal(mail, links, postalAddress);
   return no ? { refusal: no } : { mail };
 }
@@ -1005,7 +1041,8 @@ var DOORS = {
   proFacebook: SOCIAL_PRO_URL,
   track: `${APP}/numbers`,
   states: `${APP}/home`,
-  search: `${APP}/check`
+  search: `${APP}/check`,
+  gift: `${APP}/gift`
 };
 var ANCHOR = `https://${SEARCH_SITE_HOST}/anchor.jpg`;
 function ctxFor(p, d, links, postalAddress) {
@@ -1147,6 +1184,7 @@ export {
   TEST_KINDS,
   TRIGGERS,
   compose,
+  composeGift,
   composePress,
   consentKind,
   ctxFor,

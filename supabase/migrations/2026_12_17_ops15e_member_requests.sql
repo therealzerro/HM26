@@ -14,6 +14,7 @@
 --     member_tracked (CTA-2, 2026_12_17_cta2_ladder.sql; the same),
 --     member_invites, member_visit_days, member_free_months (CTA-2, 2026_12_17_cta2_invites.sql; the same);
 --     member_roster_pin (CONSOLE-2, 2026_12_17_console2_members.sql; the same; that file also REPLACES console_member_delete below);
+--     pro_gifts (GIFT-PRO-1, 2026_12_19_gift_pro.sql): the line keeps its dates, and loses the account, the note and the address hash;
 --   by hand (no cascade): member_plays and member_play_prefs (the Played log), and the list address (web_leads) with
 --     the account's email.
 -- Kept: counts. member_deletions gets one row (when, joined month, state, source tag, whether ever Pro) so totals stay

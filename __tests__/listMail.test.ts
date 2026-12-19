@@ -167,7 +167,7 @@ describe('MAIL-2: the email itself', () => {
     for (const id of ['L4', 'B2', 'B3', 'W5'] as MailId[]) expect('mail' in compose({ ...m, week_on: true, week_end: '2026-12-23' }, id, data(), links(), POSTAL)).toBe(true);
   });
   it('the doors: real pages of the web app and the site, https, and nothing else', () => {
-    expect(Object.keys(DOORS).sort()).toEqual(['app', 'freeGroup', 'proFacebook', 'proSheet', 'record', 'search', 'signIn', 'states', 'track']);
+    expect(Object.keys(DOORS).sort()).toEqual(['app', 'freeGroup', 'gift', 'proFacebook', 'proSheet', 'record', 'search', 'signIn', 'states', 'track']);
     for (const u of Object.values(DOORS)) expect(u).toMatch(/^https:\/\/(app\.hitmasterzk\.com\/|hitmasterzk\.com\/|www\.facebook\.com\/|m\.facebook\.com\/|facebook\.com\/)/);
     for (const [door, file] of [['signIn', 'app/sign-in.tsx'], ['app', 'app/(member)/home.tsx'], ['track', 'app/(member)/numbers.tsx'], ['search', 'app/(member)/check.tsx'], ['proSheet', 'app/paywall.tsx']] as const) {
       expect(statSync(join(root, file)).isFile()).toBe(true);
@@ -246,8 +246,8 @@ describe('MAIL-2: only this one function can send, and only list mail', () => {
   it('one send call, fed only by the checked request body', () => {
     const c = code(fn);
     expect(c.match(/fetch\(PROVIDER_SEND/g)).toHaveLength(1);
-    expect(c.match(/await send\(/g)).toHaveLength(4);
-    expect(c.match(/await send\(sendBody\(/g)).toHaveLength(4);   // the test and the run, and ROSTER-MAIL-1's two, all through sendBody
+    expect(c.match(/await send\(/g)).toHaveLength(5);
+    expect(c.match(/await send\(sendBody\(/g)).toHaveLength(5);   // the test and the run, ROSTER-MAIL-1's two and GIFT-PRO-1's one, all through sendBody
     expect(c).toMatch(/const PROVIDER_SEND = 'https:\/\/api\.brevo\.com\/v3\/smtp\/email';/);
     expect(c).not.toMatch(/\b(cc|bcc)\b\s*:/);
   });

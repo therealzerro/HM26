@@ -24,3 +24,10 @@ it('the site\'s lint stops it, and lets today\'s board through', () => {
   for (const t of ['Since April 9, 2026, in any order: 65 of the 90 doubles and 4 of the 10 triples have been drawn.', '482 was drawn on Dec 2. It is not on record here before that, in any order, since April 9, 2026.']) expect(lintText('/', 'body', t)).toEqual([]);
   expect(lintText('/', 'body', "Today's board was posted before the draw.")).toEqual([]);
 });
+
+it('BRIEF-2: the app, the emails and the site\'s questions name no start date (his word: "the full history")', () => {
+  const { readFileSync, readdirSync } = jest.requireActual('fs') as typeof import('fs'), { join } = jest.requireActual('path') as typeof import('path'), root = join(__dirname, '..');
+  const walk = (d: string): string[] => readdirSync(join(root, d), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(`${d}/${e.name}`) : /\.tsx?$/.test(e.name) ? [`${d}/${e.name}`] : []));
+  const said = ['app', 'components', 'constants', 'lib', 'site', 'join'].flatMap(walk).filter(f => /\b(?:April|Apr\.?) 9\b/.test(readFileSync(join(root, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$|\s\/\/ .*$/gm, '')));
+  expect(said).toEqual([]);
+});

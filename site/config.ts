@@ -22,7 +22,6 @@ export const SITE = {
   name: 'HitMaster ZK6',
   /** History on the site starts here. Every page that counts says so (R2f, R6). */
   historyStart: '2026-04-09',
-  historyStartLabel: 'April 9, 2026',
   streamCount: 39,
   /** Date and number pages become indexable at this many verified streams (R2f). */
   indexableAtStreams: 8,

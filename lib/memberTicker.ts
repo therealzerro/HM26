@@ -12,7 +12,7 @@
  * Not built (no live source; on the PUBLISH BATCH list): (7) members joined today (needs a server count), (e) the live dot (needs the import time on a member read).
  */
 import { FREE_MINUTES, FREE_NEXT_DAY, FREE_TIME, PRO_BY_MINUTES, PRO_TIME } from '@/constants/openTimes';
-import { drawOf, onTime } from '@/lib/memberMatch';
+import { drawOf, isCoveredMatch, onTime } from '@/lib/memberMatch';
 import { PLAY_COPY, type TickerPlay } from '@/lib/memberPlays';
 import { addDays, easternClock, freeReleased, type BoardRow, type BoardTime, type MatchRow, type ResultRow, type Scope } from '@/lib/memberData';
 
@@ -61,12 +61,14 @@ export interface TickerAsk {
   written?: Partial<Record<Scope, string>>;
 }
 
+const keyOf = (m: MatchRow) => (isCoveredMatch(m) ? `${m.slate_date}|${m.match_type}|${m.scope}` : `${m.slate_date}|${m.match_type}|${m.jurisdiction}|${m.session}|${m.result_digits}`);
 /** The match lines: exact order first, the member's state first within each, at most six, any-order fewer than exact. */
 function matchLines(a: TickerAsk): TickerLine[] {
   const seen = new Set<string>();
   const rows = a.matches.filter(m => m.slate_date === a.today || m.slate_date === addDays(a.today, -1)).filter(m => {
     // one line per number and draw: the same draw on two boards is one fact
-    const k = `${m.slate_date}|${m.match_type}|${m.jurisdiction}|${m.session}|${m.result_digits}`;
+    // a board still covered for this member: one line per board and type, never which number or draw (lib/coveredMatch.ts)
+    const k = keyOf(m);
     return !seen.has(k) && !!seen.add(k);
   });
   const mine = (m: MatchRow) => a.states.includes(m.jurisdiction);
@@ -76,10 +78,10 @@ function matchLines(a: TickerAsk): TickerLine[] {
   const boxCap = straight.length ? Math.max(0, straight.length - 1) : 2;
   const box = rows.filter(m => m.match_type === 'box').sort(order).slice(0, boxCap);
   return [...straight, ...box].slice(0, MAX_MATCHES).map(m => ({
-    key: `m|${m.slate_date}|${m.match_type}|${m.jurisdiction}|${m.session}|${m.result_digits}`,
+    key: `m|${keyOf(m)}`,
     tone: m.match_type === 'straight' ? 'straight' : 'box',
     lead: m.match_type === 'straight' ? TICKER_COPY.straight : TICKER_COPY.box,
-    text: `${drawOf(m)} · ${shortDate(m.slate_date)} · ${m.match_type === 'straight' ? m.result_digits : m.posted_order}`,
+    text: isCoveredMatch(m) ? `${TICKER_COPY.board[m.scope]} board · ${shortDate(m.slate_date)} · ${TICKER_COPY.covered}` : `${drawOf(m)} · ${shortDate(m.slate_date)} · ${m.match_type === 'straight' ? m.result_digits : m.posted_order}`,
     mine: mine(m),
     // that day's whole graded board; a match from a board still covered for this member opens the Pro sheet
     door: m.rank == null && !a.pro ? { pro: 'board' } : { to: `/results/all?date=${m.slate_date}` },

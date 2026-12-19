@@ -210,6 +210,12 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### BRIEF-2: BUILT 2026-12-19 on `brief-2`, not on `main`, not live
+- **The framed Pro and Member briefs, redrawn inside the same two frames** (`lib/social/frameBrief.ts` words and model, `frameBriefData.ts` reads, `components/social/FrameBriefGlass.tsx` one tile for both). Member: the six All-Day numbers, Midday and Evening covered; the reads for a covered board ask for six scores only, so no Pro digit is ever in the page. "Yesterday's best" comes from `bestBoard`/`coveredTiles`. A short link per brief and day: `bp`, `bf` (`lib/social/postLink.ts`). `briefLint` now refuses "every morning", "each morning" and "since Apr" on the briefs (the reel caption banks still hold "every morning" in three lines; the rule there would have stopped a reel's caption, so it is not asked of them). A brief with a board missing is refused.
+- **The covered rule (replaces M5-R2 3b): before a Pro board opens to Free, no app screen shows Free a digit of it.** `coverMatches` in `lib/coveredMatch.ts`, applied inside `getMatches`, the one way in: a match of a covered board reaches a screen as its type and its board, with no digit, place, state or draw. Covered boards, "As Pro saw it", match cards, the strip, the record, results and the ticker all follow. A drawn number on a results page is no longer coloured by a covered board (the colour was the number). Test: `coveredMatch.test.ts`, run on the server's answer as it is and as it will be.
+- **The server too:** `2026_12_19_covered_matches_type_only.sql` (`member_matches`, same columns), **NOT APPLIED**. Local check 12 of 12 (`scripts/sqlcheck/covered_type_only.sh`). App first, then this.
+- **No start date** in the app, the emails' texts and the state pages' question: "the full history". The two statistics sentences stay. Test in `habitClaim.test.ts`.
+
 ### BEST-BOARD-1: BUILT 2026-12-19 on `webapp-ui-3` (RUN-ALL-1 batch 2), not live until Gate 2
 - **Five fixes after Ledger's look (12/19 2:35 AM ET), before Gate 2.**
   1. Free plan line: "You're on Free. You get the All-Day board." 2. Site hero without "Each morning". 3. "On the record", no start date, in every header (site, join, app).
@@ -217,7 +223,7 @@ The operator reported no menu after the publish, then reported seeing it. **The 
   5. A row waiting on one part of the day says so ("Evening not graded yet."): `waitingNote()` in `lib/recordRows.ts`.
   - New word rule `no-morning-no-start-date` (`NO_MORNING_NO_START`): site and join through `site/lint.ts`, the web app through `habitClaim.test.ts`. It found 17 more lines on the site and in the app; all reworded. Captions and emails keep their own rules.
   - **It stopped the live site build (12/19 3:00 AM ET), fixed the same hour.** 38 state pages say which draws a count covers ("Since April 9, 2026, in any order: …"). The sample rows start on another date, so no test saw it. Those two sentences are now spared, with a test. Nothing was uploaded; the last good site stayed up.
-  - **Open, for Ledger:** by the earlier M5-R2 3b ruling, other app screens still show Free the matched numbers of a covered board, with digits, and the server sends them.
+  - ~~Open: other app screens still show Free a covered board's matched numbers.~~ Ruled 12/19 3:25 AM and built with BRIEF-2 (above).
 
 - **The rule is one function**, `bestBoard` in `lib/bestBoard.ts`: most exact matches, then most any-order matches, then All-Day. Midday and Evening level with each other but ahead of All-Day: Midday ("best: All-Day" would be untrue). The app, the home card and `/proof.json` all ask it. 12/18's real tallies (counts only) are a test: Evening.
 - **App.** The Home button names the best board; the sheet opens on it with three tabs. Midday and Evening wear the gold frame. "You had these six" only for a member whose Pro had begun by then, else "Pro had this board". Free before the opening time gets no digit at all, even if the server sent a row early.

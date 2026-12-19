@@ -32,10 +32,12 @@ import { getWherePlay, type MatchRow, type Scope } from '@/lib/memberData';
 import { ProWeekEnded } from '@/components/member/ProWeek';
 import { PlainLines } from '@/components/member/PlainLines';
 import { PAY_COPY, cryptoUrl } from '@/constants/payCopy';
-import { MatchTiles } from '@/components/member/Match';
+import { CoveredTiles, MatchMark } from '@/components/member/Match';
 import { TripleTop } from '@/components/member/TripleArt';
 import { FREE_TIME } from '@/constants/openTimes';
 import { TRIPLE_COPY } from '@/constants/tripleCopy';
+import { GRADED_COPY as G } from '@/constants/homeGradedCopy';
+import { MATCH_WORDS, matchLook } from '@/lib/memberMatch';
 import { PRO_LADDER_LINES, proSheetLines } from '@/constants/ladder';
 import { wherePlayShown } from '@/constants/wherePlay';
 import { getLadderFacts, reachTop, type Reach, type ReachTop } from '@/lib/ladder';
@@ -71,7 +73,7 @@ export const PRO_COPY = {
     pairs: 'How often each pair was drawn',
     patterns: 'Pattern Explorer shows how often any three digits were drawn, by state and by order.',
     budget: 'Budget Planner splits a limit you set across the numbers on a board.',
-    record: 'The full record back to April 9, 2026',
+    record: 'The full history of the record',
     check: 'Full history',
   },
 } as const;
@@ -228,8 +230,14 @@ export function CoveredRow({ line, origin, label, reach }: { line: string; label
   );
 }
 
-/** A covered board: six blank tiles where the six numbers go, the headline and the one line. */
-export function CoveredBoard({ title, line, origin, finds = [] }: { title: string; line: string; origin: ProOrigin; /** M5-R2 3b: the board's matched numbers, graded, as the server sent them. Nothing else of the board is known here. */ finds?: readonly MatchRow[] }) {
+/** "★ Straight" or "◎ Box" under a covered tile that matched. */
+const Kind = ({ type }: { type: MatchRow['match_type'] }) => {
+  const { colors, scheme } = useTheme(), look = matchLook(type, colors, scheme);
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1, backgroundColor: look.fill }}><MatchMark type={type} size={10} color={look.ink} /><Text style={{ fontSize: 11, lineHeight: 14, fontWeight: '900', color: look.ink }}>{G.kind[type]}</Text></View>;
+};
+
+/** A covered board: six blank tiles where the six numbers go, a matched one with its type, the headline and the one line. */
+export function CoveredBoard({ title, line, origin, finds = [] }: { title: string; line: string; origin: ProOrigin; /** The type of each match, nothing else (lib/coveredMatch.ts, Ledger 12/19 3:25 AM). */ finds?: readonly MatchRow[] }) {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
   const open = useProSheet();
@@ -238,9 +246,9 @@ export function CoveredBoard({ title, line, origin, finds = [] }: { title: strin
       <View style={s.boardTop}><Text style={s.boardTitle}>{title}</Text><Tag s={s} colors={colors} /></View>
       {/* P3 3.1: the Pro Brief frame. Free sees what Pro receives each morning, covered. */}
       <AnchorFrame>
-        <View style={[s.tiles, { marginTop: 0 }]} accessibilityRole="image" accessibilityLabel={[...finds.map(f => `${f.posted_order.split('').join(' ')}, ${f.match_type} match`), PRO_COPY.covered].join('. ')}>
+        <View style={[s.tiles, { marginTop: 0 }]} accessibilityRole="image" accessibilityLabel={[...finds.map(f => MATCH_WORDS[f.match_type].stamp.toLowerCase()), PRO_COPY.covered].join('. ')}>
           {[0, 1, 2, 3, 4, 5].map(i => (
-            <View key={i} style={[s.tile, s.tileOnFrame]}>{finds[i] ? <MatchTiles digits={finds[i].posted_order} type={finds[i].match_type} w={22} h={26} size={16} /> : <Blanks s={s} />}</View>
+            <View key={i} style={[s.tile, s.tileOnFrame]}>{finds[i] ? <View style={{ alignItems: 'center', gap: 4 }}><CoveredTiles type={finds[i].match_type} w={22} h={26} /><Kind type={finds[i].match_type} /></View> : <Blanks s={s} />}</View>
           ))}
         </View>
       </AnchorFrame>

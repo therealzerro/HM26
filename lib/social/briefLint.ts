@@ -35,8 +35,6 @@ interface BriefRule { re: RegExp; rule: string; tiers?: SocialTier[] }
 
 /** Blocking on every tier unless `tiers` narrows it. */
 export const BRIEF_RULES: BriefRule[] = [
-  // BRIEF-2 (Ledger 12/19): "every morning", "each morning", "since Apr". The captions' own rule, by name.
-  { re: NO_MORNING_NO_START.re, rule: NO_MORNING_NO_START.rule },
   // R-A — a rolling total as a stat tile ("125 · 30d", "125 30d", "verified · 30d").
   { re: /\b\d+\s*[·•]?\s*\d+d\b/i, rule: 'no-aggregate-count' },
   { re: /\b(verified|matches|matched|signals)\s*[·•]\s*\d+d\b/i, rule: 'no-aggregate-count' },
@@ -58,13 +56,18 @@ export const BRIEF_RULES: BriefRule[] = [
   { re: /\$\s?\d|\/mo\b/i, rule: 'pro-no-commercial', tiers: [4] },
 ];
 
+/** BRIEF-2 (Ledger 12/19): no "every morning", "each morning" or "since Apr" on a brief. The reel caption banks pass through lintStrings too and
+ * still hold "every morning" (Ledger's own lines), so this is asked for by the briefs only: there it would stop a reel's caption. */
+export interface BriefLintOpts extends LintOpts { brief?: boolean }
+const BRIEF_ONLY: BriefRule[] = [{ re: NO_MORNING_NO_START.re, rule: NO_MORNING_NO_START.rule }];
+
 /** The one sentence where "likelier" is a denial, not a claim (R1, verbatim). */
 const LIKELIER_DENIAL = /no ranking makes any combination likelier\./i;
 
 /** The strings-core (MKT-83, 2026-10-11): every card model is linted through
  *  this — the daily brief via `lintBrief`, the weekly receipts via
  *  `lintWeekly` (lib/social/weeklyReceipts.ts). Same rules, same tiers. */
-export function lintStrings(tier: SocialTier, strings: { where: string; text: string }[], opts: LintOpts = {}): BriefLintResult {
+export function lintStrings(tier: SocialTier, strings: { where: string; text: string }[], opts: BriefLintOpts = {}): BriefLintResult {
   const violations: BriefLintViolation[] = [];
   for (const { where, text } of strings) {
     const r = lintCaption(text, tier, opts);
@@ -72,7 +75,7 @@ export function lintStrings(tier: SocialTier, strings: { where: string; text: st
       if (!v.blocking) continue;
       violations.push({ where, text, term: v.term, rule: v.rule });
     }
-    for (const b of BRIEF_RULES) {
+    for (const b of opts.brief ? [...BRIEF_ONLY, ...BRIEF_RULES] : BRIEF_RULES) {
       if (b.tiers && !b.tiers.includes(tier)) continue;
       b.re.lastIndex = 0;
       const m = b.re.exec(text);
@@ -85,7 +88,7 @@ export function lintStrings(tier: SocialTier, strings: { where: string; text: st
 }
 
 export function lintBrief(model: BriefModel): BriefLintResult {
-  return lintStrings(model.tier, briefModelStrings(model));
+  return lintStrings(model.tier, briefModelStrings(model), { brief: true });
 }
 
 export function formatBriefLint(r: BriefLintResult): string {

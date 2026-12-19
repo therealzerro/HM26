@@ -12,7 +12,7 @@ import { theme } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { RESULTS_COPY as R } from '@/constants/memberResultsCopy';
-import { drawOf, matchLook, proBoardLine, type MatchType } from '@/lib/memberMatch';
+import { drawOf, isCoveredMatch, matchLook, proBoardLine, type MatchType } from '@/lib/memberMatch';
 import { numberPath, type MatchRow } from '@/lib/memberData';
 import { useBoardTimes } from '@/components/member/boardTimes';
 import { useProSaw } from '@/components/member/ProCovered';
@@ -27,6 +27,12 @@ export function MatchMark({ type, size = 14, color }: { type: MatchType; size?: 
   const look = useLook(type);
   const c = color ?? look.fill;
   return look.mark === 'star' ? <Star size={size} color={c} {...({ fill: c } as object)} strokeWidth={2} /> : <Target size={size} color={c} strokeWidth={2.6} />;
+}
+
+/** A covered number: three blank blocks in the match colour. It is given no digits, so none can be drawn or read out. */
+export function CoveredTiles({ type, w = 28, h = 40 }: { type: MatchType; w?: number; h?: number }) {
+  const look = useLook(type);
+  return <View style={{ flexDirection: 'row', gap: 3 }} accessible accessibilityLabel={C.saw.covered}>{[0, 1, 2].map(i => <View key={i} {...tagged(type)} style={{ width: w, height: h, borderRadius: Math.min(7, h / 5), backgroundColor: look.fill, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: w / 2, height: 3, borderRadius: 2, backgroundColor: look.ink, opacity: 0.45 }} /></View>)}</View>;
 }
 
 /** Three digits as filled tiles. */
@@ -87,33 +93,34 @@ export function MatchLabel({ m, pro, art, replay }: { m: MatchRow; pro: boolean;
   const open = useOpenMatch(pro);
   const proBoard = !pro && m.scope !== 'allday';
   return (
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${look.stamp}, ${look.under}. ${C.board[m.scope]}, ${drawOf(m)}`} onPress={() => open(m)} style={{ minHeight: 44, justifyContent: 'center', gap: 4, flexShrink: 1 }}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${look.stamp}, ${look.under}. ${[C.board[m.scope], drawOf(m)].filter(Boolean).join(', ')}`} onPress={() => open(m)} style={{ minHeight: 44, justifyContent: 'center', gap: 4, flexShrink: 1 }}>
       {art && m.match_type === 'straight' ? <StampArt type="straight" sub={look.under} /> : (
         <>
           <MatchPill type={m.match_type} size={12} />
           <Text style={{ fontSize: 12, color: colors.textSecondary }}>{look.under}</Text>
         </>
       )}
-      <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: '700', color: colors.text }}>{C.board[m.scope]} · {drawOf(m)}</Text>
+      <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: '700', color: colors.text }}>{[C.board[m.scope], drawOf(m)].filter(Boolean).join(' · ')}</Text>
       {proBoard ? <ProSawLine m={m} size={12} /> : null}
       {replay ? <Text style={{ fontSize: 13, fontWeight: '800', color: colors.cyan }}>{proBoard ? C.saw.open : R.replay}</Text> : null}
     </TouchableOpacity>
   );
 }
 
-/** One match as a card: the strip above the all-states table, and the lists. `digits` = what was drawn, in the drawn order. */
+/** One match as a card: the strip above the all-states table, and the lists. `digits` = what was drawn, in the drawn order. A board still covered for this member: the type and the board, nothing else. */
 export function MatchCard({ m, pro, fixed, style }: { m: MatchRow; pro: boolean; fixed?: boolean; style?: StyleProp<ViewStyle> }) {
+  const hid = isCoveredMatch(m);
   const { colors } = useTheme();
   const look = useLook(m.match_type);
   const open = useOpenMatch(pro);
   return (
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${m.result_digits.split('').join(' ')}. ${look.stamp}, ${look.under}. ${drawOf(m)}, ${C.board[m.scope]}`} onPress={() => open(m)}
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${hid ? C.saw.covered : m.result_digits.split('').join(' ')}. ${look.stamp}, ${look.under}. ${[drawOf(m), C.board[m.scope]].filter(Boolean).join(', ')}`} onPress={() => open(m)}
       style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: CARD_H, borderRadius: 12, borderWidth: 1.5, borderColor: look.fill, backgroundColor: colors.surface, paddingHorizontal: 10, paddingVertical: 8 }, fixed && { width: 264 }, style]}>
-      <MatchTiles digits={m.result_digits} type={m.match_type} w={24} h={34} size={18} />
+      {hid ? <CoveredTiles type={m.match_type} w={24} h={34} /> : <MatchTiles digits={m.result_digits} type={m.match_type} w={24} h={34} size={18} />}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <MatchPill type={m.match_type} size={10} />
-        <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '800', color: colors.text }}>{drawOf(m)}</Text>
-        {!pro && m.scope !== 'allday' && !fixed ? <ProSawLine m={m} size={11} lines={2} /> : <Text numberOfLines={fixed ? 1 : 2} style={{ fontSize: 11, color: colors.textSecondary }}>{`${C.board[m.scope]} · ${look.under}`}</Text>}
+        <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '800', color: colors.text }}>{hid ? C.board[m.scope] : drawOf(m)}</Text>
+        {hid ? <Text numberOfLines={2} style={{ fontSize: 11, color: colors.textSecondary }}>{C.covered[m.scope]}</Text> : !pro && m.scope !== 'allday' && !fixed ? <ProSawLine m={m} size={11} lines={2} /> : <Text numberOfLines={fixed ? 1 : 2} style={{ fontSize: 11, color: colors.textSecondary }}>{`${C.board[m.scope]} · ${look.under}`}</Text>}
       </View>
     </TouchableOpacity>
   );

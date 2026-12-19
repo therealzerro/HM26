@@ -89,7 +89,7 @@ export function frameStrings(m: FrameModel): { where: string; text: string }[] {
 }
 /** The word check, and the shape: the bar says "All 18" and "six", so a brief with a board missing or short is refused, never drawn. */
 export function lintFrame(m: FrameModel): BriefLintResult {
-  const r = lintStrings(m.tier === 'pro' ? 4 : 2, frameStrings(m), { webApp: true });
+  const r = lintStrings(m.tier === 'pro' ? 4 : 2, frameStrings(m), { webApp: true, brief: true });
   const bad = [...boardOrder(m.tier).map(s => FRAME_COPY.board[s]).filter(l => m.boards.find(b => b.label === l)?.tiles.length !== 6).map(l => ({ where: 'board', text: l, term: `${l} is not stored with six numbers yet`, rule: 'board-missing' })),
     ...m.boards.filter(b => b.covered ? b.tiles.some(t => t.digits || t.set) : m.tier === 'free' && b.label !== FRAME_COPY.board.allday).map(b => ({ where: 'board', text: b.label, term: 'a Pro board is not covered', rule: 'pro-digit-on-member-brief' }))];
   return { ...r, ok: r.ok && !bad.length, violations: [...r.violations, ...bad] };

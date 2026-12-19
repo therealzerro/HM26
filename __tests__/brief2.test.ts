@@ -66,7 +66,7 @@ it('each brief has its own code, on the picture and in its caption, and its way 
 });
 it('the word check passes both, and stops the new words and a brief with a board missing', async () => {
   for (const tier of ['pro', 'free'] as const) { const { m } = await make(tier); expect(lintFrame(m).violations).toEqual([]); const t = frameStrings(m).map(s => s.text).join('\n'); expect(t).not.toMatch(/see it first|💎|signals aligned|\+\d/); }
-  for (const bad of ['Posted every morning.', 'Graded each morning.', 'On the record since Apr 9']) expect([bad, lintStrings(2, [{ where: 'x', text: bad }]).ok]).toEqual([bad, false]);
+  for (const bad of ['Posted every morning.', 'Graded each morning.', 'On the record since Apr 9']) expect([bad, lintStrings(2, [{ where: 'x', text: bad }], { brief: true }).ok]).toEqual([bad, false]);
   const short = db({ ...BOARDS, [TODAY]: { allday: BOARDS[TODAY].allday, evening: BOARDS[TODAY].evening } }); expect(lintFrame((await make('pro', EARLY, short)).m).violations.map(v => v.rule)).toEqual(['board-missing']);
   const open = (await make('pro')).data; expect(lintFrame({ ...frameModel(open), tier: 'free' }).violations.some(v => v.rule === 'pro-digit-on-member-brief')).toBe(true);
 });

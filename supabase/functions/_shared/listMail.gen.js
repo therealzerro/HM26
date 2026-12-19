@@ -336,10 +336,10 @@ var MAIL1 = [
   {
     id: "B3",
     group: "B",
-    subject: "One number. Every state. Back to April 9.",
+    subject: "One number. Every state. The full history.",
     pre: "Pro search does not stop at your state line.",
     needs: ["search_all"],
-    blocks: [{ k: "did" }, { k: "paused" }, { k: "p", t: `Free: search your own state, the last ${LADDER.searchDays} days. Pro: every state, back to April 9, by state, draw and date.` }, { k: "p", t: DRAWN_LINE }],
+    blocks: [{ k: "did" }, { k: "paused" }, { k: "p", t: `Free: search your own state, the last ${LADDER.searchDays} days. Pro: every state, the full history, by state, draw and date.` }, { k: "p", t: DRAWN_LINE }],
     ...B_DOORS
   },
   {
@@ -357,7 +357,7 @@ var MAIL1 = [
     subject: "The whole calendar, yours to print",
     pre: "Full history, calendar, print and download.",
     needs: ["history_tools"],
-    blocks: [{ k: "did" }, { k: "paused" }, { k: "p", t: "Pro keeps every month back to April 9 on the calendar, with a print view and a download of a state's month. Free keeps 30 days." }, { k: "p", t: DRAWN_LINE }],
+    blocks: [{ k: "did" }, { k: "paused" }, { k: "p", t: "Pro keeps every month of the full history on the calendar, with a print view and a download of a state's month. Free keeps 30 days." }, { k: "p", t: DRAWN_LINE }],
     ...B_DOORS
   },
   {
@@ -392,9 +392,9 @@ var MAIL1 = [
     id: "W5",
     group: "W",
     subject: "Your Pro week: search every state",
-    pre: "One number, every state, back to April 9.",
+    pre: "One number, every state, the full history.",
     needs: ["search_all"],
-    blocks: [{ k: "p", t: "Try one now: type any three digits and see every draw of them, in every state, back to April 9." }, { k: "p", t: DRAWN_LINE }],
+    blocks: [{ k: "p", t: "Try one now: type any three digits and see every draw of them, in every state, across the full history." }, { k: "p", t: DRAWN_LINE }],
     button: ["Search a number", "search"]
   },
   {

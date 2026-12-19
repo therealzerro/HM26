@@ -90,9 +90,9 @@ describe('which match colours a number', () => {
 
 describe('3b: a board still covered for this member', () => {
   const hidden = mk({ scope: 'evening', rank: null, posted_order: '905', result_digits: '590', match_type: 'box' });
-  it('shows the matched number and five blanks, and nothing else of the board', () => {
+  it('gives six blank tiles, the matched one with its type (the rule: coveredMatch.test.ts)', () => {
     const { open, tiles } = sawTiles('evening', D, [], [hidden]);
-    expect(open).toBe(false); expect(tiles.map(t => t.digits)).toEqual(['905', null, null, null, null, null]);
+    expect(open).toBe(false); expect(tiles.map(t => [t.digits, t.match?.match_type])).toEqual([[null, 'box'], ...Array(5).fill([null, undefined])]);
     expect(coveredFinds([hidden, { ...hidden, jurisdiction: 'GA' }, mk({ scope: 'evening' })], 'evening', D)).toHaveLength(1);   // one number, once; a match with a place is not a covered one
   });
   it('the function returns no place, score, reading or time for it, only after a result exists, and asks the one access rule', () => {

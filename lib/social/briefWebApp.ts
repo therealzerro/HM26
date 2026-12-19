@@ -8,8 +8,8 @@
  *   Pro room     they are Pro already: open your boards, with the subscriber email. Never commercial (MKT-82 F4).
  *   Public Page  no link in the post; the door is the first comment, posted by hand.
  *
- * Every claim is something the app does: All-Day opens to Free at 8:45 AM, the Free record is 45 days, the Pro record starts
- * April 9, 2026, all three boards open to Pro at 8:30 AM. R-A, R-B and R-C hold: no match count leads, nothing says a number
+ * Every claim is something the app does: All-Day opens to Free at 8:45 AM, the Free record is 45 days, the Pro record holds
+ * the full history, all three boards open to Pro at 8:30 AM. R-A, R-B and R-C hold: no match count leads, nothing says a number
  * is likelier. Three texts a room; the day picks one.
  */
 import { FREE_TIME } from '../../constants/openTimes';
@@ -40,7 +40,7 @@ const TEXTS: Record<BriefRoom, (d: BriefWebAppData) => readonly Text[]> = {
   ],
   pro: d => [
     { lead: 'Your three boards are open in the web app: All-Day, Midday and Evening, all 18 signals.', more: `The ${d.dateLabel} Pro brief is on the card.` },
-    { lead: 'Your Pro record goes back to April 9, 2026 in the web app. Every match and every miss.', more: `The ${d.dateLabel} Pro brief is on the card. Today's three boards are open in the app too.` },
+    { lead: 'Your Pro record holds the full history in the web app. Every match and every miss.', more: `The ${d.dateLabel} Pro brief is on the card. Today's three boards are open in the app too.` },
     { lead: "Today's three boards, every state's results and Pattern Explorer are in your web app.", more: `The ${d.dateLabel} Pro brief is on the card.` },
   ],
   public: d => [

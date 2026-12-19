@@ -28,8 +28,8 @@ import { useCountUp } from '@/hooks/useCountUp';
 import { NeonSkeleton } from '@/components/NeonSkeleton';
 import { LoadingPhrase } from '@/components/LoadingPhrase';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { MatchPill, MatchTiles, useOpenMatch } from '@/components/member/Match';
-import { MATCH_WORDS, matchLook, onTime } from '@/lib/memberMatch';
+import { CoveredTiles, MatchPill, MatchTiles, useOpenMatch } from '@/components/member/Match';
+import { MATCH_WORDS, isCoveredMatch, matchLook, onTime } from '@/lib/memberMatch';
 import { LoadFailed, streamName, useMemberLoad } from '@/components/member/parts';
 import { RECORD_LINK as T } from '@/constants/recordLinks';
 import { STATES_COPY } from '@/constants/myStatesCopy';
@@ -109,7 +109,7 @@ export default function MemberRecord({ capture = false, scope: startScope = 'all
   const days = useMemo(() => { const out: string[] = []; if (!d || !today) return out; for (let x = byDay.has(today) ? today : addDays(today, -1); x >= d.since; x = addDays(x, -1)) out.push(x); return out; }, [d, today, byDay]);
   const summary = useMemo(() => {
     const rows = scoped, straight = rows.filter(x => x.match_type === 'straight').length;
-    return { total: rows.length, straight, box: rows.length - straight, days: new Set(rows.map(x => x.slate_date)).size, states: new Set(rows.map(x => x.jurisdiction)).size };
+    return { total: rows.length, straight, box: rows.length - straight, days: new Set(rows.map(x => x.slate_date)).size, states: new Set(rows.flatMap(x => x.jurisdiction || [])).size };
   }, [scoped]);
   // Days in the period that are complete, plus today once it has a match (the app's count).
   const daysDen = !d ? 0 : Math.max(0, daysBetween(d.since, addDays(today, -1)) + 1) + (scoped.some(x => x.slate_date === today) ? 1 : 0);
@@ -224,10 +224,10 @@ export default function MemberRecord({ capture = false, scope: startScope = 'all
           {wide ? <View onLayout={e => { tableAt.current = e.nativeEvent.layout.y; }}><WideTable head={R.table} flex={[2, 1.3, 1.6, 1.4, 1, 1.2, 2.6, 1.2]} rows={days.flatMap((date): WideRow[] => { const g = byDay.get(date); return !g
             ? [{ key: date, dim: true, ...askedRow(date, 0, false), cells: [dayLabel(date, today), '', '–', '', '', '', '', ''] }]
             : g.rows.map((x, i) => {
-              const straight = x.match_type === 'straight', shown = straight ? x.result_digits : x.posted_order;
-              return { key: `${date}-${i}`, ...askedRow(date, i, asked(x)), onPress: () => openMatch(x), label: `${shown}, ${MATCH_WORDS[x.match_type].stamp}, ${streamName(x.jurisdiction)}`,
-                cells: [i === 0 ? dayLabel(date, today) : '', <Text key="n" style={s.hitCombo}>{shown}</Text>, <MatchPill key="m" type={x.match_type} size={10} />,
-                  SCOPE_LABEL[x.scope] ?? x.scope, x.rank ? C.posted[x.rank - 1] : '', x.result_digits, streamName(x.jurisdiction), C.session[x.session]] };
+              const straight = x.match_type === 'straight', hid = isCoveredMatch(x), shown = hid ? C.saw.covered : straight ? x.result_digits : x.posted_order;
+              return { key: `${date}-${i}`, ...askedRow(date, i, asked(x)), onPress: () => openMatch(x), label: `${shown}, ${MATCH_WORDS[x.match_type].stamp}, ${hid ? C.board[x.scope] : streamName(x.jurisdiction)}`,
+                cells: [i === 0 ? dayLabel(date, today) : '', hid ? <CoveredTiles key="n" type={x.match_type} w={14} h={20} /> : <Text key="n" style={s.hitCombo}>{shown}</Text>, <MatchPill key="m" type={x.match_type} size={10} />,
+                  SCOPE_LABEL[x.scope] ?? x.scope, x.rank ? C.posted[x.rank - 1] : '', x.result_digits, hid ? C.saw.covered : streamName(x.jurisdiction), hid ? '' : C.session[x.session]] };
             }); })} /></View> : null}
           {(wide ? [] : days).map(date => { const g = byDay.get(date); return !g ? (
             // 1.4: a day with no match is listed too, one dim line.
@@ -242,19 +242,19 @@ export default function MemberRecord({ capture = false, scope: startScope = 'all
               {g.rows.map((x, i) => {
                 const tint = scopeAccent(x.scope, colors);
                 const straight = x.match_type === 'straight';
-                const shown = straight ? x.result_digits : x.posted_order, late = capture && !onTime(x, times);
+                const hid = isCoveredMatch(x), shown = hid ? C.saw.covered : straight ? x.result_digits : x.posted_order, late = capture && !onTime(x, times);
                 return (
                   <TouchableOpacity key={i} {...mark({ trRow: x.match_type, ...(late ? { trLate: '1' } : {}) })} testID={asked(x) ? 'asked-match' : undefined} style={[s.hitRow, { borderLeftColor: tint }, asked(x) && { borderWidth: 3, borderLeftWidth: 3, borderColor: matchLook(x.match_type, colors).fill, borderLeftColor: matchLook(x.match_type, colors).fill }]} onPress={() => openMatch(x)} activeOpacity={0.85}
-                    accessibilityRole="button" accessibilityLabel={`${shown}, ${MATCH_WORDS[x.match_type].stamp}, ${streamName(x.jurisdiction)}`}>
+                    accessibilityRole="button" accessibilityLabel={`${shown}, ${MATCH_WORDS[x.match_type].stamp}, ${hid ? C.board[x.scope] : streamName(x.jurisdiction)}`}>
                     <Text style={s.hitSessIcon}>{SESSION_ICON[x.session] ?? '◈'}</Text>
-                    <View {...mark({ trNumber: shown })}><MatchTiles digits={shown} type={x.match_type} w={20} h={30} size={17} /></View>
+                    <View {...mark({ trNumber: shown })}>{hid ? <CoveredTiles type={x.match_type} w={20} h={30} /> : <MatchTiles digits={shown} type={x.match_type} w={20} h={30} size={17} />}</View>
                     <View style={{ flex: 1 }}>
                       <MatchPill type={x.match_type} size={10} />
                       <Text style={s.hitMain}>
                         <Text style={[s.hitScope, { color: tint }]}>{SCOPE_LABEL[x.scope] ?? x.scope}</Text>
                         {' '}{SCOPE_ICON[x.scope] ?? ''}
                       </Text>
-                      <Text style={s.hitMeta}>{R.drew.replace('{digits}', x.result_digits).replace('{state}', x.jurisdiction).replace('{part}', C.session[x.session])}</Text>
+                      <Text style={s.hitMeta}>{hid ? C.covered[x.scope] : R.drew.replace('{digits}', x.result_digits).replace('{state}', x.jurisdiction).replace('{part}', C.session[x.session])}</Text>
                     </View>
                     {x.rank ? <View style={s.rankChip}><Text style={s.rankChipText}>{C.posted[x.rank - 1]}</Text></View> : null}
                   </TouchableOpacity>

@@ -4,6 +4,7 @@
  * Bundled into supabase/functions/_shared/listMail.gen.js (lib/listMail.ts re-exports it); sent by the function list-mail and by nothing else.
  */
 import { FLASH, payingDays, type Joined } from '../supabase/functions/_shared/proPrice';
+import { ALERT_TEXT } from '../constants/openTimes';
 import { LIST_MAIL_HOST } from '../constants/mail';
 
 export const ALERT_KINDS = ['member', 'lead', 'pro', 'pro_end', 'gift', 'reels', 'boards', 'mail_failed', 'mail_cap', 'opening', 'digest'] as const;
@@ -44,8 +45,8 @@ function lines(kind: AlertKind, i: AlertItem): Line[] {
       ...(i.source === 'facebook' ? [['Flash sale', `${saleSpots(i.joined_days)} of ${FLASH.members} spots counted on the roster`] as Line] : []), state, from, when];
     case 'pro_end': return [...who, ['How', i.how === 'roster' ? 'Not on the roster you uploaded' : i.how === 'hand' ? 'Ended by hand' : 'It ran out'], ...(i.since ? [['Pro since', dated(i.since)] as Line] : []), ...(i.ends ? [[Date.parse(i.ends) > Date.parse(i.at) ? 'Ends' : 'Ended', dated(i.ends)] as Line] : [])];
     case 'gift': return [...who, ['Your note', i.note || 'none'], ['Days', String(i.given ?? i.source ?? '')], ['Given by', 'you'], when];
-    case 'reels': return i.why === 'late' ? [['What', i.pressed ? 'The reel run did not finish by 5:00 AM' : 'No reel run was started by 5:00 AM'], ['Missing', (i.missing ?? []).map(m => BOARD[m] ?? (m === 'verify' ? 'Match' : m === 'record' ? 'Track Record' : m)).join(', ')]] : [['What', 'The reel run failed'], ...(i.stage ? [['Stopped at', i.stage] as Line] : []), ['Why', i.said || 'It gave no reason'], when];
-    case 'boards': return i.why === 'late' ? [['What', `${i.stored ?? 0} of today's 3 boards were stored by 4:15 AM`]] : [['What', 'The Daily Workflow stopped with a problem'], ...(i.step !== undefined && i.step !== null ? [['Steps finished', String(i.step)] as Line] : []), when];
+    case 'reels': return i.why === 'late' ? [['What', i.pressed ? `The reel run did not finish by ${ALERT_TEXT.reels}` : `No reel run was started by ${ALERT_TEXT.reels}`], ['Missing', (i.missing ?? []).map(m => BOARD[m] ?? (m === 'verify' ? 'Match' : m === 'record' ? 'Track Record' : m)).join(', ')]] : [['What', 'The reel run failed'], ...(i.stage ? [['Stopped at', i.stage] as Line] : []), ['Why', i.said || 'It gave no reason'], when];
+    case 'boards': return i.why === 'late' ? [['What', `${i.stored ?? 0} of today's 3 boards were stored by ${ALERT_TEXT.boards}`]] : [['What', 'The Daily Workflow stopped with a problem'], ...(i.step !== undefined && i.step !== null ? [['Steps finished', String(i.step)] as Line] : []), when];
     case 'mail_failed': return [['What', `${cap(MAIL[i.mail ?? ''] ?? 'An email')} ${i.partly ? 'went to some people only' : 'was not sent'}`], ['Why', ({ late: 'More than an hour late, so it was held back', refused: 'The mail service refused it', 'no answer': 'The mail service did not answer', lost: 'The send broke off', 'not ready': 'A mail setting is missing', 'not read': 'The database did not answer' } as Record<string, string>)[i.why ?? ''] ?? (i.why || 'It gave no reason')]];
     case 'mail_cap': return [['Sent today', `${i.sent} of ${i.cap}`], ['At the limit', 'the rest are not sent']];
     case 'opening': return [['Board', `${BOARD[i.scope ?? ''] ?? i.scope}, ${i.day ? weekday(i.day) : ''}`], ['For', i.tier === 'pro' ? 'Pro' : 'Free'], ['What', i.why === 'early' ? 'Can be seen before its time' : 'Did not open at its time'], ...(i.at ? [['Its time', clock(i.at)] as Line] : [])];
@@ -59,8 +60,8 @@ function single(kind: AlertKind, i: AlertItem): string {
     case 'pro': return tail(i.source === 'facebook' ? 'Facebook' : 'Web', i.source === 'facebook' ? `flash sale ${saleSpots(i.joined_days)} of ${FLASH.members}` : '');
     case 'pro_end': return tail(i.how === 'roster' ? 'not on the roster' : i.how === 'hand' ? 'by hand' : 'ran out');
     case 'gift': return tail(i.given ? `${i.given} days` : '');
-    case 'reels': return tail(i.why === 'late' ? 'not finished by 5:00 AM' : 'the run failed');
-    case 'boards': return tail(i.why === 'late' ? 'not stored by 4:15 AM' : 'the Daily Workflow failed');
+    case 'reels': return tail(i.why === 'late' ? `not finished by ${ALERT_TEXT.reels}` : 'the run failed');
+    case 'boards': return tail(i.why === 'late' ? `not stored by ${ALERT_TEXT.boards}` : 'the Daily Workflow failed');
     case 'mail_failed': return tail(i.mail && MAIL[i.mail] ? i.mail : '');
     case 'mail_cap': return tail(`${i.sent} of ${i.cap}`);
     case 'opening': return tail(`${BOARD[i.scope ?? ''] ?? ''} ${i.tier === 'pro' ? 'Pro' : 'Free'}`, i.why === 'early' ? 'seen early' : 'not open');

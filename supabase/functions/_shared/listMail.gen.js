@@ -81,6 +81,8 @@ var PRO_TIME = clockText(PRO_BY.hour, PRO_BY.minute);
 var FREE_TIME = each((s2) => clockText(OPEN_TIMES.free[s2].hour, OPEN_TIMES.free[s2].minute));
 var FREE_MINUTES = each((s2) => OPEN_TIMES.free[s2].hour * 60 + OPEN_TIMES.free[s2].minute);
 var FREE_NEXT_DAY = each((s2) => OPEN_TIMES.free[s2].dayOffset > 0);
+var ALERT_TIMES = { boards: { hour: 7, minute: 0 }, reels: { hour: 8, minute: 20 }, digest: { hour: 21, minute: 0 } };
+var ALERT_TEXT = { boards: clockText(ALERT_TIMES.boards.hour, ALERT_TIMES.boards.minute), reels: clockText(ALERT_TIMES.reels.hour, ALERT_TIMES.reels.minute), digest: clockText(ALERT_TIMES.digest.hour, ALERT_TIMES.digest.minute) };
 
 // constants/ladder.ts
 var LADDER = {
@@ -997,9 +999,9 @@ function lines(kind, i) {
     case "gift":
       return [...who, ["Your note", i.note || "none"], ["Days", String(i.given ?? i.source ?? "")], ["Given by", "you"], when];
     case "reels":
-      return i.why === "late" ? [["What", i.pressed ? "The reel run did not finish by 5:00 AM" : "No reel run was started by 5:00 AM"], ["Missing", (i.missing ?? []).map((m) => BOARD[m] ?? (m === "verify" ? "Match" : m === "record" ? "Track Record" : m)).join(", ")]] : [["What", "The reel run failed"], ...i.stage ? [["Stopped at", i.stage]] : [], ["Why", i.said || "It gave no reason"], when];
+      return i.why === "late" ? [["What", i.pressed ? `The reel run did not finish by ${ALERT_TEXT.reels}` : `No reel run was started by ${ALERT_TEXT.reels}`], ["Missing", (i.missing ?? []).map((m) => BOARD[m] ?? (m === "verify" ? "Match" : m === "record" ? "Track Record" : m)).join(", ")]] : [["What", "The reel run failed"], ...i.stage ? [["Stopped at", i.stage]] : [], ["Why", i.said || "It gave no reason"], when];
     case "boards":
-      return i.why === "late" ? [["What", `${i.stored ?? 0} of today's 3 boards were stored by 4:15 AM`]] : [["What", "The Daily Workflow stopped with a problem"], ...i.step !== void 0 && i.step !== null ? [["Steps finished", String(i.step)]] : [], when];
+      return i.why === "late" ? [["What", `${i.stored ?? 0} of today's 3 boards were stored by ${ALERT_TEXT.boards}`]] : [["What", "The Daily Workflow stopped with a problem"], ...i.step !== void 0 && i.step !== null ? [["Steps finished", String(i.step)]] : [], when];
     case "mail_failed":
       return [["What", `${cap(MAIL[i.mail ?? ""] ?? "An email")} ${i.partly ? "went to some people only" : "was not sent"}`], ["Why", { late: "More than an hour late, so it was held back", refused: "The mail service refused it", "no answer": "The mail service did not answer", lost: "The send broke off", "not ready": "A mail setting is missing", "not read": "The database did not answer" }[i.why ?? ""] ?? (i.why || "It gave no reason")]];
     case "mail_cap":
@@ -1023,9 +1025,9 @@ function single(kind, i) {
     case "gift":
       return tail(i.given ? `${i.given} days` : "");
     case "reels":
-      return tail(i.why === "late" ? "not finished by 5:00 AM" : "the run failed");
+      return tail(i.why === "late" ? `not finished by ${ALERT_TEXT.reels}` : "the run failed");
     case "boards":
-      return tail(i.why === "late" ? "not stored by 4:15 AM" : "the Daily Workflow failed");
+      return tail(i.why === "late" ? `not stored by ${ALERT_TEXT.boards}` : "the Daily Workflow failed");
     case "mail_failed":
       return tail(i.mail && MAIL[i.mail] ? i.mail : "");
     case "mail_cap":

@@ -39,3 +39,8 @@ export function opensAt(tier: OpenTier, date: string, scope: OpenScope): number 
   return wall - etOffset(new Date(t)) * 60000;
 }
 export const isOpenTo = (tier: OpenTier, date: string, scope: OpenScope, nowMs: number): boolean => nowMs >= opensAt(tier, date, scope);
+
+/** OPS-ALERTS-1 (the operator's times, Ledger 12/19 9:42 AM): when the checks for his own alerts are due, Eastern. The database holds the same (public.ops_alert_at). */
+export type AlertTime = 'boards' | 'reels' | 'digest';
+export const ALERT_TIMES: Record<AlertTime, { hour: number; minute: number }> = { boards: { hour: 7, minute: 0 }, reels: { hour: 8, minute: 20 }, digest: { hour: 21, minute: 0 } };
+export const ALERT_TEXT: Record<AlertTime, string> = { boards: clockText(ALERT_TIMES.boards.hour, ALERT_TIMES.boards.minute), reels: clockText(ALERT_TIMES.reels.hour, ALERT_TIMES.reels.minute), digest: clockText(ALERT_TIMES.digest.hour, ALERT_TIMES.digest.minute) };

@@ -49,9 +49,9 @@ DO $$ DECLARE j jsonb; BEGIN   -- the 30 a day: 29 and the digest; trouble goes 
 END $$;
 DO $$ DECLARE d date := '2027-02-03'; z text := 'America/New_York'; BEGIN   -- the clock
   PERFORM wipe(); PERFORM set_config('t.boards', '2', true); PERFORM set_config('t.lanes', 'evening', true);
-  PERFORM public.ops_alerts_look((d + time '04:10') AT TIME ZONE z); ASSERT n('boards') = 0 AND n('reels') = 0, 'not yet';
-  PERFORM public.ops_alerts_look((d + time '04:16') AT TIME ZONE z); PERFORM public.ops_alerts_look((d + time '04:50') AT TIME ZONE z); ASSERT n('boards') = 1 AND n('reels') = 0, '4:15';
-  PERFORM public.ops_alerts_look((d + time '05:01') AT TIME ZONE z); ASSERT n('reels') = 1, '5:00'; PERFORM public.ops_alerts_look((d + time '20:59') AT TIME ZONE z); ASSERT (SELECT count(*) FROM public.ops_alert_queue WHERE key = 'digest:' || d) = 0, 'no digest yet';
+  PERFORM public.ops_alerts_look((d + time '06:59') AT TIME ZONE z); ASSERT n('boards') = 0 AND n('reels') = 0, 'not yet';
+  PERFORM public.ops_alerts_look((d + time '07:00') AT TIME ZONE z); PERFORM public.ops_alerts_look((d + time '08:10') AT TIME ZONE z); ASSERT n('boards') = 1 AND n('reels') = 0, '7:00';
+  PERFORM public.ops_alerts_look((d + time '08:20') AT TIME ZONE z); ASSERT n('reels') = 1, '8:20'; PERFORM public.ops_alerts_look((d + time '20:59') AT TIME ZONE z); ASSERT (SELECT count(*) FROM public.ops_alert_queue WHERE key = 'digest:' || d) = 0, 'no digest yet';
   PERFORM public.ops_alerts_look((d + time '21:00') AT TIME ZONE z); PERFORM public.ops_alerts_look((d + 1 + time '07:00') AT TIME ZONE z); ASSERT (SELECT count(*) FROM public.ops_alert_queue WHERE key = 'digest:' || d) = 1, 'the digest, once';
   INSERT INTO public.list_mail_sends SELECT d, 'L1', 'sent' FROM generate_series(1, 160); PERFORM public.ops_alerts_look((d + time '13:00') AT TIME ZONE z); ASSERT n('mail_cap') = 1, '80%';
 END $$;
@@ -74,6 +74,12 @@ DO $$ DECLARE j jsonb; i int; BEGIN   -- a failed send, the switches, the mail's
   DELETE FROM auth.users WHERE id = u(43); ASSERT n('member') = 0, 'an erased account leaves nothing';
   j := public.ops_alerts_test(u(1), 'member'); ASSERT j ->> 'to' = 'owner@example.com', 'test'; ASSERT NOT has_table_privilege('anon', 'public.ops_alert_queue', 'SELECT') AND NOT has_function_privilege('authenticated', 'public.ops_alerts_due()', 'EXECUTE') AND NOT has_function_privilege('anon', 'public.ops_alert_put(text,text,uuid,bigint,jsonb,interval)', 'EXECUTE'), 'closed';
   ASSERT jsonb_array_length(public.console_alerts(u(1)) -> 'rows') = 11, 'eleven switches';
+END $$;
+CREATE SCHEMA net; CREATE TABLE net.asked (url text); CREATE FUNCTION net.http_get(url text, timeout_milliseconds int) RETURNS bigint LANGUAGE sql AS $$ INSERT INTO net.asked VALUES (url); SELECT 1::bigint $$;
+DO $$ BEGIN   -- the scheduled check
+  PERFORM wipe(); UPDATE public.ops_alert_kinds SET is_on = kind = 'member'; PERFORM public.ops_alerts_cron(); ASSERT (SELECT count(*) FROM net.asked) = 0, 'nothing waits: nobody is asked';
+  PERFORM join_up(45); PERFORM public.ops_alerts_cron(); ASSERT (SELECT count(*) FROM net.asked) = 1, 'something waits: the sender is woken';
+  PERFORM public.console_alert_set(u(1), 'clock', false); PERFORM public.ops_alerts_cron(); ASSERT (SELECT count(*) FROM net.asked) = 1 AND NOT (public.console_alerts(u(1)) ->> 'by_clock')::boolean, 'off: it does nothing'; PERFORM public.console_alert_set(u(1), 'clock', true); UPDATE public.ops_alert_kinds SET is_on = true;
 END $$;
 DO $$ BEGIN   -- a broken queue never stops a sign-up
   ALTER TABLE public.ops_alert_queue RENAME TO gone; PERFORM join_up(50); ASSERT EXISTS (SELECT 1 FROM auth.users WHERE id = u(50)), 'the account stands'; ALTER TABLE public.gone RENAME TO ops_alert_queue;

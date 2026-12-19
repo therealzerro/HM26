@@ -53,7 +53,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
   // LAUNCH-1 7b: off and empty, as the migration leaves it. The same rules as console-pro and the database.
   let where: WherePlayRow = { url: null, words: WHERE_PLAY_COPY.wordsDefault, on: false, paid: false, changed_at: null, changed_by: null };
   const switchesOn = new Set<string>();   // OPS-15 C
-  const alertsOff = new Set<string>(), alertRows = () => ({ rows: ALERT_KINDS.map((kind, i) => ({ kind, on: !alertsOff.has(kind), last: i < 2 ? new Date(now).toISOString() : null })), today: 4, looked_at: new Date(now).toISOString() });   // OPS-ALERTS-1
+  const alertsOff = new Set<string>(), alertRows = () => ({ rows: ALERT_KINDS.map((kind, i) => ({ kind, on: !alertsOff.has(kind), last: i < 2 ? new Date(now).toISOString() : null })), today: 4, by_clock: !alertsOff.has('clock') });   // OPS-ALERTS-1
   const TYPO = 'sample.typo@gmial.com';   // invented: the one mistyped address, so the screen can point at it
   // CONSOLE-REELS-1: invented reels; the caption words are placeholders and there is no film.
   const heavy = typeof location !== 'undefined' && new URLSearchParams(location.search).has('heavy');   // ?heavy: results & record past the split line

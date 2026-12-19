@@ -130,7 +130,8 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ### OPS-ALERTS-1: emails to the operator about members and trouble (Ledger 12/19 9:10 AM): BUILT 2026-12-19 on `ops-alerts-1`, not live
 - `supabase/migrations/2026_12_19_ops_alerts.sql` (four closed tables, seven triggers that never raise), words in `lib/opsAlerts.ts`, sent by `list-mail` (`alert_link`, `alert_test`), woken by `wakeAlerts` in `_shared/mailWake.ts`, card in console Settings, Switches.
-- **No timer (OPS-01):** visitors' page calls, a failed reel run and each console workflow step ask `ops_alerts_due()`. On a quiet night the 9:00 PM digest comes with the next page call, until 8:00 the next morning.
+- Events (joins, Pro, gifts, a failed run or send) need no clock: visitors' page calls, a failed reel run and each console workflow step ask `ops_alerts_due()`.
+- **THE ONE EXCEPTION TO OPS-01, for alerts only (Ledger 12/19 9:42 AM relays the operator's word of 9:34 AM; his own yes in the session is asked at the gate):** the pg_cron job `ops-alerts`, every ten minutes. Boards by 7:00 AM, reels by 8:20 AM, digest 9:00 PM (`ALERT_TIMES` in the one clock file). It only reads, queues an alert and wakes the sender; its switch is in the console. No other scheduled job may be added.
 - A new paying Pro = one new row in `pro_entitlements` with source facebook, pass, iap or crypto; a roster upload only updates it. Someone paying on Facebook who never signed in is only in the digest ("new on the roster, not signed in yet").
 - The 200 a day of member mail is not touched: alerts have their own 30, kept in their own table. Trouble goes past the 30, at most 20 a day.
 - Checks: `sh scripts/ops_alerts/check.sh` (throwaway Postgres), `__tests__/opsAlerts.test.ts`, `scripts/ops-alerts-shots.ts`.

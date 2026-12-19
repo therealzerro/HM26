@@ -13,8 +13,8 @@ export async function wakeMail(url: string, key: string): Promise<boolean> {
     return (await post('/functions/v1/list-mail', { action: 'teaser_link', ticket })).status === 202;
   } catch { return false; }
 }
-/** OPS-ALERTS-1: is there an email for the operator? The database looks (at most every five minutes) and hands out one ticket at a time. NOT A TIMER (OPS-01): it runs only at
- * the end of a visitor's page call, a run or a console step. Never slows or fails the answer it follows; before its migration is applied it finds nothing. */
+/** OPS-ALERTS-1: is there an email for the operator? The database looks (at most every five minutes) and hands out one ticket at a time. It runs at the end of a
+ * visitor's page call, a run or a console step, and when the one scheduled check finds something waiting (ops_alerts_cron). Never slows or fails the answer it follows; before its migration is applied it finds nothing. */
 export async function wakeAlerts(url: string, key: string): Promise<boolean> {
   const headers = { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' };
   const post = (path: string, body: unknown) => fetch(url + path, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(10_000) });

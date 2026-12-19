@@ -2,7 +2,9 @@
 -- Then the functions list-mail, site-board, reel-gate and console-pro, then the console. Until this is applied those functions find nothing and send nothing.
 --   ops_alert_kinds   one switch a kind, all on.            ops_alert_queue   one row an event; its key makes a repeat impossible. Ids only: no address, no name.
 --   ops_alert_mails   one row an email (the 30 a day).      ops_alert_clock   when the checks last ran, and who is sending.
--- NO TIMER (OPS-01): nothing in the database starts anything. A visitor's page call, or the end of a run, asks ops_alerts_due(); the time checks run there.
+-- Event alerts need no clock: a visitor's page call, or the end of a run, asks ops_alerts_due().
+-- ONE SCHEDULED CHECK, the only exception to OPS-01 (no scheduled jobs), for alerts alone: the job ops-alerts, every ten minutes (pg_cron, free). It reads, writes the alert queue and wakes the sender.
+--   It never runs the engine, a slate, a reel run or any send to members. Its own switch is in the console's Alerts card (by_clock); off, the job does nothing.
 -- An event is written by a trigger inside its own transaction, and a failure here is swallowed: an alert never stands between a person and their account.
 
 CREATE TABLE IF NOT EXISTS public.ops_alert_kinds (
@@ -18,7 +20,7 @@ CREATE TABLE IF NOT EXISTS public.ops_alert_queue (
   detail jsonb NOT NULL DEFAULT '{}'::jsonb, at timestamptz NOT NULL DEFAULT now(), ready_at timestamptz NOT NULL DEFAULT now(), tries int NOT NULL DEFAULT 0,
   state text NOT NULL DEFAULT 'waiting' CHECK (state IN ('waiting', 'mailed', 'digest', 'off', 'failed')), mail_id bigint REFERENCES public.ops_alert_mails (id));
 CREATE INDEX IF NOT EXISTS ops_alert_queue_waiting ON public.ops_alert_queue (kind, at) WHERE state = 'waiting';
-CREATE TABLE IF NOT EXISTS public.ops_alert_clock (one boolean PRIMARY KEY DEFAULT true CHECK (one), looked_at timestamptz NOT NULL DEFAULT '-infinity', ticket uuid, busy_until timestamptz NOT NULL DEFAULT '-infinity');
+CREATE TABLE IF NOT EXISTS public.ops_alert_clock (one boolean PRIMARY KEY DEFAULT true CHECK (one), looked_at timestamptz NOT NULL DEFAULT '-infinity', ticket uuid, busy_until timestamptz NOT NULL DEFAULT '-infinity', by_clock boolean NOT NULL DEFAULT true);
 INSERT INTO public.ops_alert_clock DEFAULT VALUES ON CONFLICT DO NOTHING;
 ALTER TABLE public.ops_alert_kinds ENABLE ROW LEVEL SECURITY; ALTER TABLE public.ops_alert_mails ENABLE ROW LEVEL SECURITY;   -- no policy: no browser role reads or writes any of them
 ALTER TABLE public.ops_alert_queue ENABLE ROW LEVEL SECURITY; ALTER TABLE public.ops_alert_clock ENABLE ROW LEVEL SECURITY;
@@ -92,15 +94,20 @@ DROP TRIGGER IF EXISTS ops_alert_reels ON public.reel_runs;       CREATE TRIGGER
 DROP TRIGGER IF EXISTS ops_alert_workflow ON public.workflow_runs; CREATE TRIGGER ops_alert_workflow AFTER UPDATE ON public.workflow_runs FOR EACH ROW EXECUTE FUNCTION public.ops_alert_on_run();
 DROP TRIGGER IF EXISTS ops_alert_teaser ON public.list_mail_teasers; CREATE TRIGGER ops_alert_teaser AFTER UPDATE ON public.list_mail_teasers FOR EACH ROW EXECUTE FUNCTION public.ops_alert_on_teaser();
 
+-- The operator's times (Ledger 12/19 9:42 AM), the same as ALERT_TIMES in constants/openTimes.ts; __tests__/opsAlerts.test.ts holds the two equal.
+CREATE OR REPLACE FUNCTION public.ops_alert_at(p_what text) RETURNS time LANGUAGE sql IMMUTABLE SET search_path = '' AS $f$
+  SELECT CASE p_what WHEN 'boards' THEN time '07:00' WHEN 'reels' THEN time '08:20' WHEN 'digest' THEN time '21:00' END;
+$f$;
+
 -- The checks that need a clock. p_now is only ever passed by the local checks.
 CREATE OR REPLACE FUNCTION public.ops_alerts_look(p_now timestamptz DEFAULT now()) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $f$
 DECLARE v_local timestamp := p_now AT TIME ZONE 'America/New_York'; d date := v_local::date; t time := v_local::time; r record; v_n int; v_lanes text[]; v_was text := current_setting('request.jwt.claims', true);
   v_from timestamptz := (SELECT min(k.since) FROM public.ops_alert_kinds k);
 BEGIN
-  IF t BETWEEN '04:15' AND '12:00' AND (d + time '04:15') AT TIME ZONE 'America/New_York' > v_from AND public.boards_stored(d) < 3 THEN
+  IF t BETWEEN public.ops_alert_at('boards') AND '12:00' AND (d + public.ops_alert_at('boards')) AT TIME ZONE 'America/New_York' > v_from AND public.boards_stored(d) < 3 THEN
     PERFORM public.ops_alert_put('boards', 'boards:' || d, NULL, NULL, jsonb_build_object('why', 'late', 'day', d, 'stored', public.boards_stored(d)));
   END IF;
-  IF t BETWEEN '05:00' AND '12:00' AND (d + time '05:00') AT TIME ZONE 'America/New_York' > v_from AND NOT EXISTS (SELECT 1 FROM public.reel_runs x WHERE x.day_et = d AND x.ended_at IS NOT NULL AND x.ok IS NOT TRUE) THEN
+  IF t BETWEEN public.ops_alert_at('reels') AND '12:00' AND (d + public.ops_alert_at('reels')) AT TIME ZONE 'America/New_York' > v_from AND NOT EXISTS (SELECT 1 FROM public.reel_runs x WHERE x.day_et = d AND x.ended_at IS NOT NULL AND x.ok IS NOT TRUE) THEN
     v_lanes := public.reel_lanes_missing(d);
     IF cardinality(v_lanes) > 0 THEN PERFORM public.ops_alert_put('reels', 'reels_late:' || d, NULL, NULL, jsonb_build_object('why', 'late', 'day', d, 'missing', to_jsonb(v_lanes),
       'pressed', EXISTS (SELECT 1 FROM public.reel_runs x WHERE x.day_et = d))); END IF;
@@ -125,9 +132,9 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN NULL;
   END;
   PERFORM set_config('request.jwt.claims', coalesce(v_was, ''), true);
-  -- 9:00 PM, or, when nobody opened a page later that evening, the next morning until 8:00.
-  IF t >= '21:00' THEN PERFORM public.ops_alert_put('digest', 'digest:' || d, NULL, NULL, jsonb_build_object('day', d));
-  ELSIF t < '08:00' AND (d - 1 + time '21:00') AT TIME ZONE 'America/New_York' > v_from THEN PERFORM public.ops_alert_put('digest', 'digest:' || (d - 1), NULL, NULL, jsonb_build_object('day', d - 1)); END IF;
+  -- At its time, or at the next check after it, the next morning until 8:00 at the latest.
+  IF t >= public.ops_alert_at('digest') THEN PERFORM public.ops_alert_put('digest', 'digest:' || d, NULL, NULL, jsonb_build_object('day', d));
+  ELSIF t < '08:00' AND (d - 1 + public.ops_alert_at('digest')) AT TIME ZONE 'America/New_York' > v_from THEN PERFORM public.ops_alert_put('digest', 'digest:' || (d - 1), NULL, NULL, jsonb_build_object('day', d - 1)); END IF;
 END $f$;
 
 -- Asked at the end of a page call. The checks run at most every five minutes. A ticket means: there is something to send, and nobody is sending.
@@ -140,6 +147,15 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.ops_alert_queue q WHERE q.state = 'waiting') THEN RETURN NULL; END IF;
   UPDATE public.ops_alert_clock SET ticket = gen_random_uuid(), busy_until = now() + interval '4 minutes' RETURNING ticket INTO c.ticket;
   RETURN c.ticket;
+END $f$;
+
+-- The scheduled check. Most runs end here, with nothing sent anywhere; only when something waits does it knock on site-board, which needs no key and answers nothing.
+CREATE OR REPLACE FUNCTION public.ops_alerts_cron() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $f$
+BEGIN
+  IF NOT (SELECT c.by_clock FROM public.ops_alert_clock c) THEN RETURN; END IF;
+  PERFORM public.ops_alerts_look();
+  IF EXISTS (SELECT 1 FROM public.ops_alert_queue q WHERE q.state = 'waiting') THEN
+    PERFORM net.http_get(url := 'https://tgagarhwqbdcwoqhpapi.supabase.co/functions/v1/site-board?wake=1', timeout_milliseconds := 10000); END IF;
 END $f$;
 
 -- The next email, its rows already marked, or how long to wait, or stop. Addresses are read here, at the moment of sending, and go into the email's body only.
@@ -235,12 +251,13 @@ CREATE OR REPLACE FUNCTION public.console_alerts(p_operator uuid) RETURNS jsonb 
 BEGIN
   PERFORM public.console_require_operator(p_operator);
   RETURN jsonb_build_object('rows', (SELECT jsonb_agg(jsonb_build_object('kind', k.kind, 'on', k.is_on, 'last', (SELECT max(m.at) FROM public.ops_alert_mails m WHERE m.kind = k.kind AND m.state = 'sent' AND NOT m.test)) ORDER BY k.nth) FROM public.ops_alert_kinds k),
-    'today', (SELECT count(*) FROM public.ops_alert_mails m WHERE m.day_et = (now() AT TIME ZONE 'America/New_York')::date AND m.state <> 'failed'), 'looked_at', (SELECT nullif(c.looked_at, '-infinity') FROM public.ops_alert_clock c));
+    'today', (SELECT count(*) FROM public.ops_alert_mails m WHERE m.day_et = (now() AT TIME ZONE 'America/New_York')::date AND m.state <> 'failed'), 'by_clock', (SELECT c.by_clock FROM public.ops_alert_clock c));
 END $f$;
 CREATE OR REPLACE FUNCTION public.console_alert_set(p_operator uuid, p_kind text, p_on boolean) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $f$
 BEGIN
   PERFORM public.console_require_operator(p_operator);
-  UPDATE public.ops_alert_kinds SET is_on = p_on, changed_at = now() WHERE kind = p_kind AND p_on IS NOT NULL; IF NOT FOUND THEN RAISE EXCEPTION 'No such alert.'; END IF;
+  IF p_kind = 'clock' THEN UPDATE public.ops_alert_clock SET by_clock = p_on WHERE p_on IS NOT NULL;
+  ELSE UPDATE public.ops_alert_kinds SET is_on = p_on, changed_at = now() WHERE kind = p_kind AND p_on IS NOT NULL; END IF; IF NOT FOUND THEN RAISE EXCEPTION 'No such alert.'; END IF;
   INSERT INTO public.operator_log (operator_id, action, target, reason, meta) VALUES (p_operator, 'alert_changed', p_kind, CASE WHEN p_on THEN 'on' ELSE 'off' END, jsonb_build_object('on', p_on));
   RETURN public.console_alerts(p_operator);
 END $f$;
@@ -248,5 +265,6 @@ END $f$;
 DO $g$ DECLARE f regprocedure; BEGIN
   FOR f IN SELECT p.oid::regprocedure FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND (p.proname LIKE 'ops\_%' OR p.proname IN ('console_alerts', 'console_alert_set')) LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', f); EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', f); END LOOP; END $g$;
+DO $c$ BEGIN IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron') THEN PERFORM cron.schedule('ops-alerts', '*/10 * * * *', 'SELECT public.ops_alerts_cron()'); END IF; END $c$;   -- the same name again replaces it
 NOTIFY pgrst, 'reload schema';
--- ROLLBACK: DROP TRIGGER the seven ops_alert_* above; DROP FUNCTION every ops_* function, console_alerts and console_alert_set; DROP TABLE ops_alert_queue, ops_alert_mails, ops_alert_kinds, ops_alert_clock. No other object was changed.
+-- ROLLBACK: SELECT cron.unschedule('ops-alerts'); DROP TRIGGER the seven ops_alert_* above; DROP FUNCTION every ops_* function, console_alerts and console_alert_set; DROP TABLE ops_alert_queue, ops_alert_mails, ops_alert_kinds, ops_alert_clock. No other object was changed.

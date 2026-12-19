@@ -345,7 +345,7 @@ async function reelsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
     };
     fill(); extras();
     const run = h('section', null); void reelRunCard(api, run, grew);
-    host.replaceChildren(run, h('section', null, h('h2', null, R.title), h('p', { class: 'fine' }, R.help), phone() && h('p', { class: 'fine' }, R.saveHelp), h('form', { class: 'find' }, pick.el), total, pdf), ...(groups ? [groups.box] : []), briefs, list, h('p', { class: 'fine' }, R.parked));
+    host.replaceChildren(run, h('section', null, h('h2', null, R.title), h('p', { class: 'fine' }, R.help), phone() && h('p', { class: 'fine' }, R.saveHelp), h('form', { class: 'find' }, pick.el), total, pdf), ...(groups ? [groups.box] : []), briefs, list);
     offer();
   };
   await draw(null);
@@ -1165,10 +1165,11 @@ async function switchesTab(api: ConsoleApi, host: HTMLElement, onClosed: () => v
 async function alertsCard(api: ConsoleApi): Promise<HTMLElement | string> {
   const W = C.alerts, box = h('article', { class: 'switch on alerts' });
   const draw = (a: Alerts | null, said = '') => box.replaceChildren(...(!a ? [h('h3', null, W.title), h('p', { class: 'empty' }, W.none)] : [
-    h('h3', null, W.title), h('p', null, W.does), h('p', { class: 'fine' }, W.today.replace('{n}', String(a.today)) + ' ' + W.clock), h('p', { class: 'said', role: 'status' }, said),
-    ...a.rows.map(r => {
+    h('h3', null, W.title), h('p', null, W.does), h('p', { class: 'fine' }, W.today.replace('{n}', String(a.today))), h('p', { class: 'said', role: 'status' }, said),
+    ...[{ kind: 'clock', on: a.by_clock, last: null }, ...a.rows].map(r => {
       const act = async (b: HTMLButtonElement, run: () => Promise<[Alerts | null, string]>) => { b.disabled = true; try { const [next, s] = await run(); draw(next, s); } catch (e) { draw(a, e instanceof Refused ? e.message : W.again); } };
       const turn = button(r.on ? W.off : W.on, () => void act(turn, async () => [await api.alertSet(r.kind, !r.on), ''])), test = button(W.test, () => { test.textContent = W.sending; void act(test, async () => { const t = await api.alertTest(r.kind); return [a, (W.kind[r.kind] ?? r.kind) + ': ' + (t.sent ? W.sent : t.why)]; }); });
+      if (r.kind === 'clock') return h('div', { class: 'alert-row' }, h('p', null, h('b', null, C.switches.state[r.on ? 'on' : 'off']), ' ' + W.byClock), h('p', { class: 'fine' }, W.clock), h('div', { class: 'row' }, turn));
       return h('div', { class: 'alert-row' }, h('p', null, h('b', null, C.switches.state[r.on ? 'on' : 'off']), ' ' + (W.kind[r.kind] ?? r.kind) + ' ', h('span', { class: 'fine' }, r.last ? W.last.replace('{at}', stamp(r.last)) : W.never)), h('div', { class: 'row' }, turn, test));
     })]));
   try { draw(await api.alerts()); } catch { return ''; }

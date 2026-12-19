@@ -89,6 +89,9 @@ Deno.serve(async (req: Request) => {
     afterAnswer(wakeAlerts(SUPABASE_URL, SERVICE_KEY));   // OPS-ALERTS-1: a member has just signed in
     return json(200, { mark: await mintMarker(MEMBER_SECRET, Date.now()), days: MARKER_DAYS });
   }
+  if (new URL(req.url).searchParams.get('wake') === '1') {   // OPS-ALERTS-1: the scheduled check knocks here. It opens nothing and says nothing: the database decides whether an alert waits, one sender at a time
+    afterAnswer(wakeAlerts(SUPABASE_URL, SERVICE_KEY)); return new Response(null, { status: 204, headers });
+  }
   const best = new URL(req.url).searchParams.get('best');
   if (best !== null) {
     headers['Access-Control-Allow-Origin'] = '*';

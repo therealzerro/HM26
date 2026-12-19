@@ -1,4 +1,5 @@
 /** OPS-13 — every word the console shows. Operator surface: the app's member voice rules do not apply here. NOT RULED word for word. */
+import { ALERT_TEXT } from '../supabase/functions/_shared/openTimes';
 import { L1_LINE } from '../supabase/functions/_shared/switches';
 
 export const COPY = {
@@ -160,10 +161,10 @@ export const COPY = {
   },
   alerts: {   // OPS-ALERTS-1
     title: 'Alerts to you', does: 'Emails to your own sign-in address. Nothing here reaches a member. A subject never holds an address or a name.',
-    today: '{n} of 30 sent today. Trouble is sent even past 30.', clock: 'They go when somebody opens a page, or when a run ends: nothing is on a timer, so on a quiet night the summary can come late.',
+    today: '{n} of 30 sent today. Trouble is sent even past 30.', clock: 'A check every ten minutes: boards, reels, openings and the evening summary. It only reads, and emails you.', byClock: 'The scheduled check',
     on: 'Turn on', off: 'Turn off', test: 'Send me a test', sending: 'Sending...', sent: 'Sent to your address. Made-up rows.', none: 'Not set up yet: its migration is not applied.', last: 'last {at}', never: 'none sent yet', again: 'That did not work. Try again.',
-    kind: { member: 'New member', lead: 'New list sign-up', pro: 'New paying Pro', pro_end: 'Pro ended', gift: 'Gift claimed', reels: 'Reels failed, or not done by 5:00 AM', boards: 'Boards not stored by 4:15 AM, or the Daily Workflow failed',
-      mail_failed: 'L1 or P1 was not sent', mail_cap: 'Email at 160 of 200', opening: 'A board opened late or early', digest: 'Evening summary, 9:00 PM' } as Record<string, string>,
+    kind: { member: 'New member', lead: 'New list sign-up', pro: 'New paying Pro', pro_end: 'Pro ended', gift: 'Gift claimed', reels: `Reels failed, or not done by ${ALERT_TEXT.reels}`, boards: `Boards not stored by ${ALERT_TEXT.boards}, or the Daily Workflow failed`,
+      mail_failed: 'L1 or P1 was not sent', mail_cap: 'Email at 160 of 200', opening: 'A board opened late or early', digest: `Evening summary, ${ALERT_TEXT.digest}` } as Record<string, string>,
   },
   proWeek: {
     title: 'Pro week offer', does: 'Every account that signs in while it is open, with no Pro now, gets 7 days of Pro from that sign-in. Once per account. Facebook Pro, roster, operator and test accounts are not touched.',
@@ -338,7 +339,6 @@ export const COPY = {
   reels: {
     title: 'Reels', off: 'Reels are not here yet: their database step is not applied.', day: 'Day made', none: 'No reel was made on this day.',
     help: 'Nothing here posts anything. Copy the caption, post in Facebook, then mark it.', count: '{posted} of {n} marked posted.', pdf: "The day's captions (PDF)",
-    parked: 'Parked: midday_free_carrier_cta_master_20260909.mp4 and evening_free_carrier_cta_master_20260909.mp4 say "ranked" aloud. They get new audio the next time they are remade.',
     list: 'Reels, in the order they are posted', proRoom: 'Pro',
     // REEL-LABELS-1 (the operator, 12/19 4:30 AM): the card's title tells Free from Pro. Each public cut has a title of its own.
     kind: { allday_free: 'All-Day Free', allday_pro: 'All-Day Pro', midday_free: 'Midday Free', midday_pro: 'Midday Pro', verify: 'Verified', record_public: 'Track Record', evening_free: 'Evening Free', evening_pro: 'Evening Pro', allday_public: 'All-Day Public', verify_public: 'Verified Public', verify_midday: 'Midday verify', brief_pro: 'Pro brief', brief_free: 'Member brief' } as Record<string, string>,

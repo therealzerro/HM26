@@ -2,6 +2,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { ALERT_KINDS, alertBody, composeAlert, sampleAlert, type AlertItem } from '../lib/opsAlerts';
+import { ALERT_TIMES } from '../constants/openTimes';
 import { COPY as C } from '../console/copy';
 
 const read = (f: string) => readFileSync(join(__dirname, '..', f), 'utf8');
@@ -42,8 +43,13 @@ describe('OPS-ALERTS-1, the send', () => {
   const list = read('supabase/functions/list-mail/index.ts'), part = list.slice(list.indexOf('async function sendAlerts'), list.indexOf('interface Teaser {')), test = list.slice(list.indexOf("if (body?.action === 'alert_test')"), list.indexOf('// ── GIFT-PRO-1 ──'));
   it('no address, subject or answer of the database is logged', () => { for (const l of (part + test).match(/console\.\w+\([^\n]*/g) ?? []) expect(l).not.toMatch(/\.to\b|subject|items|digest|email/); expect((part + test).match(/console\.log/g)).toHaveLength(2); });
   it('the test needs the console session, and no address is read from the call', () => { expect(test).toContain('if (!operator) return json(401'); expect(test).not.toMatch(/body\.(email|to|address)/); });
-  it('nothing is on a timer, and the console address is not written down', () => {
-    expect(read('supabase/migrations/2026_12_19_ops_alerts.sql')).not.toMatch(/cron\.|net\.http/); for (const f of ['lib/opsAlerts.ts', 'supabase/functions/list-mail/index.ts', 'supabase/functions/_shared/mailWake.ts']) expect(read(f)).not.toMatch(/pages\.dev/);
+  it('one scheduled job, for alerts alone, at the times of the one clock file', () => {
+    const sql = read('supabase/migrations/2026_12_19_ops_alerts.sql'); expect(sql.match(/cron\.schedule\(/g)).toHaveLength(1); expect(sql).toContain("cron.schedule('ops-alerts', '*/10 * * * *', 'SELECT public.ops_alerts_cron()')");
+    const job = /FUNCTION public\.ops_alerts_cron[\s\S]*?END \$f\$;/.exec(sql)![0]; expect(job.match(/net\.http_\w+/g)).toEqual(['net.http_get']); expect(job).toContain('/functions/v1/site-board?wake=1'); expect(sql).not.toMatch(/compute-slate|reel-run|rebuild-/);
+    for (const [k, t] of Object.entries(ALERT_TIMES)) expect(sql).toContain(`WHEN '${k}' THEN time '${String(t.hour).padStart(2, '0')}:${String(t.minute).padStart(2, '0')}'`); expect(read('constants/openTimes.ts')).toBe(read('supabase/functions/_shared/openTimes.ts'));
+  });
+  it('the console address is not written down', () => {
+    for (const f of ['lib/opsAlerts.ts', 'supabase/functions/list-mail/index.ts', 'supabase/functions/_shared/mailWake.ts']) expect(read(f)).not.toMatch(/pages\.dev/);
   });
   it('every page call, run end and workflow step asks', () => { for (const f of ['site-board', 'reel-gate', 'console-pro']) expect(read(`supabase/functions/${f}/index.ts`)).toMatch(/afterAnswer\(wakeAlerts\(/); });
   it('the database and the words know the same kinds', () => { const sql = read('supabase/migrations/2026_12_19_ops_alerts.sql'); for (const k of ALERT_KINDS) expect(sql).toMatch(new RegExp(`\\('${k}', \\d+, (true|false)\\)`)); });

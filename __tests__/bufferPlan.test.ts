@@ -10,7 +10,7 @@ import { POST_KINDS, placesOf } from '@/lib/social/postLink';
 const FREE = 'https://www.facebook.com/groups/0000000000000000';
 const cfg = { freeGroupUrl: FREE, proUrl: SOCIAL_PRO_URL, proPrice: PRO_PRICE_DISPLAY };
 const DAY = '2026-12-13';
-const publicCaption = (body: string) => `Free board every morning: ${FREE}\n\n${body}\n\n${HASHTAGS}`;
+const publicCaption = (body: string) => `Free board: ${FREE}\n\n${body}\n\n${HASHTAGS}`;
 const rows = [
   { kind: 'allday_free', reel_date: DAY, caption: "Today's All-Day board is live 🔆 Six signals, every session, coast to coast.", video_path: 'allday_free/20261213/allday_free_20261213.mp4' },
   { kind: 'allday_public', reel_date: DAY, caption: publicCaption("Today's six signals, posted before the draw and checked after it."), video_path: 'allday_public/20261213/allday_public_20261213.mp4' },
@@ -48,11 +48,11 @@ describe('YouTube titles (E2)', () => {
 describe('YouTube description', () => {
   it('is the public body + the free link + #Shorts + the two tags, and passes tier 1', () => {
     const t = buildBufferTexts(rows[1], cfg, DAY, false);
-    expect(t.ytDescription).toBe(`Today's six signals, posted before the draw and checked after it.\n\nFree board every morning: ${FREE}\n\n#Shorts ${HASHTAGS}`);
+    expect(t.ytDescription).toBe(`Today's six signals, posted before the draw and checked after it.\n\nFree board: ${FREE}\n\n#Shorts ${HASHTAGS}`);
     expect(t.lint.ytDescription).toEqual({ ok: true, problems: [] });
   });
   it('blocks a price, Pro, a second link, a session word and a pick-formatted number', () => {
-    const base = `Body.\n\nFree board every morning: ${FREE}`;
+    const base = `Body.\n\nFree board: ${FREE}`;
     expect(lintYoutubeDescription(`${base}\n${PRO_PRICE_DISPLAY}`, FREE).ok).toBe(false);
     expect(lintYoutubeDescription(`${base}\nPro reads first`, FREE).problems).toContain('description mentions Pro');
     expect(lintYoutubeDescription(`${base}\n${SOCIAL_PRO_URL}`, FREE).problems).toContain('description carries a link that is not the free group link');
@@ -80,9 +80,9 @@ describe('Instagram caption', () => {
 describe('Facebook caption and first comment', () => {
   it('puts the free link on line 1 and the tags last; the free first comment carries the free link', () => {
     const t = buildBufferTexts(rows[0], cfg, DAY, false);   // the switch-off texts (PW8 turned it on; the on texts: facebookDoor.test.ts)
-    expect(t.fbCaption.split('\n')[0]).toBe(`Free board every morning: ${FREE}`);
+    expect(t.fbCaption.split('\n')[0]).toBe(`Free board: ${FREE}`);
     expect(t.fbCaption.split('\n\n').slice(-2)[0].endsWith(HASHTAGS)).toBe(true);   // then the day's comment prompt (FB-PLAN-1)
-    expect(t.firstComment).toBe(`Free board every morning 👇 ${FREE}`);
+    expect(t.firstComment).toBe(`Free board 👇 ${FREE}`);
     expect(t.ytTitle).toBeNull();
     expect(t.ok).toBe(true);
   });
@@ -94,7 +94,7 @@ describe('Facebook caption and first comment', () => {
   it('does not double a link line or tag line the stored caption already has', () => {
     expect(captionBody(rows[1].caption)).toBe("Today's six signals, posted before the draw and checked after it.");
     const t = buildBufferTexts(rows[1], cfg, DAY, false);   // the switch-off texts
-    expect(t.fbCaption.match(/Free board every morning:/g)).toHaveLength(1);
+    expect(t.fbCaption.match(/Free board:/g)).toHaveLength(1);
     expect(t.fbCaption.match(/#DataAnalysis/g)).toHaveLength(1);
   });
   it('names the export file in lowercase', () => {
@@ -112,19 +112,19 @@ describe('eligibility (Section C)', () => {
     for (const kind of YOUTUBE_KINDS) expect(bufferEligibility(kind, DAY, at(DAY, 9)).yt).toBe(true);
   });
   it('holds a Pro cut off Page/IG until its release time', () => {
-    expect(bufferEligibility('midday_pro', DAY, at(DAY, 16, 29))).toMatchObject({ fb: false, ig: false, yt: false });
-    expect(bufferEligibility('midday_pro', DAY, at(DAY, 16, 30))).toMatchObject({ fb: true, ig: true, yt: false });
+    expect(bufferEligibility('midday_pro', DAY, at(DAY, 16, 59))).toMatchObject({ fb: false, ig: false, yt: false });
+    expect(bufferEligibility('midday_pro', DAY, at(DAY, 17, 0))).toMatchObject({ fb: true, ig: true, yt: false });
     expect(bufferEligibility('allday_pro', DAY, at(DAY, 23, 59)).fb).toBe(false);
-    expect(bufferEligibility('evening_pro', DAY, at('2026-12-14', 8, 29)).fb).toBe(false);
-    expect(bufferEligibility('evening_pro', DAY, at('2026-12-14', 8, 30)).fb).toBe(true);
-    expect(bufferEligibility('allday_pro', DAY, at(DAY, 10)).releasesAt).toBe('12-14 8:30 AM ET');
+    expect(bufferEligibility('evening_pro', DAY, at('2026-12-14', 9, 29)).fb).toBe(false);
+    expect(bufferEligibility('evening_pro', DAY, at('2026-12-14', 9, 30)).fb).toBe(true);
+    expect(bufferEligibility('allday_pro', DAY, at(DAY, 10)).releasesAt).toBe('12-14 9:30 AM ET');
   });
-  it('marks verify kinds and boards as same-day only, and holds the same-day verify until 4:30 PM', () => {
+  it('marks verify kinds and boards as same-day only, and holds the same-day verify until Midday opens to Free', () => {
     expect(bufferEligibility('verify', '2026-12-12', at(DAY, 9))).toMatchObject({ fb: true, ig: true, yt: false, sameDayOnly: true });
     expect(bufferEligibility('verify_public', '2026-12-12', at(DAY, 9)).sameDayOnly).toBe(true);
     expect(bufferEligibility('allday_free', DAY, at(DAY, 9)).sameDayOnly).toBe(true);
     expect(bufferEligibility('verify_midday', DAY, at(DAY, 15)).fb).toBe(false);
-    expect(bufferEligibility('verify_midday', DAY, at(DAY, 16, 30)).fb).toBe(true);
+    expect(bufferEligibility('verify_midday', DAY, at(DAY, 17, 0)).fb).toBe(true);
   });
 });
 

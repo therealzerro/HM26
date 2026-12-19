@@ -9,6 +9,7 @@
  *
  * No RN imports — read by the app and by node scripts.
  */
+import { FREE_MINUTES, FREE_TIME } from '../../constants/openTimes';
 import { lintCaption, type LintViolation } from './brandLint';
 import { PRO_PRICE_DISPLAY, SOCIAL_PRO_URL } from '../../constants/proOffer';
 import { FB_SITE_LINK_LIVE, JOIN_HOST } from '../../constants/searchSite';
@@ -33,7 +34,7 @@ export const BUFFER_QUEUE_LINE =
   `Buffer queue: up to ${BUFFER_FACTS.queuePerChannel} per channel. YouTube: ${BUFFER_FACTS.dailyCap.yt} per rolling 24h (free plan).`;
 
 export const HASHTAGS = '#DataAnalysis #PatternAnalysis';
-export const IG_LINK_LINE = 'Free board every morning — link in bio.';
+export const IG_LINK_LINE = 'Free board: link in bio.';
 
 export type Channel = 'fb' | 'ig' | 'yt';
 
@@ -45,10 +46,10 @@ const VERIFY_KINDS = new Set(['verify', 'verify_midday']);
 export const YOUTUBE_KINDS = new Set(['allday_public', 'verify_public', 'record_public']);
 
 const m = (h: number, min = 0) => h * 60 + min;
-/** "Pro after the draw" (R1): Midday board releases 4:30 PM ET the same day. */
-export const MIDDAY_RELEASE_MIN = m(16, 30);
-/** All-Day + Evening Pro boards: 8:30 AM ET the next day (confirmed by Ledger 12/12; a timer option comes later). */
-export const NEXT_MORNING_RELEASE_MIN = m(8, 30);
+/** "Pro after the draw" (R1): when the Midday board opens to Free, the same day (constants/openTimes.ts, OPEN-TIMES-1). */
+export const MIDDAY_RELEASE_MIN = FREE_MINUTES.midday;
+/** All-Day + Evening Pro boards: the next day, when the Evening board opens to Free (the same file). */
+export const NEXT_MORNING_RELEASE_MIN = FREE_MINUTES.evening;
 
 const nextDay = (day: string) => new Date(new Date(day + 'T00:00:00Z').getTime() + 86400000).toISOString().slice(0, 10);
 const clock = (min: number) => {
@@ -242,7 +243,7 @@ export function buildBufferTexts(r: BufferReel, cfg: BufferCfg, postDay: string,
   const isVerify = VERIFY_KINDS.has(r.kind);
 
   // Line 1 (R18): the free group link; the Subscribe link on a released Pro-room cut.
-  const line1 = isPro ? `Subscribe: ${proUrl}` : `Free board every morning: ${free}`;
+  const line1 = isPro ? `Subscribe: ${proUrl}` : `Free board: ${free}`;
   // FB-PLAN-1: every Page post ends with the day's one comment prompt.
   const fbCaption = withCommentPrompt([...(webOpen && !isPro ? [] : [line1, '']), body, '', ...(webOpen && !isPro ? [webAppBlock({ proRoom: false, proWeek: cfg.proWeekOpen === true, post: { kind: r.kind, day: postDay, room: 'public_page' } }), ''] : []), HASHTAGS].join('\n'), postDay, promptOffset(r.kind));
   // CAPTION-FIX-1 (Ledger 12/17 11:25 AM): Instagram and YouTube keep the web app line. The address is plain text; "link in bio" is not used.
@@ -252,13 +253,13 @@ export function buildBufferTexts(r: BufferReel, cfg: BufferCfg, postDay: string,
   const yt = YOUTUBE_KINDS.has(r.kind);
   const ytTitle = yt ? youtubeTitle(r.kind, postDay) : null;
   // YouTube stays tier 1: the web app line and the address, no Pro week line.
-  const ytDescription = yt ? [body, '', ...(onWeb ? [WEB_APP_CAPTION.open, blockLink(false, { kind: r.kind, day: postDay, room: 'youtube' }), WEB_APP_CAPTION.profile] : [`Free board every morning: ${free}`]), '', `#Shorts ${HASHTAGS}`].join('\n') : null;
+  const ytDescription = yt ? [body, '', ...(onWeb ? [WEB_APP_CAPTION.open, blockLink(false, { kind: r.kind, day: postDay, room: 'youtube' }), WEB_APP_CAPTION.profile] : [`Free board: ${free}`]), '', `#Shorts ${HASHTAGS}`].join('\n') : null;
 
   const proComment = `Pro reads every board first — ${price} 👇 ${proUrl}`;
   const firstComment = webOpen && !isPro ? [loginDoorLine('fb_page', true, cfg.proWeekOpen === true), ...(isVerify ? [proComment] : [])].join('\n')
-    : yt ? `Free board every morning 👇 ${free}`
+    : yt ? `Free board 👇 ${free}`
     : isVerify || isPro ? proComment
-      : `Free board every morning 👇 ${free}`;
+      : `Free board 👇 ${free}`;
 
   const lint = {
     fb: lintPageText(fbCaption, webOpen && !isPro),
@@ -291,7 +292,7 @@ export interface BufferSlot {
 
 export const BUFFER_SLOTS: BufferSlot[] = [
   {
-    id: 'morning', time: '9:30 AM', minutes: m(9, 30), title: 'Free All-Day board · Page',
+    id: 'morning', time: FREE_TIME.allday, minutes: FREE_MINUTES.allday, title: 'Free All-Day board · Page',
     fb: ['allday_free'], ig: [], yt: [], optional: false,
     note: 'Schedule it the same morning the reels are built. Then share it from the Page to the groups until the limit.',
   },
@@ -301,7 +302,7 @@ export const BUFFER_SLOTS: BufferSlot[] = [
     note: 'The track record in the Free group is posted by hand, then shared on. Page: the public match reel, only if it was built (3 of 6 or better).',
   },
   {
-    id: 'sameday', time: 'after 4:30 PM', minutes: m(16, 30), title: 'Same-day Midday verify · Page',
+    id: 'sameday', time: `after ${FREE_TIME.midday}`, minutes: FREE_MINUTES.midday, title: 'Same-day Midday verify · Page',
     fb: ['verify_midday'], ig: [], yt: [], optional: true,
     note: 'Only when it exists. Page, Free group or both; the Free group is by hand. Then share it on until the limit. Never YouTube.',
   },

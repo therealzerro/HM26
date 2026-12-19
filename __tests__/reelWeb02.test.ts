@@ -29,12 +29,12 @@ describe('captions: the web app block, one link', () => {
     }
   });
   it('off: unchanged', () => {
-    const t = `Six signals.\n\nFree board every morning: ${FREE}`;
+    const t = `Six signals.\n\nFree board: ${FREE}`;
     expect(withWebApp(t, { kind: 'allday_free', proWeek: true, live: false })).toBe(t);
   });
   it('a pointer line goes whole; a sentence keeps its words', () => {
     expect(withoutLinks(`Join the Pro room: ${SOCIAL_PRO_URL}\nSix signals.`)).toBe('Six signals.');
-    expect(withoutLinks(`Free board every morning: ${FREE}\n\nGraded.`)).toBe('Graded.');
+    expect(withoutLinks(`Free board: ${FREE}\n\nGraded.`)).toBe('Graded.');
     expect(withoutLinks(`👇 ${FREE}`)).toBe('');
   });
   it('the hashtags stay last', () => {

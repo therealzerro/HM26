@@ -2,11 +2,12 @@
  * BRIEF-2 (Ledger 12/19 2:45 AM ET): what stands on the glass of the two framed daily briefs, Pro and Member. Pure: no read, tested.
  * The frames (the Anchor, the screen) are untouched. Every word the glass draws is in the model, and lintFrame() reads the model.
  *
- * What a tier may hold is settled in the DATA, not in the drawing: a Member brief's Midday and Evening tiles have a score and no digit field,
+ * What a tier may hold is settled in the DATA, not in the drawing: all three boards of a Member brief have a score and no digit field (OPEN-TIMES-1),
  * because the read never asked for one (lib/social/frameBriefData.ts). Yesterday comes whole from BEST-BOARD-1's one function, its opening rule
  * included: a Pro board not open to Free yet is covered, with "Straight" or "Box" and nothing else (lib/bestBoard.ts).
  */
 import { BEST_COPY } from '@/constants/bestBoardCopy';
+import { FREE_TIME, PRO_TIME } from '@/constants/openTimes';
 import { PRO_PRICE_DISPLAY } from '@/constants/proOffer';
 import { SEARCH_SITE_HOST } from '@/constants/searchSite';
 import type { BestDay } from '@/lib/bestBoard';
@@ -26,9 +27,11 @@ export const FRAME_COPY = {
   best: `${BEST_COPY.button} board`, bestDay: `${BEST_COPY.buttonDay} board`,
   noMatch: "Yesterday's results: {Board} board", noMatchDay: "{weekday}'s results: {Board} board",   // MINE: a day with no match on any board has no "best"
   kind: { straight: 'Straight', box: 'Box' }, legend: { straight: 'exact order', box: 'any order' },
-  cta: { pro: 'All 18 in the app → {link}', free: "Today's six free in the app → {link}" },
-  sub: { pro: 'Subscribed on Facebook? Sign in with the same email. Pro turns on by itself.', free: `All 18 with Pro · ${PRO_PRICE_DISPLAY}` },
-  foot: 'Ranked by the ZK6 engine. Graded across 42 states & provinces. No ranking makes any combination likelier.',
+  cta: { pro: 'All 18 in the app → {link}', free: `Today's six open ${FREE_TIME.allday} in the app → {link}` },
+  /** Under the Member brief's All-Day row (Ledger 12/19 5:25 AM, word for word). */
+  scoreLine: `ZK6 score: how each of today's six sits across past draws in 42 states & provinces. The numbers open at ${FREE_TIME.allday} in the app.`,
+  sub: { pro: 'Subscribed on Facebook? Sign in with the same email. Pro turns on by itself.', free: `All 18 with Pro · ${PRO_PRICE_DISPLAY} · Pro opens ${PRO_TIME}` },
+  foot: 'Picked by the ZK6 engine. Graded across 42 states & provinces. No ranking makes any combination likelier.',
   triple: '⚡ TRIPLE BOARD SIGNAL',   // MKT-87's title; the ember tiles show which number
 } as const;
 
@@ -39,11 +42,12 @@ export interface FrameBriefData { tier: FrameTier; date: string; boards: ({ scop
 
 /** In the engine's order. No place is printed: the order is not the score's (Ledger 12/19 4:30 AM, fix 1). */
 export interface FrameTile { score: string | null; digits?: string; set?: string; triple?: boolean }
-export interface FrameBoard { label: string; covered: string | null; tiles: FrameTile[] }
+/** `has`: the line beside a Pro board's name. `own`: Free's own board, still shut: purple, not gold. `line`: what stands under the row. */
+export interface FrameBoard { label: string; covered: boolean; own?: boolean; has: string | null; line: string | null; tiles: FrameTile[] }
 export interface FrameDone { digits: string | null; type: 'straight' | 'box' | null; under: string | null }
 export interface FrameModel { tier: FrameTier; date: string; kicker: string; triple: string | null; boards: FrameBoard[]; yesterday: { title: string; covered: boolean; tiles: FrameDone[] } | null; cta: string; sub: string; foot: string }
 
-/** Pro reads its boards in the day's order; the Member brief opens with the one board it may show. */
+/** Pro reads its boards in the day's order; the Member brief opens with Free's own board. */
 export const boardOrder = (tier: FrameTier): readonly Scope[] => (tier === 'pro' ? ['midday', 'evening', 'allday'] : ['allday', 'midday', 'evening']);
 const braces = (set: string) => `{${set.replace(/\D/g, '').split('').sort().join(',')}}`;
 const score = (n: number | null) => (n == null ? null : FRAME_COPY.score.replace('{n}', String(Math.round(Math.min(100, n)))));
@@ -66,7 +70,8 @@ export function frameModel(d: FrameBriefData): FrameModel {
     triple: d.tier === 'pro' && d.boards.some(x => !x.covered && x.picks.some(p => p.triple)) ? FRAME_COPY.triple : null,
     boards: boardOrder(d.tier).flatMap((scope): FrameBoard[] => {
       const x = d.boards.find(y => y.scope === scope); if (!x) return [];
-      return [{ label: FRAME_COPY.board[scope], covered: x.covered ? FRAME_COPY.covered : null, tiles: x.covered
+      const own = x.covered && scope === 'allday';
+      return [{ label: FRAME_COPY.board[scope], covered: x.covered, ...(own ? { own } : {}), has: x.covered && !own ? FRAME_COPY.covered : null, line: own ? FRAME_COPY.scoreLine : null, tiles: x.covered
         ? x.picks.map(p => ({ score: score(p.score) }))
         : x.picks.map(p => ({ score: score(p.score), digits: p.digits, set: braces(p.set), ...(p.triple && d.tier === 'pro' ? { triple: true } : {}) })) }];
     }),
@@ -82,7 +87,7 @@ export function frameModel(d: FrameBriefData): FrameModel {
 export function frameStrings(m: FrameModel): { where: string; text: string }[] {
   const out: { where: string; text: string }[] = [], add = (where: string, text: string | null | undefined) => { if (text) out.push({ where, text }); };
   add('brand', `${FRAME_COPY.brand} ${FRAME_COPY.accent}`); add('kicker', m.kicker); add('triple', m.triple);
-  for (const b of m.boards) { add('board', b.label); add('board.covered', b.covered); for (const t of b.tiles) add('board.tile', [t.score, t.digits, t.set].filter(Boolean).join(' ')); }
+  for (const b of m.boards) { add('board', b.label); add('board.covered', b.has); for (const t of b.tiles) add('board.tile', [t.score, t.digits, t.set].filter(Boolean).join(' ')); add('board.line', b.line); }
   if (m.yesterday) { add('yesterday', m.yesterday.title); add('legend', FRAME_COPY.legend.straight); add('legend', FRAME_COPY.legend.box); for (const t of m.yesterday.tiles) add('yesterday.tile', [t.digits, t.under].filter(Boolean).join(' · ')); }
   add('cta', m.cta); add('cta.sub', m.sub); add('foot', m.foot);
   return out;
@@ -91,6 +96,6 @@ export function frameStrings(m: FrameModel): { where: string; text: string }[] {
 export function lintFrame(m: FrameModel): BriefLintResult {
   const r = lintStrings(m.tier === 'pro' ? 4 : 2, frameStrings(m), { webApp: true, brief: true });
   const bad = [...boardOrder(m.tier).map(s => FRAME_COPY.board[s]).filter(l => m.boards.find(b => b.label === l)?.tiles.length !== 6).map(l => ({ where: 'board', text: l, term: `${l} is not stored with six numbers yet`, rule: 'board-missing' })),
-    ...m.boards.filter(b => b.covered ? b.tiles.some(t => t.digits || t.set) : m.tier === 'free' && b.label !== FRAME_COPY.board.allday).map(b => ({ where: 'board', text: b.label, term: 'a Pro board is not covered', rule: 'pro-digit-on-member-brief' }))];
+    ...m.boards.filter(b => b.covered ? b.tiles.some(t => t.digits || t.set) : m.tier === 'free').map(b => ({ where: 'board', text: b.label, term: "a board of today is not covered", rule: 'digit-on-member-brief' }))];
   return { ...r, ok: r.ok && !bad.length, violations: [...r.violations, ...bad] };
 }

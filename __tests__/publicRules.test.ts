@@ -91,7 +91,7 @@ describe('WTP-RULE-1: "where to play" is never on a public surface', () => {
   });
   test('inside the web app the tool keeps its own words: this rule is public-only', () => {
     expect(WHERE_PLAY_COPY.wordsDefault).toBe('Where to play online');
-    expect(PUBLIC_ONLY.map(r => r.rule)).toEqual(['no-where-to-play-public', 'old-helpline']);
+    expect(PUBLIC_ONLY.map(r => r.rule)).toEqual(['no-where-to-play-public', 'old-opening-time', 'old-helpline']);
     // scripts/check-brand-voice.ts scans the app and must not take the public-only list
     expect(readFileSync(join(__dirname, '..', 'scripts', 'check-brand-voice.ts'), 'utf8')).not.toContain('PUBLIC_ONLY');
   });

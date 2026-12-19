@@ -6,7 +6,7 @@
  */
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path';
 import { chromium, webkit, type Page } from 'playwright';
-import { opensAt, type OpenScope } from '../constants/openTimes';
+import { FREE_TIME, PRO_TIME, opensAt, type OpenScope } from '../constants/openTimes';
 import { sampleAnswer, today } from './member-sample';
 
 const [, , DIR, OUT] = process.argv;
@@ -48,12 +48,12 @@ const six = (sampleAnswer('member_boards', { p_from: today, p_to: today }, true)
     const digits = (t: string, sc: OpenScope) => six.filter(x => x.scope === sc && new RegExp(`(^|\\D)${x.posted_order.split('').join('[\\s-]*')}(\\D|$)`).test(t)).length;
 
     for (const pro of [false, true]) {
-      const line = pro ? "Today's boards open at 8:30 AM in the app." : "Today's boards open at 9:30 AM in the app.", et = pro ? '08:12' : '09:12', who = pro ? 'pro' : 'free';
+      const line = `Today's boards open at ${pro ? PRO_TIME : FREE_TIME.allday} in the app.`, et = pro ? '08:12' : '09:12', who = pro ? 'pro' : 'free';
       for (const [screen, url] of [['home', '/home'], ['slates', '/slates'], ['results', `/results/all?date=${today}`]] as const) {
         const x = await open(url, { pro, et, h: screen === 'home' ? 1500 : 844 });
         if (pro && screen !== 'results') { await x.p.getByText('All Day', { exact: false }).filter({ visible: true }).first().click(); await x.p.waitForTimeout(500); }
         const t = await x.text();
-        ok(`${E} ${who} ${screen} before: the line and both times`, t.includes(line) && t.includes('Pro: 8:30 AM · Free: 9:30 AM'), t.slice(0, 300));
+        ok(`${E} ${who} ${screen} before: the line and both times`, t.includes(line) && t.includes(`Pro: ${PRO_TIME} · Free: ${FREE_TIME.allday}`), t.slice(0, 300));
         ok(`${E} ${who} ${screen} before: a countdown`, /Opens in 1[78]:\d\d/.test(t), t.match(/Opens in [\d:]*/)?.[0]);
         ok(`${E} ${who} ${screen} before: six scores`, (t.match(/ZK6 score\b/g) ?? []).length >= 6);
         ok(`${E} ${who} ${screen} before: no digit of today's All-Day board`, digits(t, 'allday') === 0);
@@ -71,7 +71,7 @@ const six = (sampleAnswer('member_boards', { p_from: today, p_to: today }, true)
       const n = await open('/home', { pro, et, noScores: true }); await n.p.getByText('All Day', { exact: false }).filter({ visible: true }).first().click(); await n.p.waitForTimeout(500); const t = await n.text(); ok(`${E} ${who} no scores on the server yet: the tiles stay, no score, no error`, t.includes(line) && !t.includes('ZK6 score\n') && (await n.p.getByTestId('opening-tiles-allday').count()) > 0); await n.close();
       const w = await open('/home', { pro, et, w: 1280, h: 1000 }), wt = await w.text(); ok(`${E} ${who} wide: the line once, no digit`, wt.split(line).length === 2 && digits(wt, 'allday') + digits(wt, 'midday') + digits(wt, 'evening') === 0, wt.split(line).length); if (E === 'chromium') await w.p.screenshot({ path: path.join(OUT, `${who}_home_before__wide_1280.png`) }); await w.close();
     }
-    const e = await open('/slates', { pro: false, et: '08:10' }); await e.p.getByText('Midday', { exact: false }).first().click(); await e.p.waitForTimeout(600); const et = await e.text(); ok(`${E} free midday at 8:10: opens to Pro, not "open to Pro now"`, et.includes('Opens to Pro at 8:30 AM') && !et.includes('Open to Pro now'), et.slice(0, 300)); await e.close();
+    const e = await open('/slates', { pro: false, et: '08:10' }); await e.p.getByText('Midday', { exact: false }).first().click(); await e.p.waitForTimeout(600); const et = await e.text(); ok(`${E} free midday at 8:10: opens to Pro, not "open to Pro now"`, et.includes(`Opens to Pro at ${PRO_TIME}`) && !et.includes('Open to Pro now'), et.slice(0, 300)); await e.close();
     await b.close();
   }
   srv.close(); console.log(`${good} checks pass, ${bad} fail`); process.exit(bad ? 1 : 0);

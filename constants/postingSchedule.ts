@@ -8,9 +8,10 @@
 //
 // Kinds are plain strings (not ReelKind) so this stays importable from both
 // the RN app and node-side scripts without dragging either's dependencies.
+import { FREE_TIME, PRO_TIME } from './openTimes';
 
 export interface ScheduleSession {
-  /** Wall-clock ET, e.g. "8:30 AM". All times in this system are Eastern. */
+  /** Wall-clock ET, e.g. "1:00 PM". All times in this system are Eastern. */
   time: string;
   title: string;
   /** Reel kinds in POSTING ORDER — order is load-bearing (brand line / contrast pair). */
@@ -27,18 +28,18 @@ export const POSTING_SESSIONS: ScheduleSession[] = [
   // v3 (ROUTES-1, Ledger 2026-12-19 1:20 and 2:10 AM ET): where he really posts each reel. The map of kinds to places is
   // lib/social/postLink.ts; the tests hold this list to it. The Buffer slots are in lib/social/bufferPlan.ts.
   {
-    time: '8:30 AM', title: 'Pro group · by hand · ALWAYS FIRST',
+    time: PRO_TIME, title: 'Pro group · by hand · ALWAYS FIRST',
     kinds: ['allday_pro', 'midday_pro', 'evening_pro', 'verify'],
     note: 'Pro brief first, then the Pro reels. Boards before receipts. verify posts in the Pro room (full precision) and then in the Free room.',
   },
   {
-    time: '8:45 AM', title: 'Free group · by hand',
+    time: FREE_TIME.allday, title: 'Free group · by hand',
     kinds: ['midday_free', 'record_public'],
-    note: 'Free brief, then the covered Midday board, then the track record. Share the track record from the Free group to the groups until the limit.',
+    note: 'Member brief, then the covered Midday board, then the track record. Share the track record from the Free group to the groups until the limit.',
     deadline: 'midday_free live before ~12:30 PM ET',
   },
   {
-    time: '9:30 AM', title: 'Page · Free All-Day, then the shares',
+    time: FREE_TIME.allday, title: 'Page · Free All-Day, then the shares',
     kinds: ['allday_free', 'allday_public'],
     note: 'Post the Free All-Day reel on the Page, pin the first comment, then share it from the Page to the groups until the limit. allday_public is a spare for the Page: leave it on a day the Free reel is up.',
   },
@@ -48,7 +49,7 @@ export const POSTING_SESSIONS: ScheduleSession[] = [
     note: 'Instagram and YouTube: the track record, each with its own caption. Page: verify_public if it was built.',
   },
   {
-    time: '4:30 PM', title: 'Same-day Midday verify · Page and/or Free group',
+    time: FREE_TIME.midday, title: 'Same-day Midday verify · Page and/or Free group',
     kinds: ['verify_midday'],
     note: 'Only on a day with a Midday match. Console → Growth → Reels → Assemble Midday verify (or npm run reel:verify-midday). Page, Free group or both, each with its own caption, then shared on until the limit. Never YouTube.',
   },

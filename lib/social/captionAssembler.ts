@@ -21,6 +21,7 @@
  * FACT slot carries the operator's state-name ruling) — a block throws and
  * the caller falls back to the old family. Pure: no I/O, no Date.now().
  */
+import { PRO_TIME } from '../../constants/openTimes';
 import type { SocialTier } from './brandLint';
 import { PRO_PRICE_DISPLAY } from '../../constants/proOffer';
 import { CAPTION_BANKS, hookBankFor, lintSlot, type CaptionBanks, type BankLine } from './captionBanks';
@@ -152,7 +153,7 @@ export function assembleCaption(inp: AssembleInput): AssembledCaption {
   const banks = inp.banks ?? CAPTION_BANKS;
   const tier = inp.tier ?? tierForKind(inp.kind);
   const fill = (t: string) => t.split('{weekday}').join(weekdayOf(shiftISO(inp.dateISO, inp.kind === 'verify' || inp.kind === 'verify_pro' ? -1 : 0))).split('{md}').join(mdOf(inp.dateISO))
-    .split('{link_pro}').join(inp.links.pro ?? '').split('{price_pro}').join(inp.links.price || PRO_PRICE_DISPLAY).split('{link_free}').join(inp.links.free ?? '');
+    .split('{link_pro}').join(inp.links.pro ?? '').split('{price_pro}').join(inp.links.price || PRO_PRICE_DISPLAY).split('{pro_time}').join(PRO_TIME).split('{link_free}').join(inp.links.free ?? '');
   const hook = pickHook(inp.kind, inp.dateISO, inp.memory, banks);
   const fact = buildFact(inp.kind, tier, inp.facts, banks);
   const cta = tier === 2 ? pickCta(inp.kind, 2, inp.dateISO, inp.memory, banks) : tier === 4 ? pickCta(inp.kind, 4, inp.dateISO, inp.memory, banks) : null;

@@ -4,7 +4,7 @@
  * Where to play rules from constants/wherePlay.ts); and the member build cannot import this folder (metro stops it).
  * Every text goes on the page through textContent: nothing a member typed is ever read as markup.
  */
-import { reelRank, RUN_STEPS } from '../constants/reelOrder';
+import { opensLine, reelRank, RUN_STEPS } from '../constants/reelOrder';
 import { MIDDAY_RUNS_NEEDED, middayLeft, runLeft, runMinutes } from './reelEta';
 import { visitSteps } from './visits';
 import { CROSS, contentView, money } from './content';
@@ -378,6 +378,7 @@ async function teaser(api: ConsoleApi, r: Reel, say: (line: string) => void, box
 /** A stamp whose "6:41 AM" never breaks over two lines. */
 const whole = (iso: string): string => todayStamp(iso).replace(/\s([AP]M)/, '\u00a0$1');
 function reelCard(api: ConsoleApi, r: Reel, tally: () => void): HTMLElement {
+  const opens = opensLine(r.kind);
   const R = C.reels, said = h('p', { class: 'said', role: 'status' }), mailed = h('p', { class: 'said mailed', role: 'status' }), mailSaid = (l: string) => { mailed.textContent = l; }, state = h('p', { class: 'state' }), act = h('div', { class: 'act' });
   const at = whole;
   const copy = (label: string, text: string) => { const b = button(label, () => { void navigator.clipboard.writeText(text).then(() => { b.textContent = R.copied; setTimeout(() => { b.textContent = label; }, 2000); void teaser(api, r, mailSaid, mailed, true); }, () => { said.textContent = R.copyFailed; }); }); return b; };
@@ -399,7 +400,7 @@ function reelCard(api: ConsoleApi, r: Reel, tally: () => void): HTMLElement {
   film.addEventListener('error', () => { film.replaceWith(h('p', { class: 'nofilm fine' }, R.noPlay)); });
   paint();
   const card: HTMLElement = h('article', { class: 'reel', 'data-kind': r.kind }, film, h('div', { class: 'reel-side' },
-    h('h3', null, name), h('p', { class: 'fine' }, `${when(r.date + 'T12:00:00Z')}${r.seconds ? ` · ${Math.round(r.seconds)} s` : ''}`), state,
+    h('h3', null, name, opens && h('span', { class: 'opens' }, ` ·\u00a0${opens}`)), h('p', { class: 'fine' }, `${when(r.date + 'T12:00:00Z')}${r.seconds ? ` · ${Math.round(r.seconds)} s` : ''}`), state,
     src && saveControl(api, { src, download: api.reelFile(r.video!, file!), name: file!, type: 'video/mp4', card: () => card, say: l => { said.textContent = l; } }),
     ...(spots ? spots.map(p => copy(R.copyAt.replace('{place}', to(p)), p.text)) : [copy(r.caption_pro !== null ? R.copyFree : R.copy, r.caption)]), r.caption_pro !== null && copy(R.copyPro, r.caption_pro), act, said, mailed), r.kind === 'allday_free' && r.status !== 'archived' && h('p', { class: 'fine wide' }, R.teaserHelp),
     h('details', null, h('summary', null, R.words), ...(spots ? spots.flatMap(p => [h('h4', null, to(p)), ...(p.title ? [h('p', { class: 'msg-body' }, p.title), copy(R.copyTitle, p.title)] : []), h('p', { class: 'msg-body' }, p.text)]) : [h('p', { class: 'msg-body' }, r.caption)]), r.caption_pro !== null && h('p', { class: 'msg-body' }, R.proRoom + ':\n' + r.caption_pro)));

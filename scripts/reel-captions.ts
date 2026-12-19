@@ -1,3 +1,4 @@
+import { PRO_TIME } from '../constants/openTimes';
 import { fetchBare, fetchLate, lateKey } from './reel-late';
 import type { CaptionFacts, StraightEvent } from '../lib/social/captionAssembler';
 /**
@@ -341,7 +342,7 @@ const tagged = <T,>(fns: ((c: T) => string)[]): ((c: T) => string)[] =>
  * last. Tier-1 lint has no URL rule; re-verified across all 16 renders.
  */
 const LINK_TOKEN = '{free_group_url}';
-export const PUBLIC_LINK_LEAD = 'Free board every morning: ';
+export const PUBLIC_LINK_LEAD = 'Free board: ';
 const linkFirst = <T,>(fns: ((c: T) => string)[], lead: string = PUBLIC_LINK_LEAD): ((c: T) => string)[] =>
   fns.map(f => (c: T) => {
     const s = f(c);
@@ -401,7 +402,7 @@ export function samedayProCta(sd: SamedayCtx | null): string {
   } else {
     open = `Exact orders on this morning's Midday board, and the free room saw them COVERED. Pro read them uncovered before they drew.`;
   }
-  const next = `Tomorrow's boards go up at 8:30 AM. Pro reads all three then, uncovered. Free waits for the cover to come off.`;
+  const next = `Tomorrow's boards open to Pro at ${PRO_TIME}. Pro reads all three then, uncovered. Free waits for the cover to come off.`;
   return `${open}\n${next}\n${close}`;
 }
 const withProCta = (fns: ((c: TemplateCtx) => string)[]): ((c: TemplateCtx) => string)[] =>

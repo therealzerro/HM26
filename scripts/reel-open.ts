@@ -13,6 +13,7 @@ import { chromium } from 'playwright';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { PRO_BY_MINUTES } from '../constants/openTimes';
 import { MEMBER_APP_HOST, SEARCH_SITE_HOST } from '../constants/searchSite';
 import { lintCaption } from '../lib/social/brandLint';
 import { jurisdictionNameUpper } from '../lib/jurisdictionNames';
@@ -35,7 +36,7 @@ export const isProKind = (kind: string): boolean => /_pro$/.test(kind);
 export const askFor = (kind: string): string => (isProKind(kind) ? OPEN_WORDS.askPro : OPEN_WORDS.askFree);
 
 /**
- * May the board carry "Posted before the draw."? Only if it was stored by 8:30 AM Eastern on its own day, which is before every cutoff
+ * May the board carry "Posted before the draw."? Only if it was stored by the time Pro opens on its own day, which is before every cutoff
  * (the floor lib/memberMatch.ts postedClock uses). Later or unknown = no: the line is then "Today's six." alone.
  */
 export function storedEarly(storedISO: string | null | undefined, dateISO: string): boolean {
@@ -43,7 +44,7 @@ export function storedEarly(storedISO: string | null | undefined, dateISO: strin
   if (!Number.isFinite(ms)) return false;
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms)).map(x => [x.type, x.value]));
   const day = `${p.year}-${p.month}-${p.day}`;
-  return day < dateISO || (day === dateISO && +p.hour * 60 + +p.minute <= 8 * 60 + 30);
+  return day < dateISO || (day === dateISO && +p.hour * 60 + +p.minute <= PRO_BY_MINUTES);
 }
 export async function boardStoredEarly(scope: string, dateISO: string): Promise<boolean> {
   try {

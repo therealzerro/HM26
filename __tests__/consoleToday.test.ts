@@ -85,7 +85,7 @@ describe('console TODAY: read-only and no timer', () => {
     // MEMBERS-VIEW-1: and the line of who we have, whose links only open Members on a filter.
     expect((tab.match(/button\(/g) ?? []).length).toBe(3); expect(tab).toContain("nav.go('members', { filter: k })");
     const fast = tab.slice(tab.indexOf('const path ='), tab.indexOf('host.replaceChildren(h(\'section\', { class: \'today\' }'));
-    expect(fast).not.toMatch(/\bapi\./); expect((fast.match(/nav\.go\(/g) ?? []).length).toBe(4);
+    expect(fast).not.toMatch(/\bapi\./); expect((fast.match(/nav\.go\(/g) ?? []).length).toBe(5);
     expect(tab).toContain('T.refresh');
   });
   it('console-pro reads GitHub only after the database call passed, and only reads', () => {

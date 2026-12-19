@@ -23,6 +23,13 @@ set -u
 # MKT-79: `record` (record_public, the 30-day track record reel) runs LAST —
 # purely additive: if it aborts, everything before it has already published.
 ORDER=(verify allday midday evening record)
+# CONSOLE-REELS-1 B: the GitHub runner sets these three; on the operator's machine they are unset and nothing changes.
+#   HM26_REEL_LANES="midday evening"  only these   HM26_ASSEMBLE_ONLY=1  no Pro Brief, no site build   HM26_OUTCOMES_FILE  one line per reel
+if [ -n "${HM26_REEL_LANES:-}" ]; then
+  read -ra LANES_ASKED <<<"$HM26_REEL_LANES"
+  for L in "${LANES_ASKED[@]}"; do [[ " ${ORDER[*]} " == *" $L "* ]] || { echo "ABORT: unknown lane" >&2; exit 1; }; done
+  ORDER=("${LANES_ASKED[@]}")
+fi
 FROM=""
 SKIP_PREFLIGHT=0
 ALLOW_ALL_MATCHED=0
@@ -204,6 +211,8 @@ done
 # write it never changes the run's result.
 printf '%s\n' "${OUTCOMES[@]}" | npx tsx scripts/reel-run-summary.ts "$STAMP" "${FROM:-verify}" \
   || echo "⚠ run summary not written to app_config (banner will show the previous run)."
+if [ -n "${HM26_OUTCOMES_FILE:-}" ]; then printf '%s\n' "${OUTCOMES[@]}" >"$HM26_OUTCOMES_FILE"; fi
+if [ -z "${HM26_ASSEMBLE_ONLY:-}" ]; then
 # MKT-108: keep the "What members got on {date}" block on /pro/ current. Hold today's Pro
 # Brief on this machine, and upload any held brief whose three boards are all
 # public by now. Best effort; neither step changes the run's result.
@@ -216,6 +225,7 @@ npx tsx scripts/site-pro-brief.ts store || echo "⚠ morning Pro Brief not store
 # MKT-107 R3: the search site rebuilds at the end of every reel run. Best effort;
 # it never changes the run's result, and the build holds any board not yet released.
 npx tsx scripts/request-site-build.ts "reel run" || true
+fi
 if [ "$FAILED" = 1 ]; then
   echo "=== finished WITH FAILURES — see RUN SUMMARY ==="
   exit 1

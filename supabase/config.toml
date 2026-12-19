@@ -58,5 +58,9 @@ verify_jwt = false
 # MAIL-2: the one function that may send list email. NOT DEPLOYED until the operator's word. JWT on: every call carries the
 # project's public key or the operator's own session, and the function then checks the caller itself (the operator's console
 # session with a fresh code, or the Admin key). A run sends nothing while every kind is off in lib/mail1Plan.ts MAIL1_ON.
+# CONSOLE-REELS-1 B: the GitHub reel run's own key is not a login token. The function checks it, and that a run is open, before anything else.
+[functions.reel-gate]
+verify_jwt = false
+
 [functions.list-mail]
 verify_jwt = true

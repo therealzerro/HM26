@@ -193,6 +193,16 @@ form.import select{min-height:44px;background:#0f131b;color:var(--ink);border:1p
 .gate label{flex:0 0 auto}.opband+.gate{margin-top:6vh}.gate p{margin:0}
 @media (prefers-reduced-motion:no-preference){button{transition:background-color .12s}}
 
+/* CONSOLE-REELS-1: the film beside its buttons, the caption under both. */
+.reels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+.reel{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.reel video,.reel .nofilm{width:100%;aspect-ratio:9/16;border-radius:8px;background:#000;margin:0}.reel .nofilm{display:flex;align-items:center;padding:8px;background:var(--raise)}
+.reel-side{display:grid;gap:8px}.reel-side h3,.reel-side p{margin:0}.reel-side button,.reel-side .btn{width:100%}.reel-side .said:empty{display:none}
+.reel .state{font-weight:700}.reel .state.done{color:var(--dim)}
+section pre.msg-body{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto}
+.reel details{grid-column:1/-1}.reel summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--dim)}
+a.btn{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--raise);color:var(--ink);font-weight:700;text-decoration:none}
+
 /* CONSOLE-3 B (Ledger 12/17 9:45 PM): an iPhone zooms the whole page when a field with text under 16 px takes focus.
    KEEP THIS BLOCK LAST: a later rule with a smaller size brings the zoom back (__tests__/consoleZoom.test.ts). */
 input,select,textarea,form.seek input,form.import textarea,form.import select,label.check input{font-size:16px}

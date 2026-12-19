@@ -160,6 +160,21 @@ The earlier gap in this same block — preflight probing file existence rather t
 **Cause:** ONTIME-1 step 2 made `lib/memberTriple.ts` load `lib/memberMatch.ts`, which took three date helpers from `lib/memberData.ts`; that file loads the sign-in file and, through it, `expo-constants`, which plain Node cannot read. The step that adds the app clip and last card failed on every kind; nothing was uploaded. **Fix:** the helpers and `SCOPES` come from `lib/memberClock.ts`. No change in behaviour. **Now held by** `__tests__/reelToolsLoad.test.ts`.
 - **Run of 12/18 (operator's word):** built 7 (verify, verify_public, All-Day Pro, Free and public, Evening Pro and Free), run from a clean copy of main plus this fix, no site step. Skipped: Midday Pro and Free (the board has 4 numbers: the score floor is never relaxed), record_public (30 of 30).
 
+### CONSOLE-REELS-1 part A (2026-12-18) — the console's Reels section — BUILT, migration NOT applied
+Growth, Reels: the reels MADE on a day (Eastern, from `created_at`; the verify reel is dated the day before), grouped Pro, Free, Public. Plays the stored file in place, downloads it, copies `caption` (and the verify reel's `caption_pro`) exactly as stored, marks posted and takes it back. It posts nothing.
+- `2026_12_18_console_reels.sql`: `console_reels`, `console_reel_posted`, service role only. Writes the same fields Admin writes (`status`, `posted_at`, `target_name`); leaves `updated_at` alone, because Admin reads it as the day made. Replaced (archived) reels cannot be marked. One operator_log line each, no caption in it.
+- `console/build.ts`: `media-src` opened for the project's own address only. A stored public reel played in both engines under that rule.
+- Checks: `scripts/console-media-check/check.sh` (throwaway database) and `walk.ts`. Both database check scripts used to print OK after an SQL error; they now stop.
+- The folder is not named `console_reels` because `check:reel-files` refuses that name.
+
+### CONSOLE-REELS-1 part B (2026-12-18) — "Assemble today's reels" — BUILT, nothing applied, deployed or started on GitHub
+One press in Growth, Reels starts `reels-assemble.yml` by hand-dispatch. The repo is public, so its log is public.
+- **No service key on the runner.** It holds `REEL_RUN_KEY`, which opens only the requests in `_shared/reelGate.ts`, through the function `reel-gate`, and only while a run started in the console is open (`reel_runs`, 100 minutes at most). Members, leads and subscribers are not reachable, so a button run's captions PDF has no onboarding counts. Films go straight to the store on a one-file address.
+- **Log:** `scripts/assemble/ci.sh` sends every output to a private file; only fixed words with no digit can be printed. The end of that file (6,000 characters) goes to `reel_runs.said`, shown in the console after a failure.
+- **Only what is missing:** a second build sets a row back to `ready` and wipes its posted time (which the same-day match reel reads). The start picks the missing lanes; the gate refuses a reel already posted. The operator's own `reel:daily` still overwrites, as before.
+- `run-daily-reels.sh`: three environment names, unset on the operator's machine; no Pro Brief and no site build in this mode.
+- Checks: `__tests__/reelAssemble.test.ts` (runs the real gate and the real `ci.sh`), `scripts/console-media-check`. **Not proven: a run on GitHub itself.** Set-up: `docs/reels_assemble_setup.md`.
+
 ### MEMBERS-VIEW-1 — WHO WE HAVE, AT THE TOP OF MEMBERS (Ledger 12/18 12:55 PM) — BUILT 2026-12-18 on `members-view-1` (from `main` aa43f33), not on `main`, nothing applied or published
 - **What:** five blocks (members, Pro now with its split, Facebook Pro roster, free, new), the goal line "Paying Pro: N of 4,000", one line on Today, and "This is a test account" on a member's page. Every number is a button that opens exactly those people.
 - **One source:** `console_people` gives each account its keys once; the count and the list read the same keys. Checked on a throwaway local Postgres with invented rows: all 19 numbers equal their lists, every split adds up, an anonymous caller is refused; about 1 s with 8,000 accounts and 4,000 roster rows.

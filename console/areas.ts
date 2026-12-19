@@ -7,7 +7,7 @@ export const AREAS = {
   today: ['today'],
   members: ['members', 'requests', 'pro', 'roster'],
   results: ['import', 'howto'],
-  growth: ['counts', 'visits', 'list'],
+  growth: ['counts', 'visits', 'list', 'reels'],
   settings: ['switches', 'payments', 'log', 'session'],
 } as const;
 export type Area = keyof typeof AREAS;

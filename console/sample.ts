@@ -5,7 +5,7 @@
  */
 import { urlRefusal, wordsRefusal, WHERE_PLAY_COPY } from '../constants/wherePlay';
 import { SWITCHES, TYPE_ON, TYPE_OPEN } from '../supabase/functions/_shared/switches';   // sample only: the real text of each switch
-import { Refused, WHO, type RosterPerson, type WherePlayRow, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberPage, type MemberRow, type OrderRow, type PeopleFilter, type Person, type ProKind, type SupportMessage } from './types';
+import { Refused, WHO, type RosterPerson, type WherePlayRow, type ActiveRow, type AdjustWhat, type Claim, type ConsoleApi, type Count, type HistoryRow, type LogRow, type MemberPage, type MemberRow, type OrderRow, type PeopleFilter, type Person, type ProKind, type Reel, type ReelRun, type SupportMessage } from './types';
 
 const day = 86_400_000;
 const iso = (offsetDays: number, now: number) => new Date(now + offsetDays * day).toISOString();
@@ -50,6 +50,11 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
   let where: WherePlayRow = { url: null, words: WHERE_PLAY_COPY.wordsDefault, on: false, paid: false, changed_at: null, changed_by: null };
   const switchesOn = new Set<string>();   // OPS-15 C
   const TYPO = 'sample.typo@gmial.com';   // invented: the one mistyped address, so the screen can point at it
+  // CONSOLE-REELS-1: invented reels; the caption words are placeholders and there is no film.
+  const reels: Reel[] = (['verify', 'allday_pro', 'midday_pro', 'evening_pro', 'allday_free', 'midday_free', 'evening_free', 'allday_public', 'verify_public'] as const).map((kind, i) => ({ id: `00000000-0000-4000-8000-00000000000${i}`, kind,
+    date: iso(kind.startsWith('verify') ? -1 : 0, now).slice(0, 10), seconds: 39.2, status: i < 2 ? 'posted' as const : 'ready' as const, posted_at: i < 2 ? iso(-0.1, now) : null, target: i < 2 ? 'sample' : null,
+    caption: `Sample caption for ${kind}.\n\nSecond line.`, caption_pro: kind === 'verify' ? 'Sample Pro caption.' : null, video: i === 8 ? null : `${kind}/sample.mp4` }));
+  let run: ReelRun['run'] = null;
   const messages: SupportMessage[] = [
       { id: 4, created_at: '2026-12-17T14:20:00Z', topic: 'delete_account' as const, body: 'Please delete my account.', email: member(12).email, account: member(12).account, status: 'open' as const, done_at: null, pro_source: null },
       { id: 3, created_at: '2026-12-17T13:05:00Z', topic: 'signin' as const, body: 'The link opens but I am not signed in.', email: member(1).email, account: 'B2C3D4E5', status: 'open' as const, done_at: null, pro_source: null },
@@ -181,6 +186,12 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     },
     listFind: async (email: string) => (/@/.test(email) ? { found: true as const, id: 41, email: email.trim().toLowerCase(), joined: '2026-11-19T12:00:00Z', unsubscribed_at: null, source_page: 'join', source_tag: null } : { found: false as const }),
     supportList: async () => messages.map(m => ({ ...m })),
+    reels: async (d: string | null) => ({ day: d ?? iso(0, now).slice(0, 10), days: [0, 1, 2].map(n => iso(-n, now).slice(0, 10)), pdf: null, reels: d && d !== iso(0, now).slice(0, 10) ? [] : reels }),
+    reelPosted: async (rid: string, on: boolean) => { const r = reels.find(x => x.id === rid); if (!r || (r.status === 'posted') === on) throw new Refused('That reel has changed since this page was read. Nothing was changed.', 422);
+      Object.assign(r, { status: on ? 'posted' : 'ready', posted_at: on ? new Date().toISOString() : null, target: on ? 'sample' : null }); return { status: r.status, posted_at: r.posted_at, target: r.target }; },
+    reelRun: async () => ({ missing: run ? [] : ['verify', 'allday', 'midday', 'evening', 'record'], minutes: 58, run }),
+    reelRunStart: async () => { run = { state: 'running', pressed_at: new Date().toISOString(), ended_at: null, stage: null, outcomes: [], said: null }; return {}; },
+    reelFile: (path: string) => 'data:video/mp4;base64,' + path.length,
     supportDone: async (id: number) => { const m = messages.find(x => x.id === id && x.status === 'open'); if (!m) throw new Refused('That message is not open. Nothing was changed.', 422); m.status = 'done'; m.done_at = new Date(now).toISOString(); return { done: id }; },
     supportUndo: async (id: number) => { const m = messages.find(x => x.id === id && x.status === 'done'); if (!m) throw new Refused('That message is not done. Nothing was changed.', 422); m.status = 'open'; m.done_at = null; return { open: id }; },
     memberTest: async (q: string, on: boolean, reason: string) => { need(reason); const a = q.toUpperCase(); if (tests.has(a) === on) throw new Refused('It is already set that way. Nothing was changed.', 422); if (on) tests.add(a); else tests.delete(a); write(on ? 'test_account_on' : 'test_account_off', a, reason, a); return { test: on }; },

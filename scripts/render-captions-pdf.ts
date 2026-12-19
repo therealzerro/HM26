@@ -19,6 +19,7 @@
 // PDF path mirrors render-handoff-pdf.ts: write HTML, open via file:// (NOT
 // setContent — the MKT-10 serif lesson), print with Chromium. Web-safe system
 // sans only; no brand fonts, this is an operator sheet, not a public asset.
+import { putReelFile } from './reel-upload';
 import { config as loadEnv } from 'dotenv';
 import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -601,12 +602,7 @@ export async function generateAndUploadCaptionsPdf(dayISO?: string, localOut?: s
     return;
   }
   const body = new Uint8Array(await import('node:fs').then((fs) => fs.readFileSync(pdfPath)));
-  const up = await fetch(`${url}/storage/v1/object/${BUCKET}/captions/${stamp}.pdf`, {
-    method: 'POST',
-    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/pdf', 'x-upsert': 'true' },
-    body,
-  });
-  if (!up.ok) throw new Error(`captions pdf upload → HTTP ${up.status}: ${(await up.text()).slice(0, 200)}`);
+  await putReelFile({ url, key, bucket: BUCKET, path: `captions/${stamp}.pdf`, type: 'application/pdf', body });
   console.log(`[captions-pdf] ↑ captions/${stamp}.pdf — ${rows.length} caption set(s), visible on Admin → Reels`);
   await pruneOldPdfs(url, key);
 }

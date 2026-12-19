@@ -54,6 +54,7 @@ import { PRO_PRICE_DISPLAY } from '../constants/proOffer';
 import { RECORD_DIR, RECORD_KIND } from './record-config';
 import { fetchSamedayProvenance, fmtGap } from './reel-sameday';
 import { REEL_SCOPES, RETENTION_EXEMPT_KINDS, isScope, reelKind, parseVariantFlag, parseSkipVariantFlag, type Scope } from './reel-scopes';
+import { putReelFile } from './reel-upload';
 import { generateAndUploadCaptionsPdf } from './render-captions-pdf';
 
 loadEnv({ path: '.env.backtest' });
@@ -395,13 +396,7 @@ function tripleCaptionSuffix(kind: string): string {
 
 async function uploadFile(localPath: string, storagePath: string, contentType: string): Promise<void> {
   const body = readFileSync(localPath);
-  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${storagePath}`, {
-    method: 'POST',
-    headers: svcHeaders({ 'Content-Type': contentType, 'x-upsert': 'true' }),
-    // Buffer is a Uint8Array at runtime; TS's DOM BodyInit just can't see it.
-    body: new Uint8Array(body) as unknown as BodyInit,
-  });
-  if (!res.ok) throw new Error(`upload ${storagePath} → HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  await putReelFile({ url: SUPABASE_URL!, key: SVC_KEY!, bucket: BUCKET, path: storagePath, type: contentType, body: new Uint8Array(body) });
   console.log(`  ↑ ${storagePath} (${(body.length / 1e6).toFixed(1)}MB)`);
 }
 

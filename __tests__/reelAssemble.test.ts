@@ -1,6 +1,6 @@
 /** CONSOLE-REELS-1 part B (Ledger 12/18 10:45 and 11:12 AM): the run on a PUBLIC repo. The database's rules: scripts/console-media-check/check.sh. */
 import { execFileSync } from 'child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { gateRule, readOutcomes } from '../supabase/functions/_shared/reelGate';
@@ -82,6 +82,17 @@ describe('what reaches the public log', () => {
     for (const bad of ['board 4 8 1', 'reel x: 481', "Today's six are up!"]) { const d = mkdtempSync(join(tmpdir(), 'reels-')); run('setup', {}, d); writeFileSync(join(d, 'reels/public.log'), `step setup: ok\n${bad}\n`); expect([bad, run('log', {}, d).code]).toEqual([bad, 1]); }
     const d = mkdtempSync(join(tmpdir(), 'reels-')); run('setup', {}, d); expect(run('log', {}, d)).toMatchObject({ code: 0, out: 'step log: start\nstep log: ok\n' });
   });
+});
+
+describe('the publishers talk to the gate, not to the live address the job is given', () => {
+  it('a script that reads .env.backtest inside the assemble step gets the gate and the run key', () => {
+    const d = mkdtempSync(join(tmpdir(), 'reels-')); mkdirSync(join(d, 'scripts/assemble'), { recursive: true }); copyFileSync(join(root, 'scripts/assemble/ci.sh'), join(d, 'scripts/assemble/ci.sh'));
+    writeFileSync(join(d, '.env.backtest'), 'SUPABASE_URL=https://db.test/functions/v1/reel-gate\nSUPABASE_SERVICE_ROLE_KEY=RUNKEY\n');
+    writeFileSync(join(d, 'scripts/run-daily-reels.sh'), `node -e 'require(${JSON.stringify(require.resolve('dotenv'))}).config({path:".env.backtest"});require("fs").writeFileSync("seen",process.env.SUPABASE_URL+" "+process.env.SUPABASE_SERVICE_ROLE_KEY)'\n: > "$HM26_OUTCOMES_FILE"\n`);
+    execFileSync('bash', [join(d, 'scripts/assemble/ci.sh'), 'assemble'], { env: { PATH: process.env.PATH!, HOME: d, RUNNER_TEMP: d, LANES: 'verify', SUPABASE_URL: 'https://db.test', SUPABASE_ANON_KEY: 'anon' } as unknown as NodeJS.ProcessEnv, stdio: 'pipe' });
+    expect(readFileSync(join(d, 'seen'), 'utf8')).toBe('https://db.test/functions/v1/reel-gate RUNKEY');
+  });
+  it('the begin and end calls still get the live address', () => { expect(read('scripts/assemble/ci.sh')).toMatch(/case "\$\{1:-\}" in data\|server\|assemble\) unset SUPABASE_URL/); });
 });
 
 describe('the run script in the two modes', () => {

@@ -58,7 +58,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     places: kind === 'record_public' ? [{ room: 'free_group', text: `Sample caption for ${kind}.\n\nSecond line.` }, { room: 'youtube', title: 'Sample title', text: 'Sample YouTube words.' }, { room: 'instagram', text: 'Sample Instagram words.' }] : null,
     date: iso(kind.startsWith('verify') ? -1 : 0, now).slice(0, 10), seconds: 39.2, status: i < 2 ? 'posted' as const : 'ready' as const, posted_at: i < 2 ? iso(-0.1, now) : null, target: i < 2 ? 'sample' : null,
     caption: `Sample caption for ${kind}.\n\nSecond line.`, caption_pro: kind === 'verify' ? 'Sample Pro caption.' : null, video: kind === 'verify_public' ? null : `${kind}/sample.mp4` }));
-  let run: ReelRun['run'] = null;
+  let run: ReelRun['run'] = null, looks = 0;
   const messages: SupportMessage[] = [
       { id: 4, created_at: '2026-12-17T14:20:00Z', topic: 'delete_account' as const, body: 'Please delete my account.', email: member(12).email, account: member(12).account, status: 'open' as const, done_at: null, pro_source: null },
       { id: 3, created_at: '2026-12-17T13:05:00Z', topic: 'signin' as const, body: 'The link opens but I am not signed in.', email: member(1).email, account: 'B2C3D4E5', status: 'open' as const, done_at: null, pro_source: null },
@@ -200,10 +200,13 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
         tags: [t(0, code('afw', 0), 4, 3, 1), t(1, code('afw', 1), 3, 2, 1), t(1, 'yt', 2, 1, 0), t(2, 'ig', 1, 0, 0), t(2, code('rxy', 2), 1, 0, 0), t(1, code('vf', 1), 2, 1, 0), t(2, code('rx', 2), 5, 2, 1), t(2, code('af', 2), 1, 1, 0), t(3, code('awy', 3), 1, 0, 0), t(3, code('ap', 4), 0, 2, 0), t(4, 'record', 2, 1, 0), t(0, 'invite', 0, 1, 1), t(5, '', 3, 2, 1), t(9, '', 6, 4, 1), t(10, code('af', 10), 1, 1, 0)],
         paying: [{ day: day(0), n: 2, usd: 4.98, unknown: 0, sale: 2 }, { day: day(3), n: 1, usd: 4.99, unknown: 0 }, { day: day(8), n: 1, usd: 4.99, unknown: 0 }] };
     },
-    reels: async (d: string | null) => ({ day: d ?? iso(0, now).slice(0, 10), days: [0, 1, 2].map(n => iso(-n, now).slice(0, 10)), pdf: null, briefs: d && d !== iso(0, now).slice(0, 10) ? [] : (['pro', 'free'] as const).map(tier => ({ tier, made_at: iso(-0.1, now), url: BRIEF_PIC })), reels: d && d !== iso(0, now).slice(0, 10) ? [] : reels }),
+    reels: async (d: string | null) => ({ day: d ?? iso(0, now).slice(0, 10), days: [0, 1, 2].map(n => iso(-n, now).slice(0, 10)), pdf: null, briefs: d && d !== iso(0, now).slice(0, 10) ? [] : (['pro', 'free'] as const).map(tier => ({ tier, made_at: iso(-0.1, now), url: BRIEF_PIC })), reels: d && d !== iso(0, now).slice(0, 10) ? [] : [...reels] }),
     reelPosted: async (rid: string, on: boolean) => { const r = reels.find(x => x.id === rid); if (!r || (r.status === 'posted') === on) throw new Refused('That reel has changed since this page was read. Nothing was changed.', 422);
       Object.assign(r, { status: on ? 'posted' : 'ready', posted_at: on ? new Date().toISOString() : null, target: on ? 'sample' : null }); return { status: r.status, posted_at: r.posted_at, target: r.target }; },
-    reelRun: async () => ({ missing: run ? [] : ['verify', 'allday', 'midday', 'evening', 'record'], minutes: 58, run }),
+    // Sample: the third look at a running run finds one more reel stored; the fourth finds the run ended.
+    reelRun: async () => { if (run?.state === 'running' && ++looks === 3) { const at = new Date().toISOString(); run = { ...run, made: [...run.made!, { kind: 'midday_public', at }] }; reels.push({ ...reels[7], id: '00000000-0000-4000-8000-000000000099', status: 'ready', posted_at: null }); }
+      if (run && looks === 4) run = { ...run, state: 'done', ended_at: new Date().toISOString(), outcomes: [{ kind: 'verify', status: 'built', why: '' }] };
+      return ({ missing: run ? [] : ['verify', 'allday', 'midday', 'evening', 'record'], minutes: 58, run }); },
     reelRunStart: async () => { const t = Date.now(); run = { state: 'running', pressed_at: new Date(t - 24 * 60e3).toISOString(), ended_at: null, stage: null, outcomes: [], said: null, lanes: ['verify', 'allday', 'midday', 'evening', 'record'], made: [{ kind: 'verify', at: new Date(t - 3 * 60e3).toISOString() }] }; return {}; },
     fileAt: async () => new Blob(['sample'], { type: 'video/mp4' }),
     boardTeaser: async () => ({ sent: 3, failed: 0, report: [] }),

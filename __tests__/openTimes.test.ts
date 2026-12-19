@@ -1,7 +1,7 @@
 /** WEBAPP-UI-3 items 7 and 8 (Ledger 12/18): one source for when a board opens; the date on every "Posted" line. */
 import fs from 'fs';
 import path from 'path';
-import { FREE_MINUTES, FREE_NEXT_DAY, FREE_TIME, PRO_TIME } from '@/constants/openTimes';
+import { FREE_MINUTES, FREE_NEXT_DAY, FREE_TIME, isOpenTo, OPEN_TIMES, opensAt, PRO_TIME, type OpenScope, type OpenTier } from '@/constants/openTimes';
 import { postedLine } from '@/lib/memberMatch';
 import { tickerLines, type TickerAsk } from '@/lib/memberTicker';
 import { RELEASE } from '@/site/config';
@@ -11,12 +11,20 @@ const root = path.join(__dirname, '..'), read = (f: string) => fs.readFileSync(p
 const code = (f: string) => read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
 
 describe('when a board opens', () => {
-  it('is the release clock, and the database says the same', () => {
-    expect([FREE_TIME, PRO_TIME]).toEqual([{ allday: '8:45 AM', midday: '4:30 PM', evening: '8:30 AM' }, '8:30 AM']);
-    expect([FREE_MINUTES, FREE_NEXT_DAY]).toEqual([{ allday: 525, midday: 990, evening: 510 }, { allday: false, midday: false, evening: true }]);
-    const sql = fs.readdirSync(path.join(root, 'supabase/migrations')).filter(f => f.endsWith('.sql')).sort().map(f => read(`supabase/migrations/${f}`)).filter(s => /FUNCTION public\.site_board_released/.test(s)).pop()!;
-    const fn = /FUNCTION public\.site_board_released[\s\S]*?\$\$([\s\S]*?)\$\$/.exec(sql)![1];
-    for (const [sc, r] of Object.entries(RELEASE)) expect([sc, new RegExp(`'${sc}'[^\\n]*${String(r.hour).padStart(2, '0')}:${String(r.minute).padStart(2, '0')}`).test(fn)]).toEqual([sc, true]);
+  it('is one table, the same in the app, on the server and in the database', () => {
+    expect([FREE_TIME, PRO_TIME]).toEqual([{ allday: '9:30 AM', midday: '5:00 PM', evening: '9:30 AM' }, '8:30 AM']);
+    expect([FREE_MINUTES, FREE_NEXT_DAY]).toEqual([{ allday: 570, midday: 1020, evening: 570 }, { allday: false, midday: false, evening: true }]);
+    expect(read('supabase/functions/_shared/openTimes.ts')).toBe(read('constants/openTimes.ts'));
+    expect(RELEASE).toBe(OPEN_TIMES.free);
+    const sql = fs.readdirSync(path.join(root, 'supabase/migrations')).filter(f => f.endsWith('.sql')).sort().map(f => read(`supabase/migrations/${f}`)).filter(s => /FUNCTION public\.board_opens_at\(/.test(s)).pop()!;
+    const fn = /FUNCTION public\.board_opens_at[\s\S]*?\$\$([\s\S]*?)\$\$/.exec(sql)![1];
+    for (const [tier, boards] of Object.entries(OPEN_TIMES)) for (const [sc, r] of Object.entries(boards))
+      expect([tier, sc, new RegExp(`'${tier} ${sc}' +THEN \\(\\(p_date ${r.dayOffset ? `\\+ ${r.dayOffset}` : ' *'} *\\) \\+ time '${String(r.hour).padStart(2, '0')}:${String(r.minute).padStart(2, '0')}'\\) AT TIME ZONE 'America/New_York'`).test(fn)]).toEqual([tier, sc, true]);
+  });
+  it('opens to each tier on the minute: closed one minute before, open one minute after', () => {
+    const at: Record<string, string> = { 'pro allday': '2026-12-20T13:30:00Z', 'pro midday': '2026-12-20T13:30:00Z', 'pro evening': '2026-12-20T13:30:00Z', 'free allday': '2026-12-20T14:30:00Z', 'free midday': '2026-12-20T22:00:00Z', 'free evening': '2026-12-21T14:30:00Z' };
+    for (const [k, v] of Object.entries(at)) { const [t, sc] = k.split(' ') as [OpenTier, OpenScope], ms = Date.parse(v); expect([k, opensAt(t, '2026-12-20', sc), isOpenTo(t, '2026-12-20', sc, ms - 60_000), isOpenTo(t, '2026-12-20', sc, ms + 60_000)]).toEqual([k, ms, false, true]); }
+    expect(new Date(opensAt('free', '2027-03-13', 'evening')).toISOString()).toBe('2027-03-14T13:30:00.000Z');   // the clocks change that night
   });
   it('is typed nowhere else a subscriber reads', () => {
     const files: string[] = [];

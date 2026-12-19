@@ -11,7 +11,7 @@
  * (6) a sharing member's played number (WEB-2 section 4: only plays logged before their draw's cutoff, server-side), gold or green.
  * Not built (no live source; on the PUBLISH BATCH list): (7) members joined today (needs a server count), (e) the live dot (needs the import time on a member read).
  */
-import { FREE_MINUTES, FREE_NEXT_DAY, FREE_TIME, PRO_BY_MINUTES, PRO_TIME } from '@/constants/openTimes';
+import { FREE_MINUTES, FREE_NEXT_DAY, FREE_TIME, isOpenTo, PRO_BY_MINUTES, PRO_TIME } from '@/constants/openTimes';
 import { drawOf, isCoveredMatch, onTime } from '@/lib/memberMatch';
 import { PLAY_COPY, type TickerPlay } from '@/lib/memberPlays';
 import { addDays, easternClock, freeReleased, type BoardRow, type BoardTime, type MatchRow, type ResultRow, type Scope } from '@/lib/memberData';
@@ -27,7 +27,7 @@ export const TICKER_COPY = {
   board: { allday: 'All-Day', midday: 'Midday', evening: 'Evening' } as Record<Scope, string>,
   boardLine: '{board} board · posted to Pro before the draws · opens to Free {time}',
   drawn: '{number} drawn in {n} states yesterday',
-  nextPro: `Tomorrow's boards post by ${PRO_TIME}`, nextProToday: `Today's boards post by ${PRO_TIME}`,
+  nextPro: `Tomorrow's boards open at ${PRO_TIME}`, nextProToday: `Today's boards open at ${PRO_TIME}`,
   nextFree: '{board} board opens to Free {time}',
   label: 'Latest from the record',
 } as const;
@@ -108,7 +108,7 @@ function boardLines(a: TickerAsk): TickerLine[] {
   if (!a.times) return [];
   return (['midday', 'evening'] as const).filter(sc => {
     const has = a.boards.some(b => b.slate_date === a.today && b.scope === sc) || a.written?.[sc] === 'written';
-    return has && onTime({ slate_date: a.today, scope: sc }, a.times) === true && !freeReleased(sc, a.today, a.now);
+    return has && onTime({ slate_date: a.today, scope: sc }, a.times) === true && isOpenTo('pro', a.today, sc, a.now) && !freeReleased(sc, a.today, a.now);
   }).map(sc => ({
     key: `b|${sc}`, tone: 'board' as const,
     text: TICKER_COPY.boardLine.replace('{board}', TICKER_COPY.board[sc]).replace('{time}', releaseText(sc)),
@@ -130,12 +130,11 @@ function drawnLine(a: TickerAsk): TickerLine[] {
   return top ? [{ key: `d|${top[0]}`, tone: 'plain', text: TICKER_COPY.drawn.replace('{number}', top[0]).replace('{n}', String(top[1].size)), door: { to: `/results/all?date=${y}` } }] : [];
 }
 
-/** (9) Pro: when the next boards post. Free: the next board that opens to Free, when no board line already says it. */
+/** (9) Pro: when the next boards open. Free: the next board that opens to Free, when no board line already says it. */
 function nextLine(a: TickerAsk, boards: readonly TickerLine[]): TickerLine[] {
   const m = easternClock(a.now).minutes;
-  // Pro has a board the moment it is stored: once today's are, the next ones are tomorrow's, whatever the clock says.
-  const has = a.boards.some(b => b.slate_date === a.today) || a.written?.allday === 'written';
-  if (a.pro) return [{ key: 'n', tone: 'plain', text: m < PRO_BY_MINUTES && !has ? TICKER_COPY.nextProToday : TICKER_COPY.nextPro, door: null }];
+  // OPEN-TIMES-1: a stored board still waits for its opening, so the clock alone decides.
+  if (a.pro) return [{ key: 'n', tone: 'plain', text: m < PRO_BY_MINUTES ? TICKER_COPY.nextProToday : TICKER_COPY.nextPro, door: null }];
   if (boards.length) return [];
   const next: [Scope, number][] = [['allday', FREE_MINUTES.allday], ['midday', FREE_MINUTES.midday]];
   const s = next.find(([, at]) => m < at)?.[0] ?? 'evening';

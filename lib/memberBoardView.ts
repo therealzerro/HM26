@@ -5,7 +5,7 @@
 import type { PickItem } from '@/components/PickCard';
 import { STREAMS } from '../site/streams';
 import { zk6Score, type BoardRow, type BoardTime, type MatchRow, type Scope } from './memberData';
-import { postedClock } from './memberMatch';
+import { postedAt, postedClock } from './memberMatch';
 
 const streamName = (code: string) => STREAMS.find(s => s.code === code)?.name ?? code;
 export const setOf = (digits: string): string => '{' + digits.split('').sort().join(',') + '}';
@@ -19,7 +19,7 @@ export function toPickItem(r: BoardRow, matches: readonly MatchRow[], times: rea
   return {
     rank: r.rank, combo: r.posted_order, bestOrder: r.posted_order, comboSet: setOf(r.posted_order), energy: zk6Score(r) ?? 0,
     signals: { BOX: Number(r.signal_box ?? 0), PBURST: Number(r.signal_pburst ?? 0), CO: Number(r.signal_co ?? 0), DGC: Number(r.signal_burst ?? 0) },
-    multiplicity: shapeOf(r.posted_order), locked: false, generatedAt: postedClock(r, times) ? r.board_set_at : undefined, snapshotScope: r.scope,
+    multiplicity: shapeOf(r.posted_order), locked: false, generatedAt: postedClock(r, times) ? new Date(postedAt(r)).toISOString() : undefined, snapshotScope: r.scope,
     hitType: hit?.match_type, hitState: hit ? streamName(hit.jurisdiction) : undefined, hitSession: hit?.session, hitResult: hit?.result_digits, hitDate: hit ? r.slate_date : undefined,
   };
 }

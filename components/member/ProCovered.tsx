@@ -34,7 +34,7 @@ import { PlainLines } from '@/components/member/PlainLines';
 import { PAY_COPY, cryptoUrl } from '@/constants/payCopy';
 import { CoveredTiles, MatchMark } from '@/components/member/Match';
 import { TripleTop } from '@/components/member/TripleArt';
-import { FREE_TIME } from '@/constants/openTimes';
+import { FREE_TIME, PRO_TIME } from '@/constants/openTimes';
 import { TRIPLE_COPY } from '@/constants/tripleCopy';
 import { GRADED_COPY as G } from '@/constants/homeGradedCopy';
 import { MATCH_WORDS, matchLook } from '@/lib/memberMatch';
@@ -66,6 +66,7 @@ export const PRO_COPY = {
   pillFree: 'Free · See Pro',
   // The one line for each covered place (2.3).
   where: {
+    boardHeadSoon: `Opens to Pro at ${PRO_TIME}`,   // MINE, OPEN-TIMES-1: the same board before Pro has it
     boardHead: 'Open to Pro now',   // shown only while the board is written and not yet open to Free
     boardMidday: `Opens to Free at ${FREE_TIME.midday} Eastern`,
     boardEvening: `Opens to Free at ${FREE_TIME.evening} tomorrow`,
@@ -237,12 +238,13 @@ const Kind = ({ type }: { type: MatchRow['match_type'] }) => {
 };
 
 /** A covered board: six blank tiles where the six numbers go, a matched one with its type, the headline and the one line. */
-export function CoveredBoard({ title, line, origin, finds = [] }: { title: string; line: string; origin: ProOrigin; /** The type of each match, nothing else (lib/coveredMatch.ts, Ledger 12/19 3:25 AM). */ finds?: readonly MatchRow[] }) {
+export function CoveredBoard({ title, line, origin, finds = [], proOpen = true }: { /** false before the board has opened to Pro either */ proOpen?: boolean; title: string; line: string; origin: ProOrigin; /** The type of each match, nothing else (lib/coveredMatch.ts, Ledger 12/19 3:25 AM). */ finds?: readonly MatchRow[] }) {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
+  const head = proOpen ? PRO_COPY.where.boardHead : PRO_COPY.where.boardHeadSoon;
   const open = useProSheet();
   return (
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${title}. ${PRO_COPY.where.boardHead}. ${line}`} onPress={() => open(origin)} style={s.board}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${title}. ${head}. ${line}`} onPress={() => open(origin)} style={s.board}>
       <View style={s.boardTop}><Text style={s.boardTitle}>{title}</Text><Tag s={s} colors={colors} /></View>
       {/* P3 3.1: the Pro Brief frame. Free sees what Pro receives each morning, covered. */}
       <AnchorFrame>
@@ -252,7 +254,7 @@ export function CoveredBoard({ title, line, origin, finds = [] }: { title: strin
           ))}
         </View>
       </AnchorFrame>
-      <Text style={s.boardHead}>{PRO_COPY.where.boardHead}</Text>
+      <Text style={s.boardHead}>{head}</Text>
       <Text style={s.boardLine}>{line}</Text>
     </TouchableOpacity>
   );

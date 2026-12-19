@@ -30,18 +30,23 @@ describe('when a board opens', () => {
     const files: string[] = [];
     const walk = (d: string) => { for (const e of fs.readdirSync(path.join(root, d), { withFileTypes: true })) { const f = `${d}/${e.name}`; if (e.isDirectory()) { if (!/admin|dist|assets|fixtures|out$/.test(e.name)) walk(f); } else if (/\.tsx?$/.test(e.name)) files.push(f); } };
     for (const d of ['site', 'join', 'components/member', 'app/(member)']) walk(d);
-    files.push(...['constants', 'lib'].flatMap(d => fs.readdirSync(path.join(root, d)).filter(f => /^(member|home|ladder|triple|plain|lead|mail|pro|my)/i.test(f) && /\.tsx?$/.test(f)).map(f => `${d}/${f}`)), 'lib/social/briefWebApp.ts');
+    files.push(...['constants', 'lib'].flatMap(d => fs.readdirSync(path.join(root, d)).filter(f => /^(member|phoneMember|home|ladder|triple|plain|lead|mail|pro|my)/i.test(f) && /\.tsx?$/.test(f)).map(f => `${d}/${f}`)), 'lib/social/briefWebApp.ts');
     expect(files.length).toBeGreaterThan(90);
-    for (const f of files) expect([f, code(f).match(/\b(?:8:30|8:45|4:30) ?[AP]M\b|\b(?:8 \* 60 \+ (?:30|45)|16 \* 60 \+ 30)\b/g)]).toEqual([f, null]);
+    for (const f of files) expect([f, code(f).match(/\b(?:8:30|9:30|8:45|4:30|5:00) ?[AP]M\b|\b(?:[89] \* 60 \+ (?:30|45)|1[67] \* 60(?: \+ 30)?)\b/g)]).toEqual([f, null]);
   });
-  it('a Pro member whose boards are in is told about tomorrow, not that today\'s will post', () => {
+  it('before 8:30 a Pro member is told when today\'s boards open, stored or not; after it, tomorrow\'s', () => {
     const board = (scope: string) => ({ slate_date: '2026-12-18', scope, rank: 1, posted_order: '123', board_set_at: '2026-12-18T06:01:00Z' }) as never;
     const a = (o: Partial<TickerAsk>): TickerAsk => ({ pro: true, today: '2026-12-18', now: Date.parse('2026-12-18T11:00:00Z'), matches: [{ slate_date: '2026-12-17', scope: 'allday', rank: 1, posted_order: '123', jurisdiction: 'FL', session: 'midday', result_digits: '123', match_type: 'straight' }, { slate_date: '2026-12-17', scope: 'allday', rank: 2, posted_order: '456', jurisdiction: 'GA', session: 'midday', result_digits: '456', match_type: 'straight' }] as never, boards: [], times: [], states: [], results: [], triples: [], ...o });
-    expect(tickerLines(a({})).pop()!.text).toBe("Today's boards post by 8:30 AM"); expect(tickerLines(a({ boards: [board('allday')] })).pop()!.text).toBe("Tomorrow's boards post by 8:30 AM");
+    for (const boards of [[], [board('allday')]]) expect(tickerLines(a({ boards })).pop()!.text).toBe("Today's boards open at 8:30 AM"); expect(tickerLines(a({ now: Date.parse('2026-12-18T13:31:00Z') })).pop()!.text).toBe("Tomorrow's boards open at 8:30 AM");
   });
 });
 
 describe('the "Posted" line', () => {
+  it('from 12/20: a board stored overnight is posted when it opens to Pro, a late one when it was stored', () => {
+    const b = (slate_date: string, at: string) => ({ slate_date, scope: 'allday', board_set_at: at }) as never;
+    expect(postedLine(b('2026-12-20', '2026-12-20T06:01:00Z'), [])).toBe('Posted Sun, Dec 20 · 8:30 AM ET');
+    expect(postedLine(b('2026-12-20', '2026-12-20T13:50:00Z'), [])).toBe('Posted Sun, Dec 20 · 8:50 AM ET');
+  });
   it('carries the day it was stored, Eastern, even when that is the evening before', () => {
     const b = (at: string) => ({ slate_date: '2026-12-18', scope: 'allday', board_set_at: at }) as never;
     expect(postedLine(b('2026-12-18T06:01:00Z'), [])).toBe('Posted Fri, Dec 18 · 1:01 AM ET');

@@ -6,12 +6,13 @@
  *    result itself, never from a stored flag (BUG-162);
  *  - a board set after a draw it covers is told by the server (board_after_draw, the one rule). It counts like any
  *    other; only a `no_marks` board gives no match;
- *  - Free meets a board at its release time; before that only its matched numbers, without their place.
+ *  - a board opens to each tier on the one clock (constants/openTimes.ts); before that only its scores and the type of its matches.
  */
 import { STREAMS } from '@/site/streams';
-import { addDays, easternClock, freeReleased } from './memberClock';
+import { PRO_BY_MINUTES } from '../constants/openTimes';
+import { addDays, easternClock, openToMember } from './memberClock';
 import { triplesOf, type Triple } from './memberTriple';
-import type { BoardRow, BoardTime, MatchRow, ResultRow, Scope } from './memberData';
+import type { BoardRow, BoardTime, CoveredScore, MatchRow, ResultRow, Scope } from './memberData';
 
 export const RECORD_FROM = '2026-04-09';
 export const FREE_DAYS = 45;
@@ -47,12 +48,16 @@ export function wholeBoards(rows: readonly TrackRow[]): BoardRow[] {
   }
   return out;
 }
-const open = (b: { scope: Scope; slate_date: string }, pro: boolean, now: number) => pro || freeReleased(b.scope, b.slate_date, now);
+const open = (b: { scope: Scope; slate_date: string }, pro: boolean, now: number) => openToMember(pro, b.scope, b.slate_date, now);
 export const openBoards = (rows: readonly TrackRow[], pro: boolean, now: number): BoardRow[] => wholeBoards(rows).filter(b => open(b, pro, now));
+
+/** The server's member_covered_scores: today's closed boards, the six scores and nothing else. */
+export const coveredScores = (rows: readonly TrackRow[], pro: boolean, today: string, now: number): CoveredScore[] =>
+  wholeBoards(rows).filter(b => b.slate_date === today && !open(b, pro, now)).map(b => ({ slate_date: b.slate_date, scope: b.scope, rank: b.rank, energy_score: b.energy_score ?? null })).sort((x, y) => x.rank - y.rank);
 
 /** The server's member_triple, worked out here: Free gets how many, and only once the All-Day board is open to Free. Never a number or a place. */
 export function tripleAnswer(rows: readonly TrackRow[], pro: boolean, today: string, now: number): { n: number | null; rows?: Triple[] } {
-  if (!pro && !freeReleased('allday', today, now)) return { n: null };
+  if (!(pro ? (['allday', 'midday', 'evening'] as const) : (['allday'] as const)).every(s => openToMember(pro, s, today, now))) return { n: null };
   const t = triplesOf(today, wholeBoards(rows));
   return pro ? { n: t.length, rows: t } : { n: t.length };
 }
@@ -78,7 +83,7 @@ export function boardTimes(rows: readonly TrackRow[], late?: readonly LateBoard[
   const after = new Map((late ?? []).map(l => [`${l.slate_date}|${l.scope}`, l]));
   return wholeBoards(rows).filter(b => b.rank === 1).flatMap(b => {
     const at = easternClock(Date.parse(b.board_set_at));
-    if (at.date < b.slate_date || (at.date === b.slate_date && at.minutes <= 8 * 60 + 30)) return [];
+    if (at.date < b.slate_date || (at.date === b.slate_date && at.minutes <= PRO_BY_MINUTES)) return [];
     return [{ slate_date: b.slate_date, scope: b.scope, board_set_at: b.board_set_at,
       ...(late ? { after_draw: !!after.get(`${b.slate_date}|${b.scope}`)?.after_draw, late_draws: after.get(`${b.slate_date}|${b.scope}`)?.late_draws ?? [], no_marks: !!after.get(`${b.slate_date}|${b.scope}`)?.no_marks } : {}) }];
   });

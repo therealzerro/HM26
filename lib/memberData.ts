@@ -9,6 +9,7 @@
 import { coverMatches } from '@/lib/coveredMatch';
 import { CLOSED_ADDRESS, clearSession, defaultDeps, markEnded, type Deps, type MemberSession } from './memberAuth';
 import { localSource } from './memberSource';
+import { opensAt } from '../constants/openTimes';
 import { SCOPES, addDays, easternClock, freeReleased } from './memberClock';
 import { setProWeek, type ProWeek } from './proWeek';
 export { addDays, easternClock, freeReleased };
@@ -92,6 +93,9 @@ export const getBoardTimes = (s: MemberSession, d: Deps = defaultDeps()) => rpc<
 
 /** Today's Triple Board Signal. Free: { n }, and n is null until the All-Day board is open to Free. Pro also gets the rows. */
 export const getTriple = (s: MemberSession, d: Deps = defaultDeps()) => rpc<unknown>(s, 'member_triple', {}, d);
+/** OPEN-TIMES-1: the six ZK6 scores of each of today's boards that is still closed to this member, in tile order. The server sends no digit with them. */
+export interface CoveredScore { slate_date: string; scope: Scope; rank: number; energy_score: number | null }
+export const getCoveredScores = (s: MemberSession, d: Deps = defaultDeps()) => rpc<CoveredScore[]>(s, 'member_covered_scores', {}, d);
 /** Days with a triple, of days with three whole boards, through yesterday. The same public count for everyone. */
 export const getTripleDays = (s: MemberSession, d: Deps = defaultDeps()) => rpc<unknown>(s, 'triple_board_days', {}, d);
 
@@ -139,7 +143,7 @@ export const getPatternFrequency = (s: MemberSession, days: PatternWindow, sessi
 // ── pure ────────────────────────────────────────────────────────────────────
 export type BoardState =
   | { kind: 'open'; picks: BoardRow[] }
-  /** Free only: the board is not released to Free yet. Nothing about it was served. */
+  /** The board has not opened to this member's tier yet (Pro 8:30 AM, Free later: constants/openTimes.ts). No digit of it was served. */
   | { kind: 'covered' }
   /** Nothing to show: not written yet, or set too late to count as posted. */
   | { kind: 'none' };
@@ -155,11 +159,13 @@ export function waitingLine(st: BoardState, today: BoardToday | undefined): 'bef
   return today === 'open' ? 'notYet' : 'noBoard';
 }
 
+/** A device clock a little ahead of the server's, or the seconds the new read takes: for this long after the opening a board that is not in yet is still "opening", never "none". */
+export const OPEN_GRACE_MS = 3 * 60_000;
 /** What to draw for one of a day's boards, from the rows the server returned for that day. */
 export function boardState(scope: Scope, boardDate: string, rows: readonly BoardRow[], pro: boolean, nowMs: number): BoardState {
   const picks = rows.filter(r => r.scope === scope && r.slate_date === boardDate).sort((a, b) => a.rank - b.rank);
   if (picks.length === 6) return { kind: 'open', picks };
-  if (!pro && !freeReleased(scope, boardDate, nowMs)) return { kind: 'covered' };
+  if (nowMs < opensAt(pro ? 'pro' : 'free', boardDate, scope) + OPEN_GRACE_MS) return { kind: 'covered' };
   return { kind: 'none' };
 }
 

@@ -7,7 +7,7 @@ import { STREAMS } from '@/site/streams';
 import { fetchFromSupabase } from './supabase';
 import { addDays, easternClock, MemberDataError } from './memberData';
 import { setLocalSource } from './memberSource';
-import { boardTimes, historyFrom, matchesFrom, openBoards, tripleAnswer, shownDraw, type DrawRow, type LateBoard, type TrackRow } from './phoneMemberRows';
+import { boardTimes, coveredScores, historyFrom, matchesFrom, openBoards, tripleAnswer, shownDraw, type DrawRow, type LateBoard, type TrackRow } from './phoneMemberRows';
 
 const HOME_KEY = 'results_home_stream_v1', FOLLOWED_KEY = 'followed_states_v1';
 const PAGE = 1000;
@@ -52,6 +52,7 @@ async function answer(fn: string, args: Record<string, unknown>): Promise<unknow
   // Asked once, beside the screen's own reads (components/member/boardTimes.ts): the notes arrive after the rows.
   if (fn === 'member_board_times') { const [t, l] = await Promise.all([tracks(floor, today), lateBoards(floor, today)]); return boardTimes(t, l); }
   if (fn === 'member_triple') return tripleAnswer(await tracks(today, today), pro, today, now);
+  if (fn === 'member_covered_scores') return coveredScores(await tracks(today, today), pro, today, now);
   if (fn === 'triple_board_days') return fetchFromSupabase<unknown>({ path: '/rest/v1/rpc/triple_board_days' });
   throw new MemberDataError(404);   // a web-only reading: the screens leave it out
 }

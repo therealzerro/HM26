@@ -1,5 +1,5 @@
 /** Days and the release clock, as plain functions: the app and the reel rig (Node) both use them. Import from lib/memberData.ts in the app. */
-import { RELEASE } from '../site/config';
+import { isOpenTo } from '../constants/openTimes';
 
 type Scope = 'allday' | 'midday' | 'evening';
 export const SCOPES: readonly Scope[] = ['allday', 'midday', 'evening'];
@@ -10,12 +10,9 @@ export function easternClock(nowMs: number): { date: string; minutes: number } {
   return { date: `${g('year')}-${g('month')}-${g('day')}`, minutes: Number(g('hour')) * 60 + Number(g('minute')) };
 }
 
-/** Has the Free release time of `boardDate`'s board passed? Mirrors public.site_board_released (display only). */
-export function freeReleased(scope: Scope, boardDate: string, nowMs: number): boolean {
-  const r = RELEASE[scope];
-  const now = easternClock(nowMs);
-  const due = new Date(Date.parse(boardDate + 'T00:00:00Z') + r.dayOffset * 86_400_000).toISOString().slice(0, 10);
-  return now.date > due || (now.date === due && now.minutes >= r.hour * 60 + r.minute);
-}
+/** Has `boardDate`'s board opened to this tier? The one clock file (OPEN-TIMES-1); the database holds the numbers to the same table. Display only. */
+export const openToMember = (pro: boolean, scope: Scope, boardDate: string, nowMs: number): boolean => isOpenTo(pro ? 'pro' : 'free', boardDate, scope, nowMs);
+/** Has the Free release time of `boardDate`'s board passed? Mirrors public.site_board_released. */
+export const freeReleased = (scope: Scope, boardDate: string, nowMs: number): boolean => isOpenTo('free', boardDate, scope, nowMs);
 
 export const addDays = (date: string, n: number): string => new Date(Date.parse(date + 'T00:00:00Z') + n * 86_400_000).toISOString().slice(0, 10);

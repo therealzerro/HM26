@@ -4,8 +4,8 @@
  * One button: ask GitHub to rebuild and upload the search site now. The same
  * request is made automatically each time a Free-group or Pro hand-off is
  * logged. The build itself decides what may be shown: the All-Day board is
- * released on the site at 8:45 AM ET, the Midday board at 4:30 PM ET, the
- * Evening board at 8:30 AM ET the next day. A build before 8:45 carries
+ * released on the site at Free's opening times (constants/openTimes.ts), the Midday board the same
+ * afternoon, the Evening board the next day. A build before the All-Day opening carries
  * yesterday's free board.
  *
  * Admin-only surface. Nothing runs on a timer except the status poll while a

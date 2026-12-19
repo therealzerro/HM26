@@ -15,14 +15,14 @@ const six = (scope: any, date = '2026-12-14'): BoardRow[] => [1, 2, 3, 4, 5, 6].
 
 describe('the Free release clock (display mirror of site_board_released)', () => {
   it('reads the Eastern clock', () => expect(easternClock(at('08:44'))).toEqual({ date: '2026-12-14', minutes: 8 * 60 + 44 }));
-  it('All-Day 8:45 AM, Midday 4:30 PM, Evening 8:30 AM the next day', () => {
-    expect(freeReleased('allday', '2026-12-14', at('08:44'))).toBe(false);
-    expect(freeReleased('allday', '2026-12-14', at('08:45'))).toBe(true);
-    expect(freeReleased('midday', '2026-12-14', at('16:29'))).toBe(false);
-    expect(freeReleased('midday', '2026-12-14', at('16:30'))).toBe(true);
+  it('All-Day 9:30 AM, Midday 5:00 PM, Evening 9:30 AM the next day', () => {
+    expect(freeReleased('allday', '2026-12-14', at('09:29'))).toBe(false);
+    expect(freeReleased('allday', '2026-12-14', at('09:30'))).toBe(true);
+    expect(freeReleased('midday', '2026-12-14', at('16:59'))).toBe(false);
+    expect(freeReleased('midday', '2026-12-14', at('17:00'))).toBe(true);
     expect(freeReleased('evening', '2026-12-14', at('23:59'))).toBe(false);
-    expect(freeReleased('evening', '2026-12-14', Date.parse('2026-12-15T08:29:00-05:00'))).toBe(false);
-    expect(freeReleased('evening', '2026-12-14', Date.parse('2026-12-15T08:30:00-05:00'))).toBe(true);
+    expect(freeReleased('evening', '2026-12-14', Date.parse('2026-12-15T09:29:00-05:00'))).toBe(false);
+    expect(freeReleased('evening', '2026-12-14', Date.parse('2026-12-15T09:30:00-05:00'))).toBe(true);
   });
 });
 
@@ -38,10 +38,12 @@ describe('boardState', () => {
     expect(boardState('evening', '2026-12-14', six('allday'), false, at('20:00'))).toEqual({ kind: 'covered' });
     expect(boardState('allday', '2026-12-14', six('allday', '2026-12-13'), false, at('08:00'))).toEqual({ kind: 'covered' });
   });
-  it('after release, or for Pro, an absent board is "not posted", not "covered"', () => {
-    expect(boardState('midday', '2026-12-14', [], false, at('17:00'))).toEqual({ kind: 'none' });
-    expect(boardState('evening', '2026-12-14', [], true, at('07:00'))).toEqual({ kind: 'none' });
-    expect(boardState('midday', '2026-12-14', six('midday'), true, at('07:00')).kind).toBe('open');
+  it('OPEN-TIMES-1: Pro waits too; a few minutes after the opening an absent board is "not posted", not "covered"', () => {
+    expect(boardState('midday', '2026-12-14', [], false, at('17:02'))).toEqual({ kind: 'covered' });   // the new read is on its way
+    expect(boardState('midday', '2026-12-14', [], false, at('17:03'))).toEqual({ kind: 'none' });
+    expect(boardState('evening', '2026-12-14', [], true, at('07:00'))).toEqual({ kind: 'covered' });
+    expect(boardState('evening', '2026-12-14', [], true, at('08:33'))).toEqual({ kind: 'none' });
+    expect(boardState('midday', '2026-12-14', six('midday'), true, at('08:31')).kind).toBe('open');
   });
 });
 

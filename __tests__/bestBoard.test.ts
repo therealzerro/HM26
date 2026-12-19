@@ -31,16 +31,16 @@ const at = (hhmm: string) => Date.parse(`${TODAY}T${hhmm}:00-05:00`);
 describe('in the app', () => {
   const ev = (rank: boolean) => [m('evening', rank ? 3 : null, '639', 'MI', 'straight'), m('evening', rank ? 5 : null, '856', 'NJ', 'straight'), m('evening', rank ? 5 : null, '856', 'OH', 'box')];
   const base = { boards: [...rows('allday'), ...rows('midday')], results: res };
-  it('Free before 8:30 AM: Evening is best, its tiles covered, only Straight or Box said, no digit, state or draw anywhere in what is drawn', () => {
+  it('Free before 9:30 AM: Evening is best, its tiles covered, only Straight or Box said, no digit, state or draw anywhere in what is drawn', () => {
     for (const boards of [base.boards, [...base.boards, ...rows('evening')]]) {   // even if its rows were sent early by mistake
-      const d = bestDay(D, TODAY, { ...base, boards, matches: ev(false) }, [], { pro: false, now: at('08:29') })!, e = d.boards.evening!;
+      const d = bestDay(D, TODAY, { ...base, boards, matches: ev(false) }, [], { pro: false, now: at('09:29') })!, e = d.boards.evening!;
       expect([d.best, e.covered, e.pro]).toEqual(['evening', true, true]); expect(e.tiles).toHaveLength(6);
       expect(e.tiles.slice(0, 3).map(x => [x.type, x.place, x.more])).toEqual([['straight', 'Straight', 0], ['straight', 'Straight', 0], [null, null, 0]]);
       expect(e.tiles.every(x => x.digits === '' && x.score === null)).toBe(true); for (const n of NUM.evening) expect(JSON.stringify(e)).not.toContain(n); expect(JSON.stringify(e.tiles)).not.toMatch(/Michigan|Jersey|Ohio|MI |NJ |OH |evening/i);
     }
   });
-  it('Free from 8:30 AM, and Pro at any time: the digits', () => {
-    for (const who of [{ pro: false, now: at('08:30') }, { pro: true, now: at('06:00') }]) { const e = bestDay(D, TODAY, { ...base, boards: [...base.boards, ...rows('evening')], matches: ev(true) }, [], who)!.boards.evening!; expect([e.covered, e.tiles.map(x => x.digits)]).toEqual([false, NUM.evening]); expect(e.sub).toContain('evening draw'); }
+  it('Free from 9:30 AM, and Pro at any time: the digits', () => {
+    for (const who of [{ pro: false, now: at('09:30') }, { pro: true, now: at('06:00') }]) { const e = bestDay(D, TODAY, { ...base, boards: [...base.boards, ...rows('evening')], matches: ev(true) }, [], who)!.boards.evening!; expect([e.covered, e.tiles.map(x => x.digits)]).toEqual([false, NUM.evening]); expect(e.sub).toContain('evening draw'); }
   });
   it('a late board can win and says nothing about before the draw', () => {
     const late = [{ slate_date: D, scope: 'evening', after_draw: true, late_draws: [] }] as never;
@@ -49,7 +49,7 @@ describe('in the app', () => {
   });
   it('"You had these six" only for a member who was Pro that day', () => { expect(hadLine({ pro: true, onTime: true }, true)).toBe(B.youHad); expect(hadLine({ pro: true, onTime: true }, false)).toBe(B.proHad); expect(hadLine({ pro: false, onTime: true }, true)).toBeNull(); });
   it('not shown until the whole day is graded', () => expect(bestDay(D, TODAY, { ...base, results: res.slice(0, 1), matches: [] }, [], { pro: true, now: at('09:00') })).toBeNull());
-  it('the events: the board and Pro or not, nothing else', () => { expect(GA_EVENTS).toContain('best_get_pro'); expect(TAG_JS).toContain("['from','mode','board','pro']"); });
+  it('the events: the board and Pro or not, nothing else', () => { expect(GA_EVENTS).toContain('best_get_pro'); expect(TAG_JS).toContain("['from','mode','board','pro','tier','min']"); });
 });
 
 describe('in public', () => {

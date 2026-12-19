@@ -33,7 +33,7 @@ describe('the phone app works the record out by the web rules', () => {
     expect(wholeBoards([...board('midday', ON_TIME), { ...board('midday', ON_TIME)[0], posted_order: '210' }])).toEqual([]);
   });
   test('Free: a covered board gives its matched number without a place and nothing else', () => {
-    const noon = Date.parse('2026-12-08T18:00:00Z');   // 1 PM: the Midday board opens to Free at 4:30 PM
+    const noon = Date.parse('2026-12-08T18:00:00Z');   // 1 PM: the Midday board opens to Free at 5:00 PM
     const rows = board('midday', ON_TIME), draws = [draw('FL', 'midday', '345')];
     expect(openBoards(rows, false, noon)).toEqual([]);
     expect(openBoards(rows, true, noon)).toHaveLength(6);

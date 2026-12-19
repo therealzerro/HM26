@@ -16,11 +16,14 @@ import { PickCard, type PickItem } from '@/components/PickCard';
 import { useBoardTimes } from '@/components/member/boardTimes';
 import { MatchPill, MatchTiles } from '@/components/member/Match';
 import { MATCH_WORDS, bestOf, coveredFinds, drawOf, onTime, postedLine } from '@/lib/memberMatch';
-import { CoveredBoard, PRO_COPY } from '@/components/member/ProCovered';
+import { PRO_COPY } from '@/components/member/ProCovered';
+import { ClosedBoard, OpeningHead, useBoardOpenView } from '@/components/member/Opening';
+import { showsOpening } from '@/lib/memberOpening';
 import { go } from '@/components/member/parts';
 import { boardState, numberPath, waitingLine, type BoardRow, type MatchRow, type MemberAccess, type Scope } from '@/lib/memberData';
 import { toPickItem } from '@/lib/memberBoardView';
 
+const THREE = ['midday', 'evening', 'allday'] as const;
 export const WIDE_FROM = 1024, WIDE_COL = 1160;
 export const useWide = (): boolean => useWindowDimensions().width >= WIDE_FROM;
 /** The side padding that keeps a full-width band's content on the capped column. */
@@ -43,11 +46,12 @@ export function BoardsRow({ access, boards, matches, at, view, date, graded = ()
   const times = useBoardTimes();
   const today = date ?? access.today_et, held = today !== access.today_et, pro = access.pro;
   const tripled = new Set(triplesOf(today, boards).map(t => t.digits));
+  useBoardOpenView(pro, held ? '' : today, THREE.filter(sc => boardState(sc, today, boards, pro, at).kind === 'open'));
   const column = (scope: Scope) => {
     const st = boardState(scope, today, boards, pro, at);
     if (st.kind !== 'open') {
       const wait = waitingLine(st, held ? undefined : access.boards_today?.[scope]);
-      if (!pro && wait === 'before') return <CoveredBoard finds={coveredFinds(matches, scope, today)} title={C.board[scope]} origin="board" line={scope === 'midday' ? PRO_COPY.where.boardMidday : scope === 'evening' ? (held ? C.held.eveningLine : PRO_COPY.where.boardEvening) : C.covered.allday} />;
+      if ((!pro && wait === 'before') || showsOpening(st, wait, scope, pro, today, at)) return <ClosedBoard st={st} waiting={wait} scope={scope} day={today} pro={pro} at={at} finds={coveredFinds(matches, scope, today)} eveningToday={held} bare={pro} />;
       return <View style={s.board}><Text accessibilityRole="header" style={s.title}>{C.board[scope]}</Text><Text style={s.none}>{wait === 'notYet' ? (pro ? C.proNotYet : C.freeNotYet) : held ? C.none : C.noBoard}</Text></View>;
     }
     const items = pick(st.picks.map(r => toPickItem(r, [...matches], times)));
@@ -74,7 +78,10 @@ export function BoardsRow({ access, boards, matches, at, view, date, graded = ()
       </View>
     );
   };
-  return <View style={s.three}>{(['midday', 'evening', 'allday'] as const).map(sc => <View key={sc} style={{ flex: 1, minWidth: 0 }}>{column(sc)}</View>)}</View>;
+  const row = <View style={s.three}>{THREE.map(sc => <View key={sc} style={{ flex: 1, minWidth: 0 }}>{column(sc)}</View>)}</View>;
+  // Pro before the opening: one line and one countdown over the three boards, not three of each.
+  const soon = pro && THREE.some(sc => { const st = boardState(sc, today, boards, pro, at); return showsOpening(st, st.kind === 'open' ? null : waitingLine(st, held ? undefined : access.boards_today?.[sc]), sc, pro, today, at); });
+  return soon ? <View style={{ gap: 14 }}><OpeningHead pro day={today} />{row}</View> : row;
 }
 
 export interface WideRow { key: string; cells: readonly React.ReactNode[]; label?: string; onPress?: () => void; dim?: boolean; /** the day, or the match, a link asked for */ asked?: 'day' | 'match'; onY?: (y: number) => void }

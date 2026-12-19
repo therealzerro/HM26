@@ -60,7 +60,8 @@ describe('import preview: no write, no board', () => {
     // CONSOLE-2 part B: the log of a preview gets the parsed rows and counts, never the paste.
     expect(tab.slice(tab.indexOf('api.importPreviewLog('), tab.indexOf('.then(readMore)'))).not.toContain('text.value');
     expect(tab).not.toMatch(/generate|compute|regen|slate/i);
-    expect(read('console/copy.ts')).toContain('This screen never makes or changes a board.');
+    // DAILY-WORKFLOW-1 put a card that does make today's boards above the import, on the operator's order; the import itself still never does.
+    expect(read('console/copy.ts')).toContain('The import never makes or changes a board.');
   });
   it('the database read writes nothing; the proof command reads only and prints no row', () => {
     const sql = read('supabase/migrations/2026_12_17_ops15d1_import_preview.sql').replace(/--.*$/gm, '');

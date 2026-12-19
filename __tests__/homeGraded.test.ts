@@ -1,10 +1,10 @@
-/** HOME-GRADED-1 (Ledger 12/18 3:20 PM ET): Home's graded card. */
+/** HOME-GRADED-1 (Ledger 12/18 3:20 PM ET): the graded card. RUN-ALL-1: on Home it is one slim button; the card opens in a sheet. */
 import { readFileSync, readdirSync } from 'fs';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
-import { gradedCard } from '@/lib/homeGraded';
+import { gradedCard, gradedCounts } from '@/lib/homeGraded';
 import { GRADED_COPY as G } from '@/constants/homeGradedCopy';
-import { HomeGraded } from '@/components/member/HomeGraded';
+import { YesterdayResults } from '@/components/member/HomeGraded';
 import type { BoardRow, BoardTime, MatchRow, ResultRow } from '@/lib/memberData';
 
 const TODAY = '2026-12-18', D = '2026-12-17', B4 = '2026-12-16';
@@ -21,11 +21,17 @@ jest.mock('@/components/member/boardTimes', () => ({ readBoardTimes: () => Promi
 jest.mock('@/hooks/useScope', () => ({ useScope: () => ({ scope: 'allday', setScope: jest.fn() }) }));
 jest.mock('@/lib/memberAuth', () => ({ ...jest.requireActual('@/lib/memberAuth'), getSession: () => Promise.resolve({ user_id: 'u' }), weekOpen: () => Promise.resolve(mockRows.open) }));
 jest.mock('@/lib/memberData', () => ({ ...jest.requireActual('@/lib/memberData'), getResults: () => Promise.resolve(mockRows.results), getMatches: () => Promise.resolve(mockRows.before) }));
-const shown = async (p: { pro?: boolean; weekUsed?: boolean; matches?: MatchRow[]; boards?: BoardRow[] } = {}) => {
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+const mockCount = jest.fn(); jest.mock('@/lib/visitCount', () => ({ countVisitEvent: (...a: unknown[]) => mockCount(...a) }));
+/** What Home shows; with `open`, what the sheet holds after the tap. */
+const shown = async (p: { slim?: boolean; pro?: boolean; weekUsed?: boolean; matches?: MatchRow[]; boards?: BoardRow[] } = {}) => {
   let t!: ReturnType<typeof create>;
-  await act(async () => { t = create(createElement(HomeGraded, { today: TODAY, pro: !!p.pro, weekUsed: !!p.weekUsed, boards: p.boards ?? board(), matches: p.matches ?? [], now: Date.parse('2026-12-18T15:00:00Z') })); });
+  await act(async () => { t = create(createElement(YesterdayResults, { today: TODAY, pro: !!p.pro, weekUsed: !!p.weekUsed, boards: p.boards ?? board(), matches: p.matches ?? [], now: Date.parse('2026-12-18T15:00:00Z') })); });
+  const btn = t.root.findAll(n => n.props.testID === 'yesterday-results' && !!n.props.onPress)[0];
+  if (!p.slim && btn) await act(async () => { btn.props.onPress(); });
   const out: string[] = []; const walk = (n: any) => { if (typeof n === 'string') out.push(n); else if (Array.isArray(n)) n.forEach(walk); else if (n) walk(n.children); };
-  walk(t.toJSON()); const text = out.join(' ').replace(/\s+/g, ' '); await act(async () => t.unmount()); return text;
+  const sheet = !p.slim && btn ? t.root.findAll(n => n.props.testID === 'yesterday-sheet')[0] : null;
+  if (sheet) { const deep = (n: any): void => { if (typeof n === 'string') out.push(n); else n.children.forEach(deep); }; deep(sheet); } else walk(t.toJSON()); const text = out.join(' ').replace(/\s+/g, ' '); await act(async () => t.unmount()); return text;
 };
 beforeEach(() => Object.assign(mockRows, { results: res(), before: [], times: [], open: true }));
 
@@ -40,8 +46,8 @@ describe('the strip under the tiles', () => {
 describe('the tiles', () => {
   it('place: exact before any order, then +1, +2 for other places; a score on every tile, misses too', () => {
     const t = card([m(2, 'TX', 'midday'), m(2, 'GA', 'evening', true), m(2, 'FL', 'evening')])!.tiles;
-    expect(t[1]).toEqual({ digits: '830', score: 91, type: 'straight', place: 'Straight · Georgia Evening', more: 2 });
-    expect(t[0]).toEqual({ digits: '861', score: 92, type: null, place: null, more: 0 });
+    expect(t[1]).toEqual({ digits: '830', score: 91, type: 'straight', place: 'Straight · Georgia Evening', more: 2, draw: 'GA evening' });
+    expect(t[0]).toEqual({ digits: '861', score: 92, type: null, place: null, more: 0, draw: null });
   });
   it('a miss has no words', async () => { const x = await shown(); expect(x).not.toMatch(/no match|miss/i); expect(x.match(/ZK6 \d\d/g) ?? x.match(/ZK6\s+\d\d/g)).toHaveLength(6); });
 });
@@ -62,11 +68,21 @@ describe('which day', () => {
   });
 });
 describe('the button', () => {
-  it('Free: today, scored the same way; the free-week line only while it can be started', async () => {
-    expect(await shown()).toContain(G.free); expect(await shown()).toContain(G.offer);
+  it('See the full record; for Free the free-week line only while it can be started', async () => {
+    expect(await shown()).toContain(G.full); expect(await shown()).toContain(G.offer);
     expect(await shown({ weekUsed: true })).not.toContain(G.offer); mockRows.open = false; expect(await shown()).not.toContain(G.offer);
   });
-  it('Pro: no offer', async () => { const x = await shown({ pro: true }); expect(x).toContain(G.pro); expect(x).not.toContain(G.offer); expect(x).not.toContain(G.free); });
+  it('Pro: no offer', async () => { const x = await shown({ pro: true }); expect(x).toContain(G.full); expect(x).not.toContain(G.offer); expect(x).not.toContain("Open today's board"); });
+});
+describe('the slim button on Home (RUN-ALL-1)', () => {
+  it('numbers matched, "+1" once, misses not counted; a day with no match says it was graded', async () => {
+    const c = card([m(2, 'TX', 'midday'), m(2, 'GA', 'evening', true), m(2, 'FL', 'evening'), m(1, 'GA', 'evening'), m(4, 'FL', 'midday')])!;
+    expect(gradedCounts(c)).toEqual({ box: 2, straight: 1 });
+    const x = await shown({ slim: true, matches: [m(2, 'TX', 'midday'), m(2, 'GA', 'evening', true), m(1, 'GA', 'evening'), m(4, 'FL', 'midday')] });
+    expect(x).toBe("Yesterday's results 2 box 1 straight"); expect(await shown({ slim: true })).toBe("Yesterday's results · graded");
+  });
+  it('a tap opens the card under "Not random" and counts one open', async () => { mockCount.mockClear(); const x = await shown(); expect(mockCount.mock.calls).toEqual([['yesterday_open']]); expect(x.replace(/\u00a0/g, ' ')).toContain('Not random. Each of the six is a HitMaster ZK6 pick'); });
+  it('the count is read by the button and by nothing public', () => { for (const d of ['site', 'join', 'lib/social']) for (const f of readdirSync(d).filter(n => n.endsWith('.ts'))) expect([f, /gradedCounts|G\.button|GRADED_COPY\.button/.test(readFileSync(`${d}/${f}`, 'utf8'))]).toEqual([f, false]); });
 });
 it('the words: no count of matches, no likelihood, no banned word', async () => {
   const all = Object.values(G).flatMap(v => (typeof v === 'string' ? [v] : Object.values(v))).join(' | ') + await shown({ matches: [m(1, 'GA', 'evening'), m(2, 'FL', 'midday', true), m(3, 'FL', 'midday')] });

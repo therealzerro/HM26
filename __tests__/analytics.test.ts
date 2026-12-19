@@ -118,8 +118,8 @@ describe('what leaves', () => {
     expect(sent('https://join.hitmasterzk.com/?src=fb_page').page_location).toContain('utm_source=facebook');
     expect(sent('https://hitmasterzk.com/', { referrer: 'https://l.facebook.com/l.php?u=secret' }).page_referrer).toBe('https://l.facebook.com/l.php');
   });
-  it('names only: seven events, no value with any of them', () => {
-    expect([...GA_EVENTS]).toEqual(['join_submit', 'join_account_click', 'sign_in_complete', 'pro_offer_click', 'record_view', 'record_join_click', 'join_proof_record_click']);
+  it('names only: the eleven events; a plain one carries no value', () => {
+    expect([...GA_EVENTS]).toEqual(['join_submit', 'join_account_click', 'sign_in_complete', 'pro_offer_click', 'record_view', 'record_join_click', 'join_proof_record_click', 'record_open', 'yesterday_open', 'zk30_explainer_open', 'zk30_explainer_cta']);
     expect(Object.keys(sent('https://hitmasterzk.com/')).sort()).toEqual(['name', 'page_location', 'page_referrer', 'page_title']);
   });
   it("Google's own hits are held off except during our call", () => {

@@ -12,14 +12,14 @@ export const RECORD_COPY = {
   scope: 'The All-Day board, graded. Midday and Evening, and the full history, are in Pro.',   // Ledger 12/18 9:22 PM
   top: 'Every board, every match, every miss. Checked against every Pick 3 draw in {places} states and provinces.',
   sub: 'The All-Day board, the last 30 days, newest first. A lit number came up. A dim one did not.',   // MINE
-  subState: 'Every graded All-Day board since {since}, newest first. A lit number came up in {State}.', // MINE
+  subState: '{span}, newest first. A lit number came up in {State}. Tap a day for its full cards. The record starts {since}.', // MINE
   all: 'All states', mine: 'Your state', choose: 'Choose your state', change: 'Change state',           // the last two MINE
   stamp: 'ZK30 State Mode · coming soon',
   how: "How it's scored",
   onTime: 'Scored before the first draw.',   // MINE, from ONTIME-1's ruled line; only on a board that was
   noBoard: 'No board was posted this day.',
   miss: 'no match',                         // read aloud only: a dim card carries no words on screen
-  older: 'Show earlier days', noScript: 'Earlier days open with JavaScript turned on.',                  // MINE
+  pages: 'Other days on record',                                                                          // MINE, read aloud only
   door: "Get today's six free",
   link: 'See the full record',
 } as const;

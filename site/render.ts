@@ -30,7 +30,9 @@ import { SOCIAL_ICON_PATHS, VIDEO_COPY, YOUTUBE_SUBSCRIBE_URL, publicAccounts } 
 import type { BoardRow, MatchRow, ResultRow, SiteData } from './data';
 import { RECORD_COPY, scoredSheet } from '../constants/recordCopy';
 import { JOIN_HOST, MEMBER_APP_HOST } from '../constants/searchSite';
-import { RECORD_CSS, RECORD_JS, dayHtml, marksOf, recordDays, type RecordDay } from './recordSlate';
+import { RECORD_CSS, RECORD_JS, dayHtml, recordDays, rowsHtml, type RecordDay } from './recordSlate';
+import { ROW, ROW_COPY, daySpan } from '../lib/recordRows';
+import { ZK30_CTA, zk30Js, zk30Stamp } from '../constants/zk30Copy';
 import { maxFor } from '../lib/resultGuard';
 import { COUNT_LABEL, countTools, type Part } from '../lib/countTools';
 import { type Draw, STATS_CSS, MIN_DRAWS, NOT_ENOUGH, count, digitsTable, pairsTable } from './stats';
@@ -206,7 +208,7 @@ export function momentsOf(ctx: Ctx, s: Stream, mail: boolean = LIST_MAIL_LIVE) {
 export const SRC_DAYS = 90;
 export const SRC_JS = String.raw`(function(){var d=document,n=navigator,K='hm_src',ok=/^[A-Za-z0-9_]{1,24}$/,q=new URLSearchParams(location.search),v=q.get('src')||'',o='';if(!ok.test(v))v=[q.get('utm_source'),q.get('utm_medium')].filter(Boolean).join('_').replace(/\W/g,'_').slice(0,24);try{var s=(localStorage.getItem(K)||'').split('|');if(ok.test(s[0])&&+s[1]>Date.now()-${SRC_DAYS}*864e5)o=s[0]}catch(e){}if(v&&(!o||/^inv_/.test(v))){o=v;if(n.globalPrivacyControl!==true&&n.doNotTrack!=='1')try{localStorage.setItem(K,v+'|'+Date.now())}catch(e){}}if(!o)return;window.hmSrc=o;[].forEach.call(d.querySelectorAll('a[href^="https://${JOIN_HOST}/"],a[href^="https://${MEMBER_APP_HOST}/"]'),function(a){var u=new URL(a.href);u.searchParams.set('src',o);a.setAttribute('href',u.toString())})})();`;
 const part = (mark: string, js: string) => `if(document.querySelector('${mark}')){${js}}`;
-export const pageJs = (): string => [SRC_JS, part('[data-vid]', VIDEO_JS), part('[data-card],[data-gate]', V3_JS), part('form[data-lead]', LEAD_JS), part('form[data-mo]', MOMENT_JS), part('[data-rk]', RECORD_JS)].join('\n') + '\n';
+export const pageJs = (): string => [SRC_JS, part('[data-vid]', VIDEO_JS), part('[data-card],[data-gate]', V3_JS), part('form[data-lead]', LEAD_JS), part('form[data-mo]', MOMENT_JS), part('[data-rk]', RECORD_JS), part('[data-zk]', zk30Js(ZK30_CTA.site))].join('\n') + '\n';
 export const PAGE_JS_FILE = 'hm.js';
 let lineMemo = '';
 export const pageJsLine = (): string => (lineMemo ||= `<script defer src="/${PAGE_JS_FILE}?v=${createHash('sha256').update(pageJs()).digest('hex').slice(0, 8)}"></script>`);
@@ -313,6 +315,8 @@ interface LayoutIn {
   st?: string;
   /** SEO order 6: the instant (or, for a page of fixed words, the date) the page's own data was last stored. Printed and used as lastmod. */
   updated?: string;
+  /** RECORD-2 Part 5: the state this page is about, so its ZK30 stamp opens with that outline. */
+  zk?: string;
 }
 /** Class on every SOFT-gated block: in the page for everyone, opened in place for a member. Named by the paywalled-content markup. */
 export const GATED_CLASS = 'mg';
@@ -405,7 +409,7 @@ ${p.hero ? '<link rel="preload" href="/fonts/atkinson-700.woff2" as="font" type=
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head><body>
 ${p.sample ? '<div class="sample">SAMPLE — made-up rows, not a real page</div>\n' : ''}${SYMBOLS}<header class="top"><a href="/"><img src="/anchor.jpg" alt="" width="40" height="40"><span class="w">HitMaster ZK6<small class="mono">${HEADER.since}</small></span></a>${SITE.siteDoors.freeAccountUrl ? `<a class="t" href="${esc(SITE.siteDoors.freeAccountUrl)}">${HEADER.login}</a>` : ''}</header>
-${p.hero ? `<div class="night${p.tight ? ' tn' : ''}"><div class="${p.tight ? 'wide' : 'wrap'}">${p.hero}</div></div>\n` : ''}<main class="paper"><div class="${p.wide ? 'wide' : 'wrap'}">
+${all.includes('data-zk=') ? '' : `<div class="zkf">${zk30Stamp(p.type, p.zk)}</div>\n`}${p.hero ? `<div class="night${p.tight ? ' tn' : ''}"><div class="${p.tight ? 'wide' : 'wrap'}">${p.hero}</div></div>\n` : ''}<main class="paper"><div class="${p.wide ? 'wide' : 'wrap'}">
 ${p.body}
 ${upd}</div></main>
 <footer><div class="wrap">
@@ -796,7 +800,7 @@ ${price ? `<p>Pro members get all three of today's boards, for ${esc(price)}.</p
 // ── The record (2.4, 3.4; rebuilt by JOIN-PROOF-1, Ledger 12/18 7:25 PM and 7:40 PM) ──────────────────────
 /** A board known to have been set before every draw of its day. Not known = no claim (ONTIME-1). */
 export const provenEarly = (ctx: Pick<Ctx, 'data'>) => (rows: BoardRow[]): boolean => !rows.some(r => r.after_draw) && boardSetAt(rows, ctx.data.cutoffs)?.before === true;
-export const RECORD_DAYS = 30;
+export const RECORD_DAYS = ROW.load;
 const RECORD_MEMO = new WeakMap<SiteData, { at: string; days: RecordDay[] }>();
 export function recordDaysOf(ctx: Pick<Ctx, 'data' | 'today'>): RecordDay[] {
   const m = RECORD_MEMO.get(ctx.data);
@@ -811,17 +815,22 @@ export const recordStreams = (ctx: Ctx): Stream[] => (recordDaysOf(ctx).length ?
  * /record/ (all states, the last 30 days) and /record/{state}/ (every graded day; only that state's draws light a number).
  * One page, two modes. It shows no count, rate or run (R-A; site/lint.ts stops the build), and never the app's where-to-play stamp.
  */
-export function recordPage(ctx: Ctx, s?: Stream): Page {
-  const days = recordDaysOf(ctx), early = provenEarly(ctx), shown = days.slice(0, RECORD_DAYS), rest = s ? days.slice(RECORD_DAYS) : [];
+export const recordPages = (ctx: Ctx): number => Math.ceil(recordDaysOf(ctx).length / RECORD_DAYS);
+/** Page 1 is /record/{state}/; the older days are pages of their own, /2/, /3/ …, so a reader and a search engine can open every one of them. */
+export const recordPageHref = (s: Pick<Stream, 'slug'>, n: number) => `${recordHref(s)}${n > 1 ? `${n}/` : ''}`;
+export function recordPage(ctx: Ctx, s?: Stream, n = 1): Page {
+  const days = recordDaysOf(ctx), early = provenEarly(ctx), shown = days.slice((n - 1) * RECORD_DAYS, n * RECORD_DAYS), last = s ? recordPages(ctx) : 1;
+  const span = shown.length ? `${daySpan(shown[shown.length - 1].date, shown[0].date)}, ${shown[0].date.slice(0, 4)}` : '';
   const states = [...recordStreams(ctx)].sort((a, b) => a.name.localeCompare(b.name));
   const door = `<a class="btn" data-hero-btn data-jr href="${RECORD_JOIN}">${RECORD_COPY.door}</a>`;
   const top = RECORD_COPY.top.replace('{places}', String(PLACES)), first = days.length ? days[days.length - 1].date : SITE.historyStart;
-  const fill = (t: string) => t.replace('{State}', s?.name ?? '').replace('{since}', fmtDate(first));
+  const fill = (t: string) => t.replace('{State}', s?.name ?? '').replace('{since}', fmtDate(first)).replace('{span}', span);
   return layout(ctx, {
-    path: s ? recordHref(s) : '/record/', type: 'record', updated: dataAt(ctx), wide: true,
-    crumbs: [['The record', '/record/'], ...(s ? [[s.name, recordHref(s)] as [string, string]] : [])],
-    title: s ? `${s.name} ${s.game} record: every match, every miss | HitMaster` : 'The record: every match and every miss | HitMaster ZK6',
-    description: s ? `Every HitMaster All-Day board checked against ${s.name} ${s.game} draws, day by day. Matches and misses are both shown.`
+    path: s ? recordPageHref(s, n) : '/record/', type: 'record', zk: s?.slug, updated: dataAt(ctx), wide: true,
+    crumbs: [['The record', '/record/'], ...(s ? [[s.name, recordHref(s)] as [string, string]] : []), ...(s && n > 1 ? [[span, recordPageHref(s, n)] as [string, string]] : [])],
+    title: s && n > 1 ? `${s.name} ${s.game} record, ${span} | HitMaster` : s ? `${s.name} ${s.game} record: every match, every miss | HitMaster` : 'The record: every match and every miss | HitMaster ZK6',
+    description: s && n > 1 ? `HitMaster All-Day boards of ${span}, checked against ${s.name} ${s.game} draws, day by day. Matches and misses are both shown.`
+      : s ? `Every HitMaster All-Day board checked against ${s.name} ${s.game} draws, day by day. Matches and misses are both shown.`
       : `Every HitMaster All-Day board of the last ${RECORD_DAYS} days, checked against every draw in ${PLACES} states and provinces. Matches and misses are both shown.`,
     bar: door.replace(' data-hero-btn', ''),
     tight: true,
@@ -829,10 +838,10 @@ export function recordPage(ctx: Ctx, s?: Stream): Page {
 <p>${esc(RECORD_COPY.scope)}</p>
 <p>${esc(top)}</p>
 ${states.length ? `<div class="rm"><a href="/record/"${s ? '' : ' class="on" aria-current="page"'}>${RECORD_COPY.all}</a><details><summary${s ? ' class="on"' : ''}>${RECORD_COPY.mine}${s ? `: ${esc(s.name)}` : ''}</summary><nav aria-label="${s ? RECORD_COPY.change : RECORD_COPY.choose}">${states.map(x => `<a data-s="${x.slug}" href="${recordHref(x)}">${esc(x.name)}</a>`).join('')}</nav></details></div>` : ''}
-${s ? `<p class="zk">${RECORD_COPY.stamp}</p>\n` : ''}${scoredSheet()}`,
+${s ? `${zk30Stamp('state_record', s.slug)}\n` : ''}${scoredSheet()}`,
     body: `<p class="small">${esc(s ? fill(RECORD_COPY.subState) : RECORD_COPY.sub)}</p>
-${shown.length ? `<div class="rk" data-rk="${s?.slug ?? ''}">${shown.map(x => dayHtml(x, ctx.today, !!x.rows && early(x.rows), s?.code)).join('')}</div>` : '<p>No graded board is on record yet.</p>'}
-${s && rest.length ? `<button class="more30" type="button" hidden data-old="${esc(JSON.stringify(marksOf(rest, ctx.today, s.code)))}" data-end="${shown[shown.length - 1].date}" data-none="${RECORD_COPY.noBoard}" data-on="${RECORD_COPY.onTime}" data-miss="${RECORD_COPY.miss}">${RECORD_COPY.older}</button><noscript><p class="small">${RECORD_COPY.noScript}</p></noscript>` : ''}
+${shown.length ? `<div class="rk" data-rk="${s?.slug ?? ''}">${s ? rowsHtml(shown, ctx.today, early, s) : shown.map(x => dayHtml(x, ctx.today, !!x.rows && early(x.rows))).join('')}</div>` : '<p>No graded board is on record yet.</p>'}
+${s && last > 1 ? `<nav class="pgs" aria-label="${RECORD_COPY.pages}">${n > 1 ? `<a class="lnk" rel="prev" href="${recordPageHref(s, n - 1)}">‹ ${ROW_COPY.newer}</a>` : '<span></span>'}${n < last ? `<a class="lnk" rel="next" href="${recordPageHref(s, n + 1)}">${ROW_COPY.older} ›</a>` : ''}</nav>` : ''}
 ${s ? `<p><a class="lnk" href="/${s.slug}/">${esc(`${s.name} ${s.game} results`)}</a></p>` : ''}
 ${help}
 <p>${esc(VERBATIM.fairness)}</p>`,
@@ -1186,7 +1195,7 @@ export function streamMonthPage(ctx: Ctx, s: Stream, ym: string, rows: ResultRow
   const nav = [o.prev ? `<a href="${streamMonthHref(s, o.prev)}">${fmtMonth(o.prev)}</a>` : '', o.next ? `<a href="${streamMonthHref(s, o.next)}">${fmtMonth(o.next)}</a>` : ''].filter(Boolean).join(' &middot; ');
   const g = gamePageOf(s);
   return layout(ctx, {
-    path: streamMonthHref(s, ym), type: 'statemonth', crumbs: [[s.name, `/${s.slug}/`], [fmtMonth(ym), streamMonthHref(s, ym)]], sample: o.sample, updated: streamAt(ctx, s.code),
+    path: streamMonthHref(s, ym), type: 'statemonth', zk: s.slug, crumbs: [[s.name, `/${s.slug}/`], [fmtMonth(ym), streamMonthHref(s, ym)]], sample: o.sample, updated: streamAt(ctx, s.code),
     title: streamMonthTitle(s, ym),
     description: `${s.name} ${s.game} winning numbers for every draw in ${fmtMonth(ym)}${titleDraws(s).length ? `, ${titleDraws(s).join(' and ')}` : ''}. Shown for reference.`,
     body: `<p class="eyebrow mono">${esc(s.abbr ? `${s.abbr} ${s.game}` : `${s.name} · ${s.game}`)}</p>
@@ -1276,7 +1285,7 @@ ${countsShort(s, rs, ctx.today)}`;
 <p><a class="lnk" href="${recordHref(s)}">${esc(`Every graded day in ${s.name}`)}</a></p>` : `<p>No graded board is on record yet.</p>`;
 
   return layout(ctx, {
-    path: `/${s.slug}/`, type: 'state', crumbs: [[s.name, `/${s.slug}/`]], wide: true, sample: o.sample, st: cardState(ctx).st, updated: streamAt(ctx, s.code),
+    path: `/${s.slug}/`, type: 'state', zk: s.slug, crumbs: [[s.name, `/${s.slug}/`]], wide: true, sample: o.sample, st: cardState(ctx).st, updated: streamAt(ctx, s.code),
     title: streamTitle(s),
     description: streamDescription(s),
     faq: qa.map(([q, a]) => [q, a.replace(/<[^>]+>/g, '')] as [string, string]),
@@ -1360,7 +1369,7 @@ export function partPage(ctx: Ctx, s: Stream, z: DayPart, results: ResultRow[]):
   const months = [...new Set(rs.filter(r => r.date_et >= SITE.historyStart).map(r => r.date_et.slice(0, 7)))].slice(0, 3);
   const desc = [`${n} results today and the last 30 draws, updated after every draw. Plus today's six HitMaster numbers, free.`, `${n} results today and the last 30 draws, updated after every draw.`].find(t => t.length <= 155)!;
   return layout(ctx, {
-    path: partHref(s, z), type: 'statepart', crumbs: [[s.name, `/${s.slug}/`], [partWord(s, z), partHref(s, z)]], wide: true, st: cardState(ctx).st, updated: streamAt(ctx, s.code),
+    path: partHref(s, z), type: 'statepart', zk: s.slug, crumbs: [[s.name, `/${s.slug}/`], [partWord(s, z), partHref(s, z)]], wide: true, st: cardState(ctx).st, updated: streamAt(ctx, s.code),
     title: partTitle(s, z), description: desc, og: ogPath(s),
     body: `<p class="eyebrow mono">${esc(s.abbr ? `${s.abbr} ${s.game}` : `${s.name} · ${s.game}`)}</p>
 <h1>${esc(`${n} results today`)}</h1>

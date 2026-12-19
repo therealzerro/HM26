@@ -4,6 +4,7 @@ import { COPY, CONSENT, JOIN, LOGIN, PRIVACY, PRO_WEEK_DOOR, SINCE, STATES } fro
 import { ANALYTICS_PRIVACY, TAG_STATIC_JS } from '../constants/analytics';
 import { GRADED_COPY } from '../constants/homeGradedCopy';
 import { RECORD_COPY, SCORED_CSS, scoredSheet } from '../constants/recordCopy';
+import { ZK30_CTA, ZK30_STAMP_CSS, zk30Js, zk30Stamp } from '../constants/zk30Copy';
 import { PLAIN_HELP_BEFORE, PLAIN_HELP_LINK, PLAIN_HELP_URL, PLAIN_JOIN_LINE } from '../constants/plainLines';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -63,12 +64,13 @@ ${o.script ? `<script>${o.script}</script>\n` : ''}${o.analytics ? `<script>${TA
 
 export function joinPage(index: boolean, proWeek = false, analytics = false): string {
   return shell({
-    path: '/', title: COPY.title, description: DESCRIPTION, index, script: `${JS}${PF_JS}`, css: PF_CSS, analytics,
+    path: '/', title: COPY.title, description: DESCRIPTION, index, script: `${JS}${PF_JS}${zk30Js(ZK30_CTA.join)}`, css: PF_CSS + ZK30_STAMP_CSS, analytics,
     body: `<div data-form><span class="tag n">${esc(LOGIN.tagNew)}</span><h1>${esc(COPY.h1)}</h1>
 <p class="sub">${esc(COPY.sub)}</p>
 <a class="btn" data-acc href="/login/">${esc(proWeek ? PRO_WEEK_DOOR.button : COPY.account)}</a>
 ${proWeek ? `<p class="consent">${esc(PRO_WEEK_DOOR.line)}</p>\n<p class="consent">${esc(PLAIN_JOIN_LINE)} ${esc(PLAIN_HELP_BEFORE)} <a href="${esc(PLAIN_HELP_URL)}">${esc(PLAIN_HELP_LINK)}</a>.</p>\n` : ''}<p class="x">${esc(LOGIN.lead)} <a data-acc href="/login/?mode=signin">${esc(LOGIN.cross)}</a></p>
 ${proofCard()}
+<p class="zkp">${zk30Stamp('join')}</p>
 <div class="alt"><h2>${esc(COPY.listHead)}</h2>
 <p class="sub">${esc(COPY.list)}</p>
 <p class="nojs">This form needs JavaScript turned on.</p>

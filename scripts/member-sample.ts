@@ -114,6 +114,8 @@ function sampleAnswer0(fn: string | undefined, body: any, pro: boolean): unknown
   if (fn === 'triple_board_days') return { days: 17, of: 197, from: '2026-04-09', through: day(-1) };
   // Round made-up counts, so a picture of the record block is never taken for the real one.
   if (fn === 'member_record_counts') return { from: '2026-04-09', through: day(-1), boards: 100, straight: 10, any_order: 20, no_match: 70 };
+  // WEBAPP-UI-3: the account's own states. SAMPLE_STATES="FL,MI" picks others; empty = none chosen yet.
+  if (fn === 'member_states' || fn === 'member_states_set') { const all = fn === 'member_states_set' ? body.p_states as string[] : (process.env.SAMPLE_STATES ?? (pro ? 'FL,GA,OH' : 'FL,GA')).split(',').filter(Boolean), cap = pro ? 8 : 2; return { ok: true, states: all, used: all.slice(0, cap), cap, pro }; }
   if (fn === 'profiles') return ([{ home_stream: 'FL' }]);
   // LAUNCH-1 7b: off unless SHOT_WHERE_PLAY=1; then an invented link on example.com, paid box ticked, so both lines show.
   // WEB-2 section 4: the Played log. Invented plays on invented accounts; the pictures are taken at 10:00 AM Eastern.

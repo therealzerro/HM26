@@ -103,15 +103,15 @@ export function YourStates({ mine, onSaved }: { mine: MyStates; onSaved: (m: MyS
 }
 
 /** One state at a time. Nothing is drawn for a member with one state. */
-export function StateChips({ states, value, onChange }: { states: readonly string[]; value: string; onChange: (code: string) => void }) {
+export function StateChips({ states, value, onChange, all }: { states: readonly string[]; value: string; onChange: (code: string) => void; /** a first chip for all of them together (its value is '') */ all?: string }) {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
   if (states.length < 2) return null;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8 }}>
-      {states.map(code => (
+      {[...(all ? [''] : []), ...states].map(code => (
         <TouchableOpacity key={code} testID={`state-${code}`} accessibilityRole="radio" accessibilityState={{ checked: code === value }} onPress={() => onChange(code)} style={{ minHeight: 44, justifyContent: 'center' }}>
-          <View style={[s.pill, code === value && s.chipOn]}><Text style={[s.chipText, code === value && { color: colors.cyan }]}>{nameOfState(code)}</Text></View>
+          <View style={[s.pill, code === value && s.chipOn]}><Text style={[s.chipText, code === value && { color: colors.cyan }]}>{code ? nameOfState(code) : all}</Text></View>
         </TouchableOpacity>
       ))}
     </ScrollView>

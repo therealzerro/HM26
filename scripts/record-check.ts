@@ -41,11 +41,11 @@ const WATCH = `{let f;window.hmvSeen=[];Object.defineProperty(window,'hmv',{get:
       if (eng === 'Chrome' && [390, 1280].includes(w)) await p.screenshot({ path: path.join(out, `record_${w}.png`) });
       await p.locator('.rm summary').click(); await p.locator('.rm nav a[data-s=florida]').click(); await p.waitForURL('**/record/florida/'); await p.waitForTimeout(400);
       ok(`${eng} ${w}: state page, no sideways scroll`, await wide(p) <= 0); ok(`${eng} ${w}: blue stamp`, await p.locator('.zk').isVisible());
-      const lit = await p.locator('.rd li p').allInnerTexts(); ok(`${eng} ${w}: only Florida lights a card`, lit.length > 0 && lit.every(t => /Florida/.test(t)), lit.length);
+      for (const d of await p.locator('.rr summary').all()) await d.click(); const lit = await p.locator('.rd li p').allInnerTexts(); ok(`${eng} ${w}: only Florida lights a card`, lit.length > 0 && lit.every(t => /Florida/.test(t)), lit.length);
       if (eng === 'Chrome' && [390, 1280].includes(w)) await p.screenshot({ path: path.join(out, `record_florida_${w}.png`) });
-      for (let i = 0; i < 6 && await p.locator('[data-old]').isVisible(); i++) { await p.locator('[data-old]').click(); await p.waitForTimeout(250); }
-      ok(`${eng} ${w}: every earlier day opens`, await p.locator('.rd').count() === 120, await p.locator('.rd').count());
-      ok(`${eng} ${w}: the older exact match is lit`, await p.locator('.rd li.x').count() === 2, await p.locator('.rd li.x').count());
+      for (const n of [2, 3, 4]) { await p.locator('.pgs a').last().click(); await p.waitForURL(u => u.pathname.endsWith(`/${n}/`)); }   // RECORD-2 Part 4: earlier days are pages
+      ok(`${eng} ${w}: the last page is the record's first days`, await p.locator('.pgs a').count() === 1);
+      await p.goto(p.url().replace('/4/', '/3/')); ok(`${eng} ${w}: the older exact match is lit`, await p.locator('.rr summary b.x').count() === 1, await p.locator('.rr summary b.x').count());
       await p.goto(`${SEARCH_SITE_ORIGIN}/record/`); await p.locator('.rm summary').click(); await p.waitForURL('**/record/florida/'); ok(`${eng} ${w}: "Your state" remembers`, true);
       await p.locator('a[data-jr]:visible').evaluate(a => a.addEventListener('click', x => x.preventDefault())); await p.locator('a[data-jr]:visible').click(); ok(`${eng} ${w}: record_join_click`, /record_join_click/.test(await events(p)));
       ok(`${eng} ${w}: the door carries src=record`, (await p.locator('a[data-jr]').first().getAttribute('href')) === `https://${JOIN_HOST}/?src=record`);

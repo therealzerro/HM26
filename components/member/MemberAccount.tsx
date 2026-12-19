@@ -48,6 +48,7 @@ import { getMyStates, type MyStates } from '@/lib/myStates';
 import { YourStates } from '@/components/member/MyStates';
 import { Segmented } from '@/components/member/Segmented';
 import { STATES_COPY } from '@/constants/myStatesCopy';
+import { RECORD_PATHS } from '@/lib/recordPath';
 import { STREAMS } from '@/site/streams';
 import { ProBlock } from '@/components/member/ProCovered';
 import { FollowRows } from '@/components/member/Social';
@@ -189,7 +190,7 @@ export default function MemberAccount() {
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, paddingHorizontal: 12, paddingVertical: 8 }}>
             <Avatar session={session} url={photo} size={40} onGone={() => setPhoto(null)} />
             <Text testID="profile-email" numberOfLines={1} style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: '700', color: colors.text }}>{session.email ?? L.profile}</Text>
-            <View testID="profile-plan" style={[s.pill, { backgroundColor: tierColor + '20', borderColor: tierColor + '44' }]}><Text style={[s.pillText, { color: tierColor }]}>{isPro ? L.planPro : L.planFree}</Text></View>
+            <View testID="profile-plan" style={[s.pill, { backgroundColor: isPro ? tierColor + '20' : 'transparent', borderColor: isPro ? tierColor + '44' : colors.textTertiary }]}><Text style={[s.pillText, { color: tierColor }]}>{isPro ? L.planPro : L.planFree}</Text></View>
             {openTop ? <ChevronUp size={18} color={colors.textSecondary} /> : <ChevronDown size={18} color={colors.textSecondary} />}
           </TouchableOpacity>
           {openTop ? (
@@ -253,7 +254,7 @@ export default function MemberAccount() {
 
         <View style={s.section}>
           <Text style={s.sectionLabel}>{L.secHistory}</Text>
-          {navRow(<Receipt size={22} color={colors.gold} />, C.ledger.record, C.tools.record, go('/track-record'))}
+          {navRow(<Receipt size={22} color={colors.gold} />, C.ledger.record, C.tools.record, go(RECORD_PATHS.profile()))}
           {navRow(<History size={22} color={colors.cyan} />, C.slates.past, C.slates.pastSub, go('/replay'))}
           {navRow(<BookOpen size={22} color={colors.primary} />, C.book.learn, C.book.learnSub, go('/learn'))}
           {navRow(<ClipboardPen size={22} color={colors.success} />, PLAY_COPY.tab, PLAY_COPY.about, go('/numbers'))}

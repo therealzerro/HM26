@@ -35,6 +35,7 @@ import {
 } from '@/lib/memberResultsView';
 import { appGame, appWords } from '@/lib/memberSource';
 import { nextDraw } from '@/site/drawTimes';
+import { RECORD_PATHS } from '@/lib/recordPath';
 import { STREAMS, type Stream } from '@/site/streams';
 
 type Part = 'midday' | 'evening';
@@ -126,7 +127,7 @@ function Root() {
     const s = STREAMS.find(x => x.code === code);
     return r && s ? { digits: r.result_digits, label: partLabel(s, r.session) } : null;
   };
-  const quick: [string, string][] = [[R.quick.all, '/results'], [R.quick.search, '/check'], [R.quick.past, mine ? `/results/${mine.slug}/past/${monthOf(today)}` : '#states'], [R.quick.matches, '/track-record']];
+  const quick: [string, string][] = [[R.quick.all, '/results'], [R.quick.search, '/check'], [R.quick.past, mine ? `/results/${mine.slug}/past/${monthOf(today)}` : '#states'], [R.quick.matches, RECORD_PATHS.results()]];
   const table = useWide();
   // P6: at 1024 px and wider the states are one table: the latest date on record and every number drawn on it.
   const list = (country: 'us' | 'ca') => table ? (

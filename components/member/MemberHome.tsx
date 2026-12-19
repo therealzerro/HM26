@@ -16,6 +16,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MoreHorizontal from 'lucide-react-native/dist/esm/icons/ellipsis';
+import ChevronRight from 'lucide-react-native/dist/esm/icons/chevron-right';
 import Search from 'lucide-react-native/dist/esm/icons/search';
 import X from 'lucide-react-native/dist/esm/icons/x';
 import { theme } from '@/constants/theme';
@@ -36,7 +37,9 @@ import { CoveredBoard, PlanPill, PRO_COPY, ProBlock } from '@/components/member/
 import { BoardsRow, CheckButton, useGutter, useWide, wideCol } from '@/components/member/Wide';
 import { MatchStrip } from '@/components/member/Match';
 import { useBoardTimes } from '@/components/member/boardTimes';
-import { HomeGraded } from '@/components/member/HomeGraded';
+import { YesterdayResults } from '@/components/member/HomeGraded';
+import { RECORD_LINK } from '@/constants/recordLinks';
+import { RECORD_PATHS } from '@/lib/recordPath';
 import { coveredFinds, onTime, postedLine, stripOrder } from '@/lib/memberMatch';
 import { FollowRows, SocialIconRow, VideoCard } from '@/components/member/Social';
 import { VIDEO_COPY } from '@/constants/social';
@@ -83,7 +86,7 @@ function OverflowSheet({ visible, onClose, scope, pro }: { visible: boolean; onC
           <Text style={os.sectionTitle}>Live data</Text>
           <DrawTicker scope={scope} />
           {row(C.tools.check, go('/check'))}
-          {row(C.tools.record, go('/track-record'))}
+          {row(C.tools.record, go(RECORD_PATHS.row([])))}
           {row(C.tools.learn, go('/learn'))}
           {row(PLAY_COPY.tab, go('/numbers'))}
           {row(HOW_COPY.title, go('/how-to-play'))}
@@ -119,6 +122,18 @@ const makeOs = (colors: ColorTokens) => StyleSheet.create({
   statusLine: { fontSize: 11, color: colors.textSecondary, fontFamily: theme.typography.fontFamily.mono, lineHeight: 17 },
   disclaimer: { fontSize: 11, color: colors.textTertiary, lineHeight: 18 },
 });
+
+/** RECORD-2 Part 6: the last row of the paths table. With states saved it opens on them. */
+function RecordRowLink({ states }: { states: readonly string[] }) {
+  const { colors } = useTheme();
+  return (
+    <TouchableOpacity testID="record-row-link" accessibilityRole="link" onPress={go(RECORD_PATHS.row(states))} activeOpacity={0.85}
+      style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+      <View style={{ flex: 1 }}><Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>{RECORD_LINK.title}</Text><Text style={{ fontSize: 13, color: colors.textSecondary }}>{RECORD_LINK.sub}</Text></View>
+      <ChevronRight size={18} color={colors.textSecondary} />
+    </TouchableOpacity>
+  );
+}
 
 // ─── Home ───────────────────────────────────────────────────────────────
 export default function MemberHome() {
@@ -244,18 +259,14 @@ export default function MemberHome() {
             <DrawnAlerts inset={theme.layout.screenInset} />
             <View style={{ paddingHorizontal: theme.layout.screenInset }}><WeekCard mondayOnly /></View>
 
-            {/* WEB-2 section 2 (Ledger 12/16 1:36 PM), Home in this order: matches (today's graded, then yesterday's graded board), the Triple banner,
-                the six signal cards, the 30-day score chart, the video, and for Free the Pro offer. */}
+            {/* WEB-2 section 2 (Ledger 12/16 1:36 PM), Home in this order: today's matches, the Triple banner, the six signal cards,
+                yesterday's results and the record (RUN-ALL-1), the 30-day score chart, the video, and for Free the Pro offer. */}
             {dayMatches.length > 0 && (
               <View style={s.hitsSectionWrap}>
                 <Text style={s.hitsSectionTitle}>🎯 TODAY&apos;S MATCHES</Text>
                 <MatchStrip rows={dayMatches} pro={pro} />
               </View>
             )}
-            {/* HOME-GRADED-1: yesterday's All-Day six, graded and scored, for Free and Pro. */}
-            <View style={{ marginTop: 14, paddingHorizontal: theme.layout.screenInset }}>
-              <HomeGraded today={today} pro={pro} weekUsed={!!state.access.pro_week} boards={state.data.boards} matches={state.data.matches} now={state.at} />
-            </View>
             <TripleBanner pro={pro} today={today} boards={state.data.boards} at={state.at} inset={theme.layout.screenInset} />
 
             {/* ── ZK6 SIGNALS — the board ── */}
@@ -298,7 +309,13 @@ export default function MemberHome() {
 
             </View>
 
-            {series.length >= 2 && <EnergySparkline series={series} highlight={items.length ? avgScore : series[series.length - 1]} scopeLabel={SCOPE_LABELS[scope]} />}
+            {/* RUN-ALL-1: under today's board, yesterday's six behind one slim button, then the way to the whole record. */}
+            <View style={{ marginTop: 14, gap: 10, paddingHorizontal: theme.layout.screenInset }}>
+              <YesterdayResults today={today} pro={pro} weekUsed={!!state.access.pro_week} boards={state.data.boards} matches={state.data.matches} now={state.at} />
+              <RecordRowLink states={extra?.states ?? []} />
+            </View>
+
+            {series.length >= 2 && <TouchableOpacity testID="score-hero" accessibilityRole="link" accessibilityLabel={RECORD_LINK.see} onPress={go(RECORD_PATHS.hero())} activeOpacity={0.9}><EnergySparkline series={series} highlight={items.length ? avgScore : series[series.length - 1]} scopeLabel={SCOPE_LABELS[scope]} /><Text style={{ fontSize: 14, fontWeight: '800', color: colors.cyan, textAlign: 'right', paddingHorizontal: theme.layout.screenInset, marginTop: 4 }}>{RECORD_LINK.see} ›</Text></TouchableOpacity>}
             <View style={{ paddingHorizontal: theme.layout.screenInset }}><VideoCard /></View>
             {!pro ? <View style={{ marginTop: 18, paddingHorizontal: theme.layout.screenInset }}><ProBlock origin="home" /></View> : null}
 

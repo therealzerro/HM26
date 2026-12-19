@@ -23,9 +23,10 @@ import { tmpdir } from 'node:os';
 import { SCOPES, SITE, assertBotSiteKey, boardStillPath, type PageType, type Scope } from './config';
 import { etClock, etDate, isReleased, loadData, struckKey, struckRows, readProBriefFromDatabase, readProWeekFromDatabase, releaseInstant, type ResultRow, type SiteData } from './data';
 import { lintPage, VERBATIM, type SiteFinding } from './lint';
-import { SOCIAL_SPRITE, boardSetAt, onTime, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, recordStreams, recordDaysOf, provenEarly, streamMonthPage, partPage, partsOf, resultsIndexPage, searchPages, gamePage, aboutPage, gradePage, GAME_PAGES, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
+import { SOCIAL_SPRITE, boardSetAt, onTime, datePage, homePage, howPage, freePage, notFoundPage, numberPage, privacyPage, proPage, recordPage, recordPages, recordStreams, recordDaysOf, provenEarly, streamMonthPage, partPage, partsOf, resultsIndexPage, searchPages, gamePage, aboutPage, gradePage, GAME_PAGES, streamPage, termsPage, todayPage, type Ctx, type Page } from './render';
 import { PAGE_ONLY, STREAMS } from './streams';
-import { daysJson, proofJson } from './recordSlate';
+import { proofJson } from './recordSlate';
+import { outlinesJson } from '../lib/stateOutline';
 import { VIDEO_LIST_PATH, videoCoverPath } from '../constants/social';
 import { fetchVideos, latestJson, type SiteVideo } from './videos';
 
@@ -161,7 +162,7 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
   const open = STREAMS.filter(x => withRows.has(x.code));
   const pages = [homePage(ctx, open), todayPage(ctx, open), recordPage(ctx), howPage(ctx), freePage(ctx, open), proPage(ctx), aboutPage(ctx), gradePage(ctx), privacyPage(ctx), termsPage(ctx), notFoundPage(ctx)];
   for (const st of open) pages.push(streamPage(ctx, st, data.results));
-  for (const st of recordStreams(ctx)) pages.push(recordPage(ctx, st));   // JOIN-PROOF-1: the record, one state at a time
+  for (const st of recordStreams(ctx)) for (let n = 1; n <= recordPages(ctx); n++) pages.push(recordPage(ctx, st, n));   // JOIN-PROOF-1: the record, one state at a time
   // SEO-2 B: one page for each part of the day in the states people search that way. Only with real rows (never thin).
   for (const st of open) for (const z of partsOf(st, data.results)) pages.push(partPage(ctx, st, z, data.results));
   // Date pages from the history start, and all 1,000 number pages (A2). Built only when results are on record.
@@ -302,9 +303,10 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
   files['build.json'] = JSON.stringify({ line: summaryLine(partial), built_at: now.toISOString(), source: data.source, pages: pages.length, flags }) + '\n';
   files['_headers'] += `\n/build.json\n  Access-Control-Allow-Origin: *\n  Cache-Control: no-store\n\n/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/img/board/*\n  X-Robots-Tag: noindex\n`;
   // JOIN-PROOF-1: graded days only (recordDays). The join page reads /proof.json from its own host, so any page may; nothing in it is not on /record/.
-  files['record/days.json'] = daysJson(recordDaysOf(ctx), provenEarly(ctx));
+  // RECORD-2 Part 5: the outline behind the ZK30 tiles, by state; asked for only when a visitor whose state is known opens the explainer.
+  files['zk30-states.json'] = outlinesJson();
   files['proof.json'] = proofJson(recordDaysOf(ctx), today, provenEarly(ctx));
-  files['_headers'] += `\n/proof.json\n  Access-Control-Allow-Origin: *\n  X-Robots-Tag: noindex\n  Cache-Control: public, max-age=300\n\n/record/days.json\n  X-Robots-Tag: noindex\n  Cache-Control: public, max-age=300\n`;
+  files['_headers'] += `\n/proof.json\n  Access-Control-Allow-Origin: *\n  X-Robots-Tag: noindex\n  Cache-Control: public, max-age=300\n\n/zk30-states.json\n  X-Robots-Tag: noindex\n  Cache-Control: public, max-age=86400\n`;
   // MKT-114: the video list, readable by the member app's host. One host only: the one the site's own "Log in" points to.
   files[VIDEO_LIST_PATH.slice(1)] = latestJson(opts.videos ?? []);
   const appHost = SITE.siteDoors.freeAccountUrl ? new URL(SITE.siteDoors.freeAccountUrl).origin : '';

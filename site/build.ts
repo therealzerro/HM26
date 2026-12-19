@@ -12,7 +12,7 @@
  *   - a board in the HTML whose release time has not passed (R3 / E2),
  *   - the search-site host missing from a canonical, or a duplicate path.
  */
-import { redirectLines } from '../lib/social/postLink';
+import { profileLines, redirectLines } from '../lib/social/postLink';
 import { INDEXNOW_KEY } from '../constants/indexNow';
 import { OG_SITE_PATH, ogFile, ogPath, ogSiteFile } from './og';
 import { PAGE_JS_FILE, pageJs } from './render';
@@ -311,8 +311,8 @@ export function buildSite(opts: BuildOptions = {}): BuildResult {
   files[VIDEO_LIST_PATH.slice(1)] = latestJson(opts.videos ?? []);
   const appHost = SITE.siteDoors.freeAccountUrl ? new URL(SITE.siteDoors.freeAccountUrl).origin : '';
   files['_headers'] += `\n/v/*\n  X-Robots-Tag: noindex\n  Cache-Control: public, max-age=300\n${appHost ? `  Access-Control-Allow-Origin: ${appHost}\n` : ''}`;
-  // CONTENT-LEDGER-1 part B: the short address of each post's caption. Rebuilt with every import, so the window moves by itself.
-  files['_redirects'] = redirectLines({ today, back: 60, ahead: 14, pro: false, to: '/' }).join('\n') + '\n';
+  // ROUTES-1: the two profile links first, then CONTENT-LEDGER-1 part B: the short address of each post's caption. Rebuilt with every import, so the window moves by itself.
+  files['_redirects'] = [...profileLines('/'), ...redirectLines({ today, back: 60, ahead: 14, pro: false, to: '/' })].join('\n') + '\n';
   // IndexNow: the proof file, public by design. Sending is a separate switch, off (scripts/indexnow.ts).
   files[`${INDEXNOW_KEY}.txt`] = INDEXNOW_KEY;
   files['favicon.svg'] = FAVICON;

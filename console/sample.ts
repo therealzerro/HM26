@@ -54,9 +54,10 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
   const switchesOn = new Set<string>();   // OPS-15 C
   const TYPO = 'sample.typo@gmial.com';   // invented: the one mistyped address, so the screen can point at it
   // CONSOLE-REELS-1: invented reels; the caption words are placeholders and there is no film.
-  const reels: Reel[] = (['verify', 'allday_pro', 'midday_pro', 'evening_pro', 'allday_free', 'midday_free', 'evening_free', 'allday_public', 'verify_public'] as const).map((kind, i) => ({ id: `00000000-0000-4000-8000-00000000000${i}`, kind,
+  const reels: Reel[] = (['verify', 'allday_pro', 'midday_pro', 'evening_pro', 'allday_free', 'midday_free', 'evening_free', 'allday_public', 'verify_public', 'record_public'] as const).map((kind, i) => ({ id: `00000000-0000-4000-8000-00000000000${i}`, kind,
+    places: kind === 'record_public' ? [{ room: 'free_group', text: `Sample caption for ${kind}.\n\nSecond line.` }, { room: 'youtube', title: 'Sample title', text: 'Sample YouTube words.' }, { room: 'instagram', text: 'Sample Instagram words.' }] : null,
     date: iso(kind.startsWith('verify') ? -1 : 0, now).slice(0, 10), seconds: 39.2, status: i < 2 ? 'posted' as const : 'ready' as const, posted_at: i < 2 ? iso(-0.1, now) : null, target: i < 2 ? 'sample' : null,
-    caption: `Sample caption for ${kind}.\n\nSecond line.`, caption_pro: kind === 'verify' ? 'Sample Pro caption.' : null, video: i === 8 ? null : `${kind}/sample.mp4` }));
+    caption: `Sample caption for ${kind}.\n\nSecond line.`, caption_pro: kind === 'verify' ? 'Sample Pro caption.' : null, video: kind === 'verify_public' ? null : `${kind}/sample.mp4` }));
   let run: ReelRun['run'] = null;
   const messages: SupportMessage[] = [
       { id: 4, created_at: '2026-12-17T14:20:00Z', topic: 'delete_account' as const, body: 'Please delete my account.', email: member(12).email, account: member(12).account, status: 'open' as const, done_at: null, pro_source: null },
@@ -192,12 +193,12 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     // CONTENT-LEDGER-1 C, sample: invented counts.
     content: async (to: string | null) => {
       const end = to ?? iso(0, now).slice(0, 10), day = (n: number) => new Date(Date.parse(end + 'T12:00:00Z') - n * 86400e3).toISOString().slice(0, 10), code = (c: string, n: number) => c + day(n).slice(5).replace('-', '');
-      const kinds = ['verify', 'allday_pro', 'midday_pro', 'evening_pro', 'allday_free', 'midday_free', 'evening_free', 'allday_public', 'verify_public'];
+      const kinds = ['verify', 'allday_pro', 'midday_pro', 'evening_pro', 'allday_free', 'midday_free', 'evening_free', 'allday_public', 'verify_public', 'record_public'];
       const t = (n: number, tag: string, signups: number, accounts: number, weeks: number) => ({ day: day(n), tag, signups, accounts, weeks });
       return { from: day(13), to: end, roster_at: iso(-1, now),
-        posts: Array.from({ length: 14 }, (_, n) => kinds.slice(0, n % 3 ? 9 : 8).map((kind, i) => ({ kind, day: day(n), posted_at: i < 6 ? day(n) + 'T13:0' + i + ':00Z' : null, target: null }))).flat(),
-        tags: [t(0, code('af', 0), 4, 3, 1), t(1, code('af', 1), 3, 2, 1), t(1, code('vf', 1), 2, 1, 0), t(2, code('rx', 2), 5, 2, 1), t(2, code('afw', 2), 1, 1, 0), t(3, code('awy', 3), 1, 0, 0), t(3, code('ap', 4), 0, 2, 0), t(4, 'record', 2, 1, 0), t(0, 'invite', 0, 1, 1), t(5, '', 3, 2, 1), t(9, '', 6, 4, 1), t(10, code('af', 10), 1, 1, 0)],
-        paying: [{ day: day(0), n: 2, usd: 0, unknown: 2 }, { day: day(3), n: 1, usd: 4.99, unknown: 0 }, { day: day(8), n: 1, usd: 4.99, unknown: 0 }] };
+        posts: Array.from({ length: 14 }, (_, n) => kinds.filter((_, i) => i !== 8 || n % 3 > 0).map((kind, i) => ({ kind, day: day(n), posted_at: i < 6 ? day(n) + 'T13:0' + i + ':00Z' : null, target: null }))).flat(),
+        tags: [t(0, code('afw', 0), 4, 3, 1), t(1, code('afw', 1), 3, 2, 1), t(1, 'yt', 2, 1, 0), t(2, 'ig', 1, 0, 0), t(2, code('rxy', 2), 1, 0, 0), t(1, code('vf', 1), 2, 1, 0), t(2, code('rx', 2), 5, 2, 1), t(2, code('af', 2), 1, 1, 0), t(3, code('awy', 3), 1, 0, 0), t(3, code('ap', 4), 0, 2, 0), t(4, 'record', 2, 1, 0), t(0, 'invite', 0, 1, 1), t(5, '', 3, 2, 1), t(9, '', 6, 4, 1), t(10, code('af', 10), 1, 1, 0)],
+        paying: [{ day: day(0), n: 2, usd: 4.98, unknown: 0, sale: 2 }, { day: day(3), n: 1, usd: 4.99, unknown: 0 }, { day: day(8), n: 1, usd: 4.99, unknown: 0 }] };
     },
     reels: async (d: string | null) => ({ day: d ?? iso(0, now).slice(0, 10), days: [0, 1, 2].map(n => iso(-n, now).slice(0, 10)), pdf: null, briefs: d && d !== iso(0, now).slice(0, 10) ? [] : (['pro', 'free'] as const).map(tier => ({ tier, made_at: iso(-0.1, now), url: BRIEF_PIC })), reels: d && d !== iso(0, now).slice(0, 10) ? [] : reels }),
     reelPosted: async (rid: string, on: boolean) => { const r = reels.find(x => x.id === rid); if (!r || (r.status === 'posted') === on) throw new Refused('That reel has changed since this page was read. Nothing was changed.', 422);

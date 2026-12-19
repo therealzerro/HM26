@@ -210,6 +210,14 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### BEST-BOARD-1: BUILT 2026-12-19 on `webapp-ui-3` (RUN-ALL-1 batch 2), not live until Gate 2
+
+- **The rule is one function**, `bestBoard` in `lib/bestBoard.ts`: most exact matches, then most any-order matches, then All-Day. Midday and Evening level with each other but ahead of All-Day: Midday ("best: All-Day" would be untrue). The app, the home card and `/proof.json` all ask it. 12/18's real tallies (counts only) are a test: Evening.
+- **App.** The Home button names the best board; the sheet opens on it with three tabs. Midday and Evening wear the gold frame. "You had these six" only for a member whose Pro had begun by then, else "Pro had this board". Free before the opening time gets no digit at all, even if the server sent a row early.
+- **Public.** Before 8:30 AM the site's reader is sent nothing of Evening, so `supabase/migrations/2026_12_19_best_board.sql` (NOT applied; 13/13 locally, `scripts/sqlcheck/best_board.sh`) adds one view: how and where a covered board matched, with no digit, score or place, for `site_build` only. Without it the cards show the All-Day board and claim nothing about three. A covered card stays until the next site publish after 8:30 AM.
+- **Known and inherent in the order:** a covered exact match names its state and draw, so a reader can look that draw up elsewhere.
+- `/record/` is unchanged (item 4 dropped). Events: `yesterday_open` {board, pro}, `best_get_pro`; GA needs `board` and `pro` registered.
+
 ### WEBAPP-UI-3 + RECORD-2 v2: BUILT 2026-12-19 on `webapp-ui-3` (RUN-ALL-1 batch 2), not live until Gate 2
 
 **What is new.**
@@ -225,6 +233,16 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 **Found and fixed while building.** (1) With every board in view, a day whose Evening board matched was also listed as "no match", because only its All-Day board was asked (`dayRows`). (2) Swiping the sheet down did nothing: selecting its title ended the gesture. (3) Profile's "Free" mark was dark on dark in light mode (an rgba colour with "20" added to it is not a colour). (4) A local member build without `EXPO_PUBLIC_SUPABASE_*` shows "We could not load your boards"; give it sample values for pictures.
 
 **Checks.** `npx tsx scripts/webapp-ui3-shots.ts <member> <site> <join> <out>` (pictures), the same with `CHECK=1` (390 and 1280 in both engines, 360 and 820 in Chromium, trimmed on the operator's ask 12/19). Pictures: `docs/webapp_ui_3/`.
+
+### ROUTES-1: ONE CODE AND ONE CAPTION PER PLACE HE REALLY POSTS TO (Ledger 12/19 1:20 and 1:25 AM ET): BUILT 2026-12-19, not live until Gate R
+
+- **One map.** `POST_KINDS[].places` in `lib/social/postLink.ts`: All-Day Free = Page; record = Free group, YouTube, Instagram; same-day match = Page and Free group; every other kind = its own room. The console's copy (`console/content.ts`) is held equal by a test.
+- **The codes were already there** (`afw`, `rxy`, `rxi`, `sfw`: batch 1's third letter). What changed is which one a caption carries. `rx` alone now means the Free group (it said "cross-post"). Every older code keeps its address.
+- **Captions.** `lib/social/placeCaptions.ts` makes one text per place; the first is the row's `caption`, the others sit in `caption_meta.places`. The PDF builds them from the same function. Instagram and YouTube take `bufferPlan.ts`'s texts plus "Link in profile."; one that fails its word check is left out and said.
+- **Page rule (FB-PLAN-1) follows the place:** All-Day Free and the Page text of the same-day match now end with a comment prompt, different from the day's other Page posts; the record caption, now for the Free group, has none.
+- **Profile links** `/yt` and `/ig`: permanent, in the site's `_redirects`, checked against every page, file and code. Stored as first source like any code.
+- **Console.** Migration `2026_12_19_routes_1.sql` (`console_reels` also returns the places; read only). Without it the console shows one Copy button, as before. The revenue card: rows by place, "+ group shares", the two profile rows, "Reels made" for "Posts made" (one reel has several places).
+- **Flash sale** last day corrected to Sunday 1/17/2027 (Ledger 12:50 AM), and the card says how many joins are at the sale price. Replaces the 1/16 below.
 
 ### CONTENT-LEDGER-1 parts B + C, sitemap dates, IndexNow, wording: BUILT 2026-12-19 (RUN-ALL-1 batch 1), not live until Gate 1
 

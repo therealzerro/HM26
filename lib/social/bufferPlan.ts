@@ -247,12 +247,12 @@ export function buildBufferTexts(r: BufferReel, cfg: BufferCfg, postDay: string,
   const fbCaption = withCommentPrompt([...(webOpen && !isPro ? [] : [line1, '']), body, '', ...(webOpen && !isPro ? [webAppBlock({ proRoom: false, proWeek: cfg.proWeekOpen === true, post: { kind: r.kind, day: postDay, room: 'public_page' } }), ''] : []), HASHTAGS].join('\n'), postDay, promptOffset(r.kind));
   // CAPTION-FIX-1 (Ledger 12/17 11:25 AM): Instagram and YouTube keep the web app line. The address is plain text; "link in bio" is not used.
   const onWeb = webOpen && !isPro;
-  const igCaption = (onWeb ? [body, '', webAppBlock({ proRoom: false, proWeek: cfg.proWeekOpen === true, post: { kind: r.kind, day: postDay, room: 'instagram' } }), '', HASHTAGS] : [IG_LINK_LINE, '', body, '', HASHTAGS]).join('\n');
+  const igCaption = (onWeb ? [body, '', webAppBlock({ proRoom: false, proWeek: cfg.proWeekOpen === true, post: { kind: r.kind, day: postDay, room: 'instagram' } }), WEB_APP_CAPTION.profile, '', HASHTAGS] : [IG_LINK_LINE, '', body, '', HASHTAGS]).join('\n');
 
   const yt = YOUTUBE_KINDS.has(r.kind);
   const ytTitle = yt ? youtubeTitle(r.kind, postDay) : null;
   // YouTube stays tier 1: the web app line and the address, no Pro week line.
-  const ytDescription = yt ? [body, '', ...(onWeb ? [WEB_APP_CAPTION.open, blockLink(false, { kind: r.kind, day: postDay, room: 'youtube' })] : [`Free board every morning: ${free}`]), '', `#Shorts ${HASHTAGS}`].join('\n') : null;
+  const ytDescription = yt ? [body, '', ...(onWeb ? [WEB_APP_CAPTION.open, blockLink(false, { kind: r.kind, day: postDay, room: 'youtube' }), WEB_APP_CAPTION.profile] : [`Free board every morning: ${free}`]), '', `#Shorts ${HASHTAGS}`].join('\n') : null;
 
   const proComment = `Pro reads every board first — ${price} 👇 ${proUrl}`;
   const firstComment = webOpen && !isPro ? [loginDoorLine('fb_page', true, cfg.proWeekOpen === true), ...(isVerify ? [proComment] : [])].join('\n')

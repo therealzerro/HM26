@@ -1,7 +1,7 @@
 /** CONTENT-LEDGER-1 parts B + C (Ledger 12/18 9:55 PM, amended 10:05 and 11:45 PM): the short links, the first source, and the card's sums. */
 import fs from 'fs';
 import path from 'path';
-import { CODE_RE, POST_KINDS, postCode, postLink, readCode, redirectLines, type Room } from '../lib/social/postLink';
+import { CODE_RE, POST_KINDS, PROFILE_LINKS, placesOf, postCode, postLink, readCode, redirectLines, type Room } from '../lib/social/postLink';
 import { valveHits } from '../constants/searchSite';
 import { SRC_JS, pageJs, SRC_PRIVACY } from '../site/render';
 import { buildSite } from '../site/build';
@@ -9,7 +9,7 @@ import { FIRST_JS } from '../scripts/member-first-view';
 import { rememberSrc, signUpSrc } from '../lib/webMember';
 import { PRO_PRICE_USD, PRO_PRICE_CHANGE_DATE } from '../constants/proOffer';
 import { FLASH, PRICE_STEPS, listedOn, payingDays } from '../supabase/functions/_shared/proPrice';
-import { KIND_CODES, contentView, money, readTag } from '../console/content';
+import { KIND_CODES, PLACES, PROFILES, contentView, money, readTag } from '../console/content';
 import { COPY as C } from '../console/copy';
 import { INDEXNOW_KEY } from '../constants/indexNow';
 import { changed, readMap } from '../scripts/indexnow';
@@ -30,7 +30,7 @@ describe('the short links', () => {
   it('each address opens the home page with the four tags and the source, under the host\'s limit of 2,000', () => {
     const site = redirectLines({ today: DAY, back: 60, ahead: 14, pro: false, to: '/' }), app = redirectLines({ today: DAY, back: 60, ahead: 304, pro: true, to: '/' });
     expect(site).toContain('/af1219 /?src=af1219&utm_source=facebook&utm_medium=free_group&utm_campaign=allday_free&utm_content=2026-12-19 302');
-    expect(site).toContain('/rx1219 /?src=rx1219&utm_source=facebook&utm_medium=cross_post&utm_campaign=record_public&utm_content=2026-12-19 302');
+    expect(site).toContain('/rx1219 /?src=rx1219&utm_source=facebook&utm_medium=free_group&utm_campaign=record_public&utm_content=2026-12-19 302');
     expect(site).toContain('/awy1219 /?src=awy1219&utm_source=youtube&utm_medium=youtube&utm_campaign=allday_public&utm_content=2026-12-19 302');
     expect(app).toContain('/ap1219 /?src=ap1219&utm_source=facebook&utm_medium=pro_group&utm_campaign=allday_pro&utm_content=2026-12-19 302');
     for (const l of [site, app]) { expect(l.length).toBeLessThan(2000); expect(new Set(l.map(x => x.split(' ')[0])).size).toBe(l.length); }
@@ -84,16 +84,18 @@ describe('the first source', () => {
 });
 
 describe('the Content to revenue card', () => {
-  it('the console\'s own list of codes is the caption code\'s list', () => { expect(KIND_CODES).toEqual(Object.fromEntries(POST_KINDS.map(k => [k.code, [k.kind, k.home]]))); });
+  it('the console\'s own list of codes is the caption code\'s list', () => { expect(KIND_CODES).toEqual(Object.fromEntries(POST_KINDS.map(k => [k.code, [k.kind, k.home]])));
+    expect(PLACES).toEqual(Object.fromEntries(POST_KINDS.filter(k => k.places).map(k => [k.kind, k.places]))); expect(Object.keys(PROFILES)).toEqual(PROFILE_LINKS.map(p => p.code));
+    for (const k of POST_KINDS) for (const r of placesOf(k.kind)) expect(typeof C.content.room[r]).toBe('string'); });
   it('the price file: the last step is the offer\'s price and day', () => {
     expect(PRICE_STEPS[PRICE_STEPS.length - 1]).toEqual({ from: PRO_PRICE_CHANGE_DATE, usd: PRO_PRICE_USD }); expect(listedOn('2026-12-11')).toBe(PRICE_STEPS[1].usd);
   });
-  it('the flash sale: 30 days or 5 members, whichever comes first; the stored price is never read', () => {
+  it('the flash sale: until 1/17 or 5 members, whichever comes first; the stored price is never read', () => {
     const j = (day: string, n: number) => ({ day, price: 1, n }), two = (x: number) => Math.round(x * 100) / 100, S = FLASH.usd, P = PRO_PRICE_USD;
-    expect((Date.parse(FLASH.through) - Date.parse(FLASH.from)) / 864e5 + 1).toBe(30);
-    expect(payingDays([j('2026-12-13', 1), j('2026-12-18', 3)])).toEqual([{ day: '2026-12-13', n: 1, usd: P, unknown: 0 }, { day: '2026-12-18', n: 3, usd: two(3 * S), unknown: 0 }]);
+    expect((Date.parse(FLASH.through) - Date.parse(FLASH.from)) / 864e5).toBe(30); expect(new Date(FLASH.through + 'T12:00:00Z').getUTCDay()).toBe(0);
+    expect(payingDays([j('2026-12-13', 1), j('2026-12-18', 3)])).toEqual([{ day: '2026-12-13', n: 1, usd: P, unknown: 0, sale: 0 }, { day: '2026-12-18', n: 3, usd: two(3 * S), unknown: 0, sale: 3 }]);
     expect(payingDays([j('2026-12-20', 2), j('2026-12-18', 4), j('2026-12-21', 1)]).map(d => d.usd)).toEqual([two(4 * S), two(S + P), P]);   // the sixth pays the usual price
-    expect(payingDays([j('2027-01-16', 1), j('2027-01-17', 1)]).map(d => d.usd)).toEqual([S, P]);
+    expect(payingDays([j('2027-01-17', 1), j('2027-01-18', 1)]).map(d => d.usd)).toEqual([S, P]);
     expect(payingDays([j('2026-03-01', 1)])[0]).toMatchObject({ usd: 0, unknown: 1 });
   });
   it('reads a tag back, the year included', () => {
@@ -108,11 +110,11 @@ describe('the Content to revenue card', () => {
     expect([v.now.from, v.now.posts, v.now.signups, v.now.accounts, v.now.weeks, v.now.n, v.now.unknown]).toEqual(['2026-12-13', 1, 8, 2, 1, 2, 2]);
     expect([v.before.from, v.before.to, v.before.posts, v.before.signups, v.before.usd]).toEqual(['2026-12-06', '2026-12-12', 1, 9, 4]);
     expect(v.rooms.reduce((n, r) => n + r.signups, 0)).toBe(8); expect(v.rooms.map(r => r.room)).toEqual(['free_group', 'public_page', 'elsewhere', 'none']);
-    expect(v.posts[0]).toMatchObject({ kind: 'allday_free', signups: 4, weeks: 1 }); expect(v.posts.find(p => p.day === '2026-12-01')).toMatchObject({ kind: 'verify', signups: 1 });
+    expect(v.posts[0]).toMatchObject({ kind: 'allday_free', room: 'free_group', signups: 3, weeks: 1 }); expect(v.posts.find(p => p.kind === 'allday_free' && p.room === 'public_page')).toMatchObject({ signups: 1 });   // the Page's code and the group's are two rows expect(v.posts.find(p => p.day === '2026-12-01')).toMatchObject({ kind: 'verify', signups: 1 });
     expect(v.days).toHaveLength(7); expect(v.days[0]).toMatchObject({ day: DAY, signups: 8 });
   });
   it('says what it does not know', () => {
-    const w = C.content; expect(money({ n: 0, usd: 0, unknown: 0 }, w)).toBe('$0'); expect(money({ n: 2, usd: 0, unknown: 2 }, w)).toBe('price not known'); expect(money({ n: 3, usd: 8, unknown: 1 }, w)).toBe('$8.00 + 1 at a price not known');
+    const w = C.content; expect(money({ n: 0, usd: 0, unknown: 0, sale: 0 }, w)).toBe('$0'); expect(money({ n: 2, usd: 0, unknown: 2, sale: 0 }, w)).toBe('price not known'); expect(money({ n: 3, usd: 8, unknown: 1, sale: 0 }, w)).toBe('$8.00 + 1 at a price not known');
     expect(w.labels.join(' ')).toMatch(/first post that brought the person.*by day, not by post/s);
   });
   it('Save and Download start the list email too, through the one guarded call', () => {

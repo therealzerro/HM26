@@ -47,7 +47,7 @@ export interface MarketingReel {
    * the old caption family wrote the row (every kind until it is listed in
    * captionBanks.v2.json `live_kinds`).
    */
-  caption_meta: { free?: CaptionMeta; pro?: CaptionMeta } | null;
+  caption_meta: { free?: CaptionMeta; pro?: CaptionMeta; places?: unknown } | null;   // `places` (ROUTES-1) is read by the console
   status: ReelStatus;
   posted_at: string | null;
   target_name: string | null;

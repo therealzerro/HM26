@@ -44,7 +44,7 @@ describe.each(KINDS)('%s', (kind, tier) => {
   it('ends with its block', () => {
     for (const c of all) {
       const body = c.split('\n').filter(l => !isCommentPrompt(l) && !/^#/.test(l)).join('\n').trim();
-      expect(body.endsWith(webAppBlock({ proRoom: tier === 4, proWeek: true }) + '/' + /\/([a-z]{2}\d{4})$/.exec(body)?.[1])).toBe(true);   // CONTENT-LEDGER-1: the post's own short code
+      expect(body.endsWith(webAppBlock({ proRoom: tier === 4, proWeek: true }) + '/' + /\/([a-z]{2}w?\d{4})$/.exec(body)?.[1])).toBe(true);   // CONTENT-LEDGER-1: the post's own short code
       expect(stripWebApp(c)).not.toMatch(/hitmasterzk/i);
     }
   });

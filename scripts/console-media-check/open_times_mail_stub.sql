@@ -1,0 +1,1 @@
+CREATE OR REPLACE FUNCTION public.board_opens_at(p_date date, p_scope text, p_tier text) RETURNS timestamptz LANGUAGE sql STABLE AS $$ SELECT (p_date + time '09:30') AT TIME ZONE 'America/New_York' $$;   -- stand-in for 2026_12_19_open_times.sql

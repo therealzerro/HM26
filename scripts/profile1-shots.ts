@@ -11,8 +11,8 @@ import path from 'path';
 import { chromium, type Page } from 'playwright';
 import { sampleAnswer, today } from './member-sample';
 
-const [dir, out] = process.argv.slice(2);
-if (!dir || !out) { console.error('usage: profile1-shots.ts <built-dir> <out-dir>'); process.exit(1); }
+const [dir, out, only] = process.argv.slice(2);
+if (!dir || !out) { console.error('usage: profile1-shots.ts <built-dir> <out-dir> [only these]'); process.exit(1); }
 const TYPES: Record<string, string> = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
   const p = decodeURIComponent((req.url ?? '/').split('?')[0]);
@@ -29,6 +29,9 @@ const SHOTS: Shot[] = [
   { name: '04_contact_support_form', photo: false, pro: false, full: true, act: async p => { await p.getByText('Contact Support', { exact: true }).click(); await p.getByRole('textbox').fill('The sign-in link opens, but I am not signed in.'); } },
   { name: '05_contact_support_sent', photo: false, pro: false, full: true, act: async p => { await p.getByText('Contact Support', { exact: true }).click(); await p.getByRole('textbox').fill('The sign-in link opens, but I am not signed in.'); await p.getByText('Send', { exact: true }).click(); await p.waitForTimeout(600); } },
   { name: '06_change_email_request', photo: false, pro: true, act: async p => { await p.getByText('Change email', { exact: true }).first().click(); await p.waitForTimeout(400); } },
+  // OPEN-TIMES-1: the Pro member's own switch for the day's 18 by email, as it starts and after the press
+  { name: '07_p1_off', photo: false, pro: true, act: async p => { await p.getByTestId('p1-switch').scrollIntoViewIfNeeded(); } },
+  { name: '08_p1_on', photo: false, pro: true, act: async p => { await p.getByTestId('p1-button').click(); await p.getByTestId('p1-switch').scrollIntoViewIfNeeded(); } },
 ];
 
 (async () => {
@@ -40,7 +43,7 @@ const SHOTS: Shot[] = [
   const draw = await browser.newPage({ viewport: { width: 256, height: 256 } });
   await draw.setContent('<body style="margin:0;background:linear-gradient(135deg,#14B8A6,#7C5CFF)"><div style="position:absolute;left:68px;top:68px;width:120px;height:120px;border-radius:50%;background:#FBBF24"></div></body>');
   const photo = await draw.screenshot({ type: 'png' }); await draw.close();
-  for (const s of SHOTS) {
+  for (const s of SHOTS.filter(x => !only || x.name.includes(only))) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'dark' });
     await ctx.clock.setFixedTime(new Date(today + 'T15:00:00Z'));
     await ctx.addInitScript(() => {

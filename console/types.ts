@@ -78,7 +78,7 @@ export interface ResultFound {
 }
 /** OPS-15 C: one switch as console-pro reports it. `in_code` = the value in code where the server can see it (null = it cannot). */
 export interface SwitchRow {
-  key: 'fb_site_link' | 'join_link' | 'payments' | 'list_mail' | 'mail_l1' | 'mail_f1' | 'import_write'; /** absent until console-pro is deployed with it */ name?: string; code: string; does: string; read: 'build' | 'run'; where: string; once?: string;
+  key: 'fb_site_link' | 'join_link' | 'payments' | 'list_mail' | 'mail_p1' | 'mail_l1' | 'mail_f1' | 'import_write'; /** absent until console-pro is deployed with it */ name?: string; code: string; does: string; read: 'build' | 'run'; where: string; once?: string;
   on: boolean; changed_at: string | null; changed_by: string | null; in_code: boolean | null; check: { what: string; ok: boolean; note: string }[];
 }
 /** OPS-15 B: the TODAY read. Publishes come from GitHub through console-pro; null when it could not read them. */

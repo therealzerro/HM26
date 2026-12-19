@@ -1,7 +1,7 @@
 /**
  * MAIL-1 trigger plan (Ledger 12/15 8:16 PM ET + OPS-14 (e)), as PURE functions. Nothing here sends; nothing calls these yet.
  * No timer (OPS-01): each send is fired by an operator action that already exists.
- *   morning post, Pro boards  -> P1
+ *   Daily Workflow's end      -> P1, when the boards open to Pro (its own path: list_mail_p1_arm)
  *   morning post, All-Day     -> F1 and the lead email (group L)
  *   evening results import    -> benefit mail (B) or Pro-week mail (W)
  *   Sunday import             -> P2
@@ -22,6 +22,8 @@ export const MAIL1_ON: Record<'L' | 'N1' | 'F1' | 'B' | 'W' | 'P1' | 'P2', boole
  */
 export const DAILY_SWITCH = { L1: 'mail_l1', F1: 'mail_f1' } as const;
 export type DailyId = keyof typeof DAILY_SWITCH;
+/** P1 (OPEN-TIMES-1 section 4) is planned in the database, from the members who turned it on (list_mail_p1_people), never from the list: no trigger above can pick it. */
+export const P1_SWITCH = 'mail_p1';
 
 export interface Recipient {
   /** An opaque key, never an address. */

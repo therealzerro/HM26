@@ -13,6 +13,7 @@ import { fetchFromSupabase } from '@/lib/supabase';
 import { adminOpsFetch } from '@/lib/adminOps';
 import { getTodayET, getTomorrowET, getYesterdayET } from '@/lib/dateUtils';
 import { requestSiteBuild } from '@/lib/sitePublish';
+import { listMailAfterWorkflow } from '@/lib/listMailRun';
 import { runHitDetectionAllScopes, runHitDetectionAndRefresh, HitDetectionResult } from '@/lib/hitDetection';
 import { runDailyRebuild, runDailyReport } from '@/lib/rebuildTrigger';
 import { RegenConfirmationModal } from '@/components/RegenConfirmationModal';
@@ -335,6 +336,7 @@ export default function DashboardView({ setView, imports, healthMetrics, regener
       // MKT-107 R3: the search site rebuilds after every Daily Workflow. Best effort;
       // the build's own release clock decides which boards it may carry.
       requestSiteBuild('daily workflow');
+      listMailAfterWorkflow();   // OPEN-TIMES-1 section 4: the 18 for Pro by email, if its switch is on
     } catch (e) {
       setWorkflowProgress('Workflow error — check logs');
     } finally {

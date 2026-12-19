@@ -38,7 +38,8 @@ import { ADJUST, PAYMENTS_LIVE, testProvider } from '../_shared/payments.ts';
 import { PAYING_DAYS, payingDays, type Joined } from '../_shared/proPrice.ts';
 import { urlRefusal, wordsRefusal } from '../_shared/wherePlay.ts';
 import { APP_ADDRESS, IMPORT_PROOF_DAYS, SWITCHES, TYPE_ON, TYPE_OPEN, launchChecks, type SwitchKey } from '../_shared/switches.ts';
-import { runStep, type Calls } from '../_shared/dailyWorkflow.ts';
+import { runStep, WORKFLOW_STEPS, type Calls } from '../_shared/dailyWorkflow.ts';
+import { afterAnswer, armP1 } from '../_shared/mailWake.ts';
 import { runKeyOk } from '../_shared/reelGate.ts';
 import { settle, type Machine, type OpenRun } from '../_shared/reelSettle.ts';
 import { CONFLICT_REASONS, guardResults, keyOnly, type ResultRow } from '../_shared/resultGuard.ts';
@@ -134,7 +135,7 @@ async function switches(operator: string, b: Record<string, unknown>, json: (s: 
     r.code === 'PGRST202' ? json(200, null) : r.code === '42501' ? json(403, { error: 'closed' }) : r.code === 'P0001' ? json(422, { error: r.message }) : json(500, { error: 'try again' });
   const got = await rpc('console_switches', { p_operator: operator });   // the operator check
   if (!got.ok) return refused(got);
-  const db = got.data as { rows: { key: SwitchKey; on: boolean; changed_at: string | null; changed_by: string | null }[]; links_today: number | null; mail_tested?: Partial<Record<'L1' | 'F1' | 'R1' | 'R2', boolean>> };
+  const db = got.data as { rows: { key: SwitchKey; on: boolean; changed_at: string | null; changed_by: string | null }[]; links_today: number | null; mail_tested?: Partial<Record<'P1' | 'L1' | 'F1' | 'R1' | 'R2', boolean>> };
   const facts = { linksToday: db.links_today, linkArrived: b.link_arrived === true, catalogSize: PASS_CATALOG.length, importProofDays: Math.max(IMPORT_PROOF_DAYS, await provenDays(operator)), listMailOn: db.rows.some(r => r.key === 'list_mail' && r.on), mailTested: db.mail_tested };
   const code: Partial<Record<SwitchKey, boolean>> = { payments: PAYMENTS_LIVE };
   if (b.action === 'switch_set') {
@@ -376,6 +377,7 @@ async function workflowStep(operator: string, b: Record<string, unknown>, json: 
   };
   const got = await runStep(step, (mine.data as { day: string }).day, calls).catch(() => ({ ok: false, stop: true, line: 'This step broke off.' }));
   console.log(`[console-pro] ${operator}: workflow_step ${step} ${got.ok ? 'ok' : 'failed'}`);
+  if (step === WORKFLOW_STEPS) afterAnswer(armP1(SUPABASE_URL, SERVICE_KEY));   // OPEN-TIMES-1: P1's wait, if its switch is on
   const done = await rpc('workflow_step_done', { p_id: b.id, p_step: step, p_ok: got.ok, p_stop: got.stop, p_line: got.line });
   return done.ok ? json(200, done.data) : json(500, { error: 'try again' });
 }

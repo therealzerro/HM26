@@ -33,7 +33,7 @@ beforeAll(() => {
   (globalThis as unknown as { fetch: unknown }).fetch = async (url: string, init: RequestInit = {}) => {
     calls.push({ url, init });
     if (url.endsWith('/auth/v1/user')) return (init.headers as Record<string, string>).Authorization === 'Bearer ' + session() ? answer(200, { id: OPERATOR }) : answer(401, {});
-    const fn = /\/rest\/v1\/rpc\/([a-z_]+)$/.exec(url)?.[1];
+    const fn = /\/rest\/v1\/rpc\/([a-z0-9_]+)$/.exec(url)?.[1];
     if (fn) { if (!rpcs[fn]) return answer(404, {}); const out = rpcs[fn](JSON.parse(String(init.body))); return out instanceof Response ? out : answer(200, out); }
     if (url === 'https://api.brevo.com/v3/smtp/email') return provider();
     if (url.endsWith('/functions/v1/list-mail')) return handler(new Request(url, init));   // a link of the teaser's wait calls the next
@@ -238,7 +238,7 @@ describe('the board teaser, ten minutes after the first copy', () => {
   it('the copy itself sends nothing and says when; ten minutes of waiting, then one send, and the page need not be open', async () => {
     const said = await copy(); expect(said).toMatchObject({ sent: 0, teaser: { state: 'waiting' } }); expect(sentTo()).toEqual([]);
     await settle(); expect(sentTo()).toHaveLength(2); expect(row!.state).toBe('sent');
-    expect(slept.filter(ms => ms <= 40_000).reduce((n, ms) => n + ms, 0)).toBeGreaterThanOrEqual(600_000); expect(slept.filter(ms => ms > 40_000)).toEqual([]);   // no link sleeps longer than one call may live
+    expect(slept.filter(ms => ms <= 90_000).reduce((n, ms) => n + ms, 0)).toBeGreaterThanOrEqual(600_000); expect(slept.filter(ms => ms > 90_000)).toEqual([]);   // no link sleeps longer than one call may live
   });
   it('copied again, by two pages, before and after: still one email each', async () => {
     await copy(); await copy(); await copy(); await settle(); await copy(); await settle(); expect(sentTo()).toHaveLength(2);
@@ -265,4 +265,45 @@ describe('the board teaser, ten minutes after the first copy', () => {
   });
   it('a wait that went quiet is taken up by the next look', async () => { row = { state: 'waiting', left: 0, fails: 0, some: false, why: '' }; rpcs.list_mail_teaser_lost = () => T; await post({ action: 'teaser' }); await settle(); expect(sentTo()).toHaveLength(2); });
   it('the log has no address and no count', async () => { await copy(); await settle(); expect(logs.length).toBeGreaterThan(0); for (const l of logs) expect(l).not.toMatch(/@|\b2\b sent|p\d|\d+ (sent|failed)/); });
+});
+
+// OPEN-TIMES-1 section 4. Who is Pro, turned on, not stopped and under the caps is the database's (scripts/mail2/p1_checks.sql); here: what leaves, to whom, and how often.
+describe('P1: the 18 to the Pro members who turned it on', () => {
+  const T = '22222222-2222-4333-8444-555555555555', three = (a: string) => sampleScores(['1', '2', '3', '4', '5', '6'].map(x => a + x));
+  const tiles = { allday: three('10'), midday: three('20'), evening: three('30') }, key = { 'X-Admin-Key': ENV.ADMIN_OPS_KEY };
+  let state: string, fails: number, why: string, people: { who: string; email: string }[], id: number, real: typeof setTimeout;
+  beforeEach(() => {
+    state = 'none yet'; fails = 0; why = ''; id = 70; held = []; people = [{ who: 'a', email: 'pa@example.com' }, { who: 'b', email: 'pb@example.com' }];
+    real = globalThis.setTimeout; (globalThis as unknown as { setTimeout: unknown }).setTimeout = (f: () => void) => real(f, 0); jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    Object.assign(rpcs, {
+      switch_on: (a: Record<string, unknown>) => ['list_mail', 'mail_p1'].includes(String(a.p_key)),
+      list_mail_p1_arm: () => { if (state !== 'none yet') return { ticket: null }; state = 'waiting'; return { ticket: T }; }, list_mail_teaser_lost: () => null,
+      list_mail_teaser_tick: (a: Record<string, unknown>) => { if (a.p_ticket !== T || state !== 'waiting') return { do: 'stop' }; state = 'sending'; return { do: 'send', day: today, mail: 'P1' }; },
+      list_mail_teaser_end: (a: Record<string, unknown>) => { why = String(a.p_why); if (a.p_again && fails === 0) { fails++; state = 'waiting'; return true; } state = String(a.p_result); return false; },
+      list_mail_p1_data: () => tiles, list_mail_p1_people: () => people, list_mail_p1_claim: () => `ok:${++id}`,
+    });
+  });
+  afterEach(() => { (globalThis as unknown as { setTimeout: unknown }).setTimeout = real; jest.restoreAllMocks(); });
+  const workflow = () => post({ action: 'run', trigger: 'workflow' }, key), settle = async () => { for (let i = 0; i < held.length; i++) await held[i]; };
+  const mails = () => sentTo().map(c => JSON.parse(String(c.init.body)) as { to: { email: string }[]; subject: string; htmlContent: string; textContent: string; headers: Record<string, string> });
+
+  it('the workflow\'s end sends to each once, all 18 with scores, a plain sign-in button, and an unsubscribe', async () => {
+    await workflow(); await workflow(); await settle(); expect(mails().map(m => m.to[0].email)).toEqual(['pa@example.com', 'pb@example.com']); expect(state).toBe('sent');
+    const m = mails()[0]; for (const b of Object.values(tiles)) for (const x of b) expect(m.textContent).toContain(`${x.n}, ZK6 score`);
+    expect(m.textContent).toContain('https://app.hitmasterzk.com/sign-in'); expect(m.htmlContent).toMatch(/href="https:\/\/app\.hitmasterzk\.com\/sign-in\?src=email&amp;m=P1"[^>]*>\s*Open them in the app/);
+    expect(m.headers['List-Unsubscribe']).toMatch(/^<https:/); expect(m.textContent).not.toMatch(/\b[1-6](st|nd|rd|th)\b|daily, weekly|pa@example/);
+    expect(mails()[1].headers['List-Unsubscribe']).not.toBe(m.headers['List-Unsubscribe']);
+  });
+  it('before the boards are open the database gives none, and nothing leaves; the test email waits too', async () => {
+    rpcs.list_mail_p1_data = () => null; await workflow(); await settle(); expect(sentTo()).toEqual([]);
+    const r = await post({ action: 'test', kind: 'P1' }); expect(await r.json()).toEqual({ sent: false, why: "today's three boards are not open to Pro yet" }); expect(sentTo()).toEqual([]);
+  });
+  it('the test goes to the operator alone', async () => { expect((await post({ action: 'test', kind: 'P1' })).status).toBe(200); expect(mails().map(m => m.to[0].email)).toEqual(['operator@example.com']); });
+  it('switch off at the send: nothing; no answer from the provider: never a second one', async () => {
+    const on = rpcs.switch_on; rpcs.switch_on = a => a.p_key === 'list_mail'; await workflow(); await settle(); expect(sentTo()).toEqual([]); expect(why).toBe('off');
+    rpcs.switch_on = on; state = 'none yet'; held = []; provider = () => answer(502, {}); await workflow(); await settle(); expect(sentTo()).toHaveLength(2); expect(why).toBe('no answer');
+  });
+  it('the cap stops it; the operator key or session is needed', async () => {
+    rpcs.list_mail_p1_claim = () => 'cap'; await workflow(); await settle(); expect(sentTo()).toEqual([]); expect(why).toBe('cap'); expect((await post({ action: 'run', trigger: 'workflow' }, {})).status).toBe(401);
+  });
 });

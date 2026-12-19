@@ -39,13 +39,15 @@ import { ScopeSegment } from '@/components/ScopeSegment';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { NeonSkeleton } from '@/components/NeonSkeleton';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { CoveredBoard, PlanPill, PRO_COPY, useProSheet } from '@/components/member/ProCovered';
+import { PlanPill, PRO_COPY, useProSheet } from '@/components/member/ProCovered';
+import { ClosedBoard, useBoardClock, useBoardOpenView } from '@/components/member/Opening';
+import { showsOpening } from '@/lib/memberOpening';
+import { openToMember } from '@/lib/memberClock';
 import { MatchCard } from '@/components/member/Match';
 import { useBoardTimes } from '@/components/member/boardTimes';
 import { coveredFinds, gradedOn, onTime, postedLine, slateDay, stripOrder } from '@/lib/memberMatch';
 import { LoadFailed, go, useMemberLoad } from '@/components/member/parts';
 import { addDays, boardState, easternClock, fmtShort, getBoards, getMatches, getResults, numberPath, waitingLine, type ResultRow, type Scope } from '@/lib/memberData';
-import { PRO_BY_MINUTES } from '@/constants/openTimes';
 import { countEvent } from '@/lib/memberCount';
 import { toPickItem } from '@/lib/memberBoardView';
 
@@ -82,8 +84,8 @@ export default function MemberSlates() {
     const results = day.held ? await getResults(ses, day.date, day.date).catch(() => [] as ResultRow[]) : [];
     return { boards, matches, day, results };
   }, []);
-  // A board opens on the clock: look again on each quarter hour (8:30, 8:45 and 4:30 all fall on one).
-  useEffect(() => { const t = setInterval(() => { if (easternClock(Date.now()).minutes % 15 === 0) void reload(); }, 60_000); return () => clearInterval(t); }, [reload]);
+  // OPEN-TIMES-1: a board opens on the clock, by itself.
+  useBoardClock(state ? !!state.access.pro : null, state?.at ?? 0, reload);
 
   // A Free member opens on the board that is open to them: once per visit, move off a covered board to All-Day.
   const [moved, setMoved] = useState(false);
@@ -117,6 +119,7 @@ export default function MemberSlates() {
   const matches = useMemo(() => (state ? stripOrder(state.data.matches.filter(x => x.slate_date === today)) : []), [state, today]);
   const scopeMatches = useMemo(() => matches.filter(x => x.scope === scope), [matches, scope]);
   const postedAt = board?.kind === 'open' ? postedLine(board.picks[0], times) : null;
+  useBoardOpenView(pro, held ? '' : today, !three && tab === 'picks' && board?.kind === 'open' ? [scope] : []);
   const proFirst = board?.kind === 'open' && onTime(board.picks[0], times) === true;   // ONTIME-1: "before the draws" only of an on-time board
   const waiting = board && board.kind !== 'open' ? waitingLine(board, held ? undefined : state?.access.boards_today?.[scope]) : null;
 
@@ -141,8 +144,8 @@ export default function MemberSlates() {
   }, [saveMsg, items, scope, today]);
 
   // 2.3a: a board Pro has and Free does not yet is drawn covered, inside the app; a tap opens the Pro sheet.
-  const gate = !board || board.kind === 'open' ? null : !pro && waiting === 'before' ? (
-    <CoveredBoard finds={coveredFinds(matches, scope, today)} title={C.board[scope]} origin="board" line={scope === 'midday' ? PRO_COPY.where.boardMidday : scope === 'evening' ? (held ? C.held.eveningLine : PRO_COPY.where.boardEvening) : C.covered.allday} />
+  const gate = !board || !state || board.kind === 'open' ? null : (!pro && waiting === 'before') || showsOpening(board, waiting, scope, pro, today, state.at) ? (
+    <ClosedBoard st={board} waiting={waiting} scope={scope} day={today} pro={pro} at={state.at} finds={coveredFinds(matches, scope, today)} eveningToday={held} />
   ) : (
     <View style={s.proGate}>
       <Text style={s.proGateTitle}>{C.board[scope]}</Text>
@@ -220,7 +223,7 @@ export default function MemberSlates() {
             <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: theme.layout.screenInset, paddingVertical: 8 }, band]}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text accessibilityRole="header" style={{ fontSize: 15, fontWeight: '900', color: colors.text }}>{(graded(three ? 'allday' : scope) ? C.held.graded : C.held.waiting).replace('{day}', fmtShort(today))}</Text>
-                <Text style={{ fontSize: 12, lineHeight: 17, color: colors.textSecondary }}>{easternClock(state.at).minutes < PRO_BY_MINUTES ? (pro ? C.held.soonPro : C.held.soonFree) : pro ? C.proNotYet : C.freeNotYet}</Text>
+                <Text style={{ fontSize: 12, lineHeight: 17, color: colors.textSecondary }}>{!openToMember(pro, 'allday', state.access.today_et, state.at) ? (pro ? C.held.soonPro : C.held.soonFree) : pro ? C.proNotYet : C.freeNotYet}</Text>
               </View>
               {!pro ? <TouchableOpacity accessibilityRole="button" onPress={() => openPro('board')} style={{ minHeight: 44, borderRadius: 12, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: colors.premium }}><Text style={{ fontSize: 14, fontWeight: '900', color: scheme === 'light' ? '#FFFFFF' : '#1A1200' }}>{C.seePro}</Text></TouchableOpacity> : null}
             </View>

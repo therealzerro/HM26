@@ -5,6 +5,7 @@
  * Built output goes to site/dist (gitignored) and is NEVER committed: the repo
  * is public.
  */
+import { OPEN_TIMES } from '../constants/openTimes';
 import { SEARCH_SITE_ORIGIN } from '../constants/searchSite';
 
 /** MKT-110 C3: the stable address of the email's board picture for one All-Day board date. Shown on no page. */
@@ -68,12 +69,8 @@ export const SITE = {
   lead: { endpoint: 'https://tgagarhwqbdcwoqhpapi.supabase.co/functions/v1/web-lead', /** MKT-111: where a page asks for today's board (number 1 for anyone after release; all six for a member's device). */ boardEndpoint: 'https://tgagarhwqbdcwoqhpapi.supabase.co/functions/v1/site-board', get siteKey(): string { return process.env.SITE_TURNSTILE_SITE_KEY ?? ''; } },
 } as const;
 
-/** Release clock — the TypeScript mirror of public.site_board_released() (R3). */
-export const RELEASE = {
-  allday:  { dayOffset: 0, hour: 8,  minute: 45 },
-  midday:  { dayOffset: 0, hour: 16, minute: 30 },
-  evening: { dayOffset: 1, hour: 8,  minute: 30 },
-} as const;
+/** Release clock: Free's times in the one clock file (OPEN-TIMES-1); public.site_board_released() holds the same table. */
+export const RELEASE = OPEN_TIMES.free;
 /**
  * The earliest draw of any stream on any day, Eastern time: Tennessee's morning
  * draw as the app's ticker carries it (9:53 AM ET; Tennessee's own site refused

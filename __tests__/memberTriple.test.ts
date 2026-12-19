@@ -36,7 +36,8 @@ describe('Free is never handed a number or a place', () => {
     const rows = day(D) as never;
     expect(tripleAnswer(rows, false, D, noon)).toEqual({ n: 1 });
     expect(tripleAnswer(rows, false, D, early)).toEqual({ n: null });
-    expect(tripleAnswer(rows, true, D, early)).toEqual({ n: 1, rows: [{ digits: '573', places: { allday: 2, midday: 4, evening: 1 } }] });
+    expect(tripleAnswer(rows, true, D, early)).toEqual({ n: null });   // OPEN-TIMES-1: 6 AM, Pro's boards open at 8:30
+    expect(tripleAnswer(rows, true, D, noon)).toEqual({ n: 1, rows: [{ digits: '573', places: { allday: 2, midday: 4, evening: 1 } }] });
   });
   it('the covered drawing takes no property, and the sheet takes a count', () => {
     const art = bare('components/member/TripleArt.tsx');

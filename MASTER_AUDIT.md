@@ -128,6 +128,12 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### OPEN-TIMES-1, joined, with BRIEF-CAPTIONS-1 and the captions PDF fix: BUILT 2026-12-19 on `open-times-join`, not live
+- **Joined:** `ot-app`, `ot-site`, `ot-mail`, `ot-brief` on the one clock file (`constants/openTimes.ts`). The "typed nowhere" test is green with no exception added.
+- **BRIEF-CAPTIONS-1** (Ledger 12/19 6:10 AM): `lib/social/briefCaption.ts` is the one text for the console's brief cards and the captions PDF. Copying it starts no L1.
+- **The captions PDF "signed him out":** the service log shows no refusal, no sign-out and no expired link. His phone fetched the PDF at 6:02:18 AM ET and then made no sign-in or console call at all; its session was about 8 hours old and good for 24. So nothing on the server ended it. **Likely cause, not proven:** the PDF took the phone away from the page; on return the first request was dropped, and the console then showed a screen under the same heading as its sign-in page. **Fix:** on a phone the PDF comes to the page and opens in the phone's sheet; a dropped request is asked three times; the screen is headed "Still signed in" and goes back in by itself. Check: `scripts/console-stay-check.ts`, both engines.
+- **The count:** `constants/coverage.ts` (39 feeds, 42 states and provinces), derived from the site's streams in `__tests__/coverageCount.test.ts`. The "42 STATES & PROVINCES" banner is on `banner-42` until Ledger accepts the picture.
+
 ### REELS-ARRIVE: the Reels page shows each reel as it is stored (operator, 2026-12-19)
 
 - The run already stored each kind as it finished; the page drew them only at the end. Now the 30-second look adds new reels, the briefs and the captions PDF. Cards already on the page are not rebuilt, so a film that plays or is being saved goes on. Checked in Chrome and Safari on sample data: `scripts/console-reels-check.ts`.

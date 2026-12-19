@@ -207,7 +207,7 @@ describe('walls', () => {
   it('the console imports nothing from the app but the sign-in bot check and its key guard, and never writes markup from data', () => {
     for (const f of files) {
       const c = read('console/' + f);
-      for (const m of c.matchAll(/from '([^']+)'/g)) expect(`${f}: ${/^(\.\/|esbuild$|crypto$|fs$|path$|\.\.\/lib\/(botCheck|subscriberEmailParser|importPreview)$|\.\.\/constants\/searchSite$|\.\.\/constants\/wherePlay$|\.\.\/constants\/reelOrder$|\.\.\/constants\/slowMail$|\.\.\/supabase\/functions\/_shared\/(switches|consoleGate|giftLink)$|\.\.\/site\/config$)/.test(m[1])}`).toBe(`${f}: true`);
+      for (const m of c.matchAll(/from '([^']+)'/g)) expect(`${f}: ${/^(\.\/|esbuild$|crypto$|fs$|path$|\.\.\/lib\/(botCheck|subscriberEmailParser|importPreview|social\/briefCaption)$|\.\.\/constants\/searchSite$|\.\.\/constants\/wherePlay$|\.\.\/constants\/reelOrder$|\.\.\/constants\/slowMail$|\.\.\/supabase\/functions\/_shared\/(switches|consoleGate|giftLink)$|\.\.\/site\/config$)/.test(m[1])}`).toBe(`${f}: true`);
       expect(`${f}: ${/innerHTML|insertAdjacentHTML|document\.write|eval\(/.test(c)}`).toBe(`${f}: false`);
       // SESSION-1 (Ledger 12/17 3:45 PM): the operator's own session is the one thing kept on the device, and only live.ts keeps it.
       expect(`${f}: ${[...c.matchAll(/localStorage\.\w+\((\w+)/g)].every(m => f === 'live.ts' && m[1] === 'STORE') && (f === 'live.ts' || !/localStorage/.test(c))}`).toBe(`${f}: true`);

@@ -111,6 +111,8 @@ const CAPTION_ONLY: typeof UNIVERSAL_VOCAB = [
 /** The site, the join page and the web app (Ledger 12/19 2:35 AM): no promise of a time of day (R-C), and no start date of the record in copy. Captions keep their own rules.
  * Spared, and only these: the two statistics sentences that must say which draws were counted ("Since April 9, 2026, in any order: …" and "… in any order, since April 9, 2026."). */
 export const NO_MORNING_NO_START = { re: /\b(?:every|each)\s+(?:single\s+)?morning\b|(?<!\bin any order, )\bsince\s+Apr(?!il \d{1,2}, \d{4}, in any order\b)/gi, rule: 'no-morning-no-start-date', suggestion: '(remove: say what is posted, not when; "On the record", with no date)' };
+/** Ledger 12/19 5:30 AM: the reel captions and the posting lines hold it too. */
+CAPTION_ONLY.push({ re: /\b(?:every|each)\s+(?:single\s+)?morning\b/gi, rule: 'no-every-morning', suggestion: '(remove: no time word, e.g. "Six signals a day.")' });
 export const HABIT_BEFORE_DRAW = CAPTION_ONLY.find(r => r.rule === 'no-habit-before-draw')!;
 /**
  * Rules for every PUBLIC string: captions (every tier), the site, the join page, the share pictures' words and every email.
@@ -121,6 +123,8 @@ export const HABIT_BEFORE_DRAW = CAPTION_ONLY.find(r => r.rule === 'no-habit-bef
  */
 export const PUBLIC_ONLY: { re: RegExp; rule: string; suggestion: string }[] = [
   { re: /\bwhere\s+(?:to|you\s+can|you\s+may|one\s+can)\s+play\b|\bplay(?:ing)?\s+online\b|\bwhere-to-play\b|\bplay\s+all\s+states\b/gi, rule: 'no-where-to-play-public', suggestion: '(remove: WTP-RULE-1, never on a public surface; "how to play in every state" may stay)' },
+  // OPEN-TIMES-1 (Ledger 12/19 5:25 AM): the opening times before it. 8:45 AM anywhere; 4:30 PM and Free at 8:30 AM only where a board opens (a draw may be at 4:30).
+  { re: /\b8:4[56]\b(?!\s*p\.?m)|\b(?:opens?|opened|boards?|releases?d?|to\s+free)\b[^.\n]{0,60}\b4:30\s*p\.?m|\b(?:to|for)\s+free\b[^.\n;·]{0,25}\b8:30\s*a\.?m/gi, rule: 'old-opening-time', suggestion: 'read it from constants/openTimes.ts' },
   { re: HELPLINE_OLD, rule: 'old-helpline', suggestion: `${HELPLINE} (HELPLINE-1)` },
 ];
 /** Universal rules — apply to EVERY tier (brief: Tier 2/4 still ban these). */

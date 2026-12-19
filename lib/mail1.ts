@@ -89,6 +89,8 @@ export const COPY_CHANGES = [
   { id: 'W3, W5', was: 'Day 3 of 7: … / Day 5 of 7: …', now: 'Your Pro week: …', why: 'PRO-WEEK-1 (12/16 10:18 PM): dates, never a countdown.' },
   { id: 'W7', was: 'Your Pro week ends tonight', now: 'Your Pro week ends tomorrow', why: 'The built week ends 7 x 24 h after first sign-in (PRO2 Phase 0 Q2 open); W7 goes the day before the end date, the same day as the app\'s card.' },
   { id: 'F1, B1', was: 'opened to Pro at 8:30 this morning', now: 'no clock time', why: 'MAIL-DESIGN-1 (Ledger 12/18 2:40 PM), item 4.' },
+  { id: 'B1, B6, R1', was: 'Pro opens it the moment it is stored', now: `Pro opens it at ${PRO_TIME} Eastern`, why: 'OPEN-TIMES-1 (Ledger 12/19 5:25 AM): Pro has a board at the one set time.' },
+  { id: 'P1', was: "Today's 18, scored and ranked. Before the draw. With yesterday's 18.", now: "Today's 18, each with its ZK6 score. Today only, no places.", why: 'OPEN-TIMES-1 section 4, and no place beside a score (Ledger 12/19 5:30 AM).' },
   { id: 'L7, W7, W8', was: 'the All-Day six each morning', now: 'the All-Day six', why: 'R-C: no promise of a time of day.' },
   { id: 'L6, P2', was: 'match or no match / No match.', now: 'a match is named, a miss carries no words', why: 'MAIL-DESIGN-1, item 3.' },
   { id: 'L5, L7', was: 'Your first week is Pro. No card.', now: 'sent / shown only while the offer window is open', why: 'True only while PRO-WEEK-1\'s window is open.' },
@@ -162,7 +164,7 @@ export const MAIL1: readonly Def[] = [
     blocks: [{ k: 'drawn' }, { k: 'p', t: DRAWN_LINE }], button: ['Open my numbers', 'track'] },
   // BENEFIT MAIL (Free): at most every 72 hours after the evening import, and only to a member who did something (CTA-2 item 7).
   { id: 'B1', group: 'B', subject: 'Two boards went up without you', pre: 'Pro reads them first. They opened to you later.',
-    blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'midday' }, { k: 'p', t: 'Pro opens it the moment it is stored. Same six signals for everyone. Pro stops waiting.' }], ...B_DOORS },
+    blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'midday' }, { k: 'p', t: `Pro opens it at ${PRO_TIME} Eastern. Same six signals for everyone. Pro stops waiting.` }], ...B_DOORS },
   { id: 'B2', group: 'B', subject: 'Three numbers is a start', pre: 'Pro tracks every number you follow, in every state.', needs: ['tracking'],
     blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'p', t: `{tracked} of ${LADDER.trackedFree} in use.` }, { k: 'p', t: 'With Pro, every number you follow is checked against every draw in every state, and waits for you when you log in. For example: "Drawn: Ohio Evening, Dec 14, any order."' }, { k: 'p', t: DRAWN_LINE }], ...B_DOORS },
   { id: 'B3', group: 'B', subject: 'One number. Every state. The full history.', pre: 'Pro search does not stop at your state line.', needs: ['search_all'],
@@ -172,7 +174,7 @@ export const MAIL1: readonly Def[] = [
   { id: 'B5', group: 'B', subject: 'The whole calendar, yours to print', pre: 'Full history, calendar, print and download.', needs: ['history_tools'],
     blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'p', t: "Pro keeps every month of the full history on the calendar, with a print view and a download of a state's month. Free keeps 30 days." }, { k: 'p', t: DRAWN_LINE }], ...B_DOORS },
   { id: 'B6', group: 'B', subject: 'Pro is {price}', pre: 'About {cents} cents a day. Both doors inside.',
-    blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'list', items: PRO_LADDER_LINES.map(l => `${l}.`.replace('an alert here', 'an alert in the app').replace(`at ${PRO_TIME} Eastern`, 'the moment they are stored')) }, { k: 'p', t: '{price}. About {cents} cents a day.' }],
+    blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'list', items: PRO_LADDER_LINES.map(l => `${l}.`.replace('an alert here', 'an alert in the app')) }, { k: 'p', t: '{price}. About {cents} cents a day.' }],
     button: ['Go Pro in the app', 'proSheet'], second: ['Go Pro on Facebook', 'proFacebook'] },
   // GROUP W: Pro week guide (replaces B mail while it runs).
   { id: 'W1', group: 'W', subject: 'Your Pro week started', pre: 'Seven days. No card. Here is where to begin.', needs: ['checklist', 'tracking'],
@@ -188,8 +190,10 @@ export const MAIL1: readonly Def[] = [
     blocks: [{ k: 'p', t: 'What stays: the All-Day six, results for your state, three tracked numbers.' }, { k: 'p', t: 'What is paused: Midday and Evening before the draw, every other state, {paused} tracked numbers.' }],
     button: ['Keep Pro', 'proSheet'], second: ['Keep Pro on Facebook', 'proFacebook'] },
   // GROUP P: Pro members. No selling in either.
-  { id: 'P1', group: 'P', subject: "Today's 18, scored and ranked", pre: 'All-Day, Midday and Evening. Before the draw.',
-    blocks: [{ k: 'three' }, { k: 'h', t: "Yesterday's 18, put to the test" }, { k: 'threeYesterday' }], button: ['Open the app', 'app'] },
+  // P1 (OPEN-TIMES-1 section 4): opt-in on the Pro profile. No place beside a score (Ledger 12/19 5:30 AM, ruling 3), and nothing about yesterday: its Evening board is still closed to Free at that hour.
+  { id: 'P1', group: 'P', subject: "Today's 18, each with its ZK6 score", pre: 'All-Day, Midday and Evening are open to Pro.',
+    blocks: [{ k: 'p', t: "Today's three boards, {weekday}, {date}." }, { k: 'button' }, { k: 'three' }], button: ['Open them in the app', 'signIn'],
+    after: ['You turned this email on in your Pro profile. Turn it off there, or unsubscribe below.'] },
   { id: 'P2', group: 'P', subject: 'Your week on the record', pre: 'Seven days. Every board. Every match and miss.',
     blocks: [{ k: 'week' }, { k: 'theirs' }], button: ['Open the record', 'record'], second: ['The full public record', 'record'] },
   // GROUP R (ROSTER-MAIL-1, Ledger 12/18 12:58 PM): a Facebook Pro subscriber who has not signed in to the app. No price, no selling: they already pay.
@@ -197,7 +201,7 @@ export const MAIL1: readonly Def[] = [
     blocks: [{ k: 'p', t: 'Hi {first},' }, { k: 'p', t: "You're a HitMaster Pro member through Facebook. Your Pro now opens the HitMaster web app, and it does far more than the group can." },
       { k: 'button', note: 'Sign in with this email address, the one on your Facebook subscription, and Pro turns on by itself.' }, { k: 'covered' },
       { k: 'table', head: ['In the Facebook group', 'In the app with your Pro'], rows: [
-        ['When boards show up', 'When it is posted', 'The moment it is stored'], ['Signals', 'The board image', 'All 18, each with its ZK6 score and four measures'],
+        ['When boards show up', 'When it is posted', `At ${PRO_TIME} Eastern`], ['Signals', 'The board image', 'All 18, each with its ZK6 score and four measures'],
         ['Results', 'None', 'Every state in one place. Choose yours and it comes first'], ['Your numbers', 'None', `Track up to ${LADDER.trackedPro} and see when each is drawn`],
         ['Your plays', 'None', 'Log them and see your week'], ['The record', 'In posts', 'Every board graded, every match marked'], ['Number history', 'None', 'Look up any number']] }],
     button: ['Open my Pro', 'signIn'],
@@ -244,7 +248,7 @@ export function layText(lines: readonly string[]): string {
   let out = ''; const held: string[] = [];
   const put = (l: string) => { out += (out ? '\n' : '') + l; };
   for (const l of lines.flatMap(x => x.split('\n'))) {
-    if (out.length >= LINK_FREE && !/^\d(st|nd|rd|th): /.test(l)) while (held.length) put(held.shift()!);   // never inside a board
+    if (out.length >= LINK_FREE && !/^(\d(st|nd|rd|th): |\d{3}, ZK6 score )/.test(l)) while (held.length) put(held.shift()!);   // never inside a board
     const m = /^(.*\S)\s+(https?:\/\/\S+)$/.exec(l);
     if (!m) put(l); else if (out.length >= LINK_FREE) put(`${m[1]}\n${m[2]}`); else { held.push(`${m[1]}\n${m[2]}`); continue; }
   }
@@ -337,7 +341,7 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
    */
   const tile = (x: Scored, i: number, open: boolean, scope: Scope3) => {
     const heat = heatColor(x.score, darkColors as never), tier = heat[0] === '#' ? heat : onCard(heat), chip = scopeAccent(scope, darkColors as never), dim = onCard(darkColors.textSecondary);
-    const top = T('', `<tr><td align="left" style="${tiny(chip, CARD.rank)}"><span style="display:inline-block;padding:1px 6px;border:1px solid ${onCard(chip + '66')};border-radius:6px;background:${onCard(chip + '14')};letter-spacing:0.3px;">${PLACE[i]}</span></td><td align="right" style="${tiny(tier)}white-space:nowrap;"><span style="display:inline-block;padding:1px 6px;border:1px solid ${tier};border-radius:999px;background:${darkColors.surface2};"><span style="letter-spacing:0.8px;">ZK6</span> ${x.score}</span></td></tr>`);
+    const top = T('', `<tr><td align="left" style="${tiny(chip, CARD.rank)}"><span style="display:inline-block;padding:1px 6px;border:1px solid ${onCard(chip + '66')};border-radius:6px;background:${onCard(chip + '14')};letter-spacing:0.3px;">${id === 'P1' ? { allday: 'All-Day', midday: 'Midday', evening: 'Evening' }[scope] : PLACE[i]}</span></td><td align="right" style="${tiny(tier)}white-space:nowrap;"><span style="display:inline-block;padding:1px 6px;border:1px solid ${tier};border-radius:999px;background:${darkColors.surface2};"><span style="letter-spacing:0.8px;">ZK6</span> ${x.score}</span></td></tr>`);
     const digits = open ? `<div style="${cardMono};font-size:${CARD.digits}px;line-height:${CARD.digitsLine}px;height:${CARD.digitsLine}px;letter-spacing:${CARD.digitsSpace}px;font-weight:900;text-align:left;white-space:nowrap;color:${tier};">${esc(x.n.split('').join(' '))}</div>` : slots(tier);
     const set = T('', `<tr><td align="left" style="${tiny(dim)}font-weight:400;">${open ? `{${x.n.split('').sort().join(',')}}` : '{&bull;,&bull;,&bull;}'}</td><td align="right" style="${tiny(tier)}letter-spacing:1px;">${typeOf(x.n)}</td></tr>`);
     const track = onCard(darkColors.border);
@@ -345,7 +349,7 @@ export function buildMail(id: MailId, c: MailCtx): Mail {
     return `<td width="50%" valign="top" style="padding:${CARD.gap / 2}px;">${T(` class="card" bgcolor="${CARD_FILL}" style="background:${CARD_FILL};border:${CARD.border}px solid ${onCard(tier + '66')};border-radius:${CARD.radius}px;border-collapse:separate;"`, `<tr><td style="padding:${CARD.pad}px;">${top}${gapRow(4)}${digits}${gapRow(4)}${set}${gapRow(CARD_ROOM)}${bars}</td></tr>`)}</td>`; };
   const measured = (x: Scored) => MEASURES.map(([k, letter]) => `${letter} ${x[k]}`).join(' ');
   const board = (xs: Scored[], label: string, open: number, key = true, scope: Scope3 = 'allday') => {
-    text.push(`${label}:`, ...xs.map((x, i) => `${PLACE[i]}: ${i < open ? x.n : 'covered'}, ZK6 score ${x.score} (${measured(x)})`)); if (key) text.push(MEASURES.map(m => `${m[1]} ${m[3]}`).join(', ') + '.', SCORE_KEY, SCORE_NOTE);
+    text.push(`${label}:`, ...xs.map((x, i) => `${id === 'P1' ? '' : `${PLACE[i]}: `}${i < open ? x.n : 'covered'}, ZK6 score ${x.score} (${measured(x)})`)); if (key) text.push(MEASURES.map(m => `${m[1]} ${m[3]}`).join(', ') + '.', SCORE_KEY, SCORE_NOTE);
     return T(` aria-label="${esc(label)}"`, rowsOf(xs.map((x, i) => tile(x, i, i < open, scope)), 2)) + (key ? `<p style="margin:6px 4px 4px;${font};font-size:13px;line-height:19px;color:${INK};">${MEASURES.map(m => `<b>${m[1]}</b>&nbsp;${esc(m[3])}`).join(' &middot; ')}</p><p style="margin:0 4px 12px;${font};font-size:13px;line-height:19px;color:${INK};">${SCORE_KEY} ${SCORE_NOTE}</p>` : '<div style="height:6px;line-height:6px;font-size:0;">&nbsp;</div>');
   };
   /** The scores for these six numbers, in this order, or a refusal: a score is never shown beside another number. */
@@ -445,7 +449,7 @@ ${(d.after ?? []).map(t => `<p class="ink" style="margin:14px 0 0;${font};font-s
 <tr><td class="small" style="padding:24px 4px 0;${font};font-size:13px;line-height:19px;color:${SMALL};">
 <p style="margin:0 0 10px;">${esc(MAIL_STANDING_LINE)}</p>
 <p style="margin:0 0 10px;">${social}</p>
-<p style="margin:0 0 10px;"><a href="${esc(mailLink(c.urls.unsubscribe, id))}" style="color:${LINK};">Unsubscribe</a> &middot; <a href="${esc(mailLink(c.urls.settings, id))}" style="color:${LINK};">Email settings</a>${d.group === 'R' ? '' : ' (daily, weekly or stop)'}</p>
+<p style="margin:0 0 10px;"><a href="${esc(mailLink(c.urls.unsubscribe, id))}" style="color:${LINK};">Unsubscribe</a> &middot; <a href="${esc(mailLink(c.urls.settings, id))}" style="color:${LINK};">Email settings</a>${d.group === 'R' || id === 'P1' ? '' : ' (daily, weekly or stop)'}</p>
 <p style="margin:0 0 10px;">HitMaster ZK6 · ${esc(c.postalAddress.trim())} · ${esc(SEARCH_SITE_HOST)}</p>
 <p style="margin:0;">${esc(MAIL_ADULT_LINE)}</p>
 </td></tr>

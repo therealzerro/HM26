@@ -247,7 +247,7 @@ describe('MAIL-2: only this one function can send, and only list mail', () => {
     const c = code(fn);
     expect(c.match(/fetch\(PROVIDER_SEND/g)).toHaveLength(1);
     expect(c.match(/await send\(/g)).toHaveLength(5);
-    expect(c.match(/await send\(sendBody\(/g)).toHaveLength(5);   // the test and the run, ROSTER-MAIL-1's two and GIFT-PRO-1's one, all through sendBody
+    expect(c.match(/await send\(sendBody\(/g)).toHaveLength(6);   // the test and the run, ROSTER-MAIL-1's two and GIFT-PRO-1's one and P1, all through sendBody
     expect(c).toMatch(/const PROVIDER_SEND = 'https:\/\/api\.brevo\.com\/v3\/smtp\/email';/);
     expect(c).not.toMatch(/\b(cc|bcc)\b\s*:/);
   });
@@ -258,7 +258,7 @@ describe('MAIL-2: only this one function can send, and only list mail', () => {
     expect(t).toMatch(/sendBody\(made\.mail, self\.data, links, POSTAL, 'test'\)/);
     expect(t).not.toMatch(/body\.(email|to|address)/);
     expect(code(fn)).not.toMatch(/body\.(email|to|address)\b/);
-    expect([...TEST_KINDS]).toEqual(['L1', 'F1']);
+    expect([...TEST_KINDS]).toEqual(['L1', 'F1', 'P1']);
     expect(testPerson('me@example.com', 'L1')).toMatchObject({ member: false, lead: 0 }); expect(testPerson('me@example.com', 'F1').member).toBe(true);
   });
   it('a run sends nothing while every kind is off, or the console switch is off; the caller is the operator or the Admin key', () => {
@@ -287,7 +287,7 @@ describe('MAIL-2: the hooks and the console', () => {
     expect(triggersAfterHandoff(4, 'reel midday_pro')).toEqual(['pro_post']); expect(triggersAfterHandoff(1, 'reel allday_public')).toEqual([]);
     expect(triggersAfterImport(['evening', 'allday'])).toEqual(['evening_import', 'sunday_import']); expect(triggersAfterImport(['midday', 'allday'])).toEqual(['sunday_import']); expect(triggersAfterImport([])).toEqual([]);
     for (const f of ['lib/listMailRun.ts', 'supabase/functions/list-mail/index.ts', 'lib/listMail.ts']) expect(code(read(f))).not.toMatch(/setInterval|setTimeout\((?!\(\) => controller\.abort)|cron|schedule/i);
-    // L1-DELAY-1: the one wait there is, at most 40 seconds a call, begun by the copy and ended by the day's send
+    // L1-DELAY-1: the one wait there is, at most 90 seconds a call, begun by the copy and ended by the day's send
     expect(code(read('supabase/functions/_shared/teaserClock.ts'))).not.toMatch(/setInterval|cron|schedule/i); expect(code(read('supabase/migrations/2026_12_19_l1_delay.sql').replace(/--.*/g, ''))).not.toMatch(/cron|schedule|pg_net|http_post/i);
     expect(read('lib/social/fbPublishClient.ts')).toContain('listMailAfterHandoff(p.tier,');
     expect(read('hooks/useDataIngestion.tsx')).toContain('listMailAfterImport(targets.map(t => t.scope));');

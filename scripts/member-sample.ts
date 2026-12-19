@@ -112,6 +112,8 @@ function sampleAnswer0(fn: string | undefined, body: any, pro: boolean): unknown
     return ({ allowed: true, from: body.p_days ? day(-(body.p_days - 1)) : '2026-04-09', to: today, session: body.p_session ?? null, draws, sets, any, front: pos(3), split: pos(17), back: pos(29) });
   }
   if (fn === 'pro_entitlements') return (pro ? [{ source: 'sample', starts_at: day(-30) + 'T00:00:00Z', expires_at: null, status: 'active' }] : []);
+  // OPEN-TIMES-1: the scores of today's boards still closed to this member (made up, as the boards are). Which boards are closed is decided by the picture script's clock.
+  if (fn === 'member_covered_scores') return (boards(today, today, true) as { slate_date: string; scope: string; rank: number; energy_score: number }[]).map(({ slate_date, scope, rank, energy_score }) => ({ slate_date, scope, rank, energy_score }));
   if (fn === 'member_triple') return pro ? { n: TRIPLES, rows: TRIPLE_AT.slice(0, TRIPLES).map((places, i) => ({ digits: ['573', '046'][i], places })) } : { n: TRIPLES };
   if (fn === 'triple_board_days') return { days: 17, of: 197, from: '2026-04-09', through: day(-1) };
   // Round made-up counts, so a picture of the record block is never taken for the real one.
@@ -146,6 +148,8 @@ function sampleAnswer0(fn: string | undefined, body: any, pro: boolean): unknown
     return { pro, stream: pro ? null : 'FL', from: pro ? '2026-01-01' : from, n: rows.length, rows };
   }
   if (fn === 'member_play_prefs') return { share: !process.env.SHOT_PLAY_ASK, asked: !process.env.SHOT_PLAY_ASK, tag: '7c' };
+  if (fn === 'member_p1') return { pro, on: false };
+  if (fn === 'member_p1_set') return { pro, on: !!body?.p_on };
   if (fn === 'member_play_share') return { share: !!body?.p_on, asked: true, tag: '7c' };
   if (fn === 'ticker_plays') return body?.p_date === day(-1) ? [{ tag: '7c', digits: '471', grade: 'straight', jurisdiction: 'NJ', session: 'evening', draw_date: day(-1) }] : [];
   if (fn === 'member_where_to_play') return process.env.SHOT_WHERE_PLAY ? { url: 'https://play.example.com/', words: 'Where to play online', paid: true } : null;

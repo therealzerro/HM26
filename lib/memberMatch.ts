@@ -7,7 +7,7 @@
  * Pure: no read, no write.
  */
 import { STREAMS, drawName, type Stream } from '@/site/streams';
-import { FREE_NEXT_DAY, FREE_TIME, PRO_BY_MINUTES } from '@/constants/openTimes';
+import { FREE_NEXT_DAY, FREE_TIME, opensAt, PRO_BY_MINUTES } from '@/constants/openTimes';
 import type { ColorTokens } from '@/lib/theme';
 import { isCoveredMatch } from '@/lib/coveredMatch';
 import { SCOPES, addDays, easternClock, freeReleased } from '@/lib/memberClock';   // not memberData: the reel tools load this file under Node
@@ -55,7 +55,7 @@ export function coveredFinds(rows: readonly MatchRow[], scope: Scope, date: stri
 const clock = (h: number, m: number) => `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 // ── ON TIME (ONTIME-1; the operator, 2026-12-17): a board is on time for a draw when it was visible in the app, to the members
 //    entitled to it, before that draw closed. Facebook posting or hand-off time never counts. Pro sees a board the moment it is
-//    stored, so the stored time is that moment; Free's All-Day gate (8:45 AM Eastern) is before the earliest cutoff.
+//    stored, so the stored time is that moment; Free's All-Day gate (constants/openTimes.ts) is before the earliest cutoff.
 //    Every graded board counts in every total; a board that came after a draw it covers shows no set time and no label on any
 //    member screen, and "As Pro saw it" is drawn from boards on time for EVERY draw they cover. The server decides
 //    (board_after_draw, through member_board_times); these only read its answer. There is no second test. ──
@@ -68,10 +68,17 @@ export function onTime(b: Placed, times: readonly BoardTime[] | null): boolean |
   if (t.after_draw === undefined) return null;   // no answer from the rule: not known
   return !t.after_draw && !t.late_draws?.length;
 }
+/**
+ * OPEN-TIMES-1: from this day a board waits for its opening, so "Posted" is the later of two moments: stored, and opened to Pro. Before it, Pro had a board
+ * the moment it was stored, and the line keeps that moment.
+ */
+const OPENS_ON_THE_CLOCK = '2026-12-20';
+export const postedAt = (b: Placed & { board_set_at: string }): number => { const set = Date.parse(b.board_set_at); return b.slate_date < OPENS_ON_THE_CLOCK ? set : Math.max(set, opensAt('pro', b.slate_date, b.scope)); };
 /** "8:12 AM" for a board known to be on time, else null: the screen then prints no time. */
 export function postedClock(b: Placed & { board_set_at: string }, times: readonly BoardTime[] | null): string | null {
   const at = easternClock(Date.parse(b.board_set_at)), early = at.date < b.slate_date || (at.date === b.slate_date && at.minutes <= PRO_BY_MINUTES);
-  return early || onTime(b, times) ? clock(Math.floor(at.minutes / 60), at.minutes % 60) : null;
+  const said = easternClock(postedAt(b)).minutes;
+  return early || onTime(b, times) ? clock(Math.floor(said / 60), said % 60) : null;
 }
 /** The line under a Pro board's match. "Pro saw it before the draws." only of a board on time for every draw; the board's name alone otherwise. */
 export const proBoardLine = (m: Placed, times: readonly BoardTime[] | null, words: { board: string; onTime: string }): string =>
@@ -85,12 +92,12 @@ export function sawDays(scopes: readonly Scope[], last: string, floor: string, t
   return out;
 }
 
-/** WEBAPP-UI-3 item 7: "Posted Fri, Dec 18 · 1:01 AM ET": the moment it was stored, its own day and clock, Eastern. On-time boards only. */
+/** WEBAPP-UI-3 item 7: "Posted Fri, Dec 18 · 1:01 AM ET": the moment it was stored (from 12/20: opened to Pro, when that is later), its own day and clock, Eastern. On-time boards only. */
 export function postedLine(b: Placed & { board_set_at: string }, times: readonly BoardTime[] | null): string | null {
   const c = postedClock(b, times);
-  return c && `Posted ${new Date(`${easternClock(Date.parse(b.board_set_at)).date}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })} · ${c} ET`;
+  return c && `Posted ${new Date(`${easternClock(postedAt(b)).date}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })} · ${c} ET`;
 }
-/** The line under a board, with the board's name (item 8): "Posted to Pro before the draws. The Midday board opened to Free at 4:30 PM ET." On-time boards only, and no clock time for Pro (ONTIME-1). One not open to Free yet reads "opens". */
+/** The line under a board, with the board's name (item 8): "Posted to Pro before the draws. The Midday board opened to Free at 5:00 PM ET." On-time boards only, and no clock time for Pro (ONTIME-1). One not open to Free yet reads "opens". */
 export function sawLine(scope: Scope, date: string, nowMs: number): string {
   return `Posted to Pro before the draws. The ${BOARD[scope]} board ${freeReleased(scope, date, nowMs) ? 'opened' : 'opens'} to Free at ${FREE_TIME[scope]} ET${FREE_NEXT_DAY[scope] ? ' the next day' : ''}.`;
 }

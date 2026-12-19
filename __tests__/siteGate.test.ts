@@ -25,7 +25,7 @@ const variant = (name: string, edit: (raw: any) => void) => {
 const forms = (n: string) => [n, n.split('').join(' '), n.split('').join('</b><b>'), n.split('').join(','), n.split('').join('-')];
 
 // Five numbers that appear in no file of a build made WITHOUT today's board: so finding one later can only be a leak.
-const without = buildSite({ now: at('09:10'), fixtures: variant('none', raw => { raw.boards = raw.boards.filter((b: any) => b.slate_date !== TODAY); raw.matches = raw.matches.filter((m: any) => m.slate_date !== TODAY); }), samples: true });
+const without = buildSite({ now: at('09:35'), fixtures: variant('none', raw => { raw.boards = raw.boards.filter((b: any) => b.slate_date !== TODAY); raw.matches = raw.matches.filter((m: any) => m.slate_date !== TODAY); }), samples: true });
 const everything = Object.values(without.files).join('\n');
 const SECRET: string[] = [];
 for (let i = 0; i < 1000 && SECRET.length < 5; i++) { const n = String((i * 7919 + 123) % 1000).padStart(3, '0'); if (new Set(n).size === 3 && forms(n).every(f => !everything.includes(f)) && !SECRET.includes(n)) SECRET.push(n); }
@@ -60,7 +60,7 @@ describe('the hard gate at the build', () => {
     // a board with no day row at all is treated as not graded
     expect(hardGate({ ...d, days: [] }).boards.map(b => b.rank).every(r => r === 1)).toBe(true);
   });
-  it.each(['09:10', '12:00', '16:40', '23:58'])('state B at %s: none of numbers 2 to 6 is in any published file, in any form', t => {
+  it.each(['09:35', '12:00', '16:40', '23:58'])('state B at %s: none of numbers 2 to 6 is in any published file, in any form', t => {
     const r = buildSite({ now: at(t), fixtures: planted(false), samples: true });
     expect(r.findings).toEqual([]);
     expect(r.data.boards.filter(b => b.slate_date === TODAY).map(b => `${b.scope}:${b.rank}`).filter(x => !x.endsWith(':1'))).toEqual([]);
@@ -77,7 +77,7 @@ describe('the hard gate at the build', () => {
     }
   });
   it('a covered tile holds no digit at all: three blank blocks, the lock with a name, and its label', () => {
-    const h = buildSite({ now: at('09:10'), fixtures: planted(false) }).pages[0].html;
+    const h = buildSite({ now: at('09:35'), fixtures: planted(false) }).pages[0].html;
     const cv = /<div class="tl cv">[\s\S]*?<\/div>/.exec(h)![0];
     expect(cv).toBe('<div class="tl cv"><span class="vh">Number posted 2nd, covered.</span><i>#2</i><b><s></s><s></s><s></s></b><u><svg class="lk" role="img" aria-label="Locked" width="11" height="11"><use href="#lk"/></svg>Free members</u></div>');
     expect(V3_CSS).not.toMatch(/blur/);
@@ -113,7 +113,7 @@ describe('the page script', () => {
     expect(V3_JS).toContain("headers:{Authorization:'Bearer '+tok}");
     expect(V3_JS).not.toMatch(/[?&]token=/);
     // a visitor's page asks only when it was built before today's release and is opened after it (ruling Q7); a failed call changes nothing and shows nothing
-    expect(V3_JS).toContain("if(!tok&&(st==='b'||Date.now()<+c.getAttribute('data-rel')))return;");
+    expect(V3_JS).toContain("if(!tok&&((st==='b'&&!old)||w>0))return;");   // OPEN-TIMES-1: `old` = built on an earlier day; w = how long until the board opens
     expect(V3_JS).toContain('.catch(function(){fin(just,0)})');
     expect(V3_JS).not.toMatch(/alert\(|console\./);
     // a refused token is forgotten, and the page falls back to the visitor's view
@@ -121,7 +121,7 @@ describe('the page script', () => {
   });
   it('a visitor tapping a member row is sent to the email field; a member opens it in place; a Pro row is a link to /pro/', () => {
     expect(V3_JS).toContain("if(!H.classList.contains('member')){foc();return}");
-    const h = buildSite({ now: at('09:10'), fixtures, samples: true }).pages.find(p => p.path === '/florida/')!.html;
+    const h = buildSite({ now: at('09:35'), fixtures, samples: true }).pages.find(p => p.path === '/florida/')!.html;
     expect((h.match(/<button class="grow" type="button" data-gate/g) ?? []).length).toBe(3);   // JOIN-PROOF-1: the 45-day record is open on /record/florida/, so it is no longer a covered row
     expect((h.match(/<a class="grow" href="\/pro\/">/g) ?? []).length).toBe(2);   // the second: the counts' full form (CTA-2 item 10)
   });
@@ -129,7 +129,7 @@ describe('the page script', () => {
     expect(V3_JS).toContain('L=144e5'); expect(144e5).toBe(4 * 3600 * 1000);
     expect(V3_JS).toContain('function over(){if(tok&&!ck&&left()<=0){drop();location.reload()}}');
     expect(V3_JS).toContain("if(tok&&left()<=0){p(B,'1');drop()}"); // also a device unlocked under the old 365-day rule
-    const h = buildSite({ now: at('09:10'), fixtures: planted(false) }).pages[0].html;
+    const h = buildSite({ now: at('09:35'), fixtures: planted(false) }).pages[0].html;
     const lead = /<div class="lead v3" id="email">[\s\S]*?<\/form>/.exec(h)![0];
     expect(lead.indexOf('Log in free. Your six stay open.')).toBeGreaterThan(0);
     expect(lead.indexOf('Log in free. Your six stay open.')).toBeLessThan(lead.indexOf('<form'));
@@ -137,14 +137,14 @@ describe('the page script', () => {
     expect(/<section class="after"[\s\S]*?<\/section>/.exec(h)![0]).toContain('href="/?welcome"');
   });
   it('the web-lead answer opens the six in place, and an answer with no token still thanks the visitor as before', () => {
-    const b = buildSite({ now: at('09:10'), fixtures }), h = b.files['hm.js'];   // SEO-2 step 1: the page script is the shared file
+    const b = buildSite({ now: at('09:35'), fixtures }), h = b.files['hm.js'];   // SEO-2 step 1: the page script is the shared file
     expect(b.pages[0].html).toMatch(/<script defer src="\/hm\.js\?v=[0-9a-f]{8}"><\/script>/);
     expect(h).toContain("if(j.token&&window.hmIn){window.hmDone=sh;window.hmIn(j.token,sl()||'')}else sh()");
   });
 });
 
 describe('copy and look', () => {
-  const r = buildSite({ now: at('09:10'), fixtures, samples: true });
+  const r = buildSite({ now: at('09:35'), fixtures, samples: true });
   const text = (h: string) => h.replace(/<(style|script)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
   it('the open number is "posted 1st": never top, best or first choice; nothing says a covered number is likelier', () => {
     for (const p of r.pages.filter(x => ['/', '/today/', '/free/', '/florida/', '/record/'].includes(x.path))) {
@@ -158,10 +158,10 @@ describe('copy and look', () => {
     const after = /<section class="after" data-after hidden>[\s\S]*?<\/section>/.exec(h)![0];
     expect(after).not.toContain('Two more boards were posted this morning');   // ONTIME-1: the build cannot see today's Midday and Evening boards
     for (const line of ["You're in. All six are open.", 'Pro · 8:30 AM Eastern', 'Pro members get Midday and Evening before their draws. Free sees them after their draws.',
-      'Opens to Free at 4:30 PM Eastern, after the midday draws.', 'Opens to Free at 8:30 AM tomorrow, after the evening draws.', `Pro gets all 18 numbers at 8:30 AM Eastern, plus Pattern Explorer and the full record. ${PRO_PRICE_DISPLAY}, about 17 cents a day.`, 'Get Pro: pay by card through Facebook']) expect(text(after)).toContain(line);
+      'Opens to Free at 5:00 PM Eastern, after the midday draws.', 'Opens to Free at 9:30 AM tomorrow, after the evening draws.', `Pro gets all 18 numbers at 8:30 AM Eastern, plus Pattern Explorer and the full record. ${PRO_PRICE_DISPLAY}, about 17 cents a day.`, 'Get Pro: pay by card through Facebook']) expect(text(after)).toContain(line);
     const { RELEASE } = require('../site/config');
-    expect(RELEASE.midday).toEqual({ dayOffset: 0, hour: 16, minute: 30 });
-    expect(RELEASE.evening).toEqual({ dayOffset: 1, hour: 8, minute: 30 });
+    expect(RELEASE.midday).toEqual({ dayOffset: 0, hour: 17, minute: 0 });
+    expect(RELEASE.evening).toEqual({ dayOffset: 1, hour: 9, minute: 30 });
     expect((after.match(/<div class="six">(<s><\/s>){6}<\/div>/g) ?? []).length).toBe(2);
     expect(after).not.toMatch(/\d{3}<\/b>/);
     // while list mail is off, no line promises tomorrow's email; while the web app has no address, no account block and no "Log in"
@@ -183,10 +183,10 @@ describe('copy and look', () => {
     const keep = process.env.SITE_WEB_APP_URL;
     try {
       process.env.SITE_WEB_APP_URL = '';
-      const off = buildSite({ now: at('09:10'), fixtures, samples: true });
+      const off = buildSite({ now: at('09:35'), fixtures, samples: true });
       expect(off.pages[0].html).not.toMatch(/Log in|web app/);
       process.env.SITE_WEB_APP_URL = 'https://webapp.example/sign-in';
-      const on = buildSite({ now: at('09:10'), fixtures, samples: true });
+      const on = buildSite({ now: at('09:35'), fixtures, samples: true });
       expect(on.findings).toEqual([]);
       for (const p of on.pages) expect(p.html).toContain('<a class="t" href="https://webapp.example/sign-in">Log in</a></header>');
       const after = /<section class="after" data-after hidden>[\s\S]*?<\/section>/.exec(on.pages[0].html)![0];

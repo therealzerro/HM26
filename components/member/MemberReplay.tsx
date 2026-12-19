@@ -27,6 +27,7 @@ import { ShareBoard } from '@/components/member/Invite';
 import { readBoardTimes } from '@/components/member/boardTimes';
 import { boardPicture } from '@/lib/boardImage';
 import { LoadFailed, useMemberLoad } from '@/components/member/parts';
+import { openToMember } from '@/lib/memberClock';
 import { addDays, boardState, clampDate, fmtShort, getBoards, getMatches, getResults, numberPath, waitingLine } from '@/lib/memberData';
 
 const P = C.replay;
@@ -129,7 +130,7 @@ export default function MemberReplay() {
                         // rulings item 1: today's line is the one that is true (not posted yet / none posted)
                         <Text style={s.drawsLineEmpty}>{waitingLine(st, a.boards_today?.[scope]) === 'notYet' ? (a.pro ? C.proNotYet : C.freeNotYet) : C.noBoard}</Text>
                       ) : st.kind === 'covered' ? (
-                        <View style={{ gap: 6 }}>{stripOrder(hits).map((m, i) => <MatchCard key={i} m={m} pro={a.pro} />)}<Text style={s.drawsLine}>{C.covered[scope]} <Text style={{ color: colors.gold, fontWeight: '900' }}>{C.coveredPro}</Text></Text></View>
+                        <View style={{ gap: 6 }}>{stripOrder(hits).map((m, i) => <MatchCard key={i} m={m} pro={a.pro} />)}<Text style={s.drawsLine}>{a.pro ? C.coveredProSoon : C.covered[scope]}{a.pro ? null : <Text style={{ color: colors.gold, fontWeight: '900' }}>{` ${openToMember(true, scope, date, state.at) ? C.coveredPro : C.coveredProSoon}`}</Text>}</Text></View>
                       ) : (
                         <Text style={s.drawsLineEmpty}>{C.none}</Text>
                       )}

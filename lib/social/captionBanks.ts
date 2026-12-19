@@ -11,6 +11,7 @@
  *
  * No React / Expo imports: scripts/publish-reels.ts consumes this.
  */
+import { PRO_TIME } from '../../constants/openTimes';
 import { lintCaption, type SocialTier } from './brandLint';
 import { lintStrings, type BriefLintViolation } from './briefLint';
 import { PRO_PRICE_DISPLAY, SOCIAL_PRO_URL } from '../../constants/proOffer';
@@ -50,7 +51,7 @@ export function hookBankFor(kind: string, banks: CaptionBanks = CAPTION_BANKS): 
 /** Sample placeholder fill used by the lint (real values are substituted by the assembler). */
 export const LINT_SAMPLE: Record<string, string> = {
   '{weekday}': 'Friday', '{md}': '10/10', '{state}': 'NY', '{states}': 'NY, PA', '{N_word}': 'Two',
-  '{link_free}': 'https://www.facebook.com/groups/3851453614997541', '{link_pro}': SOCIAL_PRO_URL, '{price_pro}': PRO_PRICE_DISPLAY,
+  '{link_free}': 'https://www.facebook.com/groups/3851453614997541', '{link_pro}': SOCIAL_PRO_URL, '{price_pro}': PRO_PRICE_DISPLAY, '{pro_time}': PRO_TIME,
 };
 export function fillSample(text: string): string {
   return Object.entries(LINT_SAMPLE).reduce((t, [k, v]) => t.split(k).join(v), text);

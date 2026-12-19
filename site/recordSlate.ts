@@ -9,6 +9,7 @@
 import { gradedCard, type GradedCard, type GradedTile } from '../lib/homeGraded';
 import { BOARD_ORDER, bestOfBoards, coveredTiles } from '../lib/bestBoard';
 import type { Scope } from './config';
+import { openParts } from './openBoard';
 import { GRADED_COPY as G } from '../constants/homeGradedCopy';
 import { RECORD_COPY as R, SCORED_CSS } from '../constants/recordCopy';
 import { matchLook } from '../lib/memberMatch';
@@ -96,10 +97,10 @@ const tileJson = (t: GradedTile) => [t.digits, t.score, t.type === 'straight' ? 
 /**
  * /proof.json for the join page's card: the last graded day's best board (`b` its name, `c` = covered: its tiles carry no digit, `n` = all three
  * boards were weighed); where that is not known, the newest graded All-Day board. The page asks for it when it opens, so the card is never older
- * than the site's last publish. `on` = the board is known to have been on time; the page picks the ruled line from it.
+ * than the site's last publish. A covered board also says when it opens and how to write it then (site/openBoard.ts); still no digit. `on` = the board is known to have been on time; the page picks the ruled line from it.
  */
 export function proofJson(days: RecordDay[], today: string, onTime: (r: BoardRow[]) => boolean, best: PublicBest | null = null): string {
-  if (best) return JSON.stringify({ d: best.date, h: G.titleDay.replace('{weekday}', new Date(`${best.date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })), on: best.early ? 1 : 0, b: best.scope, n: best.three ? 1 : 0, c: best.covered ? 1 : 0, t: best.tiles.map(tileJson), s: best.spot ?? '' }) + '\n';
+  if (best) return JSON.stringify({ d: best.date, h: G.titleDay.replace('{weekday}', new Date(`${best.date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })), on: best.early ? 1 : 0, b: best.scope, n: best.three ? 1 : 0, c: best.covered ? 1 : 0, t: best.tiles.map(tileJson), s: best.spot ?? '', ...(best.covered ? openParts(best.date, best.scope) : {}) }) + '\n';
   const x = days.find(y => y.rows), c = x && cardOf(x, today);
   if (!x || !c) return '{}\n';
   const weekday = new Date(`${x.date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });

@@ -181,9 +181,9 @@ BEGIN
   RETURN 'ok:' || v_id || ':' || g.days;
 END $f$;
 
--- The switch, off.
+-- The switch, off. (mail_p1 is OPEN-TIMES-1's: named here as mail_g1 is named there, so the two files may be applied in either order.)
 ALTER TABLE public.operator_switches DROP CONSTRAINT IF EXISTS operator_switches_key_check;
-ALTER TABLE public.operator_switches ADD CONSTRAINT operator_switches_key_check CHECK (key IN ('fb_site_link', 'join_link', 'payments', 'list_mail', 'mail_l1', 'mail_f1', 'mail_g1', 'import_write'));
+ALTER TABLE public.operator_switches ADD CONSTRAINT operator_switches_key_check CHECK (key IN ('fb_site_link', 'join_link', 'payments', 'list_mail', 'mail_p1', 'mail_l1', 'mail_f1', 'mail_g1', 'import_write'));
 INSERT INTO public.operator_switches (key) VALUES ('mail_g1') ON CONFLICT (key) DO NOTHING;
 
 -- ── One word in six functions that are already live ─────────────────────────

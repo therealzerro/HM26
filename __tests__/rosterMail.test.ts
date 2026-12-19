@@ -43,7 +43,7 @@ it('the email: the name or "Hi there,", the whole foot, no price, and the steps 
   const L = { unsubscribe: 'https://x.example/u?t=R.1', settings: 'https://x.example/u?t=R.1&p=settings', go: (d: string) => 'https://x.example/u?t=R.1&go=' + d };
   const m = composePress('R1', { name: 'ann Lee', week: false }, '2026-12-18', L, POSTAL); if (!('mail' in m)) throw new Error(m.refusal);
   expect(m.mail.subject).toBe('Your HitMaster Pro now works in the app'); expect(m.mail.text).toContain('Hi Ann,'); expect(m.mail.html).toContain('go=signIn');
-  for (const s of ['Every board graded', 'It stays on Facebook.', POSTAL, '18 and over.', 'Unsubscribe', 'Choose yours and it comes first', 'When boards show up. In the Facebook group: When it is posted. In the app with your Pro: The moment it is stored.']) expect(m.mail.text).toContain(s);
+  for (const s of ['Every board graded', 'It stays on Facebook.', POSTAL, '18 and over.', 'Unsubscribe', 'Choose yours and it comes first', 'When boards show up. In the Facebook group: When it is posted. In the app with your Pro: At 8:30 AM Eastern.']) expect(m.mail.text).toContain(s);
   expect(m.mail.text).not.toMatch(/\$|daily|every morning|where to play|overdue|likel|"\s*\{first/i);
   expect(m.mail.text.indexOf('If you see Free')).toBeGreaterThan(m.mail.text.lastIndexOf('Open my Pro:')); expect(m.mail.text.split('Open my Pro:')).toHaveLength(3);
   for (const [a, b] of [['Zoë Q', 'Zoë'], ["D'Angelo X", "D'Angelo"], ['B.', null], ['', null], [null, null], ['x@y.com', null], ['The Shop', null], ['<b>', null]] as const) expect(firstName(a)).toBe(b);

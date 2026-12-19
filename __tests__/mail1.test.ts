@@ -1,4 +1,5 @@
 /** MAIL-1 (Ledger 12/15 8:16 PM): the email set, files only. Nothing sends. */
+import { PRO_TIME } from '../constants/openTimes';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { theme } from '../constants/theme';
@@ -63,7 +64,7 @@ describe('MAIL-1: the set', () => {
     expect(buildMail('L7', sampleCtx({ proWeekOpen: true })).text).toContain('Your first week is Pro. No card.');
   });
   it('MAIL-DESIGN-1: no clock time; "open to Pro now" only when both boards are stored', () => {
-    for (const id of IDS) expect(buildMail(id as MailId, sampleCtx()).text).not.toMatch(/\d:\d\d\s?[AP]M|this morning|each morning|every morning/i);
+    for (const id of IDS) expect(buildMail(id as MailId, sampleCtx()).text.replaceAll(`at ${PRO_TIME} Eastern`, '').replaceAll(`At ${PRO_TIME} Eastern`, '')).not.toMatch(/\d:\d\d\s?[AP]M|this morning|each morning|every morning/i);
     expect(buildMail('F1', sampleCtx()).text).toContain('Midday and Evening are open to Pro now.');
     expect(buildMail('F1', sampleCtx({ proOpen: false })).text).not.toMatch(/open to Pro now|§/);
   });
@@ -105,7 +106,7 @@ describe('MAIL-1: the set', () => {
     expect(m.preheader).not.toMatch(/http|\[/); expect(m.text.slice(0, 200)).not.toMatch(/http|\[/); expect(m.text.startsWith(m.preheader)).toBe(true);
     for (const l of m.text.split('\n').filter(x => /https?:/.test(x))) expect(l).toMatch(/^https:\/\/\S+$/);
   });
-  it.each(IDS)('item 13, %s: no link stands inside a board of the text part', id => expect(buildMail(id as MailId, sampleCtx()).text).not.toMatch(/https?:\S+\n[2-6](nd|rd|th): /));
+  it.each(IDS)('item 13, %s: no link stands inside a board of the text part', id => expect(buildMail(id as MailId, sampleCtx()).text.replaceAll(`at ${PRO_TIME} Eastern`, '').replaceAll(`At ${PRO_TIME} Eastern`, '')).not.toMatch(/https?:\S+\n[2-6](nd|rd|th): /));
   it('item 13: the four tested previews, word for word; a late board never says "before the draw"', () => {
     const pre = (id: MailId, over = {}) => buildMail(id, sampleCtx(over)).preheader;
     expect(pre('R2')).toBe('Your board is waiting. One tap sends a fresh sign-in link.');

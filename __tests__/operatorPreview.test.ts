@@ -125,7 +125,8 @@ describe('P2 (Ledger 2026-12-15 4:26 PM): one Pro block, the covered states', ()
     }
   });
   it('2.3 the six places each use the one pattern', () => {
-    for (const f of ['MemberHome.tsx', 'MemberSlates.tsx']) { expect(code(f)).toContain('title={C.board[scope]} origin="board"'); expect(code(f)).toContain('<PlanPill pro={pro} />'); }
+    expect(code('Opening.tsx')).toContain('title={C.board[scope]} origin="board"');   // OPEN-TIMES-1: one covered board for every screen
+    for (const f of ['MemberHome.tsx', 'MemberSlates.tsx']) { expect(code(f)).toContain('<ClosedBoard st={board}'); expect(code(f)).toContain('<PlanPill pro={pro} />'); }
     expect(code('MemberNumber.tsx')).toContain('<CoveredRow origin="pairs" line={PRO_COPY.where.pairs} />');
     expect(code('MemberRecord.tsx')).toContain('<CoveredRow origin="record" line={PRO_COPY.where.record} />');
     expect(code('MemberCheck.tsx')).toContain('<CoveredRow origin="check" line={PRO_COPY.where.check} />');

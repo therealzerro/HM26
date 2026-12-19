@@ -22,7 +22,7 @@ export function loginDoorLine(src: LoginDoorSource, live: boolean = JOIN_LINK_ON
 
 const FREE_GROUP = String.raw`https?:\/\/(?:www\.|m\.)?facebook\.com\/groups\/3851453614997541\/?(?:\?[^\s]*)?`;
 /** A line that is nothing but a pointer to the Free group: it goes whole. */
-const POINTER = /^(?:\W*|\W*(?:free group|full reports, free|free board every morning)\W*)$/iu;
+const POINTER = /^(?:\W*|\W*(?:free group|full reports, free|free board(?: every morning)?)\W*)$/iu;
 /** The text of a Facebook post without the Free group link. Off: unchanged. `open` is a parameter only so it can be tested both ways. */
 export function withoutFreeLink(text: string, open: boolean = FB_SITE_LINK_LIVE): string {
   if (!open || !new RegExp(FREE_GROUP, 'i').test(text)) return text;

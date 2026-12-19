@@ -127,7 +127,7 @@ export const COPY = {
     closed: 'Closed.', closedHelp: 'This address is for the operator. You have been signed out.', signOut: 'Sign out', signOutAll: 'Sign me out everywhere',
     asOperator: 'Signed in as operator', codeIn: 'Next code in {t}', codeSoon: 'A new code will be asked for now', hm: '{h} h {m} min',
     // SESSION-1
-    later: 'The server did not answer. You are still signed in on this device.', again: 'Try again',
+    stillIn: 'Still signed in', later: 'The server did not answer. You are still signed in on this device.', again: 'Try again',
     expired: 'It is 24 hours since your last code. Enter a new one.',
     // ORDER 8c: the email's button lands here and waits for a tap (Ledger's words).
     tapTitle: 'Tap to sign in', tapButton: 'Sign me in', tapUsed: 'That link has expired or was already used. Ask for a new one.', tapRetry: 'Could not reach the server. Tap again.',
@@ -296,14 +296,14 @@ export const COPY = {
     mail: {
       title: 'List email', off: 'The list email function is not here yet: it is not deployed, or its migration is not applied.',
       sent: 'sent today, of {cap}', refused: 'refused by the cap today', stops: 'addresses that said stop', tests: 'tests today', failed: 'failed today',
-      allOff: 'Both emails that go out with your All-Day post are off: no post and no import sends anything.', kindsOn: 'On: {kinds}.', switchOff: 'The main switch for list email is off.', switchOn: 'The main switch for list email is on: the two cards below can send when you press.',
+      allOff: 'Every email that goes out by itself is off: no workflow, no post and no import sends anything.', kindsOn: 'On: {kinds}.', switchOff: 'The main switch for list email is off.', switchOn: 'The main switch for list email is on: the two cards below can send when you press.',
       from: 'Sent only from {sender}. At most 200 a day, and two a day to one address. At the cap the run stops; nothing is queued to the next day.',
       stored: 'Stored names: mail key {key}, postal address {postal}, link secret {links}.', yes: 'present', no: 'MISSING',
       keyEnds: 'The mail key ends on {date}: {days} days left. Make a new one at the mail provider and store it under the same name.',
       keyEnded: 'The mail key ended on {date}. No list email can be sent until a new one is stored under the same name.',
       test: 'Send me a test', testNote: 'One email, to the address you are signed in with. It cannot go anywhere else.',
       listSender: 'the list sender',
-      testKinds: ['L1', 'F1'] as const, l1Line: L1_LINE,
+      testKinds: ['L1', 'F1', 'P1'] as const, p1Sent: "{name}: {n} sent today.", l1Line: L1_LINE,
       testSent: 'Sent: "{subject}". Check your inbox.', testNot: 'Not sent: {why}.',
     },
     // ROSTER-MAIL-1 (Ledger 12/18 12:58 PM ET).
@@ -355,9 +355,9 @@ export const COPY = {
     group: { title: 'Save a whole group', help: 'One tap, one sheet. They get ready by themselves, from the top.', name: { briefs: 'briefs', allday: 'All-Day', midday: 'Midday', results: 'results & record', evening: 'Evening', publics: 'publics' } as Record<string, string>, save: 'Save {g}', saved: '✓ Saved {g}', of: ' ({i} of {n})', get: 'Getting {g}...', tap: 'Tap to save {g}',
       ready: 'Ready', waits: 'Waits its turn', comes: 'Getting ready', missed: 'Did not load. Tap to try again.', mb: '{n} MB', done: { 'video/mp4': 'Done. If you chose Save Videos, all {n} are in your camera roll.', 'image/png': 'Done. If you chose Save Images, all {n} are in your camera roll.' } as Record<string, string>, no: 'This phone does not take them together. Save each one on its own card below.' },
     briefs: 'Daily brief, framed', brief: { pro: 'Pro brief', free: 'Member brief' }, briefAt: 'Made {at}', briefNone: 'Not made on this day. The reel run makes both.', briefGone: 'This picture did not load. Open Reels again.',
-    save: { 'video/mp4': 'Save video', 'image/png': 'Save image' } as Record<string, string>, saving: 'Getting it...', saveReady: 'Tap to save', saved: '✓ Saved', savedLine: { 'video/mp4': 'Done. If you chose Save Video, it is in your camera roll.', 'image/png': 'Done. If you chose Save Image, it is in your camera roll.' } as Record<string, string>, saveShut: 'Not saved: the sheet was closed. Tap to try again.', saveNot: 'The file did not load. Check your connection and tap again.',
+    save: { 'video/mp4': 'Save video', 'image/png': 'Save image', 'application/pdf': "Open the day's captions (PDF)" } as Record<string, string>, saving: 'Getting it...', saveReady: 'Tap to save', saved: '✓ Saved', savedLine: { 'video/mp4': 'Done. If you chose Save Video, it is in your camera roll.', 'image/png': 'Done. If you chose Save Image, it is in your camera roll.', 'application/pdf': 'Done. You are still in the console.' } as Record<string, string>, saveShut: 'Not saved: the sheet was closed. Tap to try again.', saveNot: 'The file did not load. Check your connection and tap again.',
     saveHelp: 'To your camera roll: tap Save video or Save image here, then the same words in the sheet your phone opens.',
-    teaserHelp: "Copying this caption also sends the board teaser (L1) to the email list ten minutes later, if it's switched on then. Not before 8:46 AM, when the board is open to Free. Each person gets it once.",
+    teaserHelp: "Copying this caption also sends the board teaser (L1) to the email list ten minutes later, or when the board opens to Free, whichever is later, if it's switched on then. Each person gets it once.",
     teaser: { goes: 'Teaser email goes at {at}', now: 'Teaser email is going out now', sent: 'Teaser email sent at {at}', partly: 'Teaser email sent at {at}, but not to everyone', again: 'The teaser email did not go. One more try follows.', failed: 'The teaser email did not go. It is not tried again today.',
       off: 'The teaser email did not go: its switch was off.', nobody: 'Teaser email: nobody new to send it to.', cap: "The teaser email did not go: the day's email limit is used.", noAnswer: 'Caption copied. The teaser email was not set: copy again to retry.' } as Record<string, string>,
     download: 'Download', copy: 'Copy caption', copyFree: 'Copy for Free', copyPro: 'Copy for Pro', copyAt: 'Copy for {place}', copyTitle: 'Copy the title', place: { public_page: 'Page', free_group: 'Free group', youtube: 'YouTube', instagram: 'Instagram' } as Record<string, string>, copied: 'Copied', copyFailed: 'Not copied. Open the caption below and copy it by hand.', words: 'Read the caption',

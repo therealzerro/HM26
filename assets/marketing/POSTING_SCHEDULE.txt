@@ -6,15 +6,20 @@ lib/social/bufferPlan.ts. Where each reel goes: lib/social/postLink.ts.
 
   8:30 AM   PRO GROUP, always first: Pro brief, the three Pro reels, verify.
             verify also goes in the Free group.
-  8:45 AM   FREE GROUP: Free brief, midday_free (before ~12:30 PM),
+  9:30 AM   FREE GROUP: Member brief, midday_free (before ~12:30 PM),
             record_public, then shared to ~90 groups until the limit.
   9:30 AM   PAGE: allday_free, then shared from the Page to ~90 groups until
             the limit. allday_public is a spare.
   1:00 PM   INSTAGRAM and YOUTUBE: record_public, each with its own caption.
             PAGE: verify_public, if it was built.
-  4:30 PM   PAGE and/or FREE GROUP: verify_midday, only on a day with a Midday
+  5:00 PM   PAGE and/or FREE GROUP: verify_midday, only on a day with a Midday
             match. Console → Growth → Reels → Assemble Midday verify.
   5:30 PM   FREE GROUP: evening_free (before ~6:30 PM).
+
+OPENING TIMES (OPEN-TIMES-1, 12/19; the one clock: constants/openTimes.ts):
+  Pro, all three boards 8:30 AM. Free: All-Day 9:30 AM, Midday 5:00 PM,
+  Evening 9:30 AM the next day. A posting hour above follows them; nothing is
+  locked. Times in v2 and v1 below are the old ones.
 
 GONE FROM v2: Free All-Day and verify on Instagram, verify on the Page, the
 public cuts on YouTube, and the Sunday slot for the track record (it is daily).
@@ -81,8 +86,8 @@ BUFFER FREE PLAN LIMITS (Buffer's own pricing and support pages, read 12/12)
 
 WHAT MAY GO WHERE
   - Page + Instagram: Free cuts and the verify reels, digits visible (BRAND-09).
-    Pricing allowed. A Pro cut only after its release: Midday 4:30 PM ET the
-    same day; All-Day and Evening 8:30 AM ET the next day (confirmed 12/12).
+    Pricing allowed. A Pro cut only after its release: Midday 5:00 PM ET the
+    same day; All-Day and Evening 9:30 AM ET the next day (OPEN-TIMES-1).
   - YouTube: covered cuts only (allday_public, verify_public, record_public).
     No three-digit numbers, no price, no Pro, no session words, free group
     link only. Titles and descriptions are linted at tier 1.

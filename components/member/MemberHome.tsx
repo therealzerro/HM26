@@ -33,7 +33,9 @@ import { ScopeSegment } from '@/components/ScopeSegment';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { BrandMark } from '@/components/BrandMark';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
-import { CoveredBoard, PlanPill, PRO_COPY, ProBlock } from '@/components/member/ProCovered';
+import { PlanPill, PRO_COPY, ProBlock } from '@/components/member/ProCovered';
+import { ClosedBoard, useBoardClock, useBoardOpenView } from '@/components/member/Opening';
+import { showsOpening } from '@/lib/memberOpening';
 import { BoardsRow, CheckButton, useGutter, useWide, wideCol } from '@/components/member/Wide';
 import { MatchStrip } from '@/components/member/Match';
 import { useBoardTimes } from '@/components/member/boardTimes';
@@ -153,8 +155,8 @@ export default function MemberHome() {
     const fbPro = a.pro && visits.days === 1 ? proStatus(await getEntitlements(ses).catch(() => []), Date.now()) : null;
     return { boards, matches, visits, user: ses.user_id, fbPro: fbPro?.kind === 'pro' && fbPro.source === 'facebook' };
   }, []);
-  // A board opens on the clock: look again on each quarter hour (8:30, 8:45 and 4:30 all fall on one).
-  useEffect(() => { const t = setInterval(() => { if (easternClock(Date.now()).minutes % 15 === 0) void reload(); }, 60_000); return () => clearInterval(t); }, [reload]);
+  // OPEN-TIMES-1: a board opens on the clock, by itself.
+  useBoardClock(state ? !!state.access.pro : null, state?.at ?? 0, reload);
 
   // A Free member opens on the board that is open to them: once per visit, move off a covered board to All-Day.
   const [moved, setMoved] = useState(false);
@@ -205,6 +207,8 @@ export default function MemberHome() {
   const strong = items.filter(p => p.energy >= 70).length;
   const postedAt = board?.kind === 'open' ? postedLine(board.picks[0], times) : null;
   const waiting = board && board.kind !== 'open' ? waitingLine(board, state?.access.boards_today?.[scope]) : null;
+  const opening = showsOpening(board, waiting, scope, pro, today, state?.at ?? 0);
+  useBoardOpenView(pro, today, !wide && board?.kind === 'open' ? [scope] : []);   // the wide screen counts its own three
 
   return (
     <View style={[s.container, { paddingTop: insets.top }]}>
@@ -288,7 +292,7 @@ export default function MemberHome() {
               {/* P5.1: the first day only. */}
               {items.length > 0 && showFirstLine(visits, scope, matches.some(x => x.session === 'evening')) ? <Text style={s.firstLine}>{C.visit.first}</Text> : null}
 
-              {!wide && board && board.kind !== 'open' && (pro || waiting !== 'before') && (
+              {!wide && board && board.kind !== 'open' && !opening && (pro || waiting !== 'before') && (
                 <View style={s.proGate}>
                   {waiting === 'notYet' ? <AnchorCrop style={{ marginBottom: 10 }} /> : null}
                   <Text style={s.proGateTitle}>{C.board[scope]}</Text>
@@ -298,9 +302,7 @@ export default function MemberHome() {
                 </View>
               )}
               {/* 2.3a: a board Pro has and Free does not yet: covered, inside the app. A tap opens the Pro sheet. */}
-              {!wide && board && board.kind !== 'open' && !pro && waiting === 'before' && (
-                <CoveredBoard finds={coveredFinds(matches, scope, today)} title={C.board[scope]} origin="board" line={scope === 'midday' ? PRO_COPY.where.boardMidday : scope === 'evening' ? PRO_COPY.where.boardEvening : C.covered.allday} />
-              )}
+              {!wide && state ? <ClosedBoard st={board} waiting={waiting} scope={scope} day={today} pro={pro} at={state.at} finds={coveredFinds(matches, scope, today)} /> : null}
 
               {items.length > 0 && <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textTertiary, marginTop: 10 }}>{C.scoreNote}</Text>}
 
@@ -315,7 +317,7 @@ export default function MemberHome() {
               <RecordRowLink states={extra?.states ?? []} />
             </View>
 
-            {series.length >= 2 && <TouchableOpacity testID="score-hero" accessibilityRole="link" accessibilityLabel={RECORD_LINK.see} onPress={go(RECORD_PATHS.hero())} activeOpacity={0.9}><EnergySparkline series={series} highlight={items.length ? avgScore : series[series.length - 1]} scopeLabel={SCOPE_LABELS[scope]} /><Text style={{ fontSize: 14, fontWeight: '800', color: colors.cyan, textAlign: 'right', paddingHorizontal: theme.layout.screenInset, marginTop: 4 }}>{RECORD_LINK.see} ›</Text></TouchableOpacity>}
+            {series.length >= 2 && <TouchableOpacity testID="score-hero" accessibilityRole="link" accessibilityLabel={RECORD_LINK.see} onPress={go(RECORD_PATHS.hero())} activeOpacity={0.9}><EnergySparkline series={series} highlight={items.length ? avgScore : series[series.length - 1]} scopeLabel={SCOPE_LABELS[scope]} lastLabel={items.length ? 'today' : 'latest'} /><Text style={{ fontSize: 14, fontWeight: '800', color: colors.cyan, textAlign: 'right', paddingHorizontal: theme.layout.screenInset, marginTop: 4 }}>{RECORD_LINK.see} ›</Text></TouchableOpacity>}
             <View style={{ paddingHorizontal: theme.layout.screenInset }}><VideoCard /></View>
             {!pro ? <View style={{ marginTop: 18, paddingHorizontal: theme.layout.screenInset }}><ProBlock origin="home" /></View> : null}
 

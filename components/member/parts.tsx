@@ -8,6 +8,7 @@ import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { m, INK } from '@/components/member/MemberPage';
 import { getSession, onHomeStream, type MemberSession } from '@/lib/memberAuth';
 import { boardState, getAccess, numberPath, MemberDataError, type BoardRow, type MatchRow, type MemberAccess, type Scope } from '@/lib/memberData';
+import { openToMember } from '@/lib/memberClock';
 import { STREAMS } from '@/site/streams';
 
 export const streamName = (code: string) => STREAMS.find(s => s.code === code)?.name ?? code;
@@ -60,8 +61,8 @@ export function Board({ scope, date, boards, pro, now }: { scope: Scope; date: s
         </View>
       ) : st.kind === 'covered' ? (
         <View>
-          <Text style={m.p}>{C.covered[scope]}</Text>
-          <Text style={[m.p, { fontWeight: '700', marginBottom: 0 }]}>{C.coveredPro}</Text>
+          {pro ? null : <Text style={m.p}>{C.covered[scope]}</Text>}
+          <Text style={[m.p, { fontWeight: '700', marginBottom: 0 }]}>{openToMember(true, scope, date, now) ? C.coveredPro : C.coveredProSoon}</Text>
         </View>
       ) : (
         <Text style={[m.p, { marginBottom: 0 }]}>{C.none}</Text>

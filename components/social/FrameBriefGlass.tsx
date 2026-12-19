@@ -11,25 +11,26 @@ const SANS = 'Inter_400Regular', BOLD = 'Inter_700Bold', MONO = 'JetBrainsMono_4
 const INK = '#0A0613', CYAN = '#67E8F9', EMBER = '#FF8A4A';   // cyan as the brief has had it; ember = the triple (MKT-88: gold is for a drawn exact order)
 const DIM = 'rgba(255,255,255,0.72)', FAINT = 'rgba(255,255,255,0.42)';
 
-const Score = ({ text, gold }: { text: string | null; gold?: boolean }) => (text ? <Text style={[s.chip, gold && s.chipGold]}>{text}</Text> : null);
-
-/** The one tile of both tiers: the score in the corner, then the number and its set, or the lock. */
-function Tile({ t, covered, big }: { t: FrameTile; covered: boolean; big: boolean }) {
+/** The one tile of both tiers: the score in the corner, then the number and its set. */
+function Tile({ t, covered, own }: { t: FrameTile; covered: boolean; own: boolean }) {
+  // Covered: the lock and the score side by side. Free's own board has the larger score: it is what the line under the row explains.
+  if (covered) return (
+    <View style={[s.tile, s.shut, own ? s.shutOwn : s.tileCovered]}><Lock size={own ? 13 : 11} color={own ? '#C084FC' : T.gold} strokeWidth={2.6} />{t.score ? <Text style={[s.chip, own ? s.chipOwn : s.chipGold]}>{t.score}</Text> : null}</View>
+  );
   return (
-    <View style={[s.tile, covered && s.tileCovered, t.triple && s.tileTriple]}>
-      <View style={s.corners}><Score text={t.score} gold={covered} /></View>
-      {covered ? <View style={s.lock}><Lock size={13} color={T.gold} strokeWidth={2.6} /></View> : <>
-        <Text style={[s.digits, big && s.digitsBig, t.triple && { color: EMBER }]}>{t.digits}</Text>
-        <Text style={s.set}>{t.set}</Text>
-      </>}
+    <View style={[s.tile, t.triple && s.tileTriple]}>
+      <View style={s.corners}>{t.score ? <Text style={s.chip}>{t.score}</Text> : null}</View>
+      <Text style={[s.digits, t.triple && { color: EMBER }]}>{t.digits}</Text>
+      <Text style={s.set}>{t.set}</Text>
     </View>
   );
 }
-function Board({ b, big }: { b: FrameBoard; big: boolean }) {
+function Board({ b }: { b: FrameBoard }) {
   return (
     <View>
-      <View style={s.head}><Text style={s.board}>{b.label}</Text>{b.covered ? <Text style={s.has}>{b.covered}</Text> : null}</View>
-      <View style={s.row}>{b.tiles.map((t, i) => <Tile key={i} t={t} covered={!!b.covered} big={big} />)}</View>
+      <View style={s.head}><Text style={s.board}>{b.label}</Text>{b.has ? <Text style={s.has}>{b.has}</Text> : null}</View>
+      <View style={s.row}>{b.tiles.map((t, i) => <Tile key={i} t={t} covered={b.covered} own={!!b.own} />)}</View>
+      {b.line ? <Text style={s.line}>{b.line}</Text> : null}
     </View>
   );
 }
@@ -53,7 +54,7 @@ export function FrameBriefGlass({ m, date, sides }: { m: FrameModel; date: strin
         <Text style={s.kicker}>{m.kicker}</Text>
         <Text style={s.date}>{date}</Text>
       </View>
-      {m.boards.map(b => <View key={b.label} style={free && s.air}><Board b={b} big={free} /></View>)}
+      {m.boards.map(b => <View key={b.label} style={free && s.air}><Board b={b} /></View>)}
       {m.yesterday ? (
         <View style={free && s.air}>
           <View style={s.bestRow}><Text style={s.best}>{m.yesterday.title}</Text>
@@ -86,7 +87,7 @@ const s = StyleSheet.create({
   bestRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   legend: { flexDirection: 'row', gap: 9 }, key: { flexDirection: 'row', alignItems: 'center', gap: 3 }, square: { width: 6.5, height: 6.5, borderRadius: 1 },
   keyText: { fontFamily: BOLD, fontSize: 8.5, lineHeight: 11.5 },
-  air: { marginTop: 2 }, end: { flexGrow: 1, justifyContent: 'space-between', marginTop: 2.5 }, footRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  air: { marginTop: 4 }, end: { flexGrow: 1, justifyContent: 'space-between', marginTop: 2.5 }, footRow: { flexDirection: 'row', justifyContent: 'space-between' },
   row: { flexDirection: 'row', gap: 3, marginTop: 1 },
 
   tile: { flex: 1, backgroundColor: 'rgba(155,91,255,0.16)', borderWidth: 0.75, borderColor: 'rgba(155,91,255,0.60)', borderRadius: 4, paddingHorizontal: 3, paddingTop: 1, paddingBottom: 0.5 },
@@ -94,11 +95,12 @@ const s = StyleSheet.create({
   tileTriple: { backgroundColor: 'rgba(255,106,26,0.16)', borderColor: '#FF6A1A' },
   corners: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
   chip: { color: '#E9DDFF', backgroundColor: 'rgba(155,91,255,0.45)', borderRadius: 2.5, paddingHorizontal: 2.5, fontFamily: BOLD, fontSize: 8.5, lineHeight: 10, overflow: 'hidden' },
+  chipOwn: { fontSize: 11, lineHeight: 14, paddingHorizontal: 4 },
   chipGold: { color: INK, backgroundColor: T.gold },
   digits: { color: '#fff', textAlign: 'center', fontFamily: MONO_B, fontSize: 17, lineHeight: 14.5, letterSpacing: 1.4 },
-  digitsBig: { fontSize: 21, lineHeight: 20 },
   set: { color: DIM, textAlign: 'center', fontFamily: MONO, fontSize: 8.5, lineHeight: 9 },
-  lock: { alignItems: 'center', paddingTop: 1, paddingBottom: 2.5 },
+  line: { color: '#fff', textAlign: 'center', fontFamily: BOLD, fontSize: 9, lineHeight: 11.5, marginTop: 2.5 },
+  shut: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingTop: 4, paddingBottom: 4 }, shutOwn: { paddingTop: 6, paddingBottom: 6 },
 
   done: { flex: 1, alignItems: 'center', borderRadius: 4, borderWidth: 0.75, borderColor: 'transparent', paddingVertical: 0.5 },
   exact: { backgroundColor: T.gold, borderColor: T.gold },

@@ -56,8 +56,8 @@ export const BRIEF_RULES: BriefRule[] = [
   { re: /\$\s?\d|\/mo\b/i, rule: 'pro-no-commercial', tiers: [4] },
 ];
 
-/** BRIEF-2 (Ledger 12/19): no "every morning", "each morning" or "since Apr" on a brief. The reel caption banks pass through lintStrings too and
- * still hold "every morning" (Ledger's own lines), so this is asked for by the briefs only: there it would stop a reel's caption. */
+/** BRIEF-2 (Ledger 12/19): no "every morning", "each morning" or "since Apr" on a brief. The start date is the briefs' own rule; "every morning" is
+ * every caption's since 12/19 5:30 AM (no-every-morning, brandLint.ts). */
 export interface BriefLintOpts extends LintOpts { brief?: boolean }
 const BRIEF_ONLY: BriefRule[] = [{ re: NO_MORNING_NO_START.re, rule: NO_MORNING_NO_START.rule }];
 

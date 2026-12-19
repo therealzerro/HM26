@@ -1,0 +1,4 @@
+CREATE OR REPLACE VIEW public.site_public_boards AS SELECT slate_date, scope, rank, posted_order, energy_score AS energy FROM public.adaptive_tracking WHERE public.site_board_released(slate_date, scope);
+CREATE OR REPLACE VIEW public.site_public_days AS SELECT DISTINCT b.slate_date, b.scope, EXISTS (SELECT 1 FROM public.histories h WHERE h.date_et = b.slate_date AND h.session = b.scope) AS graded_final FROM public.site_public_boards b;
+CREATE OR REPLACE VIEW public.site_public_matches AS SELECT b.slate_date, b.scope, b.rank, h.jurisdiction, h.session, CASE WHEN h.result_digits = b.posted_order THEN 'straight' ELSE 'box' END AS match_type
+  FROM public.site_public_boards b JOIN public.adaptive_tracking a USING (slate_date, scope, rank) JOIN public.histories h ON h.date_et = b.slate_date AND h.session = b.scope AND h.comboset_sorted = a.combo_set;

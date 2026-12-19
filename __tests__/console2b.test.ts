@@ -54,7 +54,7 @@ it('a mistyped address is pointed at; a real one never is', () => {
 
 describe('one-way switches', () => {
   it('each that sends something out names it, and the word is asked by the page AND the server', async () => {
-    expect(SWITCHES.filter(s => s.once).map(s => s.key)).toEqual(['fb_site_link', 'join_link', 'payments', 'list_mail', 'mail_l1', 'mail_f1', 'mail_g1']);
+    expect(SWITCHES.filter(s => s.once).map(s => s.key)).toEqual(['fb_site_link', 'join_link', 'payments', 'list_mail', 'mail_p1', 'mail_l1', 'mail_f1', 'mail_g1']);
     const fn = read('supabase/functions/console-pro/index.ts');
     expect(fn).toContain('.once && b.confirm !== TYPE_ON) return json(422'); expect(fn.indexOf('b.confirm !== TYPE_ON')).toBeLessThan(fn.indexOf('p_checked: b.on'));
     expect(fn).toContain('b.on === true && b.confirm !== TYPE_OPEN');

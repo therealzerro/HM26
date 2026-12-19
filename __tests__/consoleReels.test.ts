@@ -19,7 +19,7 @@ it('the caption is copied as stored: nothing trims or changes it', () => {
   expect(part).toContain('navigator.clipboard.writeText(text)'); expect(part).not.toMatch(/\.trim\(|caption\.replace|caption_pro\.replace/);
 });
 it('it posts nothing, tells Google nothing, and runs no timer but the button word', () => {
-  expect(part).not.toMatch(/facebook|analytics|gtag|fetch\(|setInterval/i); expect(part.match(/setTimeout/g)!.length).toBe(7);   // the look at the teaser's time, the button word, part B's look at a run that is going (its type, an answered and an unanswered look), and the wait before a card's file is fetched (one line, and its type)
+  expect(part).not.toMatch(/facebook|analytics|gtag|fetch\(|setInterval/i); expect(part.match(/setTimeout/g)!.length).toBe(8);   // the look at the teaser's time, the button word on a reel and on a brief, part B's look at a run that is going (its type, an answered and an unanswered look), and the wait before a card's file is fetched (one line, and its type)
   expect([...new Set([...part.matchAll(/api\.(\w+)/g)].map(m => m[1]))].sort()).toEqual(['boardTeaser', 'fileAt', 'reelFile', 'reelMiddayStart', 'reelPosted', 'reelRun', 'reelRunStart', 'reels', 'teaserState']);
 });
 it('the server takes a day or nothing, and an id with yes or no; captions are never logged', () => {

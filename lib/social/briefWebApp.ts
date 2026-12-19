@@ -8,8 +8,8 @@
  *   Pro room     they are Pro already: open your boards, with the subscriber email. Never commercial (MKT-82 F4).
  *   Public Page  no link in the post; the door is the first comment, posted by hand.
  *
- * Every claim is something the app does: All-Day opens to Free at 8:45 AM, the Free record is 45 days, the Pro record holds
- * the full history, all three boards open to Pro at 8:30 AM. R-A, R-B and R-C hold: no match count leads, nothing says a number
+ * Every claim is something the app does: All-Day opens to Free at its time in constants/openTimes.ts, the Free record is 45 days, the Pro record holds
+ * the full history, all three boards open to Pro at theirs. R-A, R-B and R-C hold: no match count leads, nothing says a number
  * is likelier. Three texts a room; the day picks one.
  */
 import { FREE_TIME } from '../../constants/openTimes';

@@ -23,7 +23,13 @@ export const HOME_COPY = {
   partLabel: { midday: 'Midday', evening: 'Evening' },
   // 3. today's board
   freeHeading: "Today's All-Day board",
-  freeBefore: `Today's All-Day board posts at ${FREE_TIME.allday} Eastern.`,
+  freeBefore: `Today's All-Day board opens at ${FREE_TIME.allday} Eastern.`,
+  // OPEN-TIMES-1 (Ledger 12/19 5:25 AM): `pro`, `free` and `both` are Ledger's; the rest is MINE.
+  opening: {
+    pro: `Today's boards open at ${PRO_TIME} in the app.`, free: `Today's boards open at ${FREE_TIME.allday} in the app.`,
+    both: `Pro: ${PRO_TIME} · Free: ${FREE_TIME.allday}`,
+    left: 'Opens in {t}', now: 'Opening now', tile: 'ZK6 score', tiles: 'Six covered numbers', scores: 'Six covered numbers. ZK6 scores, in order: {list}',
+  },
   freeUnder: 'The Midday and Evening boards open to Free after their draws. Pro has all three now.',
   seePro: 'See Pro',
   proHeading: "Today's boards",
@@ -74,8 +80,8 @@ export const HOME_COPY = {
   // The last posted boards, kept on Slates until today's are written (operator, 2026-12-16). All MINE, flagged to Ledger.
   held: {
     graded: 'Board of {day}, graded', waiting: 'Board of {day}',
-    soonFree: `Today: Pro gets all three boards by ${PRO_TIME} Eastern. The All-Day board opens to Free at ${FREE_TIME.allday}.`,
-    soonPro: `Today's three boards post by ${PRO_TIME} Eastern.`,
+    soonFree: `Today: Pro has all three boards at ${PRO_TIME} Eastern. The All-Day board opens to Free at ${FREE_TIME.allday}.`,
+    soonPro: `Today's three boards open at ${PRO_TIME} Eastern.`,
     eveningLine: `Opens to Free at ${FREE_TIME.evening} today`,
     matches: 'Matches, {day}', feed: 'Match feed · every board, {day}', none: 'No match on this day.',
   },
@@ -88,6 +94,7 @@ export const HOME_COPY = {
     evening: `Opens for Free at ${FREE_TIME.evening} Eastern the next day.`,
   },
   coveredPro: 'Open now in Pro.',
+  coveredProSoon: `Opens for Pro at ${PRO_TIME} Eastern.`,   // before Pro's own opening
   none: 'No board was posted this day.',
   straight: 'exact order', box: 'any order',
   session: { midday: 'midday', evening: 'evening' },
@@ -158,8 +165,8 @@ export const HOME_COPY = {
       'The six are listed in the order our engine ranked them, 1st to 6th. The rank is ours. It does not make any combination more likely to draw. Every combination is equally likely on every draw.', // (Ledger) rulings item 8
     ] },
     { h: 'When each board opens', p: [
-      `Free: the All-Day board at ${FREE_TIME.allday} Eastern. The Midday and Evening boards open to Free after their draws.`,
-      'Pro: all three boards as soon as they are posted.', // (Ledger) rulings
+      `Pro: all three boards at ${PRO_TIME}. Free: the All-Day board at ${FREE_TIME.allday}.`,   // (Ledger) OPEN-TIMES-1 section 7
+      `The Midday and Evening boards open to Free after their draws: Midday at ${FREE_TIME.midday} the same day, Evening at ${FREE_TIME.evening} the next day. All times are Eastern.`,
     ] },
     { h: 'How a board is graded', p: [
       'Straight match: our number came up in the exact order drawn.', // (ruled, site)

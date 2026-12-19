@@ -51,7 +51,7 @@ export function withoutLinks(text: string): string {
   return text.split('\n').flatMap(l => {
     if (!l.match(URL_RE)) return [l];
     const rest = l.replace(URL_RE, '').replace(/[\s:→👇👉.,-]+$/u, '').trim();
-    // nothing left, or only a lead-in that ended in a colon or an arrow ("Join the Pro room:", "Free board every morning:")
+    // nothing left, or only a lead-in that ended in a colon or an arrow ("Join the Pro room:", "Free board:")
     if (!rest || /[:→👇👉]\s*$/u.test(l.replace(URL_RE, '').trim()) && !/[.!?]\s*\S/.test(rest)) return [];
     return [l.replace(new RegExp(`[\\s:→👇👉]*${URL_RE.source}`, 'giu'), '').replace(/\s+$/, '').replace(/([^.!?])$/, '$1.')];
   }).join('\n').replace(/\n{3,}/g, '\n\n').trim();

@@ -13,7 +13,8 @@ for f in scripts/mail2/stub.sql $M/2026_12_15_mkt109_web_leads.sql $M/2026_12_15
   scripts/mail2/roster_stub.sql $M/2026_12_18_roster_mail.sql scripts/mail2/roster_checks.sql $M/2026_12_18_roster_mail.sql \
   scripts/mail2/tiles_stub.sql $M/2026_12_18_mail_design1_tiles.sql scripts/mail2/tiles_checks.sql $M/2026_12_18_mail_design1_tiles.sql \
   scripts/mail2/switch_stub.sql $M/2026_12_17_ops15c_switches.sql $M/2026_12_18_mail_switches.sql scripts/mail2/switch_checks.sql $M/2026_12_18_mail_switches.sql \
-  $M/2026_12_18_l1_ruling.sql scripts/mail2/ruling_checks.sql $M/2026_12_18_l1_ruling.sql; do
+  $M/2026_12_18_l1_ruling.sql scripts/mail2/ruling_checks.sql $M/2026_12_18_l1_ruling.sql \
+  scripts/mail2/p1_stub.sql $M/2026_12_19_l1_delay.sql $M/2026_12_19_open_times_mail.sql $M/2026_12_19_p1_mail.sql scripts/mail2/p1_checks.sql $M/2026_12_19_open_times_mail.sql $M/2026_12_19_p1_mail.sql; do
   echo "== $f"; out=$(docker exec -i $N psql -U postgres -v ON_ERROR_STOP=1 -q < "$f" 2>&1) || { echo "$out"; echo "FAILED in $f"; exit 1; }
   echo "$out" | grep -v '^$\|NOTICE' || true
 done

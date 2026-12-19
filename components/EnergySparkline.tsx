@@ -12,11 +12,12 @@ interface Props {
   highlight?: number;
   // optional label suffix
   scopeLabel?: string;
+  lastLabel?: string;   // what the last point is: "today" only when today's board is open
   width?: number;
   height?: number;
 }
 
-export function EnergySparkline({ series, highlight, scopeLabel, width = 320, height = 48 }: Props) {
+export function EnergySparkline({ series, highlight, scopeLabel, lastLabel = 'today', width = 320, height = 48 }: Props) {
   const { colors } = useTheme();
   const s = useMemo(() => makeS(colors), [colors]);
   const stats = useMemo(() => {
@@ -61,7 +62,7 @@ export function EnergySparkline({ series, highlight, scopeLabel, width = 320, he
       <View style={s.headerRow}>
         <Text style={s.headerLabel}>{WEB_MEMBER ? '30-DAY ZK6 SCORE' : '30-DAY ENERGY'}{scopeLabel ? ` · ${scopeLabel}` : ''}</Text>
         <Text style={s.headerStat}>
-          today <Text style={[s.headerStatNum, { color: todayColor }]}>{stats.today}</Text>
+          {lastLabel} <Text style={[s.headerStatNum, { color: todayColor }]}>{stats.today}</Text>
           <Text style={s.headerSep}> · </Text>
           avg <Text style={s.headerStatNum}>{stats.avg}</Text>
         </Text>

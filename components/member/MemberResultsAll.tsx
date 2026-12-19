@@ -17,14 +17,15 @@ import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { TRIPLE_COPY } from '@/constants/tripleCopy';
 import { LoadFailed, useMemberLoad } from '@/components/member/parts';
 import { BoltLoader } from '@/components/member/Brand';
-import { CoveredBoard, CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
+import { ClosedBoard, useBoardClock } from '@/components/member/Opening';
+import { CoveredRow, PRO_COPY } from '@/components/member/ProCovered';
 import { MatchCard, MatchLegend, MatchMark, MatchStrip, tagged } from '@/components/member/Match';
 import { bestOf, coveredFinds, matchLook, stripOrder } from '@/lib/memberMatch';
 import { TripleDayLine, TripleDot, TripleLegend, useTriplePast } from '@/components/member/TripleDay';
 import { triplePast } from '@/lib/memberTriple';
 import { Foot, MONO, MonthGrid, Num, SortSwitch, TraceBar, to, usePrefs, useTrace } from '@/components/member/ResultsParts';
 import { getUsedStates } from '@/lib/myStates';
-import { addDays, boardState, clampDate, fmtDay, getBoards, getMatches, getResults, numberPath, type BoardRow, type MatchRow, type Scope } from '@/lib/memberData';
+import { addDays, boardState, clampDate, fmtDay, getBoards, getMatches, getResults, numberPath, waitingLine, type BoardRow, type MatchRow, type Scope } from '@/lib/memberData';
 import {
   allStatesTable, chipCounts, digitsKey, fitsChip, longDate, matchOf, matchedCount, monthEnd, monthLabel, monthOf, monthStart, multiKeys, nextMonth, onlyMatched, openFrom, prevMonth, progress, shown, traceCount, type Chip,
 } from '@/lib/memberResultsView';
@@ -70,6 +71,7 @@ export default function MemberResultsAll() {
   const counts = useMemo(() => chipCounts(d?.rows ?? []), [d]);
   const prog = useMemo(() => progress(table), [table]);
   const now = state?.at ?? 0;
+  useBoardClock(state ? !!state.access.pro : null, now, reload);   // OPEN-TIMES-1
   const scroll = useRef<ScrollView>(null), tableY = useRef(0);
   const short = prog.n < prog.m, live = !!d && !!a && d.date === a.today_et && short;
   const chip = (!short ? R.allIn : live ? R.live : R.short).replace('{n}', String(prog.n)).replace('{m}', String(prog.m));
@@ -201,7 +203,7 @@ export default function MemberResultsAll() {
                       })}
                     </View>
                   ) : strip?.kind === 'covered' ? (
-                    <View style={{ maxWidth: 360 }}><CoveredBoard finds={coveredFinds(d.matches, scope, d.date)} title={C.board[scope]} origin="board" line={scope === 'midday' ? PRO_COPY.where.boardMidday : scope === 'evening' ? PRO_COPY.where.boardEvening : C.covered.allday} /></View>
+                    <View style={{ maxWidth: 360 }}><ClosedBoard st={strip} waiting={waitingLine(strip, d.date === a.today_et ? a.boards_today?.[scope] : undefined)} scope={scope} day={d.date} pro={a.pro} at={now} finds={coveredFinds(d.matches, scope, d.date)} /></View>
                   ) : null}
                 </View>
               ) : null}

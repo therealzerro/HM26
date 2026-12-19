@@ -18,7 +18,7 @@ it('uploads from inside join/, where the form functions are, and the tests and b
   expect(job.slice(up, up + 80)).toContain('working-directory: join');
   expect(job.indexOf('npx jest')).toBeLessThan(job.indexOf('join:build')); expect(job.indexOf('npm run -s join:build')).toBeLessThan(up);
   for (const t of job.match(/__tests__\/\w+\.test\.ts/g)!) expect(`${t} ${fs.existsSync(path.join(__dirname, '..', t))}`).toBe(`${t} true`);
-  expect(fs.readdirSync(path.join(__dirname, '../join/functions')).sort()).toEqual(['lead.ts', 'login-link.ts']);
+  expect(fs.readdirSync(path.join(__dirname, '../join/functions')).sort()).toEqual(['board.ts', 'lead.ts', 'login-link.ts']);
 });
 it('the sheet names every setting the form functions and the build read, and no others', () => {
   const need = new Set<string>();

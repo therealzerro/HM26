@@ -87,6 +87,7 @@ export const COPY_CHANGES = [
   { id: 'W3, W5', was: 'Day 3 of 7: … / Day 5 of 7: …', now: 'Your Pro week: …', why: 'PRO-WEEK-1 (12/16 10:18 PM): dates, never a countdown.' },
   { id: 'W7', was: 'Your Pro week ends tonight', now: 'Your Pro week ends tomorrow', why: 'The built week ends 7 x 24 h after first sign-in (PRO2 Phase 0 Q2 open); W7 goes the day before the end date, the same day as the app\'s card.' },
   { id: 'F1, B1', was: 'opened to Pro at 8:30 this morning', now: 'no clock time', why: 'MAIL-DESIGN-1 (Ledger 12/18 2:40 PM), item 4.' },
+  { id: 'B1, B6, R1', was: 'Pro opens it the moment it is stored', now: `Pro opens it at ${PRO_TIME} Eastern`, why: 'OPEN-TIMES-1 (Ledger 12/19 5:25 AM): Pro has a board at the one set time.' },
   { id: 'L7, W7, W8', was: 'the All-Day six each morning', now: 'the All-Day six', why: 'R-C: no promise of a time of day.' },
   { id: 'L6, P2', was: 'match or no match / No match.', now: 'a match is named, a miss carries no words', why: 'MAIL-DESIGN-1, item 3.' },
   { id: 'L5, L7', was: 'Your first week is Pro. No card.', now: 'sent / shown only while the offer window is open', why: 'True only while PRO-WEEK-1\'s window is open.' },
@@ -160,7 +161,7 @@ export const MAIL1: readonly Def[] = [
     blocks: [{ k: 'drawn' }, { k: 'p', t: DRAWN_LINE }], button: ['Open my numbers', 'track'] },
   // BENEFIT MAIL (Free): at most every 72 hours after the evening import, and only to a member who did something (CTA-2 item 7).
   { id: 'B1', group: 'B', subject: 'Two boards went up without you', pre: 'Pro reads them first. They opened to you later.',
-    blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'midday' }, { k: 'p', t: 'Pro opens it the moment it is stored. Same six signals for everyone. Pro stops waiting.' }], ...B_DOORS },
+    blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'midday' }, { k: 'p', t: `Pro opens it at ${PRO_TIME} Eastern. Same six signals for everyone. Pro stops waiting.` }], ...B_DOORS },
   { id: 'B2', group: 'B', subject: 'Three numbers is a start', pre: 'Pro tracks every number you follow, in every state.', needs: ['tracking'],
     blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'p', t: `{tracked} of ${LADDER.trackedFree} in use.` }, { k: 'p', t: 'With Pro, every number you follow is checked against every draw in every state, and waits for you when you log in. For example: "Drawn: Ohio Evening, Dec 14, any order."' }, { k: 'p', t: DRAWN_LINE }], ...B_DOORS },
   { id: 'B3', group: 'B', subject: 'One number. Every state. The full history.', pre: 'Pro search does not stop at your state line.', needs: ['search_all'],
@@ -170,7 +171,7 @@ export const MAIL1: readonly Def[] = [
   { id: 'B5', group: 'B', subject: 'The whole calendar, yours to print', pre: 'Full history, calendar, print and download.', needs: ['history_tools'],
     blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'p', t: "Pro keeps every month of the full history on the calendar, with a print view and a download of a state's month. Free keeps 30 days." }, { k: 'p', t: DRAWN_LINE }], ...B_DOORS },
   { id: 'B6', group: 'B', subject: 'Pro is {price}', pre: 'About {cents} cents a day. Both doors inside.',
-    blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'list', items: PRO_LADDER_LINES.map(l => `${l}.`.replace('an alert here', 'an alert in the app').replace(`at ${PRO_TIME} Eastern`, 'the moment they are stored')) }, { k: 'p', t: '{price}. About {cents} cents a day.' }],
+    blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'list', items: PRO_LADDER_LINES.map(l => `${l}.`.replace('an alert here', 'an alert in the app')) }, { k: 'p', t: '{price}. About {cents} cents a day.' }],
     button: ['Go Pro in the app', 'proSheet'], second: ['Go Pro on Facebook', 'proFacebook'] },
   // GROUP W: Pro week guide (replaces B mail while it runs).
   { id: 'W1', group: 'W', subject: 'Your Pro week started', pre: 'Seven days. No card. Here is where to begin.', needs: ['checklist', 'tracking'],
@@ -195,7 +196,7 @@ export const MAIL1: readonly Def[] = [
     blocks: [{ k: 'p', t: 'Hi {first},' }, { k: 'p', t: "You're a HitMaster Pro member through Facebook. Your Pro now opens the HitMaster web app, and it does far more than the group can." },
       { k: 'button', note: 'Sign in with this email address, the one on your Facebook subscription, and Pro turns on by itself.' }, { k: 'covered' },
       { k: 'table', head: ['In the Facebook group', 'In the app with your Pro'], rows: [
-        ['When boards show up', 'When it is posted', 'The moment it is stored'], ['Signals', 'The board image', 'All 18, each with its ZK6 score and four measures'],
+        ['When boards show up', 'When it is posted', `At ${PRO_TIME} Eastern`], ['Signals', 'The board image', 'All 18, each with its ZK6 score and four measures'],
         ['Results', 'None', 'Every state in one place. Choose yours and it comes first'], ['Your numbers', 'None', `Track up to ${LADDER.trackedPro} and see when each is drawn`],
         ['Your plays', 'None', 'Log them and see your week'], ['The record', 'In posts', 'Every board graded, every match marked'], ['Number history', 'None', 'Look up any number']] }],
     button: ['Open my Pro', 'signIn'],

@@ -6,7 +6,7 @@
 //
 // NO TIMER (OPS-01). A run is started only at the end of an operator's own action:
 //   {action:'run', trigger:'allday_post'|'pro_post'|'evening_import'|'sunday_import'}   today (Eastern) only; a missed day is never sent late.
-// L1-DELAY-1: 'allday_post' sends nothing at once. The first one of the day sets the time, ten minutes on (not before 8:46 AM ET, when the board is open to Free),
+// L1-DELAY-1: 'allday_post' sends nothing at once. The first one of the day sets the time, ten minutes on, or when the board opens to Free (board_opens_at), whichever is later,
 //   and the send follows from here, read afresh at that moment. {action:'teaser'} says how it stands; {action:'teaser_link', ticket} is the wait handing itself on.
 // Two more, for the console's list area:
 //   {action:'status'}            counts, which kinds are on, whether the stored names are present. Never a value.

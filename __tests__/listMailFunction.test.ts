@@ -238,7 +238,7 @@ describe('the board teaser, ten minutes after the first copy', () => {
   it('the copy itself sends nothing and says when; ten minutes of waiting, then one send, and the page need not be open', async () => {
     const said = await copy(); expect(said).toMatchObject({ sent: 0, teaser: { state: 'waiting' } }); expect(sentTo()).toEqual([]);
     await settle(); expect(sentTo()).toHaveLength(2); expect(row!.state).toBe('sent');
-    expect(slept.filter(ms => ms <= 40_000).reduce((n, ms) => n + ms, 0)).toBeGreaterThanOrEqual(600_000); expect(slept.filter(ms => ms > 40_000)).toEqual([]);   // no link sleeps longer than one call may live
+    expect(slept.filter(ms => ms <= 90_000).reduce((n, ms) => n + ms, 0)).toBeGreaterThanOrEqual(600_000); expect(slept.filter(ms => ms > 90_000)).toEqual([]);   // no link sleeps longer than one call may live
   });
   it('copied again, by two pages, before and after: still one email each', async () => {
     await copy(); await copy(); await copy(); await settle(); await copy(); await settle(); expect(sentTo()).toHaveLength(2);

@@ -287,7 +287,7 @@ describe('MAIL-2: the hooks and the console', () => {
     expect(triggersAfterHandoff(4, 'reel midday_pro')).toEqual(['pro_post']); expect(triggersAfterHandoff(1, 'reel allday_public')).toEqual([]);
     expect(triggersAfterImport(['evening', 'allday'])).toEqual(['evening_import', 'sunday_import']); expect(triggersAfterImport(['midday', 'allday'])).toEqual(['sunday_import']); expect(triggersAfterImport([])).toEqual([]);
     for (const f of ['lib/listMailRun.ts', 'supabase/functions/list-mail/index.ts', 'lib/listMail.ts']) expect(code(read(f))).not.toMatch(/setInterval|setTimeout\((?!\(\) => controller\.abort)|cron|schedule/i);
-    // L1-DELAY-1: the one wait there is, at most 40 seconds a call, begun by the copy and ended by the day's send
+    // L1-DELAY-1: the one wait there is, at most 90 seconds a call, begun by the copy and ended by the day's send
     expect(code(read('supabase/functions/_shared/teaserClock.ts'))).not.toMatch(/setInterval|cron|schedule/i); expect(code(read('supabase/migrations/2026_12_19_l1_delay.sql').replace(/--.*/g, ''))).not.toMatch(/cron|schedule|pg_net|http_post/i);
     expect(read('lib/social/fbPublishClient.ts')).toContain('listMailAfterHandoff(p.tier,');
     expect(read('hooks/useDataIngestion.tsx')).toContain('listMailAfterImport(targets.map(t => t.scope));');

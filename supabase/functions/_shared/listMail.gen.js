@@ -67,21 +67,20 @@ var SIGN_IN_RESERVE = 100;
 var LIST_DAY_CAP = MAIL_DAY_CAP - SIGN_IN_RESERVE;
 var isListSender = (address) => /^[a-z0-9._-]+@[a-z0-9.-]+$/.test(address) && address.endsWith(`@${LIST_MAIL_HOST}`);
 
-// site/config.ts
-var RELEASE = {
-  allday: { dayOffset: 0, hour: 8, minute: 45 },
-  midday: { dayOffset: 0, hour: 16, minute: 30 },
-  evening: { dayOffset: 1, hour: 8, minute: 30 }
-};
-
 // constants/openTimes.ts
-var clock = (hour, minute) => `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
-var PRO_BY = { hour: 8, minute: 30 };
+var OPEN_TIMES = {
+  pro: { allday: { dayOffset: 0, hour: 8, minute: 30 }, midday: { dayOffset: 0, hour: 8, minute: 30 }, evening: { dayOffset: 0, hour: 8, minute: 30 } },
+  free: { allday: { dayOffset: 0, hour: 9, minute: 30 }, midday: { dayOffset: 0, hour: 17, minute: 0 }, evening: { dayOffset: 1, hour: 9, minute: 30 } }
+};
+var SC = ["allday", "midday", "evening"];
+var each = (f) => Object.fromEntries(SC.map((s2) => [s2, f(s2)]));
+var clockText = (hour, minute) => `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
+var PRO_BY = { hour: OPEN_TIMES.pro.allday.hour, minute: OPEN_TIMES.pro.allday.minute };
 var PRO_BY_MINUTES = PRO_BY.hour * 60 + PRO_BY.minute;
-var PRO_TIME = clock(PRO_BY.hour, PRO_BY.minute);
-var FREE_TIME = { allday: clock(RELEASE.allday.hour, RELEASE.allday.minute), midday: clock(RELEASE.midday.hour, RELEASE.midday.minute), evening: clock(RELEASE.evening.hour, RELEASE.evening.minute) };
-var FREE_MINUTES = { allday: RELEASE.allday.hour * 60 + RELEASE.allday.minute, midday: RELEASE.midday.hour * 60 + RELEASE.midday.minute, evening: RELEASE.evening.hour * 60 + RELEASE.evening.minute };
-var FREE_NEXT_DAY = { allday: RELEASE.allday.dayOffset > 0, midday: RELEASE.midday.dayOffset > 0, evening: RELEASE.evening.dayOffset > 0 };
+var PRO_TIME = clockText(PRO_BY.hour, PRO_BY.minute);
+var FREE_TIME = each((s2) => clockText(OPEN_TIMES.free[s2].hour, OPEN_TIMES.free[s2].minute));
+var FREE_MINUTES = each((s2) => OPEN_TIMES.free[s2].hour * 60 + OPEN_TIMES.free[s2].minute);
+var FREE_NEXT_DAY = each((s2) => OPEN_TIMES.free[s2].dayOffset > 0);
 
 // constants/ladder.ts
 var LADDER = {
@@ -214,6 +213,7 @@ var COPY_CHANGES = [
   { id: "W3, W5", was: "Day 3 of 7: … / Day 5 of 7: …", now: "Your Pro week: …", why: "PRO-WEEK-1 (12/16 10:18 PM): dates, never a countdown." },
   { id: "W7", was: "Your Pro week ends tonight", now: "Your Pro week ends tomorrow", why: "The built week ends 7 x 24 h after first sign-in (PRO2 Phase 0 Q2 open); W7 goes the day before the end date, the same day as the app's card." },
   { id: "F1, B1", was: "opened to Pro at 8:30 this morning", now: "no clock time", why: "MAIL-DESIGN-1 (Ledger 12/18 2:40 PM), item 4." },
+  { id: "B1, B6, R1", was: "Pro opens it the moment it is stored", now: `Pro opens it at ${PRO_TIME} Eastern`, why: "OPEN-TIMES-1 (Ledger 12/19 5:25 AM): Pro has a board at the one set time." },
   { id: "L7, W7, W8", was: "the All-Day six each morning", now: "the All-Day six", why: "R-C: no promise of a time of day." },
   { id: "L6, P2", was: "match or no match / No match.", now: "a match is named, a miss carries no words", why: "MAIL-DESIGN-1, item 3." },
   { id: "L5, L7", was: "Your first week is Pro. No card.", now: "sent / shown only while the offer window is open", why: "True only while PRO-WEEK-1's window is open." },
@@ -321,7 +321,7 @@ var MAIL1 = [
     group: "B",
     subject: "Two boards went up without you",
     pre: "Pro reads them first. They opened to you later.",
-    blocks: [{ k: "did" }, { k: "paused" }, { k: "midday" }, { k: "p", t: "Pro opens it the moment it is stored. Same six signals for everyone. Pro stops waiting." }],
+    blocks: [{ k: "did" }, { k: "paused" }, { k: "midday" }, { k: "p", t: `Pro opens it at ${PRO_TIME} Eastern. Same six signals for everyone. Pro stops waiting.` }],
     ...B_DOORS
   },
   {
@@ -365,7 +365,7 @@ var MAIL1 = [
     group: "B",
     subject: "Pro is {price}",
     pre: "About {cents} cents a day. Both doors inside.",
-    blocks: [{ k: "did" }, { k: "paused" }, { k: "list", items: PRO_LADDER_LINES.map((l) => `${l}.`.replace("an alert here", "an alert in the app").replace(`at ${PRO_TIME} Eastern`, "the moment they are stored")) }, { k: "p", t: "{price}. About {cents} cents a day." }],
+    blocks: [{ k: "did" }, { k: "paused" }, { k: "list", items: PRO_LADDER_LINES.map((l) => `${l}.`.replace("an alert here", "an alert in the app")) }, { k: "p", t: "{price}. About {cents} cents a day." }],
     button: ["Go Pro in the app", "proSheet"],
     second: ["Go Pro on Facebook", "proFacebook"]
   },
@@ -445,7 +445,7 @@ var MAIL1 = [
       { k: "button", note: "Sign in with this email address, the one on your Facebook subscription, and Pro turns on by itself." },
       { k: "covered" },
       { k: "table", head: ["In the Facebook group", "In the app with your Pro"], rows: [
-        ["When boards show up", "When it is posted", "The moment it is stored"],
+        ["When boards show up", "When it is posted", `At ${PRO_TIME} Eastern`],
         ["Signals", "The board image", "All 18, each with its ZK6 score and four measures"],
         ["Results", "None", "Every state in one place. Choose yours and it comes first"],
         ["Your numbers", "None", `Track up to ${LADDER.trackedPro} and see when each is drawn`],

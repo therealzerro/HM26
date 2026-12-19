@@ -28,6 +28,7 @@
 // It logs counts and states only: never a number, a token or a network address.
 
 import { originAllowed } from '../_shared/webLead.ts';
+import { afterAnswer, wakeMail } from '../_shared/mailWake.ts';
 import { bearer, MARKER_DAYS, memberTokenValid, mintMarker, MIN_MEMBER_SECRET } from '../_shared/memberToken.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
@@ -83,6 +84,7 @@ Deno.serve(async (req: Request) => {
   if (!res || !res.ok) { console.error(`[site-board] database refused (${res?.status ?? 'no answer'})`); return json(500, { error: 'try_again' }); }
   const out = await res.json().catch(() => null) as { state?: string; date?: string; set_at?: string; before?: boolean; rows?: unknown[] } | null;
   if (out?.state === 'limited') return json(429, { error: 'limited' });
+  afterAnswer(wakeMail(SUPABASE_URL, SERVICE_KEY));   // OPEN-TIMES-1: a list email's wait that broke off is taken up again
   if (out?.state !== 'ok' || !Array.isArray(out.rows)) return json(404, { error: 'none' });
   // Belt and braces: whatever the database sent, a caller without a token never gets more than the first.
   const rows = member ? out.rows.slice(0, 6) : out.rows.slice(0, 1);

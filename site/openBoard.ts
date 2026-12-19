@@ -1,0 +1,19 @@
+/**
+ * OPEN-TIMES-1 (Ledger 12/19 5:25 AM): a card built before 9:30 AM shows yesterday's Evening board covered, with no digit in any file. Once the board has opened
+ * to Free, the open page asks for it: no publish and no timed job. Both readers of /proof.json use this one script: the home card and the join card.
+ * hmOpen(j, address, done): j = the file. Closed, not the time yet, or any doubt = the file as it was, so the covers stay on.
+ * `o` = the moment it opens, `L` = every stream's two draws in words and in order of time (all of them, so it hints at none), `S` = the spotlight line's words.
+ */
+import { STREAMS } from './streams';
+import { GRADED_COPY as G } from '../constants/homeGradedCopy';
+import { drawOf } from '../lib/memberMatch';
+import { drawnAt } from '../lib/homeGraded';
+import { opensAt, type OpenScope } from '../constants/openTimes';
+
+export const openParts = (date: string, scope: OpenScope) => ({
+  o: opensAt('free', date, scope), K: [G.kind.straight, G.kind.box], S: [G.spotExact, G.spotAny],
+  L: Object.fromEntries(STREAMS.map(s => [s.code, (['midday', 'evening'] as const).flatMap(session => { const m = { slate_date: date, jurisdiction: s.code, session } as never; return [drawOf(m), drawnAt(m)]; })])),
+});
+export const OPEN_JS = String.raw`function hmOpen(j,u,ok){var z=function(){ok(j)};if(!j||j.c!==1||!(j.o>0)||!j.L||Date.now()<j.o)return z();fetch(u+(u.indexOf('?')<0?'?':'&')+'best='+j.b).then(function(r){return r.ok?r.json():null}).then(function(a){if(!a||a.date!==j.d||a.scope!==j.b||!a.rows||a.rows.length!==6)return z();var i,T=[],F=(a.finds||[]).filter(function(f){return j.L[f[1]]}),w=function(f){return j.L[f[1]][f[2]==='midday'?0:2]},m=function(f){return j.L[f[1]][f[2]==='midday'?1:3]},by=function(x,y){return m(x)-m(y)||w(x).localeCompare(w(y))},ex=function(f){return f[3]==='straight'?0:1};for(i=0;i<6;i++){var r=a.rows[i];if(r.rank!==i+1||!/^\d{3}$/.test(r.n))return z();var f=F.filter(function(x){return x[0]===i+1}).sort(function(x,y){return ex(x)-ex(y)||by(x,y)}),s={};f.forEach(function(x){s[w(x)]=1});var k=Object.keys(s).length-1;T.push([r.n,r.e==null?null:Math.min(100,Math.round(r.e)),f[0]?(ex(f[0])?'y':'x'):'',f[0]?j.K[ex(f[0])]+' · '+w(f[0])+(k>0?' +'+k:''):''])}var q=F.filter(function(x){return!ex(x)}).sort(by)[0],g=q||F.slice().sort(function(x,y){return x[0]-y[0]||by(x,y)})[0];ok({d:j.d,h:j.h,on:j.on,b:j.b,n:j.n,c:0,t:T,s:g?j.S[q?0:1].replace('{n}',a.rows[g[0]-1].n).replace('{draw}',w(g)):''})}).catch(z)}`;
+/** The home card: it waits for its minute while the page is open, then reads the file and the board, and draws what a fresh build would. */
+export const HOME_OPEN_JS = String.raw`(function(){var b=document.querySelector('[data-best][data-bo]'),O=['1st','2nd','3rd','4th','5th','6th'];if(!b||!window.fetch)return;function el(t,n,x){var e=document.createElement(t);if(n)e.className=n;if(x!=null)e.textContent=x;return e}function go(){var w=+b.getAttribute('data-bo')-Date.now();if(w>0){if(w<864e5)setTimeout(go,w+1500);return}fetch('/proof.json').then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||j.b+':'+j.d!==b.getAttribute('data-best'))return;hmOpen(j,b.getAttribute('data-bu'),function(a){if(a.c===1||!a.t||a.t.length!==6)return;var x=b.querySelector('.tiles'),f=document.createDocumentFragment();a.t.forEach(function(t,i){var e=el('div','tl'+(t[2]==='x'?' st':t[2]==='y'?' bx':' ms'));e.setAttribute('role','img');e.setAttribute('aria-label','Number posted '+O[i]+': '+t[0].split('').join(' ')+', '+(t[3]||'no match'));e.appendChild(el('i','','#'+(i+1)));e.appendChild(el('b','',t[0]));e.appendChild(el('u','',t[3].replace(/ \+\d+$/,' and more')));f.appendChild(e)});x.textContent='';x.appendChild(f);if(a.s)x.insertAdjacentElement('afterend',el('p','bs',a.s));b.removeAttribute('data-bo')})}).catch(function(){})}go()})();`;

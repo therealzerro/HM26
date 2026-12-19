@@ -4,10 +4,10 @@ import { releasable } from '../scripts/site-pro-brief';
 const et = (d: string, hm: string) => new Date(`${d}T${hm}:00-05:00`);
 
 describe('Pro Brief release', () => {
-  it("yesterday's brief is held until 8:30 AM Eastern, then released", () => {
+  it("yesterday's brief is held until 9:30 AM Eastern, then released", () => {
     const held = ['2026-12-13', '2026-12-14'];
     expect(releasable(held, et('2026-12-14', '08:29'))).toEqual([]);
-    expect(releasable(held, et('2026-12-14', '08:30'))).toEqual(['2026-12-13']);
+    expect(releasable(held, et('2026-12-14', '09:30'))).toEqual(['2026-12-13']);
   });
   it("today's brief is never released on its own day", () => {
     expect(releasable(['2026-12-14'], et('2026-12-14', '23:59'))).toEqual([]);

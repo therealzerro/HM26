@@ -243,15 +243,25 @@ async function reelsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
     const d = got.d;
     if (!d) { host.replaceChildren(h('section', null, h('h2', null, R.title), h('p', { class: 'empty' }, R.off))); return; }
     const total = h('p', { class: 'totals', role: 'status' });
-    const tally = () => { total.textContent = R.count.replace('{posted}', String(d.reels.filter(r => r.posted_at).length)).replace('{n}', String(d.reels.length)); };
+    const tally = () => { total.textContent = d.reels.length ? R.count.replace('{posted}', String(d.reels.filter(r => r.posted_at).length)).replace('{n}', String(d.reels.length)) : R.none; total.className = d.reels.length ? 'totals' : 'empty'; };
     const pick = field(R.day, { type: 'date', value: d.day, ...(d.days.length ? { min: d.days[d.days.length - 1], max: d.days[0] > d.day ? d.days[0] : d.day } : {}) });
     pick.i.addEventListener('change', () => { if (/^\d{4}-\d{2}-\d{2}$/.test(pick.i.value)) void draw(pick.i.value); });
-    const group = (g: keyof typeof R.group) => { const mine = d.reels.filter(r => reelRoom(r.kind) === g); return mine.length > 0 && h('section', null, h('h2', null, R.group[g]), h('div', { class: 'reels' }, ...mine.map(r => reelCard(api, r, tally)))); };
-    tally();
-    const brief = d.briefs && h('section', null, h('h2', null, R.briefs), d.briefs.length ? h('div', { class: 'briefs' }, ...d.briefs.map(b => briefCard(api, b, d.day))) : h('p', { class: 'empty' }, R.briefNone));
-    const run = h('section', null); void reelRunCard(api, run, () => { if (host.contains(run)) void draw(null); });
-    host.replaceChildren(run, h('section', null, h('h2', null, R.title), h('p', { class: 'fine' }, R.help), phone() && h('p', { class: 'fine' }, R.saveHelp), h('form', { class: 'find' }, pick.el), d.reels.length ? total : h('p', { class: 'empty' }, R.none),
-      d.pdf && h('p', null, h('a', { class: 'out', href: api.reelFile(d.pdf), target: '_blank', rel: 'noopener noreferrer' }, R.pdf))), ...(brief ? [brief] : []), ...(['pro', 'free', 'public'] as const).map(group).filter((x): x is HTMLElement => !!x));
+    const groups = (['pro', 'free', 'public'] as const).map(g => { const grid = h('div', { class: 'reels' }), mine = () => d.reels.filter(r => reelRoom(r.kind) === g); return { g, grid, mine, box: h('section', null, h('h2', null, R.group[g]), grid) }; });
+    // Puts in only what is not on the page yet. A card already here is never touched, so a film that is playing or being saved goes on.
+    const fill = () => { for (const { grid, mine, box } of groups) { mine().forEach((r, i) => { if (![...grid.children].some(c => (c as HTMLElement).dataset.id === r.id)) { const c = reelCard(api, r, tally); c.dataset.id = r.id; grid.insertBefore(c, grid.children[i] ?? null); } }); box.hidden = !grid.children.length; } tally(); };
+    const pdf = h('div', null), briefs = h('section', null);
+    const extras = () => { pdf.replaceChildren(...(d.pdf ? [h('p', null, h('a', { class: 'out', href: api.reelFile(d.pdf), target: '_blank', rel: 'noopener noreferrer' }, R.pdf))] : []));
+      briefs.hidden = !d.briefs; if (d.briefs) briefs.replaceChildren(h('h2', null, R.briefs), d.briefs.length ? h('div', { class: 'briefs' }, ...d.briefs.map(b => briefCard(api, b, d.day))) : h('p', { class: 'empty' }, R.briefNone)); };
+    /** A run stores each reel as it finishes; this shows it. False = the page could not be read, so the next look tries again. */
+    const grew = async (): Promise<boolean> => {
+      const n = await api.reels(d.day).catch(() => null); if (!n) return false;
+      for (const r of n.reels) if (!d.reels.some(x => x.id === r.id)) d.reels.push(r);
+      const more = n.pdf !== d.pdf || (n.briefs?.length ?? 0) !== (d.briefs?.length ?? 0); d.pdf = n.pdf; if (more) { d.briefs = n.briefs; extras(); }
+      fill(); return true;
+    };
+    fill(); extras();
+    const run = h('section', null); void reelRunCard(api, run, grew);
+    host.replaceChildren(run, h('section', null, h('h2', null, R.title), h('p', { class: 'fine' }, R.help), phone() && h('p', { class: 'fine' }, R.saveHelp), h('form', { class: 'find' }, pick.el), total, pdf), briefs, ...groups.map(g => g.box));
   };
   await draw(null);
 }
@@ -259,20 +269,20 @@ async function reelsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
 const clock = () => new Date().toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', second: '2-digit' });
 /** One next look for each card, so a press of "Check again" never leaves two running. */
 const nextLook = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
-async function reelRunCard(api: ConsoleApi, box: HTMLElement, finished: () => void, was = '', asked = false): Promise<void> {
+async function reelRunCard(api: ConsoleApi, box: HTMLElement, grew: () => Promise<boolean>, was = -1, asked = false): Promise<void> {
   clearTimeout(nextLook.get(box));
   const R = C.reels, W = R.run, D = R.midday, got = await api.reelRun().catch(() => undefined);
   // The answer to "Check again" always shows, with its time, also when nothing changed or nobody answered.
   const answered = (line: string) => { if (!box.querySelector('.checked')) box.append(h('p', { class: 'fine checked', role: 'status' })); for (const e of box.querySelectorAll('.checked')) e.textContent = line.replace('{time}', clock()); for (const b of box.querySelectorAll<HTMLButtonElement>('.look')) { b.disabled = false; b.textContent = W.again; } };
-  const again = () => { if (box.isConnected) void reelRunCard(api, box, finished, was || 'seen'); };
-  const look = () => h('div', { class: 'act' }, (() => { const b = button(W.again, () => { b.disabled = true; b.textContent = W.checking; void reelRunCard(api, box, finished, was || 'seen', true); }, 'look'); return b; })(), h('span', { class: 'fine checked', role: 'status' }));
-  if (got === undefined) { if (!was) box.replaceChildren(h('h2', null, W.title), look()); answered(W.noAnswer); if (was === 'going') nextLook.set(box, setTimeout(again, 30_000)); return; }
+  const again = () => { if (box.isConnected) void reelRunCard(api, box, grew, was); };
+  const look = () => h('div', { class: 'act' }, (() => { const b = button(W.again, () => { b.disabled = true; b.textContent = W.checking; void reelRunCard(api, box, grew, was, true); }, 'look'); return b; })(), h('span', { class: 'fine checked', role: 'status' }));
+  if (got === undefined) { if (!box.childElementCount) box.replaceChildren(h('h2', null, W.title), look()); answered(W.noAnswer); if (was >= 0) nextLook.set(box, setTimeout(again, 30_000)); return; }
   if (!got) { box.remove(); return; }
   type Run = NonNullable<ReelRun['run']>; const isGoing = (r: Run | null) => r?.state === 'started' || r?.state === 'running';
   const m = got.midday, going = isGoing(got.run) || isGoing(m?.run ?? null);
-  const ended = [got.run, m?.run ?? null].find(r => r?.ended_at && was === 'going' && Date.parse(r.ended_at) > Date.now() - 10 * 60_000);
-  if (was === 'going' && !going && (!ended || ended.outcomes.length)) { finished(); return; }   // something may have been made: the whole tab is read again
-  was = going ? 'going' : 'seen';
+  // Reels stored so far by the run that is going (its count, or 0). More than at the last look, or the run just ended: the page takes in the new ones. `was` is -1 when no run was going.
+  let stored = [got.run, m?.run ?? null].find(isGoing)?.made?.length ?? 0; if (going ? stored !== Math.max(was, 0) : was >= 0) { if (!(await grew())) stored = Math.max(was, 0); }
+  was = going ? stored : -1;
   const et = (d: string) => todayStamp(d).split(',')[0], at = (line: string, d: string) => line.replace('{at}', todayStamp(d));
   const timeLeft = (e: { minutes: number; share: number; over: boolean }) => [h('p', { class: 'totals' }, (e.over ? W.late : W.left).replace('{n}', String(e.minutes)).replace('{at}', new Date(Date.now() + e.minutes * 60_000).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }).replace(' ', '\u00a0'))), h('progress', { max: '100', value: String(Math.round(e.share * 100)), 'aria-label': W.leftLabel })];
   // How a run stands, what it did not make, and its own words after a failure. No minutes are counted before the machine has begun.

@@ -59,7 +59,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     date: iso(kind.startsWith('verify') ? -1 : 0, now).slice(0, 10), seconds: 39.2, status: i < 2 ? 'posted' as const : 'ready' as const, posted_at: i < 2 ? iso(-0.1, now) : null, target: i < 2 ? 'sample' : null,
     caption: `Sample caption for ${kind}.\n\nSecond line.`, caption_pro: kind === 'verify' ? 'Sample Pro caption.' : null, video: kind === 'verify_public' ? null : `${kind}/sample.mp4` }));
   let run: ReelRun['run'] = null, midRun: ReelRun['run'] = null;
-  let flow: WorkflowRun | null = null, looks = 0;
+  let flow: WorkflowRun | null = null, looks = 0, runLooks = 0;
   const word = (k: string) => (typeof location === 'undefined' ? null : new URLSearchParams(location.search).get(k)), at = word('midday');
   if (at === 'made') reels.unshift({ ...reels[0], id: '00000000-0000-4000-8000-0000000000aa', kind: 'verify_midday', status: 'ready', posted_at: null, target: null, caption: 'Sample Page caption.', caption_pro: null, places: [{ room: 'public_page', text: 'Sample Page caption.' }, { room: 'free_group', text: 'Sample Free group caption.' }] });
   const messages: SupportMessage[] = [
@@ -203,7 +203,7 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
         tags: [t(0, code('afw', 0), 4, 3, 1), t(1, code('afw', 1), 3, 2, 1), t(1, 'yt', 2, 1, 0), t(2, 'ig', 1, 0, 0), t(2, code('rxy', 2), 1, 0, 0), t(1, code('vf', 1), 2, 1, 0), t(2, code('rx', 2), 5, 2, 1), t(2, code('af', 2), 1, 1, 0), t(3, code('awy', 3), 1, 0, 0), t(3, code('ap', 4), 0, 2, 0), t(4, 'record', 2, 1, 0), t(0, 'invite', 0, 1, 1), t(5, '', 3, 2, 1), t(9, '', 6, 4, 1), t(10, code('af', 10), 1, 1, 0)],
         paying: [{ day: day(0), n: 2, usd: 4.98, unknown: 0, sale: 2 }, { day: day(3), n: 1, usd: 4.99, unknown: 0 }, { day: day(8), n: 1, usd: 4.99, unknown: 0 }] };
     },
-    reels: async (d: string | null) => ({ day: d ?? iso(0, now).slice(0, 10), days: [0, 1, 2].map(n => iso(-n, now).slice(0, 10)), pdf: null, briefs: d && d !== iso(0, now).slice(0, 10) ? [] : (['pro', 'free'] as const).map(tier => ({ tier, made_at: iso(-0.1, now), url: BRIEF_PIC })), reels: d && d !== iso(0, now).slice(0, 10) ? [] : reels }),
+    reels: async (d: string | null) => ({ day: d ?? iso(0, now).slice(0, 10), days: [0, 1, 2].map(n => iso(-n, now).slice(0, 10)), pdf: null, briefs: d && d !== iso(0, now).slice(0, 10) ? [] : (['pro', 'free'] as const).map(tier => ({ tier, made_at: iso(-0.1, now), url: BRIEF_PIC })), reels: d && d !== iso(0, now).slice(0, 10) ? [] : [...reels] }),
     reelPosted: async (rid: string, on: boolean) => { const r = reels.find(x => x.id === rid); if (!r || (r.status === 'posted') === on) throw new Refused('That reel has changed since this page was read. Nothing was changed.', 422);
       Object.assign(r, { status: on ? 'posted' : 'ready', posted_at: on ? new Date().toISOString() : null, target: on ? 'sample' : null }); return { status: r.status, posted_at: r.posted_at, target: r.target }; },
     // REEL-MIDDAY-1 and DAILY-WORKFLOW-1: an address word picks the state for the pictures and the walk.
@@ -211,6 +211,9 @@ export function sampleApi(now: number = Date.now()): ConsoleApi & { writes: { ac
     reelRun: async () => { looks++; const r = midRun ? 'running' : at, w = word('run'); const morning = run || (at && at !== 'results') ? [] : ['verify', 'allday', 'midday', 'evening', 'record'];
       if (w === 'waiting' && !run) run = { state: 'started', pressed_at: new Date(Date.now() - 4 * 60e3).toISOString(), ended_at: null, stage: null, outcomes: [], said: null, lanes: morning, made: [] };
       if (w === 'waiting' && looks > 2 && run?.state === 'started') run = { ...run, state: 'failed', stage: 'key', ended_at: new Date().toISOString() };
+      // The third look at a running run finds one more reel stored; the fourth finds the run ended.
+      if (run?.state === 'running' && ++runLooks === 3) { run = { ...run, made: [...run.made!, { kind: 'midday_public', at: new Date().toISOString() }] }; reels.push({ ...reels[7], id: '00000000-0000-4000-8000-000000000099', status: 'ready', posted_at: null }); }
+      else if (run?.state === 'running' && runLooks === 4) run = { ...run, state: 'done', ended_at: new Date().toISOString(), outcomes: [{ kind: 'verify', status: 'built', why: '' }] };
       const live = run?.state === 'running' || run?.state === 'started';
       return { missing: w === 'waiting' ? ['verify', 'allday', 'midday', 'evening', 'record'] : morning, minutes: 58, run, going: midRun ? 'midday' as const : live ? 'day' as const : null, day_why: w === 'boards' || w === 'grades' ? w : null, gate: w !== 'gate',
         midday: { why: r === 'ready' || r === 'few' || r === 'running' ? null : (r || 'results') as MiddayWhy, runs: at === 'few' ? 0 : 4, minutes: at === 'few' ? null : 22, run: midRun } }; },

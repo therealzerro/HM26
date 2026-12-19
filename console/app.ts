@@ -7,6 +7,7 @@
 import { opensLine, reelRank, RUN_STEPS } from '../constants/reelOrder';
 import { MIDDAY_RUNS_NEEDED, middayLeft, runLeft, runMinutes } from './reelEta';
 import { visitSteps } from './visits';
+import { briefCaption, briefOpens } from '../lib/social/briefCaption';
 import { CROSS, contentView, money } from './content';
 import { AREAS, areaOf, type Area, type Section } from './areas';
 import MARK from './mark.webp';
@@ -258,7 +259,7 @@ async function reelsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
       list.hidden = !grid.children.length; tally();
     };
     const pdf = h('div', null), briefs = h('section', null);
-    const extras = () => { pdf.replaceChildren(...(d.pdf ? [h('p', null, h('a', { class: 'out', href: api.reelFile(d.pdf), target: '_blank', rel: 'noopener noreferrer' }, R.pdf))] : []));
+    const extras = () => { pdf.replaceChildren(...(d.pdf ? [pdfControl(api, d.pdf, d.day)] : []));
       briefs.hidden = !d.briefs; if (d.briefs) briefs.replaceChildren(h('h2', null, R.briefs), d.briefs.length ? h('div', { class: 'briefs' }, ...d.briefs.map(b => briefCard(api, b, d.day))) : h('p', { class: 'empty' }, R.briefNone)); };
     /** A run stores each reel as it finishes; this shows it. False = the page could not be read, so the next look tries again. */
     const grew = async (): Promise<boolean> => {
@@ -348,11 +349,22 @@ function saveControl(api: ConsoleApi, a: { src: string; download: string; name: 
   queueMicrotask(() => seen.observe(a.card()));
   return b2;
 }
+/** The day's captions. On a phone the file comes to this page and opens in the phone's own sheet, so the console is never left; a computer opens a new tab. */
+function pdfControl(api: ConsoleApi, path: string, day: string): HTMLElement {
+  const R = C.reels, src = api.reelFile(path);
+  if (!phone()) return h('p', null, h('a', { class: 'out', href: src, target: '_blank', rel: 'noopener noreferrer' }, R.pdf));
+  const said = h('p', { class: 'said', role: 'status' }), name = `hitmaster-captions-${day}.pdf`;
+  const box: HTMLElement = h('div', { class: 'pdf' }, saveControl(api, { src, download: api.reelFile(path, name), name, type: 'application/pdf', card: () => box, say: l => { said.textContent = l; } }), said);
+  return box;
+}
 function briefCard(api: ConsoleApi, b: Brief, day: string): HTMLElement {
   const R = C.reels, name = R.brief[b.tier], said = h('p', { class: 'said', role: 'status' }), pic: HTMLElement = h('img', { src: b.url, alt: name, loading: 'lazy' });
   pic.addEventListener('error', () => { pic.replaceWith(h('p', { class: 'nofilm fine' }, R.briefGone)); });
-  const card: HTMLElement = h('article', { class: 'brief', 'data-tier': b.tier }, pic, h('h3', null, name), h('p', { class: 'fine' }, R.briefAt.replace('{at}', whole(b.made_at))),
-    saveControl(api, { src: b.url, download: `${b.url}&download=hitmaster-${b.tier}-brief-${day}.png`, name: `hitmaster-${b.tier}-brief-${day}.png`, type: 'image/png', card: () => card, say: l => { said.textContent = l; } }), said);
+  // BRIEF-CAPTIONS-1: the same block as a reel card. It sends nothing: only the All-Day Free caption starts the teaser email.
+  const words = briefCaption(b.tier, day), copy = button(R.copy, () => { void navigator.clipboard.writeText(words).then(() => { copy.textContent = R.copied; setTimeout(() => { copy.textContent = R.copy; }, 2000); }, () => { said.textContent = R.copyFailed; }); });
+  const card: HTMLElement = h('article', { class: 'brief', 'data-tier': b.tier }, pic, h('h3', null, name, h('span', { class: 'opens' }, briefOpens(b.tier))), h('p', { class: 'fine' }, R.briefAt.replace('{at}', whole(b.made_at))),
+    saveControl(api, { src: b.url, download: `${b.url}&download=hitmaster-${b.tier}-brief-${day}.png`, name: `hitmaster-${b.tier}-brief-${day}.png`, type: 'image/png', card: () => card, say: l => { said.textContent = l; } }), copy, said,
+    h('details', null, h('summary', null, R.words), h('p', { class: 'msg-body' }, words)));
   return card;
 }
 /**
@@ -1118,10 +1130,17 @@ async function start(): Promise<void> {
   const out = async (everywhere = false) => { await live.signOut(ses, everywhere); ses = null; closed(); };
   /** Only a plain refusal ends the session on this device. A busy server or a dropped line keeps it: signing out would cost an email. */
   const ended = (e: unknown) => e instanceof Refused && (e.status === 401 || e.status === 403);
-  const later = () => gate(h('div', { class: 'gate' }, h('h1', null, C.gate.signIn), h('p', { role: 'alert' }, C.gate.later), button(C.gate.again, () => { void enter(); }, 'primary')));
+  /** Says first that he is still signed in, and goes back in by itself when the line or the page comes back. */
+  const later = () => {
+    const box = h('div', { class: 'gate' }, h('h1', null, C.gate.stillIn), h('p', { role: 'alert' }, C.gate.later), button(C.gate.again, () => { void enter(); }, 'primary')); gate(box);
+    const back = () => { if (document.hidden) return; window.removeEventListener('online', back); document.removeEventListener('visibilitychange', back); if (box.isConnected) void enter(); };
+    window.addEventListener('online', back); document.addEventListener('visibilitychange', back);
+  };
+  /** A phone that has just woken the page often drops the first request: asked three times before the page says so. A plain refusal is never asked again. */
+  const who = async (tries = 3): Promise<{ account: string }> => { try { return await api.whoami(); } catch (e) { if (tries <= 1 || (e instanceof Refused && e.status > 0 && e.status < 500)) throw e; await new Promise(r => setTimeout(r, 700)); return who(tries - 1); } };
   /** Straight in while the last code is under 24 hours old; else the code. */
   const enter = async (): Promise<void> => {
-    try { const w = await api.whoami(); shell(api, w.account, all => { void out(all); }, onClosed); } catch (e) {
+    try { const w = await who(); shell(api, w.account, all => { void out(all); }, onClosed); } catch (e) {
       if (e instanceof Refused && e.message === 'second_factor_too_old') return codeStep(C.gate.expired);
       if (e instanceof Refused && e.message === 'no_second_factor') return codeStep();
       if (ended(e)) return out();
@@ -1162,7 +1181,7 @@ async function start(): Promise<void> {
     gate(f);
   };
   // A refused call later: an old second factor asks for a new code; anything else closes the page and signs out.
-  const onClosed = () => { void api.whoami().then(() => undefined, e => (e instanceof Refused && e.message === 'second_factor_too_old' ? codeStep(C.gate.expired) : ended(e) ? out() : later())); };
+  const onClosed = () => { void who().then(() => undefined, e => (e instanceof Refused && e.message === 'second_factor_too_old' ? codeStep(C.gate.expired) : ended(e) ? out() : later())); };
   // 8c: the tap page, after codeStep exists (the tap leads straight into it).
   if (!ses && tapHash) {
     const said = h('p', { class: 'said', role: 'status' });

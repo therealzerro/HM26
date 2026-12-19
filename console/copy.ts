@@ -117,7 +117,7 @@ export const COPY = {
     closed: 'Closed.', closedHelp: 'This address is for the operator. You have been signed out.', signOut: 'Sign out', signOutAll: 'Sign me out everywhere',
     asOperator: 'Signed in as operator', codeIn: 'Next code in {t}', codeSoon: 'A new code will be asked for now', hm: '{h} h {m} min',
     // SESSION-1
-    later: 'The server did not answer. You are still signed in on this device.', again: 'Try again',
+    stillIn: 'Still signed in', later: 'The server did not answer. You are still signed in on this device.', again: 'Try again',
     expired: 'It is 24 hours since your last code. Enter a new one.',
     // ORDER 8c: the email's button lands here and waits for a tap (Ledger's words).
     tapTitle: 'Tap to sign in', tapButton: 'Sign me in', tapUsed: 'That link has expired or was already used. Ask for a new one.', tapRetry: 'Could not reach the server. Tap again.',
@@ -326,7 +326,7 @@ export const COPY = {
     },
     ready: 'Not posted', posted: 'Posted {at}', old: 'Replaced by a newer day', oldPosted: 'Posted {at}, replaced since', gone: 'The file is no longer stored.', noPlay: 'This video did not load.',
     briefs: 'Daily brief, framed', brief: { pro: 'Pro brief', free: 'Member brief' }, briefAt: 'Made {at}', briefNone: 'Not made on this day. The reel run makes both.', briefGone: 'This picture did not load. Open Reels again.',
-    save: { 'video/mp4': 'Save video', 'image/png': 'Save image' } as Record<string, string>, saving: 'Getting it...', saveReady: 'Tap to save', saved: '✓ Saved', savedLine: { 'video/mp4': 'Done. If you chose Save Video, it is in your camera roll.', 'image/png': 'Done. If you chose Save Image, it is in your camera roll.' } as Record<string, string>, saveShut: 'Not saved: the sheet was closed. Tap to try again.', saveNot: 'The file did not load. Check your connection and tap again.',
+    save: { 'video/mp4': 'Save video', 'image/png': 'Save image', 'application/pdf': "Open the day's captions (PDF)" } as Record<string, string>, saving: 'Getting it...', saveReady: 'Tap to save', saved: '✓ Saved', savedLine: { 'video/mp4': 'Done. If you chose Save Video, it is in your camera roll.', 'image/png': 'Done. If you chose Save Image, it is in your camera roll.', 'application/pdf': 'Done. You are still in the console.' } as Record<string, string>, saveShut: 'Not saved: the sheet was closed. Tap to try again.', saveNot: 'The file did not load. Check your connection and tap again.',
     saveHelp: 'To your camera roll: tap Save video or Save image here, then the same words in the sheet your phone opens.',
     teaserHelp: "Copying this caption also sends the board teaser (L1) to the email list ten minutes later, or when the board opens to Free, whichever is later, if it's switched on then. Each person gets it once.",
     teaser: { goes: 'Teaser email goes at {at}', now: 'Teaser email is going out now', sent: 'Teaser email sent at {at}', partly: 'Teaser email sent at {at}, but not to everyone', again: 'The teaser email did not go. One more try follows.', failed: 'The teaser email did not go. It is not tried again today.',

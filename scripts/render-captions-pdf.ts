@@ -28,6 +28,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { POSTING_SESSIONS, SCHEDULE_SKIP_ORDER, postingOrder, sessionsFor } from '../constants/postingSchedule';
 import { buildAnchorThread, buildSundayReceipts } from './anchor-thread';
+import { briefCaption } from '../lib/social/briefCaption';
 import { generateCaption, SURFACE_TIER, type CaptionData } from '../lib/social/captions';
 import { lintCaption } from '../lib/social/brandLint';
 import { PRO_PRICE_DISPLAY, PRICE_NOTICE, priceNoticeActive } from '../constants/proOffer';
@@ -233,7 +234,8 @@ function briefCaptionCards(dayISO: string, cfg: BriefCfg): string {
   ];
   const blocks = tiers.map(t => {
     // lib/social/briefWebApp.ts: the Pro and Free texts carry the one link; the public text points to its first comment.
-    const text = generateCaption('brief', t.surface, data, variant);
+    // BRIEF-CAPTIONS-1: the Pro and Member texts are the console card's own (lib/social/briefCaption.ts).
+    const text = t.surface === 'public' ? generateCaption('brief', t.surface, data, variant) : briefCaption(t.surface, dayISO);
     const lint = lintCaption(text, SURFACE_TIER[t.surface], { webApp: t.surface !== 'public' && FB_SITE_LINK_LIVE });
     const bad = lint.violations.filter(v => v.blocking);
     const note = bad.length ? `<div class="tag" style="color:#b91c1c">⛔ LINT BLOCK (tier ${SURFACE_TIER[t.surface]}): ${esc(bad.map(v => `${v.rule}:"${v.term}"`).join(' · '))} — do not post as-is</div>` : '';

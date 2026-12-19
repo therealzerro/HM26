@@ -243,26 +243,37 @@ async function reelsTab(api: ConsoleApi, host: HTMLElement, onClosed: () => void
     const d = got.d;
     if (!d) { host.replaceChildren(h('section', null, h('h2', null, R.title), h('p', { class: 'empty' }, R.off))); return; }
     const total = h('p', { class: 'totals', role: 'status' });
-    const tally = () => { total.textContent = R.count.replace('{posted}', String(d.reels.filter(r => r.posted_at).length)).replace('{n}', String(d.reels.length)); };
+    const tally = () => { total.textContent = d.reels.length ? R.count.replace('{posted}', String(d.reels.filter(r => r.posted_at).length)).replace('{n}', String(d.reels.length)) : R.none; total.className = d.reels.length ? 'totals' : 'empty'; };
     const pick = field(R.day, { type: 'date', value: d.day, ...(d.days.length ? { min: d.days[d.days.length - 1], max: d.days[0] > d.day ? d.days[0] : d.day } : {}) });
     pick.i.addEventListener('change', () => { if (/^\d{4}-\d{2}-\d{2}$/.test(pick.i.value)) void draw(pick.i.value); });
-    const group = (g: keyof typeof R.group) => { const mine = d.reels.filter(r => reelRoom(r.kind) === g); return mine.length > 0 && h('section', null, h('h2', null, R.group[g]), h('div', { class: 'reels' }, ...mine.map(r => reelCard(api, r, tally)))); };
-    tally();
-    const brief = d.briefs && h('section', null, h('h2', null, R.briefs), d.briefs.length ? h('div', { class: 'briefs' }, ...d.briefs.map(b => briefCard(api, b, d.day))) : h('p', { class: 'empty' }, R.briefNone));
-    const run = h('section', null); void reelRunCard(api, run, () => { if (host.contains(run)) void draw(null); });
-    host.replaceChildren(run, h('section', null, h('h2', null, R.title), h('p', { class: 'fine' }, R.help), phone() && h('p', { class: 'fine' }, R.saveHelp), h('form', { class: 'find' }, pick.el), d.reels.length ? total : h('p', { class: 'empty' }, R.none),
-      d.pdf && h('p', null, h('a', { class: 'out', href: api.reelFile(d.pdf), target: '_blank', rel: 'noopener noreferrer' }, R.pdf))), ...(brief ? [brief] : []), ...(['pro', 'free', 'public'] as const).map(group).filter((x): x is HTMLElement => !!x));
+    const groups = (['pro', 'free', 'public'] as const).map(g => { const grid = h('div', { class: 'reels' }), mine = () => d.reels.filter(r => reelRoom(r.kind) === g); return { g, grid, mine, box: h('section', null, h('h2', null, R.group[g]), grid) }; });
+    // Puts in only what is not on the page yet. A card already here is never touched, so a film that is playing or being saved goes on.
+    const fill = () => { for (const { grid, mine, box } of groups) { mine().forEach((r, i) => { if (![...grid.children].some(c => (c as HTMLElement).dataset.id === r.id)) { const c = reelCard(api, r, tally); c.dataset.id = r.id; grid.insertBefore(c, grid.children[i] ?? null); } }); box.hidden = !grid.children.length; } tally(); };
+    const pdf = h('div', null), briefs = h('section', null);
+    const extras = () => { pdf.replaceChildren(...(d.pdf ? [h('p', null, h('a', { class: 'out', href: api.reelFile(d.pdf), target: '_blank', rel: 'noopener noreferrer' }, R.pdf))] : []));
+      briefs.hidden = !d.briefs; if (d.briefs) briefs.replaceChildren(h('h2', null, R.briefs), d.briefs.length ? h('div', { class: 'briefs' }, ...d.briefs.map(b => briefCard(api, b, d.day))) : h('p', { class: 'empty' }, R.briefNone)); };
+    /** A run stores each reel as it finishes; this shows it. False = the page could not be read, so the next look tries again. */
+    const grew = async (): Promise<boolean> => {
+      const n = await api.reels(d.day).catch(() => null); if (!n) return false;
+      for (const r of n.reels) if (!d.reels.some(x => x.id === r.id)) d.reels.push(r);
+      const more = n.pdf !== d.pdf || (n.briefs?.length ?? 0) !== (d.briefs?.length ?? 0); d.pdf = n.pdf; if (more) { d.briefs = n.briefs; extras(); }
+      fill(); return true;
+    };
+    fill(); extras();
+    const run = h('section', null); void reelRunCard(api, run, grew);
+    host.replaceChildren(run, h('section', null, h('h2', null, R.title), h('p', { class: 'fine' }, R.help), phone() && h('p', { class: 'fine' }, R.saveHelp), h('form', { class: 'find' }, pick.el), total, pdf), briefs, ...groups.map(g => g.box));
   };
   await draw(null);
 }
 /** Part B: the one button, and how the newest run stands. Asked again every 30 seconds only while a run is going and this card is on the screen. */
-async function reelRunCard(api: ConsoleApi, box: HTMLElement, finished: () => void, was = ''): Promise<void> {
+async function reelRunCard(api: ConsoleApi, box: HTMLElement, grew: () => Promise<boolean>, was = -1): Promise<void> {
   const W = C.reels.run, got = await api.reelRun().catch(() => null);
   if (!got) { box.remove(); return; }
   const r = got.run, going = r?.state === 'started' || r?.state === 'running', today = !!r && todayStamp(r.pressed_at).split(',')[0] === todayStamp(new Date().toISOString()).split(',')[0];
   const made = r ? r.outcomes.filter(o => o.status === 'built').length : 0, not = r ? r.outcomes.filter(o => o.status !== 'built') : [];
-  if (was === 'going' && !going) { finished(); return; }
-  const said = h('p', { class: 'said', role: 'status' }), act = h('div', { class: 'act' }), again = () => { if (box.isConnected) void reelRunCard(api, box, finished, going ? 'going' : ''); };
+  // Reels this run has stored so far. More than at the last look, or the run just ended: the page takes in the new ones. `was` is -1 when no run was going.
+  let stored = r?.made?.length ?? 0; if (going ? stored !== Math.max(was, 0) : was >= 0) { if (!(await grew())) stored = Math.max(was, 0); }
+  const said = h('p', { class: 'said', role: 'status' }), act = h('div', { class: 'act' }), again = () => { if (box.isConnected) void reelRunCard(api, box, grew, going ? stored : -1); };
   const line = !r || (!going && !today) ? null : r.state === 'started' ? W.started.replace('{at}', todayStamp(r.pressed_at)) : r.state === 'running' ? W.running.replace('{at}', todayStamp(r.pressed_at))
     : r.state === 'done' ? W.done.replace('{at}', todayStamp(r.ended_at!)).replace('{n}', String(made)) : W.failed.replace('{at}', todayStamp(r.ended_at ?? r.pressed_at)).replace('{why}', W.why[r.stage ?? ''] ?? W.why.silent) + (made ? ' ' + W.made.replace('{n}', String(made)) : '');
   const what = got.missing.map(l => W.lane[l] ?? l).join(', ');

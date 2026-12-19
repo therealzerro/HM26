@@ -52,7 +52,7 @@ export const OWN_TEST_HOST_RE = /hitmasterzk[a-z0-9-]*\s*\.\s*pages\s*\.\s*dev/i
 const DOT = '(?:\\.|\\(dot\\)|\\[dot\\]|\\bdot\\b)';
 const ANY_HOST_RE = new RegExp(`((?:[a-z0-9-]+\\s*${DOT}\\s*)*)hitmasterzk\\s*${DOT}\\s*com`, 'gi');
 /** CONTENT-LEDGER-1: the one path a caption may carry after the host, a post's own short code (lib/social/postLink.ts). */
-const CODE = '(?:\\/[amevsr][fpwx][wiy]?\\d{4})?';
+const CODE = '(?:\\/[abemvsr][fpwx][wiy]?\\d{4})?';
 const SITE_HOME_RE = new RegExp(`(^|[\\s(])(?:https?:\\/\\/)?(?:www\\.)?hitmasterzk\\.com${CODE}\\/?(?![\\w.-]|\\/?[A-Za-z0-9?#])`, 'gim');
 const APP_HOME_RE = new RegExp(`(^|[\\s(])(?:https?:\\/\\/)?app\\.hitmasterzk\\.com${CODE}\\/?(?![\\w.-]|\\/?[A-Za-z0-9?#])`, 'gim');
 export interface ValveHit { term: string; rule: 'no-search-site-link' | 'no-member-app-link' | 'join-link-not-live' }

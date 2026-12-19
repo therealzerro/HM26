@@ -25,7 +25,7 @@ import { TRIPLE_COPY } from '@/constants/tripleCopy';
 import { triplePast } from '@/lib/memberTriple';
 import { getSession } from '@/lib/memberAuth';
 import { addDays, fmtDay, fmtShort, freeReleased, getAccess, getBoards, getMatches, getRecordCounts, getResults, type BoardRow, type BoardTime, type MatchRow, type RecordCounts, type ResultRow, type Scope } from '@/lib/memberData';
-import { drawOf, gradedOn, sawDays, sawLine, sawTiles, stripOrder, type SawTile } from '@/lib/memberMatch';
+import { drawOf, gradedOn, isCoveredMatch, sawDays, sawLine, sawTiles, stripOrder, type SawTile } from '@/lib/memberMatch';
 
 const MONO = theme.typography.fontFamily.monoBold;
 const ORDER: readonly Scope[] = ['midday', 'evening', 'allday'];
@@ -47,7 +47,7 @@ function Tile({ t, graded, triple }: { t: SawTile; graded: boolean; triple: bool
     <View {...tagged(hit?.match_type)} accessible accessibilityLabel={`${t.digits ? t.digits.split('').join(' ') : C.saw.covered}. ${hit ? `${look.stamp}, ${look.under}` : word}${triple ? `. ${TRIPLE_COPY.number}` : ''}`}
       style={{ flexBasis: '31%', flexGrow: 1, height: 58, borderRadius: 10, borderWidth: triple ? 3 : 1.5, alignItems: 'center', justifyContent: 'center', gap: 2, borderColor: triple ? ember : hit ? look.fill : 'rgba(167,139,250,0.45)', backgroundColor: hit ? look.fill : 'rgba(13,7,22,0.82)' }}>
       {t.digits ? <Text style={{ fontSize: 22, lineHeight: 26, letterSpacing: 2, fontFamily: MONO, fontWeight: '900', color: hit ? look.ink : miss ? '#B9B0D0' : '#FFFFFF' }}>{t.digits}</Text>
-        : <View style={{ flexDirection: 'row', gap: 4, height: 26, alignItems: 'center' }}>{[0, 1, 2].map(i => <View key={i} style={{ width: 13, height: 20, borderRadius: 4, backgroundColor: 'rgba(167,139,250,0.35)' }} />)}</View>}
+        : <View style={{ flexDirection: 'row', gap: 4, height: 26, alignItems: 'center' }}>{[0, 1, 2].map(i => <View key={i} style={{ width: 13, height: 20, borderRadius: 4, backgroundColor: hit ? look.ink : 'rgba(167,139,250,0.35)', opacity: hit ? 0.4 : 1 }} />)}</View>}
       {/* WEBAPP-UI-2 (operator's rule): a miss shows its number only, dim. The word stays for a screen reader. */}
       {!miss ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
         {hit ? <MatchMark type={hit.match_type} size={10} color={look.ink} /> : null}
@@ -64,7 +64,7 @@ export function SawBoard({ scope, date, rows, now, tripled }: { scope: Scope; da
   const { open, tiles } = sawTiles(scope, date, rows.boards, rows.matches);
   const graded = gradedOn(scope, date, rows.results);
   const mine = stripOrder(rows.matches.filter(m => m.scope === scope && m.slate_date === date));
-  const numbers = [...new Set(mine.map(m => `${m.match_type}|${m.posted_order}`))];
+  const numbers = [...new Set(mine.filter(m => !isCoveredMatch(m)).map(m => `${m.match_type}|${m.posted_order}`))];
   // Open to everyone by now and nothing came back: none was posted. A covered board is drawn covered.
   const missing = !open && !mine.length && freeReleased(scope, date, now);
   return (
@@ -143,7 +143,7 @@ export function SawWeek({ days, today, rows, now }: { days: readonly string[]; t
               <View key={scope} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Text style={{ width: 54, fontSize: 11, color: colors.textSecondary }}>{C.boardName[scope]}</Text>
                 {open && !graded ? <Text style={{ flex: 1, fontSize: 12, lineHeight: 34, color: colors.textTertiary }}>{C.saw.notGraded}</Text>
-                  : !open && !tiles.some(t => t.digits) && freeReleased(scope, date, now) ? <Text style={{ flex: 1, fontSize: 12, lineHeight: 34, color: colors.textTertiary }}>{C.saw.none}</Text>
+                  : !open && !tiles.some(t => t.match) && freeReleased(scope, date, now) ? <Text style={{ flex: 1, fontSize: 12, lineHeight: 34, color: colors.textTertiary }}>{C.saw.none}</Text>
                     : tiles.map((t, i) => <Mini key={i} t={t} triple={!!t.digits && !!tripled.get(date)?.has(t.digits)} />)}
               </View>
             );

@@ -8,11 +8,13 @@ export type Room = 'free_group' | 'pro_group' | 'public_page' | 'instagram' | 'y
 export const KIND_CODES: Record<string, [kind: string, room: Room]> = {
   af: ['allday_free', 'free_group'], ap: ['allday_pro', 'pro_group'], aw: ['allday_public', 'public_page'], mf: ['midday_free', 'free_group'], mp: ['midday_pro', 'pro_group'],
   ef: ['evening_free', 'free_group'], ep: ['evening_pro', 'pro_group'], vf: ['verify', 'free_group'], vp: ['verify_pro', 'pro_group'], vw: ['verify_public', 'public_page'],
-  sf: ['verify_midday', 'free_group'], rx: ['record_public', 'free_group'],
+  sf: ['verify_midday', 'free_group'], rx: ['record_public', 'free_group'], bp: ['brief_pro', 'pro_group'], bf: ['brief_free', 'free_group'],
 };
 /** ROUTES-1: the reels he posts somewhere else than the room their two letters mean, or to more than one place. */
 export const PLACES: Record<string, readonly Room[]> = { allday_free: ['public_page'], verify_midday: ['public_page', 'free_group'], record_public: ['free_group', 'youtube', 'instagram'] };
 export const placesOf = (kind: string): readonly Room[] => PLACES[kind] ?? Object.values(KIND_CODES).filter(k => k[0] === kind).map(k => k[1]);
+/** Pictures, not reels. */
+export const BRIEFS: readonly string[] = ['brief_pro', 'brief_free'];
 /** The two fixed links in our channel profiles. */
 export const PROFILES = { yt: 'youtube_profile', ig: 'instagram_profile' } as const;
 const AWAY: Record<string, Room> = { w: 'public_page', i: 'instagram', y: 'youtube' };
@@ -44,9 +46,11 @@ export function contentView(d: ContentData, days = 7): ContentView {
     d.paying.filter(p => on(p.day)).forEach(p => { w.n += p.n; w.usd += p.usd; w.unknown += p.unknown; w.sale += p.sale ?? 0; }); return w;
   };
   const posts: Post[] = d.posts.filter(p => p.day >= from).flatMap(p => placesOf(p.kind).map(at => ({ kind: p.kind, room: at, day: p.day, posted_at: p.posted_at, ...zero() })));   // one row a place
+  // BRIEF-2: the two framed briefs are pictures, not reels, so no reel row holds them. The reel run makes both: each day with a reel gets their two rows. Never in "Reels made".
+  for (const day of new Set(posts.map(p => p.day))) for (const kind of BRIEFS) posts.push({ kind, room: placesOf(kind)[0], day, posted_at: null, ...zero() });
   const rooms = new Map<From, Sums & { room: From; posts: number }>();
   const room = (r: From) => { let x = rooms.get(r); if (!x) rooms.set(r, x = { room: r, posts: 0, ...zero() }); return x; };
-  posts.forEach(p => { room(p.room).posts++; });
+  posts.forEach(p => { if (!BRIEFS.includes(p.kind)) room(p.room).posts++; });
   for (const t of d.tags) {
     if (t.day < from) continue;
     const at = readTag(t.tag, t.day); add(room(at.room), t);

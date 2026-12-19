@@ -21,7 +21,7 @@ export const TRIPLE_COPY = {
     midday: `The whole Midday board now. Free gets it at ${FREE_TIME.midday} Eastern.`,
     evening: `The whole Evening board now. Free gets it at ${FREE_TIME.evening} tomorrow.`,
     plain: 'A number on all three boards is no likelier to be drawn than any other.',
-    also: 'Also in Pro: Pattern Explorer, the Budget Planner and the full record back to April 9, 2026.',
+    also: 'Also in Pro: Pattern Explorer, the Budget Planner and the full history.',
   },
   yesterday: { head: "YESTERDAY'S TRIPLE", headMany: "YESTERDAY'S TRIPLES", line: 'Pro had it before the draws yesterday. Free sees it today.', lineMany: 'Pro had them before the draws yesterday. Free sees them today.', button: 'See Pro' },
   number: 'On all three boards this day',

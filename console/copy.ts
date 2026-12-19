@@ -307,7 +307,7 @@ export const COPY = {
     help: 'Nothing here posts anything. Copy the caption, post in Facebook, then mark it.', count: '{posted} of {n} marked posted.', pdf: "The day's captions (PDF)",
     list: 'Reels, in the order they are posted', proRoom: 'Pro',
     // REEL-LABELS-1 (the operator, 12/19 4:30 AM): the card's title tells Free from Pro. Each public cut has a title of its own.
-    kind: { allday_free: 'All-Day Free', allday_pro: 'All-Day Pro', midday_free: 'Midday Free', midday_pro: 'Midday Pro', verify: 'Verified', record_public: 'Track Record', evening_free: 'Evening Free', evening_pro: 'Evening Pro', allday_public: 'All-Day Public', verify_public: 'Verified Public', verify_midday: 'Midday verify' } as Record<string, string>,
+    kind: { allday_free: 'All-Day Free', allday_pro: 'All-Day Pro', midday_free: 'Midday Free', midday_pro: 'Midday Pro', verify: 'Verified', record_public: 'Track Record', evening_free: 'Evening Free', evening_pro: 'Evening Pro', allday_public: 'All-Day Public', verify_public: 'Verified Public', verify_midday: 'Midday verify', brief_pro: 'Pro brief', brief_free: 'Member brief' } as Record<string, string>,
     run: {
       title: "Assemble today's reels", go: "Assemble today's reels", ask: "Assemble today's reels? This takes about {n} minutes.", only: 'This makes only what is missing: {what}.', yes: 'Yes, assemble them',
       lane: { verify: 'Verified', allday: 'All-Day', midday: 'Midday', evening: 'Evening', record: 'Track Record' } as Record<string, string>, all: "Today's reels are made.",

@@ -83,7 +83,7 @@ describe('SEO-2 A: the questions, with markup', () => {
   it('straight and box, where the record starts, and the searcher\'s own question with the standing answer', () => {
     const t = visibleText(html('/georgia/'));
     expect(t).toContain('How do straight and box work in Cash 3? Straight: your three digits in the exact order drawn. Box: the same three digits in any order.');
-    expect(t).toContain('Where does the HitMaster record start? On April 9, 2026.');
+    expect(t).toContain('How far back does the HitMaster record go? The record holds the full history');
     expect(t).toContain('Is there a Cash 3 prediction for today? No. Every combination is equally likely on every draw, and nobody can tell which one will come up.');
   });
   it('"prediction" is nowhere on a state page but that question and the ruled definition', () => {

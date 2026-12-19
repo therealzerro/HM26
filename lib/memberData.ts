@@ -6,6 +6,7 @@
  *
  * The helpers below the fetchers are pure and only describe what came back.
  */
+import { coverMatches } from '@/lib/coveredMatch';
 import { CLOSED_ADDRESS, clearSession, defaultDeps, markEnded, type Deps, type MemberSession } from './memberAuth';
 import { localSource } from './memberSource';
 import { SCOPES, addDays, easternClock, freeReleased } from './memberClock';
@@ -76,7 +77,8 @@ export const setOperatorPreview = (s: MemberSession, pro: boolean, d: Deps = def
 export const getBoards = (s: MemberSession, from: string, to: string, d: Deps = defaultDeps()) => rpc<BoardRow[]>(s, 'member_boards', { p_from: from, p_to: to }, d);
 export interface ResultRow { date_et: string; jurisdiction: string; game: string | null; session: 'midday' | 'evening'; result_digits: string; comboset_sorted: string }
 export const getResults = (s: MemberSession, from: string, to: string, stream: string | null = null, d: Deps = defaultDeps()) => rpc<ResultRow[]>(s, 'member_results', { p_from: from, p_to: to, p_stream: stream }, d);
-export const getMatches = (s: MemberSession, from: string, to: string, d: Deps = defaultDeps()) => rpc<MatchRow[]>(s, 'member_matches', { p_from: from, p_to: to }, d);
+/** Every screen's matches. A board still covered for this member gives the type of each match and nothing else (lib/coveredMatch.ts). */
+export const getMatches = (s: MemberSession, from: string, to: string, d: Deps = defaultDeps()) => rpc<MatchRow[]>(s, 'member_matches', { p_from: from, p_to: to }, d).then(coverMatches);
 
 /**
  * Boards stored after 8:30 AM Eastern on their own date, with the time they were and the rule's answer (ONTIME-1). They count like any other board

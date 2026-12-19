@@ -1448,7 +1448,7 @@ function stateQA(s: Stream): [string, string, boolean?][] {
     ...(timeAnswer(s.code) ? [[`What time is the ${s.name} ${s.game} drawing?`, esc(timeAnswer(s.code))] as [string, string]] : []),
     [`How do straight and box work in ${s.game}?`, 'Straight: your three digits in the exact order drawn. Box: the same three digits in any order.'],
     [`What does HitMaster post for ${s.name}?`, `${esc(VERBATIM.definition)} The six numbers are the same for every state.`],
-    ['Where does the HitMaster record start?', `On ${SITE.historyStartLabel}. Every board since then is on <a href="/record/">the record</a>, every match and every miss.`],
+    ['How far back does the HitMaster record go?', '<a href="/record/">The record</a> holds the full history: every board, every match and every miss.'],
     [predictionQuestion(s.game), esc(SEARCH_PAGES.today.answer)],
   ];
   return qs;

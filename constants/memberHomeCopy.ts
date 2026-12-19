@@ -255,8 +255,8 @@ export const HOME_COPY = {
   recordTitle: 'Our record',
   recordSub: 'Every match on our boards, graded against the draws.',
   recordNone: 'No match in the period shown.',
-  windowFree: 'Free shows the last 45 days. Pro has the full record back to April 9, 2026.',
-  windowPro: 'The full record back to April 9, 2026.',
+  windowFree: 'Free shows the last 45 days. Pro has the full history.',
+  windowPro: 'The full history of the record.',
   // RESULTS
   resultsTitle: 'Results',
   resultsNone: 'No result on record for this day yet.',

@@ -81,7 +81,8 @@ describe('the profile links', () => {
 it('the card: a row for each place, shares counted with their post and said so', () => {
   const t = (tag: string, signups: number) => ({ day: DAY, tag, signups, accounts: 0, weeks: 0 });
   const v = contentView({ from: '2026-12-06', to: DAY, roster_at: null, posts: [{ kind: 'record_public', day: DAY, posted_at: null, target: null }], tags: [t('rx1219', 4), t('rxy1219', 2), t('yt', 3)], paying: [{ day: DAY, n: 3, usd: 1, unknown: 0, sale: 2 }] });
-  expect(v.now).toMatchObject({ posts: 1, signups: 9, sale: 2 }); expect(v.posts.map(p => [p.room, p.signups])).toEqual([['free_group', 4], ['youtube', 2], ['instagram', 0]]);
+  expect(v.now).toMatchObject({ posts: 1, signups: 9, sale: 2 }); expect(v.posts.filter(p => p.kind.startsWith('brief_')).map(p => [p.kind, p.room, p.day].join()).sort()).toEqual([`brief_free,free_group,${DAY}`, `brief_pro,pro_group,${DAY}`]);   // BRIEF-2: the day's two briefs have rows, and are not "Reels made"
+  expect(v.posts.filter(p => !p.kind.startsWith('brief_')).map(p => [p.room, p.signups])).toEqual([['free_group', 4], ['youtube', 2], ['instagram', 0]]);
   expect(v.rooms.map(r => [r.room, r.posts, r.signups])).toEqual([['free_group', 1, 4], ['youtube', 1, 2], ['youtube_profile', 0, 3], ['instagram', 1, 0]]);
   expect(C.content.room).toMatchObject({ public_page: 'Page + group shares', free_group: 'Free group + group shares', youtube_profile: 'YouTube profile', instagram_profile: 'Instagram profile' }); expect(C.content.labels.join(' ')).toContain('the two cannot be split');
 });

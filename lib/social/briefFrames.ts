@@ -36,6 +36,9 @@ export interface BriefFrame {
   /** 'strip' only: the measured figure box (source px) and the background
    *  colour the canvas is painted so the feathered edges vanish. */
   strip?: { figure: { x: number; y: number; w: number; h: number }; bg: string };
+  /** The framed daily briefs only (BRIEF-2 fix 3): how far below screenRect the visible screen goes on, and the figure's span there (source px).
+   *  Nothing is drawn inside the span; the foot line stands on its two sides. */
+  below?: { h: number; x0: number; x1: number };
   status: BriefFrameStatus;
   gate: string;                       // the measured verdict, verbatim
 }
@@ -73,6 +76,7 @@ export const BRIEF_FRAMES: BriefFrame[] = [
     // bottom edge is raised to y542, above the crown (y546), so no text is ever
     // drawn over the helmet — the glow line below it stays visible.
     screenRect: { x: 75, y: 114, w: 779, h: 428 },
+    below: { h: 21, x0: 440, x1: 552 },
     status: 'active',
     gate: 'FAIL 2026-10-10 (helmet crown intrudes 21 px, x458–534 y546–560) — ACTIVE by operator override, rect bottom raised above the crown',
   },
@@ -153,6 +157,10 @@ export function outputRect(f: BriefFrame): { x: number; y: number; w: number; h:
     h: Math.round(f.screenRect.h * SCALE),
   };
 }
+
+/** The same for the figure's span under the screen, in output pixels. */
+export const outputBelow = (f: BriefFrame): { h: number; x0: number; x1: number } | null =>
+  f.below ? { h: Math.round(f.below.h * SCALE), x0: Math.round((f.below.x0 - CROP_X) * SCALE), x1: Math.round((f.below.x1 - CROP_X) * SCALE) } : null;
 
 /** Static requires — Metro needs literal paths. Keep in step with BRIEF_FRAMES. */
 export const BRIEF_FRAME_IMAGES: Record<string, number> = {

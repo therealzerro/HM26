@@ -9,6 +9,7 @@
 import { STREAMS, drawName, type Stream } from '@/site/streams';
 import { FREE_NEXT_DAY, FREE_TIME, PRO_BY_MINUTES } from '@/constants/openTimes';
 import type { ColorTokens } from '@/lib/theme';
+import { isCoveredMatch } from '@/lib/coveredMatch';
 import { SCOPES, addDays, easternClock, freeReleased } from '@/lib/memberClock';   // not memberData: the reel tools load this file under Node
 import type { BoardRow, BoardTime, BoardToday, MatchRow, ResultRow, Scope } from '@/lib/memberData';
 
@@ -34,17 +35,17 @@ export const stripOrder = (rows: readonly MatchRow[]): MatchRow[] => [...rows].s
 /** The one that colours a number when more than one board holds it: exact order wins. */
 export const bestOf = (rows: readonly MatchRow[]): MatchRow | undefined => stripOrder(rows)[0];
 
-/** "Florida Midday" */
+/** "Florida Midday"; nothing for a match whose board is still covered. */
 export const drawOf = (m: Pick<MatchRow, 'jurisdiction' | 'session'>): string => {
+  if (!m.jurisdiction) return '';
   const s: Stream | undefined = STREAMS.find(x => x.code === m.jurisdiction);
   const part = m.session === 'midday' ? 'Midday' : 'Evening';
   const name = s ? drawName(s, m.session) : part;
   return `${stateOf(m.jurisdiction)} ${name === 'Daily draw' ? 'daily draw' : name}`;
 };
 
-/** A match from a board that is still covered for this member: the server sends the number without its place on the board. */
-export const isCoveredMatch = (m: Pick<MatchRow, 'rank'>): boolean => m.rank == null;
-/** The matched numbers of one board that is still covered, each once, exact order first. No place is known, so none is shown. */
+export { isCoveredMatch };
+/** The matches of one board that is still covered, one per number, exact order first: type only (lib/coveredMatch.ts). */
 export function coveredFinds(rows: readonly MatchRow[], scope: Scope, date: string): MatchRow[] {
   const seen = new Set<string>();
   return stripOrder(rows.filter(m => m.scope === scope && m.slate_date === date && isCoveredMatch(m))).filter(m => !seen.has(m.posted_order) && !!seen.add(m.posted_order));
@@ -96,16 +97,17 @@ export function sawLine(scope: Scope, date: string, nowMs: number): string {
 
 const BOARD: Record<Scope, string> = { allday: 'All-Day', midday: 'Midday', evening: 'Evening' };
 
+/** `digits` null = covered: there is nothing to draw, only the kind of its match when it has one. */
 export interface SawTile { digits: string | null; match?: MatchRow }
 /**
- * Six tiles, in posted order, each with its best match. A board still covered for this member gives its matched numbers and
- * blank tiles for the rest.
+ * Six tiles, in posted order, each with its best match. A board still covered for this member gives six blank tiles,
+ * the matched ones with the type of their match.
  */
 export function sawTiles(scope: Scope, date: string, boards: readonly BoardRow[], matches: readonly MatchRow[]): { open: boolean; tiles: SawTile[] } {
   const picks = boards.filter(b => b.scope === scope && b.slate_date === date).sort((a, b) => a.rank - b.rank);
   if (picks.length === 6) return { open: true, tiles: picks.map(p => ({ digits: p.posted_order, match: bestOf(matches.filter(m => m.scope === scope && m.slate_date === date && m.rank === p.rank)) })) };
   const finds = coveredFinds(matches, scope, date).slice(0, 6);
-  return { open: false, tiles: Array.from({ length: 6 }, (_, i) => (finds[i] ? { digits: finds[i].posted_order, match: finds[i] } : { digits: null })) };
+  return { open: false, tiles: Array.from({ length: 6 }, (_, i) => ({ digits: null, ...(finds[i] ? { match: finds[i] } : {}) })) };
 }
 /**
  * Has this board been graded? The site's own rule (site_public views): every part of the day it covers has results on the ledger.

@@ -22,19 +22,21 @@ describe('the short links', () => {
     const seen = new Set<string>();
     for (const k of POST_KINDS) for (const r of [undefined, 'public_page', 'instagram', 'youtube'] as (Room | undefined)[]) {
       if (r === k.home) continue;
+      if (k.only && r) { expect(postCode(k.kind, DAY, r)).toBeNull(); continue; }   // BRIEF-2: the two briefs are posted in their own room only
       const c = postCode(k.kind, DAY, r)!; expect(c).toMatch(CODE_RE); expect(c.length).toBeLessThanOrEqual(24); expect(seen.has(c)).toBe(false); seen.add(c);
       expect(readCode(c)).toEqual({ kind: k.kind, room: r ?? k.home, mmdd: '12-19' });
     }
     expect(postLink('hitmasterzk.com', 'allday_free', DAY)).toBe('hitmasterzk.com/af1219'); expect(postLink('hitmasterzk.com', 'something_new', DAY)).toBe('hitmasterzk.com');
   });
   it('each address opens the home page with the four tags and the source, under the host\'s limit of 2,000', () => {
-    const site = redirectLines({ today: DAY, back: 60, ahead: 14, pro: false, to: '/' }), app = redirectLines({ today: DAY, back: 60, ahead: 304, pro: true, to: '/' });
+    const site = redirectLines({ today: DAY, back: 56, ahead: 14, pro: false, to: '/' }), app = redirectLines({ today: DAY, back: 60, ahead: 304, pro: true, to: '/' });
     expect(site).toContain('/af1219 /?src=af1219&utm_source=facebook&utm_medium=free_group&utm_campaign=allday_free&utm_content=2026-12-19 302');
     expect(site).toContain('/rx1219 /?src=rx1219&utm_source=facebook&utm_medium=free_group&utm_campaign=record_public&utm_content=2026-12-19 302');
     expect(site).toContain('/awy1219 /?src=awy1219&utm_source=youtube&utm_medium=youtube&utm_campaign=allday_public&utm_content=2026-12-19 302');
     expect(app).toContain('/ap1219 /?src=ap1219&utm_source=facebook&utm_medium=pro_group&utm_campaign=allday_pro&utm_content=2026-12-19 302');
     for (const l of [site, app]) { expect(l.length).toBeLessThan(2000); expect(new Set(l.map(x => x.split(' ')[0])).size).toBe(l.length); }
-    expect(site.join('')).not.toMatch(/_pro&/);
+    expect(site.join('').match(/utm_campaign=\w+_pro&/g)!.every(x => x === 'utm_campaign=brief_pro&')).toBe(true);   // BRIEF-2: the one Pro code the site answers
+    for (const l of [site, app]) expect(l).toContain('/bp1219 /?src=bp1219&utm_source=facebook&utm_medium=pro_group&utm_campaign=brief_pro&utm_content=2026-12-19 302');
   });
   it('a caption may carry the code and no other path', () => {
     const left = (t: string) => valveHits(t, false, true).length;

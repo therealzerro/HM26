@@ -40,6 +40,8 @@ import { Pill, SectionTitle, Card, useSt, timeAgo } from './AdminShared';
 import { REEL_RUN_BUTTON_ON, fetchReelRunStatus, startReelRun, isReelRunActive, supportsMinimumDay, REEL_RUN_KINDS, type ReelRun, type ReelRunKind } from '@/lib/reelRun';
 import { MINIMUM_DAY_DESTINATION, MINIMUM_DAY_KEY, MINIMUM_DAY_LABEL, parseMinimumSummary, type MinimumDaySummary } from '@/lib/minimumDay';
 import { buildSocialBrief, type SocialBriefData } from '@/lib/social/socialBrief';
+import { fetchFrameBrief } from '@/lib/social/frameBriefData';
+import { frameModel, lintFrame, type FrameModel } from '@/lib/social/frameBrief';
 import { SocialBriefCard, type BriefFit } from '@/components/social/SocialBriefCard';
 import { buildBriefModel } from '@/lib/social/briefCopy';
 import { BriefFrameCard } from '@/components/social/BriefFrameCard';
@@ -874,7 +876,7 @@ export function SocialBriefExport() {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [briefData, setBriefData] = useState<SocialBriefData | null>(null);
-  const [render, setRender] = useState<{ variant: 'public' | 'group'; groupTier?: 'free' | 'pro'; frame?: ReturnType<typeof frameForDate> } | null>(null);
+  const [render, setRender] = useState<{ variant: 'public' | 'group'; groupTier?: 'free' | 'pro'; frame?: ReturnType<typeof frameForDate>; glass?: FrameModel } | null>(null);
   const [img, setImg] = useState<{ label: string; filename: string; dataUrl: string } | null>(null);
   const briefRef = useRef<View | null>(null);
   const fitRef = useRef<BriefFit | null>(null);
@@ -887,23 +889,32 @@ export function SocialBriefExport() {
     try {
       // Data is variant-independent, so one build serves all three tiers; the
       // ↻ button rebuilds when draws have landed since.
-      const data = fresh ?? briefData ?? await buildSocialBrief();
-      setBriefData(data);
       // MKT-82 1.5: the brief does not render if it fails the lint — refused
       // here, before anything is captured, with the violation on the line.
-      const lint = lintBrief(buildBriefModel(data, t.variant, t.groupTier));
-      if (!lint.ok) throw new Error(`refused — ${formatBriefLint(lint)}`);
       const today = getTodayET();
       const forced = Platform.OS === 'web' ? new URLSearchParams(globalThis.location?.search ?? '').get('hmframe') : null;   // headless rig only
       const frame = t.framed === 'no' ? null : (forced ? frameByKey(forced) : frameForDate(today));
       if (forced && !frame) throw new Error(`refused — ?hmframe=${forced} is not an ACTIVE frame`);
       const useFrame = t.framed === 'yes' ? !!frame : t.framed === 'auto' ? (!!frame && today >= BRIEF_FRAME_FROM) : false;
       if (t.framed === 'yes' && !frame) throw new Error('refused — no ACTIVE anchor frame in BRIEF_FRAMES (all parked)');
+      // BRIEF-2: the framed Pro and Member briefs have their own reads, one per tier, taken fresh for each tap and kept only in what is drawn:
+      // the Member brief's read brings no Pro digit (lib/social/frameBriefData.ts). The public and classic cards keep the shared data.
+      let glass: FrameModel | undefined, lint;
+      if (useFrame && t.groupTier) {
+        setBriefData(null);
+        glass = frameModel(await fetchFrameBrief(path => fetchFromSupabase<any[]>({ path, method: 'GET' }), t.groupTier, today, Date.now()));
+        lint = lintFrame(glass);
+      } else {
+        const data = fresh ?? briefData ?? await buildSocialBrief();
+        setBriefData(data);
+        lint = lintBrief(buildBriefModel(data, t.variant, t.groupTier));
+      }
+      if (!lint.ok) throw new Error(`refused — ${formatBriefLint(lint)}`);
       fitRef.current = null;
       // BUG-183c: fonts LOADED before the card mounts — its first layout (the
       // fit of record) must be in Inter / JetBrains Mono, not a fallback.
       await waitFonts();
-      setRender({ variant: t.variant, groupTier: t.groupTier, frame: useFrame ? frame : null });
+      setRender({ variant: t.variant, groupTier: t.groupTier, frame: useFrame ? frame : null, glass });
       setMsg(`Rendering card… (${formatBriefLint(lint)})`);
       await raf(); await waitFonts(); await raf();
       // 10/11: the FRAMED card reports its fit only once the anchor frame
@@ -1017,11 +1028,11 @@ export function SocialBriefExport() {
         </View>
       )}
       {/* hidden capture stage — mirrors PublishView's brief stage */}
-      {render && briefData && (
+      {render && (render.glass || briefData) && (
         <View style={{ position: 'absolute', top: 0, left: 0, transform: [{ translateX: 5000 }] as any, pointerEvents: 'none' }} collapsable={false}>
           {render.frame
-            ? <BriefFrameCard ref={briefRef} data={briefData} frame={render.frame} variant={render.variant} groupTier={render.groupTier} dateISO={getTodayET()} onFit={f => { fitRef.current = f; }} />
-            : <SocialBriefCard ref={briefRef} data={briefData} variant={render.variant} groupTier={render.groupTier} onFit={f => { fitRef.current = f; }} />}
+            ? <BriefFrameCard ref={briefRef} data={render.glass ? null : briefData} glass={render.glass} frame={render.frame} dateISO={getTodayET()} onFit={f => { fitRef.current = f; }} />
+            : <SocialBriefCard ref={briefRef} data={briefData!} variant={render.variant} groupTier={render.groupTier} onFit={f => { fitRef.current = f; }} />}
         </View>
       )}
     </Card>

@@ -10,7 +10,8 @@ const run = app.slice(app.indexOf('async function reelRunCard'), app.indexOf('/*
 
 // REEL-LABELS-1 (the operator, 12/19 4:30 AM): board and tier in the title, and no two cards that read the same.
 it('every kind there is has its own title, with Free or Pro in it where there is one', () => {
-  const t = C.reels.kind, kinds = Object.keys(REEL_KIND_AUDIENCE); expect(Object.keys(t).sort()).toEqual([...kinds].sort()); expect(new Set(Object.values(t)).size).toBe(kinds.length);
+  const t = C.reels.kind, kinds = [...Object.keys(REEL_KIND_AUDIENCE), 'brief_pro', 'brief_free'];   // BRIEF-2: the two briefs have titles too, for the revenue card
+  expect(Object.keys(t).sort()).toEqual([...kinds].sort()); expect(new Set(Object.values(t)).size).toBe(kinds.length);
   for (const [b, B] of [['allday', 'All-Day'], ['midday', 'Midday'], ['evening', 'Evening']]) for (const [r, T] of [['free', 'Free'], ['pro', 'Pro']]) expect(t[`${b}_${r}`]).toBe(`${B} ${T}`);
   expect(C.reels.brief).toEqual({ pro: 'Pro brief', free: 'Member brief' }); expect(part).toContain('R.kind[r.kind]');
 });

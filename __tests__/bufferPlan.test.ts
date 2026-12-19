@@ -144,7 +144,7 @@ describe('the day plan (Section D)', () => {
     for (const s of BUFFER_SLOTS) for (const ch of ['fb', 'ig', 'yt'] as const) for (const k of s[ch]) expect([k, ch, placesOf(k).includes(room[ch])]).toEqual([k, ch, true]);
     const said = POSTING_SESSIONS.flatMap(s => s.kinds.map(k => [k, s.title] as const)), by = (k: string) => said.filter(x => x[0] === k).map(x => x[1]).join();
     expect(by('allday_free')).toMatch(/Page/); expect(by('record_public')).toMatch(/Free group/); expect(by('verify_midday')).toMatch(/Page and\/or Free group/);
-    expect(said.map(x => x[0]).sort()).toEqual(POST_KINDS.map(k => k.kind).filter(k => k !== 'verify_pro').sort());   // every reel once
+    expect(said.map(x => x[0]).sort()).toEqual(POST_KINDS.map(k => k.kind).filter(k => k !== 'verify_pro' && !k.startsWith('brief_')).sort());   // every reel once; the two briefs are pictures, not reels
   });
   it('keeps every slot 90 minutes apart and no Pro cut or YouTube post in the optional slot', () => {
     expect(checkPlan(BUFFER_SLOTS.flatMap(slot => (['fb', 'ig'] as const).map(channel => ({ slot, channel }))))).toEqual([]);

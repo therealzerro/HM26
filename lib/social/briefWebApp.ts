@@ -8,21 +8,24 @@
  *   Pro room     they are Pro already: open your boards, with the subscriber email. Never commercial (MKT-82 F4).
  *   Public Page  no link in the post; the door is the first comment, posted by hand.
  *
- * Every claim is something the app does: All-Day opens to Free at 8:45 AM, the Free record is 45 days, the Pro record starts
- * April 9, 2026, all three boards open to Pro at 8:30 AM. R-A, R-B and R-C hold: no match count leads, nothing says a number
+ * Every claim is something the app does: All-Day opens to Free at 8:45 AM, the Free record is 45 days, the Pro record holds
+ * the full history, all three boards open to Pro at 8:30 AM. R-A, R-B and R-C hold: no match count leads, nothing says a number
  * is likelier. Three texts a room; the day picks one.
  */
 import { FREE_TIME } from '../../constants/openTimes';
+import { postLink } from './postLink';
 import { WEB_APP_CAPTION } from './webAppCaption';
 
 export type BriefRoom = 'free' | 'pro' | 'public';
-export interface BriefWebAppData { dateLabel: string; proWeekOpen?: boolean }
+/** `dayISO`: with it the address carries the brief's own code (BRIEF-2), the one printed on its picture. */
+export interface BriefWebAppData { dateLabel: string; dayISO?: string; proWeekOpen?: boolean }
 
-const DOOR = {
-  free: `👉 Sign in free: ${WEB_APP_CAPTION.link}`,
-  pro: `👉 Open your boards: ${WEB_APP_CAPTION.link}`,
-  public: '👇 Sign in free: the link is in the first comment.',
-} as const;
+const link = (kind: string, d: BriefWebAppData) => (d.dayISO ? postLink(WEB_APP_CAPTION.link, kind, d.dayISO) : WEB_APP_CAPTION.link);
+const DOOR: Record<BriefRoom, (d: BriefWebAppData) => string> = {
+  free: d => `👉 Sign in free: ${link('brief_free', d)}`,
+  pro: d => `👉 Open your boards: ${link('brief_pro', d)}`,
+  public: () => '👇 Sign in free: the link is in the first comment.',
+};
 const OFFER = `Sign in and get ${WEB_APP_CAPTION.proWeek}`;
 const PRO_HOW = "Use the email you subscribed with. No password needed. Can't get in? Message us and we'll sort it out.";
 
@@ -37,7 +40,7 @@ const TEXTS: Record<BriefRoom, (d: BriefWebAppData) => readonly Text[]> = {
   ],
   pro: d => [
     { lead: 'Your three boards are open in the web app: All-Day, Midday and Evening, all 18 signals.', more: `The ${d.dateLabel} Pro brief is on the card.` },
-    { lead: 'Your Pro record goes back to April 9, 2026 in the web app. Every match and every miss.', more: `The ${d.dateLabel} Pro brief is on the card. Today's three boards are open in the app too.` },
+    { lead: 'Your Pro record holds the full history in the web app. Every match and every miss.', more: `The ${d.dateLabel} Pro brief is on the card. Today's three boards are open in the app too.` },
     { lead: "Today's three boards, every state's results and Pattern Explorer are in your web app.", more: `The ${d.dateLabel} Pro brief is on the card.` },
   ],
   public: d => [
@@ -51,7 +54,7 @@ export const BRIEF_VARIANTS = 3;
 export function briefWebApp(room: BriefRoom, d: BriefWebAppData, variant: number, emoji: string): string {
   const t = TEXTS[room](d)[((variant % BRIEF_VARIANTS) + BRIEF_VARIANTS) % BRIEF_VARIANTS];
   return [
-    `${emoji} ${t.lead}`, DOOR[room], '',
+    `${emoji} ${t.lead}`, DOOR[room](d), '',
     ...(room === 'pro' ? [PRO_HOW, ''] : d.proWeekOpen ? [OFFER, ''] : []),
     t.more,
   ].join('\n');

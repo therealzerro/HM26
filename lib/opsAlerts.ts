@@ -6,6 +6,7 @@
 import { FLASH, payingDays, type Joined } from '../supabase/functions/_shared/proPrice';
 import { ALERT_TEXT } from '../constants/openTimes';
 import { LIST_MAIL_HOST } from '../constants/mail';
+import { HIDE, PREVIEW_PAD } from './mail1';
 
 export const ALERT_KINDS = ['member', 'lead', 'pro', 'pro_end', 'gift', 'reels', 'boards', 'mail_failed', 'mail_cap', 'opening', 'digest'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
@@ -18,7 +19,10 @@ export interface Digest {
   day: string; members: number; states: { s: string; n: number }[]; codes: { code: string; n: number }[]; leads: number; visits: number; pro_new: number; pro_end: number; gifts: number; stops: number; roster_new: number;
   total: number; pro: number; paying: number; given: number; joined_days: Joined[]; mail: { id: string; n: number }[]; alerts: number; unsent: number; held: { kind: AlertKind; n: number }[]; reels: number; posted: number; claims: number; trouble: AlertKind[];
 }
-export interface AlertMail { subject: string; text: string; html: string }
+export interface AlertMail { subject: string; /** what the inbox shows beside the subject: the first words of both parts */ preheader: string; text: string; html: string }
+/** The provider's own limit a day, list mail and alerts together. */
+const RELAY_CAP = 300;
+const FOOT = "Sent by HitMaster's own checks, to you only. Each alert can be turned off in the console, under Settings, Switches.";
 
 const ONE: Record<AlertKind, string> = { member: 'New member', lead: 'New list sign-up', pro: 'New paying Pro', pro_end: 'Pro ended', gift: 'Gift claimed', reels: 'Reels', boards: 'Boards', mail_failed: 'Email not sent', mail_cap: 'Email near the limit', opening: 'Board opening', digest: 'Today' };
 const MANY: Record<AlertKind, string> = { member: 'new members', lead: 'new list sign-ups', pro: 'new paying Pro', pro_end: 'Pro ended', gift: 'gifts claimed', reels: 'reel problems', boards: 'board problems', mail_failed: 'emails not sent', mail_cap: 'email limits', opening: 'opening problems', digest: 'summaries' };
@@ -68,6 +72,23 @@ function single(kind: AlertKind, i: AlertItem): string {
     default: return tail();
   }
 }
+/** The preview line: the useful facts, never an address, a name or a gift's note. */
+function previewOf(kind: AlertKind, items: readonly AlertItem[], d: Digest | null, span: number): string {
+  if (d) return `${d.members} new · ${d.pro_new} Pro · ${d.pro_end} ended · mail ${d.mail.reduce((n, m) => n + m.n, 0) + d.alerts}/${RELAY_CAP}`;
+  const i = items[items.length - 1], at = i.at ? clock(i.at).replace(/ ET$/, '') : '', join = (...p: string[]) => p.filter(Boolean).join(' · ');
+  if (items.length > 1) return join(`${items.length} ${MANY[kind]}`, `in ${span} min`, at && `newest ${at}`);
+  const state = safeState(i) || 'no state yet', from = safeCode(i) ? `from ${safeCode(i)}` : 'no link code';
+  switch (kind) {
+    case 'member': return join(state, i.pro ? 'Pro' : 'Free', from, at);
+    case 'lead': return join(state, from, at);
+    case 'pro': return join(i.source === 'facebook' ? 'Facebook' : 'Web', state, from, at);
+    case 'pro_end': return join(i.how === 'roster' ? 'Not on the roster you uploaded' : i.how === 'hand' ? 'Ended by hand' : 'It ran out', i.ends ? `${Date.parse(i.ends) > Date.parse(i.at) ? 'ends' : 'ended'} ${dated(i.ends)}` : '');
+    case 'gift': return join(`${i.given ?? ''} days of Pro`.trim(), state, at);
+    case 'mail_cap': return `${i.sent} of ${i.cap} emails sent today. At the limit the rest are not sent.`;
+    case 'opening': return `${BOARD[i.scope ?? ''] ?? 'A board'} for ${i.tier === 'pro' ? 'Pro' : 'Free'} ${i.why === 'early' ? 'can be seen before its time' : 'did not open at its time'}`;
+    default: return lines(kind, i)[0]?.[1] ?? ONE[kind];   // trouble: its first fact
+  }
+}
 const list = (a: string[]) => (a.length ? a.join(', ') : 'none');
 function digestParts(d: Digest, keyDays: number | null): { subject: string; parts: { title: string; rows: Line[] }[] } {
   const need = [...(d.claims ? [`${d.claims} Pro ${d.claims === 1 ? 'request waits' : 'requests wait'} for you`] : []), ...d.trouble.map(k => `${cap(MANY[k])} today`), ...(d.unsent ? [`${d.unsent} of these alerts may not have reached you`] : []), ...(keyDays !== null ? [`The mail key ends in ${keyDays} days`] : [])];
@@ -90,15 +111,18 @@ export function composeAlert(kind: AlertKind, items: readonly AlertItem[], diges
   const subject = `HitMaster · ${o.test ? 'Test · ' : ''}${what}`;
   if (subject.includes('@') || items.some(i => (i.note && i.note.length > 2 && subject.includes(i.note)) || (i.email && subject.includes(i.email.split('@')[0]) && i.email.split('@')[0].length > 3))) return null;
   const parts = dg ? dg.parts : items.map(i => ({ title: items.length > 1 ? single(kind, i) : what, rows: lines(kind, i) }));
-  const text = [...(o.test ? ['This is a test, with made-up rows.', ''] : []), ...parts.flatMap(p => [p.title, ...p.rows.map(([a, b]) => (a === '•' ? `• ${b}` : `${a}: ${b}`)), '']), `Open in the console: ${o.console}`].join('\n');
+  const preheader = previewOf(kind, items, digest && dg ? digest : null, span);
+  if (/@|https?:|\[/i.test(preheader) || items.some(i => i.note && i.note.length > 2 && preheader.includes(i.note))) return null;
+  const text = [preheader, '', ...(o.test ? ['This is a test, with made-up rows.', ''] : []), ...parts.flatMap(p => [p.title, ...p.rows.map(([a, b]) => (a === '•' ? `• ${b}` : `${a}: ${b}`)), '']), FOOT, '', 'Open in the console:', o.console].join('\n');
   const f = "font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
   const T = (inner: string, a = '') => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"${a}>${inner}</table>`;
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head><body style="margin:0;background:#F7F6FC">${T(`<tr><td align="center" style="padding:16px 12px">${T(
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head><body style="margin:0;background:#F7F6FC"><div style="${HIDE}">${esc(preheader)}</div><div aria-hidden="true" style="${HIDE}">${PREVIEW_PAD}</div>${T(`<tr><td align="center" style="padding:16px 12px">${T(
     `${o.test ? `<tr><td style="${f};font-size:15px;color:#4A4863;padding:0 0 12px">This is a test, with made-up rows.</td></tr>` : ''}${parts.map(p => `<tr><td style="padding:0 0 12px">${T(
       `<tr><td colspan="2" bgcolor="#1E1B4B" style="${f};font-size:17px;font-weight:700;color:#FFFFFF;background:#1E1B4B;padding:12px 14px">${esc(p.title)}</td></tr>${p.rows.map(([a, b]) => (a === '•' ? `<tr><td colspan="2" bgcolor="#FFFFFF" style="${f};font-size:16px;line-height:22px;color:#15132E;background:#FFFFFF;padding:9px 14px;border-top:1px solid #E6E3F4">${esc(b)}</td></tr>`
         : `<tr><td width="42%" valign="top" bgcolor="#FFFFFF" style="${f};font-size:15px;line-height:22px;color:#4A4863;background:#FFFFFF;padding:9px 6px 9px 14px;border-top:1px solid #E6E3F4">${esc(a)}</td><td valign="top" bgcolor="#FFFFFF" style="${f};font-size:16px;line-height:22px;font-weight:600;color:#15132E;background:#FFFFFF;padding:9px 14px 9px 6px;border-top:1px solid #E6E3F4;word-break:break-word">${esc(b)}</td></tr>`)).join('')}`)}</td></tr>`).join('')}
-    <tr><td align="center" style="padding:6px 0 10px"><a href="${esc(o.console)}" style="${f};display:block;font-size:17px;font-weight:700;color:#FFFFFF;background:#6D28D9;border-radius:10px;padding:14px;text-decoration:none">Open in the console</a></td></tr>`, ' style="max-width:560px"')}</td></tr>`)}</body></html>`;
-  return { subject, text, html };
+    <tr><td align="center" style="padding:6px 0 10px"><a href="${esc(o.console)}" style="${f};display:block;font-size:17px;font-weight:700;color:#FFFFFF;background:#6D28D9;border-radius:10px;padding:14px;text-decoration:none">Open in the console</a></td></tr>
+    <tr><td style="${f};font-size:14px;line-height:20px;color:#4A4863;padding:4px 0 0">${esc(FOOT)}</td></tr>`, ' style="max-width:560px"')}</td></tr>`)}</body></html>`;
+  return { subject, preheader, text, html };
 }
 export const alertBody = (m: AlertMail, to: string, kind: AlertKind) => ({ sender: { name: 'HitMaster alerts', email: `board@${LIST_MAIL_HOST}` }, to: [{ email: to }], subject: m.subject, htmlContent: m.html, textContent: m.text, tags: [`ops-${kind}`] });
 

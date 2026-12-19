@@ -14,7 +14,7 @@ describe('OPS-ALERTS-1, the words', () => {
   it.each(ALERT_KINDS)('%s: a subject with no address, name or note; the console link; the kind named in the console', kind => {
     const s = sampleAlert(kind, NOW), m = composeAlert(kind, s.items.map(i => ({ ...i, email: i.email && 'jane.doe@example.com' })), s.digest, O)!;
     expect(m.subject).not.toMatch(/@|jane|doe|friend/i); expect(m.subject).toMatch(/^HitMaster · /); expect(m.subject.length).toBeLessThan(80);
-    expect(m.text).toContain('Open in the console: https://desk.example'); expect(m.html).toContain('href="https://desk.example"');
+    expect(m.text).toContain('Open in the console:\nhttps://desk.example'); expect(m.html).toContain('href="https://desk.example"');
     expect(m.text + m.html).not.toMatch(/undefined|NaN|Invalid Date|\[object/); expect(C.alerts.kind[kind]).toBeTruthy();
     expect(composeAlert(kind, s.items, s.digest, { ...O, test: true })!.subject).toContain('Test · ');
   });
@@ -86,4 +86,13 @@ describe('OPS-ALERTS-1, list-mail run here', () => {
     const ask = (b: unknown) => handler(new Request('https://proj.supabase.co/x', { method: 'POST', body: JSON.stringify(b) }));
     expect((await ask({ action: 'alert_link', ticket: 'x' })).status).toBe(400); expect((await ask({ action: 'alert_test', kind: 'member' })).status).toBe(401); expect(sent).toHaveLength(0);
   });
+});
+describe('ALERTS-PREVIEW-1: what the inbox shows beside the subject', () => {
+  const made = (k: (typeof ALERT_KINDS)[number], n = 1, test = false) => { const s = sampleAlert(k, '2026-12-19T15:37:00Z'); return composeAlert(k, Array.from({ length: n }, () => s.items[0]), s.digest, { console: 'https://c.example', test })!; };
+  it.each(ALERT_KINDS.flatMap(k => [[k, 1, false], [k, 1, true], [k, 3, false]] as const))('%s (%s, test %s): the set line first in both parts, no link, picture, address or bracket near it', (k, n, test) => {
+    const m = made(k, n, test), body = m.html.slice(m.html.indexOf('<body'));
+    expect(m.text.startsWith(m.preheader + '\n')).toBe(true); expect(m.text.slice(0, 90)).toMatch(/^[A-Za-z0-9]/); expect(m.text.slice(0, 200)).not.toMatch(/https?:|\[|<img/i); expect(m.preheader).not.toMatch(/@|sample\.member|for a friend|undefined|null/); expect(m.preheader.length).toBeLessThanOrEqual(90);
+    const first = /^<body[^>]*><div style="(display:none;[^"]*)">([^<]+)<\/div><div aria-hidden="true" style="display:none;[^"]*">((?:&#847;&zwnj;&nbsp;){100,})<\/div>/.exec(body)!; expect(first[2].replace(/&amp;/g, '&').replace(/&quot;/g, '"')).toBe(m.preheader); expect(m.html).not.toMatch(/<img/);
+  });
+  it('word for word', () => { expect(made('member').preheader).toBe('GA · Free · from afw1219 · 10:37 AM'); expect(made('digest').preheader).toBe('4 new · 1 Pro · 0 ended · mail 16/300'); });
 });

@@ -240,8 +240,8 @@ type Scope3 = 'allday' | 'midday' | 'evening';
 const CARD_ROOM = 40;
 const typeOf = (n: string) => (['', 'TPL', 'DBL', 'SGL'] as const)[new Set(n).size];
 /** Item 13 (Ledger 12/18 4:05 PM ET): the preview line is hidden in the opened email, and invisible characters after it keep the body out of the inbox list. */
-const HIDE = 'display:none;visibility:hidden;mso-hide:all;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;';
-const PREVIEW_PAD = '&#847;&zwnj;&nbsp;'.repeat(120);
+export const HIDE = 'display:none;visibility:hidden;mso-hide:all;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;';
+export const PREVIEW_PAD = '&#847;&zwnj;&nbsp;'.repeat(120);
 /** The plain-text part: each link on a line of its own under its label, and no link before character 200 (an earlier one moves down, label and all). */
 export const LINK_FREE = 200;
 export function layText(lines: readonly string[]): string {

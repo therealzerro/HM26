@@ -29,7 +29,7 @@ import { NeonSkeleton } from '@/components/NeonSkeleton';
 import { LoadingPhrase } from '@/components/LoadingPhrase';
 import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { MatchPill, MatchTiles, useOpenMatch } from '@/components/member/Match';
-import { MATCH_WORDS, gradedOn, onTime } from '@/lib/memberMatch';
+import { MATCH_WORDS, gradedOn, matchLook, onTime } from '@/lib/memberMatch';
 import { LoadFailed, streamName, useMemberLoad } from '@/components/member/parts';
 import { RECORD_LINK as T } from '@/constants/recordLinks';
 import { STATES_COPY } from '@/constants/myStatesCopy';
@@ -244,7 +244,7 @@ export default function MemberRecord({ capture = false, scope: startScope = 'all
                 const straight = x.match_type === 'straight';
                 const shown = straight ? x.result_digits : x.posted_order, late = capture && !onTime(x, times);
                 return (
-                  <TouchableOpacity key={i} {...mark({ trRow: x.match_type, ...(late ? { trLate: '1' } : {}) })} testID={asked(x) ? 'asked-match' : undefined} style={[s.hitRow, { borderLeftColor: tint }, asked(x) && { borderWidth: 3, borderLeftWidth: 3, borderColor: x.match_type === 'straight' ? colors.gold : colors.success, borderLeftColor: x.match_type === 'straight' ? colors.gold : colors.success }]} onPress={() => openMatch(x)} activeOpacity={0.85}
+                  <TouchableOpacity key={i} {...mark({ trRow: x.match_type, ...(late ? { trLate: '1' } : {}) })} testID={asked(x) ? 'asked-match' : undefined} style={[s.hitRow, { borderLeftColor: tint }, asked(x) && { borderWidth: 3, borderLeftWidth: 3, borderColor: matchLook(x.match_type, colors).fill, borderLeftColor: matchLook(x.match_type, colors).fill }]} onPress={() => openMatch(x)} activeOpacity={0.85}
                     accessibilityRole="button" accessibilityLabel={`${shown}, ${MATCH_WORDS[x.match_type].stamp}, ${streamName(x.jurisdiction)}`}>
                     <Text style={s.hitSessIcon}>{SESSION_ICON[x.session] ?? '◈'}</Text>
                     <View {...mark({ trNumber: shown })}><MatchTiles digits={shown} type={x.match_type} w={20} h={30} size={17} /></View>

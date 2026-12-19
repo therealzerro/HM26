@@ -745,7 +745,7 @@ function bestCard(ctx: Ctx): string | null {
   const pro = isProBoard(b.scope), name = B.board[b.scope], set = b.rows ? boardSetAt(b.rows, ctx.data.cutoffs) : null;
   const tile = (t: GradedTile, i: number) => {
     const under = t.place ? `${t.place}${t.more ? ' and more' : ''}` : '', cls = t.type ? (t.type === 'straight' ? ' st' : ' bx') : ' ms';
-    return t.digits ? `<div class="tl${cls}" role="img" aria-label="${esc(`Number posted ${ORD[i]}: ${spaced(t.digits)}, ${under || 'no match'}`)}"><i>#${i + 1}</i><b>${esc(t.digits)}</b><u>${esc(under)}</u></div>`
+    return t.digits ? `<div class="tl${cls}" role="img" aria-label="${esc(`Number posted ${ORD[i]}: ${spaced(t.digits)}, ${under ? under.replace(/^Straight · /, 'straight match in ').replace(/^Box · /, 'box match in ') : 'no match'}`)}"><i>#${i + 1}</i><b>${esc(t.digits)}</b><u>${esc(under)}</u></div>`
       : `<div class="tl cv${t.type ? cls : ''}"><span class="vh">Covered.</span><b><s></s><s></s><s></s></b><u>${esc(under) || `${LOCK}${B.coveredTile}`}</u></div>`;
   };
   return `<h2>${esc(gradedHead(ctx, b.date))}</h2>

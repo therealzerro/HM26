@@ -41,7 +41,7 @@ describe('the join page', () => {
   });
   it('links only to the free group (once, shown after submit), the public record (JOIN-PROOF-1) and to its own front, log-in and privacy pages', () => {
     const hrefs = [...html.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1]);
-    expect(hrefs.sort()).toEqual(['/', '/login/', '/login/', '/login/?mode=signin', '/privacy/', JOIN.freeGroup, JOIN.record].sort());
+    expect(hrefs.sort()).toEqual(['/', '/login/', '/login/', '/login/' /* BEST-BOARD-1: the proof card's ask */, '/login/?mode=signin', '/privacy/', JOIN.freeGroup, JOIN.record].sort());
     expect(html).toMatch(/<div data-done hidden>[\s\S]*Open the free group<\/a>\s*<p class="x"><a data-acc href="\/login\/">Create your free account<\/a><\/p><\/div>/);   // after the form: the account as a plain link
     expect(html).toContain("'src='+(src||'join_front')");   // the two doors are counted apart
   });

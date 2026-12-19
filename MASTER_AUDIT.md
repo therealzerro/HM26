@@ -128,10 +128,11 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
-### RANKED-1: no copy says "ranked" (Ledger 12/19 7:45 AM, item 6): BUILT 2026-12-19 on `ranked-1`, not live
+### RANKED-1: no copy says "ranked" (Ledger 12/19 7:45 AM, item 6): LIVE 2026-12-19, `main@377c51d`
 - Universal word rule `no-ranked` in `lib/social/brandLint.ts` (captions of every tier, briefs, site, join page, banners); `__tests__/brandLintStayRules.test.ts` also reads the member copy, the reel frames and every live email. "No ranking makes any combination likelier." stays.
 - Words changed: the home card, the Free email F1, the public brief line, about 20 reel and post captions, the reel frame line (now SCORED BEFORE THE DRAW), four strings of the native app. L1 already said "scored".
-- **Open:** the banner `panel_app.png` has RANKED in the picture (known, `no-ranked`), and the two MKT-78 carrier videos say "ranked" aloud. New artwork and audio are Ledger's to order.
+- The banner `panel_app.png` was remade on `ops-alerts-1` (`scripts/panel-app-scored.py`): SCORED · EXPLAINED · VERIFIED. Not uploaded yet.
+- **Parked (Ledger 12/19 9:30 AM):** the two MKT-78 carrier videos say "ranked" aloud; new audio the next time they are remade.
 
 ### BANNER-42: the coverage banner says 42 STATES & PROVINCES (Ledger 12/19 7:45 AM accepted the picture)
 - Only the "2" was redrawn (`scripts/panel-coverage-words.py`); the words are tied to `constants/coverage.ts`. `build-panels.ts --local` builds without uploading. Uploaded together with the push of Batch 3.

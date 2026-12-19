@@ -117,9 +117,8 @@ describe('the Content to revenue card', () => {
     const w = C.content; expect(money({ n: 0, usd: 0, unknown: 0, sale: 0 }, w)).toBe('$0'); expect(money({ n: 2, usd: 0, unknown: 2, sale: 0 }, w)).toBe('price not known'); expect(money({ n: 3, usd: 8, unknown: 1, sale: 0 }, w)).toBe('$8.00 + 1 at a price not known');
     expect(w.labels.join(' ')).toMatch(/first post that brought the person.*by day, not by post/s);
   });
-  it('Save and Download start the list email too, through the one guarded call', () => {
-    const a = read('console/app.ts'); expect(a.match(/void teaser\(api, r, mailSaid\)/g)).toHaveLength(2); expect(a).toContain('a.pressed?.()');
-    expect(a.match(/pressed: /g)).toHaveLength(1);   // the reel's own button; never a brief's
+  it('only a Copy starts the list email: Save and Download never do (the operator, 12/19)', () => {
+    const a = read('console/app.ts'); expect(a.match(/void teaser\(api, r, mailSaid\)/g)).toHaveLength(1); expect(a).not.toContain('pressed?'); expect(a.slice(a.indexOf('function saveControl('), a.indexOf('function reelCard('))).not.toMatch(/void teaser\(/);
   });
 });
 

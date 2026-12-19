@@ -128,6 +128,10 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### L1-COPY: only copying the caption starts L1 (operator, 2026-12-19)
+
+- Console › Reels: Save video and Download no longer start the board teaser (L1). He saves every reel first and returns for the captions, so a save would send the email before the post. The first Copy of today's All-Day Free caption still does, once a day. Replaces the Save trigger of CONTENT-LEDGER-1 and of SAVE-GROUP-1.
+
 ### REEL-OPEN-2 — CARD WORDS AND THE SAME-DAY OPENER (Ledger 12/18 2:00 PM) — BUILT 2026-12-18 on `reel-open-2` (from `main` aa43f33)
 - **Words:** no card names a price and none promises a time of day for grading. Taken out: "RECEIPTS IN THE MORNING", "RECEIPTS AT SUNUP", "VERIFIED TOMORROW MORNING" (twice), the price line of the two covered session cards and of the same-day card. The covered session cards now say "PRO SEES THESE DIGITS BEFORE THE DRAW"; the same-day card "PUBLISHED FIRST. CHECKED AFTER."; the record body "SIX SIGNALS A DAY. / GRADED ACROSS 42 STATES AND PROVINCES."; the covered board's label "COVERED UNTIL AFTER THE DRAW". Also changed, same rule: three lines written over the results screen that said "morning".
 - **Guard:** `PROMISE_WORDS` in `endcard-config.ts`; `reel:check` fails on any card, hook or record line that holds tomorrow, morning, sunup, afternoon or "$". The old check that wanted five priced cards is gone.

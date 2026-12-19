@@ -210,6 +210,9 @@ The operator reported no menu after the publish, then reported seeing it. **The 
 - **History is untouched:** what was committed before is still there. Removing it is the operator's decision.
 - **Updating a folder to this commit:** a plain `git pull` deletes the local reel files. Keep them by untracking first.
 
+### CONSOLE PICTURE SCRIPT (Ledger live queue item 5) — FIXED 2026-12-18
+`scripts/console-shots.ts` stopped at "Find" (the header has one too) and then at the old Members filters (replaced by the numbers in MEMBERS-VIEW-1). Both steps follow today's screens; it runs to the end.
+
 ### COUNTS-FB-1 — THE FACEBOOK PRO NUMBERS ON GROWTH, COUNTS (Ledger 12/18 6:38 PM ET) — BUILT 2026-12-18 on `counts-fb-1`; migration not applied, console not published
 
 Two cards at the top of Counts, from the answer Members reads (`console_people`), so the screens cannot differ; every number opens its list in Members. New key `roster_since`: active roster people whose first sign-in came after the last R1 send. The sign-in service keeps only the latest sign-in, so the first is `email_confirmed_at` (checked on the live table: no account signed in without it, none confirmed after its last sign-in). `console_people` also returns `r1_at` and `roster_at`. `2026_12_18_counts_fb.sql` replaces that one function; `console-pro` does not change. Until it is applied, the cards show without the "since" line and the upload date. Checks: `scripts/counts_fb/check.sh` (throwaway database), `scripts/counts-fb-shots.ts` (taps every number).

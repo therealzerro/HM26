@@ -84,7 +84,8 @@ export function sampleAnswer(fn: string | undefined, body: any, pro: boolean): u
 function sampleAnswer0(fn: string | undefined, body: any, pro: boolean): unknown {
   // PRO-WEEK-1 pictures: SAMPLE_PRO_WEEK = first (its first day) | running (ends in 3 days) | last (ends tomorrow, the day-6 card) | ended (Free again).
   const pw = process.env.SAMPLE_PRO_WEEK, endsOn = (n: number) => `${day(n)}T04:00:00Z`;   // 11:00 PM ET the evening before day(n)
-  const proWeek = pw === 'first' ? { until: endsOn(8) } : pw === 'running' ? { until: endsOn(4) } : pw === 'last' ? { until: endsOn(2) } : pw === 'ended' ? { ended: endsOn(-1) } : null;
+  // PRO7-1: pro7 = the 7-day offer, 2 and a half days left.
+  const proWeek = pw === 'pro7' ? { until: new Date(Date.now() + 2.5 * 86_400_000).toISOString(), offer: 'pro7' } : pw === 'first' ? { until: endsOn(8) } : pw === 'running' ? { until: endsOn(4) } : pw === 'last' ? { until: endsOn(2) } : pw === 'ended' ? { ended: endsOn(-1) } : null;
   if (fn === 'member_access') return ({ pro: pw === 'ended' ? false : pw ? true : pro, history_from: day(-44), results_from: '2026-01-01', signal_checks_left: null, today_et: today, boards_today: pro ? { allday: 'written', midday: 'written', evening: 'written' } : { allday: 'written' }, pro_week: proWeek });
   // BEST-BOARD-1: SAMPLE_EVENING_HELD=1 = before 8:30 AM, yesterday's Evening board is still covered for Free, as the server sends it.
   const hid = !!process.env.SAMPLE_EVENING_HELD && !pro, isHid = (x: unknown) => { const r = x as { slate_date: string; scope: string }; return hid && r.slate_date === day(-1) && r.scope === 'evening'; };

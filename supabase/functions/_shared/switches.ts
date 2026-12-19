@@ -80,7 +80,7 @@ export const SENT_LIMIT = 150;
 export interface CheckLine { what: string; ok: boolean; note: string }
 export interface CheckFacts { linksToday: number | null; linkArrived: boolean; catalogSize: number; importProofDays: number; listMailOn?: boolean; mailTested?: Partial<Record<'P1' | 'L1' | 'F1' | 'R1' | 'R2' | 'G1' | 'T1', boolean>> }
 
-async function door(get: typeof fetch, d: (typeof DOORS)[number]): Promise<CheckLine> {
+async function door(get: typeof fetch, d: { what: string; url: string; has: string }): Promise<CheckLine> {
   try {
     const r = await get(d.url, { signal: AbortSignal.timeout(10000), redirect: 'follow' });
     const body = await r.text();

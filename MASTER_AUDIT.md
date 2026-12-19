@@ -128,6 +128,14 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
+### PRO7-1: "Pro free for 7 days", a public offer (Ledger 12/19 11:00 AM, the operator's word 10:53 AM): BUILT on `pro7-1`, NOT LIVE
+- **Path:** `/pro7`, `/ig`, `/yt` → `join/pro7/` (words: `constants/pro7Copy.ts`) → `/login-link` with `offer:'pro7'` → the return address carries `?offer=pro7[_ig|_yt]` → `/pro7` in the app → `member_pro7_claim`. The mark gives nothing; the server decides, once per email hash ever (shared with the launch week and the first-play week). A launch week under 10 minutes old becomes the PRO7 week, so a new account does not lose the offer. 7 x 24 hours; the entitlement's own end date ends it.
+- **Switches:** `pro7` (on when applied; read live by the page through `/offer` → `site-board`; the two profile links follow it at the next site build) and `mail_t1` (off; needs his own test).
+- **T1:** the day before the end, from the All-Day caption press and from the Daily Workflow's end after 8 AM ET. No schedule (OPS-01).
+- **Counts:** `console_pro7` (Growth): visits, started, active, ended, became paying, by link. A trial is never paying. Alerts: `· pro7` in the subject, a row in the evening summary.
+- **Files:** `supabase/migrations/2026_12_19_pro7.sql`, `scripts/pro7/check.sh` (throwaway database), `__tests__/pro7.test.ts`, `scripts/pro7-shots.ts`.
+- **LEDGER CHECK:** the words around the order's own sentences; closing the launch Pro week when this opens.
+
 ### MYNUM-MATCH-1 — a tracked number shows Straight and Box, both counted, with its matches (Ledger 12/19 9:45 AM) — LIVE 12/19 10:28 AM on the server (`main@69f330a`); the screens wait for `member-deploy`
 - **What it did before:** it found both orders and never listed a draw twice, but only looked back 7 days, showed only the newest draw on My Numbers, and named the order only on Home. No count was kept.
 - **Now:** `member_tracked_list()` also returns `straight`, `box` and `matches` (newest 60) over every stored draw since the number was tracked, counted afresh each time, so numbers tracked before have them at once. Same order = Straight (gold); the same digits in any other order = Box (green); one draw is one or the other. "My state(s)" means the member's states as they stand now, so changing them changes the counts.

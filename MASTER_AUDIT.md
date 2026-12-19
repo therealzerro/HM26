@@ -128,12 +128,12 @@ The earlier gap in this same block — preflight probing file existence rather t
 
 ---
 
-### MYNUM-MATCH-1 — a tracked number shows Straight and Box, both counted, with its matches (Ledger 12/19 9:45 AM) — BUILT on `mynum-match-1`, NOT LIVE
+### MYNUM-MATCH-1 — a tracked number shows Straight and Box, both counted, with its matches (Ledger 12/19 9:45 AM) — LIVE 12/19 10:28 AM on the server (`main@69f330a`); the screens wait for `member-deploy`
 - **What it did before:** it found both orders and never listed a draw twice, but only looked back 7 days, showed only the newest draw on My Numbers, and named the order only on Home. No count was kept.
 - **Now:** `member_tracked_list()` also returns `straight`, `box` and `matches` (newest 60) over every stored draw since the number was tracked, counted afresh each time, so numbers tracked before have them at once. Same order = Straight (gold); the same digits in any other order = Box (green); one draw is one or the other. "My state(s)" means the member's states as they stand now, so changing them changes the counts.
 - Read only, no table, engine untouched. Rollback: the function as in `2026_12_19_member_states.sql`. Checks: `sh scripts/mynum/check.sh`, `__tests__/mynumMatch.test.ts`.
 
-### OPS-ALERTS-1: emails to the operator about members and trouble (Ledger 12/19 9:10 AM): BUILT 2026-12-19 on `ops-alerts-1`, not live
+### OPS-ALERTS-1: emails to the operator about members and trouble (Ledger 12/19 9:10 AM): LIVE 12/19 10:28 AM (`main@69f330a`, operator yes 10:26 AM for the schedule too); the console card waits for `console-deploy`
 - `supabase/migrations/2026_12_19_ops_alerts.sql` (four closed tables, seven triggers that never raise), words in `lib/opsAlerts.ts`, sent by `list-mail` (`alert_link`, `alert_test`), woken by `wakeAlerts` in `_shared/mailWake.ts`, card in console Settings, Switches.
 - Events (joins, Pro, gifts, a failed run or send) need no clock: visitors' page calls, a failed reel run and each console workflow step ask `ops_alerts_due()`.
 - **THE ONE EXCEPTION TO OPS-01, for alerts only (Ledger 12/19 9:42 AM relays the operator's word of 9:34 AM; his own yes in the session is asked at the gate):** the pg_cron job `ops-alerts`, every ten minutes. Boards by 7:00 AM, reels by 8:20 AM, digest 9:00 PM (`ALERT_TIMES` in the one clock file). It only reads, queues an alert and wakes the sender; its switch is in the console. No other scheduled job may be added.

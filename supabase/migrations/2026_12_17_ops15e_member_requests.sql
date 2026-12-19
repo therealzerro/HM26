@@ -13,6 +13,7 @@
 --     member_support (PROFILE-1, its own migration; counted below once that migration replaces member_personal_counts),
 --     member_tracked (CTA-2, 2026_12_17_cta2_ladder.sql; the same),
 --     member_invites, member_visit_days, member_free_months (CTA-2, 2026_12_17_cta2_invites.sql; the same);
+--     member_mail_optins (OPEN-TIMES-1 section 4, 2026_12_19_p1_mail.sql): which member email this account turned on, and when; it goes with the account;
 --     member_roster_pin (CONSOLE-2, 2026_12_17_console2_members.sql; the same; that file also REPLACES console_member_delete below);
 --     pro_gifts (GIFT-PRO-1, 2026_12_19_gift_pro.sql): the line keeps its dates, and loses the account, the note and the address hash;
 --   by hand (no cascade): member_plays and member_play_prefs (the Played log), and the list address (web_leads) with

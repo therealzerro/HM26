@@ -42,9 +42,10 @@ import { HOME_COPY as C } from '@/constants/memberHomeCopy';
 import { CoveredBoard, PlanPill, PRO_COPY, useProSheet } from '@/components/member/ProCovered';
 import { MatchCard } from '@/components/member/Match';
 import { useBoardTimes } from '@/components/member/boardTimes';
-import { coveredFinds, gradedOn, onTime, postedClock, slateDay, stripOrder } from '@/lib/memberMatch';
+import { coveredFinds, gradedOn, onTime, postedLine, slateDay, stripOrder } from '@/lib/memberMatch';
 import { LoadFailed, go, useMemberLoad } from '@/components/member/parts';
 import { addDays, boardState, easternClock, fmtShort, getBoards, getMatches, getResults, numberPath, waitingLine, type ResultRow, type Scope } from '@/lib/memberData';
+import { PRO_BY_MINUTES } from '@/constants/openTimes';
 import { countEvent } from '@/lib/memberCount';
 import { toPickItem } from '@/lib/memberBoardView';
 
@@ -115,7 +116,7 @@ export default function MemberSlates() {
 
   const matches = useMemo(() => (state ? stripOrder(state.data.matches.filter(x => x.slate_date === today)) : []), [state, today]);
   const scopeMatches = useMemo(() => matches.filter(x => x.scope === scope), [matches, scope]);
-  const postedAt = board?.kind === 'open' ? postedClock(board.picks[0], times) : null;
+  const postedAt = board?.kind === 'open' ? postedLine(board.picks[0], times) : null;
   const proFirst = board?.kind === 'open' && onTime(board.picks[0], times) === true;   // ONTIME-1: "before the draws" only of an on-time board
   const waiting = board && board.kind !== 'open' ? waitingLine(board, held ? undefined : state?.access.boards_today?.[scope]) : null;
 
@@ -167,7 +168,7 @@ export default function MemberSlates() {
       <ScreenHeader
         style={band}
         title={<Text style={s.title}>ZK6 <Text style={{ color: colors.cyan }}>Signals</Text></Text>}
-        subtitle={<Text style={{ fontSize: 12, color: colors.textSecondary }}>{postedAt ? (held ? `Posted ${fmtShort(today)}, ${postedAt} ET` : `Posted ${postedAt} ET`) : ' '}</Text>}
+        subtitle={<Text style={{ fontSize: 12, color: colors.textSecondary }}>{postedAt ?? ' '}</Text>}
         rightSlot={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {/* Ledger 12/16 5:52 PM: no line may sit under a floating button, so on a phone Check is here, as a round button. */}
@@ -219,7 +220,7 @@ export default function MemberSlates() {
             <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: theme.layout.screenInset, paddingVertical: 8 }, band]}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text accessibilityRole="header" style={{ fontSize: 15, fontWeight: '900', color: colors.text }}>{(graded(three ? 'allday' : scope) ? C.held.graded : C.held.waiting).replace('{day}', fmtShort(today))}</Text>
-                <Text style={{ fontSize: 12, lineHeight: 17, color: colors.textSecondary }}>{easternClock(state.at).minutes < 8 * 60 + 30 ? (pro ? C.held.soonPro : C.held.soonFree) : pro ? C.proNotYet : C.freeNotYet}</Text>
+                <Text style={{ fontSize: 12, lineHeight: 17, color: colors.textSecondary }}>{easternClock(state.at).minutes < PRO_BY_MINUTES ? (pro ? C.held.soonPro : C.held.soonFree) : pro ? C.proNotYet : C.freeNotYet}</Text>
               </View>
               {!pro ? <TouchableOpacity accessibilityRole="button" onPress={() => openPro('board')} style={{ minHeight: 44, borderRadius: 12, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: colors.premium }}><Text style={{ fontSize: 14, fontWeight: '900', color: scheme === 'light' ? '#FFFFFF' : '#1A1200' }}>{C.seePro}</Text></TouchableOpacity> : null}
             </View>

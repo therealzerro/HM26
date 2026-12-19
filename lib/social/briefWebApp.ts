@@ -12,6 +12,7 @@
  * April 9, 2026, all three boards open to Pro at 8:30 AM. R-A, R-B and R-C hold: no match count leads, nothing says a number
  * is likelier. Three texts a room; the day picks one.
  */
+import { FREE_TIME } from '../../constants/openTimes';
 import { WEB_APP_CAPTION } from './webAppCaption';
 
 export type BriefRoom = 'free' | 'pro' | 'public';
@@ -32,7 +33,7 @@ const TEXTS: Record<BriefRoom, (d: BriefWebAppData) => readonly Text[]> = {
     { lead: "Yesterday's boards are graded. The web app keeps the last 45 days, every match and every miss.", more: `The ${d.dateLabel} brief is on the card. The full record is in the app.` },
     d.proWeekOpen
       ? { lead: "All three of today's boards are in the HitMaster web app, and Pro is free for 7 days.", more: `The ${d.dateLabel} brief is on the card. The boards themselves are in the app.` }
-      : { lead: "Today's All-Day six open in the HitMaster web app at 8:45 AM Eastern, free.", more: `The ${d.dateLabel} brief is on the card. The board itself is in the app.` },
+      : { lead: `Today's All-Day six open in the HitMaster web app at ${FREE_TIME.allday} Eastern, free.`, more: `The ${d.dateLabel} brief is on the card. The board itself is in the app.` },
   ],
   pro: d => [
     { lead: 'Your three boards are open in the web app: All-Day, Midday and Evening, all 18 signals.', more: `The ${d.dateLabel} Pro brief is on the card.` },

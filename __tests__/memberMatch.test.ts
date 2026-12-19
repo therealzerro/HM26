@@ -84,7 +84,7 @@ describe('which match colours a number', () => {
     const rows = [res('midday', '274'), res('midday', '999', 'GA'), res('evening', '100')];
     const ms = [mk(), mk({ scope: 'midday' })];                              // two boards hold the same drawn number: one number
     expect(matchedCount(rows, ms)).toBe(1);
-    expect(onlyMatched(allStatesTable(rows, { us: true, canada: true, home: null }), ms, D).map(r => r.stream.code)).toEqual(['FL']);
+    expect(onlyMatched(allStatesTable(rows, { us: true, canada: true, mine: [] }), ms, D).map(r => r.stream.code)).toEqual(['FL']);
   });
 });
 
@@ -123,9 +123,9 @@ describe('"As Pro saw it"', () => {
     expect(gradedOn('allday', D, [res('midday')])).toBe(false); expect(gradedOn('midday', D, [res('midday')])).toBe(true);
   });
   it('says Pro had it before the draws, with no clock time, and when Free could see it', () => {
-    expect(sawLine('midday', D, now)).toBe('Posted to Pro before the draws. Opened to Free 4:30 PM.');   // ONTIME-1: no clock time for Pro
-    expect(sawLine('evening', D, now)).toBe('Posted to Pro before the draws. Opened to Free 8:30 AM the next day.');
-    expect(sawLine('evening', D, Date.parse('2026-12-16T12:00:00Z'))).toContain('Opens to Free 8:30 AM the next day');
+    expect(sawLine('midday', D, now)).toBe('Posted to Pro before the draws. The Midday board opened to Free at 4:30 PM ET.');   // ONTIME-1: no clock time for Pro
+    expect(sawLine('evening', D, now)).toBe('Posted to Pro before the draws. The Evening board opened to Free at 8:30 AM ET the next day.');
+    expect(sawLine('evening', D, Date.parse('2026-12-16T12:00:00Z'))).toContain('The Evening board opens to Free at 8:30 AM ET the next day');
   });
   it('drawn from on-time boards only: the nearest earlier day stands in, inside the member\'s window (Ledger 2026-12-16, 10:35 AM)', () => {
     const t = (slate_date: string, scope: 'midday' | 'evening' | 'allday', o: object) => ({ slate_date, scope, board_set_at: `${slate_date}T20:00:00Z`, after_draw: false, late_draws: [], ...o });

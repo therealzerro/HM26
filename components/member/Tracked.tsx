@@ -1,6 +1,6 @@
 /**
  * CTA-2 items 2, 3 and 7 — tracked numbers: "Tell me when my number draws", in the app.
- *  - TrackButton    on a number: opens a small sheet (the member's own state, a change of state, "Track").
+ *  - TrackButton    on a number: opens a small sheet (my state(s), all states or picked ones, "Track").
  *  - TrackingSection in My Numbers: the list, each with its draws of the last 7 days, the plan's meter, and a way to stop.
  *  - DrawnAlerts    on Home: the tracked numbers that were drawn. Nothing is drawn here when there is none.
  * The server holds the limits (lib/memberTracked.ts). When it says the limit is reached, and only then, the Pro sheet opens with that
@@ -15,11 +15,14 @@ import { SectionTitle } from '@/components/SectionTitle';
 import { HOME_COPY } from '@/constants/memberHomeCopy';
 import { LADDER } from '@/constants/ladder';
 import { useReach } from '@/components/member/ProCovered';
-import { getHomeStream, getSession } from '@/lib/memberAuth';
+import { StateSheet, nameOfState, useMyStates } from '@/components/member/MyStates';
+import { Segmented } from '@/components/member/Segmented';
+import { STATES_COPY } from '@/constants/myStatesCopy';
+import { getSession } from '@/lib/memberAuth';
 import { MemberDataError, fmtShort, threeDigits } from '@/lib/memberData';
 import { drawOf } from '@/lib/memberMatch';
-import { TRACK_COPY as T, addTracked, drawnAlerts, getTracked, removeTracked, trackedPlace, type Tracked } from '@/lib/memberTracked';
-import { STREAMS, streamByCode } from '@/site/streams';
+import { TRACK_COPY as T, addTracked, drawnAlerts, getTracked, removeTracked, trackedPlace, type TrackMode, type Tracked } from '@/lib/memberTracked';
+import Plus from 'lucide-react-native/dist/esm/icons/plus';
 
 const M = HOME_COPY.mine;
 
@@ -43,20 +46,21 @@ export function TrackSheet({ digits, onClose }: { digits: string; onClose: () =>
   const s = useMemo(() => makeS(colors), [colors]);
   const reach = useReach();
   const [num, setNum] = useState(digits);
-  const [place, setPlace] = useState<string | null | undefined>(undefined);   // a state, null = every state, undefined = not chosen
+  const [mode, setMode] = useState<TrackMode>('mine');
+  const [picked, setPicked] = useState<string[]>([]);
+  const mine = useMyStates();
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [said, setSaid] = useState('');
-  useEffect(() => { void (async () => { const ses = await getSession(); if (!ses) return; const h = await getHomeStream(ses).catch(() => null); if (h && streamByCode(h)) setPlace(p => (p === undefined ? h : p)); })(); }, []);
   const save = async () => {
     const d = threeDigits(num);
     if (!d) { setSaid(T.needDigits); return; }
-    if (place === undefined) { setSaid(T.needState); return; }
+    if (mode === 'pick' && picked.length === 0) { setSaid(T.needPick); return; }
     const ses = await getSession(); if (!ses) return;
     setBusy(true); setSaid('');
     try {
-      const r = await addTracked(ses, d, place);
+      const r = await addTracked(ses, d, mode, picked);
       if (r.ok) { setSaid(r.already ? T.already : T.saved); setDone(true); void refresh(); }
       else if (r.why === 'count' || r.why === 'state') { onClose(); reach(r.why === 'count' ? 'track' : 'track_state'); }
       else setSaid(r.why === 'full' ? T.full : T.needState);
@@ -71,19 +75,19 @@ export function TrackSheet({ digits, onClose }: { digits: string; onClose: () =>
             <Text accessibilityRole="header" style={s.title}>{T.title}</Text>
             <Text style={s.small}>{T.sub}</Text>
             <TextInput value={num} onChangeText={t => setNum(t.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" inputMode="numeric" maxLength={3} style={s.input} accessibilityLabel={T.number} placeholder="000" placeholderTextColor={colors.textTertiary} editable={!done} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Text style={[s.value, { flex: 1 }]}>{place === undefined ? T.needState : trackedPlace({ jurisdiction: place })}</Text>
-              {done ? null : <TouchableOpacity onPress={() => setPicking(p => !p)} style={s.textBtn} accessibilityRole="button"><Text style={s.link}>{T.change}</Text></TouchableOpacity>}
-            </View>
-            {picking ? (
-              <ScrollView style={s.list} nestedScrollEnabled>
-                {[null, ...STREAMS.map(x => x.code)].map(c => (
-                  <TouchableOpacity key={c ?? '*'} onPress={() => { setPlace(c); setPicking(false); }} style={s.listItem} accessibilityRole="button">
-                    <Text style={[s.listText, c === place && { fontWeight: '900' }]}>{trackedPlace({ jurisdiction: c })}</Text>
+            <Segmented testID="track-scope" label={T.where} value={mode} onChange={m => { if (!done) { setMode(m); setSaid(''); } }} options={(['mine', 'all', 'pick'] as const).map(v => ({ value: v, label: STATES_COPY.scope[v] }))} />
+            {mode === 'mine' ? <Text testID="track-mine" style={s.small}>{mine?.used.length ? mine.used.map(nameOfState).join(', ') : mine === undefined ? ' ' : T.needState}</Text> : null}
+            {mode === 'pick' ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {picked.map(c => (
+                  <TouchableOpacity key={c} disabled={done} onPress={() => setPicked(p => p.filter(x => x !== c))} accessibilityRole="button" accessibilityLabel={`${STATES_COPY.remove} ${nameOfState(c)}`} style={s.chip}>
+                    <Text style={s.chipText}>{nameOfState(c)}</Text><X size={14} color={colors.cyan} />
                   </TouchableOpacity>
                 ))}
-              </ScrollView>
+                {done || picked.length >= LADDER.statesPro ? null : <TouchableOpacity testID="track-add-state" onPress={() => setPicking(true)} accessibilityRole="button" style={[s.chip, { borderStyle: 'dashed', borderColor: colors.textTertiary, backgroundColor: 'transparent' }]}><Plus size={14} color={colors.text} /><Text style={[s.chipText, { color: colors.text }]}>{T.addState}</Text></TouchableOpacity>}
+              </View>
             ) : null}
+            {picking ? <StateSheet title={T.addState} has={picked} onClose={() => setPicking(false)} onPick={c => { setPicked(p => [...p, c]); setPicking(false); setSaid(''); }} /> : null}
             {said ? <Text style={s.said} accessibilityLiveRegion="polite">{said}</Text> : null}
             <TouchableOpacity onPress={() => { if (done) onClose(); else void save(); }} disabled={busy} style={[s.primary, busy && { opacity: 0.5 }]} accessibilityRole="button"><Text style={s.primaryText}>{done ? T.done : T.add}</Text></TouchableOpacity>
           </ScrollView>
@@ -168,13 +172,10 @@ const makeS = (c: ColorTokens) => StyleSheet.create({
   small: { fontSize: 13, lineHeight: 19, color: c.textSecondary },
   said: { fontSize: 14, fontWeight: '700', color: c.text },
   input: { minHeight: 48, minWidth: 0, borderRadius: 10, borderWidth: 1, borderColor: c.border, paddingHorizontal: 12, fontSize: 24, fontWeight: '900', letterSpacing: 6, color: c.text, backgroundColor: c.background },
-  list: { maxHeight: 240, borderRadius: 10, borderWidth: 1, borderColor: c.border },
-  listItem: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border },
-  listText: { fontSize: 14, color: c.text },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: c.cyan + '88', backgroundColor: c.cyan + '18' },
+  chipText: { fontSize: 14, fontWeight: '800', color: c.cyan },
   primary: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: c.success },
   primaryText: { fontSize: 16, fontWeight: '900', color: c.background },
-  textBtn: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
-  link: { fontSize: 14, fontWeight: '700', color: c.cyan },
   card: { gap: 6, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface },
   alert: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border, paddingTop: 6 },
   digits: { fontSize: 22, fontWeight: '900', letterSpacing: 3, color: c.text },

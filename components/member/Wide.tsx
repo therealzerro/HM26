@@ -15,7 +15,7 @@ import { SlatePosterCard } from '@/components/SlatePosterCard';
 import { PickCard, type PickItem } from '@/components/PickCard';
 import { useBoardTimes } from '@/components/member/boardTimes';
 import { MatchPill, MatchTiles } from '@/components/member/Match';
-import { MATCH_WORDS, bestOf, coveredFinds, drawOf, onTime, postedClock } from '@/lib/memberMatch';
+import { MATCH_WORDS, bestOf, coveredFinds, drawOf, onTime, postedLine } from '@/lib/memberMatch';
 import { CoveredBoard, PRO_COPY } from '@/components/member/ProCovered';
 import { go } from '@/components/member/parts';
 import { boardState, numberPath, waitingLine, type BoardRow, type MatchRow, type MemberAccess, type Scope } from '@/lib/memberData';
@@ -52,10 +52,10 @@ export function BoardsRow({ access, boards, matches, at, view, date, graded = ()
     }
     const items = pick(st.picks.map(r => toPickItem(r, [...matches], times)));
     const open = (rank: number) => { const r = st.picks.find(x => x.rank === rank); return r ? go(numberPath(r)) : undefined; };
-    const posted = postedClock(st.picks[0], times);
+    const posted = postedLine(st.picks[0], times);
     return (
       <View style={view === 'list' ? { gap: 10 } : s.board}>
-        <View style={s.head}><Text accessibilityRole="header" style={s.title}>{C.board[scope]}</Text><View style={{ flexShrink: 1 }}>{posted ? <Text style={s.posted}>{`Posted ${posted} ET`}</Text> : null}</View></View>
+        <View style={s.head}><Text accessibilityRole="header" style={s.title}>{C.board[scope]}</Text><View style={{ flexShrink: 1 }}>{posted ? <Text style={s.posted}>{posted}</Text> : null}</View></View>
         {view === 'rows' ? items.map(x => {
           const m = bestOf(matches.filter(y => y.slate_date === today && y.scope === scope && y.rank === x.rank));
           return (

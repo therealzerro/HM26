@@ -3,6 +3,8 @@
  * Ledger 2026-12-16, 9:57 AM). The rest was written under the operator's "free reign" of 2026-12-16 and is flagged to Ledger.
  * Rules it keeps: no timer, no "likelier", no count of triples that matched, nothing untrue about what Free can see.
  */
+import { FREE_TIME } from './openTimes';
+
 export const TRIPLE_COPY = {
   title: 'TRIPLE BOARD SIGNAL',
   pro: 'One exact order posted on all three boards today.', proMany: '{n} exact orders posted on all three boards today.',
@@ -16,8 +18,8 @@ export const TRIPLE_COPY = {
     head: 'Three boards. One number on all of them. Pro sees which.', headMany: 'Three boards. {n} numbers on all of them. Pro sees which.',
     opens: 'What Pro opens today',
     number: 'The number on all three boards, and its place on each', numberMany: 'The {n} numbers on all three boards, and their places on each',
-    midday: 'The whole Midday board now. Free gets it at 4:30 PM Eastern.',
-    evening: 'The whole Evening board now. Free gets it at 8:30 AM tomorrow.',
+    midday: `The whole Midday board now. Free gets it at ${FREE_TIME.midday} Eastern.`,
+    evening: `The whole Evening board now. Free gets it at ${FREE_TIME.evening} tomorrow.`,
     plain: 'A number on all three boards is no likelier to be drawn than any other.',
     also: 'Also in Pro: Pattern Explorer, the Budget Planner and the full record back to April 9, 2026.',
   },

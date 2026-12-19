@@ -8,14 +8,14 @@ const today = '2026-12-16', y = '2026-12-15';
 const at = (h: number, m = 0) => Date.parse(`${today}T${String(h + 5).padStart(2, '0')}:${String(m).padStart(2, '0')}:00Z`);   // Eastern, December
 const mt = (o: Partial<MatchRow>): MatchRow => ({ slate_date: today, scope: 'allday', rank: 2, posted_order: '123', jurisdiction: 'FL', session: 'midday', result_digits: '123', match_type: 'straight', ...o } as MatchRow);
 const board = (scope: 'midday' | 'evening' | 'allday') => [1, 2, 3, 4, 5, 6].map(rank => ({ slate_date: today, scope, rank, posted_order: '000', combo_set: '000', board_set_at: `${today}T12:50:00Z` }) as never);
-const ask = (o: Partial<TickerAsk> = {}): TickerAsk => ({ pro: false, today, now: at(12), matches: [], boards: [...board('allday'), ...board('midday'), ...board('evening')], times: [], home: null, results: [], triples: [], ...o });
+const ask = (o: Partial<TickerAsk> = {}): TickerAsk => ({ pro: false, today, now: at(12), matches: [], boards: [...board('allday'), ...board('midday'), ...board('evening')], times: [], states: [], results: [], triples: [], ...o });
 
 describe('the ticker', () => {
   it('fewer than three real lines: no ticker at all', () => {
     expect(tickerLines(ask({ boards: [], times: null }))).toEqual([]);
   });
   it('straight matches in gold with the draw, the date and the number; the member\'s state first', () => {
-    const l = tickerLines(ask({ home: 'GA', matches: [mt({ jurisdiction: 'FL' }), mt({ jurisdiction: 'GA', result_digits: '321', posted_order: '321' })] }));
+    const l = tickerLines(ask({ states: ['GA'], matches: [mt({ jurisdiction: 'FL' }), mt({ jurisdiction: 'GA', result_digits: '321', posted_order: '321' })] }));
     const m = l.filter(x => x.tone === 'straight');
     expect(m[0]).toMatchObject({ lead: 'STRAIGHT MATCH', mine: true, door: { to: `/results/all?date=${today}` } });
     expect(m[0].text).toBe('Georgia Midday · Dec 16 · 321');

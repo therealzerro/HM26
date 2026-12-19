@@ -11,6 +11,7 @@ import { PRO_PRICE_DISPLAY, PRO_PRICE_USD } from '../constants/proOffer';
 import { SEARCH_SITE_HOST } from '../constants/searchSite';
 import { accountsFor, FREE_GROUP_URL, publicAccounts } from '../constants/social';
 import { LIST_MAIL_HOST, isListSender } from '../constants/mail';
+import { PRO_TIME } from '../constants/openTimes';
 import { LADDER, PRO_LADDER_LINES } from '../constants/ladder';
 import { darkColors } from './theme/palettes';
 import { heatColor } from './theme/heat';
@@ -169,7 +170,7 @@ export const MAIL1: readonly Def[] = [
   { id: 'B5', group: 'B', subject: 'The whole calendar, yours to print', pre: 'Full history, calendar, print and download.', needs: ['history_tools'],
     blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'p', t: "Pro keeps every month back to April 9 on the calendar, with a print view and a download of a state's month. Free keeps 30 days." }, { k: 'p', t: DRAWN_LINE }], ...B_DOORS },
   { id: 'B6', group: 'B', subject: 'Pro is {price}', pre: 'About {cents} cents a day. Both doors inside.',
-    blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'list', items: PRO_LADDER_LINES.map(l => `${l}.`.replace('an alert here', 'an alert in the app').replace('at 8:30 AM Eastern', 'the moment they are stored')) }, { k: 'p', t: '{price}. About {cents} cents a day.' }],
+    blocks: [{ k: 'did' }, { k: 'paused' }, { k: 'list', items: PRO_LADDER_LINES.map(l => `${l}.`.replace('an alert here', 'an alert in the app').replace(`at ${PRO_TIME} Eastern`, 'the moment they are stored')) }, { k: 'p', t: '{price}. About {cents} cents a day.' }],
     button: ['Go Pro in the app', 'proSheet'], second: ['Go Pro on Facebook', 'proFacebook'] },
   // GROUP W: Pro week guide (replaces B mail while it runs).
   { id: 'W1', group: 'W', subject: 'Your Pro week started', pre: 'Seven days. No card. Here is where to begin.', needs: ['checklist', 'tracking'],

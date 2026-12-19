@@ -10,6 +10,7 @@
  * Every page reads and every link works with scripts off. The one inline
  * script only shows/hides the sticky bar and plays the one grading motion.
  */
+import { FREE_TIME, PRO_TIME } from '../constants/openTimes';
 import { OG_SITE_PATH, OG_SIZE, ogPath } from './og';
 import { createHash } from 'crypto';
 import { ANALYTICS_PRIVACY, TAG_LINE } from '../constants/analytics';
@@ -63,7 +64,7 @@ const COPY = {
   note: 'Free. The board is posted there every morning.',
   straight: 'STRAIGHT MATCH', straightExplain: 'Same three digits, same order.',
   box: 'BOX MATCH', boxExplain: 'Same three digits, any order.',
-  release: '8:45 AM',
+  release: FREE_TIME.allday,
 } as const;
 
 // ── Styles (Part 1) ─────────────────────────────────────────────────────────
@@ -547,15 +548,15 @@ const proRow = (label: string) => `<a class="grow" href="/pro/"><span>${esc(labe
 
 // What the email opens, in place (state c). Words are Ledger's. Shown by the page script only when today's six are open on this device.
 const AFTER = {
-  in: "You're in. All six are open.", tomorrow: "Tomorrow's board arrives by email at 8:45 AM Eastern.",
+  in: "You're in. All six are open.", tomorrow: `Tomorrow's board arrives by email at ${FREE_TIME.allday} Eastern.`,
   pickH: 'One more tap: pick your state', pickP: 'We show its results and statistics first, every time you come back.', save: 'Save my state',
   accountEyebrow: 'Your free account is ready', accountH: 'The whole record lives in the web app',
   accountItems: ['The 45-day record: every match and every miss', 'Save numbers and check any number'],
   accountButton: 'Log in to the web app', accountNote: 'Use this email. We send a one-time link, no password.',
-  proEyebrow: 'Pro · 8:30 AM Eastern', proH: 'Two more boards were posted this morning',
+  proEyebrow: `Pro · ${PRO_TIME} Eastern`, proH: 'Two more boards were posted this morning',
   proP: 'Pro members get Midday and Evening before their draws. Free sees them after their draws.',
-  midday: 'Opens to Free at 4:30 PM Eastern, after the midday draws.', evening: 'Opens to Free at 8:30 AM tomorrow, after the evening draws.',
-  proLine: (price: string) => `Pro gets all 18 numbers at 8:30 AM Eastern, plus Pattern Explorer and the full record.${price ? ` ${price}${/4\.99/.test(price) ? ', about 17 cents a day' : ''}.` : ''}`,
+  midday: `Opens to Free at ${FREE_TIME.midday} Eastern, after the midday draws.`, evening: `Opens to Free at ${FREE_TIME.evening} tomorrow, after the evening draws.`,
+  proLine: (price: string) => `Pro gets all 18 numbers at ${PRO_TIME} Eastern, plus Pattern Explorer and the full record.${price ? ` ${price}${/4\.99/.test(price) ? ', about 17 cents a day' : ''}.` : ''}`,
   proGraded: "See yesterday's three Pro boards, graded",
 } as const;
 const sixBlank = `<div class="six">${'<s></s>'.repeat(6)}</div><u>${LOCK}Pro</u>`;
@@ -626,9 +627,9 @@ const WELCOME = {
     ['Posts six, then grades them.', 'Six of the top scores post each morning, with limits on repeats and doubles. Once the results are in, each is marked: straight match, any-order match, or no match.'],
   ],
   planH: 'Free and Pro',
-  free: [`Today's All-Day six at ${COPY.release} Eastern`, 'Results for every state, and the graded record', `Your log, the last ${LADDER.logDays} days`, `${LADDER.trackedFree} tracked numbers in your own state`],
+  free: [`Today's All-Day six at ${COPY.release} Eastern`, 'Results for every state, and the graded record', `Your log, the last ${LADDER.logDays} days`, `${LADDER.trackedFree} tracked numbers in your own states`],
   /** CTA-2 item 1: the ladder's order. */
-  pro: ['Your whole log, every play you logged', `Up to ${LADDER.trackedPro} tracked numbers, in any state`, 'Search every state, the full history', 'All three boards at 8:30 AM Eastern, and the Triple Board Signal'],
+  pro: ['Your whole log, every play you logged', `Up to ${LADDER.trackedPro} tracked numbers, in any state`, 'Search every state, the full history', `All three boards at ${PRO_TIME} Eastern, and the Triple Board Signal`],
   proMore: 'See what Pro includes',
   statesH: 'Find your state',
   topLine: (name: string) => `${name}: today's board and results.`,
@@ -909,19 +910,19 @@ function proBriefBlock(ctx: Ctx): string {
 const PRO = {
   title: 'HitMaster ZK6 Pro: your log, your numbers, every state',
   h1: 'Keep your log. Track your numbers. Search every state.',
-  sub: 'Pro keeps every play you log, shows you when a number you track is drawn, and searches the full history. All three boards at 8:30 AM Eastern come with it.',
+  sub: `Pro keeps every play you log, shows you when a number you track is drawn, and searches the full history. All three boards at ${PRO_TIME} Eastern come with it.`,
   /** CTA-2 item 1: the member's own records first, the boards last. Every limit is read from constants/ladder.ts. */
   compare: [
     ['Your log', `The last ${LADDER.logDays} days. Older plays are kept.`, 'Every play you logged'],
-    ['Tracked numbers', `${LADDER.trackedFree}, in your own state`, `Up to ${LADDER.trackedPro}, in any state or every state`],
+    ['Tracked numbers', `${LADDER.trackedFree}, in your own states`, `Up to ${LADDER.trackedPro}, in any state or every state`],
     ['Search by number', `Your own state, the last ${LADDER.searchDays} days`, 'Every state, the full history'],
     ['Boards you can read', 'All-Day', 'Midday, Evening and All-Day'],
-    ['When you get them', '8:45 AM Eastern', '8:30 AM Eastern'],
-    ['Midday board', 'Covered until 4:30 PM Eastern, after its draws', 'Open at 8:30 AM'],
-    ['Evening board', 'Covered until 8:30 AM the next day', 'Open at 8:30 AM'],
+    ['When you get them', `${FREE_TIME.allday} Eastern`, `${PRO_TIME} Eastern`],
+    ['Midday board', `Covered until ${FREE_TIME.midday} Eastern, after its draws`, `Open at ${PRO_TIME}`],
+    ['Evening board', `Covered until ${FREE_TIME.evening} the next day`, `Open at ${PRO_TIME}`],
     ['Triple Board Signal', 'How many there are today', 'Which numbers they are'],
   ],
-  covered: 'If you are in the free group, you see the Midday and Evening boards with the numbers covered. In Pro they are open at 8:30 AM Eastern, before either one\'s draws.',
+  covered: `If you are in the free group, you see the Midday and Evening boards with the numbers covered. In Pro they are open at ${PRO_TIME} Eastern, before either one's draws.`,
   keepH: 'What Pro keeps for you',
   keep: [
     ['Your log.', 'Tap "I played this" on any number. Each play is graded when its draw is in, and stays on your log.'],
@@ -931,7 +932,7 @@ const PRO = {
     ['Pattern Explorer and the Budget Planner.', 'Past draws by pattern, and a limit you set split across the numbers on a board.'],
   ],
   morning: [
-    ['8:30 AM Eastern.', 'The Pro Brief: the three boards on one screen, with yesterday\'s matches under them.'],
+    [`${PRO_TIME} Eastern.`, 'The Pro Brief: the three boards on one screen, with yesterday\'s matches under them.'],
     ['The three boards.', 'Midday, Evening and All-Day, each posted in the Pro room with its six numbers typed out, in the exact order we post them.'],
     ['The next morning.', 'Yesterday\'s boards graded against the draws, with the states and the exact-order matches written out.'],
   ],
@@ -964,7 +965,7 @@ export function proPage(ctx: Ctx): Page {
   return layout(ctx, {
     path: '/pro/', type: 'pro', updated: REVISED, crumbs: [['Pro', '/pro/']], sticky: false,
     title: PRO.title,
-    description: `Pro keeps your full log, tracks up to ${LADDER.trackedPro} numbers in any state, searches the full history, and opens all three Pick 3 boards at 8:30 AM Eastern.${price ? ` ${price}.` : ''}`,
+    description: `Pro keeps your full log, tracks up to ${LADDER.trackedPro} numbers in any state, searches the full history, and opens all three Pick 3 boards at ${PRO_TIME} Eastern.${price ? ` ${price}.` : ''}`,
     body: `<section class="doors"><h1>${esc(PRO.h1)}</h1>
 <p>${esc(PRO.sub)}${priceLine}</p>
 ${proTop(ctx)}</section>

@@ -67,6 +67,22 @@ var SIGN_IN_RESERVE = 100;
 var LIST_DAY_CAP = MAIL_DAY_CAP - SIGN_IN_RESERVE;
 var isListSender = (address) => /^[a-z0-9._-]+@[a-z0-9.-]+$/.test(address) && address.endsWith(`@${LIST_MAIL_HOST}`);
 
+// site/config.ts
+var RELEASE = {
+  allday: { dayOffset: 0, hour: 8, minute: 45 },
+  midday: { dayOffset: 0, hour: 16, minute: 30 },
+  evening: { dayOffset: 1, hour: 8, minute: 30 }
+};
+
+// constants/openTimes.ts
+var clock = (hour, minute) => `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
+var PRO_BY = { hour: 8, minute: 30 };
+var PRO_BY_MINUTES = PRO_BY.hour * 60 + PRO_BY.minute;
+var PRO_TIME = clock(PRO_BY.hour, PRO_BY.minute);
+var FREE_TIME = { allday: clock(RELEASE.allday.hour, RELEASE.allday.minute), midday: clock(RELEASE.midday.hour, RELEASE.midday.minute), evening: clock(RELEASE.evening.hour, RELEASE.evening.minute) };
+var FREE_MINUTES = { allday: RELEASE.allday.hour * 60 + RELEASE.allday.minute, midday: RELEASE.midday.hour * 60 + RELEASE.midday.minute, evening: RELEASE.evening.hour * 60 + RELEASE.evening.minute };
+var FREE_NEXT_DAY = { allday: RELEASE.allday.dayOffset > 0, midday: RELEASE.midday.dayOffset > 0, evening: RELEASE.evening.dayOffset > 0 };
+
 // constants/ladder.ts
 var LADDER = {
   /** Free reads back this many days of the Played log, today included. Older plays are kept and return with Pro. */
@@ -76,6 +92,9 @@ var LADDER = {
   trackedPro: 50,
   /** Free searches the member's own state back this many days, and opens results by day for the same. */
   searchDays: 45,
+  /** "Your state(s)" (WEBAPP-UI-3): how many of the member's own states count. Extra ones are kept when Pro ends. */
+  statesFree: 2,
+  statesPro: 8,
   /** The Pro week. 14 is the other arm of the test Ledger plans after 400 Pro weeks; the switch is this number and the server's. */
   trialDays: 7
 };
@@ -83,16 +102,16 @@ var PRO_LADDER_LINES = [
   `Your log: every play you logged, kept and graded, past the ${LADDER.logDays} days Free shows`,
   `Your tracked numbers: up to ${LADDER.trackedPro}, in any state or every state, with an alert here when one is drawn`,
   "Search: any number, every state, the full history",
-  "All three boards at 8:30 AM Eastern, and the Triple Board Signal",
+  `All three boards at ${PRO_TIME} Eastern, and the Triple Board Signal`,
   "Every board graded: Midday, Evening and All-Day, the full history",
   // Ledger 12/18 9:22 PM
   "Pattern Explorer, the Budget Planner, and how to play in every state"
 ];
 var FREE_LADDER_LINES = [
   `Your log: the last ${LADDER.logDays} days`,
-  `${LADDER.trackedFree} tracked numbers in your own state`,
+  `${LADDER.trackedFree} tracked numbers in your own states`,
   `Search in your own state, the last ${LADDER.searchDays} days`,
-  "Today's All-Day six at 8:45 AM Eastern",
+  `Today's All-Day six at ${FREE_TIME.allday} Eastern`,
   "Every state's results, and the graded record"
 ];
 
@@ -346,7 +365,7 @@ var MAIL1 = [
     group: "B",
     subject: "Pro is {price}",
     pre: "About {cents} cents a day. Both doors inside.",
-    blocks: [{ k: "did" }, { k: "paused" }, { k: "list", items: PRO_LADDER_LINES.map((l) => `${l}.`.replace("an alert here", "an alert in the app").replace("at 8:30 AM Eastern", "the moment they are stored")) }, { k: "p", t: "{price}. About {cents} cents a day." }],
+    blocks: [{ k: "did" }, { k: "paused" }, { k: "list", items: PRO_LADDER_LINES.map((l) => `${l}.`.replace("an alert here", "an alert in the app").replace(`at ${PRO_TIME} Eastern`, "the moment they are stored")) }, { k: "p", t: "{price}. About {cents} cents a day." }],
     button: ["Go Pro in the app", "proSheet"],
     second: ["Go Pro on Facebook", "proFacebook"]
   },

@@ -29,7 +29,8 @@ import LogOut from 'lucide-react-native/dist/esm/icons/log-out';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
+import ChevronDown from 'lucide-react-native/dist/esm/icons/chevron-down';
+import ChevronUp from 'lucide-react-native/dist/esm/icons/chevron-up';
 import { router, useLocalSearchParams } from 'expo-router';
 import { theme } from '@/constants/theme';
 import { useTheme, type ColorTokens, type ShadowTokens, type ThemeMode } from '@/lib/theme';
@@ -39,12 +40,14 @@ import { MEMBER_HOME, takeNext } from '@/lib/webMember';
 import { ACCOUNT_EXTRA_COPY as A } from '@/constants/memberAccountCopy';
 import { SEARCH_SITE_ORIGIN } from '@/constants/searchSite';
 import { go } from '@/components/member/parts';
-import { getEntitlements, getHomeStream, getSession, setHomeStream, signOut, type MemberSession } from '@/lib/memberAuth';
+import { getEntitlements, getSession, setHomeStream, signOut, type MemberSession } from '@/lib/memberAuth';
 import { countEvent } from '@/lib/memberCount';
-import { readVisits } from '@/lib/memberVisits';
 import { fmtProDate, proStatus, type EntitlementRow } from '@/lib/proStatus';
 import { consoleUrl, getOperatorPreview, setOperatorPreview, type OperatorPreview } from '@/lib/memberData';
-import { loadFollowed, saveFollowed, toggleFollowed } from '@/lib/myStates';
+import { getMyStates, type MyStates } from '@/lib/myStates';
+import { YourStates } from '@/components/member/MyStates';
+import { Segmented } from '@/components/member/Segmented';
+import { STATES_COPY } from '@/constants/myStatesCopy';
 import { STREAMS } from '@/site/streams';
 import { ProBlock } from '@/components/member/ProCovered';
 import { FollowRows } from '@/components/member/Social';
@@ -52,11 +55,9 @@ import { VIDEO_COPY } from '@/constants/social';
 import { ProWeekTimeline } from '@/components/member/ProWeek';
 import { InviteCard } from '@/components/member/Invite';
 import { INVITE_COPY } from '@/lib/memberInvite';
-import { ProfilePhoto, SupportForm } from '@/components/member/ProfileParts';
+import { Avatar, PhotoButtons, SupportForm, usePhoto } from '@/components/member/ProfileParts';
 import { PROFILE_COPY as PC, type SupportTopic } from '@/constants/profileCopy';
-import { accountCreatedAt, memberSince, planLine } from '@/lib/memberProfile';
-import { getAccess } from '@/lib/memberData';
-import type { ProWeek } from '@/lib/proWeek';
+import { accountCreatedAt, memberSince } from '@/lib/memberProfile';
 
 // OPS-12: operator-only control. Not member copy: a member's server answer never turns it on.
 const PREVIEW = { label: 'Preview as:', free: 'Free', pro: 'Pro', note: 'Operator preview. The server serves this account as {tier}.' } as const;
@@ -72,44 +73,39 @@ const MODES: ThemeMode[] = ['system', 'light', 'dark'];
 const openUrl = (url: string) => () => { void Linking.openURL(url); };
 
 export default function MemberAccount() {
-  const { colors, shadows, gradients, mode, setMode } = useTheme();
+  const { colors, shadows, mode, setMode } = useTheme();
   const s = useMemo(() => makeS(colors, shadows), [colors, shadows]);
   const [session, setSession] = useState<MemberSession | null | undefined>(undefined);
-  const [home, setHome] = useState<string | null | undefined>(undefined);
-  const [picking, setPicking] = useState(false);
+  const [mine, setMine] = useState<MyStates | undefined>(undefined);   // WEBAPP-UI-3: the one list of states
+  const [openTop, setOpenTop] = useState(false);
   const [choice, setChoice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [rows, setRows] = useState<EntitlementRow[]>([]);
-  const [followed, setFollowed] = useState<string[]>([]);
   const [word, setWord] = useState<number | null>(null);
   const [op, setOp] = useState<OperatorPreview | null>(null); // null until the server says this account is an operator
-  // PROFILE-1: member since, the Pro week's end date, and the support form (open with a topic, or closed).
+  // PROFILE-1: member since, and the support form (open with a topic, or closed).
   const [since, setSince] = useState<string | null>(null);
-  const [week, setWeek] = useState<ProWeek | null>(null);
+  const { url: photo, setUrl: setPhoto } = usePhoto(session);
   const [support, setSupport] = useState<{ topic: SupportTopic; body?: string } | null>(null);
 
   const load = useCallback(async () => {
     const ses = await getSession();
     setSession(ses);
     if (!ses) { router.replace('/sign-in' as never); return; }
-    try { setHome(await getHomeStream(ses)); } catch (e: any) { setHome(null); setErr(String(e?.message ?? e)); }
+    try { setMine(await getMyStates(ses)); } catch (e: any) { setMine({ states: [], used: [], cap: 1, pro: false }); setErr(String(e?.message ?? M.unruled.loadFailed)); }
     try { setRows(await getEntitlements(ses)); } catch { setRows([]); } // unreadable = shown as Free; the server still decides
-    try { setFollowed(await loadFollowed(ses.user_id, CODES)); } catch { /* none followed */ }
     try { const o = await getOperatorPreview(ses); setOp(o?.operator === true ? o : null); } catch { setOp(null); } // any failure = no control
     void accountCreatedAt(ses).then(setSince);
-    try { setWeek((await getAccess(ses))?.pro_week ?? null); } catch { setWeek(null); }
   }, []);
   useEffect(() => { void load(); }, [load]);
 
   const { first } = useLocalSearchParams<{ first?: string }>(); // P5.1: straight from a first sign-in
-  const [mornings, setMornings] = useState(0);
-  useEffect(() => { if (session) void readVisits(session.user_id).then(v => setMornings(v?.mornings ?? 0)); }, [session]);
   const save = async () => {
     if (!session || busy) return;
     if (!choice) { setErr(M.pickFirst); return; }   // BUG-194: it used to be a dead button
     setBusy(true); setErr(null);
-    try { await setHomeStream(session, choice, CODES); void countEvent('state_picked'); if (first === '1') { router.replace((takeNext() ?? MEMBER_HOME) as never); return; } setHome(choice); setPicking(false); } catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
+    try { await setHomeStream(session, choice, CODES); void countEvent('state_picked'); if (first === '1') { router.replace((takeNext() ?? MEMBER_HOME) as never); return; } setMine(await getMyStates(session)); } catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
   };
   const preview = async (toPro: boolean) => {
     if (!session || busy || !op || op.pro === toPro) return;
@@ -118,13 +114,11 @@ export default function MemberAccount() {
     catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
   };
   const out = async () => { await signOut(); router.replace('/sign-in?out=1' as never); };
-  const follow = (next: string[]) => { setFollowed(next); if (session) void saveFollowed(session.user_id, next).catch(() => {}); };
 
-  if (!session || home === undefined) return <SafeAreaView style={s.container} edges={['top']}>{null}</SafeAreaView>;
-  const stream = STREAMS.find(x => x.code === home);
+  if (!session || mine === undefined) return <SafeAreaView style={s.container} edges={['top']}>{null}</SafeAreaView>;
 
-  // First login, or "Change": the ruled state picker, in the app's card and chip style.
-  if (!stream || picking) {
+  // First login: the ruled state picker, in the app's card and chip style. More states are added on the page itself.
+  if (mine.states.length === 0) {
     const off = busy;
     return (
       <SafeAreaView style={s.container} edges={['top']}>
@@ -178,7 +172,6 @@ export default function MemberAccount() {
     </TouchableOpacity>
   );
   const door = consoleUrl(op);
-  const names = sorted.filter(x => followed.includes(x.code)).map(x => x.name);
   const acct: [React.ReactNode, string, () => void, boolean?][] = [
     [<Shield key="i" size={17} color={colors.textSecondary} />, L.rowPrivacy, openUrl(`${SEARCH_SITE_ORIGIN}/privacy/`)],
     [<FileText key="i" size={17} color={colors.textSecondary} />, L.rowTerms, openUrl(`${SEARCH_SITE_ORIGIN}/terms/`)],
@@ -190,24 +183,34 @@ export default function MemberAccount() {
   return (
     <SafeAreaView style={s.container} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={gradients.header} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.hero}>
-          <ProfilePhoto session={session} colors={colors} />
-          <Text accessibilityRole="header" style={s.heroTitle}>{L.profile}</Text>
-          <Text style={s.heroSub}>{L.id.replace('{id}', session.user_id.slice(0, 8).toUpperCase())}</Text>
-          {mornings > 0 ? <Text style={s.heroSub}>{C.visit.mornings.replace('{n}', String(mornings))}</Text> : null}
-          {session.email ? <Text testID="profile-email" style={s.heroSub}>{PC.emailLabel}: {session.email}</Text> : null}
-          {since ? <Text testID="profile-since" style={s.heroSub}>{memberSince(since)}</Text> : null}
-          <Text testID="profile-plan" style={s.heroSub}>{planLine(isPro, week)}</Text>
-          <TouchableOpacity accessibilityRole="button" onPress={() => setSupport({ topic: 'email_change', body: PC.changeEmailStart })} style={{ minHeight: 44, justifyContent: 'center' }}>
-            <Text style={{ color: '#fff', fontWeight: '700', textDecorationLine: 'underline' }}>{PC.changeEmail}</Text>
+        {/* WEBAPP-UI-3 item 3: one row; a tap opens the rest. The plan is said once, in the pill. */}
+        <View style={[s.card, { marginHorizontal: 16, marginTop: 12, marginBottom: 20 }]}>
+          <TouchableOpacity testID="profile-row" accessibilityRole="button" accessibilityState={{ expanded: openTop }} accessibilityLabel={`${L.profile}. ${session.email ?? ''}. ${isPro ? PREVIEW.pro : PREVIEW.free}`} onPress={() => setOpenTop(v => !v)}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, paddingHorizontal: 12, paddingVertical: 8 }}>
+            <Avatar session={session} url={photo} size={40} onGone={() => setPhoto(null)} />
+            <Text testID="profile-email" numberOfLines={1} style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: '700', color: colors.text }}>{session.email ?? L.profile}</Text>
+            <View testID="profile-plan" style={[s.pill, { backgroundColor: tierColor + '20', borderColor: tierColor + '44' }]}><Text style={[s.pillText, { color: tierColor }]}>{isPro ? L.planPro : L.planFree}</Text></View>
+            {openTop ? <ChevronUp size={18} color={colors.textSecondary} /> : <ChevronDown size={18} color={colors.textSecondary} />}
           </TouchableOpacity>
-          <View style={s.heroPills}>
-            <View style={[s.pill, { backgroundColor: tierColor + '20', borderColor: tierColor + '44' }]}><Text style={[s.pillText, { color: tierColor }]}>{isPro ? L.planPro : L.planFree}</Text></View>
-          </View>
-        </LinearGradient>
+          {openTop ? (
+            <View testID="profile-more" style={{ gap: 10, paddingHorizontal: 14, paddingBottom: 10, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
+              <PhotoButtons session={session} colors={colors} url={photo} setUrl={setPhoto} />
+              {since ? <Text testID="profile-since" style={s.topLine}>{memberSince(since)}</Text> : null}
+              <Text style={s.topLine}>{L.id.replace('{id}', session.user_id.slice(0, 8).toUpperCase())}</Text>
+              <TouchableOpacity accessibilityRole="button" onPress={() => setSupport({ topic: 'email_change', body: PC.changeEmailStart })} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+                <Text style={{ fontSize: 14, color: colors.cyan, fontWeight: '700' }}>{PC.changeEmail}</Text>
+              </TouchableOpacity>
+              {support?.topic === 'email_change' ? <SupportForm key="email" session={session} colors={colors} topic="email_change" body={support.body} onClose={() => setSupport(null)} /> : null}
+            </View>
+          ) : null}
+        </View>
 
         <View style={s.section}>
-          {support?.topic === 'email_change' ? <SupportForm key="email" session={session} colors={colors} topic="email_change" body={support.body} onClose={() => setSupport(null)} /> : null}
+          <Text style={s.sectionLabel}>{STATES_COPY.title}</Text>
+          <YourStates mine={mine} onSaved={setMine} />
+        </View>
+
+        <View style={s.section}>
           {op ? (
             <View accessibilityRole="radiogroup" accessibilityLabel={PREVIEW.label} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, marginBottom: 16 }]}>
               <Text style={{ flex: 1, fontSize: 14, fontWeight: '800', color: colors.text }}>{PREVIEW.label}</Text>
@@ -249,18 +252,6 @@ export default function MemberAccount() {
         </View>
 
         <View style={s.section}>
-          <Text style={s.sectionLabel}>{L.secState}</Text>
-          <View style={s.card}>
-            <View style={[s.accountRow, { alignItems: 'flex-start' }]}>
-              <Text style={[s.accountLabel, { lineHeight: 20 }]}>{M.stateLine.replace('{State}', stream.name).replace('{Game}', stream.game)}</Text>
-              <TouchableOpacity accessibilityRole="button" onPress={() => { setChoice(home ?? null); setPicking(true); }} style={{ minHeight: 44, minWidth: 48, marginVertical: -12, alignItems: 'flex-end', justifyContent: 'center' }}>
-                <Text style={{ fontSize: 13, color: colors.cyan, fontWeight: '700' }}>{M.change}</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-
-        <View style={s.section}>
           <Text style={s.sectionLabel}>{L.secHistory}</Text>
           {navRow(<Receipt size={22} color={colors.gold} />, C.ledger.record, C.tools.record, go('/track-record'))}
           {navRow(<History size={22} color={colors.cyan} />, C.slates.past, C.slates.pastSub, go('/replay'))}
@@ -269,52 +260,10 @@ export default function MemberAccount() {
           {navRow(<MapPin size={22} color={colors.cyan} />, HOW_COPY.title, HOW_COPY.subtitle, go('/how-to-play'), true)}
         </View>
 
-        <View style={s.section}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-            <Text style={s.sectionLabel}>{L.secFollow}</Text>
-            {followed.length > 0 ? (
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={A.followClear} onPress={() => follow([])} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-                <Text style={{ fontSize: 10, color: colors.textTertiary, letterSpacing: 1.2, fontFamily: theme.typography.fontFamily.monoBold }}>{L.clear}</Text>
-              </TouchableOpacity>
-            ) : null}
-          </View>
-          <View style={s.card}>
-            <Text style={{ fontSize: 11, color: colors.textSecondary, padding: 14, paddingBottom: 8, lineHeight: 16 }}>
-              {A.followSub} {followed.length === 0 ? A.followNone : `${A.followCount.replace('{n}', String(followed.length))} ${names.join(', ')}.`}
-            </Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 12, paddingBottom: 14 }}>
-              {sorted.map(x => {
-                const on = followed.includes(x.code);
-                return (
-                  <TouchableOpacity key={x.code} onPress={() => follow(toggleFollowed(followed, x.code))} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={x.name}
-                    style={{ paddingHorizontal: 10, paddingVertical: 7, borderRadius: 99, borderWidth: 1, borderColor: on ? colors.cyan + '88' : colors.border, backgroundColor: on ? colors.cyan + '18' : colors.bgElevated }}>
-                    <Text style={{ fontSize: 11, fontWeight: '900', color: on ? colors.cyan : colors.textSecondary, fontFamily: theme.typography.fontFamily.monoBold, letterSpacing: 0.4 }}>{x.code}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-        </View>
-
-        <View style={s.section}>
-          <Text style={s.sectionLabel}>{L.secDisplay}</Text>
-          <View style={[s.card, { padding: 14 }]}>
-            <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text }}>{L.appearance}</Text>
-            <Text style={{ fontSize: 11, color: colors.textTertiary, marginTop: 2, marginBottom: 8 }}>
-              {mode === 'system' ? L.followDevice : L.modes[mode]}
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 6 }}>
-              {MODES.map(x => {
-                const on = mode === x;
-                return (
-                  <TouchableOpacity key={x} onPress={() => setMode(x)} accessibilityRole="radio" accessibilityState={{ checked: on }}
-                    style={{ flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', borderRadius: 8, borderWidth: 1, borderColor: on ? colors.purple : colors.border, backgroundColor: on ? colors.primaryLight : colors.bgElevated }}>
-                    <Text style={{ fontSize: 13, fontWeight: '700', color: on ? colors.purple : colors.textSecondary }}>{L.modes[x]}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
+        {/* WEBAPP-UI-3 item 5: one control, its own label on the same line. */}
+        <View style={[s.section, { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 }]}>
+          <Text style={[s.sectionLabel, { marginBottom: 0 }]}>{L.appearance.toUpperCase()}</Text>
+          <Segmented testID="appearance" label={L.appearance} value={mode} onChange={setMode} options={MODES.map(x => ({ value: x, label: L.modes[x] }))} style={{ flexGrow: 1, maxWidth: 280 }} />
         </View>
 
         <View style={s.section}>
@@ -363,10 +312,7 @@ export default function MemberAccount() {
 const makeS = (colors: ColorTokens, shadows: ShadowTokens) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   scrollContent: { paddingBottom: 32 },
-  hero: { margin: 16, borderRadius: theme.borderRadius.xl, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: colors.border, ...shadows.glow },
-  heroTitle: { fontSize: 18, fontWeight: '900', color: colors.text, marginBottom: 4, fontFamily: theme.typography.fontFamily.bold },
-  heroSub: { fontSize: 11, color: colors.textTertiary, fontFamily: theme.typography.fontFamily.mono, letterSpacing: 1.5, marginBottom: 12 },
-  heroPills: { flexDirection: 'row', gap: 8 },
+  topLine: { fontSize: 13, color: colors.textSecondary },
   pill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99, borderWidth: 1 },
   pillText: { fontSize: 11, fontWeight: '700' },
   section: { paddingHorizontal: 16, marginBottom: 24 },

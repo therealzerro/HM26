@@ -1,0 +1,46 @@
+/** WEBAPP-UI-3 items 7 and 8 (Ledger 12/18): one source for when a board opens; the date on every "Posted" line. */
+import fs from 'fs';
+import path from 'path';
+import { FREE_MINUTES, FREE_NEXT_DAY, FREE_TIME, PRO_TIME } from '@/constants/openTimes';
+import { postedLine } from '@/lib/memberMatch';
+import { tickerLines, type TickerAsk } from '@/lib/memberTicker';
+import { RELEASE } from '@/site/config';
+
+const root = path.join(__dirname, '..'), read = (f: string) => fs.readFileSync(path.join(root, f), 'utf8');
+/** Comments may name a time; code may not. */
+const code = (f: string) => read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
+
+describe('when a board opens', () => {
+  it('is the release clock, and the database says the same', () => {
+    expect([FREE_TIME, PRO_TIME]).toEqual([{ allday: '8:45 AM', midday: '4:30 PM', evening: '8:30 AM' }, '8:30 AM']);
+    expect([FREE_MINUTES, FREE_NEXT_DAY]).toEqual([{ allday: 525, midday: 990, evening: 510 }, { allday: false, midday: false, evening: true }]);
+    const sql = fs.readdirSync(path.join(root, 'supabase/migrations')).filter(f => f.endsWith('.sql')).sort().map(f => read(`supabase/migrations/${f}`)).filter(s => /FUNCTION public\.site_board_released/.test(s)).pop()!;
+    const fn = /FUNCTION public\.site_board_released[\s\S]*?\$\$([\s\S]*?)\$\$/.exec(sql)![1];
+    for (const [sc, r] of Object.entries(RELEASE)) expect([sc, new RegExp(`'${sc}'[^\\n]*${String(r.hour).padStart(2, '0')}:${String(r.minute).padStart(2, '0')}`).test(fn)]).toEqual([sc, true]);
+  });
+  it('is typed nowhere else a subscriber reads', () => {
+    const files: string[] = [];
+    const walk = (d: string) => { for (const e of fs.readdirSync(path.join(root, d), { withFileTypes: true })) { const f = `${d}/${e.name}`; if (e.isDirectory()) { if (!/admin|dist|assets|fixtures|out$/.test(e.name)) walk(f); } else if (/\.tsx?$/.test(e.name)) files.push(f); } };
+    for (const d of ['site', 'join', 'components/member', 'app/(member)']) walk(d);
+    files.push(...['constants', 'lib'].flatMap(d => fs.readdirSync(path.join(root, d)).filter(f => /^(member|home|ladder|triple|plain|lead|mail|pro|my)/i.test(f) && /\.tsx?$/.test(f)).map(f => `${d}/${f}`)), 'lib/social/briefWebApp.ts');
+    expect(files.length).toBeGreaterThan(90);
+    for (const f of files) expect([f, code(f).match(/\b(?:8:30|8:45|4:30) ?[AP]M\b|\b(?:8 \* 60 \+ (?:30|45)|16 \* 60 \+ 30)\b/g)]).toEqual([f, null]);
+  });
+  it('a Pro member whose boards are in is told about tomorrow, not that today\'s will post', () => {
+    const board = (scope: string) => ({ slate_date: '2026-12-18', scope, rank: 1, posted_order: '123', board_set_at: '2026-12-18T06:01:00Z' }) as never;
+    const a = (o: Partial<TickerAsk>): TickerAsk => ({ pro: true, today: '2026-12-18', now: Date.parse('2026-12-18T11:00:00Z'), matches: [{ slate_date: '2026-12-17', scope: 'allday', rank: 1, posted_order: '123', jurisdiction: 'FL', session: 'midday', result_digits: '123', match_type: 'straight' }, { slate_date: '2026-12-17', scope: 'allday', rank: 2, posted_order: '456', jurisdiction: 'GA', session: 'midday', result_digits: '456', match_type: 'straight' }] as never, boards: [], times: [], states: [], results: [], triples: [], ...o });
+    expect(tickerLines(a({})).pop()!.text).toBe("Today's boards post by 8:30 AM"); expect(tickerLines(a({ boards: [board('allday')] })).pop()!.text).toBe("Tomorrow's boards post by 8:30 AM");
+  });
+});
+
+describe('the "Posted" line', () => {
+  it('carries the day it was stored, Eastern, even when that is the evening before', () => {
+    const b = (at: string) => ({ slate_date: '2026-12-18', scope: 'allday', board_set_at: at }) as never;
+    expect(postedLine(b('2026-12-18T06:01:00Z'), [])).toBe('Posted Fri, Dec 18 · 1:01 AM ET');
+    expect(postedLine(b('2026-12-18T04:50:00Z'), [])).toBe('Posted Thu, Dec 17 · 11:50 PM ET');
+    expect(postedLine(b('2026-12-18T06:01:00Z'), null)).toBeNull();   // not known to be on time = no time at all, as before
+  });
+  it('is the only way Home, Slates and the wide screen print it', () => {
+    for (const f of ['MemberHome', 'MemberSlates', 'Wide']) { expect([f, /postedLine\(/.test(read(`components/member/${f}.tsx`))]).toEqual([f, true]); expect([f, /`Posted \$/.test(code(`components/member/${f}.tsx`))]).toEqual([f, false]); }
+  });
+});

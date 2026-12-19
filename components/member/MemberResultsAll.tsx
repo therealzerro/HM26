@@ -4,7 +4,7 @@
  * draw names (a stored result does not say which of the two it was). Describe, never rank.
  * Reads: member_access, member_results (the day), member_matches (the day), member_boards (the day), the member's state.
  */
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -23,7 +23,7 @@ import { bestOf, coveredFinds, matchLook, stripOrder } from '@/lib/memberMatch';
 import { TripleDayLine, TripleDot, TripleLegend, useTriplePast } from '@/components/member/TripleDay';
 import { triplePast } from '@/lib/memberTriple';
 import { Foot, MONO, MonthGrid, Num, SortSwitch, TraceBar, to, usePrefs, useTrace } from '@/components/member/ResultsParts';
-import { getHomeStream } from '@/lib/memberAuth';
+import { getUsedStates } from '@/lib/myStates';
 import { addDays, boardState, clampDate, fmtDay, getBoards, getMatches, getResults, numberPath, type BoardRow, type MatchRow, type Scope } from '@/lib/memberData';
 import {
   allStatesTable, chipCounts, digitsKey, fitsChip, longDate, matchOf, matchedCount, monthEnd, monthLabel, monthOf, monthStart, multiKeys, nextMonth, onlyMatched, openFrom, prevMonth, progress, shown, traceCount, type Chip,
@@ -55,8 +55,8 @@ export default function MemberResultsAll() {
     let rows = await getResults(ses, date, date);
     // Before today's first draw is in, open on yesterday (as the screen this replaces did).
     if (!asked && rows.length === 0 && date === a.today_et && addDays(date, -1) >= floor) { date = addDays(date, -1); rows = await getResults(ses, date, date); }
-    const [matches, boards, home] = await Promise.all([getMatches(ses, date, date).catch(() => [] as MatchRow[]), getBoards(ses, date, date).catch(() => [] as BoardRow[]), getHomeStream(ses).catch(() => null)]);
-    return { date, floor, rows, matches: stripOrder(matches), boards, home };
+    const [matches, boards, mine] = await Promise.all([getMatches(ses, date, date).catch(() => [] as MatchRow[]), getBoards(ses, date, date).catch(() => [] as BoardRow[]), getUsedStates(ses).catch(() => [] as string[])]);
+    return { date, floor, rows, matches: stripOrder(matches), boards, mine };
   }, [asked]);
   const d = state?.data; const a = state?.access;
 
@@ -65,11 +65,20 @@ export default function MemberResultsAll() {
   const monthFrom = picking && d ? (monthStart(picking) < d.floor ? d.floor : monthStart(picking)) : null;
   const monthTo = picking && a ? (monthEnd(picking) > a.today_et ? a.today_et : monthEnd(picking)) : null;
   const marked = useTriplePast(monthFrom, monthTo, a?.today_et ?? null);
-  const table = useMemo(() => (d ? allStatesTable(d.rows, { us: prefs.us, canada: prefs.canada, home: d.home }) : []), [d, prefs.us, prefs.canada]);
+  const table = useMemo(() => (d ? allStatesTable(d.rows, { us: prefs.us, canada: prefs.canada, mine: d.mine }) : []), [d, prefs.us, prefs.canada]);
   const multi = useMemo(() => multiKeys(d?.rows ?? []), [d]);
   const counts = useMemo(() => chipCounts(d?.rows ?? []), [d]);
   const prog = useMemo(() => progress(table), [table]);
   const now = state?.at ?? 0;
+  const scroll = useRef<ScrollView>(null), tableY = useRef(0);
+  const short = prog.n < prog.m, live = !!d && !!a && d.date === a.today_et && short;
+  const chip = (!short ? R.allIn : live ? R.live : R.short).replace('{n}', String(prog.n)).replace('{m}', String(prog.m));
+  // While today's draws are still coming in and the page is in sight, look again every two minutes.
+  useEffect(() => {
+    if (!live) return;
+    const t = setInterval(() => { if (typeof document === 'undefined' || document.visibilityState !== 'hidden') void reload(); }, 120_000);
+    return () => clearInterval(t);
+  }, [live, reload]);
   const boardStates = d && a ? SCOPE_ORDER.map(sc => [sc, boardState(sc, d.date, d.boards, a.pro, now)] as const) : [];
   const strip = boardStates.find(([sc]) => sc === scope)?.[1];
   const anyBoard = boardStates.some(([, st]) => st.kind !== 'none');
@@ -101,10 +110,20 @@ export default function MemberResultsAll() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
       {d && a ? (
-        <ScrollView stickyHeaderIndices={[1]} contentContainerStyle={{ paddingBottom: 130 }}>
+        <ScrollView ref={scroll} stickyHeaderIndices={[1]} contentContainerStyle={{ paddingBottom: 130 }}>
           <View style={{ width: '100%', maxWidth: 960, alignSelf: 'center', paddingHorizontal: 12, paddingTop: 10, gap: 10 }}>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, rowGap: 6 }}>
-              <Text accessibilityRole="header" style={{ flexShrink: 1, fontSize: 22, lineHeight: 28, fontWeight: '900', color: colors.text }}>{appWords(R.allH, R.phone.allH)}</Text>
+            <Text accessibilityRole="header" style={{ fontSize: 22, lineHeight: 28, fontWeight: '900', color: colors.text }}>{appWords(R.allH, R.phone.allH)}</Text>
+            {/* WEBAPP-UI-3 item 2: how many of the day's draws are in, on the row of "By state". A tap goes down to the draws. */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              {prog.m > 0 ? (
+                <TouchableOpacity testID="live-chip" accessibilityRole="button" accessibilityLabel={`${chip}. ${R.liveHint}`} onPress={() => scroll.current?.scrollTo({ y: tableY.current, animated: true })}
+                  style={{ minHeight: 44, flexShrink: 1, justifyContent: 'center' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1, borderColor: live ? colors.success + '99' : colors.border, backgroundColor: live ? colors.success + '18' : colors.surface }}>
+                    {live ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.success }} /> : null}
+                    <Text accessibilityLiveRegion="polite" style={{ fontSize: 13, fontWeight: '800', color: colors.text }}>{chip}</Text>
+                  </View>
+                </TouchableOpacity>
+              ) : <View />}
               <TouchableOpacity accessibilityRole="link" onPress={to('/results/states')} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, borderColor: colors.cyan + '66', backgroundColor: colors.surface, justifyContent: 'center' }}>
                 <Text style={{ fontSize: 14, fontWeight: '800', color: colors.cyan }}>{R.byState}</Text>
               </TouchableOpacity>
@@ -128,11 +147,11 @@ export default function MemberResultsAll() {
               <View style={{ alignSelf: 'flex-start', marginVertical: 8, marginLeft: 4, transform: [{ rotate: '-2deg' }], borderWidth: 2, borderColor: colors.gold, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}>
                 <Text style={{ fontSize: 12, fontWeight: '900', letterSpacing: 1.2, color: colors.gold }}>{R.graded.replace('{day}', fmtDay(d.date).replace(/, \d{4}$/, '')).toUpperCase()}</Text>
               </View>
-            ) : <Text style={{ fontSize: 13, fontWeight: '700', color: colors.textSecondary }}>{(d.date === a.today_et ? R.progress : R.onRecord).replace('{n}', String(prog.n)).replace('{m}', String(prog.m))}</Text>}
+            ) : null}
             <MatchStrip rows={d.matches} pro={a.pro} none={none} />
           </View>
 
-          <View style={{ backgroundColor: colors.background }}>
+          <View onLayout={e => { tableY.current = e.nativeEvent.layout.y; }} style={{ backgroundColor: colors.background }}>
             <View style={{ width: '100%', maxWidth: 960, alignSelf: 'center', flexDirection: 'row', borderBottomWidth: 1.5, borderBottomColor: colors.purple + '66', paddingHorizontal: 12, minHeight: 36, alignItems: 'center', marginTop: 8 }}>
               <Text style={{ flex: 1.25, fontSize: 11, fontWeight: '900', letterSpacing: 1, color: colors.textSecondary }}>{appWords(R.cols.lottery, R.phone.lottery).toUpperCase()}</Text>
               <Text style={{ flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '900', letterSpacing: 1, color: colors.gold }}>{R.cols.midday.toUpperCase()}</Text>

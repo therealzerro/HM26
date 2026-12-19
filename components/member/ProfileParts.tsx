@@ -9,12 +9,24 @@ import type { MemberSession } from '@/lib/memberAuth';
 import { PROFILE_COPY as P, type SupportTopic } from '@/constants/profileCopy';
 import { colorFor, initials, photoUrl, removePhoto, savePhoto, sendSupport, squarePhoto } from '@/lib/memberProfile';
 
-export function ProfilePhoto({ session, colors }: { session: MemberSession; colors: ColorTokens }) {
+/** The member's photo address: read once for the row and the open block together. */
+export function usePhoto(session: MemberSession | null | undefined) {
   const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => { if (session) void photoUrl(session).then(setUrl); }, [session]);
+  return { url, setUrl };
+}
+/** The photo, or initials on a color picked from the account id. */
+export function Avatar({ session, url, size, onGone }: { session: MemberSession; url: string | null; size: number; onGone: () => void }) {
+  const round = { width: size, height: size, borderRadius: size / 2 };
+  return url ? <Image source={{ uri: url }} accessibilityLabel="" style={round} onError={onGone} />
+    : <View testID="profile-initials" style={{ ...round, backgroundColor: colorFor(session.user_id), alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: Math.round(size * 0.38), fontWeight: '800' }}>{initials(session.email)}</Text></View>;
+}
+
+/** Add, change or remove the photo: inside the open profile block only. */
+export function PhotoButtons({ session, colors, url, setUrl }: { session: MemberSession; colors: ColorTokens; url: string | null; setUrl: (u: string | null) => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const pick = useRef<HTMLInputElement | null>(null);
-  useEffect(() => { void photoUrl(session).then(setUrl); }, [session]);
 
   const choose = async (file: File | undefined) => {
     if (!file) return;
@@ -30,32 +42,18 @@ export function ProfilePhoto({ session, colors }: { session: MemberSession; colo
     if (await removePhoto(session)) setUrl(null); else setErr(P.photoFailed);
     setBusy(false);
   };
-
-  const web = Platform.OS === 'web';
-  const btn = { minHeight: 44, paddingHorizontal: 14, justifyContent: 'center' as const, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' };
+  if (Platform.OS !== 'web') return null;
+  const btn = { minHeight: 44, paddingHorizontal: 14, justifyContent: 'center' as const, borderRadius: 12, borderWidth: 1, borderColor: colors.border, opacity: busy ? 0.5 : 1 }, ink = { color: colors.text, fontWeight: '700' as const };
   return (
-    <View style={{ alignItems: 'center' }}>
-      {url
-        ? <Image source={{ uri: url }} accessibilityLabel="" style={{ width: 84, height: 84, borderRadius: 42 }} onError={() => setUrl(null)} />
-        : <View testID="profile-initials" style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: colorFor(session.user_id), alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#fff', fontSize: 30, fontWeight: '800' }}>{initials(session.email)}</Text>
-          </View>}
-      {web ? (
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-          <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => pick.current?.click()} style={[btn, busy && { opacity: 0.5 }]}>
-            <Text style={{ color: '#fff', fontWeight: '700' }}>{url ? P.photoChange : P.photoAdd}</Text>
-          </TouchableOpacity>
-          {url ? (
-            <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => { void remove(); }} style={[btn, busy && { opacity: 0.5 }]}>
-              <Text style={{ color: '#fff', fontWeight: '700' }}>{P.photoRemove}</Text>
-            </TouchableOpacity>
-          ) : null}
-          {React.createElement('input', { ref: pick, type: 'file', accept: 'image/*', style: { display: 'none' },
-            onChange: (e: any) => { const f = e?.target?.files?.[0]; e.target.value = ''; void choose(f); } })}
-        </View>
-      ) : null}
-      <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12, marginTop: 6 }}>{P.photoNote}</Text>
-      {err ? <Text accessibilityRole="alert" style={{ color: colors.error, marginTop: 6, textAlign: 'center' }}>{err}</Text> : null}
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+        <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => pick.current?.click()} style={btn}><Text style={ink}>{url ? P.photoChange : P.photoAdd}</Text></TouchableOpacity>
+        {url ? <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => { void remove(); }} style={btn}><Text style={ink}>{P.photoRemove}</Text></TouchableOpacity> : null}
+        {React.createElement('input', { ref: pick, type: 'file', accept: 'image/*', style: { display: 'none' },
+          onChange: (e: any) => { const f = e?.target?.files?.[0]; e.target.value = ''; void choose(f); } })}
+      </View>
+      <Text style={{ color: colors.textSecondary, fontSize: 12 }}>{P.photoNote}</Text>
+      {err ? <Text accessibilityRole="alert" style={{ color: colors.error }}>{err}</Text> : null}
     </View>
   );
 }

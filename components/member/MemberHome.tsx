@@ -37,13 +37,14 @@ import { BoardsRow, CheckButton, useGutter, useWide, wideCol } from '@/component
 import { MatchStrip } from '@/components/member/Match';
 import { useBoardTimes } from '@/components/member/boardTimes';
 import { HomeGraded } from '@/components/member/HomeGraded';
-import { coveredFinds, onTime, postedClock, stripOrder } from '@/lib/memberMatch';
+import { coveredFinds, onTime, postedLine, stripOrder } from '@/lib/memberMatch';
 import { FollowRows, SocialIconRow, VideoCard } from '@/components/member/Social';
 import { VIDEO_COPY } from '@/constants/social';
 import { AnchorCrop } from '@/components/member/Brand';
 import { LoadFailed, go, useHomeVersion, useMemberLoad } from '@/components/member/parts';
 import { addDays, boardState, easternClock, getBoards, getMatches, getResults, numberPath, waitingLine, type ResultRow, type Scope } from '@/lib/memberData';
-import { getEntitlements, getHomeStream, getSession } from '@/lib/memberAuth';
+import { getEntitlements, getSession } from '@/lib/memberAuth';
+import { getUsedStates } from '@/lib/myStates';
 import { proStatus } from '@/lib/proStatus';
 import { PLAY_COPY, getTickerPlays, type TickerPlay } from '@/lib/memberPlays';
 import { HOW_COPY } from '@/lib/howToPlay';
@@ -166,7 +167,7 @@ export default function MemberHome() {
   const tri = useTriple({ pro: !!state?.access.pro, today: state?.access.today_et ?? '', boards: state?.data.boards ?? [], at: state?.at ?? 0 });
   // WEB-2 section 3: the ticker's own small read (yesterday's results, the member's state), after Home has drawn.
   const homeV = useHomeVersion();
-  const [extra, setExtra] = useState<{ results: ResultRow[]; home: string | null; plays: TickerPlay[] } | null>(null);
+  const [extra, setExtra] = useState<{ results: ResultRow[]; states: string[]; plays: TickerPlay[] } | null>(null);
   useEffect(() => {
     if (!state) return;
     let live = true;
@@ -175,19 +176,19 @@ export default function MemberHome() {
         const ses = await getSession(); if (!ses) return;
         const y = addDays(state.access.today_et, -1);
         // WEB-2 section 4, ticker line 6: shared matched plays, today and yesterday. Not set up yet (or the phone app) = none.
-        const [results, home, playsT, playsY] = await Promise.all([getResults(ses, y, y).catch(() => [] as ResultRow[]), getHomeStream(ses).catch(() => null),
+        const [results, states, playsT, playsY] = await Promise.all([getResults(ses, y, y).catch(() => [] as ResultRow[]), getUsedStates(ses).catch(() => [] as string[]),
           getTickerPlays(ses, state.access.today_et).catch(() => [] as TickerPlay[]), getTickerPlays(ses, y).catch(() => [] as TickerPlay[])]);
         const plays = [...(Array.isArray(playsT) ? playsT : []), ...(Array.isArray(playsY) ? playsY : [])];
-        if (live) setExtra({ results, home, plays });
+        if (live) setExtra({ results, states, plays });
       } catch { /* the ticker runs on what Home holds */ }
     })();
     return () => { live = false; };
   }, [state?.access.today_et, homeV]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const ticker = useMemo(() => (state ? tickerLines({ pro: !!state.access.pro, today: state.access.today_et, now: state.at, matches: state.data.matches, boards: state.data.boards, times, home: extra?.home ?? null, results: extra?.results ?? [], plays: extra?.plays ?? [], triples: tri.mine.map(t => t.digits), triplesCovered: tri.free?.n ?? 0, written: state.access.boards_today }) : []), [state, times, extra, tri]);
+  const ticker = useMemo(() => (state ? tickerLines({ pro: !!state.access.pro, today: state.access.today_et, now: state.at, matches: state.data.matches, boards: state.data.boards, times, states: extra?.states ?? [], results: extra?.results ?? [], plays: extra?.plays ?? [], triples: tri.mine.map(t => t.digits), triplesCovered: tri.free?.n ?? 0, written: state.access.boards_today }) : []), [state, times, extra, tri]);
 
   const avgScore = items.length ? Math.round(items.reduce((a, x) => a + x.energy, 0) / items.length) : 0;
   const strong = items.filter(p => p.energy >= 70).length;
-  const postedAt = board?.kind === 'open' ? postedClock(board.picks[0], times) : null;
+  const postedAt = board?.kind === 'open' ? postedLine(board.picks[0], times) : null;
   const waiting = board && board.kind !== 'open' ? waitingLine(board, state?.access.boards_today?.[scope]) : null;
 
   return (
@@ -202,7 +203,7 @@ export default function MemberHome() {
               <Text style={s.title}>Today&apos;s <Text style={{ color: colors.cyan }}>Signals</Text> ⚡</Text>
             </View>
           }
-          subtitle={<Text style={{ fontSize: 12, color: colors.textSecondary }}>{postedAt ? `Posted ${postedAt} ET` : ' '}</Text>}
+          subtitle={<Text style={{ fontSize: 12, color: colors.textSecondary }}>{postedAt ?? ' '}</Text>}
           rightSlot={
             <>
               {wide ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><CheckButton /><PlanPill pro={pro} /></View> : <PlanPill pro={pro} />}

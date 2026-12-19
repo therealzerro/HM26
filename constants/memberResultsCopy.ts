@@ -14,7 +14,7 @@ export const RESULTS_COPY = {
   noState: 'No state by that name.',                                   // MINE
   crumb: 'Results', byState: 'By state',
   stateH: '{State} {Game} results',
-  makeMine: 'Make this my state', mine: 'Your state',                  // "Your state" MINE
+  mine: 'Your state',                                                  // MINE; adding one: constants/myStatesCopy.ts
   notIn: 'Not in yet.',
   next: 'Next drawing: {name}, {time}', nextOne: 'Next drawing: {time}',   // SEO part 3: only where the lottery's own page gave every draw's time
   links: { past: 'Past Results', calendar: 'Calendar', search: 'Search this number' },
@@ -37,8 +37,10 @@ export const RESULTS_COPY = {
   clustersH: 'Drawn in 2+ states', clustersNone: 'No number was drawn in more than one place this day.',   // second MINE
   board: "Today's board", boardOf: 'Board of {day}',                   // "Board of" MINE
   cols: { lottery: 'Lottery', midday: 'Midday', evening: 'Evening' },
-  progress: 'In progress: {n} of {m} draws in.', graded: 'Graded {day}',
-  onRecord: '{n} of {m} draws on record.',                             // MINE: a past day with a draw never entered
+  // WEBAPP-UI-3 item 2 (Ledger 12/18): one compact chip beside "By state".
+  live: 'Live · {n} of {m} in', allIn: 'All {m} in', short: '{n} of {m} in',                               // short MINE: a past day with a draw never entered
+  graded: 'Graded {day}',
+  liveHint: 'Go to the newest draw',                                                                    // MINE, read aloud only
   matchesH: 'Matches', matchesNone: 'No match on this day.',           // M5-R2 3d
   matchesWait: 'No match on the draws graded. More draws today.',   // Ledger 12/16; the day is not over
   tableNote: 'This table shows what was drawn. It does not show what will be drawn.',

@@ -34,6 +34,7 @@ import { PlainLines } from '@/components/member/PlainLines';
 import { PAY_COPY, cryptoUrl } from '@/constants/payCopy';
 import { MatchTiles } from '@/components/member/Match';
 import { TripleTop } from '@/components/member/TripleArt';
+import { FREE_TIME } from '@/constants/openTimes';
 import { TRIPLE_COPY } from '@/constants/tripleCopy';
 import { PRO_LADDER_LINES, proSheetLines } from '@/constants/ladder';
 import { wherePlayShown } from '@/constants/wherePlay';
@@ -64,8 +65,8 @@ export const PRO_COPY = {
   // The one line for each covered place (2.3).
   where: {
     boardHead: 'Open to Pro now',   // shown only while the board is written and not yet open to Free
-    boardMidday: 'Opens to Free at 4:30 PM Eastern',
-    boardEvening: 'Opens to Free at 8:30 AM tomorrow',
+    boardMidday: `Opens to Free at ${FREE_TIME.midday} Eastern`,
+    boardEvening: `Opens to Free at ${FREE_TIME.evening} tomorrow`,
     boardAfter: 'Posted to Pro before the draws.', // 2.4: after release, never tied to a match; only under a board on time for every draw (ONTIME-1)
     pairs: 'How often each pair was drawn',
     patterns: 'Pattern Explorer shows how often any three digits were drawn, by state and by order.',

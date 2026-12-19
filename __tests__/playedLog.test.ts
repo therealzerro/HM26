@@ -109,7 +109,7 @@ describe('Played log: the app', () => {
 });
 
 describe('Played log: ticker line 6', () => {
-  const base: TickerAsk = { pro: false, today: '2026-12-17', now: Date.parse('2026-12-17T15:00:00Z'), matches: [], boards: [], times: [], home: null, results: [], triples: [], triplesCovered: 0 };
+  const base: TickerAsk = { pro: false, today: '2026-12-17', now: Date.parse('2026-12-17T15:00:00Z'), matches: [], boards: [], times: [], states: [], results: [], triples: [], triplesCovered: 0 };
   const tp = (o: Partial<TickerPlay>): TickerPlay => ({ tag: 'a1', digits: '312', grade: 'straight', jurisdiction: 'FL', session: 'evening', draw_date: '2026-12-16', ...o });
   const lines = (a: Partial<TickerAsk>) => tickerLines({ ...base, ...a }).filter(l => l.key.startsWith('p|'));
   it('a shared match shows as Member ••tag with the draw and the number; the door is that day\'s results, Free and Pro', () => {
